@@ -1,0 +1,253 @@
+import type { Page } from "@playwright/test"
+
+/**
+ * All console e2e tests run against a mocked REST/SSE API, not a live
+ * Tako server (the real backend lives behind an Incus VM with a spoofed
+ * public IP and isn't reachable from CI or most dev machines). Every
+ * `/api/v1/*` call the browser makes is intercepted here and answered
+ * with deterministic fixtures, so these tests exercise the console's own
+ * logic (routing, forms, rendering, SSE handling) independent of Tako Core.
+ */
+
+export const MOCK_USER = {
+  id: "user-1",
+  name: "Supian Operator",
+  email: "operator@gettako.dev",
+  role: "owner",
+  twoFactorEnabled: false,
+  createdAt: "2026-01-01T00:00:00Z",
+}
+
+export const MOCK_NODE = {
+  id: "node-1",
+  name: "tako-master",
+  ipAddress: "10.201.52.10",
+  publicIp: "203.0.113.10",
+  role: "leader",
+  status: "online",
+  cpuTotalCores: 8,
+  memoryTotalMb: 16384,
+  diskTotalGb: 200,
+  usage: {
+    cpuPercent: 12,
+    memoryUsedMb: 4096,
+    memoryLimitMb: 16384,
+  },
+  servicesCount: 1,
+  agentConnected: true,
+  agentVersion: "1.0.0",
+  dockerVersion: "26.0.0",
+  os: "Ubuntu 24.04",
+  kernelVersion: "6.8.0",
+  uptime: "3d 4h",
+  lastHeartbeat: new Date().toISOString(),
+}
+
+export const MOCK_PROJECT = {
+  id: "project-1",
+  name: "Storefront",
+  slug: "storefront",
+  description: "Main storefront project",
+  environment: "production",
+  status: "active",
+  tags: ["web"],
+  createdAt: "2026-01-01T00:00:00Z",
+  updatedAt: "2026-01-01T00:00:00Z",
+  servicesCount: 1,
+  healthyServicesCount: 1,
+}
+
+export const MOCK_SERVICE = {
+  id: "service-1",
+  projectId: "project-1",
+  nodeId: "node-1",
+  nodeName: "tako-master",
+  name: "storefront-api",
+  slug: "storefront-api",
+  type: "docker",
+  status: "running",
+  repository: "git@github.com:gettako/storefront.git",
+  branch: "main",
+  commitHash: "abc1234",
+  ports: [3000],
+  domains: ["storefront.gettako.dev"],
+  publishToHost: false,
+  autoRollbackEnabled: true,
+  replicas: 1,
+  limits: { cpuCores: 1, memoryMb: 512, swapMb: 0 },
+  usage: {
+    cpuPercent: 4,
+    memoryUsedMb: 128,
+    memoryLimitMb: 512,
+    networkRxKbps: 1,
+    networkTxKbps: 1,
+  },
+  envVars: [],
+  maintenanceMode: false,
+  createdAt: "2026-01-01T00:00:00Z",
+  updatedAt: "2026-01-01T00:00:00Z",
+}
+
+interface MockApiOptions {
+  authenticated?: boolean
+}
+
+/**
+ * Registers mock responses for every REST endpoint the console calls on
+ * bootstrap plus auth. SSE endpoints resolve with a single snapshot event
+ * so the UI settles instead of hanging on a pending connection.
+ */
+export async function mockApi(
+  page: Page,
+  { authenticated = true }: MockApiOptions = {}
+) {
+  // Mutable across requests so a successful /auth/login flips subsequent
+  // /auth/me responses, mirroring the real session lifecycle.
+  let isAuthenticated = authenticated
+
+  // Playwright runs the most-recently-registered matching route first, so
+  // this catch-all is registered before the specific routes below: it only
+  // ever fires for endpoints none of them cover.
+  await page.route("**/api/v1/**", (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "[]" })
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body: "{}" })
+  })
+
+  await page.route("**/api/v1/auth/me", async (route) => {
+    if (!isAuthenticated) {
+      return route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Unauthorized" }),
+      })
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ authenticated: true, user: MOCK_USER }),
+    })
+  })
+
+  await page.route("**/api/v1/auth/login", async (route, request) => {
+    const body = request.postDataJSON() as { email?: string; password?: string }
+    if (body?.email === MOCK_USER.email && body?.password === "correct-horse-battery") {
+      isAuthenticated = true
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ token: "mock-token", user: MOCK_USER }),
+      })
+    }
+    return route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "Invalid email or password." }),
+    })
+  })
+
+  await page.route("**/api/v1/settings", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({}),
+    })
+  )
+
+  await page.route("**/api/v1/settings/**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "{}" })
+  )
+
+  await page.route("**/api/v1/nodes", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([MOCK_NODE]),
+    })
+  )
+
+  await page.route("**/api/v1/projects", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([MOCK_PROJECT]),
+    })
+  )
+
+  await page.route("**/api/v1/projects/**/services", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([MOCK_SERVICE]),
+    })
+  )
+
+  await page.route("**/api/v1/services", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([MOCK_SERVICE]),
+    })
+  )
+
+  await page.route("**/api/v1/audit-logs**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([]),
+    })
+  )
+
+  await page.route("**/api/v1/backups/snapshots", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" })
+  )
+
+  await page.route("**/api/v1/registries", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" })
+  )
+
+  await page.route("**/api/v1/auth/users", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([MOCK_USER]),
+    })
+  )
+
+  await page.route("**/api/v1/auth/passkeys", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" })
+  )
+
+  await page.route("**/api/v1/auth/sessions", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" })
+  )
+
+  await page.route("**/api/v1/system/version", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ current: "0.0.1", latest: "0.0.1", updateAvailable: false }),
+    })
+  )
+
+  await page.route("**/api/v1/events/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: "event: snapshot\ndata: []\n\n",
+    })
+  )
+
+  // Registered last so it wins over the generic events handler above: the
+  // nodes SSE snapshot must carry the same fleet as GET /nodes, since the
+  // context replaces its node list wholesale on this event, and an empty
+  // snapshot racing the REST response would wipe out the mocked node.
+  await page.route("**/api/v1/events/nodes", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: `event: snapshot\ndata: ${JSON.stringify([MOCK_NODE])}\n\n`,
+    })
+  )
+}
