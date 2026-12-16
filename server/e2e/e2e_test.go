@@ -221,11 +221,110 @@ func TestE2E(t *testing.T) {
 		admin.expect(200, "GET", "/api/v1/services", nil)
 		admin.expect(200, "GET", "/api/v1/nodes", nil)
 		admin.expect(200, "GET", "/api/v1/audit-logs", nil)
+
+		// Create a service under this project and verify PUT /env array vs object contract
+		var nodes []struct{ ID string }
+		_ = json.Unmarshal(admin.expect(200, "GET", "/api/v1/nodes", nil), &nodes)
+		if len(nodes) > 0 {
+			var svc struct{ ID string }
+			_ = json.Unmarshal(admin.expect(201, "POST", "/api/v1/services", map[string]any{
+				"projectId": p.ID,
+				"name":      "e2e-svc",
+				"slug":      "e2e-svc",
+				"type":      "app",
+				"nodeId":    nodes[0].ID,
+				"image":     "nginx:alpine",
+				"ports":     []int{80},
+			}), &svc)
+			if svc.ID == "" {
+				t.Fatal("no service id")
+			}
+			// Valid bare JSON array body -> 200
+			admin.expect(200, "PUT", "/api/v1/services/"+svc.ID+"/env", []map[string]any{
+				{"key": "APP_ENV", "value": "e2e", "isSecret": false},
+				{"key": "API_KEY", "value": "secret-val", "isSecret": true},
+			})
+			// Invalid object wrapper -> 400
+			admin.expect(400, "PUT", "/api/v1/services/"+svc.ID+"/env", map[string]any{
+				"envVars": []map[string]any{{"key": "BAD", "value": "1"}},
+			})
+			// Cleanup service
+			code, _ := admin.do("DELETE", "/api/v1/services/"+svc.ID, nil)
+			if code != 200 && code != 204 {
+				t.Fatalf("delete service: %d", code)
+			}
+		}
+
 		code, _ := admin.do("DELETE", "/api/v1/projects/"+p.ID, nil)
 		if code != 200 && code != 204 {
 			t.Fatalf("delete project: %d", code)
 		}
 		admin.expect(404, "GET", "/api/v1/projects/"+p.ID, nil)
+	})
+
+	t.Run("RBAC and per-user session isolation", func(t *testing.T) {
+		admin.t = t
+		memberEmail := fmt.Sprintf("e2e-member-%d@gettako.dev", time.Now().UnixNano())
+		memberPass := "MemberPass123!"
+		var createdUser struct{ ID string }
+		_ = json.Unmarshal(admin.expect(201, "POST", "/api/v1/auth/users", map[string]string{
+			"name":     "E2E Member",
+			"email":    memberEmail,
+			"password": memberPass,
+			"role":     "member",
+		}), &createdUser)
+		if createdUser.ID == "" {
+			t.Fatal("expected created member user id")
+		}
+		t.Cleanup(func() {
+			admin.t = t
+			_, _ = admin.do("DELETE", "/api/v1/auth/users/"+createdUser.ID, nil)
+		})
+
+		// Login as member (two sessions for member)
+		memberAnon := &client{t: t, base: e.base, ip: "203.0.113.41"}
+		var lr1, lr2 struct{ Token string }
+		_ = json.Unmarshal(memberAnon.expect(200, "POST", "/api/v1/auth/login", map[string]string{
+			"email": memberEmail, "password": memberPass,
+		}), &lr1)
+		_ = json.Unmarshal(memberAnon.expect(200, "POST", "/api/v1/auth/login", map[string]string{
+			"email": memberEmail, "password": memberPass,
+		}), &lr2)
+
+		member1 := &client{t: t, base: e.base, token: lr1.Token, ip: "203.0.113.41"}
+		member2 := &client{t: t, base: e.base, token: lr2.Token, ip: "203.0.113.41"}
+
+		// Member can access /auth/me but is forbidden on admin-only user management
+		member1.expect(200, "GET", "/api/v1/auth/me", nil)
+		member1.expect(403, "POST", "/api/v1/auth/users", map[string]string{
+			"name": "Nope", "email": "nope@gettako.dev", "password": "Password123!", "role": "member",
+		})
+
+		// Both admin and member initialize their own sessions
+		var adminSess, memberSess []struct {
+			ID     string `json:"id"`
+			UserID string `json:"userId"`
+		}
+		_ = json.Unmarshal(admin.expect(200, "GET", "/api/v1/auth/sessions", nil), &adminSess)
+		_ = json.Unmarshal(member1.expect(200, "GET", "/api/v1/auth/sessions", nil), &memberSess)
+		if len(adminSess) == 0 || len(memberSess) == 0 {
+			t.Fatalf("expected non-empty sessions: admin=%d member=%d", len(adminSess), len(memberSess))
+		}
+		for _, s := range memberSess {
+			if s.UserID != createdUser.ID {
+				t.Fatalf("member saw session belonging to %s", s.UserID)
+			}
+		}
+
+		// Deleting non-existent or cross-user session ID returns 404
+		member1.expect(404, "DELETE", "/api/v1/auth/sessions/non-existent-session", nil)
+		admin.expect(404, "DELETE", "/api/v1/auth/sessions/non-existent-session", nil)
+
+		// Member revoke-others invalidates member's 2nd token, keeps member's 1st token & admin's token intact
+		member1.expect(200, "POST", "/api/v1/auth/sessions/revoke-others", nil)
+		member1.expect(200, "GET", "/api/v1/auth/me", nil)
+		member2.expect(401, "GET", "/api/v1/auth/me", nil)
+		admin.expect(200, "GET", "/api/v1/auth/me", nil)
 	})
 
 	t.Run("login brute force is rate limited per IP", func(t *testing.T) {
