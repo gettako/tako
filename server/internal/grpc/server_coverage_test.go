@@ -3,6 +3,7 @@ package grpc_test
 import (
 	"context"
 	"net"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -21,7 +22,7 @@ import (
 
 func startGRPCWithOrchestrator(t *testing.T, secret string) (*orchestrator.Orchestrator, *grpc.ClientConn) {
 	t.Helper()
-	database, err := store.OpenDB(":memory:")
+	database, err := store.OpenDB(filepath.Join(t.TempDir(), "grpc.db"))
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
