@@ -2,12 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import {
-  ArrowRight,
-  CheckCircle as CheckCircle2,
-  FolderSimple as FolderGit2,
-  Trash as Trash2,
-} from "@phosphor-icons/react"
+import { ArrowRight, CheckCircle2, FolderGit2, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Project } from "@/types/platform"

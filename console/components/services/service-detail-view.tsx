@@ -3,27 +3,27 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  Warning as AlertTriangle,
+  AlertTriangle,
   ArrowLeft,
-  Prohibit as Ban,
-  Package as Boxes,
+  Ban,
+  Boxes,
   Check,
-  CaretDown as ChevronDown,
+  ChevronDown,
   Clock,
   Copy,
-  FileCode as FileCode2,
-  Stack as Layers,
-  SquaresFour as LayoutDashboard,
-  CircleNotch as Loader2,
+  FileCode2,
+  Layers,
+  LayoutDashboard,
+  Loader2,
   Play,
   Radio,
-  ArrowsClockwise as RefreshCw,
+  RefreshCw,
   Rocket,
-  Scroll as ScrollText,
-  Gear as Settings,
+  ScrollText,
+  Settings,
   Terminal,
-  Lightning as Zap,
-} from "@phosphor-icons/react"
+  Zap,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { CodeEditor } from "@/components/ui/code-editor"

@@ -1,12 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  ArrowSquareOut as ExternalLink,
-  GitBranch,
-  Lock,
-  MagnifyingGlass as Search,
-} from "@phosphor-icons/react"
+import { ExternalLink, GitBranch, Lock, Search } from "lucide-react"
 
 import { Input } from "@/components/ui/input"
 import {

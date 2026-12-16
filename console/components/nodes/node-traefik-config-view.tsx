@@ -2,21 +2,21 @@
 
 import * as React from "react"
 import {
-  WarningCircle as AlertCircle,
-  ArrowCircleUp as ArrowUpCircle,
+  AlertCircle,
+  ArrowUpCircle,
   Check,
-  CaretDown as ChevronDown,
-  CaretRight as ChevronRight,
-  FileCode as FileCode2,
+  ChevronDown,
+  ChevronRight,
+  FileCode2,
   Folder,
   FolderOpen,
   Plus,
-  ArrowsClockwise as RefreshCw,
-  ArrowClockwise as RotateCw,
-  FloppyDisk as Save,
-  HardDrives as Server,
-  Trash as Trash2,
-} from "@phosphor-icons/react"
+  RefreshCw,
+  RotateCw,
+  Save,
+  Server,
+  Trash2,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { CodeEditor } from "@/components/ui/code-editor"

@@ -3,17 +3,17 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  Pulse as Activity,
-  Warning as AlertTriangle,
+  Activity,
+  AlertTriangle,
   ArrowRight,
   ArrowUpRight,
-  Stack as Layers,
+  Layers,
   Plus,
   Radio,
-  Scroll as ScrollText,
-  HardDrives as Server,
+  ScrollText,
+  Server,
   ShieldCheck,
-} from "@phosphor-icons/react"
+} from "lucide-react"
 
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { NodeCard } from "@/components/nodes/node-card"

@@ -5,19 +5,19 @@ import type { Route } from "next"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import {
-  Pulse as Activity,
-  Warning as AlertTriangle,
+  Activity,
+  AlertTriangle,
   ArrowLeft,
-  CheckCircle as CheckCircle2,
+  CheckCircle2,
   Gauge,
-  Stack as Layers,
-  ArrowsOut as Maximize2,
-  ArrowsIn as Minimize2,
+  Layers,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
-  Television as Tv,
-  Lightning as Zap,
-} from "@phosphor-icons/react"
+  Tv,
+  Zap,
+} from "lucide-react"
 
 import { LiveTelemetryLog } from "@/components/live/live-telemetry-log"
 import { LiveTopologyMap } from "@/components/live/live-topology-map"

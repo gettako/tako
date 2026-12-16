@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Terminal as TerminalIcon, ArrowCounterClockwise as RotateCcwIcon, Check as CheckIcon } from "@phosphor-icons/react"
+import { TerminalIcon, RotateCcwIcon, CheckIcon } from "lucide-react"
 
 interface TerminalLine {
   id: string

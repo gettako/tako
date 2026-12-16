@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { GridFour as LayoutGrid, Table } from "@phosphor-icons/react"
+import { LayoutGrid, Table } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"

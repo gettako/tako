@@ -4,13 +4,13 @@ import * as React from "react"
 import {
   Check,
   Copy,
-  CircleNotch as Loader2,
-  ArrowsOut as Maximize2,
-  ArrowsIn as Minimize2,
-  ArrowsClockwise as RefreshCw,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  RefreshCw,
   Terminal,
-  Trash as Trash2,
-} from "@phosphor-icons/react"
+  Trash2,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {

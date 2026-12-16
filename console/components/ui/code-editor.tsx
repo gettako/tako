@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Check, Copy, FloppyDisk as Save } from "@phosphor-icons/react"
+import { Check, Copy, Save } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { copyToClipboard } from "@/lib/clipboard"

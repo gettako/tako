@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Gear as SettingsIcon } from "@phosphor-icons/react"
+import { Settings as SettingsIcon } from "lucide-react"
 import { motion } from "motion/react"
 
 import { BackupsPanel } from "@/components/settings/backups-panel"

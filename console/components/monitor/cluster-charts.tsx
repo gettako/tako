@@ -2,14 +2,14 @@
 
 import * as React from "react"
 import {
-  Pulse as Activity,
+  Activity,
   ArrowDownRight,
   ArrowUpRight,
   Cpu,
   HardDrive,
   Network,
-  HardDrives as Server,
-} from "@phosphor-icons/react"
+  Server,
+} from "lucide-react"
 
 import { TelemetryChart } from "@/components/monitor/telemetry-chart"
 import { Button } from "@/components/ui/button"

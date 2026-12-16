@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BookOpen, ArrowSquareOut as ExternalLink, X } from "@phosphor-icons/react"
+import { BookOpen, ExternalLink, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { sidebarNavigationGroups } from "@/config/navigation"

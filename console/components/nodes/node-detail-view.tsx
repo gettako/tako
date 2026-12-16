@@ -4,25 +4,25 @@ import * as React from "react"
 import Link from "next/link"
 import type { Route } from "next"
 import {
-  Pulse as Activity,
+  Activity,
   ArrowLeft,
-  ArrowCircleUp as ArrowUpCircle,
+  ArrowUpCircle,
   Check,
-  CheckCircle as CheckCircle2,
-  CaretDown as ChevronDown,
+  CheckCircle2,
+  ChevronDown,
   Copy,
   Cpu,
-  ArrowSquareOut as ExternalLink,
-  FileCode as FileCode2,
+  ExternalLink,
+  FileCode2,
   HardDrive,
-  Stack as Layers,
-  DotsThree as MoreHorizontal,
+  Layers,
+  MoreHorizontal,
   Radio,
-  ArrowClockwise as RotateCw,
-  HardDrives as Server,
+  RotateCw,
+  Server,
   Shield,
-  Trash as Trash2,
-} from "@phosphor-icons/react"
+  Trash2,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { CodeHighlighter } from "@/components/ui/code-highlighter"

@@ -3,16 +3,16 @@
 import * as React from "react"
 import {
   Check,
-  CheckCircle as CheckCircle2,
+  CheckCircle2,
   Download,
   Eye,
-  Scroll as ScrollText,
-  MagnifyingGlass as Search,
-  HardDrives as Server,
+  ScrollText,
+  Search,
+  Server,
   Shield,
   User,
   XCircle,
-} from "@phosphor-icons/react"
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { CodeHighlighter } from "@/components/ui/code-highlighter"

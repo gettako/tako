@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Warning as AlertTriangle, Trash as Trash2 } from "@phosphor-icons/react"
+import { AlertTriangle, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {

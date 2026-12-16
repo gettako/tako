@@ -2,16 +2,16 @@
 
 import * as React from "react"
 import {
-  Pulse as Activity,
+  Activity,
   ArrowDownRight,
   ArrowUpRight,
-  CheckCircle as CheckCircle2,
+  CheckCircle2,
   Cpu,
   Database,
   HardDrive,
   Network,
-  HardDrives as Server,
-} from "@phosphor-icons/react"
+  Server,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { ClusterNode } from "@/types/platform"

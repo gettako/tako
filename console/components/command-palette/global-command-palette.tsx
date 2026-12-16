@@ -4,7 +4,7 @@ import * as React from "react"
 import type { Route } from "next"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
-import { BookOpen, Moon, Sun } from "@phosphor-icons/react"
+import { BookOpen, Moon, Sun } from "lucide-react"
 
 import { CommandResourceGroups } from "@/components/command-palette/command-resource-groups"
 import {

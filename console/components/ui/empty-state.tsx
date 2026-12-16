@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Icon as LucideIcon } from "@phosphor-icons/react"
+import { LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"

@@ -1,9 +1,4 @@
-import {
-  Package as Boxes,
-  FileCode as FileCode2,
-  FolderSimple as FolderGit2,
-  HardDrives as Server,
-} from "@phosphor-icons/react"
+import { Boxes, FileCode2, FolderGit2, Server } from "lucide-react"
 
 import {
   CommandGroup,
