@@ -1,94 +1,81 @@
 ---
 title: "Quickstart"
-description: "Step-by-step guide to installing Tako and deploying your first application in minutes."
+description: "Install the TAKO master, add a worker, and deploy your first application."
 ---
 
-## Server Prerequisites
+## Requirements
 
-Before installing Tako, ensure your server meets the following minimum requirements:
-- **Operating System**: Linux (Ubuntu 22.04+, Debian 12+, Rocky Linux 9+, or Arch Linux) with `x86_64` / `amd64` or `aarch64` / `arm64` architecture.
-- **Minimum Hardware (Master Node)**:
-  - 1 CPU Core
-  - 1 GB RAM (The Tako control plane requires < 100 MB RAM; the remaining capacity is available for your workloads)
-  - 10 GB Disk Storage
-- **Minimum Hardware (Worker Node)**:
-  - 1 CPU Core
-  - 512 MB RAM (The edge agent requires ~20 MB RAM)
-- **Network Ports**:
-  - `80/tcp` and `443/tcp`: Ingress HTTP & HTTPS traffic (Traefik)
-  - `50051/tcp`: gRPC port on the Master server (only needs to be reachable by Worker nodes)
+- A Linux server, x86_64 or arm64, with root access. Ubuntu, Debian,
+  Rocky Linux and Arch are the tested families.
+- 1 CPU and 1 GB RAM is enough for the master; workers need less. Your
+  applications need whatever they need on top of that.
+- Ports:
+  - `80/tcp` and `443/tcp` on every node that serves traffic (Traefik)
+  - `3000/tcp` on the master for the console, until you put it behind a domain
+  - `50051/tcp` on the master for agents — restrict this to your worker
+    IPs or a private network. The agent connection is currently
+    plaintext (authenticated by enrollment token), so do not expose it
+    to the whole internet. See [Limitations](/limitations).
 
----
+Docker does not need to be pre-installed; the installer sets it up.
 
-## Step 1: Install the Master Node
-
-Execute the official one-line installation script to automatically provision Docker Engine, Traefik, `tako-server`, and `tako-console`:
+## 1. Install the master
 
 ```bash
-curl -fsSL https://gettako.dev/install.sh | sudo bash
+curl -fsSL https://gettako.dev/install.sh | bash
 ```
 
-The installer performs the following operations:
-1. Verifies system dependencies (Docker, Docker Compose, `curl`).
-2. Configures configuration directories at `/etc/tako`.
-3. Boots `tako-traefik`, `tako-server`, and `tako-console` containers.
-4. Initializes the local SQLite database at `/etc/tako/data/tako.db` with WAL mode enabled.
+The installer clones the repository to `/opt/tako`, builds the images,
+and starts Traefik, `tako-server`, `tako-agent` and `tako-console`. It
+asks for an admin email and password — press Enter at the password
+prompt to generate a random one. When it finishes it prints the console
+URL and the admin credentials. Save the password; it is shown once.
 
-When installation finishes, your terminal will display initial access credentials and the console URL.
+<Note>
+  Building from source takes a few minutes on a small VPS. That is the
+  installer working, not hanging.
+</Note>
 
----
+## 2. Open the console
 
-## Step 2: Access the Operator Console
+Go to `http://<SERVER_IP>:3000` and sign in with the admin account from
+the installer. You should see the master node online with live CPU, RAM
+and network metrics.
 
-1. Open your browser and navigate to your server's IP address or domain:
-   ```text
-   http://<SERVER_IP>:3000
-   ```
-   *(Or via HTTPS if Traefik has already been configured with your domain).*
-2. Create the Root Administrator account on the initial setup screen.
-3. You will be redirected to the **Tako Dashboard**, displaying cluster health, real-time resource utilization, and master node status.
+## 3. Add a worker (optional)
 
----
+One server is enough to start. To spread workloads across more machines,
+open **Nodes → Add Node** in the console and run the command it gives
+you on the new server. It looks like this:
 
-## Step 3: Enroll a Worker Node (Optional)
+```bash
+curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent \
+  --token <TOKEN> --master <MASTER_IP>:50051
+```
 
-To distribute container workloads across additional servers:
+The agent dials out to the master on its own — no inbound ports and no
+SSH access needed on the worker. Within a few seconds the node shows as
+**Online** in the console.
 
-1. In the Tako Console, navigate to the **Nodes** view and click **Add Node**.
-2. Specify the node's identifier (e.g., `sg-edge-01`) and geographical region.
-3. The console will generate an enrollment token and a ready-to-run command:
-   ```bash
-   curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --role agent \
-     --server-url https://master.yourdomain.com:50051 \
-     --token <ENROLLMENT_TOKEN>
-   ```
-4. Run this command on your worker server.
-5. `tako-agent` immediately dials out to the master server via TLS gRPC. Within seconds, the node status switches to **Online** in the console, streaming live CPU, RAM, and network telemetry.
+## 4. Deploy your first service
 
----
+1. In the console, create a project, then **New Service**.
+2. Pick a source: a Git repository (branch and Dockerfile path), a
+   Compose stack, or a pre-built image such as `nginx:alpine` or
+   `ghcr.io/your-org/api:v1.0.0`.
+3. Set the port your application listens on inside the container.
+4. Click **Deploy**.
 
-## Step 4: Deploy Your First Service
+The new container starts beside the old one and only receives traffic
+after its health check passes. Build and runtime logs stream live in
+the console. See the [Deployments guide](/guides/deployments) for
+environment variables, private registries and rollbacks.
 
-To deploy an application:
+## 5. Add a domain
 
-1. In the Tako Console, open **Projects** and create a project (e.g., `Production Apps`).
-2. Inside the project, click **New Service**.
-3. Select your deployment source:
-   - **Git Repository**: Provide the repository URL (GitHub, GitLab, or any Git host), target branch (e.g., `main`), and optional build path.
-   - **Docker Image**: Specify the container image (e.g., `nginx:alpine` or an image from GitHub Container Registry).
-4. Configure internal container ports (e.g., port `3000` or `80`).
-5. Click **Deploy Service**.
+1. Point a DNS `A` record for your domain (e.g. `app.example.com`) at
+   the public IP of the node hosting the service.
+2. In the service's **Domains** tab, add the domain and save.
 
-`tako-server` schedules the deployment to the designated node. You can watch build logs and container startup logs stream live directly in the console.
-
----
-
-## Step 5: Configure Custom Domains & Automated TLS
-
-To bind a custom domain with automated SSL:
-
-1. Create a DNS `A` or `CNAME` record pointing your domain (e.g., `app.example.com`) to the public IP of the node hosting the service.
-2. Under the **Domains** tab in the service view, add `app.example.com`.
-3. Save changes.
-
-`tako-agent` updates the local Traefik dynamic configuration atomically. Traefik automatically requests a valid TLS certificate from Let's Encrypt via HTTP challenge and activates HTTPS instantly.
+Traefik requests a Let's Encrypt certificate automatically and serves
+the domain over HTTPS once DNS resolves.

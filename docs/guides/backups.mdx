@@ -1,15 +1,20 @@
 ---
 title: "Backups & Disaster Recovery"
-description: "How to configure automated SQLite snapshots, S3-compatible cloud backups, and perform atomic disaster recovery in Tako."
+description: "Snapshot the SQLite state to S3-compatible storage and restore a master from it."
 ---
 
 ## Backup Architecture
 
-Data integrity and effortless disaster recovery are core tenets of Tako. Unlike platforms requiring separate PostgreSQL, MySQL, or Redis dump utilities, Tako manages state through a single embedded SQLite database in WAL (Write-Ahead Logging) mode and local persistent container volumes.
+All TAKO state — projects, services, deployments, users, settings —
+lives in one embedded SQLite database on the master. Backing up TAKO
+means snapshotting that file.
 
-Tako provides two layers of backup protection:
-1. **Cluster State Snapshots**: Live SQLite snapshots using `VACUUM INTO` combined with `.tar.gz` compression, SHA-256 checksum validation, and automatic S3 upload.
-2. **Service Volume Backups**: Application persistent storage archives synced directly to S3-compatible object storage.
+<Warning>
+  Snapshots cover **cluster state only**. Persistent container volumes
+  on your nodes are **not** backed up by TAKO. Back up application data
+  (database dumps, uploaded files) with your own tooling or an external
+  backup service.
+</Warning>
 
 ---
 
@@ -22,7 +27,7 @@ VACUUM INTO '/data/backups/temp-<snapshot-id>.db'
 ```
 
 ### The Snapshot Sequence
-1. **Non-Blocking Checkpoint**: The server initiates an atomic `VACUUM INTO` transaction. Active read and write operations continue without downtime or locking.
+1. **Online snapshot**: The server runs SQLite's `VACUUM INTO`, which produces a consistent copy while the database stays in use.
 2. **Archive Compression**: The snapshot is compressed into a timestamped `.tar.gz` archive (e.g., `tako-cluster-snapshot-2026-11-05-040000.tar.gz`).
 3. **Integrity Checksum**: A SHA-256 cryptographic hash is generated and verified.
 4. **S3 Cloud Sync**: If a default S3 bucket is configured, the archive is uploaded immediately using AWS SigV4.
@@ -35,13 +40,13 @@ VACUUM INTO '/data/backups/temp-<snapshot-id>.db'
 Tako supports any S3-compatible storage provider, including **AWS S3**, **Cloudflare R2**, **MinIO**, **Backblaze B2**, and **Wasabi**.
 
 ### Setup via Operator Console
-1. Navigate to **Settings > S3 Storage** in the Tako Console.
+1. Navigate to **Settings → Backups & Snapshots** in the console.
 2. Click **Configure S3 Bucket** and enter your credentials:
    - **Endpoint**: Custom S3 endpoint URL (e.g., `https://<account_id>.r2.cloudflarestorage.com` or `https://s3.us-east-1.amazonaws.com`).
    - **Region**: Storage region (e.g., `us-east-1` or `auto` for Cloudflare R2).
    - **Bucket Name**: Name of your target bucket (e.g., `tako-backups-prod`).
    - **Access Key ID**: Your S3 access key.
-   - **Secret Access Key**: Your S3 secret key (encrypted at rest with AES-GCM).
+   - **Secret Access Key**: Your S3 secret key (encrypted at rest with AES-256-GCM).
    - **Set as Default**: Toggle ON to designate this destination for automated cluster snapshots.
 3. Click **Test & Save Configuration**. Tako validates bucket connectivity and write permissions before saving.
 
@@ -52,7 +57,7 @@ Tako supports any S3-compatible storage provider, including **AWS S3**, **Cloudf
 You can trigger on-demand snapshots programmatically via cURL or scheduled cron jobs:
 
 ```bash
-curl -X POST "https://api.yourdomain.com/api/v1/backups/snapshot" \
+curl -X POST "https://console.yourdomain.com/api/v1/backups/snapshot" \
   -H "Authorization: Bearer <ADMIN_API_TOKEN>" \
   -H "Content-Type: application/json"
 ```
@@ -79,7 +84,7 @@ curl -X POST "https://api.yourdomain.com/api/v1/backups/snapshot" \
 
 ## 4. Disaster Recovery & Restoration
 
-If a master server experiences hardware failure, you can restore full cluster state onto a fresh server in minutes:
+If the master dies, install TAKO on a fresh server and restore the latest snapshot onto it:
 
 ### Automated Restore via Console or API
 If the Tako server is running:
@@ -87,12 +92,12 @@ If the Tako server is running:
 2. Select the snapshot and click **Restore**.
 3. Or dispatch an API restore request:
    ```bash
-   curl -X POST "https://api.yourdomain.com/api/v1/backups/restore" \
+   curl -X POST "https://console.yourdomain.com/api/v1/backups/restore" \
      -H "Authorization: Bearer <ADMIN_API_TOKEN>" \
      -H "Content-Type: application/json" \
      -d '{"snapshotId": "snap-1793820942000"}'
    ```
-4. The server extracts the snapshot, validates archive integrity, and replaces the database atomically.
+4. The server extracts the snapshot and replaces the database. Restart the stack afterwards so every component re-reads the restored state.
 
 ### Manual Bare-Metal Recovery
 If the server is completely offline:
@@ -106,5 +111,5 @@ If the server is completely offline:
    sudo cp tako.db /etc/tako/data/tako.db
    ```
 4. Start the Tako containers (`docker compose up -d`).
-5. Connected worker agents will automatically reconnect over gRPC, resume telemetry streaming, and sync container states.
+5. Worker agents reconnect to the restored master on their own, as long as the enrollment token and master address still match.
 
