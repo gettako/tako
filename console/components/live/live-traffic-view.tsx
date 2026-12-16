@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import type { Route } from "next"
-import Image from "next/image"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import {
@@ -24,7 +23,7 @@ import { LiveTelemetryLog } from "@/components/live/live-telemetry-log"
 import { LiveTopologyMap } from "@/components/live/live-topology-map"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
-import { siteConfig } from "@/config/site"
+import { TakoLogo } from "@/components/ui/tako-logo"
 import { usePlatformData } from "@/context/platform-data-context"
 import { calculateRealisticLatency } from "@/lib/node-geo"
 import { isPrivateIp } from "@/lib/geoip"
@@ -229,14 +228,7 @@ export function LiveTrafficView() {
           <div className="hidden h-5 w-px bg-border/80 sm:block" />
 
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <Image
-              src="/images/tako-trim.png"
-              alt={siteConfig.name}
-              width={24}
-              height={24}
-              className="size-5.5 shrink-0 rounded-sm object-contain sm:size-6"
-              priority
-            />
+            <TakoLogo className="size-5.5 shrink-0 sm:size-6" />
             <div className="flex flex-col">
               <div className="flex items-center gap-1">
                 <span className="text-[11px] font-bold tracking-tight text-foreground uppercase sm:text-xs">

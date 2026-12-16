@@ -1,10 +1,10 @@
 "use client"
 import * as React from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 import { LoginForm } from "@/components/login-form"
+import { TakoLogo } from "@/components/ui/tako-logo"
 import { NetworkNodesAnimation } from "@/components/network-nodes"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { siteConfig } from "@/config/site"
@@ -28,14 +28,7 @@ export function LoginView() {
           href="/login"
           className="flex items-center gap-2.5 font-medium transition-opacity hover:opacity-85"
         >
-          <Image
-            src="/images/tako-trim.png"
-            alt={siteConfig.name}
-            width={32}
-            height={32}
-            className="size-8 rounded-lg object-contain"
-            priority
-          />
+          <TakoLogo className="size-8" />
           <span className="text-base font-semibold tracking-tight text-foreground">
             {siteConfig.name}
           </span>

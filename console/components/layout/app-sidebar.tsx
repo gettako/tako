@@ -1,6 +1,5 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { BookOpen, ExternalLink, Radio } from "lucide-react"
@@ -9,6 +8,7 @@ import { motion } from "motion/react"
 import { DEFAULT_PORTS } from "@/lib/api"
 import { sidebarNavigationGroups } from "@/config/navigation"
 import { siteConfig } from "@/config/site"
+import { TakoLogo } from "@/components/ui/tako-logo"
 import { isNavigationItemActive } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
@@ -39,14 +39,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
           className="flex items-center gap-2.5 overflow-hidden font-semibold tracking-tight transition-opacity hover:opacity-85"
           title={isCollapsed ? siteConfig.name : undefined}
         >
-          <Image
-            src="/images/tako-trim.png"
-            alt={siteConfig.name}
-            width={28}
-            height={28}
-            className="size-7 shrink-0 rounded-sm object-contain"
-            priority
-          />
+          <TakoLogo className="size-7 shrink-0" />
           {!isCollapsed && (
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-sm font-bold tracking-tight text-foreground">

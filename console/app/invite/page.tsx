@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { AlertCircle, CheckCircle2, Loader2, UserPlus } from "lucide-react"
@@ -15,6 +14,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { TakoLogo } from "@/components/ui/tako-logo"
 import { apiPost, setAuthToken } from "@/lib/api"
 import { useZodForm } from "@/hooks/use-zod-form"
 
@@ -82,14 +82,7 @@ function InviteFormContent() {
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center space-y-2 text-center">
           <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Image
-              src="/images/tako-trim.png"
-              alt="Tako Logo"
-              width={36}
-              height={36}
-              className="size-9 object-contain"
-              priority
-            />
+            <TakoLogo className="size-9" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Accept Invitation
