@@ -24,12 +24,22 @@ import (
 // image pulling/building, container configuration, Traefik edge routing,
 // health probe verification, and preview deployment pruning.
 type Executor struct {
-	dockerCli *docker.Client
+	dockerCli            dockerEngine
+	probeInterval        time.Duration
+	traefikConvergeDelay time.Duration
 }
 
 // NewExecutor creates a new deploy Executor backed by the local Docker engine.
 func NewExecutor(dockerCli *docker.Client) *Executor {
-	return &Executor{dockerCli: dockerCli}
+	var eng dockerEngine
+	if dockerCli != nil {
+		eng = &dockerClientAdapter{cli: dockerCli}
+	}
+	return &Executor{
+		dockerCli:            eng,
+		probeInterval:        1 * time.Second,
+		traefikConvergeDelay: 1 * time.Second,
+	}
 }
 
 // ExecuteDeploy executes a deployment using a gRPC stream for log delivery.
@@ -119,7 +129,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 			pullOpts.RegistryAuth = auth
 			sendLog("Push/Load image", "Authenticating with private image registry...", false)
 		}
-		reader, err := e.dockerCli.RawClient().ImagePull(ctx, targetImage, pullOpts)
+		reader, err := e.dockerCli.ImagePull(ctx, targetImage, pullOpts)
 		if err == nil {
 			_, _ = io.Copy(io.Discard, reader)
 			_ = reader.Close()
@@ -211,8 +221,8 @@ func (e *Executor) ExecuteDeployWithCallback(
 	// Step 3: Run Container
 	if e.dockerCli != nil {
 		// Stop & remove existing container with the same name if exists (re-deploying same commit)
-		_ = e.dockerCli.RawClient().ContainerStop(ctx, containerName, container.StopOptions{})
-		_ = e.dockerCli.RawClient().ContainerRemove(ctx, containerName, container.RemoveOptions{Force: true})
+		_ = e.dockerCli.ContainerStop(ctx, containerName, container.StopOptions{})
+		_ = e.dockerCli.ContainerRemove(ctx, containerName, container.RemoveOptions{Force: true})
 
 		// Convert env vars map to slice (skip internal Tako orchestrator signals)
 		envList := make([]string, 0, len(req.GetEnvVars()))
@@ -303,7 +313,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 			},
 		}
 
-		resp, err := e.dockerCli.RawClient().ContainerCreate(
+		resp, err := e.dockerCli.ContainerCreate(
 			ctx,
 			&container.Config{
 				Image:        targetImage,
@@ -328,12 +338,12 @@ func (e *Executor) ExecuteDeployWithCallback(
 			containerName,
 		)
 		if err == nil {
-			startErr := e.dockerCli.RawClient().ContainerStart(ctx, resp.ID, container.StartOptions{})
+			startErr := e.dockerCli.ContainerStart(ctx, resp.ID, container.StartOptions{})
 			if startErr != nil && strings.Contains(startErr.Error(), "port is already allocated") {
 				sendLog("Deploy", fmt.Sprintf("Notice: host port %d is occupied. Falling back to Traefik domain routing.", targetPort), false)
 
-				_ = e.dockerCli.RawClient().ContainerRemove(ctx, resp.ID, container.RemoveOptions{Force: true})
-				respFallback, createFallbackErr := e.dockerCli.RawClient().ContainerCreate(
+				_ = e.dockerCli.ContainerRemove(ctx, resp.ID, container.RemoveOptions{Force: true})
+				respFallback, createFallbackErr := e.dockerCli.ContainerCreate(
 					ctx,
 					&container.Config{
 						Image:        targetImage,
@@ -359,7 +369,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 				)
 				if createFallbackErr == nil {
 					resp = respFallback
-					startErr = e.dockerCli.RawClient().ContainerStart(ctx, resp.ID, container.StartOptions{})
+					startErr = e.dockerCli.ContainerStart(ctx, resp.ID, container.StartOptions{})
 				}
 			}
 
@@ -389,13 +399,17 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 		for i := 0; i < maxAttempts; i++ {
 			if i > 0 {
+				wait := e.probeInterval
+				if wait <= 0 {
+					wait = 1 * time.Second
+				}
 				select {
 				case <-ctx.Done():
 					return ctx.Err()
-				case <-time.After(1 * time.Second):
+				case <-time.After(wait):
 				}
 			}
-			inspect, err := e.dockerCli.RawClient().ContainerInspect(ctx, containerName)
+			inspect, err := e.dockerCli.ContainerInspect(ctx, containerName)
 			if err != nil {
 				lastInspectErr = err
 				continue
@@ -473,7 +487,9 @@ func (e *Executor) ExecuteDeployWithCallback(
 			sendLog("Deploy", fmt.Sprintf("Canonical domain routing updated to %s", containerName), false)
 
 			// Allow Traefik dynamic file provider to converge before terminating old containers
-			time.Sleep(1 * time.Second)
+			if e.traefikConvergeDelay > 0 {
+				time.Sleep(e.traefikConvergeDelay)
+			}
 		}
 	} else {
 		time.Sleep(50 * time.Millisecond)

@@ -1,0 +1,66 @@
+package deploy
+
+import (
+	"context"
+	"io"
+
+	"gettako.dev/tako/agent/internal/docker"
+	"github.com/docker/docker/api/types"
+	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/image"
+	"github.com/docker/docker/api/types/network"
+	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+)
+
+// dockerEngine is the minimal subset of Docker Engine operations used by Executor.
+type dockerEngine interface {
+	ListContainers(ctx context.Context, all bool) ([]types.Container, error)
+	ImagePull(ctx context.Context, refStr string, options image.PullOptions) (io.ReadCloser, error)
+	ImageInspectWithRaw(ctx context.Context, imageID string) (types.ImageInspect, []byte, error)
+	ImageBuild(ctx context.Context, buildContext io.Reader, options types.ImageBuildOptions) (types.ImageBuildResponse, error)
+	ContainerStop(ctx context.Context, containerID string, options container.StopOptions) error
+	ContainerRemove(ctx context.Context, containerID string, options container.RemoveOptions) error
+	ContainerCreate(ctx context.Context, config *container.Config, hostConfig *container.HostConfig, networkingConfig *network.NetworkingConfig, platform *ocispec.Platform, containerName string) (container.CreateResponse, error)
+	ContainerStart(ctx context.Context, containerID string, options container.StartOptions) error
+	ContainerInspect(ctx context.Context, containerID string) (types.ContainerJSON, error)
+}
+
+type dockerClientAdapter struct {
+	cli *docker.Client
+}
+
+func (a *dockerClientAdapter) ListContainers(ctx context.Context, all bool) ([]types.Container, error) {
+	return a.cli.ListContainers(ctx, all)
+}
+
+func (a *dockerClientAdapter) ImagePull(ctx context.Context, refStr string, options image.PullOptions) (io.ReadCloser, error) {
+	return a.cli.RawClient().ImagePull(ctx, refStr, options)
+}
+
+func (a *dockerClientAdapter) ImageInspectWithRaw(ctx context.Context, imageID string) (types.ImageInspect, []byte, error) {
+	return a.cli.RawClient().ImageInspectWithRaw(ctx, imageID)
+}
+
+func (a *dockerClientAdapter) ImageBuild(ctx context.Context, buildContext io.Reader, options types.ImageBuildOptions) (types.ImageBuildResponse, error) {
+	return a.cli.RawClient().ImageBuild(ctx, buildContext, options)
+}
+
+func (a *dockerClientAdapter) ContainerStop(ctx context.Context, containerID string, options container.StopOptions) error {
+	return a.cli.RawClient().ContainerStop(ctx, containerID, options)
+}
+
+func (a *dockerClientAdapter) ContainerRemove(ctx context.Context, containerID string, options container.RemoveOptions) error {
+	return a.cli.RawClient().ContainerRemove(ctx, containerID, options)
+}
+
+func (a *dockerClientAdapter) ContainerCreate(ctx context.Context, config *container.Config, hostConfig *container.HostConfig, networkingConfig *network.NetworkingConfig, platform *ocispec.Platform, containerName string) (container.CreateResponse, error) {
+	return a.cli.RawClient().ContainerCreate(ctx, config, hostConfig, networkingConfig, platform, containerName)
+}
+
+func (a *dockerClientAdapter) ContainerStart(ctx context.Context, containerID string, options container.StartOptions) error {
+	return a.cli.RawClient().ContainerStart(ctx, containerID, options)
+}
+
+func (a *dockerClientAdapter) ContainerInspect(ctx context.Context, containerID string) (types.ContainerJSON, error) {
+	return a.cli.RawClient().ContainerInspect(ctx, containerID)
+}

@@ -81,16 +81,16 @@ func (e *Executor) releaseServiceHostPort(
 			cName = c.ID[:12]
 		}
 
-		inspect, inspectErr := e.dockerCli.RawClient().ContainerInspect(ctx, c.ID)
+		inspect, inspectErr := e.dockerCli.ContainerInspect(ctx, c.ID)
 		if inspectErr != nil {
-			_ = e.dockerCli.RawClient().ContainerStop(ctx, c.ID, container.StopOptions{})
+			_ = e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{})
 			sendLog("Deploy", fmt.Sprintf("Stopped conflicting container %s to release host port %d", cName, targetPort), false)
 			continue
 		}
 
 		// Stop and remove container currently holding the host port
-		_ = e.dockerCli.RawClient().ContainerStop(ctx, c.ID, container.StopOptions{})
-		_ = e.dockerCli.RawClient().ContainerRemove(ctx, c.ID, container.RemoveOptions{Force: true})
+		_ = e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{})
+		_ = e.dockerCli.ContainerRemove(ctx, c.ID, container.RemoveOptions{Force: true})
 
 		// Recreate container without host port bindings so it remains alive on Traefik network
 		cfg := inspect.Config
@@ -100,7 +100,7 @@ func (e *Executor) releaseServiceHostPort(
 				cfg.Image = inspect.Image
 			}
 		}
-		recreated, createErr := e.dockerCli.RawClient().ContainerCreate(
+		recreated, createErr := e.dockerCli.ContainerCreate(
 			ctx,
 			cfg,
 			&container.HostConfig{
@@ -116,7 +116,7 @@ func (e *Executor) releaseServiceHostPort(
 			cName,
 		)
 		if createErr == nil {
-			_ = e.dockerCli.RawClient().ContainerStart(ctx, recreated.ID, container.StartOptions{})
+			_ = e.dockerCli.ContainerStart(ctx, recreated.ID, container.StartOptions{})
 			sendLog("Deploy", fmt.Sprintf("Released host port %d from preview container %s (kept active on Traefik network)", targetPort, cName), false)
 		} else {
 			sendLog("Deploy", fmt.Sprintf("Released host port %d by stopping preview container %s", targetPort, cName), false)
