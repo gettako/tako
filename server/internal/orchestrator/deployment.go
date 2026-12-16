@@ -928,6 +928,9 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				if finalStatus == "live" {
 					// Only one deployment serves traffic; older live ones stay as rollback targets.
 					_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET status = 'superseded' WHERE service_id = ? AND id != ? AND status = 'live'", srv.ID, depID)
+					if curDep.CommitHash != "" {
+						_, _ = o.db.ExecContext(bgCtx, "UPDATE services SET commit_hash = ?, branch = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", curDep.CommitHash, curDep.Branch, srv.ID)
+					}
 				}
 
 				o.DispatchDeploymentNotification(bgCtx, DeploymentNotificationData{
