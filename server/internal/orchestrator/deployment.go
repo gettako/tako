@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -1091,11 +1092,17 @@ func (o *Orchestrator) GetDeployment(ctx context.Context, depID string) (db.Depl
 	return o.queries.GetDeploymentByID(ctx, depID)
 }
 
+// ErrInvalidRollbackTarget indicates a deployment cannot be used as a rollback target (e.g. failed).
+var ErrInvalidRollbackTarget = errors.New("cannot rollback to a failed deployment")
+
 // RollbackDeployment reverts a service to the revision of a specified deployment.
 func (o *Orchestrator) RollbackDeployment(ctx context.Context, depID string) (*db.Deployment, error) {
 	targetDep, err := o.queries.GetDeploymentByID(ctx, depID)
 	if err != nil {
 		return nil, fmt.Errorf("deployment %s not found: %w", depID, err)
+	}
+	if targetDep.Status == "failed" {
+		return nil, fmt.Errorf("%w: %s", ErrInvalidRollbackTarget, depID)
 	}
 
 	srv, err := o.queries.GetServiceByID(ctx, targetDep.ServiceID)
