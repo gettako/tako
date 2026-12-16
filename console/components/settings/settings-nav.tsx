@@ -12,6 +12,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Radio,
+  Smartphone,
   Users,
 } from "lucide-react"
 
@@ -28,6 +29,7 @@ export const SETTINGS_SECTION = {
   DOMAIN: "domain",
   NOTIFICATIONS: "notifications",
   NETWORK: "network",
+  MOBILE: "mobile",
 } as const
 
 export type SettingsSection =
@@ -120,6 +122,12 @@ export function SettingsNav({
         description: "gRPC mTLS, token & IP allowlist",
         icon: Radio,
       },
+      {
+        id: SETTINGS_SECTION.MOBILE,
+        label: "Login app",
+        description: "Pair the TAKO Android app",
+        icon: Smartphone,
+      },
     ],
     [pendingInvitesCount, bucketsCount, registriesCount]
   )
@@ -142,7 +150,7 @@ export function SettingsNav({
                 }
               }}
               className={cn(
-                "relative flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer",
+                "relative flex shrink-0 cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors",
                 isActive
                   ? "font-semibold text-primary-foreground shadow-xs"
                   : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -186,7 +194,7 @@ export function SettingsNav({
       >
         <div className="flex items-center justify-between px-2 py-1.5">
           {!isCollapsed && (
-            <span className="font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase truncate">
+            <span className="truncate font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
               Cluster Settings
             </span>
           )}
@@ -195,7 +203,7 @@ export function SettingsNav({
               type="button"
               onClick={onToggleCollapse}
               className={cn(
-                "flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
+                "flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
                 isCollapsed && "mx-auto"
               )}
               title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -223,11 +231,13 @@ export function SettingsNav({
                   onSectionChange(item.id)
                 }
               }}
-              title={isCollapsed ? `${item.label} — ${item.description}` : undefined}
+              title={
+                isCollapsed ? `${item.label} — ${item.description}` : undefined
+              }
               className={cn(
-                "relative flex items-center rounded-md text-xs font-medium transition-colors cursor-pointer",
+                "relative flex cursor-pointer items-center rounded-md text-xs font-medium transition-colors",
                 isCollapsed
-                  ? "size-9 justify-center mx-auto"
+                  ? "mx-auto size-9 justify-center"
                   : "w-full justify-between px-3 py-2.5 text-left",
                 isActive
                   ? "font-semibold text-primary-foreground shadow-xs"
@@ -247,7 +257,9 @@ export function SettingsNav({
                   isCollapsed ? "justify-center" : "min-w-0 gap-2.5"
                 )}
               >
-                <Icon className={cn("shrink-0", isCollapsed ? "size-4" : "size-4")} />
+                <Icon
+                  className={cn("shrink-0", isCollapsed ? "size-4" : "size-4")}
+                />
                 {!isCollapsed && (
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate font-medium">{item.label}</span>
