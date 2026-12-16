@@ -62,83 +62,16 @@ function getClusterBases(nodes: ClusterNode[]) {
   }
 }
 
-// Generate realistic time-series metric data points
-function generateTimeSeriesData(
-  nodes: ClusterNode[],
-  range: TimeRange
-): MetricPoint[] {
-  const pointsCount =
-    range === "15m" ? 16 : range === "1h" ? 24 : range === "6h" ? 30 : 24
-  const now = new Date()
-  const { totalMem, baseCpu, baseMem, baseDisk } = getClusterBases(nodes)
-
-  const stepMinutes =
-    range === "15m" ? 1 : range === "1h" ? 2.5 : range === "6h" ? 12 : 60
-
-  const points: MetricPoint[] = []
-
-  for (let i = pointsCount - 1; i >= 0; i--) {
-    const pointDate = new Date(now.getTime() - i * stepMinutes * 60 * 1000)
-    const timeStr = pointDate.toTimeString().slice(0, 5) // "HH:MM"
-
-    // Natural undulating pseudo-random walk
-    const variation = Math.sin(i * 0.45) * 12 + Math.cos(i * 0.8) * 8
-    const cpu = Math.max(12, Math.min(96, Math.round(baseCpu + variation)))
-    const ramPercent = Math.max(
-      20,
-      Math.min(94, Math.round(baseMem + variation * 0.4))
-    )
-    const ramGb = Number(((totalMem * ramPercent) / 100).toFixed(1))
-
-    const rxMb = Math.max(
-      8,
-      Math.round(28 + Math.sin(i * 0.7) * 18 + (cpu > 60 ? 25 : 0))
-    )
-    const txMb = Math.max(
-      12,
-      Math.round(45 + Math.cos(i * 0.5) * 26 + (cpu > 60 ? 40 : 0))
-    )
-
-    const diskPercent = Math.max(
-      15,
-      Math.min(94, Math.round(baseDisk + Math.sin(i * 0.3) * 6))
-    )
-    const diskReadMb = Math.max(
-      4,
-      Math.round(14 + Math.sin(i * 0.6) * 10 + (cpu > 60 ? 18 : 0))
-    )
-    const diskWriteMb = Math.max(
-      6,
-      Math.round(28 + Math.cos(i * 0.4) * 20 + (cpu > 60 ? 32 : 0))
-    )
-
-    points.push({
-      time: timeStr,
-      cpu,
-      ramGb,
-      ramPercent,
-      rxMb,
-      txMb,
-      diskPercent,
-      diskReadMb,
-      diskWriteMb,
-    })
-  }
-
-  return points
-}
-
 export function ClusterCharts({
   nodes,
   isStreaming = true,
 }: ClusterChartsProps) {
   const [range, setRange] = React.useState<TimeRange>("1h")
-  const [data, setData] = React.useState<MetricPoint[]>(() =>
-    generateTimeSeriesData(nodes, "1h")
-  )
+  const [data, setData] = React.useState<MetricPoint[]>([])
   const [hoverIndex, setHoverIndex] = React.useState<number | null>(null)
 
-  const { data: clusterMetrics } = useClusterMetrics(range, isStreaming)
+  const { data: clusterMetrics, isPending: isMetricsPending } =
+    useClusterMetrics(range, isStreaming)
 
   React.useEffect(() => {
     if (clusterMetrics && clusterMetrics.length > 0) {
@@ -326,7 +259,20 @@ export function ClusterCharts({
         </div>
       </div>
 
-      {/* Grid of Cluster Charts - 2 per row, full width if single or odd */}
+      {sanitizedData.length === 0 ? (
+        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/80 bg-muted/20 text-center">
+          <Activity className="size-5 text-muted-foreground" />
+          <p className="text-xs font-medium text-foreground">
+            {isMetricsPending
+              ? "Loading cluster telemetry…"
+              : "No telemetry samples yet"}
+          </p>
+          <p className="max-w-xs text-[11px] text-muted-foreground">
+            Charts will populate once the control plane reports metrics for
+            this time window.
+          </p>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* 1. CPU Utilization Trend */}
         <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
@@ -572,6 +518,7 @@ export function ClusterCharts({
           </div>
         </div>
       </div>
+      )}
     </div>
   )
 }

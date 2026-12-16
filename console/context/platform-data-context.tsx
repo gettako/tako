@@ -228,8 +228,6 @@ interface PlatformDataContextType {
   fetchServiceDeployments: (serviceId: string) => Promise<DeploymentRecord[]>
   fetchDeploymentLogs: (deploymentId: string) => Promise<DeploymentLogEntry[]>
 
-  dataMode: "live" | "demo"
-  setDataMode: (mode: boolean | "live" | "demo") => void
   toggleNodeStatus: (id: string) => Promise<void>
   connectGitProvider: (provider?: unknown) => Promise<void>
 
@@ -599,15 +597,6 @@ export function PlatformDataProvider({
   const [deploymentLogs, setDeploymentLogs] = React.useState<
     DeploymentLogEntry[]
   >([])
-  const [dataMode, rawSetDataMode] = React.useState<"live" | "demo">("live")
-  const setDataMode = React.useCallback((mode: boolean | "live" | "demo") => {
-    if (typeof mode === "boolean") {
-      rawSetDataMode(mode ? "demo" : "live")
-    } else {
-      rawSetDataMode(mode)
-    }
-  }, [])
-
   const toggleNodeStatus = React.useCallback(async (id: string) => {
     setNodes((prev) =>
       prev.map((n) =>
@@ -1978,8 +1967,6 @@ export function PlatformDataProvider({
       deploymentLogs,
       fetchServiceDeployments,
       fetchDeploymentLogs,
-      dataMode,
-      setDataMode,
       connectGitProvider,
       addAuditLog,
       updateSettings,
@@ -2060,8 +2047,6 @@ export function PlatformDataProvider({
       deploymentLogs,
       fetchServiceDeployments,
       fetchDeploymentLogs,
-      dataMode,
-      setDataMode,
       connectGitProvider,
       addAuditLog,
       updateSettings,

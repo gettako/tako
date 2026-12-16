@@ -32,13 +32,11 @@ import {
   type SelectOption,
 } from "@/components/ui/searchable-select"
 import { useAuditLogs } from "@/hooks/use-audit"
-import { usePlatformData } from "@/context/platform-data-context"
 import { cn } from "@/lib/utils"
 import { AuditLogEntry } from "@/types/platform"
 
 export function AuditLogsView() {
   const { data: auditLogs = [], isPending, isError } = useAuditLogs()
-  const { setDataMode } = usePlatformData()
 
   const [searchQuery, setSearchQuery] = React.useState("")
   const [selectedCategory, setSelectedCategory] = React.useState("all")
@@ -220,9 +218,7 @@ export function AuditLogsView() {
         <EmptyState
           icon={ScrollText}
           title="No Audit Logs Recorded"
-          description="There are currently no recorded audit trail entries. Perform operations across the cluster or restore sample data."
-          actionLabel="Restore Sample Data"
-          onAction={() => setDataMode(true)}
+          description="There are currently no recorded audit trail entries. Deployment actions, node connections, and security events will appear here as they happen."
         />
       </div>
     )

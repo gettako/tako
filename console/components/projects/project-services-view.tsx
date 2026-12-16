@@ -31,7 +31,6 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
     servicesViewMode,
     setServicesViewMode,
     deleteService,
-    setDataMode,
   } = usePlatformData()
 
   const project = projectQuery || projects.find((p) => p.id === projectId)
@@ -109,7 +108,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
         <EmptyState
           icon={FolderGit2}
           title="Project Not Found"
-          description="The requested project was not found. It may have been deleted or the demo state was reset."
+          description="The requested project was not found. It may have been deleted."
           actionLabel="View All Projects"
           onAction={() => window.location.assign("/projects")}
         />
@@ -350,8 +349,6 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
           description="Deploy your first containerized workload using a Dockerfile or Docker Compose manifest."
           actionLabel="Deploy Service"
           onAction={() => setCreateServiceOpen(true)}
-          secondaryActionLabel="Load Sample Data"
-          onSecondaryAction={() => setDataMode(true)}
         />
       ) : filteredServices.length === 0 ? (
         <EmptyState

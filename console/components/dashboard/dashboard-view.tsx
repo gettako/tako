@@ -51,8 +51,7 @@ function formatRelativeTime(timestamp: string): string {
 }
 
 export function DashboardView() {
-  const { nodes, projects, services, auditLogs, setDataMode } =
-    usePlatformData()
+  const { nodes, projects, services, auditLogs } = usePlatformData()
 
   const [addNodeOpen, setAddNodeOpen] = React.useState(false)
   const [createProjectOpen, setCreateProjectOpen] = React.useState(false)
@@ -413,11 +412,9 @@ export function DashboardView() {
         <EmptyState
           icon={Server}
           title="Cluster Has No Active Workloads"
-          description="You are currently viewing the clean zero-state. Connect your first edge agent or switch back to sample data using the button below."
+          description="Connect your first edge agent to start deploying services across the fleet."
           actionLabel="Connect Edge Node"
           onAction={() => setAddNodeOpen(true)}
-          secondaryActionLabel="Load Sample Data"
-          onSecondaryAction={() => setDataMode(true)}
         />
       )}
 
