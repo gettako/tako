@@ -1,133 +1,75 @@
-# Tako
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/dark.png" />
+    <img src="docs/logo/light.png" alt="TAKO" width="212" />
+  </picture>
+</p>
 
-Tako is a self-hosted deployment platform. A Go control plane schedules
-containers on one or more worker nodes, a Go agent runs on each worker and
-talks to the local Docker engine, and a Next.js console provides the operator
-interface.
+<h1 align="center">Ship to every server you own.</h1>
 
-## Architecture
+<p align="center">
+  A self-hosted deploy platform. Push to GitHub and TAKO builds your
+  Dockerfile, health-checks the release and routes your domain over HTTPS —
+  on your VPSes, under your control.
+</p>
 
-```mermaid
-flowchart TD
-    Browser["Operator browser"]
+<p align="center">
+  <a href="https://gettako.dev">Website</a> ·
+  <a href="https://docs.gettako.dev">Documentation</a> ·
+  <a href="LICENSE">Apache 2.0</a>
+</p>
 
-    subgraph Master["Master node"]
-        Edge["Traefik<br/>:80 / :443"]
-        Console["tako-console<br/>Next.js :3000"]
-        Server["tako-server<br/>REST :8080<br/>gRPC :50051"]
-        DB[("SQLite WAL")]
-        LocalAgent["tako-agent"]
-        LocalDocker["Docker Engine"]
-        LocalRoutes["/etc/tako/traefik/dynamic"]
-        LocalApps["Workload containers"]
-    end
+Unlike most self-hosted PaaS tools, TAKO never manages your servers over
+SSH. A small Go agent on each server dials out to the master over gRPC, so
+workers open no inbound management ports and can sit behind NAT or a
+strict firewall. State lives in embedded SQLite — no PostgreSQL or Redis
+to run alongside it.
 
-    subgraph Worker["Worker node"]
-        WorkerEdge["Traefik"]
-        WorkerAgent["tako-agent"]
-        WorkerDocker["Docker Engine"]
-        WorkerRoutes["/etc/tako/traefik/dynamic"]
-        WorkerApps["Workload containers"]
-    end
+## Quick start
 
-    Browser -->|"HTTPS"| Edge
-    Edge -->|"console"| Console
-    Edge -->|"deployed apps"| LocalApps
-    Console -->|"/api/v1 proxy"| Server
-    Server <--> DB
-    Server <-->|"outbound gRPC"| LocalAgent
-    Server <-->|"outbound gRPC"| WorkerAgent
-    LocalAgent --> LocalDocker
-    LocalAgent --> LocalRoutes
-    LocalDocker --> LocalApps
-    Edge -.->|"watches"| LocalRoutes
-    WorkerAgent --> WorkerDocker
-    WorkerAgent --> WorkerRoutes
-    WorkerDocker --> WorkerApps
-    WorkerEdge -.->|"watches"| WorkerRoutes
-    WorkerEdge -->|"deployed apps"| WorkerApps
-```
-
-The master stores state in SQLite and talks to agents over gRPC. Agents never
-accept inbound management connections; they dial out to the master, execute
-Docker and Traefik work locally, and stream logs and task results back.
-
-## Deployment flow
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Operator
-    participant Console as Next.js Console
-    participant Server as tako-server
-    participant DB as SQLite
-    participant Agent as tako-agent
-    participant Docker as Docker Engine
-    participant Traefik as Traefik
-
-    Operator->>Console: Deploy service
-    Console->>Server: POST /api/v1/services/{id}/deploy
-    Server->>DB: Insert deployment (queued)
-    Server->>Agent: DeployRequest over StreamTasks
-    Agent->>Agent: Clone or pull repository
-    Agent->>Docker: Build or pull image
-    Agent->>Traefik: Write preview route
-    Agent->>Docker: Start new container
-    Agent->>Docker: Health check
-    alt Health check passes
-        Agent->>Traefik: Write canonical route
-        Agent->>Docker: Prune old previews
-        Agent->>Server: Report Live
-    else Health check fails
-        Agent->>Server: Report Failed
-        Server->>Agent: Roll back to last healthy deployment
-    end
-    Agent-->>Server: Task result and log chunks
-    Server-->>Console: SSE events and logs
-    Console-->>Operator: Live progress
-```
-
-## Repository layout
-
-```text
-gettako/
-├── console/      Next.js 16 operator console (App Router, React 19)
-├── server/       Master control plane (Go, Chi, SQLite, gRPC)
-├── agent/        Worker daemon (Go, Docker Engine SDK, outbound gRPC)
-├── api/          Protobuf contracts and generated Go stubs
-├── deploy/       Docker Compose stacks and Traefik configuration
-├── install.sh    Master and worker installer
-└── go.work       Go workspace: server, agent, and proto modules
-```
-
-## Local development
+On a Linux server (x86_64 or arm64) with root access:
 
 ```bash
-# Master server
-cd server
-TAKO_AGENT_SECRET=dev-token TAKO_DB_PATH=../data/tako.db go run ./cmd/server
-
-# Worker agent
-cd agent
-TAKO_MASTER_URL=127.0.0.1:50051 TAKO_ENROLL_TOKEN=dev-token \
-TAKO_NODE_NAME=tako-local TAKO_STATE_FILE=../data/agent.json \
-go run ./cmd/agent
-
-# Console
-cd console
-bun install
-bun run dev
+curl -fsSL https://gettako.dev/install.sh | bash
 ```
 
-The console proxies `/api/v1/*` to `TAKO_SERVER_URL` (default
-`http://127.0.0.1:8080`), so the browser talks to the same origin in development
-and production.
+The installer sets up Docker, Traefik, the control plane and the console,
+then prints the console URL and your first-login credentials.
 
-## Verification
+Add more servers from **Nodes → Add Node** in the console, or directly:
 
 ```bash
-go build ./server/... ./agent/...
-(cd server && go test ./...)
-(cd agent && go test ./...)
-(cd console && bun run lint && bun run typecheck && bun run build)
+curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent \
+  --token <TOKEN> --master <MASTER_IP>:50051
 ```
+
+## Features
+
+- Deploy from Git, a Dockerfile, a Compose stack or a pre-built image
+- Health-checked releases with automatic rollback
+- Automatic HTTPS via Traefik + Let's Encrypt
+- Live build and runtime logs
+- Encrypted environment variables
+- Cron jobs, background workers, databases and S3 snapshots
+- Node metrics, audit log, alerts (Discord, Slack, email, Telegram)
+- Roles, invite links, passkeys, 2FA and a web terminal
+
+## Status
+
+TAKO is early and actively developed. It runs real workloads in
+production, but expect breaking changes and back up before upgrading.
+It is a single-master system (SQLite) and deliberately not Kubernetes —
+see [limitations](https://docs.gettako.dev/limitations) for the honest
+trade-offs.
+
+## Development
+
+The repo holds the Go control plane (`server/`), the Go worker agent
+(`agent/`), the Next.js console (`console/`), protobuf contracts (`api/`)
+and deployment stacks (`deploy/`). See
+[CONTRIBUTING.md](CONTRIBUTING.md) to run it locally, and
+[SECURITY.md](SECURITY.md) to report vulnerabilities.
+
+## License
+
+[Apache 2.0](LICENSE). The TAKO name and logo are trademarks of Octopy.
