@@ -45,7 +45,7 @@ export function EmptyState({
       </p>
 
       {(actionLabel || secondaryActionLabel) && (
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+        <div className="mt-6 flex flex-col items-center gap-2.5">
           {actionLabel && onAction && (
             <Button onClick={onAction} size="sm">
               {actionLabel}
@@ -53,9 +53,13 @@ export function EmptyState({
           )}
 
           {secondaryActionLabel && onSecondaryAction && (
-            <Button variant="outline" size="sm" onClick={onSecondaryAction}>
+            <button
+              type="button"
+              onClick={onSecondaryAction}
+              className="text-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+            >
               {secondaryActionLabel}
-            </Button>
+            </button>
           )}
         </div>
       )}
