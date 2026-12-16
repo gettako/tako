@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiPatch, apiPost, type ApiNode } from "@/lib/api"
-import { adaptNode } from "@/lib/adapters"
+import { adaptNode, sortNodes } from "@/lib/adapters"
 import type { ClusterNode } from "@/types/platform"
 
 export interface RawNodeMetric {
@@ -33,7 +33,11 @@ export interface NodeMetricPoint {
 
 export async function getNodes(): Promise<ClusterNode[]> {
   const data = await apiGet<ApiNode[]>("/nodes")
-  return data.map(adaptNode)
+  // The backend doesn't guarantee a stable order, so sort here once: the
+  // master always leads, the rest follow alphabetically by name. Every
+  // screen that lists nodes goes through this function, so none of them
+  // have to re-sort (or risk sorting by something that changes every poll).
+  return sortNodes(data.map(adaptNode))
 }
 
 export async function getNode(id: string): Promise<ClusterNode> {
