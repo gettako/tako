@@ -92,6 +92,7 @@ export function ServiceDetailView({
   const [configSaved, setConfigSaved] = React.useState(false)
   const [isRestarting, setIsRestarting] = React.useState(false)
   const [restartSuccess, setRestartSuccess] = React.useState(false)
+  const [isStartingDeploy, setIsStartingDeploy] = React.useState(false)
   const [isDeployMenuOpen, setIsDeployMenuOpen] = React.useState(false)
   const [copiedNodeIp, setCopiedNodeIp] = React.useState(false)
   const deployMenuRef = React.useRef<HTMLDivElement>(null)
@@ -167,6 +168,19 @@ export function ServiceDetailView({
   const isRunning = service.status === SERVICE_STATUS.RUNNING
 
   const actorName = currentUser.email || currentUser.name || "admin@gettako.dev"
+
+  const handleTriggerDeploy = async (options?: {
+    clearCache?: boolean
+    simulateError?: boolean
+  }) => {
+    if (isDeploying || isStartingDeploy) return
+    setIsStartingDeploy(true)
+    try {
+      await triggerDeploy(service.id, options)
+    } finally {
+      setIsStartingDeploy(false)
+    }
+  }
 
   const handleRestartService = async () => {
     setIsRestarting(true)
@@ -368,15 +382,21 @@ export function ServiceDetailView({
               <Button
                 type="button"
                 size="md"
-                onClick={() => triggerDeploy(service.id)}
+                disabled={isDeploying || isStartingDeploy}
+                onClick={() => void handleTriggerDeploy()}
                 className="gap-1.5 rounded-r-none text-xs"
               >
-                <Play className="size-3 fill-current" />
-                <span>Deploy Now</span>
+                {isStartingDeploy ? (
+                  <Loader2 className="size-3 animate-spin" />
+                ) : (
+                  <Play className="size-3 fill-current" />
+                )}
+                <span>{isStartingDeploy ? "Starting..." : "Deploy Now"}</span>
               </Button>
               <Button
                 type="button"
                 size="md"
+                disabled={isDeploying || isStartingDeploy}
                 onClick={() => setIsDeployMenuOpen((prev) => !prev)}
                 className="rounded-l-none border-l border-primary-foreground/20 px-2 text-xs"
                 aria-label="Deployment options"
@@ -389,9 +409,10 @@ export function ServiceDetailView({
                 <div className="absolute top-full right-0 z-50 mt-1 w-56 animate-in rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md fade-in-50 zoom-in-95">
                   <button
                     type="button"
+                    disabled={isDeploying || isStartingDeploy}
                     onClick={() => {
                       setIsDeployMenuOpen(false)
-                      triggerDeploy(service.id, { clearCache: true })
+                      void handleTriggerDeploy({ clearCache: true })
                     }}
                     className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted"
                   >
@@ -406,9 +427,10 @@ export function ServiceDetailView({
 
                   <button
                     type="button"
+                    disabled={isDeploying || isStartingDeploy}
                     onClick={() => {
                       setIsDeployMenuOpen(false)
-                      triggerDeploy(service.id, { simulateError: true })
+                      void handleTriggerDeploy({ simulateError: true })
                     }}
                     className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-rose-500 transition-colors hover:bg-rose-500/10"
                   >

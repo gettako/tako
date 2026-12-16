@@ -1,5 +1,4 @@
-import { apiGet, apiPatch, type ApiService } from "@/lib/api"
-import { adaptService } from "@/lib/adapters"
+import { apiGet, apiPut, type ApiServiceEnvVar } from "@/lib/api"
 import type { EnvVariable } from "@/types/platform"
 
 export interface SaveEnvVarItem {
@@ -8,23 +7,55 @@ export interface SaveEnvVarItem {
   isSecret?: boolean
 }
 
+export interface ServiceEnvPayloadItem {
+  key: string
+  value: string
+  isSecret: boolean
+}
+
+export function normalizeEnvVarsPayload(
+  envVars: SaveEnvVarItem[]
+): ServiceEnvPayloadItem[] {
+  return envVars
+    .map((item) => ({
+      key: item.key.trim(),
+      value: item.value ?? "",
+      isSecret: Boolean(item.isSecret),
+    }))
+    .filter((item) => item.key.length > 0)
+}
+
 export async function getServiceEnvVars(
   serviceId: string
 ): Promise<EnvVariable[]> {
-  const data = await apiGet<ApiService>(`/services/${serviceId}`)
-  const adapted = adaptService(data)
-  return adapted.envVars || []
+  const data = await apiGet<ApiServiceEnvVar[]>(
+    `/services/${encodeURIComponent(serviceId)}/env`
+  )
+  if (!Array.isArray(data)) return []
+  return data.map((item) => ({
+    key: item.key,
+    value: item.value,
+    isSecret: Boolean(item.isSecret),
+  }))
 }
 
 export async function updateServiceEnvVars(
   serviceId: string,
   envVars: SaveEnvVarItem[]
 ): Promise<EnvVariable[]> {
-  const data = await apiPatch<ApiService>(`/services/${serviceId}`, {
-    envVars,
-  })
-  const adapted = adaptService(data)
-  return adapted.envVars || []
+  const payload = normalizeEnvVarsPayload(envVars)
+  const data = await apiPut<ApiServiceEnvVar[]>(
+    `/services/${encodeURIComponent(serviceId)}/env`,
+    payload
+  )
+  if (!Array.isArray(data)) {
+    return payload
+  }
+  return data.map((item) => ({
+    key: item.key,
+    value: item.value,
+    isSecret: Boolean(item.isSecret),
+  }))
 }
 
 export function parseRawEnv(raw: string): SaveEnvVarItem[] {

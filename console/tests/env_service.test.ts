@@ -1,6 +1,96 @@
-import { describe, expect, it } from "bun:test"
+import { afterEach, describe, expect, it, mock } from "bun:test"
 
-import { formatRawEnv, parseRawEnv } from "../services/env.service"
+import {
+  formatRawEnv,
+  getServiceEnvVars,
+  normalizeEnvVarsPayload,
+  parseRawEnv,
+  updateServiceEnvVars,
+} from "../services/env.service"
+
+const originalFetch = globalThis.fetch
+
+afterEach(() => {
+  globalThis.fetch = originalFetch
+})
+
+describe("normalizeEnvVarsPayload", () => {
+  it("trims keys, coerces isSecret to boolean, and drops empty keys", () => {
+    expect(
+      normalizeEnvVarsPayload([
+        { key: "  APP_ENV  ", value: "production" },
+        { key: "SECRET_KEY", value: "s3cr3t", isSecret: true },
+        { key: "   ", value: "ignored" },
+      ])
+    ).toEqual([
+      { key: "APP_ENV", value: "production", isSecret: false },
+      { key: "SECRET_KEY", value: "s3cr3t", isSecret: true },
+    ])
+  })
+})
+
+describe("updateServiceEnvVars contract", () => {
+  it("sends PUT /api/v1/services/{id}/env with a plain JSON array [{key,value,isSecret}]", async () => {
+    let capturedUrl = ""
+    let capturedMethod = ""
+    let capturedBody = ""
+
+    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      capturedUrl = String(input)
+      capturedMethod = init?.method || "GET"
+      capturedBody = String(init?.body || "")
+      return new Response(
+        JSON.stringify([
+          { id: "env-1", key: "APP_ENV", value: "production", isSecret: false },
+          { id: "env-2", key: "API_TOKEN", value: "tok", isSecret: true },
+        ]),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    }) as unknown as typeof fetch
+
+    const result = await updateServiceEnvVars("srv-123", [
+      { key: "APP_ENV", value: "production" },
+      { key: "API_TOKEN", value: "tok", isSecret: true },
+      { key: "", value: "should-be-dropped" },
+    ])
+
+    expect(capturedUrl).toBe("/api/v1/services/srv-123/env")
+    expect(capturedMethod).toBe("PUT")
+
+    const parsed = JSON.parse(capturedBody)
+    expect(Array.isArray(parsed)).toBe(true)
+    expect(parsed).toEqual([
+      { key: "APP_ENV", value: "production", isSecret: false },
+      { key: "API_TOKEN", value: "tok", isSecret: true },
+    ])
+    expect(result).toEqual([
+      { key: "APP_ENV", value: "production", isSecret: false },
+      { key: "API_TOKEN", value: "tok", isSecret: true },
+    ])
+  })
+
+  it("URL-encodes service IDs in GET and PUT /services/{id}/env", async () => {
+    const seenUrls: string[] = []
+    globalThis.fetch = mock(async (input: RequestInfo | URL) => {
+      seenUrls.push(String(input))
+      return new Response(
+        JSON.stringify([
+          { id: "env-1", key: "FOO", value: "bar", isSecret: false },
+        ]),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    }) as unknown as typeof fetch
+
+    const vars = await getServiceEnvVars("srv/alpha 1")
+    await updateServiceEnvVars("srv/alpha 1", [{ key: "FOO", value: "bar" }])
+
+    expect(seenUrls).toEqual([
+      "/api/v1/services/srv%2Falpha%201/env",
+      "/api/v1/services/srv%2Falpha%201/env",
+    ])
+    expect(vars).toEqual([{ key: "FOO", value: "bar", isSecret: false }])
+  })
+})
 
 describe("parseRawEnv", () => {
   it("parses KEY=VALUE lines", () => {

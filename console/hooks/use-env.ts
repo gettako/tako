@@ -1,6 +1,7 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { deploymentKeys } from "@/hooks/use-deployments"
 import {
   getServiceEnvVars,
   updateServiceEnvVars,
@@ -35,6 +36,9 @@ export function useUpdateServiceEnvVars(serviceId: string) {
       })
       queryClient.invalidateQueries({
         queryKey: ["services"],
+      })
+      queryClient.invalidateQueries({
+        queryKey: deploymentKeys.byService(serviceId),
       })
     },
   })

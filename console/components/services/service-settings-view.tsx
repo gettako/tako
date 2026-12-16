@@ -48,7 +48,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useUpdateServiceEnvVars } from "@/hooks/use-env"
-import { parseRawEnv } from "@/services/env.service"
+import { formatRawEnv, normalizeEnvVarsPayload, parseRawEnv } from "@/services/env.service"
 import {
   SearchableSelect,
   type SelectOption,
@@ -74,6 +74,7 @@ import { isValidHostname } from "@/lib/validation"
 import {
   ClusterNode,
   ProjectService,
+  SERVICE_STATUS,
   ServiceBackupConfig,
   ServiceDomain,
   ServiceResourceSpecs,
@@ -167,8 +168,19 @@ export function ServiceSettingsView({
   service,
   nodes,
 }: ServiceSettingsViewProps) {
-  const { updateService, deleteService, addAuditLog, settings, registries = [] } = usePlatformData()
+  const {
+    updateService,
+    deleteService,
+    addAuditLog,
+    settings,
+    registries = [],
+    activeDeployingId,
+    refresh,
+  } = usePlatformData()
   const updateEnvMutation = useUpdateServiceEnvVars(service.id)
+  const isServiceDeploying =
+    activeDeployingId === service.id ||
+    service.status === SERVICE_STATUS.DEPLOYING
 
   const serviceContainers = getServiceContainers(service)
   const mainContainer =
@@ -283,6 +295,8 @@ export function ServiceSettingsView({
   const [revealedSecrets, setRevealedSecrets] = React.useState<
     Record<number, boolean>
   >({})
+  const [envSaveError, setEnvSaveError] = React.useState<string | null>(null)
+  const isSavingEnvRef = React.useRef(false)
 
   // Networking state
   const [portMappings, setPortMappings] = React.useState(
@@ -509,24 +523,33 @@ export function ServiceSettingsView({
 
   // Handle saving Env Vars
   const handleSaveEnv = async () => {
-    if (envMode === "raw") {
-      const parsed = parseRawEnv(envRawText)
-      setEnvVars(
-        parsed.map((p, idx) => ({
-          id: `env-${idx}-${p.key}`,
-          key: p.key,
-          value: p.value,
-          isSecret: Boolean(p.isSecret),
-        }))
-      )
-      await updateEnvMutation.mutateAsync(parsed)
-      updateService(service.id, { envVars: parsed })
-    } else {
-      await updateEnvMutation.mutateAsync(envVars)
-      updateService(service.id, { envVars })
-      setEnvRawText(envVars.map((e) => `${e.key}=${e.value}`).join("\n"))
+    if (
+      isSavingEnvRef.current ||
+      updateEnvMutation.isPending ||
+      isServiceDeploying
+    ) {
+      return
     }
-    triggerFeedback("env")
+    isSavingEnvRef.current = true
+    setEnvSaveError(null)
+    try {
+      const sourceItems =
+        envMode === "raw" ? parseRawEnv(envRawText) : envVars
+      const normalized = normalizeEnvVarsPayload(sourceItems)
+      const saved = await updateEnvMutation.mutateAsync(normalized)
+      setEnvVars(saved)
+      setEnvRawText(formatRawEnv(saved))
+      await refresh()
+      triggerFeedback("env")
+    } catch (err) {
+      setEnvSaveError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to save environment variables."
+      )
+    } finally {
+      isSavingEnvRef.current = false
+    }
   }
 
   // Handle adding port mapping
@@ -1530,14 +1553,43 @@ export function ServiceSettingsView({
                 />
               )}
 
+              <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-600 dark:text-amber-400">
+                <RefreshCw className="mt-0.5 size-3.5 shrink-0" />
+                <span>
+                  Saving environment variables automatically triggers a redeploy
+                  on running services so containers receive the updated values.
+                </span>
+              </div>
+
+              {envSaveError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
+                >
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  <span>{envSaveError}</span>
+                </div>
+              )}
+
               <div className="flex items-center justify-end border-t border-border pt-4">
                 <Button
                   type="button"
                   size="sm"
+                  disabled={updateEnvMutation.isPending || isServiceDeploying}
                   onClick={handleSaveEnv}
                   className="gap-2 text-xs"
                 >
-                  {saveSuccess === "env" ? (
+                  {updateEnvMutation.isPending ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      <span>Saving & Redeploying...</span>
+                    </>
+                  ) : isServiceDeploying ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      <span>Deployment in Progress...</span>
+                    </>
+                  ) : saveSuccess === "env" ? (
                     <>
                       <Check className="size-3.5 text-white" />
                       <span>Variables Saved</span>

@@ -45,6 +45,10 @@ import {
   deleteService as serviceDeleteService,
 } from "@/services/services.service"
 import {
+  normalizeEnvVarsPayload,
+  type SaveEnvVarItem,
+} from "@/services/env.service"
+import {
   getServiceDeployments,
   getDeploymentLogs,
   triggerRollback as serviceTriggerRollback,
@@ -1165,16 +1169,18 @@ export function PlatformDataProvider({
         }
       }
 
-      // If envVars is supplied, also save via PUT /services/:id/env
+      // If envVars is supplied, save via PUT /services/:id/env using the JSON array contract.
       if (Array.isArray(payload.envVars)) {
-        try {
-          await apiPut(`/services/${id}/env`, payload.envVars)
-        } catch (e) {
-          console.error("Failed to sync env vars:", e)
-        }
+        const envPayload = normalizeEnvVarsPayload(
+          payload.envVars as SaveEnvVarItem[]
+        )
+        await apiPut(`/services/${encodeURIComponent(id)}/env`, envPayload)
+        delete payload.envVars
       }
 
-      await apiPatch(`/services/${id}`, payload)
+      if (Object.keys(payload).length > 0) {
+        await apiPatch(`/services/${id}`, payload)
+      }
       await refreshServices()
     },
     [refreshServices]
