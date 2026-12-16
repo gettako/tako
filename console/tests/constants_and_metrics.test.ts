@@ -68,6 +68,7 @@ describe("API Client & Domain Constants Specification", () => {
     expect(PROJECT_ENVIRONMENT.PREVIEW).toBe("preview")
 
     expect(DEPLOYMENT_STATUS.SUCCESS).toBe("success")
+    expect(DEPLOYMENT_STATUS.SUPERSEDED).toBe("superseded")
     expect(DEPLOYMENT_STATUS.FAILED).toBe("failed")
     expect(DEPLOYMENT_STATUS.BUILDING).toBe("building")
     expect(DEPLOYMENT_STATUS.ROLLED_BACK).toBe("rolled_back")

@@ -11,6 +11,7 @@ import type {
 } from "@/lib/api"
 import { getGeoIpSync, isPrivateIp, resolveGeoIp } from "@/lib/geoip"
 import { calculateGeoDistanceKm } from "@/lib/node-geo"
+import { normalizeDeploymentStatus } from "@/lib/status"
 import {
   DEPLOYMENT_STATUS,
   DEPLOYMENT_STEP_STATUS,
@@ -277,26 +278,8 @@ function normalizeServiceStatus(status: string): ServiceStatus {
   }
 }
 
-function normalizeDeploymentStatus(status: string): DeploymentRecord["status"] {
-  switch (status) {
-    case "live":
-    case "healthy":
-    case DEPLOYMENT_STATUS.SUCCESS:
-      return DEPLOYMENT_STATUS.SUCCESS
-    case DEPLOYMENT_STATUS.FAILED:
-    case "error":
-    case "failed_rolled_back":
-      return DEPLOYMENT_STATUS.FAILED
-    case DEPLOYMENT_STATUS.ROLLED_BACK:
-      return DEPLOYMENT_STATUS.ROLLED_BACK
-    case "queued":
-    case DEPLOYMENT_STATUS.BUILDING:
-    case "deploying":
-      return DEPLOYMENT_STATUS.BUILDING
-    default:
-      return DEPLOYMENT_STATUS.PENDING
-  }
-}
+// Re-export for callers that import normalization helpers from adapters.
+export { normalizeDeploymentStatus }
 
 function adaptSteps(deployment: ApiDeployment): DeploymentPipelineStep[] {
   let raw = deployment.steps

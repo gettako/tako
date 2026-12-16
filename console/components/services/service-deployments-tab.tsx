@@ -8,6 +8,7 @@ import {
   Copy,
   Download,
   GitBranch,
+  History,
   Loader2,
   Rocket,
   RotateCcw,
@@ -49,6 +50,8 @@ import {
 } from "@/lib/deployment-mock"
 import { cn } from "@/lib/utils"
 import { formatCommitHash } from "@/lib/adapters"
+import { ApiError } from "@/lib/api"
+import { formatRollbackError, getDeploymentStatusMeta } from "@/lib/status"
 
 interface ServiceDeploymentsTabProps {
   service: ProjectService
@@ -101,7 +104,19 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
     return found || history[0] || service.lastDeployment
   }, [history, selectedDeploymentId, service.lastDeployment])
 
-  const activeDeploymentId = service.lastDeployment?.id || history[0]?.id
+  const activeDeploymentId = React.useMemo(() => {
+    const liveFromHistory = history.find(
+      (d) => d.status === DEPLOYMENT_STATUS.SUCCESS
+    )
+    if (liveFromHistory?.id) return liveFromHistory.id
+    if (
+      service.lastDeployment?.id &&
+      service.lastDeployment.status === DEPLOYMENT_STATUS.SUCCESS
+    ) {
+      return service.lastDeployment.id
+    }
+    return undefined
+  }, [history, service.lastDeployment])
 
   const isPending =
     !selectedDeployment.id ||
@@ -110,14 +125,20 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
 
   const isSelectedActiveRelease =
     !isPending &&
-    (selectedDeployment.id
-      ? selectedDeployment.id === activeDeploymentId
-      : selectedDeployment.commitHash === service.lastDeployment?.commitHash) &&
+    selectedDeployment.status === DEPLOYMENT_STATUS.SUCCESS &&
+    Boolean(activeDeploymentId) &&
+    selectedDeployment.id === activeDeploymentId &&
     !isDeploying
   const isSelectedDeploying =
-    isDeploying && selectedDeployment.id === history[0]?.id
+    (isDeploying && selectedDeployment.id === history[0]?.id) ||
+    selectedDeployment.status === DEPLOYMENT_STATUS.BUILDING
   const isSelectedFailed =
     selectedDeployment.status === DEPLOYMENT_STATUS.FAILED
+  const isSelectedSuperseded =
+    selectedDeployment.status === DEPLOYMENT_STATUS.SUPERSEDED
+  const selectedStatusMeta = getDeploymentStatusMeta(
+    isSelectedDeploying ? DEPLOYMENT_STATUS.BUILDING : selectedDeployment.status
+  )
 
   // Step filter for pipeline & log sync
   const [selectedStepName, setSelectedStepName] =
@@ -138,6 +159,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
   const [rollbackTarget, setRollbackTarget] =
     React.useState<DeploymentRecord | null>(null)
   const [isRollingBack, setIsRollingBack] = React.useState(false)
+  const [rollbackError, setRollbackError] = React.useState<string | null>(null)
 
   // Webhook info modal
   const [showWebhookInfo, setShowWebhookInfo] = React.useState(false)
@@ -260,18 +282,25 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
   }
 
   const handleOpenRollbackDialog = (dep: DeploymentRecord) => {
+    setRollbackError(null)
     setRollbackTarget(dep)
   }
 
   const handleConfirmRollback = async () => {
-    if (!rollbackTarget) return
+    if (!rollbackTarget || isRollingBack || isDeploying) return
     setIsRollingBack(true)
+    setRollbackError(null)
     try {
       await triggerRollbackMutation.mutateAsync(rollbackTarget.id)
       await loadDeployments()
+      setRollbackTarget(null)
+    } catch (err) {
+      setRollbackError(formatRollbackError(err))
+      if (err instanceof ApiError && err.status === 404) {
+        void loadDeployments()
+      }
     } finally {
       setIsRollingBack(false)
-      setRollbackTarget(null)
     }
   }
 
@@ -302,34 +331,32 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               <div
                 className={cn(
                   "flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium",
-                  isSelectedDeploying
-                    ? "border-primary/40 bg-primary/10 text-primary"
-                    : isSelectedFailed
-                      ? "border-rose-500/40 bg-rose-500/10 text-rose-500"
-                      : isPending
-                        ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
-                        : "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                  selectedStatusMeta.badgeClass
                 )}
               >
                 {isSelectedDeploying ? (
                   <Loader2 className="size-3 animate-spin text-primary" />
                 ) : isSelectedFailed ? (
                   <AlertTriangle className="size-3 text-rose-500" />
-                ) : isPending ? (
-                  <span className="size-2 rounded-full bg-amber-500" />
+                ) : isSelectedSuperseded ? (
+                  <History className="size-3" />
                 ) : (
-                  <span className="size-2 rounded-full bg-emerald-500" />
+                  <span
+                    className={cn("size-2 rounded-full", selectedStatusMeta.dotClass)}
+                  />
                 )}
-                <span className="capitalize">
+                <span>
                   {isSelectedDeploying
                     ? "Deploying (in progress)"
                     : isSelectedFailed
                       ? "Build Failed"
                       : isPending
                         ? "Not Deployed Yet"
-                        : isSelectedActiveRelease
-                          ? "Active Production"
-                          : "Verified Build"}
+                        : isSelectedSuperseded
+                          ? "Superseded"
+                          : isSelectedActiveRelease
+                            ? "Active Production"
+                            : selectedStatusMeta.label}
                 </span>
               </div>
 
@@ -375,7 +402,11 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               <Button
                 type="button"
                 size="sm"
-                onClick={() => triggerDeployMutation.mutate()}
+                disabled={isDeploying || triggerDeployMutation.isPending}
+                onClick={() => {
+                  if (isDeploying || triggerDeployMutation.isPending) return
+                  triggerDeployMutation.mutate()
+                }}
                 className="gap-1.5 font-mono text-[11px] font-semibold text-primary-foreground"
               >
                 <Rocket className="size-3.5" />
@@ -664,7 +695,12 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
       {/* Rollback Confirmation Dialog */}
       <Dialog
         open={!!rollbackTarget}
-        onOpenChange={(open) => !open && setRollbackTarget(null)}
+        onOpenChange={(open) => {
+          if (!open && !isRollingBack) {
+            setRollbackTarget(null)
+            setRollbackError(null)
+          }
+        }}
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -716,6 +752,19 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   </div>
                 </div>
               </div>
+              {rollbackError && (
+                <div
+                  role="alert"
+                  className="rounded border border-rose-500/40 bg-rose-500/10 p-3 text-rose-500"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                    <span className="text-xs leading-relaxed">
+                      {rollbackError}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -725,7 +774,10 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               variant="outline"
               size="sm"
               disabled={isRollingBack}
-              onClick={() => setRollbackTarget(null)}
+              onClick={() => {
+                setRollbackTarget(null)
+                setRollbackError(null)
+              }}
               className="text-xs"
             >
               Cancel
@@ -733,7 +785,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
             <Button
               type="button"
               size="sm"
-              disabled={isRollingBack}
+              disabled={isRollingBack || isDeploying}
               onClick={handleConfirmRollback}
               className="gap-1.5 text-xs"
             >
