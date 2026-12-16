@@ -26,6 +26,10 @@ import (
 func main() {
 	cfg := config.Load()
 
+	if err := api.ConfigureTrustedProxies(cfg.TrustedProxies); err != nil {
+		log.Fatalf("[tako-server] TAKO_TRUSTED_PROXIES: %v", err)
+	}
+
 	log.Printf("[tako-server] initializing database at %s...", cfg.DBPath)
 	db, err := store.OpenDB(cfg.DBPath)
 	if err != nil {

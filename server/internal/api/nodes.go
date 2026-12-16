@@ -196,10 +196,7 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
-			clientIP := r.RemoteAddr
-			if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-				clientIP = strings.Split(xff, ",")[0]
-			}
+			clientIP := extractRequestIP(r)
 			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 				Action:     "delete_node",
 				TargetType: "node",
@@ -329,10 +326,7 @@ func handleRebootNode(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		clientIP := r.RemoteAddr
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			clientIP = strings.Split(xff, ",")[0]
-		}
+		clientIP := extractRequestIP(r)
 
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "reboot_node",

@@ -47,6 +47,11 @@ func freePort(t *testing.T) string {
 
 func setup(t *testing.T) env {
 	t.Helper()
+	return setupWithEnv(t)
+}
+
+func setupWithEnv(t *testing.T, extraEnv ...string) env {
+	t.Helper()
 	if base := os.Getenv("TAKO_E2E_BASE_URL"); base != "" {
 		return env{
 			base:     strings.TrimRight(base, "/"),
@@ -71,6 +76,7 @@ func setup(t *testing.T) env {
 		"TAKO_INITIAL_ADMIN_EMAIL="+e.email, "TAKO_INITIAL_ADMIN_PASSWORD="+e.password,
 		"TAKO_ENV=test",
 	)
+	cmd.Env = append(cmd.Env, extraEnv...)
 	var logs bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &logs, &logs
 	if err := cmd.Start(); err != nil {
@@ -235,6 +241,11 @@ func TestE2E(t *testing.T) {
 		if code, _ := victim.do("POST", "/api/v1/auth/login", map[string]string{"email": e.email, "password": e.password}); code != 429 {
 			t.Fatalf("blocked IP must stay blocked, got %d", code)
 		}
+		// prepending a spoofed leftmost XFF entry must not bypass the block (rightmost untrusted wins)
+		spoofed := &client{t: t, base: e.base, ip: "198.51.100.250, 192.0.2.99"}
+		if code, _ := spoofed.do("POST", "/api/v1/auth/login", map[string]string{"email": e.email, "password": e.password}); code != 429 {
+			t.Fatalf("leftmost XFF spoof must not bypass rate limit, got %d", code)
+		}
 		// a different (spoofed) client IP is unaffected
 		other := &client{t: t, base: e.base, ip: "192.0.2.100"}
 		other.expect(200, "POST", "/api/v1/auth/login", map[string]string{"email": e.email, "password": e.password})
@@ -300,4 +311,24 @@ func TestE2E(t *testing.T) {
 			t.Fatal("registered node not visible via REST")
 		}
 	})
+}
+
+func TestE2E_UntrustedProxyIgnoresXFF(t *testing.T) {
+	if os.Getenv("TAKO_E2E_BASE_URL") != "" {
+		t.Skip("requires dedicated local server with custom TAKO_TRUSTED_PROXIES")
+	}
+	// Only trust an unreachable CIDR so loopback (127.0.0.1) is untrusted.
+	e := setupWithEnv(t, "TAKO_TRUSTED_PROXIES=10.255.255.0/24")
+
+	var last int
+	for i := 0; i < 12; i++ {
+		c := &client{t: t, base: e.base, ip: fmt.Sprintf("203.0.113.%d", i+1)}
+		last, _ = c.do("POST", "/api/v1/auth/login", map[string]string{
+			"email":    e.email,
+			"password": fmt.Sprintf("wrong-%d", i),
+		})
+	}
+	if last != 429 {
+		t.Fatalf("expected 429 when untrusted peer rotates X-Forwarded-For, got %d", last)
+	}
 }

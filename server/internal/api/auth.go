@@ -780,10 +780,7 @@ func handleGetSessions(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 		// Ensure there is at least the current session representing the user's connection
 		if len(sessions) == 0 {
-			ip := r.Header.Get("X-Forwarded-For")
-			if ip == "" {
-				ip = r.RemoteAddr
-			}
+			ip := extractRequestIP(r)
 			ua := r.UserAgent()
 			device := "Browser Session"
 			if strings.Contains(ua, "Macintosh") {

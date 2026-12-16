@@ -6,9 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"net"
 	"net/http"
-	"strings"
 
 	"gettako.dev/tako/internal/orchestrator"
 	"github.com/go-chi/chi/v5"
@@ -24,33 +22,6 @@ type HealthResponse struct {
 // PingResponse represents basic ping response payload.
 type PingResponse struct {
 	Message string `json:"message"`
-}
-
-// extractRequestIP extracts the client IP address from proxy headers (X-Forwarded-For, X-Real-IP) or RemoteAddr.
-func extractRequestIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		parts := strings.Split(xff, ",")
-		if len(parts) > 0 {
-			clean := strings.TrimSpace(parts[0])
-			if clean != "" {
-				return clean
-			}
-		}
-	}
-	if xrip := r.Header.Get("X-Real-IP"); xrip != "" {
-		clean := strings.TrimSpace(xrip)
-		if clean != "" {
-			return clean
-		}
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err == nil && host != "" {
-		return host
-	}
-	if r.RemoteAddr != "" {
-		return r.RemoteAddr
-	}
-	return "127.0.0.1"
 }
 
 // clientIPMiddleware injects the resolved client IP into the request context for audit logging.
@@ -69,7 +40,6 @@ func NewRouter(db *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 
 	r.Use(middleware.RequestID)
 	r.Use(corsMiddleware)
-	r.Use(middleware.RealIP)
 	r.Use(clientIPMiddleware)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
