@@ -45,85 +45,6 @@ interface TelemetryPacket {
   message: string
 }
 
-const INITIAL_PACKETS: TelemetryPacket[] = [
-  {
-    id: "pkt-1",
-    timestamp: "10:18:42.108",
-    nodeId: "node-master-sg",
-    nodeName: "tako-master-sg01",
-    type: "heartbeat",
-    level: "success",
-    message:
-      "Bidirectional gRPC keepalive ACK. Ingestion roundtrip: 4ms. Channel state: READY",
-  },
-  {
-    id: "pkt-2",
-    timestamp: "10:18:41.890",
-    nodeId: "node-worker-jp",
-    nodeName: "tako-worker-tyo02",
-    type: "resource",
-    level: "info",
-    message: "Resource metrics sample: CPU 54%, RAM 68% (43.5/64 GB), Disk 48%",
-  },
-  {
-    id: "pkt-3",
-    timestamp: "10:18:40.210",
-    nodeId: "node-worker-au",
-    nodeName: "tako-worker-syd03",
-    type: "network",
-    level: "info",
-    message: "Egress burst reported: 1890.3 MB cumulative TX, 0 dropped frames",
-  },
-  {
-    id: "pkt-4",
-    timestamp: "10:18:38.995",
-    nodeId: "node-master-sg",
-    nodeName: "tako-master-sg01",
-    type: "container",
-    level: "info",
-    message:
-      "Container health inspection: tako_edge-router (HTTP 200 OK, latency 2ms)",
-  },
-  {
-    id: "pkt-5",
-    timestamp: "10:18:37.400",
-    nodeId: "node-worker-jp",
-    nodeName: "tako-worker-tyo02",
-    type: "container",
-    level: "info",
-    message:
-      "ClickHouse ingestion rate: 42,800 events/sec, buffer flush cycle complete",
-  },
-  {
-    id: "pkt-6",
-    timestamp: "10:18:36.120",
-    nodeId: "node-worker-de",
-    nodeName: "tako-worker-fra05",
-    type: "heartbeat",
-    level: "success",
-    message:
-      "Bidirectional gRPC keepalive ACK. Ingestion roundtrip: 74ms. Channel state: READY",
-  },
-  {
-    id: "pkt-7",
-    timestamp: "10:18:35.805",
-    nodeId: "node-worker-us",
-    nodeName: "tako-worker-sfo06",
-    type: "resource",
-    level: "info",
-    message: "Resource metrics sample: CPU 49%, RAM 62% (39.7/64 GB), Disk 44%",
-  },
-  {
-    id: "pkt-8",
-    timestamp: "10:18:34.990",
-    nodeId: "node-worker-uk",
-    nodeName: "tako-worker-lon04",
-    type: "network",
-    level: "info",
-    message: "Egress burst reported: 1240.5 MB cumulative TX, 0 dropped frames",
-  },
-]
-
 export function ClusterMonitorView() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -172,13 +93,12 @@ export function ClusterMonitorView() {
     }
   }
 
-  const { nodes, refresh, setDataMode } = usePlatformData()
+  const { nodes, refresh } = usePlatformData()
   const [isStreaming, setIsStreaming] = React.useState(true)
   const [selectedNodeFilter, setSelectedNodeFilter] = React.useState("all")
   const [selectedTypeFilter, setSelectedTypeFilter] = React.useState("all")
   const [searchQuery, setSearchQuery] = React.useState("")
-  const [packets, setPackets] =
-    React.useState<TelemetryPacket[]>(INITIAL_PACKETS)
+  const [packets, setPackets] = React.useState<TelemetryPacket[]>([])
   const [isRefreshing, setIsRefreshing] = React.useState(false)
 
   // Topology state
@@ -243,53 +163,6 @@ export function ClusterMonitorView() {
             .reduce((acc, n) => acc + (n.grpcLatencyMs || 0), 0) / onlineNodes
         )
       : 0
-
-  // Periodic simulated packet streaming
-  React.useEffect(() => {
-    if (!isStreaming || nodes.length === 0) return
-
-    const timer = setInterval(() => {
-      const randomNode = nodes[Math.floor(Math.random() * nodes.length)]
-      if (!randomNode) return
-
-      const types: Array<TelemetryPacket["type"]> = [
-        "heartbeat",
-        "resource",
-        "container",
-        "network",
-      ]
-      const chosenType = types[Math.floor(Math.random() * types.length)]
-      const timestamp =
-        new Date().toTimeString().split(" ")[0] +
-        "." +
-        Math.floor(Math.random() * 900 + 100)
-
-      let message = ""
-      if (chosenType === "heartbeat") {
-        message = `gRPC ping response: ${randomNode.grpcLatencyMs}ms (mTLS session valid, next interval 5s)`
-      } else if (chosenType === "resource") {
-        message = `Telemetry frame: CPU ${randomNode.cpuPercent}%, Memory ${randomNode.memoryPercent}%, Disk ${randomNode.diskPercent}%`
-      } else if (chosenType === "container") {
-        message = `Docker engine report: ${randomNode.runningContainers} containers active and supervised`
-      } else {
-        message = `Network socket telemetry: RX ${Math.floor(Math.random() * 40 + 10)} MB/s, TX ${Math.floor(Math.random() * 60 + 20)} MB/s`
-      }
-
-      const newPacket: TelemetryPacket = {
-        id: `pkt-${Date.now()}`,
-        timestamp,
-        nodeId: randomNode.id,
-        nodeName: randomNode.name,
-        type: chosenType,
-        level: "info",
-        message,
-      }
-
-      setPackets((prev) => [newPacket, ...prev.slice(0, 49)])
-    }, 3500)
-
-    return () => clearInterval(timer)
-  }, [isStreaming, nodes])
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
@@ -376,8 +249,6 @@ export function ClusterMonitorView() {
           description="There are currently no active edge nodes streaming telemetry to the master daemon."
           actionLabel="Connect Node"
           onAction={() => window.location.assign("/nodes")}
-          secondaryActionLabel="Restore Sample Data"
-          onSecondaryAction={() => setDataMode(true)}
         />
       </div>
     )

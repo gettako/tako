@@ -18,11 +18,7 @@ import { Project } from "@/types/platform"
 export function ProjectsView() {
   const { data: projects = [], isPending, isError } = useProjects()
   const deleteProjectMutation = useDeleteProject()
-  const {
-    projectsViewMode,
-    setProjectsViewMode,
-    setDataMode,
-  } = usePlatformData()
+  const { projectsViewMode, setProjectsViewMode } = usePlatformData()
 
   const deleteProject = async (id: string) => {
     await deleteProjectMutation.mutateAsync(id)
@@ -109,8 +105,6 @@ export function ProjectsView() {
           description="Projects help you organize services, manage environment credentials, and deploy across edge nodes."
           actionLabel="Create First Project"
           onAction={() => setCreateProjectOpen(true)}
-          secondaryActionLabel="Restore Sample Data"
-          onSecondaryAction={() => setDataMode(true)}
         />
       ) : filteredProjects.length === 0 ? (
         <EmptyState
