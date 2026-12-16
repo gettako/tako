@@ -99,6 +99,11 @@ func (o *Orchestrator) RevokeUserSession(token string) {
 	o.sessions.Revoke(token)
 }
 
+// RevokeOtherUserSessions clears all in-memory sessions for userID except keepToken.
+func (o *Orchestrator) RevokeOtherUserSessions(userID, keepToken string) int {
+	return o.sessions.RevokeOtherForUser(userID, keepToken)
+}
+
 // RegisterNodeAuthToken maps an agent authentication token to its node ID.
 func (o *Orchestrator) RegisterNodeAuthToken(token, nodeID string) {
 	o.nodeTokensMu.Lock()

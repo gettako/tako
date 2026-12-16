@@ -771,12 +771,61 @@ func handleDeletePasskey(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
+func userSessionsKey(userID string) string {
+	return "user_sessions:" + userID
+}
+
+func loadUserSessions(ctx context.Context, orch *orchestrator.Orchestrator, userID string) []SessionItem {
+	key := userSessionsKey(userID)
+	if s, err := orch.Queries().GetSetting(ctx, key); err == nil {
+		var raw []SessionItem
+		_ = json.Unmarshal([]byte(s.Value), &raw)
+		scoped := make([]SessionItem, 0, len(raw))
+		for _, item := range raw {
+			if item.UserID == "" || item.UserID == userID {
+				item.UserID = userID
+				scoped = append(scoped, item)
+			}
+		}
+		return scoped
+	}
+
+	// Lazy, safe migration from legacy global "user_sessions" key: only copy entries owned by userID.
+	if legacy, err := orch.Queries().GetSetting(ctx, "user_sessions"); err == nil {
+		var all []SessionItem
+		_ = json.Unmarshal([]byte(legacy.Value), &all)
+		migrated := make([]SessionItem, 0)
+		for _, item := range all {
+			if item.UserID == userID || (item.UserID == "" && userID == "usr_admin") {
+				item.UserID = userID
+				migrated = append(migrated, item)
+			}
+		}
+		if len(migrated) > 0 {
+			saveUserSessions(ctx, orch, userID, migrated)
+		}
+		return migrated
+	}
+	return []SessionItem{}
+}
+
+func saveUserSessions(ctx context.Context, orch *orchestrator.Orchestrator, userID string, sessions []SessionItem) {
+	data, _ := json.Marshal(sessions)
+	_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{
+		Key:   userSessionsKey(userID),
+		Value: string(data),
+	})
+}
+
 func handleGetSessions(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		sessions := []SessionItem{}
-		if s, err := orch.Queries().GetSetting(r.Context(), "user_sessions"); err == nil {
-			_ = json.Unmarshal([]byte(s.Value), &sessions)
+		user, err := resolveAuthUser(r, orch)
+		if err != nil {
+			http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
+			return
 		}
+
+		sessions := loadUserSessions(r.Context(), orch, user.ID)
 
 		// Ensure there is at least the current session representing the user's connection
 		if len(sessions) == 0 {
@@ -795,7 +844,7 @@ func handleGetSessions(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 			sessions = append(sessions, SessionItem{
 				ID:         "sess-active",
-				UserID:     "usr_admin",
+				UserID:     user.ID,
 				IPAddress:  ip,
 				UserAgent:  ua,
 				Device:     device,
@@ -804,11 +853,7 @@ func handleGetSessions(orch *orchestrator.Orchestrator) http.HandlerFunc {
 				LastActive: "Just now",
 			})
 
-			data, _ := json.Marshal(sessions)
-			_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-				Key:   "user_sessions",
-				Value: string(data),
-			})
+			saveUserSessions(r.Context(), orch, user.ID, sessions)
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -819,29 +864,36 @@ func handleGetSessions(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 func handleDeleteSession(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		user, err := resolveAuthUser(r, orch)
+		if err != nil {
+			http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
+			return
+		}
+
 		id := chi.URLParam(r, "id")
 		if id == "" {
 			http.Error(w, `{"error":"ID is required"}`, http.StatusBadRequest)
 			return
 		}
 
-		sessions := []SessionItem{}
-		if s, err := orch.Queries().GetSetting(r.Context(), "user_sessions"); err == nil {
-			_ = json.Unmarshal([]byte(s.Value), &sessions)
-		}
+		sessions := loadUserSessions(r.Context(), orch, user.ID)
 
 		filtered := make([]SessionItem, 0, len(sessions))
+		found := false
 		for _, s := range sessions {
-			if s.ID != id {
-				filtered = append(filtered, s)
+			if s.ID == id && s.UserID == user.ID {
+				found = true
+				continue
 			}
+			filtered = append(filtered, s)
 		}
 
-		data, _ := json.Marshal(filtered)
-		_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-			Key:   "user_sessions",
-			Value: string(data),
-		})
+		if !found {
+			http.Error(w, `{"error":"Session not found"}`, http.StatusNotFound)
+			return
+		}
+
+		saveUserSessions(r.Context(), orch, user.ID, filtered)
 
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "revoke_session",
@@ -858,10 +910,13 @@ func handleDeleteSession(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 func handleRevokeOtherSessions(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		sessions := []SessionItem{}
-		if s, err := orch.Queries().GetSetting(r.Context(), "user_sessions"); err == nil {
-			_ = json.Unmarshal([]byte(s.Value), &sessions)
+		user, err := resolveAuthUser(r, orch)
+		if err != nil {
+			http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
+			return
 		}
+
+		sessions := loadUserSessions(r.Context(), orch, user.ID)
 
 		filtered := make([]SessionItem, 0, 1)
 		for _, s := range sessions {
@@ -874,11 +929,8 @@ func handleRevokeOtherSessions(orch *orchestrator.Orchestrator) http.HandlerFunc
 			filtered = append(filtered, sessions[0])
 		}
 
-		data, _ := json.Marshal(filtered)
-		_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-			Key:   "user_sessions",
-			Value: string(data),
-		})
+		saveUserSessions(r.Context(), orch, user.ID, filtered)
+		orch.RevokeOtherUserSessions(user.ID, extractAuthToken(r))
 
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "revoke_all_other_sessions",

@@ -75,6 +75,20 @@ func (s *SessionStore) Revoke(token string) {
 	delete(s.sessions, token)
 }
 
+// RevokeOtherForUser revokes all in-memory sessions belonging to userID except keepToken.
+func (s *SessionStore) RevokeOtherForUser(userID, keepToken string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	revoked := 0
+	for token, sess := range s.sessions {
+		if sess.UserID == userID && token != keepToken {
+			delete(s.sessions, token)
+			revoked++
+		}
+	}
+	return revoked
+}
+
 // PruneExpired purges all sessions that have passed their expiration deadline.
 func (s *SessionStore) PruneExpired() int {
 	s.mu.Lock()
