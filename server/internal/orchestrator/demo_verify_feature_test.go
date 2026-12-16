@@ -92,6 +92,11 @@ func TestFeature_DemoVerify_CompleteE2ELifecycle(t *testing.T) {
 		if initialTask.GetDeploy().GetRepository() != "https://github.com/supianidz/tako-demo-verify" {
 			t.Errorf("expected initial repo deploy task")
 		}
+		// Deploys of one service are serialized: finish the auto-deploy so later ones can start.
+		agentSession.HandleResult(&takov1.AgentTaskResult{
+			TaskId: initialTask.GetTaskId(),
+			Result: &takov1.AgentTaskResult_DeployLog{DeployLog: &takov1.DeployLogChunk{Step: "Live", Message: "ok"}},
+		})
 	case <-time.After(3 * time.Second):
 		t.Fatalf("timed out waiting for initial auto-deploy task")
 	}

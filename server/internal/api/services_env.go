@@ -131,7 +131,7 @@ func handleUpdateServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 
 		// If service was healthy, re-trigger deployment so new env vars are applied
 		if srv.Status == "healthy" {
-			_, _ = orch.TriggerDeploy(r.Context(), id)
+			_, _ = orch.TriggerEnvRedeploy(r.Context(), id)
 		}
 
 		RespondJSON(w, http.StatusOK, res)

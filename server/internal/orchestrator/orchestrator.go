@@ -43,6 +43,8 @@ type Orchestrator struct {
 
 	nodeTokensMu sync.RWMutex
 	nodeTokens   map[string]string
+
+	deployQ deployQueue
 }
 
 // New initializes an Orchestrator with database, event bus, and session stores.

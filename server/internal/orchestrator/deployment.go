@@ -502,6 +502,10 @@ func (o *Orchestrator) TriggerDeploy(ctx context.Context, serviceID string) (*db
 
 // TriggerDeployWithParams initiates a new deployment pipeline with optional branch and commitHash overrides.
 func (o *Orchestrator) TriggerDeployWithParams(ctx context.Context, serviceID, branch, commitHash string) (*db.Deployment, error) {
+	return o.triggerDeploy(ctx, serviceID, branch, commitHash, nil)
+}
+
+func (o *Orchestrator) triggerDeploy(ctx context.Context, serviceID, branch, commitHash string, onStart func()) (*db.Deployment, error) {
 	srv, err := o.queries.GetServiceByID(ctx, serviceID)
 	if err != nil {
 		return nil, fmt.Errorf("service not found: %w", err)
@@ -574,7 +578,7 @@ func (o *Orchestrator) TriggerDeployWithParams(ctx context.Context, serviceID, b
 	// Run deployment pipeline asynchronously with updated service object
 	srv.CommitHash = targetCommit
 	srv.Branch = targetBranch
-	go o.runDeploymentPipeline(srv, depID, previewDomain, previewURL)
+	o.startPipeline(srv, depID, previewDomain, previewURL, onStart)
 
 	return &dep, nil
 }
@@ -1157,7 +1161,7 @@ func (o *Orchestrator) RollbackDeployment(ctx context.Context, depID string) (*d
 		},
 	})
 
-	go o.runDeploymentPipeline(srv, newDepID, previewDomain, previewURL)
+	o.startPipeline(srv, newDepID, previewDomain, previewURL, nil)
 
 	return &dep, nil
 }
