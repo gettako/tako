@@ -1,11 +1,11 @@
 ---
 title: "API Overview"
-description: "Integration guide, authentication methods, and response formats for the Tako Control Plane REST API."
+description: "Authenticate to the TAKO REST API and trigger deployments from your own tooling."
 ---
 
 ## API Overview
 
-The Tako Control Plane provides a comprehensive RESTful API for automating and managing every aspect of the platform: projects, services, deployments, worker nodes, custom domains, container registries, audit logs, and real-time telemetry.
+Everything the console does goes through the REST API, so you can automate the same things: projects, services, deployments, nodes, domains, registries, backups and metrics.
 
 All API endpoints are rooted at `/api/v1` and exchange standard JSON payloads.
 
@@ -14,22 +14,37 @@ All API endpoints are rooted at `/api/v1` and exchange standard JSON payloads.
 ```text
 http://<MASTER_SERVER_IP>:8080/api/v1
 ```
-*(Or via your production HTTPS domain: `https://api.yourdomain.com/api/v1`)*.
+
+The API is served by `tako-server` on port 8080 and proxied by the
+console under the same `/api/v1` path, so if your console is behind a
+domain you can use `https://console.yourdomain.com/api/v1` instead.
+Do not expose port 8080 to the internet directly if you can avoid it.
 
 ---
 
 ## Authentication
 
-Tako supports two authentication methods:
+Authentication is session-based. There are no long-lived API keys yet.
 
-### 1. Cookie-Based Session (Tako Console)
-When operators sign in through the Tako Console web interface, the server issues an HTTP-only secure cookie named `tako_session`. This cookie is automatically attached to subsequent requests dispatched to `/api/v1/*`.
+### 1. Cookie session (console)
+Signing in through the console sets an HTTP-only `tako_session` cookie, which the browser sends with every `/api/v1/*` request.
 
-### 2. Bearer API Token (CI/CD & Automation)
-For programmatic access (such as GitHub Actions, GitLab CI, curl, or internal microservices), supply a Personal Access Token in the `Authorization` header:
+### 2. Bearer token (scripts and CI)
+`POST /api/v1/auth/login` with your email and password returns a session
+token. Send it as a bearer token:
 
 ```bash
-curl -X GET "https://api.yourdomain.com/api/v1/projects" \
+curl -X POST "https://console.yourdomain.com/api/v1/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@example.com","password":"<PASSWORD>"}'
+```
+
+This is a login session, not a scoped API key: it has your full account
+permissions and will expire or be revoked on logout. Treat it like a
+password, and prefer the GitHub App integration for deploy-on-push. Then:
+
+```bash
+curl -X GET "https://console.yourdomain.com/api/v1/projects" \
   -H "Authorization: Bearer <YOUR_API_TOKEN>" \
   -H "Accept: application/json"
 ```
@@ -55,9 +70,7 @@ If a validation error or internal fault occurs, the API returns a standardized e
 
 ```json
 {
-  "error": "Resource not found",
-  "message": "Service with ID 'svc-xyz' does not exist in this project",
-  "code": 404
+  "error": "Resource not found"
 }
 ```
 
@@ -67,16 +80,16 @@ If a validation error or internal fault occurs, the API returns a standardized e
 
 <CodeGroup>
 ```bash Health Check
-curl -X GET "https://api.yourdomain.com/health"
+curl -X GET "http://<MASTER_SERVER_IP>:8080/health"
 ```
 
 ```bash List Projects
-curl -X GET "https://api.yourdomain.com/api/v1/projects" \
+curl -X GET "https://console.yourdomain.com/api/v1/projects" \
   -H "Authorization: Bearer tako_pat_xxxxxxxx"
 ```
 
 ```bash Trigger Deployment
-curl -X POST "https://api.yourdomain.com/api/v1/services/svc-123/deploy" \
+curl -X POST "https://console.yourdomain.com/api/v1/services/svc-123/deploy" \
   -H "Authorization: Bearer tako_pat_xxxxxxxx" \
   -H "Content-Type: application/json"
 ```
@@ -86,4 +99,4 @@ curl -X POST "https://api.yourdomain.com/api/v1/services/svc-123/deploy" \
 
 ## Endpoint Specification
 
-Navigate using the sidebar under the **API Endpoints** tab to explore interactive documentation and code examples for all 16 Tako API domains (Auth, Deployments, Nodes, Services, Projects, Backups, Ingress, Metrics, etc.), generated directly from the official OpenAPI 3.1.0 specification.
+The **API Endpoints** tab lists every endpoint from the OpenAPI specification, with request and response schemas.

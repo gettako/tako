@@ -1,17 +1,17 @@
 ---
 title: "Deployments Guide"
-description: "Comprehensive guide to deploying applications from Git repositories, container registries, managing environment variables, and zero-downtime rollbacks."
+description: "Deploy from Git or a pre-built image, manage environment variables, and roll back safely."
 ---
 
 ## Deployment Workflows
 
-Tako supports flexible deployment pipelines designed for modern developer workflows. You can deploy services directly from raw source code in a Git repository or from pre-built container images stored in public and private container registries.
+You can deploy a service from source in a Git repository, from a Compose stack, or from a pre-built image in a public or private registry.
 
 ---
 
 ## 1. Deploying from a Git Repository
 
-Tako's internal `GitBuilder` handles repository cloning, commit resolution, and Dockerfile compilation automatically.
+The agent clones the repository on the target node and builds the Dockerfile there.
 
 ### Configuration Steps
 1. Navigate to your project in the Tako Console and click **New Service**.
@@ -28,7 +28,7 @@ Tako's internal `GitBuilder` handles repository cloning, commit resolution, and 
 When a Git deployment is triggered:
 1. `tako-agent` checks out the target repository and captures the exact commit hash and author metadata.
 2. The agent executes a localized Docker build with cache optimizations.
-3. The resulting container image is tagged uniquely with the short commit hash (`tako-app-<service>-<commit>`).
+3. The new container is named after the service and short commit hash (`tako-app-<service>-<commit>`), so releases sit side by side until the health check passes.
 
 ---
 
@@ -44,13 +44,13 @@ redis:7-alpine
 ghcr.io/org/api:v1.2.0
 ```
 
-### Using Private Registries (GHCR, Docker Hub, AWS ECR)
+### Using Private Registries (GHCR, Docker Hub, Quay, Harbor, …)
 To deploy from a private registry:
 1. Go to **Settings > Registries** in the Tako Console.
 2. Click **Add Registry** and select your provider:
    - **GitHub Container Registry (`ghcr.io`)**: Provide your GitHub username and a token with `read:packages` scope.
    - **Docker Hub (`docker.io`)**: Provide your Docker ID and Access Token.
-   - **AWS ECR / Custom Registry**: Provide the registry URL, username, and authentication token.
+   - **Custom Registry**: Provide the registry URL, username, and password or token. Any registry that accepts username/password (or token) authentication works; cloud registries that need short-lived IAM credentials are not supported directly.
 3. In your service configuration, reference the full image name (`ghcr.io/your-org/private-service:v1.0.0`). Tako automatically injects the authenticated pull credentials during deployment.
 
 ---
@@ -58,7 +58,7 @@ To deploy from a private registry:
 ## 3. Environment Variables & Secret Encryption
 
 Environment variables configure runtime behavior without altering container images:
-- **AES-GCM Encryption**: All sensitive environment variable values and registry credentials are encrypted at rest using AES-GCM before being persisted in the SQLite store.
+- **AES-256-GCM Encryption**: Environment variable values and registry credentials are encrypted at rest before being stored in SQLite.
 - **Dynamic Injection**: Variables are injected securely into the container runtime environment during container creation.
 - **Bulk Import**: Paste raw `.env` formatted content directly into the console editor to update multiple variables simultaneously.
 
@@ -73,22 +73,22 @@ Tako simplifies network routing through local Traefik dynamic provider integrati
 
 ---
 
-## 5. Health Checks & Zero-Downtime Rollbacks
+## 5. Health Checks & Rollbacks
 
 Every deployment executes an automated verification routine:
 1. **Isolated Preview**: The new container starts on an internal port and generates a temporary dynamic preview route.
-2. **Probing**: Traefik probes the designated health check endpoint (default: `/` or custom `/health`).
-3. **Atomic Switchover**: Once the container returns HTTP 200, Traefik switches the canonical domain route to the new container.
+2. **Probing**: The container's health check runs inside the container (an HTTP probe of your configured path, e.g. `/health`). Configure the path, interval and timeout in the service settings; without a health check path, a started container is treated as healthy.
+3. **Switchover**: Once the health check passes, the agent updates the Traefik route so the domain points at the new container.
 4. **Automatic Rollback**: If the new container fails health verification within the configurable timeout period, the preview container is terminated, the previous healthy container continues serving traffic, and the deployment is marked as `FAILED`.
 
 ---
 
-## 6. Triggering Deployments via CI/CD Webhooks
+## 6. Triggering Deployments from CI
 
-You can automate deployments upon pushing to your main branch using GitHub Actions, GitLab CI, or custom webhooks:
+If the repository is connected through the GitHub App or a personal access token in **Settings → Git**, pushes to the tracked branch deploy automatically. You can also trigger a deployment from any CI system with the REST API. Authenticate with the bearer token returned by `POST /api/v1/auth/login` — note this is a login session token, not a long-lived API key, so treat it like a password and expect to refresh it:
 
 ```bash
-curl -X POST "https://api.yourdomain.com/api/v1/services/<SERVICE_ID>/deploy" \
+curl -X POST "https://console.yourdomain.com/api/v1/services/<SERVICE_ID>/deploy" \
   -H "Authorization: Bearer <API_TOKEN>" \
   -H "Content-Type: application/json"
 ```
@@ -107,7 +107,7 @@ jobs:
       - name: Trigger Tako Deployment
         run: |
           curl -X POST "${{ secrets.TAKO_SERVER_URL }}/api/v1/services/${{ secrets.TAKO_SERVICE_ID }}/deploy" \
-            -H "Authorization: Bearer ${{ secrets.TAKO_API_TOKEN }}" \
+            -H "Authorization: Bearer ${{ secrets.TAKO_SESSION_TOKEN }}" \
             -H "Content-Type: application/json"
 ```
 

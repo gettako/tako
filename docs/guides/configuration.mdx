@@ -1,11 +1,11 @@
 ---
 title: "Configuration Reference"
-description: "Complete reference of environment variables, CLI flags, and runtime defaults for tako-server and tako-agent."
+description: "Environment variables and flags for tako-server, tako-agent and the console."
 ---
 
 ## Configuration Overview
 
-Tako follows twelve-factor application principles. All settings can be configured via environment variables or command-line flags.
+Most people never touch these — the installer writes a working configuration to `/opt/tako`. This page is for when you run the components yourself.
 
 ---
 
@@ -20,8 +20,8 @@ The control plane reads configuration from the environment upon startup.
 | `TAKO_DB_PATH` | `tako.db` | Filesystem path to the embedded SQLite database file. |
 | `TAKO_ENV` | `development` | Runtime environment mode (`development` or `production`). |
 | `TAKO_AGENT_SECRET` | *empty* | Shared secret or enrollment token used to authorize incoming agent connections. |
-| `TAKO_INITIAL_ADMIN_EMAIL` | `admin@gettako.dev` | Email address for initial bootstrap administrator account creation. |
-| `TAKO_INITIAL_ADMIN_PASSWORD` | `admin123456` | Initial password for the bootstrap administrator account. |
+| `TAKO_INITIAL_ADMIN_EMAIL` | `admin@gettako.dev` | Email for the first admin account, created on first boot. |
+| `TAKO_INITIAL_ADMIN_PASSWORD` | *(set by installer)* | Password for the first admin account. The installer generates a random one if you do not provide it — there is no fixed default to rely on. |
 | `TAKO_NODE_NAME` | `tako-master-01` | Human-readable identifier for the master node. |
 | `TAKO_BACKUP_DIR` | `/data/backups` | Filesystem path where local snapshot archives (`.tar.gz`) are stored. |
 
@@ -53,7 +53,7 @@ The worker daemon can be configured via environment variables or CLI flags passe
 | `--public-ip` | `TAKO_PUBLIC_IP` | *auto-detected* | Public IPv4 address probed via external echo endpoints. |
 | `--interval` | `TAKO_METRICS_INTERVAL` | `3s` | Interval for streaming heartbeat and telemetry metrics. |
 | `--state-file` | `TAKO_STATE_FILE` | `/tmp/tako-agent.json` | Path where local node registration state is persisted. |
-| `--insecure` | `TAKO_INSECURE` | `true` | Connect via insecure gRPC (disable TLS verification for dev). |
+| `--insecure` | `TAKO_INSECURE` | `true` | Plaintext gRPC connection. The server does not offer TLS yet, so this must stay `true` — protect the connection by restricting port 50051 to your workers or a private network (see [Limitations](/limitations)). |
 | *N/A* | `TAKO_TRAEFIK_DYNAMIC_DIR`| `/etc/tako/traefik/dynamic` | Directory where Traefik dynamic YAML routes are written. |
 
 ### Minimal Worker `.env` Example
@@ -74,6 +74,6 @@ The Next.js operator console connects to the master server via its internal API 
 
 | Environment Variable | Default Value | Description |
 | :--- | :--- | :--- |
-| `TAKO_API_URL` | `http://127.0.0.1:8080` | Internal URL pointing to the `tako-server` REST API. |
+| `TAKO_SERVER_URL` | `http://127.0.0.1:8080` | Internal URL of the `tako-server` REST API that the console proxies `/api/v1` to. |
 | `PORT` | `3000` | Port on which the Next.js server listens. |
 

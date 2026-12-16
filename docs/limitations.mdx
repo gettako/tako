@@ -1,18 +1,18 @@
 ---
 title: "Limitations"
-description: "Transparent documentation of technical boundaries, architecture trade-offs, and operational scope of Tako."
+description: "The honest trade-offs, so you can judge whether TAKO fits your infrastructure."
 ---
 
-## Transparent System Boundaries
-
-Tako is intentionally engineered to prioritize high performance, operational simplicity, and an ultra-low resource footprint. Every architectural decision introduces specific trade-offs. This document outlines Tako's technical limitations transparently so engineering teams can accurately assess whether Tako is the right fit for their infrastructure.
+TAKO is early and deliberately small. These are the trade-offs that
+come with that, stated plainly so you can judge the fit before you
+install anything.
 
 ---
 
 ### 1. Single-Master Architecture (SQLite WAL)
-- **Single-Writer Model**: Tako utilizes an embedded **SQLite** database operating in **WAL (Write-Ahead Logging)** mode on the master node. This provides sub-microsecond in-memory reads without network latency and avoids the operational overhead of running PostgreSQL or Redis clusters.
-- **Limitation**: Only a single master instance can perform database writes at any given time. While a single master easily manages dozens of worker nodes and hundreds of services without performance degradation, Tako does not provide an active-active, globally distributed multi-master database.
-- **Recommended Strategy**: Use Tako's built-in automated S3 backup integration to snapshot the SQLite database to object storage at scheduled intervals. If the master server fails, a replacement instance can be restored in minutes from the latest snapshot.
+- **Single-Writer Model**: State lives in an embedded **SQLite** database (WAL mode) on the master node, so there is no PostgreSQL or Redis to operate.
+- **Limitation**: Only one master can write at a time. There is no active-active multi-master mode; if the master dies, the control plane is down until you restore it (running containers keep serving).
+- **Recommended Strategy**: Schedule the built-in S3 snapshots of the SQLite database. A replacement master can be restored from the latest snapshot; see [Backups](/guides/backups).
 
 ---
 
@@ -45,12 +45,18 @@ Tako is intentionally engineered to prioritize high performance, operational sim
 
 ---
 
+### 6. Agent Connection Is Plaintext
+- **Current state**: Agents authenticate to the master with an enrollment token, but the gRPC connection itself is not encrypted yet. Anyone who can observe traffic between a worker and the master can see task payloads and logs.
+- **Recommended Strategy**: Restrict port `50051` on the master to your worker IPs with a firewall, or put master and workers on a private network / VPN (for example WireGuard or Tailscale). Do not expose `50051` to the whole internet.
+
+---
+
 ### Decision Matrix
 
 | Scenario | Suitable for Tako? | Alternative Solutions |
 | :--- | :---: | :--- |
-| Single-node VPS or Multi-node cluster (1 - 50 servers) | **Highly Recommended** | Coolify, Dokploy |
-| Web applications, APIs, microservices, background workers | **Highly Recommended** | Render, Heroku |
-| Budget or resource-constrained VPS instances (512 MB – 2 GB RAM) | **Highly Recommended** | Dokploy |
+| Single VPS or a small fleet of servers | **Good fit** | Coolify, Dokploy |
+| Web applications, APIs, background workers | **Good fit** | Render, Heroku |
+| Small, cheap VPS instances | **Good fit** | Dokploy |
 | Thousands of servers requiring active-active multi-region masters | Not Recommended | Kubernetes (EKS/GKE), Nomad |
 | Absolute requirement for Kubernetes CRDs / Helm charts | Not Recommended | K3s, Talos Linux, Kubernetes |

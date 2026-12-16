@@ -1,11 +1,11 @@
 ---
 title: "Architecture"
-description: "In-depth technical architecture, core components, gRPC communication protocols, and deployment lifecycle of Tako."
+description: "How the control plane, agents and Traefik routing fit together."
 ---
 
 ## Architectural Overview
 
-Tako decouples system responsibilities into a centralized **Control Plane** and distributed **Edge Agents** running across nodes.
+TAKO splits into a **control plane** on the master node and an **agent** on every node, including the master itself.
 
 ```mermaid
 flowchart TD
@@ -53,22 +53,22 @@ flowchart TD
 ## Core Components
 
 ### 1. Control Plane (`tako-server`)
-Written in **Go**, `tako-server` serves as the authoritative source of truth for the entire platform:
-- **REST API (`:8080`)**: Provides comprehensive endpoints for the Tako Console and external CI/CD systems to manage projects, services, deployments, nodes, users, and audit logs.
-- **gRPC Server (`:50051`)**: Manages persistent, bidirectional TLS streaming connections with all connected worker agents.
-- **Embedded Database (SQLite WAL)**: Stores all system metadata without external database dependencies. WAL (*Write-Ahead Logging*) mode allows concurrent, non-blocking reads alongside atomic write transactions.
-- **Orchestration & Scheduler**: Assigns container workloads to appropriate nodes based on resource capacity, health metrics, and node affinity labels.
+Written in **Go**, `tako-server` holds all platform state:
+- **REST API (`:8080`)**: Used by the console and by API clients to manage projects, services, deployments, nodes, users and audit logs.
+- **gRPC Server (`:50051`)**: Holds the persistent bidirectional streams agents dial in on. Connections are authenticated with the enrollment token but are currently **plaintext** — restrict this port to your worker IPs or a private network (see [Limitations](/limitations)).
+- **Embedded Database (SQLite WAL)**: Stores all metadata with no external database to operate. WAL mode allows concurrent reads alongside writes.
+- **Scheduler**: Places each deployment on the node chosen for the service and tracks its state through the deploy pipeline.
 
-### 2. Edge Agent (`tako-agent`)
-A standalone, lightweight **Go** daemon deployed on every managed node:
+### 2. Agent (`tako-agent`)
+A standalone **Go** daemon on every managed node:
 - **Outbound-Only gRPC Connection**: The agent initiates all network connections out to the master server. This eliminates the need to expose inbound management ports on worker firewalls or manage shared SSH keys.
 - **Docker Engine Manager**: Communicates directly with the local Docker daemon over the UNIX socket (`/var/run/docker.sock`) to pull images, build containers, and verify health checks.
 - **Traefik Dynamic Provider**: Writes routing configurations directly to the local `/etc/tako/traefik/dynamic` directory.
 
 ### 3. Operator Console (`tako-console`)
 A modern web application built with **Next.js 16**, **React 19**, **Tailwind CSS**, and **Base UI / shadcn**:
-- **BFF (Backend-for-Frontend) Architecture**: Utilizes Next.js API Routes (`/api/v1/[...path]`) to securely proxy browser requests to `tako-server`.
-- **Live Telemetry & Topology**: Visualizes global cluster topology, gRPC RTT latency, node resource utilization, and container states in real time.
+- **API proxy**: Next.js API routes (`/api/v1/[...path]`) proxy browser requests to `tako-server`, so the browser only talks to the console origin.
+- **Live telemetry**: Node CPU, RAM, disk and network metrics, container states and deployment progress, streamed from the server.
 
 ---
 
@@ -87,7 +87,7 @@ Communication between `tako-server` and `tako-agent` relies on bidirectional gRP
 
 ## Deployment Lifecycle
 
-Deployments are executed with isolated preview validation to guarantee zero downtime before traffic switchover:
+A deployment starts as a preview container next to the running one. Traffic only switches after the health check passes; if it fails, the previous release keeps serving:
 
 ```mermaid
 sequenceDiagram
@@ -116,6 +116,7 @@ sequenceDiagram
     else Health Check Fails
         Agent->>Docker: Terminate preview container
         Agent->>Server: Report deployment status: FAILED
+        Server->>Agent: Roll back to last healthy deployment
     end
     Server->>DB: Update deployment record
     Server->>Console: Stream final state to UI
