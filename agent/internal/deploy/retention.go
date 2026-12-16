@@ -124,8 +124,8 @@ func (e *Executor) pruneOldDeployments(
 		}
 
 		stopTimeout := 10
-		_ = e.dockerCli.RawClient().ContainerStop(ctx, c.ID, container.StopOptions{Timeout: &stopTimeout})
-		_ = e.dockerCli.RawClient().ContainerRemove(ctx, c.ID, container.RemoveOptions{Force: true})
+		_ = e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{Timeout: &stopTimeout})
+		_ = e.dockerCli.ContainerRemove(ctx, c.ID, container.RemoveOptions{Force: true})
 
 		if commitPrefix != "" {
 			previewConfigPath := filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, commitPrefix))

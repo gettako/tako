@@ -31,7 +31,7 @@ func (e *Executor) handleGitBuild(
 
 	// Reuse existing cached image for this commit if explicitly specified and already built locally
 	if e.dockerCli != nil && commitHash != "" && commitHash != "main" && commitHash != "master" {
-		if _, _, err := e.dockerCli.RawClient().ImageInspectWithRaw(ctx, targetImage); err == nil {
+		if _, _, err := e.dockerCli.ImageInspectWithRaw(ctx, targetImage); err == nil {
 			sendLog("Build", fmt.Sprintf("Using cached local image %s for commit %s", targetImage, commitHash), false)
 			return commitHash, nil
 		}
@@ -185,7 +185,7 @@ func (e *Executor) handleGitBuild(
 			}
 		}
 
-		resp, err := e.dockerCli.RawClient().ImageBuild(ctx, tarStream, buildOpts)
+		resp, err := e.dockerCli.ImageBuild(ctx, tarStream, buildOpts)
 		if err != nil {
 			sendLog("Build", fmt.Sprintf("Docker ImageBuild failed: %v", err), true)
 			return actualHash, fmt.Errorf("docker image build error: %w", err)
