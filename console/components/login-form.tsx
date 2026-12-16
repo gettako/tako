@@ -8,11 +8,13 @@ import {
   CopyIcon,
   FingerprintIcon,
   Loader2Icon,
+  QrCodeIcon,
   TerminalIcon,
 } from "lucide-react"
 import { cn } from "cn"
 import { z } from "zod"
 
+import { LoginQrPanel } from "@/components/login-qr-panel"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -62,6 +64,7 @@ export function LoginForm({
   const [isPasskeyLoading, setIsPasskeyLoading] = React.useState(false)
   const [formError, setFormError] = React.useState<string | null>(null)
   const [passkeyStatus, setPasskeyStatus] = React.useState<string | null>(null)
+  const [showQrSignIn, setShowQrSignIn] = React.useState(false)
 
   const resetCommand = `tako user reset-password ${email.trim() || "<email>"}`
 
@@ -161,6 +164,10 @@ export function LoginForm({
     } finally {
       setIsPasskeyLoading(false)
     }
+  }
+
+  if (showQrSignIn) {
+    return <LoginQrPanel onBack={() => setShowQrSignIn(false)} />
   }
 
   return (
@@ -273,6 +280,18 @@ export function LoginForm({
                 {passkeyStatus}
               </output>
             )}
+          </Field>
+          <Field>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setShowQrSignIn(true)}
+              disabled={isSubmitting || isPasskeyLoading}
+              className="w-full"
+            >
+              <QrCodeIcon className="mr-2 size-4" />
+              Sign in with the TAKO app
+            </Button>
           </Field>
         </FieldGroup>
       </form>
