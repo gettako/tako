@@ -1,0 +1,303 @@
+//go:build e2e
+
+// Package e2e boots the real tako-server binary (HTTP + gRPC) against a temp
+// SQLite database and drives it through its public interfaces only, the way
+// the console and a worker agent do. Run: go test -tags e2e ./e2e/...
+//
+// Set TAKO_E2E_BASE_URL (and TAKO_E2E_ADMIN_EMAIL/PASSWORD, TAKO_E2E_AGENT_SECRET,
+// TAKO_E2E_GRPC_ADDR) to run the same suite against an already deployed
+// cluster, e.g. the Incus master (see e2e/incus.sh).
+package e2e
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
+)
+
+type env struct {
+	base, email, password, secret, grpcAddr string
+}
+
+func freePort(t *testing.T) string {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	return fmt.Sprint(l.Addr().(*net.TCPAddr).Port)
+}
+
+func setup(t *testing.T) env {
+	t.Helper()
+	if base := os.Getenv("TAKO_E2E_BASE_URL"); base != "" {
+		return env{
+			base:     strings.TrimRight(base, "/"),
+			email:    os.Getenv("TAKO_E2E_ADMIN_EMAIL"),
+			password: os.Getenv("TAKO_E2E_ADMIN_PASSWORD"),
+			secret:   os.Getenv("TAKO_E2E_AGENT_SECRET"),
+			grpcAddr: os.Getenv("TAKO_E2E_GRPC_ADDR"),
+		}
+	}
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "tako-server")
+	if out, err := exec.Command("go", "build", "-o", bin, "../cmd/server").CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
+	e := env{email: "e2e@gettako.dev", password: "e2e-password-123", secret: "e2e-agent-secret"}
+	httpPort, grpcPort := freePort(t), freePort(t)
+	cmd := exec.Command(bin)
+	cmd.Env = append(os.Environ(),
+		"TAKO_HTTP_PORT="+httpPort, "TAKO_GRPC_PORT="+grpcPort,
+		"TAKO_DB_PATH="+filepath.Join(dir, "tako.db"),
+		"TAKO_AGENT_SECRET="+e.secret,
+		"TAKO_INITIAL_ADMIN_EMAIL="+e.email, "TAKO_INITIAL_ADMIN_PASSWORD="+e.password,
+		"TAKO_ENV=test",
+	)
+	var logs bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &logs, &logs
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = cmd.Process.Signal(os.Interrupt)
+		done := make(chan struct{})
+		go func() { _ = cmd.Wait(); close(done) }()
+		select {
+		case <-done:
+		case <-time.After(8 * time.Second):
+			_ = cmd.Process.Kill()
+		}
+		if t.Failed() {
+			t.Logf("server logs:\n%s", logs.String())
+		}
+	})
+	e.base = "http://127.0.0.1:" + httpPort
+	e.grpcAddr = "127.0.0.1:" + grpcPort
+	deadline := time.Now().Add(20 * time.Second)
+	for time.Now().Before(deadline) {
+		if r, err := http.Get(e.base + "/health"); err == nil {
+			r.Body.Close()
+			if r.StatusCode == 200 {
+				return e
+			}
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	t.Fatalf("server did not become healthy\n%s", logs.String())
+	return e
+}
+
+type client struct {
+	t     *testing.T
+	base  string
+	token string
+	ip    string // spoofed client IP (X-Forwarded-For), as when behind Traefik/Incus
+}
+
+func (c *client) do(method, path string, body any) (int, []byte) {
+	c.t.Helper()
+	var rd io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		rd = bytes.NewReader(b)
+	}
+	req, _ := http.NewRequest(method, c.base+path, rd)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	if c.ip != "" {
+		req.Header.Set("X-Forwarded-For", c.ip)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		c.t.Fatalf("%s %s: %v", method, path, err)
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, b
+}
+
+func (c *client) expect(want int, method, path string, body any) []byte {
+	c.t.Helper()
+	code, b := c.do(method, path, body)
+	if code != want {
+		c.t.Fatalf("%s %s: got %d want %d: %s", method, path, code, want, b)
+	}
+	return b
+}
+
+func TestE2E(t *testing.T) {
+	e := setup(t)
+	anon := &client{t: t, base: e.base, ip: "203.0.113.7"} // TEST-NET-3 fake public IP
+
+	t.Run("health and ping are public", func(t *testing.T) {
+		anon.t = t
+		var h struct{ Status, Database string }
+		_ = json.Unmarshal(anon.expect(200, "GET", "/health", nil), &h)
+		if h.Status != "ok" || h.Database != "connected" {
+			t.Fatalf("health: %+v", h)
+		}
+		anon.expect(200, "GET", "/api/v1/ping", nil)
+	})
+
+	t.Run("protected endpoints reject anonymous and bad tokens", func(t *testing.T) {
+		anon.t = t
+		for _, p := range []string{"/api/v1/projects", "/api/v1/auth/me", "/api/v1/nodes", "/api/v1/settings"} {
+			anon.expect(401, "GET", p, nil)
+		}
+		bad := &client{t: t, base: e.base, token: "tako_tk_forged"}
+		bad.expect(401, "GET", "/api/v1/projects", nil)
+	})
+
+	t.Run("login validation", func(t *testing.T) {
+		anon.t = t
+		anon.expect(400, "POST", "/api/v1/auth/login", map[string]string{"email": "", "password": ""})
+		anon.expect(401, "POST", "/api/v1/auth/login", map[string]string{"email": e.email, "password": "wrong"})
+		anon.expect(401, "POST", "/api/v1/auth/login", map[string]string{"email": "ghost@x.dev", "password": "whatever1"})
+	})
+
+	var admin *client
+	t.Run("login issues a working session", func(t *testing.T) {
+		anon.t = t
+		var lr struct {
+			Token string
+			User  struct{ Email, Role string }
+		}
+		b := anon.expect(200, "POST", "/api/v1/auth/login", map[string]string{"email": e.email, "password": e.password})
+		_ = json.Unmarshal(b, &lr)
+		if !strings.HasPrefix(lr.Token, "tako_tk_") || lr.User.Role != "admin" {
+			t.Fatalf("login resp: %s", b)
+		}
+		admin = &client{t: t, base: e.base, token: lr.Token, ip: "198.51.100.23"}
+		admin.expect(200, "GET", "/api/v1/auth/me", nil)
+	})
+	if admin == nil {
+		t.FailNow()
+	}
+
+	t.Run("project and service lifecycle", func(t *testing.T) {
+		admin.t = t
+		var p struct{ ID string }
+		_ = json.Unmarshal(admin.expect(201, "POST", "/api/v1/projects", map[string]any{
+			"name": "E2E Project", "slug": "e2e-project", "environment": "production", "tags": []string{"e2e"},
+		}), &p)
+		if p.ID == "" {
+			t.Fatal("no project id")
+		}
+		if !bytes.Contains(admin.expect(200, "GET", "/api/v1/projects", nil), []byte(p.ID)) {
+			t.Fatal("project missing from list")
+		}
+		admin.expect(200, "GET", "/api/v1/projects/"+p.ID, nil)
+		admin.expect(200, "PUT", "/api/v1/projects/"+p.ID, map[string]any{"description": "updated"})
+		admin.expect(404, "GET", "/api/v1/projects/does-not-exist", nil)
+		admin.expect(400, "POST", "/api/v1/projects", map[string]any{"name": ""})
+		admin.expect(200, "GET", "/api/v1/services", nil)
+		admin.expect(200, "GET", "/api/v1/nodes", nil)
+		admin.expect(200, "GET", "/api/v1/audit-logs", nil)
+		code, _ := admin.do("DELETE", "/api/v1/projects/"+p.ID, nil)
+		if code != 200 && code != 204 {
+			t.Fatalf("delete project: %d", code)
+		}
+		admin.expect(404, "GET", "/api/v1/projects/"+p.ID, nil)
+	})
+
+	t.Run("login brute force is rate limited per IP", func(t *testing.T) {
+		victim := &client{t: t, base: e.base, ip: "192.0.2.99"}
+		var last int
+		for i := 0; i < 12; i++ {
+			last, _ = victim.do("POST", "/api/v1/auth/login", map[string]string{"email": e.email, "password": fmt.Sprintf("bad-%d", i)})
+		}
+		if last != 429 {
+			t.Fatalf("expected 429 after repeated failures, got %d", last)
+		}
+		// the correct password from the blocked IP is still refused
+		if code, _ := victim.do("POST", "/api/v1/auth/login", map[string]string{"email": e.email, "password": e.password}); code != 429 {
+			t.Fatalf("blocked IP must stay blocked, got %d", code)
+		}
+		// a different (spoofed) client IP is unaffected
+		other := &client{t: t, base: e.base, ip: "192.0.2.100"}
+		other.expect(200, "POST", "/api/v1/auth/login", map[string]string{"email": e.email, "password": e.password})
+	})
+
+	t.Run("logout invalidates the session", func(t *testing.T) {
+		admin.t = t
+		var lr struct{ Token string }
+		_ = json.Unmarshal(anon.expect(200, "POST", "/api/v1/auth/login", map[string]string{"email": e.email, "password": e.password}), &lr)
+		c := &client{t: t, base: e.base, token: lr.Token}
+		c.expect(200, "GET", "/api/v1/auth/me", nil)
+		code, _ := c.do("POST", "/api/v1/auth/logout", nil)
+		if code != 200 && code != 204 {
+			t.Fatalf("logout: %d", code)
+		}
+		c.expect(401, "GET", "/api/v1/auth/me", nil)
+	})
+
+	t.Run("agent gRPC: auth, register, heartbeat", func(t *testing.T) {
+		if e.grpcAddr == "" || e.secret == "" {
+			t.Skip("TAKO_E2E_GRPC_ADDR / TAKO_E2E_AGENT_SECRET not set")
+		}
+		conn, err := grpc.NewClient(e.grpcAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Close()
+		ac := takov1.NewAgentServiceClient(conn)
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		if _, err := ac.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: "e2e-node"}); status.Code(err) != codes.Unauthenticated {
+			t.Fatalf("anonymous heartbeat must be rejected: %v", err)
+		}
+		bad := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer wrong")
+		if _, err := ac.Heartbeat(bad, &takov1.HeartbeatRequest{NodeId: "e2e-node"}); status.Code(err) != codes.Unauthenticated {
+			t.Fatalf("wrong secret must be rejected: %v", err)
+		}
+		if _, err := ac.RegisterNode(ctx, &takov1.RegisterNodeRequest{NodeId: "rogue", Name: "rogue", EnrollToken: "wrong"}); status.Code(err) != codes.PermissionDenied {
+			t.Fatalf("wrong enroll token must be rejected: %v", err)
+		}
+		if _, err := ac.RegisterNode(ctx, &takov1.RegisterNodeRequest{NodeId: "rogue", Name: "rogue", Role: "leader", EnrollToken: e.secret}); status.Code(err) != codes.PermissionDenied {
+			t.Fatalf("non-master must not register as leader: %v", err)
+		}
+		reg, err := ac.RegisterNode(ctx, &takov1.RegisterNodeRequest{NodeId: "e2e-node", Name: "e2e-node", IpAddress: "10.0.0.50", PublicIp: "203.0.113.50", EnrollToken: e.secret})
+		if err != nil {
+			t.Fatalf("register: %v", err)
+		}
+		token := reg.GetAuthToken()
+		if token == "" {
+			token = e.secret
+		}
+		good := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)
+		if _, err := ac.Heartbeat(good, &takov1.HeartbeatRequest{NodeId: "e2e-node", CpuPercent: 5}); err != nil {
+			t.Fatalf("authed heartbeat: %v", err)
+		}
+		if reg.GetAuthToken() != "" {
+			if _, err := ac.Heartbeat(good, &takov1.HeartbeatRequest{NodeId: "someone-else"}); status.Code(err) != codes.PermissionDenied {
+				t.Fatalf("node token must be scoped to its node: %v", err)
+			}
+		}
+		if !bytes.Contains(admin.expect(200, "GET", "/api/v1/nodes", nil), []byte("e2e-node")) {
+			t.Fatal("registered node not visible via REST")
+		}
+	})
+}
