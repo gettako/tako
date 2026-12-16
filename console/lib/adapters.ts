@@ -215,6 +215,21 @@ export function adaptNode(node: ApiNode): ClusterNode {
   }
 }
 
+// Stable, deterministic node ordering: the master always leads the fleet,
+// the rest follow alphabetically by name. Anything derived from live
+// telemetry (CPU%, status) must never factor into this order — sorting by a
+// value that changes every poll is what makes rows jump around on refresh.
+export function sortNodes<T extends Pick<ClusterNode, "name" | "role">>(
+  nodes: T[]
+): T[] {
+  return [...nodes].sort((a, b) => {
+    const aMaster = a.role === NODE_ROLE.MASTER ? 0 : 1
+    const bMaster = b.role === NODE_ROLE.MASTER ? 0 : 1
+    if (aMaster !== bMaster) return aMaster - bMaster
+    return a.name.localeCompare(b.name)
+  })
+}
+
 export function adaptProject(project: ApiProject): Project {
   const environments = Object.values(PROJECT_ENVIRONMENT)
   const environment = environments.includes(

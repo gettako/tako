@@ -98,6 +98,7 @@ import {
   adaptService,
   adaptSnapshot,
   adaptUser,
+  sortNodes,
 } from "@/lib/adapters"
 import {
   DEPLOYMENT_STATUS,
@@ -941,7 +942,10 @@ export function PlatformDataProvider({
     const closeNodes = subscribeSse("/events/nodes", {
       onEvent: (event, data) => {
         if (event === "snapshot" && Array.isArray(data)) {
-          setNodes((data as ApiNode[]).map(adaptNode))
+          // The backend's array order isn't stable across pushes, so every
+          // snapshot gets re-sorted here too (master first, then name) —
+          // otherwise the fleet list visibly reorders on every SSE tick.
+          setNodes(sortNodes((data as ApiNode[]).map(adaptNode)))
           return
         }
         if (event === "node.status_changed") {

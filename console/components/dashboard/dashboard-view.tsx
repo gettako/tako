@@ -7,27 +7,31 @@ import {
   AlertTriangle,
   ArrowRight,
   ArrowUpRight,
-  CheckCircle2,
   Layers,
   Plus,
   Radio,
   ScrollText,
   Server,
   ShieldCheck,
-  XCircle,
 } from "lucide-react"
 
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
-import { NodeRoleBadge } from "@/components/nodes/node-role-badge"
+import { NodeCard } from "@/components/nodes/node-card"
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
-import { Flag } from "@/components/ui/flag"
 import { usePlatformData } from "@/context/platform-data-context"
-import { formatNodeLocation } from "@/lib/adapters"
-import { statusDotClass } from "@/lib/status"
+import { sortNodes } from "@/lib/adapters"
 import { cn } from "@/lib/utils"
-import { ClusterNode, NODE_STATUS, SERVICE_STATUS } from "@/types/platform"
+import { NODE_STATUS, SERVICE_STATUS } from "@/types/platform"
+
+const FLEET_PREVIEW_COUNT = 4
+
+function cpuTone(percent: number): string {
+  if (percent > 80) return "#ef4444"
+  if (percent > 60) return "#f59e0b"
+  return "var(--primary)"
+}
 
 function formatRelativeTime(timestamp: string): string {
   try {
@@ -107,19 +111,12 @@ export function DashboardView() {
         )
       : null
 
-  // Prioritize nodes that need attention (offline/degraded first, then highest CPU load)
-  const prioritizedNodes = React.useMemo(() => {
-    return [...nodes].sort((a, b) => {
-      const score = (n: ClusterNode) => {
-        if (n.status === NODE_STATUS.OFFLINE) return 3
-        if (n.status === NODE_STATUS.DEGRADED) return 2
-        return n.cpuPercent > 80 ? 1 : 0
-      }
-      const scoreDiff = score(b) - score(a)
-      if (scoreDiff !== 0) return scoreDiff
-      return b.cpuPercent - a.cpuPercent
-    })
-  }, [nodes])
+  // Stable fleet order: master always first, the rest alphabetically by
+  // name — never by status or load, which change on every poll and would
+  // make the list reorder itself under the person's cursor. See
+  // lib/adapters.ts#sortNodes; the API layer already returns nodes in this
+  // order, this memo just keeps the dashboard's own slice in sync with it.
+  const sortedNodes = React.useMemo(() => sortNodes(nodes), [nodes])
 
   // Recent 7 audit events
   const recentLogs = React.useMemo(() => {
@@ -214,24 +211,22 @@ export function DashboardView() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setAddNodeOpen(true)}
+            className="text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+          >
+            + Connect Node
+          </button>
+
           <Button
-            variant="outline"
             size="sm"
             onClick={() => setCreateProjectOpen(true)}
             className="gap-1.5 text-xs"
           >
             <Plus className="size-3.5" />
             <span>New Project</span>
-          </Button>
-
-          <Button
-            size="sm"
-            onClick={() => setAddNodeOpen(true)}
-            className="gap-1.5 text-xs"
-          >
-            <Server className="size-3.5" />
-            <span>Connect Node</span>
           </Button>
         </div>
       </div>
@@ -256,6 +251,16 @@ export function DashboardView() {
                 online
               </span>
             </div>
+            {nodes.length > 0 && (
+              <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                  style={{
+                    width: `${(onlineNodes.length / nodes.length) * 100}%`,
+                  }}
+                />
+              </div>
+            )}
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-border/50 pt-2.5 font-mono text-[11px] text-muted-foreground">
             <span>
@@ -330,12 +335,21 @@ export function DashboardView() {
               <span>Compute Load</span>
               <Activity className="size-4 text-blue-500" />
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-bold text-foreground">
-                {avgCpu}%
-              </span>
+            <div className="mt-2 flex items-center gap-3">
+              <div
+                className="flex size-11 shrink-0 items-center justify-center rounded-full"
+                style={{
+                  background: `conic-gradient(${cpuTone(avgCpu)} ${avgCpu}%, var(--muted) ${avgCpu}% 100%)`,
+                }}
+              >
+                <div className="flex size-8 items-center justify-center rounded-full bg-card font-mono text-[10px] font-bold text-foreground">
+                  {avgCpu}%
+                </div>
+              </div>
               <span className="font-mono text-xs text-muted-foreground">
                 CPU avg
+                <br />
+                across fleet
               </span>
             </div>
           </div>
@@ -538,96 +552,29 @@ export function DashboardView() {
               </div>
             )}
 
-            {/* Compact Node List */}
-            <div className="divide-y divide-border/40">
-              {prioritizedNodes.slice(0, 7).map((node) => {
-                const loc = formatNodeLocation(node.location)
-                const isWarning =
-                  node.status !== NODE_STATUS.ONLINE || node.cpuPercent > 85
-
-                return (
-                  <Link
-                    key={node.id}
-                    href={`/nodes/${node.id}`}
-                    className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/40 sm:px-5"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={cn(
-                          "size-2 shrink-0 rounded-full",
-                          statusDotClass(node.status)
-                        )}
-                      />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate font-mono text-xs font-semibold text-foreground">
-                            {node.name}
-                          </span>
-                          <NodeRoleBadge role={node.role} />
-                        </div>
-                        <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-                          <span>{node.ipAddress}</span>
-                          <span>•</span>
-                          {node.location?.flag && (
-                            <Flag
-                              src={node.location.flag}
-                              alt={loc.country}
-                              title={loc.country}
-                              width={14}
-                              height={9}
-                              className="h-2.5 shrink-0 rounded-[1px]"
-                            />
-                          )}
-                          <span>{loc.country}</span>
-                          {node.runningContainers > 0 && (
-                            <>
-                              <span>•</span>
-                              <span>{node.runningContainers} containers</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-4 text-right">
-                      <div className="font-mono text-xs">
-                        <div
-                          className={cn(
-                            "font-medium",
-                            isWarning ? "text-amber-500" : "text-foreground"
-                          )}
-                        >
-                          {node.cpuPercent}% CPU
-                        </div>
-                        <div className="text-[11px] text-muted-foreground">
-                          {node.memoryPercent}% RAM
-                        </div>
-                      </div>
-
-                      <div className="hidden font-mono text-xs text-muted-foreground sm:block">
-                        {node.grpcLatencyMs ? `${node.grpcLatencyMs}ms` : "-"}
-                      </div>
-
-                      <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                    </div>
-                  </Link>
-                )
-              })}
-
-              {nodes.length === 0 && (
-                <div className="px-5 py-8 text-center text-xs text-muted-foreground">
+            {/* Fleet cards — master first, then alphabetical; see sortedNodes */}
+            <div className="p-4 sm:p-5">
+              {nodes.length > 0 ? (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {sortedNodes.slice(0, FLEET_PREVIEW_COUNT).map((node) => (
+                    <NodeCard key={node.id} node={node} />
+                  ))}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-xs text-muted-foreground">
                   No edge nodes connected yet.
                 </div>
               )}
             </div>
 
-            {nodes.length > 7 && (
+            {nodes.length > FLEET_PREVIEW_COUNT && (
               <div className="border-t border-border/40 p-2.5 text-center">
                 <Link
                   href="/nodes"
                   className="font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
                 >
-                  +{nodes.length - 7} more edge nodes in fleet →
+                  +{nodes.length - FLEET_PREVIEW_COUNT} more edge nodes in
+                  fleet →
                 </Link>
               </div>
             )}
@@ -651,23 +598,25 @@ export function DashboardView() {
               </Link>
             </div>
 
-            <div className="divide-y divide-border/40">
-              {recentLogs.map((entry) => {
+            <div className="px-4 py-3 sm:px-5">
+              {recentLogs.map((entry, index) => {
                 const isSuccess = entry.status === "success"
+                const isLast = index === recentLogs.length - 1
                 return (
-                  <div
-                    key={entry.id}
-                    className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/20 sm:px-5"
-                  >
-                    <div className="mt-0.5 shrink-0">
-                      {isSuccess ? (
-                        <CheckCircle2 className="size-3.5 text-emerald-500" />
-                      ) : (
-                        <XCircle className="size-3.5 text-destructive" />
+                  <div key={entry.id} className="grid grid-cols-[14px_1fr] gap-3">
+                    <div className="flex flex-col items-center">
+                      <span
+                        className={cn(
+                          "mt-1.5 size-1.5 shrink-0 rounded-full",
+                          isSuccess ? "bg-emerald-500" : "bg-destructive"
+                        )}
+                      />
+                      {!isLast && (
+                        <span className="mt-1 w-px flex-1 bg-border" />
                       )}
                     </div>
 
-                    <div className="min-w-0 flex-1">
+                    <div className={cn("min-w-0", isLast ? "pb-1" : "pb-4")}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate font-mono text-xs font-medium text-foreground">
                           {entry.action}
