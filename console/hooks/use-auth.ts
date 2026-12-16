@@ -86,7 +86,7 @@ export function useRevokeSession() {
 
   return useMutation({
     mutationFn: (id: string) => revokeSession(id),
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: authKeys.sessions() })
     },
   })

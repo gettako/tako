@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test"
 
-import { getCurrentUser, mapCurrentUser } from "../services/auth.service"
-import type { ApiCurrentUser } from "../lib/api"
+import {
+  formatSessionError,
+  getCurrentUser,
+  getSessions,
+  mapCurrentUser,
+  revokeAllOtherSessions,
+  revokeSession,
+} from "../services/auth.service"
+import { ApiError, type ApiCurrentUser } from "../lib/api"
 
 const BASE_USER: ApiCurrentUser = {
   id: "u1",
@@ -102,5 +109,99 @@ describe("getCurrentUser", () => {
     const profile = await getCurrentUser()
     expect(profile.timezone).toBe("UTC")
     expect(profile.email).toBe(BASE_USER.email)
+  })
+})
+
+describe("session management & error formatting", () => {
+  const originalFetch = global.fetch
+
+  afterEach(() => {
+    global.fetch = originalFetch
+  })
+
+  it("maps API sessions onto UserSession with safe defaults", async () => {
+    global.fetch = mock(async () => {
+      return new Response(
+        JSON.stringify([
+          {
+            id: "sess-1",
+            userId: "u1",
+            ipAddress: "10.201.52.1",
+            userAgent: "",
+            device: "",
+            location: "",
+            current: true,
+            lastActive: "",
+          },
+        ]),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    }) as unknown as typeof fetch
+
+    const sessions = await getSessions()
+    expect(sessions).toEqual([
+      {
+        id: "sess-1",
+        device: "Browser Session",
+        browser: "Unknown client",
+        ipAddress: "10.201.52.1",
+        location: "Unknown location",
+        lastActive: "Just now",
+        isCurrent: true,
+      },
+    ])
+  })
+
+  it("URL-encodes session id on DELETE /auth/sessions/{id} and propagates 404 ApiError", async () => {
+    let seenUrl = ""
+    let seenMethod = ""
+    global.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      seenUrl = String(input)
+      seenMethod = init?.method || "GET"
+      return new Response(JSON.stringify({ error: "Session not found" }), {
+        status: 404,
+        headers: { "content-type": "application/json" },
+      })
+    }) as unknown as typeof fetch
+
+    await expect(revokeSession("sess/other user")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 404,
+    })
+    expect(seenMethod).toBe("DELETE")
+    expect(seenUrl).toBe("/api/v1/auth/sessions/sess%2Fother%20user")
+  })
+
+  it("POSTs to /auth/sessions/revoke-others", async () => {
+    let seenUrl = ""
+    let seenMethod = ""
+    global.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      seenUrl = String(input)
+      seenMethod = init?.method || "GET"
+      return new Response(JSON.stringify({ success: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    }) as unknown as typeof fetch
+
+    await revokeAllOtherSessions()
+    expect(seenMethod).toBe("POST")
+    expect(seenUrl).toBe("/api/v1/auth/sessions/revoke-others")
+  })
+
+  it("formats 404, 403, 401, and 500 session errors cleanly", () => {
+    expect(formatSessionError(new ApiError("Session not found", 404))).toContain(
+      "Session not found or already revoked"
+    )
+    expect(formatSessionError(new ApiError("Forbidden", 403))).toContain(
+      "permission"
+    )
+    expect(formatSessionError(new ApiError("Unauthorized", 401))).toContain(
+      "expired"
+    )
+    expect(formatSessionError(new ApiError("Internal error", 500))).toContain(
+      "Server error"
+    )
+    expect(formatSessionError(new Error("Network down"))).toBe("Network down")
   })
 })

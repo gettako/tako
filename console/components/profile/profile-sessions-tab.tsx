@@ -2,8 +2,11 @@
 
 import * as React from "react"
 import {
+  AlertTriangle,
+  CheckCircle2,
   Globe,
   Laptop,
+  Loader2,
   LogOut,
   Radio,
   ShieldAlert,
@@ -25,10 +28,16 @@ import {
   useRevokeSession,
   useRevokeAllOtherSessions,
 } from "@/hooks/use-auth"
+import { formatSessionError } from "@/services/auth.service"
+import { cn } from "@/lib/utils"
 import type { UserSession } from "@/types/platform"
 
 export function ProfileSessionsTab() {
-  const { data: sessions = [], isPending: isSessionsPending } = useSessions()
+  const {
+    data: sessions = [],
+    isPending: isSessionsPending,
+    refetch: refetchSessions,
+  } = useSessions()
   const revokeSessionMutation = useRevokeSession()
   const revokeAllOtherSessionsMutation = useRevokeAllOtherSessions()
 
@@ -36,6 +45,10 @@ export function ProfileSessionsTab() {
   const [revokeTarget, setRevokeTarget] = React.useState<UserSession | null>(
     null
   )
+  const [feedback, setFeedback] = React.useState<{
+    tone: "error" | "success"
+    message: string
+  } | null>(null)
 
   const otherSessions = sessions.filter((s) => !s.isCurrent)
   const currentSession = sessions.find((s) => s.isCurrent) || sessions[0]
@@ -56,16 +69,43 @@ export function ProfileSessionsTab() {
     return <Laptop className="size-4" />
   }
 
-  const handleRevokeConfirm = () => {
-    if (revokeTarget) {
-      revokeSessionMutation.mutate(revokeTarget.id)
+  const handleRevokeConfirm = async () => {
+    if (!revokeTarget || revokeSessionMutation.isPending) return
+    setFeedback(null)
+    try {
+      await revokeSessionMutation.mutateAsync(revokeTarget.id)
+      setFeedback({
+        tone: "success",
+        message: `Revoked session on ${revokeTarget.device}.`,
+      })
+    } catch (err) {
+      setFeedback({
+        tone: "error",
+        message: formatSessionError(err),
+      })
+      void refetchSessions()
+    } finally {
       setRevokeTarget(null)
     }
   }
 
-  const handleRevokeAllConfirm = () => {
-    revokeAllOtherSessionsMutation.mutate()
-    setRevokeAllModalOpen(false)
+  const handleRevokeAllConfirm = async () => {
+    if (revokeAllOtherSessionsMutation.isPending) return
+    setFeedback(null)
+    try {
+      await revokeAllOtherSessionsMutation.mutateAsync()
+      setFeedback({
+        tone: "success",
+        message: "All other active sessions have been revoked.",
+      })
+    } catch (err) {
+      setFeedback({
+        tone: "error",
+        message: formatSessionError(err),
+      })
+    } finally {
+      setRevokeAllModalOpen(false)
+    }
   }
 
   return (
@@ -101,6 +141,25 @@ export function ProfileSessionsTab() {
             </Button>
           )}
         </div>
+
+        {feedback && (
+          <div
+            role={feedback.tone === "error" ? "alert" : "status"}
+            className={cn(
+              "flex items-start gap-2 rounded-md border px-3 py-2.5 text-xs",
+              feedback.tone === "error"
+                ? "border-rose-500/40 bg-rose-500/10 text-rose-500"
+                : "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+            )}
+          >
+            {feedback.tone === "error" ? (
+              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+            ) : (
+              <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
+            )}
+            <span>{feedback.message}</span>
+          </div>
+        )}
 
         {/* Current Active Session Card */}
         {currentSession && (
@@ -226,6 +285,7 @@ export function ProfileSessionsTab() {
               type="button"
               variant="outline"
               size="sm"
+              disabled={revokeSessionMutation.isPending}
               onClick={() => setRevokeTarget(null)}
             >
               Cancel
@@ -234,9 +294,14 @@ export function ProfileSessionsTab() {
               type="button"
               variant="destructive"
               size="sm"
-              onClick={handleRevokeConfirm}
+              disabled={revokeSessionMutation.isPending}
+              onClick={() => void handleRevokeConfirm()}
+              className="gap-1.5"
             >
-              Revoke Session
+              {revokeSessionMutation.isPending && (
+                <Loader2 className="size-3.5 animate-spin" />
+              )}
+              <span>Revoke Session</span>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -267,6 +332,7 @@ export function ProfileSessionsTab() {
               type="button"
               variant="outline"
               size="sm"
+              disabled={revokeAllOtherSessionsMutation.isPending}
               onClick={() => setRevokeAllModalOpen(false)}
             >
               Cancel
@@ -275,9 +341,14 @@ export function ProfileSessionsTab() {
               type="button"
               variant="destructive"
               size="sm"
-              onClick={handleRevokeAllConfirm}
+              disabled={revokeAllOtherSessionsMutation.isPending}
+              onClick={() => void handleRevokeAllConfirm()}
+              className="gap-1.5"
             >
-              Revoke All Other Sessions
+              {revokeAllOtherSessionsMutation.isPending && (
+                <Loader2 className="size-3.5 animate-spin" />
+              )}
+              <span>Revoke All Other Sessions</span>
             </Button>
           </DialogFooter>
         </DialogContent>
