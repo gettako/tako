@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTheme } from "next-themes"
-import { MoonIcon, SunIcon } from "lucide-react"
+import { Moon as MoonIcon, Sun as SunIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 

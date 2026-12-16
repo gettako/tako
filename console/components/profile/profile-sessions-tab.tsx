@@ -4,12 +4,12 @@ import * as React from "react"
 import {
   Globe,
   Laptop,
-  LogOut,
+  SignOut as LogOut,
   Radio,
-  ShieldAlert,
-  Smartphone,
+  ShieldWarning as ShieldAlert,
+  DeviceMobile as Smartphone,
   Terminal,
-} from "lucide-react"
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {

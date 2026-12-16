@@ -1,7 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { Check, Globe, Save, ShieldCheck, User } from "lucide-react"
+import {
+  Check,
+  Globe,
+  FloppyDisk as Save,
+  ShieldCheck,
+  User,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"

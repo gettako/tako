@@ -3,14 +3,14 @@
 import * as React from "react"
 import {
   Check,
-  CheckCircle2,
+  CheckCircle as CheckCircle2,
   Copy,
   Globe,
-  Loader2,
-  RefreshCw,
-  Save,
+  CircleNotch as Loader2,
+  ArrowsClockwise as RefreshCw,
+  FloppyDisk as Save,
   ShieldCheck,
-} from "lucide-react"
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"

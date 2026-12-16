@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AlertTriangle, Check, Loader2 } from "lucide-react"
+import { Warning as AlertTriangle, Check, CircleNotch as Loader2 } from "@phosphor-icons/react"
 
 import {
   Tooltip,

@@ -4,19 +4,19 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
-  Activity,
+  Pulse as Activity,
   Cpu,
   Globe,
-  Layers,
-  Maximize2,
+  Stack as Layers,
+  ArrowsOut as Maximize2,
   Pause,
   Play,
   Radio,
-  RefreshCw,
-  Search,
-  Server,
+  ArrowsClockwise as RefreshCw,
+  MagnifyingGlass as Search,
+  HardDrives as Server,
   Terminal,
-} from "lucide-react"
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { CodeHighlighter } from "@/components/ui/code-highlighter"

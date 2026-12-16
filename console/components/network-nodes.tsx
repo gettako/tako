@@ -2,11 +2,11 @@
 
 import * as React from "react"
 import {
-  ShieldCheckIcon,
-  ArrowUpRightIcon,
-  RadioIcon,
-  LockIcon,
-} from "lucide-react"
+  ShieldCheck as ShieldCheckIcon,
+  ArrowUpRight as ArrowUpRightIcon,
+  Radio as RadioIcon,
+  Lock as LockIcon,
+} from "@phosphor-icons/react"
 
 import { DEFAULT_PORTS } from "@/lib/api"
 import { Flag } from "@/components/ui/flag"

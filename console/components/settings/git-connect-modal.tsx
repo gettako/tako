@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { ExternalLink, FolderGit2, Key, RefreshCw } from "lucide-react"
+import {
+  ArrowSquareOut as ExternalLink,
+  FolderSimple as FolderGit2,
+  Key,
+  ArrowsClockwise as RefreshCw,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"

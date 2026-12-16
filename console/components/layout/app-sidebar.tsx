@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BookOpen, ExternalLink, Radio } from "lucide-react"
+import { BookOpen, ArrowSquareOut as ExternalLink, Radio } from "@phosphor-icons/react"
 import { motion } from "motion/react"
 
 import { DEFAULT_PORTS } from "@/lib/api"

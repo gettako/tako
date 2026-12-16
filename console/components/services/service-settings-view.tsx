@@ -2,27 +2,27 @@
 
 import * as React from "react"
 import {
-  AlertTriangle,
+  Warning as AlertTriangle,
   Archive,
   Check,
   Clock,
   Cloud,
   Cpu,
   Database,
-  Edit2,
+  PencilSimple as Edit2,
   Eye,
-  EyeOff,
+  EyeSlash as EyeOff,
   Globe,
-  Loader2,
+  CircleNotch as Loader2,
   Play,
   Plus,
-  RefreshCw,
-  Save,
-  Server,
+  ArrowsClockwise as RefreshCw,
+  FloppyDisk as Save,
+  HardDrives as Server,
   ShieldCheck,
-  ShieldOff,
-  Trash2,
-} from "lucide-react"
+  ShieldSlash as ShieldOff,
+  Trash as Trash2,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 import { motion } from "motion/react"
 

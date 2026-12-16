@@ -3,16 +3,16 @@
 import * as React from "react"
 import {
   Check,
-  CheckCircle2,
+  CheckCircle as CheckCircle2,
   Copy,
-  Mail,
+  Envelope as Mail,
   Shield,
-  ShieldAlert,
-  Trash2,
+  ShieldWarning as ShieldAlert,
+  Trash as Trash2,
   UserCheck,
   UserPlus,
   Users,
-} from "lucide-react"
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"

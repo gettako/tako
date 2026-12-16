@@ -2,17 +2,17 @@
 
 import * as React from "react"
 import {
-  AlertTriangle,
+  Warning as AlertTriangle,
   Check,
-  CheckCircle2,
+  CheckCircle as CheckCircle2,
   Copy,
   HardDrive,
-  Loader2,
+  CircleNotch as Loader2,
   Pencil,
   Plus,
   ShieldCheck,
-  Trash2,
-} from "lucide-react"
+  Trash as Trash2,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {

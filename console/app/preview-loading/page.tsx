@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Eye, EyeOff, SlidersHorizontal } from "lucide-react"
+import { Eye, EyeSlash as EyeOff, SlidersHorizontal } from "@phosphor-icons/react"
 
 import { ControlPlaneLoading } from "@/components/layout/control-plane-loading"
 import { ThemeToggle } from "@/components/theme-toggle"

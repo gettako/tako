@@ -2,7 +2,12 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { Plus, Radio, Search, Server } from "lucide-react"
+import {
+  Plus,
+  Radio,
+  MagnifyingGlass as Search,
+  HardDrives as Server,
+} from "@phosphor-icons/react"
 
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"

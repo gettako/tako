@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { motion, AnimatePresence } from "motion/react"
-import { Radio, RefreshCw } from "lucide-react"
+import { Radio, ArrowsClockwise as RefreshCw } from "@phosphor-icons/react"
 
 import { ThemeToggle } from "@/components/theme-toggle"
 import { TakoLogo } from "@/components/ui/tako-logo"

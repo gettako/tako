@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { ChevronDown, FileCode2, Boxes, Plus } from "lucide-react"
+import {
+  CaretDown as ChevronDown,
+  FileCode as FileCode2,
+  Package as Boxes,
+  Plus,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { SERVICE_TYPE, type ServiceType } from "@/types/platform"

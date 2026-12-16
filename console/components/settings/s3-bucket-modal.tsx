@@ -3,14 +3,14 @@
 import * as React from "react"
 import {
   Check,
-  CheckCircle2,
+  CheckCircle as CheckCircle2,
   Database,
   Eye,
-  EyeOff,
+  EyeSlash as EyeOff,
   HardDrive,
-  Loader2,
-  Sparkles,
-} from "lucide-react"
+  CircleNotch as Loader2,
+  Sparkle as Sparkles,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"

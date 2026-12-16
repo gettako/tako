@@ -4,23 +4,23 @@ import * as React from "react"
 import {
   Archive,
   ArrowRight,
-  ArrowUpCircle,
+  ArrowCircleUp as ArrowUpCircle,
   Bell,
-  Boxes,
-  CheckCircle2,
+  Package as Boxes,
+  CheckCircle as CheckCircle2,
   Clock,
-  FolderGit2,
+  FolderSimple as FolderGit2,
   Globe,
   HardDrive,
   Info,
-  Loader2,
+  CircleNotch as Loader2,
   Radio,
-  RefreshCw,
-  Server,
+  ArrowsClockwise as RefreshCw,
+  HardDrives as Server,
   ShieldCheck,
   Sliders,
   Users,
-} from "lucide-react"
+} from "@phosphor-icons/react"
 
 import { DEFAULT_PORTS } from "@/lib/api"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"

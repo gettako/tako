@@ -1,7 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { Bell, Check, Mail, MessageSquare, Save, Send } from "lucide-react"
+import {
+  Bell,
+  Check,
+  Envelope as Mail,
+  ChatCircle as MessageSquare,
+  FloppyDisk as Save,
+  PaperPlaneTilt as Send,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
