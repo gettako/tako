@@ -1,0 +1,4 @@
+[test]
+# Only unit tests live under tests/. e2e/*.spec.ts are Playwright specs,
+# run separately via `bun run test:e2e`, and must stay out of this glob.
+root = "./tests"

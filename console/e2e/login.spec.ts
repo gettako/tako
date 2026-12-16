@@ -1,0 +1,50 @@
+import { expect, test } from "@playwright/test"
+
+import { mockApi, MOCK_USER } from "./fixtures/mock-api"
+
+test.describe("Login", () => {
+  test("shows validation errors for empty/invalid input", async ({ page }) => {
+    await mockApi(page, { authenticated: false })
+    await page.goto("/login")
+
+    await expect(page.getByRole("heading", { name: "Login to your account" })).toBeVisible()
+
+    await page.getByRole("button", { name: /sign in|login/i }).first().click()
+    await expect(page.getByText("Email is required.")).toBeVisible()
+
+    await page.getByLabel("Email").fill("not-an-email")
+    await page.getByLabel("Password").fill("short")
+    await page.getByRole("button", { name: /sign in|login/i }).first().click()
+    await expect(page.getByText("Enter a valid email address.")).toBeVisible()
+  })
+
+  test("shows an error on invalid credentials", async ({ page }) => {
+    await mockApi(page, { authenticated: false })
+    await page.goto("/login")
+
+    await page.getByLabel("Email").fill(MOCK_USER.email)
+    await page.getByLabel("Password").fill("wrong-password")
+    await page.getByRole("button", { name: /sign in|login/i }).first().click()
+
+    await expect(page.getByText("Invalid email or password.")).toBeVisible()
+    await expect(page).toHaveURL(/\/login$/)
+  })
+
+  test("redirects to the dashboard on successful login", async ({ page }) => {
+    await mockApi(page, { authenticated: false })
+    await page.goto("/login")
+
+    await page.getByLabel("Email").fill(MOCK_USER.email)
+    await page.getByLabel("Password").fill("correct-horse-battery")
+    await page.getByRole("button", { name: /sign in|login/i }).first().click()
+
+    await expect(page).toHaveURL(/\/dashboard$/)
+  })
+
+  test("an already authenticated session is redirected away from /login", async ({ page }) => {
+    await mockApi(page, { authenticated: true })
+    await page.goto("/login")
+
+    await expect(page).toHaveURL(/\/dashboard$/)
+  })
+})
