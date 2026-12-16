@@ -924,6 +924,10 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 					Logs:       curDep.Logs,
 					Url:        previewURL,
 				})
+				if finalStatus == "live" {
+					// Only one deployment serves traffic; older live ones stay as rollback targets.
+					_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET status = 'superseded' WHERE service_id = ? AND id != ? AND status = 'live'", srv.ID, depID)
+				}
 
 				o.DispatchDeploymentNotification(bgCtx, DeploymentNotificationData{
 					ServiceName: srv.Name,
@@ -965,7 +969,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				var lastHealthy *db.Deployment
 				if errList == nil {
 					for _, d := range allDeps {
-						if d.ID != depID && (d.Status == "live" || d.Status == "healthy") {
+						if d.ID != depID && (d.Status == "live" || d.Status == "healthy" || d.Status == "superseded") {
 							copyD := d
 							lastHealthy = &copyD
 							break

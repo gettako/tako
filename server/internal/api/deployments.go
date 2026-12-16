@@ -203,7 +203,7 @@ func registerDeploymentRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			// If already terminal state, emit terminal event and return
-			if dep.Status == "live" || dep.Status == "failed" {
+			if dep.Status == "live" || dep.Status == "failed" || dep.Status == "superseded" {
 				terminalMsg, _ := json.Marshal(map[string]any{
 					"deployment_id": id,
 					"status":        dep.Status,
