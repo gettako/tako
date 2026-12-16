@@ -1,12 +1,11 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import { motion, AnimatePresence } from "motion/react"
 import { Radio, RefreshCw } from "lucide-react"
 
 import { ThemeToggle } from "@/components/theme-toggle"
-import { siteConfig } from "@/config/site"
+import { TakoLogo } from "@/components/ui/tako-logo"
 import { DEFAULT_PORTS } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
@@ -95,14 +94,7 @@ export function ControlPlaneLoading({
             transition={{ repeat: Infinity, duration: 2.8, ease: "easeInOut" }}
             className="relative flex items-center justify-center"
           >
-            <Image
-              src="/images/tako-trim.png"
-              alt={siteConfig.name}
-              width={48}
-              height={48}
-              className="size-12 object-contain"
-              priority
-            />
+            <TakoLogo className="size-12" />
           </motion.div>
         </div>
 

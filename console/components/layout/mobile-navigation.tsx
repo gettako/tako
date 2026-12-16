@@ -1,6 +1,5 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { BookOpen, ExternalLink, X } from "lucide-react"
@@ -8,6 +7,7 @@ import { BookOpen, ExternalLink, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { sidebarNavigationGroups } from "@/config/navigation"
 import { siteConfig } from "@/config/site"
+import { TakoLogo } from "@/components/ui/tako-logo"
 import { isNavigationItemActive } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
@@ -42,13 +42,7 @@ export function MobileNavigation({
             onClick={onClose}
             className="flex items-center gap-2 font-semibold"
           >
-            <Image
-              src="/images/tako-trim.png"
-              alt={siteConfig.name}
-              width={28}
-              height={28}
-              className="size-7 rounded-sm object-contain"
-            />
+            <TakoLogo className="size-7" />
             <span className="text-sm font-bold">{siteConfig.name}</span>
           </Link>
           <Button
