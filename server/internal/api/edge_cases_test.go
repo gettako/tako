@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -17,7 +18,7 @@ import (
 
 func TestAPI_EdgeCasesRollbackEnvAndRBAC(t *testing.T) {
 	ctx := context.Background()
-	database, err := store.OpenDB(":memory:")
+	database, err := store.OpenDB(filepath.Join(t.TempDir(), "edge.db"))
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
