@@ -237,6 +237,16 @@ func TestServiceEnvironmentVariables(t *testing.T) {
 		}
 	})
 
+	// PUT body is a bare JSON array; the {envVars:[...]} object form is rejected.
+	t.Run("Put Env Rejects Object Body", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPut, "/api/v1/services/"+srv.ID+"/env", bytes.NewReader([]byte(`{"envVars":[{"key":"A","value":"b"}]}`)))
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for object body, got %d", rec.Code)
+		}
+	})
+
 	// 2. PUT /api/v1/services/{id}/env - Add variables
 	t.Run("Put Env Variables", func(t *testing.T) {
 		payload := []map[string]any{
