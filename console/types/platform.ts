@@ -139,6 +139,7 @@ export interface DeploymentPipelineStep {
 
 export const DEPLOYMENT_STATUS = {
   SUCCESS: "success",
+  SUPERSEDED: "superseded",
   FAILED: "failed",
   BUILDING: "building",
   ROLLED_BACK: "rolled_back",

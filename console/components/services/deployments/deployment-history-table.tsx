@@ -7,6 +7,7 @@ import {
   Clock,
   GitBranch,
   GitCommit,
+  History,
   Loader2,
   RotateCcw,
   Search,
@@ -15,7 +16,16 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { DEPLOYMENT_STATUS, DeploymentRecord } from "@/types/platform"
+import {
+  canRollbackDeployment,
+  DEPLOYMENT_STATUS_FILTER_OPTIONS,
+  getDeploymentStatusMeta,
+} from "@/lib/status"
+import {
+  DEPLOYMENT_STATUS,
+  type DeploymentRecord,
+  type DeploymentStatus,
+} from "@/types/platform"
 import { cn } from "@/lib/utils"
 
 export interface DeploymentHistoryTableProps {
@@ -42,21 +52,30 @@ export function DeploymentHistoryTable({
   onRefresh,
 }: DeploymentHistoryTableProps) {
   const [searchQuery, setSearchQuery] = React.useState("")
+  const [statusFilter, setStatusFilter] = React.useState<
+    "all" | DeploymentStatus
+  >("all")
 
   const filteredDeployments = React.useMemo(() => {
-    if (!searchQuery.trim()) return deployments
-    const q = searchQuery.toLowerCase()
+    const q = searchQuery.trim().toLowerCase()
     return deployments.filter((dep) => {
+      if (statusFilter !== "all" && dep.status !== statusFilter) {
+        return false
+      }
+      if (!q) return true
+      const statusMeta = getDeploymentStatusMeta(dep.status)
       const hashMatch = dep.commitHash.toLowerCase().includes(q)
       const msgMatch = dep.message.toLowerCase().includes(q)
       const triggerMatch = dep.triggerBy.toLowerCase().includes(q)
-      const statusMatch = dep.status.toLowerCase().includes(q)
+      const statusMatch =
+        dep.status.toLowerCase().includes(q) ||
+        statusMeta.label.toLowerCase().includes(q)
       const branchMatch = dep.branch
         ? dep.branch.toLowerCase().includes(q)
         : false
       return hashMatch || msgMatch || triggerMatch || statusMatch || branchMatch
     })
-  }, [deployments, searchQuery])
+  }, [deployments, searchQuery, statusFilter])
 
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
@@ -75,7 +94,29 @@ export function DeploymentHistoryTable({
         </div>
 
         {/* Quick Filter Search & Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <fieldset
+            className="flex flex-wrap items-center rounded-md border border-border bg-background p-0.5 font-mono text-[11px]"
+            aria-label="Filter deployments by status"
+          >
+            {DEPLOYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setStatusFilter(opt.value)}
+                aria-pressed={statusFilter === opt.value}
+                className={cn(
+                  "rounded px-2 py-1 transition-colors",
+                  statusFilter === opt.value
+                    ? "bg-muted font-semibold text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </fieldset>
+
           {onRefresh && (
             <Button
               type="button"
@@ -145,27 +186,45 @@ export function DeploymentHistoryTable({
                   colSpan={6}
                   className="py-10 text-center font-mono text-xs text-muted-foreground"
                 >
-                  <p>No deployments matching &quot;{searchQuery}&quot;</p>
+                  <p>
+                    {searchQuery
+                      ? `No deployments matching "${searchQuery}"`
+                      : "No deployments match the selected status filter"}
+                  </p>
                   <Button
                     type="button"
                     variant="ghost"
                     size="xs"
-                    onClick={() => setSearchQuery("")}
+                    onClick={() => {
+                      setSearchQuery("")
+                      setStatusFilter("all")
+                    }}
                     className="mt-2 text-primary"
                   >
-                    Clear search filter
+                    Clear filters
                   </Button>
                 </td>
               </tr>
             ) : (
               filteredDeployments.map((dep, index) => {
                 const isSelected = selectedDeploymentId === dep.id
+                const isLiveStatus = dep.status === DEPLOYMENT_STATUS.SUCCESS
                 const isCurrentActive =
+                  isLiveStatus &&
                   (activeDeploymentId
                     ? dep.id === activeDeploymentId
-                    : dep.commitHash === activeCommitHash) && !isDeploying
+                    : dep.commitHash === activeCommitHash) &&
+                  !isDeploying
                 const isRunning =
-                  dep.status === "building" || (isDeploying && index === 0)
+                  dep.status === DEPLOYMENT_STATUS.BUILDING ||
+                  (isDeploying && index === 0)
+                const statusMeta = getDeploymentStatusMeta(
+                  isRunning ? DEPLOYMENT_STATUS.BUILDING : dep.status
+                )
+                const rollbackAllowed = canRollbackDeployment(dep, {
+                  activeDeploymentId: isCurrentActive ? dep.id : activeDeploymentId,
+                  isDeploying,
+                })
 
                 return (
                   <tr
@@ -234,29 +293,32 @@ export function DeploymentHistoryTable({
                         type="button"
                         onClick={() => onSelectDeployment(dep)}
                         className="text-left outline-none"
-                        aria-label={`Deployment status: ${dep.status}`}
+                        aria-label={`Deployment status: ${statusMeta.label}`}
                       >
-                        {isRunning ? (
-                          <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-primary">
+                        <div
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
+                            statusMeta.badgeClass
+                          )}
+                        >
+                          {isRunning ? (
                             <Loader2 className="size-3 animate-spin" />
-                            <span>Deploying</span>
-                          </div>
-                        ) : dep.status === DEPLOYMENT_STATUS.FAILED ? (
-                          <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-rose-500">
+                          ) : dep.status === DEPLOYMENT_STATUS.FAILED ? (
                             <AlertTriangle className="size-3" />
-                            <span>Failed</span>
-                          </div>
-                        ) : dep.status === DEPLOYMENT_STATUS.ROLLED_BACK ? (
-                          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-amber-500">
+                          ) : dep.status === DEPLOYMENT_STATUS.ROLLED_BACK ? (
                             <RotateCcw className="size-3" />
-                            <span>Rolled Back</span>
-                          </div>
-                        ) : (
-                          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-500">
-                            <span className="size-1.5 rounded-full bg-emerald-500" />
-                            <span>Success</span>
-                          </div>
-                        )}
+                          ) : dep.status === DEPLOYMENT_STATUS.SUPERSEDED ? (
+                            <History className="size-3" />
+                          ) : (
+                            <span
+                              className={cn(
+                                "size-1.5 rounded-full",
+                                statusMeta.dotClass
+                              )}
+                            />
+                          )}
+                          <span>{statusMeta.label}</span>
+                        </div>
                       </button>
                     </td>
 
@@ -303,7 +365,14 @@ export function DeploymentHistoryTable({
                             type="button"
                             variant="outline"
                             size="xs"
-                            disabled={isDeploying}
+                            disabled={!rollbackAllowed}
+                            title={
+                              rollbackAllowed
+                                ? `Rollback to commit ${dep.commitHash.slice(0, 7)}`
+                                : isDeploying
+                                  ? "Wait for the active deployment to finish before rolling back"
+                                  : `Cannot rollback to a ${statusMeta.label.toLowerCase()} deployment`
+                            }
                             onClick={() => onRequestRollback(dep)}
                             className="h-7 gap-1 font-mono text-[11px] text-foreground hover:border-primary hover:text-primary"
                           >
