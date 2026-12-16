@@ -1,4 +1,5 @@
 import {
+  ApiError,
   apiDelete,
   apiGet,
   apiPost,
@@ -173,11 +174,33 @@ export async function getSessions(): Promise<UserSession[]> {
 }
 
 export async function revokeSession(id: string): Promise<void> {
-  await apiDelete(`/auth/sessions/${id}`)
+  await apiDelete(`/auth/sessions/${encodeURIComponent(id)}`)
 }
 
 export async function revokeAllOtherSessions(): Promise<void> {
   await apiPost("/auth/sessions/revoke-others")
+}
+
+export function formatSessionError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 404) {
+      return "Session not found or already revoked. Your active session list has been refreshed."
+    }
+    if (error.status === 403) {
+      return "You do not have permission to revoke this session."
+    }
+    if (error.status === 401) {
+      return "Your session has expired. Please sign in again."
+    }
+    if (error.status >= 500) {
+      return "Server error while updating sessions. Please try again."
+    }
+    return error.message || `Session request failed (HTTP ${error.status}).`
+  }
+  if (error instanceof Error && error.message) {
+    return error.message
+  }
+  return "Failed to update sessions. Please try again."
 }
 
 export async function getPasskeys(): Promise<UserPasskey[]> {
