@@ -4081,8 +4081,14 @@ components:
       - building
       - deploying
       - success
+      - live
+      - superseded
       - failed
       - cancelled
+      description: >-
+        `live` is the deployment currently serving traffic. When a newer
+        deployment becomes `live`, the previous one becomes `superseded`; its
+        container is retained and it remains a valid rollback target.
       example: success
     Deployment:
       type: object
