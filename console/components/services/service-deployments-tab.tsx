@@ -2,19 +2,19 @@
 
 import * as React from "react"
 import {
-  Warning as AlertTriangle,
+  AlertTriangle,
   ArrowRight,
   Check,
   Copy,
   Download,
   GitBranch,
-  CircleNotch as Loader2,
+  Loader2,
   Rocket,
-  ArrowCounterClockwise as RotateCcw,
-  MagnifyingGlass as Search,
+  RotateCcw,
+  Search,
   Terminal,
-  Lightning as Zap,
-} from "@phosphor-icons/react"
+  Zap,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {

@@ -2,16 +2,16 @@
 
 import * as React from "react"
 import {
-  Warning as AlertTriangle,
-  CheckCircle as CheckCircle2,
+  AlertTriangle,
+  CheckCircle2,
   Clock,
   GitBranch,
   GitCommit,
-  CircleNotch as Loader2,
-  ArrowCounterClockwise as RotateCcw,
-  MagnifyingGlass as Search,
+  Loader2,
+  RotateCcw,
+  Search,
   X,
-} from "@phosphor-icons/react"
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

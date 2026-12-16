@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { FolderPlus } from "@phosphor-icons/react"
+import { FolderPlus } from "lucide-react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"

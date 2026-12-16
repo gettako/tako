@@ -4,18 +4,18 @@ import * as React from "react"
 import {
   ArrowLeft,
   ArrowRight,
-  Package as Boxes,
+  Boxes,
   Check,
   Cpu,
-  FileCode as FileCode2,
+  FileCode2,
   GitBranch,
   Globe,
   HardDrive,
-  Stack as Layers,
+  Layers,
   Plus,
-  HardDrives as Server,
-  Trash as Trash2,
-} from "@phosphor-icons/react"
+  Server,
+  Trash2,
+} from "lucide-react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"

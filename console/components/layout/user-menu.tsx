@@ -3,13 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import {
-  BookOpen,
-  ArrowSquareOut as ExternalLink,
-  SignOut as LogOut,
-  Gear as Settings,
-  User,
-} from "@phosphor-icons/react"
+import { BookOpen, ExternalLink, LogOut, Settings, User } from "lucide-react"
 
 import { usePlatformData } from "@/context/platform-data-context"
 import { getInitials } from "@/lib/user"

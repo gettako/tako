@@ -1,12 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  Pulse as Activity,
-  Laptop,
-  ShieldCheck,
-  User,
-} from "@phosphor-icons/react"
+import { Activity, Laptop, ShieldCheck, User } from "lucide-react"
 
 import { ProfileActivityTab } from "@/components/profile/profile-activity-tab"
 import { ProfileGeneralTab } from "@/components/profile/profile-general-tab"

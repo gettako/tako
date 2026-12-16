@@ -4,12 +4,12 @@ import * as React from "react"
 import Link from "next/link"
 import {
   ArrowRight,
-  Package as Boxes,
-  FileCode as FileCode2,
-  CircleNotch as Loader2,
-  ArrowClockwise as RotateCw,
-  Trash as Trash2,
-} from "@phosphor-icons/react"
+  Boxes,
+  FileCode2,
+  Loader2,
+  RotateCw,
+  Trash2,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { usePlatformData } from "@/context/platform-data-context"

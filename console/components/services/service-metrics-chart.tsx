@@ -1,13 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  Pulse as Activity,
-  ArrowUpRight,
-  Cpu,
-  Network,
-  HardDrives as Server,
-} from "@phosphor-icons/react"
+import { Activity, ArrowUpRight, Cpu, Network, Server } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useServiceMetrics } from "@/hooks/use-services"

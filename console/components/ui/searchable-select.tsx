@@ -1,12 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  Check,
-  CaretDown as ChevronDown,
-  MagnifyingGlass as Search,
-  X,
-} from "@phosphor-icons/react"
+import { Check, ChevronDown, Search, X } from "lucide-react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 
 import { Button } from "@/components/ui/button"

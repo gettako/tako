@@ -7,16 +7,16 @@ import Link from "next/link"
 import DottedMap from "dotted-map"
 import { motion } from "motion/react"
 import {
-  Warning as AlertTriangle,
+  AlertTriangle,
   Cpu,
-  ArrowSquareOut as ExternalLink,
-  Stack as Layers,
-  Crosshair as LocateFixed,
-  ArrowsOut as Maximize2,
+  ExternalLink,
+  Layers,
+  LocateFixed,
+  Maximize2,
   Minus,
   Plus,
   X,
-} from "@phosphor-icons/react"
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/ui/flag"

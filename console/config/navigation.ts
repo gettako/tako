@@ -1,15 +1,15 @@
 import type { ComponentType } from "react"
 import type { Route } from "next"
 import {
-  Pulse as Activity,
-  FolderSimple as FolderGit2,
-  SquaresFour as LayoutDashboard,
+  Activity,
+  FolderGit2,
+  LayoutDashboard,
   Radio,
-  Scroll as ScrollText,
-  HardDrives as Server,
-  Gear as Settings,
+  ScrollText,
+  Server,
+  Settings,
   User,
-} from "@phosphor-icons/react"
+} from "lucide-react"
 
 export interface NavigationItem {
   name: string

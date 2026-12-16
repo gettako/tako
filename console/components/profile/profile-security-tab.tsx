@@ -2,24 +2,24 @@
 
 import * as React from "react"
 import {
-  WarningCircle as AlertCircle,
+  AlertCircle,
   Check,
   Copy,
   Download,
   Eye,
-  EyeSlash as EyeOff,
+  EyeOff,
   Fingerprint,
   Key,
-  Key as KeyRound,
+  KeyRound,
   Lock,
   Plus,
   QrCode,
-  ArrowClockwise as RotateCw,
+  RotateCw,
   Shield,
-  ShieldWarning as ShieldAlert,
+  ShieldAlert,
   ShieldCheck,
-  Trash as Trash2,
-} from "@phosphor-icons/react"
+  Trash2,
+} from "lucide-react"
 import QRCode from "qrcode"
 import { z } from "zod"
 

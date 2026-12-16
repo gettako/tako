@@ -4,27 +4,27 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
-  Pulse as Activity,
-  Warning as AlertTriangle,
+  Activity,
+  AlertTriangle,
   ArrowLeft,
   Check,
-  CaretDown as ChevronDown,
-  CaretRight as ChevronRight,
-  CaretUp as ChevronUp,
-  Code as Code2,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Code2,
   Compass,
   Copy,
-  FolderSimple as FolderGit2,
-  House as Home,
-  Key as KeyRound,
-  SignIn as LogIn,
-  ArrowsClockwise as RefreshCw,
-  Scroll as ScrollText,
-  HardDrives as Server,
-  HardDrives as ServerOff,
-  ShieldWarning as ShieldAlert,
+  FolderGit2,
+  Home,
+  KeyRound,
+  LogIn,
+  RefreshCw,
+  ScrollText,
+  Server,
+  ServerOff,
+  ShieldAlert,
   Terminal,
-} from "@phosphor-icons/react"
+} from "lucide-react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"

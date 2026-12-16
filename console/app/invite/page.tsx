@@ -3,12 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import {
-  WarningCircle as AlertCircle,
-  CheckCircle as CheckCircle2,
-  CircleNotch as Loader2,
-  UserPlus,
-} from "@phosphor-icons/react"
+import { AlertCircle, CheckCircle2, Loader2, UserPlus } from "lucide-react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"

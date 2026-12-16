@@ -2,12 +2,12 @@
 
 import * as React from "react"
 import {
-  Warning as AlertTriangle,
-  CircleNotch as Loader2,
-  ArrowsClockwise as RefreshCw,
-  HardDrives as Server,
+  AlertTriangle,
+  Loader2,
+  RefreshCw,
+  Server,
   Terminal,
-} from "@phosphor-icons/react"
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { CodeHighlighter } from "@/components/ui/code-highlighter"

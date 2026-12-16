@@ -2,13 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import {
-  ArrowLeft,
-  FolderSimple as FolderGit2,
-  Stack as Layers,
-  MagnifyingGlass as Search,
-  Trash as Trash2,
-} from "@phosphor-icons/react"
+import { ArrowLeft, FolderGit2, Layers, Search, Trash2 } from "lucide-react"
 
 import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog"
 import { CreateServiceDialog } from "@/components/services/create-service-dialog"

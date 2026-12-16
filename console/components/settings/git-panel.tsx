@@ -2,14 +2,14 @@
 
 import * as React from "react"
 import {
-  CheckCircle as CheckCircle2,
-  ArrowSquareOut as ExternalLink,
-  FolderSimple as FolderGit2,
+  CheckCircle2,
+  ExternalLink,
+  FolderGit2,
   Plus,
-  ArrowsClockwise as RefreshCw,
-  ShieldWarning as ShieldAlert,
-  Trash as Trash2,
-} from "@phosphor-icons/react"
+  RefreshCw,
+  ShieldAlert,
+  Trash2,
+} from "lucide-react"
 
 import {
   GitConnectModal,
