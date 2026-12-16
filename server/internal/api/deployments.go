@@ -152,6 +152,14 @@ func registerDeploymentRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			id := chi.URLParam(r, "id")
 			dep, err := orch.RollbackDeployment(r.Context(), id)
 			if err != nil {
+				if errors.Is(err, sql.ErrNoRows) {
+					RespondError(w, http.StatusNotFound, "deployment not found")
+					return
+				}
+				if errors.Is(err, orchestrator.ErrInvalidRollbackTarget) {
+					RespondError(w, http.StatusBadRequest, err.Error())
+					return
+				}
 				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
