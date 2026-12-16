@@ -4,11 +4,11 @@ import * as React from "react"
 import Link from "next/link"
 import {
   ArrowRight,
-  CheckCircle2,
-  FolderGit2,
-  Layers,
-  Trash2,
-} from "lucide-react"
+  CheckCircle as CheckCircle2,
+  FolderSimple as FolderGit2,
+  Stack as Layers,
+  Trash as Trash2,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Project } from "@/types/platform"

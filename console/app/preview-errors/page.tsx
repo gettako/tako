@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Bug, Eye, EyeOff, SlidersHorizontal } from "lucide-react"
+import {
+  Bug,
+  Eye,
+  EyeSlash as EyeOff,
+  SlidersHorizontal,
+} from "@phosphor-icons/react"
 
 import { ErrorView } from "@/components/error/error-view"
 import { ThemeToggle } from "@/components/theme-toggle"

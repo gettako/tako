@@ -2,17 +2,17 @@
 
 import type { ComponentType } from "react"
 import {
-  AlertTriangle,
+  Warning as AlertTriangle,
   Archive,
   Cpu,
   Globe,
-  HeartPulse,
+  Heartbeat as HeartPulse,
   Key,
   Network,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Settings,
-} from "lucide-react"
+  SidebarSimple as PanelLeftClose,
+  SidebarSimple as PanelLeftOpen,
+  Gear as Settings,
+} from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 import { motion } from "motion/react"

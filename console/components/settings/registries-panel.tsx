@@ -2,15 +2,15 @@
 
 import * as React from "react"
 import {
-  Boxes,
-  ExternalLink,
+  Package as Boxes,
+  ArrowSquareOut as ExternalLink,
   Lock,
   Plus,
-  Server,
-  ShieldAlert,
-  Trash2,
+  HardDrives as Server,
+  ShieldWarning as ShieldAlert,
+  Trash as Trash2,
   User,
-} from "lucide-react"
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { AlertTriangle, ArrowRight, Trash2 } from "lucide-react"
+import { Warning as AlertTriangle, ArrowRight, Trash as Trash2 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {

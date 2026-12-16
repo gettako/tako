@@ -3,13 +3,13 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import {
-  AlertCircleIcon,
-  CheckIcon,
-  CopyIcon,
-  FingerprintIcon,
-  Loader2Icon,
-  TerminalIcon,
-} from "lucide-react"
+  WarningCircle as AlertCircleIcon,
+  Check as CheckIcon,
+  Copy as CopyIcon,
+  Fingerprint as FingerprintIcon,
+  CircleNotch as Loader2Icon,
+  Terminal as TerminalIcon,
+} from "@phosphor-icons/react"
 import { cn } from "cn"
 import { z } from "zod"
 

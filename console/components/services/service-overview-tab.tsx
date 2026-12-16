@@ -2,19 +2,19 @@
 
 import * as React from "react"
 import {
-  Activity,
+  Pulse as Activity,
   Check,
-  CheckCircle2,
+  CheckCircle as CheckCircle2,
   Copy,
   Cpu,
-  ExternalLink,
+  ArrowSquareOut as ExternalLink,
   GitBranch,
   Globe,
-  RotateCw,
-  Server,
+  ArrowClockwise as RotateCw,
+  HardDrives as Server,
   ShieldCheck,
-  ShieldOff,
-} from "lucide-react"
+  ShieldSlash as ShieldOff,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { ServiceMetricsChart } from "@/components/services/service-metrics-chart"

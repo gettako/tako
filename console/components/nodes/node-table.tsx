@@ -2,7 +2,15 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowUpCircle, Check, ChevronRight, Copy, Loader2, Radio, Trash2 } from "lucide-react"
+import {
+  ArrowCircleUp as ArrowUpCircle,
+  Check,
+  CaretRight as ChevronRight,
+  Copy,
+  CircleNotch as Loader2,
+  Radio,
+  Trash as Trash2,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/ui/flag"

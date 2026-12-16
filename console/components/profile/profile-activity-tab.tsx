@@ -3,12 +3,12 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  Activity,
+  Pulse as Activity,
   ArrowUpRight,
-  CheckCircle2,
+  CheckCircle as CheckCircle2,
   Clock,
-  ShieldAlert,
-} from "lucide-react"
+  ShieldWarning as ShieldAlert,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { usePlatformData } from "@/context/platform-data-context"

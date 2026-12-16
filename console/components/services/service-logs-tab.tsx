@@ -8,11 +8,11 @@ import {
   Download,
   Pause,
   Play,
-  Search,
-  ScrollText,
-  Trash2,
+  MagnifyingGlass as Search,
+  Scroll as ScrollText,
+  Trash as Trash2,
   X,
-} from "lucide-react"
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

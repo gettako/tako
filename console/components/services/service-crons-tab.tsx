@@ -5,15 +5,15 @@ import {
   Clock,
   Play,
   Pause,
-  Trash2,
+  Trash as Trash2,
   Plus,
-  RotateCw,
+  ArrowClockwise as RotateCw,
   Terminal,
-  CheckCircle2,
+  CheckCircle as CheckCircle2,
   XCircle,
-  AlertCircle,
-  HelpCircle,
-} from "lucide-react"
+  WarningCircle as AlertCircle,
+  Question as HelpCircle,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {

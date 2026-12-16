@@ -7,14 +7,14 @@ import {
   Globe,
   Pause,
   Play,
-  Search,
-  Server,
+  MagnifyingGlass as Search,
+  HardDrives as Server,
   Shield,
-  ShieldAlert,
+  ShieldWarning as ShieldAlert,
   Terminal,
-  Trash2,
+  Trash as Trash2,
   X,
-} from "lucide-react"
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

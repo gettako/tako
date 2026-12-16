@@ -5,10 +5,10 @@ import {
   Check,
   Copy,
   Radio,
-  RotateCw,
-  Save,
+  ArrowClockwise as RotateCw,
+  FloppyDisk as Save,
   ShieldCheck,
-} from "lucide-react"
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { DEFAULT_PORTS } from "@/lib/api"

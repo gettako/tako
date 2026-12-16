@@ -3,18 +3,18 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  ArrowUpCircle,
-  Boxes,
+  ArrowCircleUp as ArrowUpCircle,
+  Package as Boxes,
   Check,
-  ChevronRight,
+  CaretRight as ChevronRight,
   Copy,
   Cpu,
   HardDrive,
-  Loader2,
+  CircleNotch as Loader2,
   Radio,
-  Server,
-  Trash2,
-} from "lucide-react"
+  HardDrives as Server,
+  Trash as Trash2,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/ui/flag"

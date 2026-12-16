@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { FolderGit2, Plus, Search } from "lucide-react"
+import { FolderSimple as FolderGit2, Plus, MagnifyingGlass as Search } from "@phosphor-icons/react"
 
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
 import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog"

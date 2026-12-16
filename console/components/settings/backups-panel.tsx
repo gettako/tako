@@ -2,17 +2,17 @@
 
 import * as React from "react"
 import {
-  AlertTriangle,
+  Warning as AlertTriangle,
   Archive,
   Check,
-  CheckCircle2,
+  CheckCircle as CheckCircle2,
   Copy,
   FileArchive,
-  Loader2,
-  RotateCcw,
-  RotateCw,
-  Save,
-} from "lucide-react"
+  CircleNotch as Loader2,
+  ArrowCounterClockwise as RotateCcw,
+  ArrowClockwise as RotateCw,
+  FloppyDisk as Save,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"

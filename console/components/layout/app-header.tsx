@@ -2,7 +2,12 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react"
+import {
+  List as Menu,
+  SidebarSimple as PanelLeftClose,
+  SidebarSimple as PanelLeftOpen,
+  MagnifyingGlass as Search,
+} from "@phosphor-icons/react"
 
 import { BreadcrumbDropdown } from "@/components/layout/breadcrumb-dropdown"
 import { UserMenu } from "@/components/layout/user-menu"

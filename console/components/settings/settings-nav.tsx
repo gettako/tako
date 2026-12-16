@@ -4,16 +4,16 @@ import * as React from "react"
 import {
   Archive,
   Bell,
-  Boxes,
-  FolderGit2,
+  Package as Boxes,
+  FolderSimple as FolderGit2,
   Globe,
   HardDrive,
-  LayoutDashboard,
-  PanelLeftClose,
-  PanelLeftOpen,
+  SquaresFour as LayoutDashboard,
+  SidebarSimple as PanelLeftClose,
+  SidebarSimple as PanelLeftOpen,
   Radio,
   Users,
-} from "lucide-react"
+} from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 import { motion } from "motion/react"
