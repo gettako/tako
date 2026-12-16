@@ -496,6 +496,13 @@ export function ClusterCharts({
             ]}
           />
 
+          {peakRx === 0 && peakTx === 0 && (
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              No network I/O recorded in this window — the cluster has been
+              idle, this isn&apos;t a broken chart.
+            </p>
+          )}
+
           <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
             <span>Peak RX: {peakRx} MB/s</span>
             <span className="font-semibold text-purple-400">
@@ -550,6 +557,12 @@ export function ClusterCharts({
               },
             ]}
           />
+
+          {peakDiskRead === 0 && peakDiskWrite === 0 && (
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              No disk read/write activity recorded in this window.
+            </p>
+          )}
 
           <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
             <span>Peak Write: {peakDiskWrite} MB/s</span>

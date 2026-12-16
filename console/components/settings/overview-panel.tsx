@@ -221,6 +221,12 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     },
   ]
 
+  // Subsystems that need attention, surfaced above the matrix so they aren't
+  // lost among the healthy ones below — same weight as everything else there.
+  const attentionItems = subsystemItems.filter(
+    (item) => item.status === "warning"
+  )
+
   return (
     <div className="space-y-6">
       {/* 1. Control Plane & Consensus Engine */}
@@ -357,24 +363,42 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         </div>
       </div>
 
-      {/* 2. Proactive Attention Notice (if actionable items exist) */}
-      {invites.length > 0 && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs">
-          <div className="flex items-center gap-2.5">
+      {/* 2. Proactive Attention Notice (subsystems that need action, if any) */}
+      {attentionItems.length > 0 && (
+        <div className="space-y-2.5 rounded-lg border border-amber-500/20 bg-amber-500/5 p-4">
+          <div className="flex items-center gap-2.5 text-xs">
             <Info className="size-4 shrink-0 text-amber-500" />
             <span className="text-foreground">
-              <strong>Action Notice:</strong> {invites.length} pending team
-              invitation waiting for acceptance.
+              <strong>{attentionItems.length} subsystem
+              {attentionItems.length > 1 ? "s" : ""}</strong> need
+              {attentionItems.length > 1 ? "" : "s"} attention before the
+              cluster is fully configured.
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigateToTab?.("users")}
-            className="inline-flex shrink-0 items-center gap-1 font-medium text-amber-500 hover:underline"
-          >
-            <span>Review invites</span>
-            <ArrowRight className="size-3" />
-          </button>
+          <div className="divide-y divide-amber-500/15 overflow-hidden rounded-md border border-amber-500/20 bg-background/50">
+            {attentionItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onNavigateToTab?.(item.id)}
+                className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs transition-colors hover:bg-amber-500/5"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="size-1.5 shrink-0 rounded-full bg-amber-500" />
+                  <span className="truncate font-medium text-foreground">
+                    {item.title}
+                  </span>
+                  <span className="shrink-0 text-[11px] text-muted-foreground">
+                    — {item.statusText}
+                  </span>
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-medium text-amber-500">
+                  <span>Review</span>
+                  <ArrowRight className="size-3" />
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
