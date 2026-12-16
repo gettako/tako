@@ -21,6 +21,7 @@ services:
       - TAKO_INITIAL_ADMIN_PASSWORD=${TAKO_PASSWORD:-admin123456}
       - TAKO_AGENT_SECRET=${TAKO_ENROLL_TOKEN:-local-master-token}
       - TAKO_NODE_NAME=${TAKO_NODE_NAME:-tako-master-01}
+      - TAKO_TRUSTED_PROXIES=${TAKO_TRUSTED_PROXIES:-}
     networks:
       - tako-network
 

@@ -16,6 +16,9 @@ type Config struct {
 	AdminEmail    string
 	AdminPassword string
 	NodeName      string
+	// TrustedProxies is a comma separated list of CIDRs/IPs allowed to set
+	// X-Forwarded-For / X-Real-IP. Empty means loopback + private ranges.
+	TrustedProxies string
 }
 
 // getEnv returns the environment variable for key or defaultVal if empty.
@@ -51,14 +54,14 @@ const (
 // Load reads all Tako server configurations from environment variables.
 func Load() *Config {
 	return &Config{
-		Port:          getEnvAny([]string{"TAKO_HTTP_PORT", "TAKO_PORT"}, DefaultHTTPPort),
-		GRPCPort:      getEnv("TAKO_GRPC_PORT", DefaultGRPCPort),
-		DBPath:        getEnv("TAKO_DB_PATH", DefaultDBPath),
-		Env:           getEnv("TAKO_ENV", DefaultEnv),
-		AgentSecret:   os.Getenv("TAKO_AGENT_SECRET"),
-		AdminEmail:    getEnvAny([]string{"TAKO_INITIAL_ADMIN_EMAIL", "TAKO_ADMIN_EMAIL"}, DefaultAdminEmail),
-		AdminPassword: getEnvAny([]string{"TAKO_INITIAL_ADMIN_PASSWORD", "TAKO_ADMIN_PASSWORD"}, DefaultAdminPassword),
-		NodeName:      getEnvAny([]string{"TAKO_NODE_NAME", "TAKO_NODE_ID"}, "tako-master-01"),
+		Port:           getEnvAny([]string{"TAKO_HTTP_PORT", "TAKO_PORT"}, DefaultHTTPPort),
+		GRPCPort:       getEnv("TAKO_GRPC_PORT", DefaultGRPCPort),
+		DBPath:         getEnv("TAKO_DB_PATH", DefaultDBPath),
+		Env:            getEnv("TAKO_ENV", DefaultEnv),
+		AgentSecret:    os.Getenv("TAKO_AGENT_SECRET"),
+		AdminEmail:     getEnvAny([]string{"TAKO_INITIAL_ADMIN_EMAIL", "TAKO_ADMIN_EMAIL"}, DefaultAdminEmail),
+		AdminPassword:  getEnvAny([]string{"TAKO_INITIAL_ADMIN_PASSWORD", "TAKO_ADMIN_PASSWORD"}, DefaultAdminPassword),
+		NodeName:       getEnvAny([]string{"TAKO_NODE_NAME", "TAKO_NODE_ID"}, "tako-master-01"),
+		TrustedProxies: os.Getenv("TAKO_TRUSTED_PROXIES"),
 	}
 }
-

@@ -108,6 +108,7 @@ func TestAuditLogsIPAndAvatarRecording(t *testing.T) {
 	})
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/projects", bytes.NewReader(projBody))
 	req.Header.Set("Content-Type", "application/json")
+	req.RemoteAddr = "10.0.0.1:5555" // trusted proxy
 	req.Header.Set("X-Forwarded-For", "203.0.113.50, 10.0.0.1")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
@@ -154,6 +155,7 @@ func TestAuditLogsIPAndAvatarRecording(t *testing.T) {
 	})
 	postReq := httptest.NewRequest(http.MethodPost, "/api/v1/audit-logs", bytes.NewReader(postLogBody))
 	postReq.Header.Set("Content-Type", "application/json")
+	postReq.RemoteAddr = "10.0.0.1:5555" // trusted proxy
 	postReq.Header.Set("X-Real-IP", "198.51.100.77")
 	postW := httptest.NewRecorder()
 	router.ServeHTTP(postW, postReq)
