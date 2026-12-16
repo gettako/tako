@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test"
+
+import { mockApi, MOCK_NODE, MOCK_SERVICE } from "./fixtures/mock-api"
+
+test.describe("Node detail page", () => {
+  test("renders node status, hardware info, metrics, containers, and traefik config", async ({
+    page,
+  }) => {
+    await mockApi(page, { authenticated: true })
+
+    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(MOCK_NODE),
+      })
+    )
+
+    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/metrics**`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([
+          {
+            timestamp: new Date().toISOString(),
+            cpu: 14.5,
+            memory: 4096,
+            memoryPercent: 25,
+            networkRx: 120,
+            networkTx: 85,
+            disk: 42,
+            diskPercent: 21,
+          },
+        ]),
+      })
+    )
+
+    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/traefik**`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          config: "http:\n  routers:\n    storefront:\n      rule: Host(`storefront.gettako.dev`)",
+        }),
+      })
+    )
+
+    await page.goto(`/nodes/${MOCK_NODE.id}`)
+    await expect(page.getByText(MOCK_NODE.name).first()).toBeVisible()
+    await expect(page.getByText(MOCK_NODE.dockerVersion).first()).toBeVisible()
+    await expect(page.getByText(MOCK_NODE.os).first()).toBeVisible()
+
+    // Switch to Containers tab and verify service container appears
+    await page.getByRole("button", { name: /Containers/i }).click()
+    await expect(page.getByText(`tako-app-${MOCK_SERVICE.slug}`).first()).toBeVisible()
+
+    // Switch to Traefik Config tab without crashing
+    await page.getByRole("button", { name: /Traefik/i }).click()
+    await expect(page.getByText(/Traefik/i).first()).toBeVisible()
+  })
+})

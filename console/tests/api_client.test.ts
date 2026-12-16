@@ -44,11 +44,13 @@ describe("lib/api client", () => {
 
     for (const c of cases) {
       globalThis.fetch = mock(async () => {
-        const isJson = typeof c.body !== "string"
-        return new Response(isJson ? JSON.stringify(c.body) : c.body, {
+        const bodyText =
+          typeof c.body === "string" ? c.body : JSON.stringify(c.body)
+        return new Response(bodyText, {
           status: c.status,
           headers: {
-            "content-type": isJson ? "application/json" : "text/plain",
+            "content-type":
+              typeof c.body === "string" ? "text/plain" : "application/json",
           },
         })
       }) as unknown as typeof fetch

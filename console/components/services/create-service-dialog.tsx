@@ -449,7 +449,7 @@ function CreateServiceContent({
   initialType,
   onClose,
 }: CreateServiceContentProps) {
-  const { addAuditLog, nodes } = usePlatformData()
+  const { addAuditLog, nodes, refresh } = usePlatformData()
   const createServiceMutation = useCreateService()
 
   // Active Wizard Step: 1 = Source & Repo, 2 = Node & Specs, 3 = Review & Environment
@@ -682,6 +682,8 @@ function CreateServiceContent({
       },
       replicas: 1,
     })
+
+    await refresh()
 
     // Record audit log entry
     addAuditLog({
