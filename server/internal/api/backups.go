@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
@@ -355,43 +356,80 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 
 	// Delete in child-to-parent reverse dependency order to respect foreign key constraints
 	deleteTables := []string{
+		"cron_job_runs",
+		"cron_jobs",
 		"deployments",
 		"service_domains",
 		"service_env_vars",
 		"services",
+		"project_env_vars",
+		"node_retention_policies",
 		"node_metrics",
+		"enrollment_tokens",
 		"cluster_settings",
+		"registries",
 		"nodes",
 		"projects",
 		"users",
+		"audit_logs",
 	}
 
 	for _, table := range deleteTables {
-		if _, err := tx.ExecContext(ctx, fmt.Sprintf("DELETE FROM main.%s", table)); err != nil {
+		if !sqliteTableExists(ctx, tx, "main", table) {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, fmt.Sprintf("DELETE FROM main.%s", quoteSQLiteIdent(table))); err != nil {
 			return nil, fmt.Errorf("failed to clear table %s: %w", table, err)
 		}
 	}
 
-	// Populate in parent-to-child forward dependency order
+	// Populate in parent-to-child forward dependency order using column intersection so
+	// snapshots from older/newer schemas restore cleanly with schema DEFAULT values.
 	populateTables := []string{
 		"users",
 		"projects",
 		"nodes",
+		"registries",
 		"cluster_settings",
+		"enrollment_tokens",
+		"node_retention_policies",
+		"project_env_vars",
 		"services",
 		"service_domains",
 		"service_env_vars",
+		"cron_jobs",
+		"cron_job_runs",
 		"deployments",
 		"node_metrics",
+		"audit_logs",
 	}
 
 	for _, table := range populateTables {
-		var count int
-		err := tx.QueryRowContext(ctx, "SELECT count(*) FROM backup_db.sqlite_master WHERE type='table' AND name=?", table).Scan(&count)
-		if err == nil && count > 0 {
-			if _, err := tx.ExecContext(ctx, fmt.Sprintf("INSERT INTO main.%s SELECT * FROM backup_db.%s", table, table)); err != nil {
-				return nil, fmt.Errorf("failed to populate table %s: %w", table, err)
-			}
+		if !sqliteTableExists(ctx, tx, "main", table) || !sqliteTableExists(ctx, tx, "backup_db", table) {
+			continue
+		}
+		mainCols, err := sqliteTableColumns(ctx, tx, "main", table)
+		if err != nil {
+			return nil, fmt.Errorf("failed to inspect main.%s columns: %w", table, err)
+		}
+		backupCols, err := sqliteTableColumns(ctx, tx, "backup_db", table)
+		if err != nil {
+			return nil, fmt.Errorf("failed to inspect backup_db.%s columns: %w", table, err)
+		}
+		commonCols := intersectTableColumns(mainCols, backupCols)
+		if len(commonCols) == 0 {
+			continue
+		}
+
+		quotedCols := make([]string, len(commonCols))
+		for i, col := range commonCols {
+			quotedCols[i] = quoteSQLiteIdent(col)
+		}
+		colList := strings.Join(quotedCols, ", ")
+		qTable := quoteSQLiteIdent(table)
+		insertSQL := fmt.Sprintf("INSERT INTO main.%s (%s) SELECT %s FROM backup_db.%s", qTable, colList, colList, qTable)
+		if _, err := tx.ExecContext(ctx, insertSQL); err != nil {
+			return nil, fmt.Errorf("failed to populate table %s: %w", table, err)
 		}
 	}
 
@@ -410,6 +448,62 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 	})
 
 	return target, nil
+}
+
+func quoteSQLiteIdent(ident string) string {
+	return `"` + strings.ReplaceAll(ident, `"`, `""`) + `"`
+}
+
+func sqliteTableExists(ctx context.Context, tx *sql.Tx, schema, table string) bool {
+	var count int
+	query := fmt.Sprintf("SELECT count(*) FROM %s.sqlite_master WHERE type='table' AND name=?", schema)
+	if err := tx.QueryRowContext(ctx, query, table).Scan(&count); err != nil {
+		return false
+	}
+	return count > 0
+}
+
+func sqliteTableColumns(ctx context.Context, tx *sql.Tx, schema, table string) ([]string, error) {
+	query := fmt.Sprintf("PRAGMA %s.table_info(%s)", schema, quoteSQLiteIdent(table))
+	rows, err := tx.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var cols []string
+	for rows.Next() {
+		var (
+			cid      int
+			name     string
+			colType  string
+			notNull  int
+			dfltVal  sql.NullString
+			pk       int
+		)
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dfltVal, &pk); err != nil {
+			return nil, err
+		}
+		cols = append(cols, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return cols, nil
+}
+
+func intersectTableColumns(mainCols, backupCols []string) []string {
+	backupSet := make(map[string]bool, len(backupCols))
+	for _, c := range backupCols {
+		backupSet[c] = true
+	}
+	common := make([]string, 0, len(mainCols))
+	for _, c := range mainCols {
+		if backupSet[c] {
+			common = append(common, c)
+		}
+	}
+	return common
 }
 
 // StartBackupScheduler initializes background checking for automated cluster backup snapshots.
