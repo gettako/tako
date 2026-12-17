@@ -11,6 +11,7 @@ import type {
 } from "@/lib/api"
 import { getGeoIpSync, isPrivateIp, resolveGeoIp } from "@/lib/geoip"
 import { calculateGeoDistanceKm } from "@/lib/node-geo"
+import { fromApiPortMappings } from "@/lib/ports"
 import { normalizeDeploymentStatus } from "@/lib/status"
 import { normalizeServiceVolumes } from "@/lib/volumes"
 import {
@@ -414,11 +415,7 @@ export function adaptService(service: ApiService): ProjectService {
     status: normalizeServiceStatus(service.status),
     targetNodeId: service.nodeId,
     targetNodeName: service.nodeName,
-    portMappings: ports.map((port) => ({
-      host: service.publishToHost ? port : 0,
-      container: port,
-      protocol: "tcp",
-    })),
+    portMappings: fromApiPortMappings(service),
     publishToHost: service.publishToHost,
     envVars: (service.envVars || []).map((item) => ({
       key: item.key,

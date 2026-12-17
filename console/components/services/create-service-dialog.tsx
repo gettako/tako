@@ -44,6 +44,7 @@ import {
   isValidGitRepositoryUrl,
   normalizeRepositoryUrl,
 } from "@/lib/git"
+import { validatePortMapping } from "@/lib/ports"
 import {
   normalizeServiceVolumes,
   validateServiceVolume,
@@ -51,6 +52,7 @@ import {
 import {
   NODE_ROLE,
   SERVICE_TYPE,
+  type PortMapping,
   type ServiceType,
   type ServiceVolume,
 } from "@/types/platform"
@@ -533,6 +535,12 @@ function CreateServiceContent({
     React.useState<number>(256)
   const [hostPort, setHostPort] = React.useState("8080")
   const [containerPort, setContainerPort] = React.useState("8080")
+  const [extraPortMappings, setExtraPortMappings] = React.useState<
+    PortMapping[]
+  >([])
+  const [portMappingError, setPortMappingError] = React.useState<string | null>(
+    null
+  )
   const [replicas, setReplicas] = React.useState<number>(1)
   const [restartPolicy, setRestartPolicy] = React.useState<
     "always" | "unless-stopped" | "on-failure"
@@ -708,6 +716,18 @@ function CreateServiceContent({
       envVarsRecord[ev.key] = ev.value
     })
 
+    const validExtraPorts: PortMapping[] = []
+    for (const pm of extraPortMappings) {
+      const err = validatePortMapping(pm, validExtraPorts)
+      if (err) {
+        setPortMappingError(err)
+        setStep(2)
+        return
+      }
+      validExtraPorts.push(pm)
+    }
+    setPortMappingError(null)
+
     const parsedPorts: number[] = [
       Number.parseInt(containerPort, 10) ||
         Number.parseInt(hostPort, 10) ||
@@ -736,6 +756,7 @@ function CreateServiceContent({
             : SAMPLE_COMPOSE
           : "",
       ports: parsedPorts,
+      ...(validExtraPorts.length > 0 ? { portMappings: validExtraPorts } : {}),
       domains: parsedDomains,
       environmentVars: envVarsRecord,
       ...(cleanVolumes.length > 0 ? { volumes: cleanVolumes } : {}),
@@ -1757,6 +1778,140 @@ function CreateServiceContent({
                   </FieldError>
                 </Field>
               </div>
+              {/* Additional TCP / UDP Port Mappings */}
+              <div className="space-y-3 border-t border-border/40 pt-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <FieldLabel className="text-xs">
+                      Additional TCP / UDP Port Mappings
+                    </FieldLabel>
+                    <p className="text-[11px] text-muted-foreground">
+                      Expose extra TCP or UDP ports (e.g. 53:53/udp, 53:53/tcp,
+                      853:853/tcp) alongside HTTP routing.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setPortMappingError(null)
+                      setExtraPortMappings((prev) => [
+                        ...prev,
+                        { host: 53, container: 53, protocol: "udp", hostIp: "" },
+                      ])
+                    }}
+                    className="h-7 gap-1 px-2.5 text-xs font-medium"
+                  >
+                    <Plus className="size-3" />
+                    <span>Add Port Mapping</span>
+                  </Button>
+                </div>
+
+                {portMappingError && (
+                  <div
+                    role="alert"
+                    className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
+                  >
+                    {portMappingError}
+                  </div>
+                )}
+
+                {extraPortMappings.length > 0 && (
+                  <div className="space-y-2">
+                    {extraPortMappings.map((pm, idx) => (
+                      <div
+                        key={idx}
+                        className="grid grid-cols-1 gap-2 rounded-md border border-border bg-muted/20 p-2.5 sm:grid-cols-12 sm:items-center"
+                      >
+                        <Input
+                          type="number"
+                          placeholder="Host port"
+                          aria-label={`Extra host port ${idx + 1}`}
+                          value={pm.host || ""}
+                          onChange={(e) => {
+                            const val = Number.parseInt(e.target.value, 10) || 0
+                            setExtraPortMappings((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, host: val } : item
+                              )
+                            )
+                            setPortMappingError(null)
+                          }}
+                          className="h-8 font-mono text-xs sm:col-span-3"
+                        />
+                        <Input
+                          type="number"
+                          placeholder="Container port"
+                          aria-label={`Extra container port ${idx + 1}`}
+                          value={pm.container || ""}
+                          onChange={(e) => {
+                            const val = Number.parseInt(e.target.value, 10) || 0
+                            setExtraPortMappings((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, container: val } : item
+                              )
+                            )
+                            setPortMappingError(null)
+                          }}
+                          className="h-8 font-mono text-xs sm:col-span-3"
+                        />
+                        <select
+                          aria-label={`Extra protocol ${idx + 1}`}
+                          value={pm.protocol}
+                          onChange={(e) => {
+                            const protocol =
+                              e.target.value === "udp" ? "udp" : "tcp"
+                            setExtraPortMappings((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, protocol } : item
+                              )
+                            )
+                            setPortMappingError(null)
+                          }}
+                          className="h-8 rounded-md border border-border bg-background px-2 font-mono text-xs uppercase sm:col-span-2"
+                        >
+                          <option value="tcp">TCP</option>
+                          <option value="udp">UDP</option>
+                        </select>
+                        <Input
+                          placeholder="0.0.0.0 (optional)"
+                          aria-label={`Extra host IP ${idx + 1}`}
+                          value={pm.hostIp || ""}
+                          onChange={(e) => {
+                            setExtraPortMappings((prev) =>
+                              prev.map((item, i) =>
+                                i === idx
+                                  ? { ...item, hostIp: e.target.value }
+                                  : item
+                              )
+                            )
+                            setPortMappingError(null)
+                          }}
+                          className="h-8 font-mono text-xs sm:col-span-3"
+                        />
+                        <div className="flex justify-end sm:col-span-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() =>
+                              setExtraPortMappings((prev) =>
+                                prev.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="size-8 text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2 className="size-3.5" />
+                            <span className="sr-only">Delete port mapping</span>
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Domains & Host Exposure */}
               <div className="grid grid-cols-1 gap-4 border-t border-border/40 pt-3 sm:grid-cols-2">
                 <Field>

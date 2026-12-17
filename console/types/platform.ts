@@ -89,6 +89,7 @@ export interface PortMapping {
   host: number
   container: number
   protocol: "tcp" | "udp"
+  hostIp?: string
 }
 
 export interface ServiceContainerPort {
