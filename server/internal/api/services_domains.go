@@ -128,8 +128,8 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			},
 		})
 
-		if srv.Status == "healthy" || srv.Status == "running" {
-			_, _ = orch.TriggerDeploy(r.Context(), id)
+		if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
+			_ = orch.SyncServiceRoutes(r.Context(), id)
 		}
 
 		RespondJSON(w, http.StatusCreated, ServiceDomainResponse{
@@ -180,8 +180,8 @@ func handleDeleteServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			},
 		})
 
-		if srv.Status == "healthy" || srv.Status == "running" {
-			_, _ = orch.TriggerDeploy(r.Context(), id)
+		if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
+			_ = orch.SyncServiceRoutes(r.Context(), id)
 		}
 
 		RespondJSON(w, http.StatusOK, map[string]bool{"success": true})
@@ -195,6 +195,11 @@ func handleSetServiceDomainPrimary(orch *orchestrator.Orchestrator) http.Handler
 		domID := chi.URLParam(r, "domainId")
 
 		_, _ = orch.DB().ExecContext(r.Context(), "UPDATE service_domains SET is_primary = CASE WHEN id = ? THEN 1 ELSE 0 END WHERE service_id = ?", domID, id)
+		if srv, err := orch.Queries().GetServiceByID(r.Context(), id); err == nil {
+			if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
+				_ = orch.SyncServiceRoutes(r.Context(), id)
+			}
+		}
 
 		RespondJSON(w, http.StatusOK, map[string]bool{"success": true})
 	}

@@ -968,6 +968,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						CertificateType: "letsencrypt",
 					})
 				}
+				if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
+					_ = orch.SyncServiceRoutes(r.Context(), id)
+				}
 			}
 
 			domains, _ := orch.Queries().ListServiceDomains(r.Context(), id)
