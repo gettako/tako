@@ -6,15 +6,21 @@ import (
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/client"
 )
 
 func TestValidateVolumeBackupSource(t *testing.T) {
@@ -209,5 +215,399 @@ func TestExecuteVolumeBackupAndRestoreWithPresignedURLsAndChecksum(t *testing.T)
 	}
 	if _, err := os.Stat(filepath.Join(localDir, "vol-local.tar.gz")); err != nil {
 		t.Fatalf("expected local archive file to exist: %v", err)
+	}
+}
+
+func makeDockerStdcopyFrame(streamType byte, payload []byte) []byte {
+	var buf bytes.Buffer
+	header := make([]byte, 8)
+	header[0] = streamType
+	binary.BigEndian.PutUint32(header[4:], uint32(len(payload)))
+	buf.Write(header)
+	buf.Write(payload)
+	return buf.Bytes()
+}
+
+type mockDockerCreatePayload struct {
+	Image        string               `json:"Image"`
+	Cmd          []string             `json:"Cmd"`
+	AttachStdin  bool                 `json:"AttachStdin"`
+	AttachStdout bool                 `json:"AttachStdout"`
+	AttachStderr bool                 `json:"AttachStderr"`
+	OpenStdin    bool                 `json:"OpenStdin"`
+	StdinOnce    bool                 `json:"StdinOnce"`
+	Tty          bool                 `json:"Tty"`
+	HostConfig   container.HostConfig `json:"HostConfig"`
+}
+
+func TestRunDockerVolumeArchive_StreamsOverAttachWithoutHostBindMount(t *testing.T) {
+	sampleArchive, expectedHash := makeSampleTarGz(t, "streamed-from-helper-container-stdout")
+
+	var mu sync.Mutex
+	var created mockDockerCreatePayload
+	var attachedBeforeStart bool
+	var attachCalled bool
+	startedCh := make(chan struct{}, 1)
+	var uploadedBytes []byte
+
+	s3Srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPut {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		b, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		uploadedBytes = b
+		mu.Unlock()
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer s3Srv.Close()
+
+	dockerSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/images/") && strings.HasSuffix(r.URL.Path, "/json"):
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"Id":"sha256:alpine320"}`))
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/containers/create"):
+			var req mockDockerCreatePayload
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			mu.Lock()
+			created = req
+			mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"Id":"helper-archive-1"}`))
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/attach"):
+			mu.Lock()
+			attachCalled = true
+			mu.Unlock()
+			hj, ok := w.(http.Hijacker)
+			if !ok {
+				http.Error(w, "hijack unsupported", http.StatusInternalServerError)
+				return
+			}
+			conn, rw, err := hj.Hijack()
+			if err != nil {
+				return
+			}
+			defer conn.Close()
+			_, _ = rw.WriteString("HTTP/1.1 101 UPGRADED\r\nContent-Type: application/vnd.docker.multiplexed-stream\r\nConnection: Upgrade\r\nUpgrade: tcp\r\n\r\n")
+			_ = rw.Flush()
+			<-startedCh
+			_, _ = conn.Write(makeDockerStdcopyFrame(1, sampleArchive))
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/start"):
+			mu.Lock()
+			attachedBeforeStart = attachCalled
+			mu.Unlock()
+			select {
+			case startedCh <- struct{}{}:
+			default:
+			}
+			w.WriteHeader(http.StatusNoContent)
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/wait"):
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"StatusCode":0}`))
+		case r.Method == http.MethodDelete && strings.Contains(r.URL.Path, "/containers/"):
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	defer dockerSrv.Close()
+
+	cli, err := client.NewClientWithOpts(
+		client.WithHost(strings.Replace(dockerSrv.URL, "http://", "tcp://", 1)),
+		client.WithVersion("1.45"),
+	)
+	if err != nil {
+		t.Fatalf("new docker client: %v", err)
+	}
+	defer cli.Close()
+	dc := &Client{cli: cli, prevMetrics: make(map[string]containerMetricSample)}
+
+	res, err := ExecuteVolumeBackup(context.Background(), dc, VolumeBackupPayload{
+		BackupID:        "vb-stream-1",
+		VolumeType:      "volume",
+		VolumeSource:    "feat-vol-data",
+		VolumeTarget:    "/data",
+		Filename:        "vol-feat-1.tar.gz",
+		PresignedPutURL: s3Srv.URL + "/bucket/vol-feat-1.tar.gz?X-Amz-Signature=ok",
+	})
+	if err != nil {
+		t.Fatalf("ExecuteVolumeBackup failed: %v", err)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	wantBinds := []string{"feat-vol-data:/source:ro"}
+	if !reflect.DeepEqual(created.HostConfig.Binds, wantBinds) {
+		t.Fatalf("HostConfig.Binds = %v, want %v (must NOT bind-mount agent /tmp dir)", created.HostConfig.Binds, wantBinds)
+	}
+	wantCmd := []string{"tar", "-czf", "-", "-C", "/source", "."}
+	if !reflect.DeepEqual(created.Cmd, wantCmd) {
+		t.Fatalf("Cmd = %v, want %v", created.Cmd, wantCmd)
+	}
+	if !attachedBeforeStart {
+		t.Fatalf("expected ContainerAttach to be called before ContainerStart")
+	}
+	if res.SizeBytes != int64(len(sampleArchive)) || res.Checksum != expectedHash || res.StorageSource != "s3" {
+		t.Fatalf("unexpected backup result: %+v (want size=%d hash=%s)", res, len(sampleArchive), expectedHash)
+	}
+	if !bytes.Equal(uploadedBytes, sampleArchive) {
+		t.Fatalf("uploaded S3 bytes mismatch: got %d bytes, want %d bytes", len(uploadedBytes), len(sampleArchive))
+	}
+}
+
+func TestRunDockerVolumeArchive_NonZeroExitRemovesPartialAndReportsStderr(t *testing.T) {
+	startedCh := make(chan struct{}, 1)
+	dockerSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/images/") && strings.HasSuffix(r.URL.Path, "/json"):
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"Id":"sha256:alpine320"}`))
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/containers/create"):
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"Id":"helper-archive-fail"}`))
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/attach"):
+			hj := w.(http.Hijacker)
+			conn, rw, err := hj.Hijack()
+			if err != nil {
+				return
+			}
+			defer conn.Close()
+			_, _ = rw.WriteString("HTTP/1.1 101 UPGRADED\r\nContent-Type: application/vnd.docker.multiplexed-stream\r\nConnection: Upgrade\r\nUpgrade: tcp\r\n\r\n")
+			_ = rw.Flush()
+			<-startedCh
+			_, _ = conn.Write(makeDockerStdcopyFrame(2, []byte("tar: /source: permission denied\n")))
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/start"):
+			select {
+			case startedCh <- struct{}{}:
+			default:
+			}
+			w.WriteHeader(http.StatusNoContent)
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/wait"):
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"StatusCode":2}`))
+		case r.Method == http.MethodDelete && strings.Contains(r.URL.Path, "/containers/"):
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	defer dockerSrv.Close()
+
+	cli, err := client.NewClientWithOpts(
+		client.WithHost(strings.Replace(dockerSrv.URL, "http://", "tcp://", 1)),
+		client.WithVersion("1.45"),
+	)
+	if err != nil {
+		t.Fatalf("new docker client: %v", err)
+	}
+	defer cli.Close()
+	dc := &Client{cli: cli, prevMetrics: make(map[string]containerMetricSample)}
+
+	archivePath := filepath.Join(t.TempDir(), "vol-fail.tar.gz")
+	err = runDockerVolumeArchive(context.Background(), dc, "volume", "feat-vol-data", archivePath)
+	if err == nil || !strings.Contains(err.Error(), "permission denied") {
+		t.Fatalf("expected error containing stderr 'permission denied', got: %v", err)
+	}
+	if _, statErr := os.Stat(archivePath); !os.IsNotExist(statErr) {
+		t.Fatalf("expected partial archive file %s to be removed on failure", archivePath)
+	}
+}
+
+func TestRunDockerVolumeExtract_StreamsOverAttachWithoutHostBindMount(t *testing.T) {
+	sampleArchive, expectedHash := makeSampleTarGz(t, "streamed-into-helper-container-stdin")
+
+	var mu sync.Mutex
+	var created mockDockerCreatePayload
+	var receivedStdin []byte
+	var attachedBeforeStart bool
+	var attachCalled bool
+	startedCh := make(chan struct{}, 1)
+
+	s3Srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("Content-Type", "application/gzip")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(sampleArchive)
+	}))
+	defer s3Srv.Close()
+
+	dockerSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/images/") && strings.HasSuffix(r.URL.Path, "/json"):
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"Id":"sha256:alpine320"}`))
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/containers/create"):
+			var req mockDockerCreatePayload
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			mu.Lock()
+			created = req
+			mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"Id":"helper-restore-1"}`))
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/attach"):
+			mu.Lock()
+			attachCalled = true
+			mu.Unlock()
+			hj := w.(http.Hijacker)
+			conn, rw, err := hj.Hijack()
+			if err != nil {
+				return
+			}
+			defer conn.Close()
+			_, _ = rw.WriteString("HTTP/1.1 101 UPGRADED\r\nContent-Type: application/vnd.docker.multiplexed-stream\r\nConnection: Upgrade\r\nUpgrade: tcp\r\n\r\n")
+			_ = rw.Flush()
+			<-startedCh
+			b, _ := io.ReadAll(rw)
+			mu.Lock()
+			receivedStdin = b
+			mu.Unlock()
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/start"):
+			mu.Lock()
+			attachedBeforeStart = attachCalled
+			mu.Unlock()
+			select {
+			case startedCh <- struct{}{}:
+			default:
+			}
+			w.WriteHeader(http.StatusNoContent)
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/wait"):
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"StatusCode":0}`))
+		case r.Method == http.MethodDelete && strings.Contains(r.URL.Path, "/containers/"):
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	defer dockerSrv.Close()
+
+	cli, err := client.NewClientWithOpts(
+		client.WithHost(strings.Replace(dockerSrv.URL, "http://", "tcp://", 1)),
+		client.WithVersion("1.45"),
+	)
+	if err != nil {
+		t.Fatalf("new docker client: %v", err)
+	}
+	defer cli.Close()
+	dc := &Client{cli: cli, prevMetrics: make(map[string]containerMetricSample)}
+
+	err = ExecuteVolumeRestore(context.Background(), dc, VolumeRestorePayload{
+		BackupID:         "vb-stream-1",
+		VolumeType:       "volume",
+		VolumeSource:     "feat-vol-data",
+		VolumeTarget:     "/data",
+		Filename:         "vol-feat-1.tar.gz",
+		PresignedGetURL:  s3Srv.URL + "/bucket/vol-feat-1.tar.gz?X-Amz-Signature=ok",
+		ExpectedChecksum: expectedHash,
+	})
+	if err != nil {
+		t.Fatalf("ExecuteVolumeRestore failed: %v", err)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	wantBinds := []string{"feat-vol-data:/target"}
+	if !reflect.DeepEqual(created.HostConfig.Binds, wantBinds) {
+		t.Fatalf("HostConfig.Binds = %v, want %v (must NOT bind-mount /backup:ro)", created.HostConfig.Binds, wantBinds)
+	}
+	if !created.OpenStdin || !created.StdinOnce || !created.AttachStdin {
+		t.Fatalf("expected OpenStdin/StdinOnce/AttachStdin=true, got %+v", created)
+	}
+	if !attachedBeforeStart {
+		t.Fatalf("expected ContainerAttach to be called before ContainerStart")
+	}
+	if !bytes.Equal(receivedStdin, sampleArchive) {
+		t.Fatalf("streamed stdin bytes mismatch: got %d bytes, want %d bytes", len(receivedStdin), len(sampleArchive))
+	}
+}
+
+func TestResolveLocalVolumeBackupDir(t *testing.T) {
+	if got := resolveLocalVolumeBackupDir("/custom/dir"); got != "/custom/dir" {
+		t.Fatalf("explicit dir: got %q, want /custom/dir", got)
+	}
+
+	t.Setenv("TAKO_VOLUME_BACKUP_DIR", "/env/vol-backups")
+	if got := resolveLocalVolumeBackupDir(""); got != "/env/vol-backups" {
+		t.Fatalf("env dir: got %q, want /env/vol-backups", got)
+	}
+	t.Setenv("TAKO_VOLUME_BACKUP_DIR", "")
+
+	origDataDir := localAgentDataDir
+	t.Cleanup(func() { localAgentDataDir = origDataDir })
+
+	existingDataDir := t.TempDir()
+	localAgentDataDir = existingDataDir
+	wantPersistent := filepath.Join(existingDataDir, "volume-backups")
+	if got := resolveLocalVolumeBackupDir(""); got != wantPersistent {
+		t.Fatalf("persistent data dir: got %q, want %q", got, wantPersistent)
+	}
+
+	localAgentDataDir = filepath.Join(t.TempDir(), "does-not-exist")
+	if got := resolveLocalVolumeBackupDir(""); got != defaultLocalVolumeBackupDir {
+		t.Fatalf("fallback dir: got %q, want %q", got, defaultLocalVolumeBackupDir)
+	}
+}
+
+func TestExecuteVolumeRestore_LocalFallbackResolvesFromAgentDir(t *testing.T) {
+	sampleArchive, expectedHash := makeSampleTarGz(t, "local-fallback-roundtrip")
+	backupDir := t.TempDir()
+	t.Setenv("TAKO_VOLUME_BACKUP_DIR", backupDir)
+
+	origArchive := volumeArchiveRunner
+	origExtract := volumeExtractRunner
+	t.Cleanup(func() {
+		volumeArchiveRunner = origArchive
+		volumeExtractRunner = origExtract
+	})
+
+	volumeArchiveRunner = func(_ context.Context, _ *Client, _, _, archivePath string) error {
+		return os.WriteFile(archivePath, sampleArchive, 0o600)
+	}
+	var extracted []byte
+	volumeExtractRunner = func(_ context.Context, _ *Client, _, _, archivePath string) error {
+		b, err := os.ReadFile(archivePath)
+		if err != nil {
+			return err
+		}
+		extracted = b
+		return nil
+	}
+
+	res, err := ExecuteVolumeBackup(context.Background(), nil, VolumeBackupPayload{
+		BackupID:     "vb-local-default",
+		VolumeType:   "volume",
+		VolumeSource: "feat-vol-data",
+		VolumeTarget: "/data",
+		Filename:     "vol-default.tar.gz",
+	})
+	if err != nil {
+		t.Fatalf("ExecuteVolumeBackup failed: %v", err)
+	}
+	if res.LocalPath != filepath.Join(backupDir, "vol-default.tar.gz") {
+		t.Fatalf("unexpected LocalPath %q", res.LocalPath)
+	}
+
+	// Restore with empty LocalPath should resolve from agent's local backup dir via Filename
+	err = ExecuteVolumeRestore(context.Background(), nil, VolumeRestorePayload{
+		BackupID:         "vb-local-default",
+		VolumeType:       "volume",
+		VolumeSource:     "feat-vol-data",
+		VolumeTarget:     "/data",
+		Filename:         "vol-default.tar.gz",
+		ExpectedChecksum: expectedHash,
+	})
+	if err != nil {
+		t.Fatalf("ExecuteVolumeRestore with default local dir failed: %v", err)
+	}
+	if !bytes.Equal(extracted, sampleArchive) {
+		t.Fatalf("extracted bytes mismatch")
 	}
 }

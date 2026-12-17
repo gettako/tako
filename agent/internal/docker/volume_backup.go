@@ -1,6 +1,7 @@
 package docker
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/image"
+	"github.com/docker/docker/pkg/stdcopy"
 )
 
 const (
@@ -127,7 +129,21 @@ func ValidateVolumeBackupSource(volumeType, source string) (string, error) {
 var (
 	volumeArchiveRunner = runDockerVolumeArchive
 	volumeExtractRunner = runDockerVolumeExtract
+	localAgentDataDir   = "/data"
 )
+
+func resolveLocalVolumeBackupDir(explicitDir string) string {
+	if dir := strings.TrimSpace(explicitDir); dir != "" {
+		return dir
+	}
+	if envDir := strings.TrimSpace(os.Getenv("TAKO_VOLUME_BACKUP_DIR")); envDir != "" {
+		return envDir
+	}
+	if info, err := os.Stat(localAgentDataDir); err == nil && info.IsDir() {
+		return filepath.Join(localAgentDataDir, "volume-backups")
+	}
+	return defaultLocalVolumeBackupDir
+}
 
 // ExecuteVolumeBackup creates a compressed tar.gz archive of a Docker volume or bind mount
 // using an ephemeral alpine:3.20 helper container, computes its SHA-256 checksum, and uploads
@@ -157,10 +173,7 @@ func ExecuteVolumeBackup(ctx context.Context, dockerCli *Client, payload VolumeB
 		defer os.RemoveAll(tmpDir)
 		archiveDir = tmpDir
 	} else {
-		archiveDir = strings.TrimSpace(payload.LocalDir)
-		if archiveDir == "" {
-			archiveDir = defaultLocalVolumeBackupDir
-		}
+		archiveDir = resolveLocalVolumeBackupDir(payload.LocalDir)
 		if err := os.MkdirAll(archiveDir, 0o700); err != nil {
 			return VolumeBackupResult{}, fmt.Errorf("create local backup dir: %w", err)
 		}
@@ -225,10 +238,18 @@ func ExecuteVolumeRestore(ctx context.Context, dockerCli *Client, payload Volume
 		}
 	} else {
 		localPath := strings.TrimSpace(payload.LocalPath)
-		if localPath == "" || strings.Contains(localPath, "..") || !strings.HasPrefix(localPath, "/") {
-			return fmt.Errorf("invalid local backup archive path")
+		if localPath != "" {
+			if strings.Contains(localPath, "..") || !strings.HasPrefix(localPath, "/") {
+				return fmt.Errorf("invalid local backup archive path")
+			}
+			archivePath = filepath.Clean(localPath)
+		} else {
+			filename := strings.TrimSpace(payload.Filename)
+			if !safeBackupFilenameRe.MatchString(filename) {
+				return fmt.Errorf("invalid local backup archive path")
+			}
+			archivePath = filepath.Join(resolveLocalVolumeBackupDir(""), filename)
 		}
-		archivePath = filepath.Clean(localPath)
 	}
 
 	if expected := strings.TrimSpace(payload.ExpectedChecksum); expected != "" {
@@ -340,20 +361,20 @@ func runDockerVolumeArchive(ctx context.Context, c *Client, _ string, source, ar
 		return err
 	}
 
-	archiveDir := filepath.Dir(archivePath)
-	archiveBase := filepath.Base(archivePath)
 	helperName := fmt.Sprintf("tako-vol-backup-%d", time.Now().UnixNano())
 
 	resp, err := c.cli.ContainerCreate(
 		ctx,
 		&container.Config{
-			Image: defaultVolumeBackupHelperImage,
-			Cmd:   []string{"tar", "-czf", "/backup/" + archiveBase, "-C", "/source", "."},
+			Image:        defaultVolumeBackupHelperImage,
+			Cmd:          []string{"tar", "-czf", "-", "-C", "/source", "."},
+			AttachStdout: true,
+			AttachStderr: true,
+			Tty:          false,
 		},
 		&container.HostConfig{
 			Binds: []string{
 				source + ":/source:ro",
-				archiveDir + ":/backup",
 			},
 		},
 		nil,
@@ -369,23 +390,80 @@ func runDockerVolumeArchive(ctx context.Context, c *Client, _ string, source, ar
 		_ = c.cli.ContainerRemove(rmCtx, resp.ID, container.RemoveOptions{Force: true})
 	}()
 
+	attachResp, err := c.cli.ContainerAttach(ctx, resp.ID, container.AttachOptions{
+		Stream: true,
+		Stdout: true,
+		Stderr: true,
+	})
+	if err != nil {
+		return fmt.Errorf("attach backup helper container: %w", err)
+	}
+	defer attachResp.Close()
+
+	outFile, err := os.OpenFile(archivePath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return fmt.Errorf("create local archive file: %w", err)
+	}
+	success := false
+	defer func() {
+		if !success {
+			_ = os.Remove(archivePath)
+		}
+	}()
+
 	if err := c.cli.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
+		_ = outFile.Close()
 		return fmt.Errorf("start backup helper container: %w", err)
 	}
 
+	var errBuf bytes.Buffer
+	copyErrCh := make(chan error, 1)
+	go func() {
+		_, copyErr := stdcopy.StdCopy(outFile, &errBuf, attachResp.Reader)
+		copyErrCh <- copyErr
+	}()
+
+	var copyErr error
+	select {
+	case copyErr = <-copyErrCh:
+	case <-ctx.Done():
+		attachResp.Close()
+		<-copyErrCh
+		_ = outFile.Close()
+		return ctx.Err()
+	}
+
+	closeErr := outFile.Close()
+	attachResp.Close()
+
 	statusCh, errCh := c.cli.ContainerWait(ctx, resp.ID, container.WaitConditionNotRunning)
 	select {
-	case err := <-errCh:
-		if err != nil {
-			return fmt.Errorf("wait backup helper container: %w", err)
+	case waitErr := <-errCh:
+		if waitErr != nil {
+			return fmt.Errorf("wait backup helper container: %w", waitErr)
 		}
 	case st := <-statusCh:
 		if st.StatusCode != 0 {
+			if msg := strings.TrimSpace(errBuf.String()); msg != "" {
+				return fmt.Errorf("backup helper container exited with status %d: %s", st.StatusCode, msg)
+			}
 			return fmt.Errorf("backup helper container exited with status %d", st.StatusCode)
 		}
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+
+	if copyErr != nil {
+		if msg := strings.TrimSpace(errBuf.String()); msg != "" {
+			return fmt.Errorf("stream backup archive failed: %w (%s)", copyErr, msg)
+		}
+		return fmt.Errorf("stream backup archive failed: %w", copyErr)
+	}
+	if closeErr != nil {
+		return fmt.Errorf("close local archive file: %w", closeErr)
+	}
+
+	success = true
 	return nil
 }
 
@@ -393,27 +471,33 @@ func runDockerVolumeExtract(ctx context.Context, c *Client, _ string, source, ar
 	if c == nil || c.cli == nil {
 		return fmt.Errorf("docker client not available")
 	}
+	inFile, err := os.Open(archivePath)
+	if err != nil {
+		return fmt.Errorf("open backup archive: %w", err)
+	}
+	defer inFile.Close()
+
 	if err := ensureHelperImage(ctx, c, defaultVolumeBackupHelperImage); err != nil {
 		return err
 	}
 
-	archiveDir := filepath.Dir(archivePath)
-	archiveBase := filepath.Base(archivePath)
 	helperName := fmt.Sprintf("tako-vol-restore-%d", time.Now().UnixNano())
 
 	resp, err := c.cli.ContainerCreate(
 		ctx,
 		&container.Config{
-			Image: defaultVolumeBackupHelperImage,
-			Cmd: []string{
-				"sh", "-c",
-				fmt.Sprintf(`find /target -mindepth 1 -maxdepth 1 -exec rm -rf {} + && tar -xzf /backup/%s -C /target`, archiveBase),
-			},
+			Image:        defaultVolumeBackupHelperImage,
+			Cmd:          []string{"sh", "-c", "find /target -mindepth 1 -maxdepth 1 -exec rm -rf {} + && tar -xzf - -C /target"},
+			OpenStdin:    true,
+			StdinOnce:    true,
+			AttachStdin:  true,
+			AttachStdout: true,
+			AttachStderr: true,
+			Tty:          false,
 		},
 		&container.HostConfig{
 			Binds: []string{
 				source + ":/target",
-				archiveDir + ":/backup:ro",
 			},
 		},
 		nil,
@@ -429,22 +513,83 @@ func runDockerVolumeExtract(ctx context.Context, c *Client, _ string, source, ar
 		_ = c.cli.ContainerRemove(rmCtx, resp.ID, container.RemoveOptions{Force: true})
 	}()
 
+	attachResp, err := c.cli.ContainerAttach(ctx, resp.ID, container.AttachOptions{
+		Stream: true,
+		Stdin:  true,
+		Stdout: true,
+		Stderr: true,
+	})
+	if err != nil {
+		return fmt.Errorf("attach restore helper container: %w", err)
+	}
+	defer attachResp.Close()
+
 	if err := c.cli.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
 		return fmt.Errorf("start restore helper container: %w", err)
 	}
 
+	var errBuf bytes.Buffer
+	readErrCh := make(chan error, 1)
+	go func() {
+		_, readErr := stdcopy.StdCopy(io.Discard, &errBuf, attachResp.Reader)
+		readErrCh <- readErr
+	}()
+
+	writeErrCh := make(chan error, 1)
+	go func() {
+		_, writeErr := io.Copy(attachResp.Conn, inFile)
+		_ = attachResp.CloseWrite()
+		writeErrCh <- writeErr
+	}()
+
+	var writeErr, readErr error
+	var writeDone, readDone bool
+	for !writeDone || !readDone {
+		select {
+		case writeErr = <-writeErrCh:
+			writeDone = true
+			writeErrCh = nil
+		case readErr = <-readErrCh:
+			readDone = true
+			readErrCh = nil
+		case <-ctx.Done():
+			attachResp.Close()
+			if !writeDone {
+				<-writeErrCh
+			}
+			if !readDone {
+				<-readErrCh
+			}
+			return ctx.Err()
+		}
+	}
+	attachResp.Close()
+
 	statusCh, errCh := c.cli.ContainerWait(ctx, resp.ID, container.WaitConditionNotRunning)
 	select {
-	case err := <-errCh:
-		if err != nil {
-			return fmt.Errorf("wait restore helper container: %w", err)
+	case waitErr := <-errCh:
+		if waitErr != nil {
+			return fmt.Errorf("wait restore helper container: %w", waitErr)
 		}
 	case st := <-statusCh:
 		if st.StatusCode != 0 {
+			if msg := strings.TrimSpace(errBuf.String()); msg != "" {
+				return fmt.Errorf("restore helper container exited with status %d: %s", st.StatusCode, msg)
+			}
 			return fmt.Errorf("restore helper container exited with status %d", st.StatusCode)
 		}
 	case <-ctx.Done():
 		return ctx.Err()
+	}
+
+	if writeErr != nil {
+		if msg := strings.TrimSpace(errBuf.String()); msg != "" {
+			return fmt.Errorf("stream restore archive failed: %w (%s)", writeErr, msg)
+		}
+		return fmt.Errorf("stream restore archive failed: %w", writeErr)
+	}
+	if readErr != nil {
+		return fmt.Errorf("read restore helper output failed: %w", readErr)
 	}
 	return nil
 }
