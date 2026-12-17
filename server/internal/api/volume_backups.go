@@ -605,7 +605,7 @@ func executeServiceVolumeBackup(
 		"volumeTarget":    volumeTarget,
 		"filename":        filename,
 		"presignedPutUrl": presignedPutURL,
-		"localDir":        localVolumeBackupDir,
+		"localDir":        strings.TrimSpace(os.Getenv("TAKO_VOLUME_BACKUP_DIR")),
 	})
 
 	msg, dispatchErr := orch.DispatchContainerActionWithResult(ctx, srv.NodeID, "tako-app-"+srv.Slug, volumeBackupActionPrefix+string(payloadBytes), 5*time.Minute)
@@ -759,8 +759,8 @@ func handleRestoreVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 				return
 			}
 			presignedGetURL = u
-		} else {
-			localPath = filepath.Join(localVolumeBackupDir, filepath.Base(backup.Filename))
+		} else if overrideDir := strings.TrimSpace(os.Getenv("TAKO_VOLUME_BACKUP_DIR")); overrideDir != "" {
+			localPath = filepath.Join(overrideDir, filepath.Base(backup.Filename))
 		}
 
 		containerTarget := "tako-app-" + srv.Slug
