@@ -7,9 +7,14 @@ import {
   CheckCircle2,
   Copy,
   Cpu,
+  Database,
   ExternalLink,
+  Eye,
+  EyeOff,
   GitBranch,
   Globe,
+  Loader2,
+  Lock,
   RotateCw,
   Server,
   ShieldCheck,
@@ -27,7 +32,12 @@ import {
 } from "@/lib/domain"
 import { ClusterNode, Project, ProjectService } from "@/types/platform"
 import { copyToClipboard } from "@/lib/clipboard"
-import { formatCommitHash } from "@/lib/adapters"
+import {
+  formatCommitHash,
+  formatHostExposureLabel,
+  isMaskedConnectionString,
+} from "@/lib/adapters"
+import { getService } from "@/services/services.service"
 import { cn } from "@/lib/utils"
 
 interface ServiceOverviewTabProps {
@@ -51,6 +61,43 @@ export function ServiceOverviewTab({
   onNavigateTab,
 }: ServiceOverviewTabProps) {
   const [copiedDomain, setCopiedDomain] = React.useState<string | null>(null)
+  const [revealedConnectionString, setRevealedConnectionString] =
+    React.useState<string | null>(null)
+  const [isRevealingSecret, setIsRevealingSecret] = React.useState(false)
+  const [revealError, setRevealError] = React.useState<string | null>(null)
+
+  const displayedConnectionString =
+    revealedConnectionString ?? service.connectionString ?? ""
+  const isConnectionMasked = isMaskedConnectionString(displayedConnectionString)
+
+  const handleRevealConnectionString = async () => {
+    if (revealedConnectionString) {
+      setRevealedConnectionString(null)
+      return
+    }
+    if (isRevealingSecret) return
+    setIsRevealingSecret(true)
+    setRevealError(null)
+    try {
+      const detail = await getService(service.id)
+      if (detail.connectionString) {
+        setRevealedConnectionString(detail.connectionString)
+        if (isMaskedConnectionString(detail.connectionString)) {
+          setRevealError(
+            "Admin permission is required to view unmasked database credentials."
+          )
+        }
+      }
+    } catch (err) {
+      setRevealError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to fetch service connection details."
+      )
+    } finally {
+      setIsRevealingSecret(false)
+    }
+  }
 
   const handleCopy = async (text: string, id: string) => {
     if (await copyToClipboard(text)) {
@@ -96,6 +143,90 @@ export function ServiceOverviewTab({
 
   return (
     <div className="space-y-6">
+      {/* Host Exposure & Database Connection Summary */}
+      {(service.databaseType || service.connectionString) && (
+        <div className="space-y-3 rounded-lg border border-border bg-card p-4 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Database className="size-4 text-primary" />
+              <span className="text-xs font-semibold text-foreground">
+                Database Connection
+                {service.databaseType
+                  ? ` (${service.databaseType}${service.databaseVersion ? ` ${service.databaseVersion}` : ""})`
+                  : ""}
+              </span>
+            </div>
+
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
+                service.publishToHost
+                  ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+              )}
+            >
+              {service.publishToHost ? (
+                <Globe className="size-3" />
+              ) : (
+                <Lock className="size-3" />
+              )}
+              <span>{formatHostExposureLabel(service.publishToHost)}</span>
+            </span>
+          </div>
+
+          {displayedConnectionString && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 font-mono text-xs">
+              <code className="break-all text-foreground">
+                {displayedConnectionString}
+              </code>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  disabled={isRevealingSecret}
+                  onClick={() => void handleRevealConnectionString()}
+                  className="h-7 gap-1 font-mono text-[11px]"
+                >
+                  {isRevealingSecret ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : revealedConnectionString && !isConnectionMasked ? (
+                    <EyeOff className="size-3" />
+                  ) : (
+                    <Eye className="size-3" />
+                  )}
+                  <span>
+                    {revealedConnectionString && !isConnectionMasked
+                      ? "Hide"
+                      : "Reveal"}
+                  </span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={() =>
+                    void handleCopy(displayedConnectionString, "conn-string")
+                  }
+                  className="h-7 gap-1 font-mono text-[11px]"
+                >
+                  {copiedDomain === "conn-string" ? (
+                    <Check className="size-3 text-emerald-500" />
+                  ) : (
+                    <Copy className="size-3" />
+                  )}
+                  <span>{copiedDomain === "conn-string" ? "Copied" : "Copy"}</span>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {revealError && (
+            <p className="text-[11px] text-amber-500">{revealError}</p>
+          )}
+        </div>
+      )}
+
       {/* 4 Key Telemetry Metrics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* CPU */}
