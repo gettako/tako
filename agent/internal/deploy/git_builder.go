@@ -20,6 +20,57 @@ import (
 	"github.com/docker/docker/api/types/registry"
 )
 
+// normalizeRepoURL expands shorthand repository references (e.g. "owner/repo",
+// "github.com/owner/repo", "gitlab.com/group/repo") into cloneable HTTPS URLs
+// while leaving full URLs (https/http/ssh/git@) and local filesystem paths intact.
+func normalizeRepoURL(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return ""
+	}
+	lower := strings.ToLower(s)
+	if strings.HasPrefix(lower, "https://") ||
+		strings.HasPrefix(lower, "http://") ||
+		strings.HasPrefix(lower, "ssh://") ||
+		strings.HasPrefix(lower, "git://") ||
+		strings.HasPrefix(lower, "file://") {
+		return s
+	}
+	// SCP-like SSH syntax (e.g. git@github.com:owner/repo.git)
+	if colonIdx := strings.Index(s, ":"); colonIdx > 0 {
+		atIdx := strings.Index(s, "@")
+		slashIdx := strings.Index(s, "/")
+		if atIdx >= 0 && atIdx < colonIdx && (slashIdx == -1 || colonIdx < slashIdx) {
+			return s
+		}
+	}
+	// Local filesystem paths remain untouched
+	if strings.HasPrefix(s, "/") || strings.HasPrefix(s, "./") || strings.HasPrefix(s, "../") || strings.HasPrefix(s, "~") {
+		return s
+	}
+
+	s = strings.TrimRight(s, "/")
+	parts := strings.Split(s, "/")
+
+	// Host-prefixed shorthand: github.com/owner/repo, gitlab.com/org/sub/repo, etc.
+	if len(parts) >= 3 && strings.Contains(parts[0], ".") {
+		if !strings.HasSuffix(strings.ToLower(s), ".git") {
+			s += ".git"
+		}
+		return "https://" + s
+	}
+
+	// Bare GitHub shorthand: owner/repo
+	if len(parts) == 2 && parts[0] != "" && parts[1] != "" && !strings.Contains(parts[0], ".") {
+		if !strings.HasSuffix(strings.ToLower(s), ".git") {
+			s += ".git"
+		}
+		return "https://github.com/" + s
+	}
+
+	return s
+}
+
 // handleGitBuild clones the Git repository, resolves commits, and builds or caches the Docker image.
 func (e *Executor) handleGitBuild(
 	ctx context.Context,
@@ -37,7 +88,7 @@ func (e *Executor) handleGitBuild(
 		}
 	}
 
-	repoURL := req.GetRepository()
+	repoURL := normalizeRepoURL(req.GetRepository())
 	branch := req.GetBranch()
 	rawDockerfile := strings.TrimSpace(req.GetDockerfile())
 	var dockerfileName string
