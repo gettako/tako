@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -296,4 +297,195 @@ func TestInputValidationAndUniqueConflicts(t *testing.T) {
 			t.Fatalf("response leaked raw SQLite constraint error: %s", dupUser.Body.String())
 		}
 	})
+}
+
+func TestResourceLimitValidation(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer dbConn.Close()
+	if err := store.Migrate(dbConn); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+
+	bus := events.NewBus()
+	orch := orchestrator.New(dbConn, bus, "test-secret")
+	router := newTestRouter(t, dbConn, orch)
+	ctx := context.Background()
+
+	proj, err := orch.Queries().CreateProject(ctx, db.CreateProjectParams{
+		ID:          "proj-lim-1",
+		Name:        "Limits Project",
+		Slug:        "lim-proj",
+		Environment: "production",
+		Status:      "healthy",
+		Tags:        "[]",
+	})
+	if err != nil {
+		t.Fatalf("CreateProject failed: %v", err)
+	}
+
+	// Node with known capacity: 4 cores, 8192 MB RAM
+	_, err = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+		NodeId:        "node-cap-4c",
+		Name:          "node-cap-4c",
+		IpAddress:     "10.0.0.20",
+		CpuTotalCores: 4,
+		MemoryTotalMb: 8192,
+		EnrollToken:   "test-secret",
+	})
+	if err != nil {
+		t.Fatalf("RegisterNode failed: %v", err)
+	}
+
+	// Node with 0 reported capacity (falls back to global ceiling 128 cores / 524288 MB)
+	_, err = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+		NodeId:      "node-cap-zero",
+		Name:        "node-cap-zero",
+		IpAddress:   "10.0.0.21",
+		EnrollToken: "test-secret",
+	})
+	if err != nil {
+		t.Fatalf("RegisterNode failed: %v", err)
+	}
+
+	doJSON := func(method, path string, body any) *httptest.ResponseRecorder {
+		b, _ := json.Marshal(body)
+		req := httptest.NewRequest(method, path, bytes.NewReader(b))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// Direct NaN / Inf checks
+	nanVal := math.NaN()
+	if err := validateResourceLimits(&nanVal, nil, nil, nil); err == nil {
+		t.Fatalf("expected error for NaN cpu")
+	}
+	infVal := math.Inf(1)
+	if err := validateResourceLimits(&infVal, nil, nil, nil); err == nil {
+		t.Fatalf("expected error for +Inf cpu")
+	}
+
+	// Create with negative CPU -> 400
+	if rec := doJSON(http.MethodPost, "/api/v1/services", map[string]any{
+		"projectId": proj.ID,
+		"nodeId":    "node-cap-4c",
+		"name":      "Neg CPU",
+		"slug":      "neg-cpu",
+		"image":     "nginx:alpine",
+		"cpuCores":  -1.5,
+	}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for negative cpuCores, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// Create with negative memory -> 400
+	if rec := doJSON(http.MethodPost, "/api/v1/services", map[string]any{
+		"projectId": proj.ID,
+		"nodeId":    "node-cap-4c",
+		"name":      "Neg Mem",
+		"slug":      "neg-mem",
+		"image":     "nginx:alpine",
+		"memoryMb":  -512,
+	}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for negative memoryMb, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// Create exceeding assigned node capacity -> 400
+	if rec := doJSON(http.MethodPost, "/api/v1/services", map[string]any{
+		"projectId": proj.ID,
+		"nodeId":    "node-cap-4c",
+		"name":      "Over Node CPU",
+		"slug":      "over-node-cpu",
+		"image":     "nginx:alpine",
+		"cpuCores":  8.0,
+	}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for cpu exceeding node capacity, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if rec := doJSON(http.MethodPost, "/api/v1/services", map[string]any{
+		"projectId": proj.ID,
+		"nodeId":    "node-cap-4c",
+		"name":      "Over Node Mem",
+		"slug":      "over-node-mem",
+		"image":     "nginx:alpine",
+		"memoryMb":  16384,
+	}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for memory exceeding node capacity, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// Create exceeding global ceiling on node with 0 capacity -> 400
+	if rec := doJSON(http.MethodPost, "/api/v1/services", map[string]any{
+		"projectId": proj.ID,
+		"nodeId":    "node-cap-zero",
+		"name":      "Absurd CPU",
+		"slug":      "absurd-cpu",
+		"image":     "nginx:alpine",
+		"cpuCores":  256.0,
+	}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for cpu exceeding ceiling, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if rec := doJSON(http.MethodPost, "/api/v1/services", map[string]any{
+		"projectId": proj.ID,
+		"nodeId":    "node-cap-zero",
+		"name":      "Absurd Mem",
+		"slug":      "absurd-mem",
+		"image":     "nginx:alpine",
+		"memoryMb":  9999999,
+	}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for memory exceeding ceiling, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// Create with 0 (unlimited) -> 201
+	recOK := doJSON(http.MethodPost, "/api/v1/services", map[string]any{
+		"projectId": proj.ID,
+		"nodeId":    "node-cap-4c",
+		"name":      "Unlimited Svc",
+		"slug":      "unlimited-svc",
+		"image":     "nginx:alpine",
+		"cpuCores":  0,
+		"memoryMb":  0,
+	})
+	if recOK.Code != http.StatusCreated {
+		t.Fatalf("expected 201 for 0 (unlimited) limits, got %d: %s", recOK.Code, recOK.Body.String())
+	}
+	var srv ServiceResponse
+	_ = json.NewDecoder(recOK.Body).Decode(&srv)
+	if srv.Limits.CPUCores != 0 || srv.Limits.MemoryMB != 0 {
+		t.Fatalf("expected 0 limits persisted, got %+v", srv.Limits)
+	}
+
+	// PATCH valid limits within node capacity -> 200
+	recPatchOK := doJSON(http.MethodPatch, "/api/v1/services/"+srv.ID, map[string]any{
+		"limits": map[string]any{"cpuCores": 2.0, "memoryMb": 2048},
+	})
+	if recPatchOK.Code != http.StatusOK {
+		t.Fatalf("expected 200 for valid PATCH limits, got %d: %s", recPatchOK.Code, recPatchOK.Body.String())
+	}
+
+	// PATCH back to 0 (unlimited) -> 200 and persisted as 0
+	recPatchZero := doJSON(http.MethodPatch, "/api/v1/services/"+srv.ID, map[string]any{
+		"limits": map[string]any{"cpuCores": 0, "memoryMb": 0},
+	})
+	if recPatchZero.Code != http.StatusOK {
+		t.Fatalf("expected 200 for PATCH limits to 0, got %d: %s", recPatchZero.Code, recPatchZero.Body.String())
+	}
+	var patchedZero ServiceResponse
+	_ = json.NewDecoder(recPatchZero.Body).Decode(&patchedZero)
+	if patchedZero.Limits.CPUCores != 0 || patchedZero.Limits.MemoryMB != 0 {
+		t.Fatalf("expected 0 limits after PATCH, got %+v", patchedZero.Limits)
+	}
+
+	// PATCH negative / exceeding capacity -> 400
+	if rec := doJSON(http.MethodPatch, "/api/v1/services/"+srv.ID, map[string]any{
+		"limits": map[string]any{"cpuCores": -0.5},
+	}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for negative PATCH cpu, got %d", rec.Code)
+	}
+	if rec := doJSON(http.MethodPatch, "/api/v1/services/"+srv.ID, map[string]any{
+		"limits": map[string]any{"memoryMb": 99999},
+	}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for excessive PATCH memory, got %d", rec.Code)
+	}
 }

@@ -51,6 +51,8 @@ type CreateServiceParams struct {
 	ConnectionString string
 	RegistryID       string
 	AutoDeploy       bool
+	CPULimit         *float64
+	MemoryLimitMB    *int64
 }
 
 // UpdateServiceParams contains optional field pointers for modifying service settings,
@@ -120,6 +122,15 @@ func (o *Orchestrator) UpdateService(ctx context.Context, id string, p UpdateSer
 		swapLimit = *p.SwapLimitMB
 	}
 
+	cpuLimit := srv.CpuLimit
+	if p.CPULimit != nil {
+		cpuLimit = *p.CPULimit
+	}
+	memLimit := srv.MemoryLimitMb
+	if p.MemoryLimitMB != nil {
+		memLimit = *p.MemoryLimitMB
+	}
+
 	_, err = o.db.ExecContext(ctx, `
 		UPDATE services SET
 			name = ?,
@@ -145,8 +156,8 @@ func (o *Orchestrator) UpdateService(ctx context.Context, id string, p UpdateSer
 		fallbackVal(p.Image, srv.Image),
 		fallbackVal(p.Replicas, srv.Replicas),
 		publishToHost,
-		fallbackVal(p.CPULimit, srv.CpuLimit),
-		fallbackVal(p.MemoryLimitMB, srv.MemoryLimitMb),
+		cpuLimit,
+		memLimit,
 		swapLimit,
 		id,
 	)
@@ -415,6 +426,15 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		publishToHostVal = 0
 	}
 
+	cpuLimit := 1.0
+	if p.CPULimit != nil {
+		cpuLimit = *p.CPULimit
+	}
+	memLimit := int64(512)
+	if p.MemoryLimitMB != nil {
+		memLimit = *p.MemoryLimitMB
+	}
+
 	srv, err := o.queries.CreateService(ctx, db.CreateServiceParams{
 		ID:               serviceID,
 		ProjectID:        p.ProjectID,
@@ -429,8 +449,8 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		Image:            p.Image,
 		Ports:            string(portsJSON),
 		Replicas:         1,
-		CpuLimit:         1.0,
-		MemoryLimitMb:    512,
+		CpuLimit:         cpuLimit,
+		MemoryLimitMb:    memLimit,
 		CommitHash:       "",
 		BuildCommand:     "",
 		ComposeFile:      p.ComposeFile,
