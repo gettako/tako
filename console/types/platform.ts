@@ -109,6 +109,13 @@ export interface EnvVariable {
   isSecret?: boolean
 }
 
+export interface ServiceVolume {
+  type: "volume" | "bind"
+  source: string
+  target: string
+  readOnly: boolean
+}
+
 export type DeploymentStepName =
   | "Queued"
   | "Clone"
@@ -222,6 +229,7 @@ export interface ProjectService {
   publishToHost: boolean
   containers?: ServiceContainer[]
   envVars: EnvVariable[]
+  volumes?: ServiceVolume[]
   dockerfileContent: string
   composeContent: string
   image?: string

@@ -6,6 +6,7 @@ import {
   Archive,
   Cpu,
   Globe,
+  HardDrive,
   HeartPulse,
   Key,
   Network,
@@ -22,6 +23,7 @@ export type SettingsSection =
   | "domains"
   | "specs"
   | "env"
+  | "volumes"
   | "networking"
   | "health"
   | "backups"
@@ -58,6 +60,12 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
     label: "Environment Variables",
     description: "Key-value & runtime .env secrets",
     icon: Key,
+  },
+  {
+    id: "volumes",
+    label: "Storage & Volumes",
+    description: "Persistent volumes & host bind mounts",
+    icon: HardDrive,
   },
   {
     id: "networking",

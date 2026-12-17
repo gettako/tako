@@ -12,6 +12,7 @@ import type {
 import { getGeoIpSync, isPrivateIp, resolveGeoIp } from "@/lib/geoip"
 import { calculateGeoDistanceKm } from "@/lib/node-geo"
 import { normalizeDeploymentStatus } from "@/lib/status"
+import { normalizeServiceVolumes } from "@/lib/volumes"
 import {
   DEPLOYMENT_STATUS,
   DEPLOYMENT_STEP_STATUS,
@@ -424,6 +425,7 @@ export function adaptService(service: ApiService): ProjectService {
       value: item.value,
       isSecret: item.isSecret,
     })),
+    volumes: normalizeServiceVolumes(service.volumes),
     dockerfileContent: service.dockerfile || "",
     composeContent: service.composeFile || "",
     image: service.image || undefined,

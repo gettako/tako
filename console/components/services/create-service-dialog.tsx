@@ -44,7 +44,16 @@ import {
   isValidGitRepositoryUrl,
   normalizeRepositoryUrl,
 } from "@/lib/git"
-import { NODE_ROLE, SERVICE_TYPE, type ServiceType } from "@/types/platform"
+import {
+  normalizeServiceVolumes,
+  validateServiceVolume,
+} from "@/lib/volumes"
+import {
+  NODE_ROLE,
+  SERVICE_TYPE,
+  type ServiceType,
+  type ServiceVolume,
+} from "@/types/platform"
 import { cn } from "@/lib/utils"
 
 const SAMPLE_DOCKERFILE = `FROM golang:1.23-alpine AS builder
@@ -529,13 +538,15 @@ function CreateServiceContent({
     "always" | "unless-stopped" | "on-failure"
   >("unless-stopped")
 
-  // Step 3: Environment variables
+  // Step 3: Environment variables & Persistent Volumes
   const [envVars, setEnvVars] = React.useState<
     { key: string; value: string }[]
   >([
     { key: "PORT", value: "8080" },
     { key: "NODE_ENV", value: "production" },
   ])
+  const [volumes, setVolumes] = React.useState<ServiceVolume[]>([])
+  const [volumeError, setVolumeError] = React.useState<string | null>(null)
   const { errors, validate, clearError } = useZodForm(serviceSchema)
 
   // Update repo list when account changes
@@ -677,6 +688,20 @@ function CreateServiceContent({
       .map((d) => d.trim())
       .filter(Boolean)
 
+    const nonEmptyVolumes = volumes.filter(
+      (v) => v.source.trim().length > 0 || v.target.trim().length > 0
+    )
+    for (const vol of nonEmptyVolumes) {
+      const err = validateServiceVolume(vol)
+      if (err) {
+        setVolumeError(err)
+        setStep(3)
+        return
+      }
+    }
+    setVolumeError(null)
+    const cleanVolumes = normalizeServiceVolumes(nonEmptyVolumes)
+
     const cleanEnvVars = envVars.filter((ev) => ev.key.trim().length > 0)
     const envVarsRecord: Record<string, string> = {}
     cleanEnvVars.forEach((ev) => {
@@ -713,6 +738,7 @@ function CreateServiceContent({
       ports: parsedPorts,
       domains: parsedDomains,
       environmentVars: envVarsRecord,
+      ...(cleanVolumes.length > 0 ? { volumes: cleanVolumes } : {}),
       publishToHost,
       limits: {
         cpuCores: Number(cpuLimit) || 1,
@@ -1854,6 +1880,147 @@ function CreateServiceContent({
                   )
                 })}
               </div>
+            </div>
+
+            {/* Persistent Volumes & Bind Mounts */}
+            <div className="space-y-3 border-t border-border/60 pt-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <FieldLabel className="text-xs font-semibold text-foreground">
+                    Persistent Volumes & Bind Mounts
+                  </FieldLabel>
+                  <p className="text-[11px] text-muted-foreground">
+                    Attach named Docker volumes or host bind mounts that persist
+                    across redeployments.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setVolumeError(null)
+                    setVolumes((prev) => [
+                      ...prev,
+                      { type: "volume", source: "", target: "", readOnly: false },
+                    ])
+                  }}
+                  className="h-7 gap-1 px-2.5 text-xs font-medium"
+                >
+                  <Plus className="size-3" />
+                  <span>Add Volume</span>
+                </Button>
+              </div>
+
+              {volumeError && (
+                <div
+                  role="alert"
+                  className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
+                >
+                  {volumeError}
+                </div>
+              )}
+
+              {volumes.length > 0 && (
+                <div className="space-y-2">
+                  {volumes.map((vol, index) => (
+                    <div
+                      key={index}
+                      className="grid grid-cols-1 gap-2 rounded-md border border-border bg-muted/20 p-2.5 sm:grid-cols-12 sm:items-center"
+                    >
+                      <select
+                        aria-label={`Volume type ${index + 1}`}
+                        value={vol.type}
+                        onChange={(e) => {
+                          const nextType =
+                            e.target.value === "bind" ? "bind" : "volume"
+                          setVolumes((prev) =>
+                            prev.map((item, i) =>
+                              i === index ? { ...item, type: nextType } : item
+                            )
+                          )
+                          setVolumeError(null)
+                        }}
+                        className="h-8 rounded-md border border-border bg-background px-2 font-mono text-xs sm:col-span-2"
+                      >
+                        <option value="volume">volume</option>
+                        <option value="bind">bind</option>
+                      </select>
+
+                      <Input
+                        placeholder={
+                          vol.type === "bind" ? "/host/path" : "vault_data"
+                        }
+                        aria-label={`Volume source ${index + 1}`}
+                        value={vol.source}
+                        onChange={(e) => {
+                          setVolumes((prev) =>
+                            prev.map((item, i) =>
+                              i === index
+                                ? { ...item, source: e.target.value }
+                                : item
+                            )
+                          )
+                          setVolumeError(null)
+                        }}
+                        className="h-8 font-mono text-xs sm:col-span-4"
+                      />
+
+                      <Input
+                        placeholder="/data"
+                        aria-label={`Volume target ${index + 1}`}
+                        value={vol.target}
+                        onChange={(e) => {
+                          setVolumes((prev) =>
+                            prev.map((item, i) =>
+                              i === index
+                                ? { ...item, target: e.target.value }
+                                : item
+                            )
+                          )
+                          setVolumeError(null)
+                        }}
+                        className="h-8 font-mono text-xs sm:col-span-3"
+                      />
+
+                      <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground sm:col-span-2">
+                        <input
+                          type="checkbox"
+                          checked={vol.readOnly}
+                          onChange={(e) =>
+                            setVolumes((prev) =>
+                              prev.map((item, i) =>
+                                i === index
+                                  ? { ...item, readOnly: e.target.checked }
+                                  : item
+                              )
+                            )
+                          }
+                          className="size-3.5 rounded border-border accent-primary"
+                        />
+                        <span>Read-only</span>
+                      </label>
+
+                      <div className="flex justify-end sm:col-span-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          onClick={() =>
+                            setVolumes((prev) =>
+                              prev.filter((_, i) => i !== index)
+                            )
+                          }
+                          className="size-8 text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="size-3.5" />
+                          <span className="sr-only">Delete volume</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Deployment Checklist Review */}

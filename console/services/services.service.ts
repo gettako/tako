@@ -10,7 +10,12 @@ import {
 } from "@/lib/api"
 import { adaptService } from "@/lib/adapters"
 import { normalizeRepositoryUrl } from "@/lib/git"
-import type { ProjectService, ServiceBackupConfig } from "@/types/platform"
+import { normalizeServiceVolumes } from "@/lib/volumes"
+import type {
+  ProjectService,
+  ServiceBackupConfig,
+  ServiceVolume,
+} from "@/types/platform"
 
 export interface CreateServiceInput {
   projectId: string
@@ -26,6 +31,7 @@ export interface CreateServiceInput {
   ports: number[]
   domains: string[]
   environmentVars: Record<string, string>
+  volumes?: ServiceVolume[]
   publishToHost: boolean
   limits: { cpuCores: number; memoryMb: number }
   replicas: number
@@ -74,6 +80,7 @@ export async function createService(
       value,
       isSecret: false,
     })),
+    ...(input.volumes ? { volumes: normalizeServiceVolumes(input.volumes) } : {}),
     publishToHost: input.publishToHost,
     limits: {
       cpuCores: input.limits.cpuCores,
@@ -129,6 +136,10 @@ export async function updateService(
       value: e.value,
       isSecret: Boolean(e.isSecret),
     }))
+  }
+
+  if (updates.volumes !== undefined) {
+    payload.volumes = normalizeServiceVolumes(updates.volumes)
   }
 
   if (updates.portMappings) {
