@@ -90,6 +90,8 @@ export function ServiceDetailView({
         : service?.composeContent) || ""
   )
   const [configSaved, setConfigSaved] = React.useState(false)
+  const [configError, setConfigError] = React.useState<string | null>(null)
+  const [isSavingConfig, setIsSavingConfig] = React.useState(false)
   const [isRestarting, setIsRestarting] = React.useState(false)
   const [restartSuccess, setRestartSuccess] = React.useState(false)
   const [isStartingDeploy, setIsStartingDeploy] = React.useState(false)
@@ -222,14 +224,28 @@ export function ServiceDetailView({
     replicas: 1,
   }
 
-  const handleSaveConfig = () => {
-    if (service.type === SERVICE_TYPE.DOCKERFILE) {
-      updateService(service.id, { dockerfileContent: configContent })
-    } else {
-      updateService(service.id, { composeContent: configContent })
+  const handleSaveConfig = async () => {
+    if (isSavingConfig) return
+    setConfigError(null)
+    setConfigSaved(false)
+    setIsSavingConfig(true)
+    try {
+      if (service.type === SERVICE_TYPE.DOCKERFILE) {
+        await updateService(service.id, { dockerfile: configContent })
+      } else {
+        await updateService(service.id, { composeFile: configContent })
+      }
+      setConfigSaved(true)
+      setTimeout(() => setConfigSaved(false), 2000)
+    } catch (err) {
+      setConfigError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to save compose configuration."
+      )
+    } finally {
+      setIsSavingConfig(false)
     }
-    setConfigSaved(true)
-    setTimeout(() => setConfigSaved(false), 2000)
   }
 
   return (
@@ -671,16 +687,29 @@ export function ServiceDetailView({
                 </span>
               </div>
 
+              {configError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
+                >
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  <span>{configError}</span>
+                </div>
+              )}
+
               <CodeEditor
                 language="yaml"
                 value={configContent}
-                onChange={setConfigContent}
+                onChange={(val) => {
+                  setConfigContent(val)
+                  setConfigError(null)
+                }}
                 minHeight="min-h-[420px]"
                 maxHeight="max-h-[600px]"
                 showLineNumbers={true}
                 showCopy={true}
                 showSave={true}
-                onSave={handleSaveConfig}
+                onSave={() => void handleSaveConfig()}
                 isSaved={configSaved}
                 title="docker-compose.yml"
                 statusInfo="Live syntax highlighted"

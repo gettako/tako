@@ -555,6 +555,7 @@ function CreateServiceContent({
   ])
   const [volumes, setVolumes] = React.useState<ServiceVolume[]>([])
   const [volumeError, setVolumeError] = React.useState<string | null>(null)
+  const [submitError, setSubmitError] = React.useState<string | null>(null)
   const { errors, validate, clearError } = useZodForm(serviceSchema)
 
   // Update repo list when account changes
@@ -734,39 +735,49 @@ function CreateServiceContent({
         8080,
     ]
 
-    await createServiceMutation.mutateAsync({
-      projectId,
-      nodeId: targetNode,
-      name: name.trim(),
-      slug: slug || name.trim().toLowerCase(),
-      type,
-      repository: gitRepoUrl || "",
-      branch: isImageService ? "" : gitBranch || "main",
-      dockerfile:
-        type === SERVICE_TYPE.DOCKERFILE
-          ? sourceMode === "template"
-            ? SAMPLE_DOCKERFILE
-            : ""
-          : "",
-      image: isImageService ? dockerImage.trim() : "",
-      composeFile:
-        type === SERVICE_TYPE.COMPOSE
-          ? sourceMode === "template"
-            ? composeYaml
-            : SAMPLE_COMPOSE
-          : "",
-      ports: parsedPorts,
-      ...(validExtraPorts.length > 0 ? { portMappings: validExtraPorts } : {}),
-      domains: parsedDomains,
-      environmentVars: envVarsRecord,
-      ...(cleanVolumes.length > 0 ? { volumes: cleanVolumes } : {}),
-      publishToHost,
-      limits: {
-        cpuCores: Number(cpuLimit) || 1,
-        memoryMb: Number(memoryLimitMb) || 512,
-      },
-      replicas,
-    })
+    setSubmitError(null)
+    try {
+      await createServiceMutation.mutateAsync({
+        projectId,
+        nodeId: targetNode,
+        name: name.trim(),
+        slug: slug || name.trim().toLowerCase(),
+        type,
+        repository: gitRepoUrl || "",
+        branch: isImageService ? "" : gitBranch || "main",
+        dockerfile:
+          type === SERVICE_TYPE.DOCKERFILE
+            ? sourceMode === "template"
+              ? SAMPLE_DOCKERFILE
+              : ""
+            : "",
+        image: isImageService ? dockerImage.trim() : "",
+        composeFile:
+          type === SERVICE_TYPE.COMPOSE
+            ? sourceMode === "template"
+              ? composeYaml
+              : SAMPLE_COMPOSE
+            : "",
+        ports: parsedPorts,
+        ...(validExtraPorts.length > 0 ? { portMappings: validExtraPorts } : {}),
+        domains: parsedDomains,
+        environmentVars: envVarsRecord,
+        ...(cleanVolumes.length > 0 ? { volumes: cleanVolumes } : {}),
+        publishToHost,
+        limits: {
+          cpuCores: Number(cpuLimit) || 1,
+          memoryMb: Number(memoryLimitMb) || 512,
+        },
+        replicas,
+      })
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to create service."
+      )
+      return
+    }
 
     await refresh()
 
@@ -2179,6 +2190,14 @@ function CreateServiceContent({
             </div>
 
             {/* Deployment Checklist Review */}
+            {submitError && (
+              <div
+                role="alert"
+                className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
+              >
+                {submitError}
+              </div>
+            )}
             <div className="space-y-3 rounded-md border border-border bg-card p-4">
               <div className="flex items-center justify-between border-b border-border/60 pb-2">
                 <span className="text-xs font-semibold tracking-wider text-foreground uppercase">
