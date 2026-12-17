@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test"
 
-import { adaptService } from "@/lib/adapters"
+import {
+  adaptService,
+  applyContainerTelemetryToServices,
+} from "@/lib/adapters"
 import { resolveClusterDnsTargetIp } from "@/lib/domain"
 import { formatPortMappingDisplay } from "@/lib/ports"
 import { resolveTimezoneOption } from "@/components/profile/profile-general-tab"
@@ -99,5 +102,109 @@ describe("Issue #29 Wave B fixes", () => {
       updatedAt: "2026-01-01T00:00:00Z",
     })
     expect(adapted.type).toBe(SERVICE_TYPE.IMAGE)
+  })
+
+  test("adaptService maps legacy app/dockerfile/empty image services to IMAGE and composeFile to COMPOSE", () => {
+    const base = {
+      id: "svc-legacy",
+      projectId: "proj-1",
+      nodeId: "node-1",
+      name: "Hello Tako",
+      slug: "hello-tako",
+      status: "running",
+      image: "nginx:alpine",
+      repository: "",
+      branch: "",
+      ports: [80],
+      domains: [],
+      replicas: 1,
+      publishToHost: false,
+      autoRollbackEnabled: false,
+      limits: { cpuCores: 1, memoryMb: 512, swapMb: 0 },
+      maintenanceMode: false,
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+    }
+
+    expect(adaptService({ ...base, type: "app" }).type).toBe(SERVICE_TYPE.IMAGE)
+    expect(adaptService({ ...base, type: "dockerfile" }).type).toBe(
+      SERVICE_TYPE.IMAGE
+    )
+    expect(adaptService({ ...base, type: "" }).type).toBe(SERVICE_TYPE.IMAGE)
+    expect(
+      adaptService({
+        ...base,
+        type: "app",
+        composeFile: "services:\n  web:\n    image: nginx:alpine\n",
+      }).type
+    ).toBe(SERVICE_TYPE.COMPOSE)
+  })
+
+  test("applyContainerTelemetryToServices updates RAM/CPU via service_id, service_slug, and container name", () => {
+    const makeSvc = (id: string, slug: string) =>
+      adaptService({
+        id,
+        projectId: "proj-1",
+        nodeId: "node-1",
+        name: slug,
+        slug,
+        type: "image",
+        image: "nginx:alpine",
+        repository: "",
+        branch: "",
+        status: "running",
+        ports: [80],
+        domains: [],
+        replicas: 1,
+        publishToHost: false,
+        autoRollbackEnabled: false,
+        limits: { cpuCores: 1, memoryMb: 512, swapMb: 0 },
+        maintenanceMode: false,
+        createdAt: "2026-01-01T00:00:00Z",
+        updatedAt: "2026-01-01T00:00:00Z",
+      })
+
+    const services = [
+      makeSvc("svc-by-id", "alpha"),
+      makeSvc("svc-by-slug", "beta"),
+      makeSvc("svc-by-name", "gamma"),
+    ]
+
+    const updated = applyContainerTelemetryToServices(services, [
+      {
+        service_id: "SVC-BY-ID",
+        cpu_percent: 1.24,
+        memory_used_mb: 4,
+        memory_limit_mb: 0,
+        network_rx_kbps: 2048,
+        network_tx_kbps: 1024,
+      },
+      {
+        service_slug: "BETA",
+        cpu_percent: 3.56,
+        memory_used_mb: 12,
+        memory_limit_mb: 256,
+      },
+      {
+        name: "/tako-app-gamma-9f2a1b",
+        cpu_percent: 0.44,
+        memory_used_mb: 8,
+        memory_limit_mb: 0,
+      },
+    ])
+
+    expect(updated[0].metrics.memoryMb).toBe(4)
+    expect(updated[0].metrics.cpuPercent).toBe(1.2)
+    expect(updated[0].metrics.memoryLimitMb).toBe(512)
+    expect(updated[0].metrics.networkRxMb).toBe(2)
+    expect(updated[0].metrics.networkTxMb).toBe(1)
+
+    expect(updated[1].metrics.memoryMb).toBe(12)
+    expect(updated[1].metrics.cpuPercent).toBe(3.6)
+    expect(updated[1].metrics.memoryLimitMb).toBe(256)
+
+    expect(updated[2].metrics.memoryMb).toBe(8)
+    expect(updated[2].metrics.cpuPercent).toBe(0.4)
+    expect(updated[2].metrics.memoryLimitMb).toBe(512)
   })
 })

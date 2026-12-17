@@ -31,7 +31,12 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
     servicesViewMode,
     setServicesViewMode,
     deleteService,
+    refreshServices,
   } = usePlatformData()
+
+  React.useEffect(() => {
+    void refreshServices().catch(() => {})
+  }, [projectId, refreshServices])
 
   const project = projectQuery || projects.find((p) => p.id === projectId)
   const projectServices = services.filter((s) => s.projectId === projectId)
