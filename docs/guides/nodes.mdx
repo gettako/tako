@@ -1,0 +1,46 @@
+---
+title: "Managing Nodes"
+description: "Add, re-enroll, rename and remove worker nodes."
+---
+
+## Add a worker
+
+Open **Nodes → Add Node** and run the command on the new server:
+
+```bash
+curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent \
+  --token <TOKEN> --ca-fingerprint <SHA256> --master <MASTER_IP>:50051
+```
+
+The token works once and expires after an hour. Generate a new one if it expires or fails. The fingerprint identifies your master's CA; do not reuse one from a different cluster.
+
+## What a node needs
+
+- Docker (the installer sets it up) and outbound access to the master on `50051`.
+- `80` and `443` open if the node serves web traffic.
+- No inbound management port and no SSH key on the master.
+
+## Re-enroll a node
+
+A node that lost its state (`/tmp/tako-agent.json` by default) or whose certificate is no longer accepted needs a fresh token. Generate one in **Nodes → Add Node** and run the install command again on that machine. The agent enrolls with the new token and keeps working.
+
+Certificates renew automatically at two thirds of their 90 days, as long as the node is online. A node that stayed offline past expiry must be re-enrolled.
+
+## Change the master's address
+
+Workers connect to the address in `TAKO_MASTER_URL`. If the master's IP or DNS name changes, an admin reissues the server certificate with the new name (the API call needs an admin session):
+
+```bash
+curl -X POST http://<MASTER>:8080/api/v1/nodes/server-cert/regenerate \
+  -H "Content-Type: application/json" \
+  -H "Cookie: tako_session=<SESSION>" \
+  -d '{"hosts": ["master.example.com", "203.0.113.10"]}'
+```
+
+Set `TAKO_GRPC_SANS` on the master too, so the name is included whenever the server starts. Then update `TAKO_MASTER_URL` on each worker and restart its agent. The CA does not change, so workers do not need a new token.
+
+## Remove a node
+
+Choose between detaching the node and cleaning up the machine. The options, what they delete, and the manual command for an offline machine are in [Removing Tako](/guides/uninstall).
+
+Removing a node revokes its certificate at once and closes its open connection.

@@ -195,8 +195,13 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundError'
     delete:
-      summary: Unregister node
-      description: Unregisters a server node. Rejects deletion if services are currently assigned to this node.
+      summary: Remove node
+      description: |-
+        Removes a worker node and revokes its certificate. The master node cannot be removed. Admin only.
+
+        Without `uninstall`, services assigned to the node block the request unless `force=true`, which deletes their records but leaves containers running on the machine.
+
+        With `uninstall=true` the connected agent first removes its service containers, Tako and Traefik from the machine, then the node and its service records are deleted. If the agent is offline the request fails with 409, and if the agent rejects the task it fails with 502; in both cases nothing is changed.
       operationId: deleteNode
       tags:
       - Nodes
@@ -206,6 +211,27 @@ paths:
         required: true
         schema:
           type: string
+      - name: force
+        in: query
+        required: false
+        description: Delete the service records assigned to the node instead of rejecting the request.
+        schema:
+          type: boolean
+          default: false
+      - name: uninstall
+        in: query
+        required: false
+        description: Also uninstall Tako and the deployed services from the machine through its agent. Implies `force`.
+        schema:
+          type: boolean
+          default: false
+      - name: purge
+        in: query
+        required: false
+        description: With `uninstall`, also delete service volumes and Tako data on the machine. Ignored without `uninstall`.
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: Server successfully deleted
@@ -217,6 +243,18 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '409':
+          description: The node's agent is offline, so `uninstall` cannot run.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: The agent could not start the uninstall.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           $ref: '#/components/responses/NotFoundError'
   /api/v1/nodes/{id}/reboot:

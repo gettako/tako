@@ -66,9 +66,13 @@
             "icon": "server",
             "pages": [
               "guides/deployments",
+              "guides/nodes",
               "guides/monitoring",
               "guides/backups",
+              "guides/security",
+              "guides/upgrading",
               "guides/configuration",
+              "guides/troubleshooting",
               "guides/uninstall"
             ]
           },
