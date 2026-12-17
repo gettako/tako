@@ -6,12 +6,9 @@ log:
   level: INFO
 
 accessLog:
-  filePath: "/var/log/traefik/access.log"
+  filePath: "/etc/tako/traefik/access.log"
   format: json
   bufferingSize: 50
-  filters:
-    retryAttempts: true
-    minDuration: "10ms"
 
 api:
   dashboard: false
