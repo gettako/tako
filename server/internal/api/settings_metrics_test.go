@@ -11,6 +11,7 @@ import (
 
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
@@ -176,15 +177,19 @@ func TestSettingsRedaction(t *testing.T) {
 		t.Fatalf("expected 200 OK for update, got %d", wUpdate.Code)
 	}
 
-	// Verify DB still holds original secrets
+	// Verify DB holds encrypted secrets at rest and decrypts back to original values
 	dbSetting, err := orch.Queries().GetSetting(context.Background(), "github_app_config")
 	if err != nil {
 		t.Fatalf("GetSetting failed: %v", err)
 	}
 	var stored map[string]any
 	_ = json.Unmarshal([]byte(dbSetting.Value), &stored)
-	if stored["clientSecret"] != "super-secret-key" {
-		t.Errorf("expected clientSecret to be preserved in DB, got %v", stored["clientSecret"])
+	storedSecret, _ := stored["clientSecret"].(string)
+	if !strings.HasPrefix(storedSecret, "enc:v1:") {
+		t.Errorf("expected clientSecret to be encrypted at rest in DB, got %v", stored["clientSecret"])
+	}
+	if dec, err := security.Decrypt(storedSecret); err != nil || dec != "super-secret-key" {
+		t.Errorf("expected decrypted clientSecret to be preserved in DB, got %q (err=%v)", dec, err)
 	}
 	if stored["clientId"] != "client-updated" {
 		t.Errorf("expected clientId to be updated, got %v", stored["clientId"])
