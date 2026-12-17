@@ -555,6 +555,29 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
+		if strings.HasPrefix(action, SyncRoutesActionPrefix) {
+			dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
+			if dynamicDir == "" {
+				dynamicDir = "/etc/tako/traefik/dynamic"
+			}
+			syncErr := ApplyRouteSyncAction(ctx, d.dockerCli, dynamicDir, containerID, action)
+			msg := "traefik routes synchronized"
+			if syncErr != nil {
+				msg = syncErr.Error()
+			}
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{
+						Success: syncErr == nil,
+						Message: msg,
+					},
+				},
+			})
+			return
+		}
+
 		var err error
 		if d.dockerCli != nil {
 			err = d.dockerCli.ContainerAction(ctx, containerID, action)
@@ -738,4 +761,63 @@ func (d *Daemon) PruneDanglingImages(ctx context.Context) {
 		log.Printf("[tako-agent] docker images prune completed: reclaimed %d bytes (%d images removed)",
 			report.SpaceReclaimed, len(report.ImagesDeleted))
 	}
+}
+
+// SyncRoutesActionPrefix identifies a ContainerAction payload that updates Traefik dynamic
+// routing in place without restarting containers or triggering a full redeploy.
+const SyncRoutesActionPrefix = "sync-routes:"
+
+type routeSyncPayload struct {
+	ServiceName     string   `json:"serviceName"`
+	Domains         []string `json:"domains"`
+	TargetPort      int      `json:"targetPort"`
+	EnableTLS       bool     `json:"enableTls"`
+	MaintenanceMode bool     `json:"maintenanceMode,omitempty"`
+	HealthCheckPath string   `json:"healthCheckPath,omitempty"`
+}
+
+// ApplyRouteSyncAction decodes a sync-routes action payload and writes or removes the
+// service's Traefik dynamic YAML config directly on disk.
+func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamicDir, containerID, action string) error {
+	raw := strings.TrimPrefix(action, SyncRoutesActionPrefix)
+	var payload routeSyncPayload
+	if err := json.Unmarshal([]byte(raw), &payload); err != nil {
+		return fmt.Errorf("invalid sync-routes payload: %w", err)
+	}
+	serviceName := strings.TrimSpace(payload.ServiceName)
+	if serviceName == "" {
+		serviceName = strings.TrimPrefix(strings.TrimPrefix(containerID, "/"), "tako-app-")
+	}
+	if serviceName == "" {
+		return fmt.Errorf("sync-routes requires a serviceName")
+	}
+
+	if len(payload.Domains) == 0 {
+		return traefik.RemoveDynamicConfig(dynamicDir, serviceName)
+	}
+
+	targetPort := payload.TargetPort
+	if targetPort <= 0 {
+		targetPort = 80
+	}
+
+	containerHost := "tako-app-" + serviceName
+	if dockerCli != nil {
+		if resolved := dockerCli.ResolveContainer(ctx, containerHost); resolved != "" {
+			containerHost = resolved
+		}
+	}
+
+	cfg := traefik.RouteConfig{
+		ServiceName:     serviceName,
+		ConfigName:      serviceName,
+		ContainerName:   containerHost,
+		Domains:         payload.Domains,
+		TargetPort:      targetPort,
+		EnableTLS:       payload.EnableTLS,
+		Network:         "tako-network",
+		HealthCheckPath: payload.HealthCheckPath,
+		MaintenanceMode: payload.MaintenanceMode,
+	}
+	return traefik.WriteDynamicConfig(dynamicDir, cfg)
 }

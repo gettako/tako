@@ -549,6 +549,98 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 	return &srv, nil
 }
 
+// ServiceRouteSyncPayload is sent to a node agent via ContainerAction ("sync-routes:<json>")
+// to update Traefik dynamic routing in place without restarting containers or redeploying.
+type ServiceRouteSyncPayload struct {
+	ServiceName     string   `json:"serviceName"`
+	Domains         []string `json:"domains"`
+	TargetPort      int      `json:"targetPort"`
+	EnableTLS       bool     `json:"enableTls"`
+	MaintenanceMode bool     `json:"maintenanceMode,omitempty"`
+	HealthCheckPath string   `json:"healthCheckPath,omitempty"`
+}
+
+// SyncServiceRoutes pushes the service's current domains and maintenance state directly to the
+// node's Traefik dynamic config without creating a deployment or restarting running containers.
+func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) error {
+	srv, err := o.queries.GetServiceByID(ctx, serviceID)
+	if err != nil {
+		return fmt.Errorf("service not found: %w", err)
+	}
+	if srv.Type == "database" {
+		return nil
+	}
+
+	domainsDB, _ := o.queries.ListServiceDomains(ctx, srv.ID)
+	domainList := make([]string, 0, len(domainsDB)+1)
+	enableTLS := false
+	targetPort := 0
+
+	for _, d := range domainsDB {
+		trimmed := strings.TrimSpace(d.Domain)
+		if trimmed == "" {
+			continue
+		}
+		domainList = append(domainList, trimmed)
+		if d.IsPrimary != 0 && d.Port > 0 {
+			targetPort = int(d.Port)
+		} else if targetPort == 0 && d.Port > 0 {
+			targetPort = int(d.Port)
+		}
+		if d.Ssl != 0 && !strings.HasSuffix(trimmed, ".sslip.io") && !strings.HasSuffix(trimmed, ".nip.io") {
+			enableTLS = true
+		}
+	}
+
+	// Include canonical sslip.io domain for non-database services
+	node, errNode := o.queries.GetNodeByID(ctx, srv.NodeID)
+	nodeIP := "127.0.0.1"
+	if errNode == nil {
+		if node.PublicIp != "" {
+			nodeIP = node.PublicIp
+		} else if node.IpAddress != "" {
+			nodeIP = node.IpAddress
+		}
+	}
+	cleanIP := strings.Split(nodeIP, ":")[0]
+	canonicalDomain := fmt.Sprintf("%s-%s.sslip.io", srv.Slug, strings.ReplaceAll(cleanIP, ".", "-"))
+	hasCanonical := false
+	for _, d := range domainList {
+		if d == canonicalDomain {
+			hasCanonical = true
+			break
+		}
+	}
+	if !hasCanonical {
+		domainList = append(domainList, canonicalDomain)
+	}
+
+	if targetPort <= 0 {
+		var ports []int32
+		_ = json.Unmarshal([]byte(srv.Ports), &ports)
+		if len(ports) > 0 && ports[0] > 0 {
+			targetPort = int(ports[0])
+		} else {
+			targetPort = 80
+		}
+	}
+
+	payload := ServiceRouteSyncPayload{
+		ServiceName:     srv.Slug,
+		Domains:         domainList,
+		TargetPort:      targetPort,
+		EnableTLS:       enableTLS,
+		MaintenanceMode: srv.MaintenanceMode != 0,
+		HealthCheckPath: srv.HealthCheckPath,
+	}
+	payloadBytes, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+
+	return o.DispatchContainerAction(ctx, srv.NodeID, "tako-app-"+srv.Slug, "sync-routes:"+string(payloadBytes))
+}
+
 // TriggerDeploy initiates a new deployment pipeline for a given service.
 func (o *Orchestrator) TriggerDeploy(ctx context.Context, serviceID string) (*db.Deployment, error) {
 	return o.TriggerDeployWithParams(ctx, serviceID, "", "")
