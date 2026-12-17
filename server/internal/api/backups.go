@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"encoding/xml"
 	"fmt"
 	"io"
 	"log"
@@ -16,6 +17,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -35,6 +37,7 @@ type ClusterBackupSnapshot struct {
 	SizeMb    float64 `json:"sizeMb"`
 	Checksum  string  `json:"checksum"`
 	Status    string  `json:"status"`
+	Source    string  `json:"source,omitempty"`
 	CreatedAt string  `json:"createdAt"`
 }
 
@@ -67,7 +70,7 @@ func registerBackupRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	r.Route("/backups", func(r chi.Router) {
 		// GET /api/v1/backups/snapshots
 		r.Get("/snapshots", func(w http.ResponseWriter, r *http.Request) {
-			snapshots := listStoredSnapshots(r.Context(), orch)
+			snapshots := listAllSnapshots(r.Context(), orch)
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(snapshots)
 		})
@@ -239,13 +242,30 @@ func ExecuteSnapshot(ctx context.Context, orch *orchestrator.Orchestrator) (*Clu
 	return &snapshot, nil
 }
 
+// isSafeSnapshotFilename rejects path traversal attempts and ensures a plain .tar.gz archive basename.
+func isSafeSnapshotFilename(name string) bool {
+	if name == "" || strings.Contains(name, "..") || strings.Contains(name, "/") || strings.Contains(name, `\`) {
+		return false
+	}
+	if filepath.Base(name) != name {
+		return false
+	}
+	return strings.HasSuffix(name, ".tar.gz")
+}
+
 // ExecuteRestore extracts the snapshot archive and applies its state to the control plane.
+// When the archive is missing locally and an S3/R2 bucket is configured, it downloads it from S3 first.
 func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapshotID string) (*ClusterBackupSnapshot, error) {
-	snapshots := listStoredSnapshots(ctx, orch)
+	if strings.Contains(snapshotID, "..") || strings.Contains(snapshotID, "/") || strings.Contains(snapshotID, `\`) {
+		return nil, fmt.Errorf("invalid snapshot identifier")
+	}
+
+	snapshots := listAllSnapshots(ctx, orch)
 	var target *ClusterBackupSnapshot
 	for _, s := range snapshots {
-		if s.ID == snapshotID {
-			target = &s
+		if s.ID == snapshotID || s.Filename == snapshotID {
+			sCopy := s
+			target = &sCopy
 			break
 		}
 	}
@@ -254,8 +274,18 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		return nil, fmt.Errorf("snapshot %s not found in control plane catalog", snapshotID)
 	}
 
+	if !isSafeSnapshotFilename(target.Filename) {
+		return nil, fmt.Errorf("invalid snapshot filename: %s", target.Filename)
+	}
+
 	backupDir := getBackupDir()
 	archivePath := filepath.Join(backupDir, target.Filename)
+
+	if _, err := os.Stat(archivePath); os.IsNotExist(err) {
+		if dlErr := downloadSnapshotFromS3(ctx, orch, target.Filename, archivePath); dlErr != nil {
+			return nil, fmt.Errorf("snapshot archive not found locally and S3 download failed: %w", dlErr)
+		}
+	}
 
 	archiveFile, err := os.Open(archivePath)
 	if err != nil {
@@ -270,7 +300,7 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 	defer gzReader.Close()
 
 	tarReader := tar.NewReader(gzReader)
-	tempRestoreDBPath := filepath.Join(backupDir, fmt.Sprintf("temp-restore-%s.db", snapshotID))
+	tempRestoreDBPath := filepath.Join(backupDir, fmt.Sprintf("temp-restore-%d.db", time.Now().UTC().UnixNano()))
 	_ = os.Remove(tempRestoreDBPath)
 	defer os.Remove(tempRestoreDBPath)
 
@@ -650,7 +680,7 @@ func loadS3Buckets(ctx context.Context, orch *orchestrator.Orchestrator) ([]S3Bu
 	return buckets, nil
 }
 
-func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, archivePath, filename string, targetBucketIDs ...string) error {
+func selectTargetS3Bucket(ctx context.Context, orch *orchestrator.Orchestrator, targetBucketIDs ...string) *S3BucketConfig {
 	buckets, err := loadS3Buckets(ctx, orch)
 	if err != nil || len(buckets) == 0 {
 		return nil
@@ -658,18 +688,17 @@ func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, ar
 
 	var targetBucket *S3BucketConfig
 	if len(targetBucketIDs) > 0 && targetBucketIDs[0] != "" {
-		for _, b := range buckets {
-			if b.ID == targetBucketIDs[0] {
-				targetBucket = &b
+		for i := range buckets {
+			if buckets[i].ID == targetBucketIDs[0] {
+				targetBucket = &buckets[i]
 				break
 			}
 		}
 	}
-
 	if targetBucket == nil {
-		for _, b := range buckets {
-			if b.IsDefault {
-				targetBucket = &b
+		for i := range buckets {
+			if buckets[i].IsDefault {
+				targetBucket = &buckets[i]
 				break
 			}
 		}
@@ -681,29 +710,195 @@ func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, ar
 	if targetBucket.Endpoint == "" || targetBucket.Bucket == "" || targetBucket.AccessKeyID == "" || targetBucket.SecretAccessKey == "" {
 		return nil
 	}
+	return targetBucket
+}
+
+func signS3Request(req *http.Request, bucket *S3BucketConfig, payloadHash, canonicalQuery string) {
+	region := bucket.Region
+	if region == "" || region == "auto" {
+		region = "us-east-1"
+	}
+
+	now := time.Now().UTC()
+	amzDate := now.Format("20060102T150405Z")
+	dateStamp := now.Format("20060102")
+
+	req.Header.Set("Host", req.URL.Host)
+	req.Header.Set("x-amz-date", amzDate)
+	req.Header.Set("x-amz-content-sha256", payloadHash)
+
+	canonicalURI := req.URL.EscapedPath()
+	if canonicalURI == "" {
+		canonicalURI = "/"
+	}
+
+	var canonicalHeaders, signedHeaders string
+	if ct := req.Header.Get("Content-Type"); ct != "" && req.Header.Get("Content-Length") != "" {
+		canonicalHeaders = fmt.Sprintf(
+			"content-length:%s\ncontent-type:%s\nhost:%s\nx-amz-content-sha256:%s\nx-amz-date:%s\n",
+			req.Header.Get("Content-Length"), ct, req.URL.Host, payloadHash, amzDate,
+		)
+		signedHeaders = "content-length;content-type;host;x-amz-content-sha256;x-amz-date"
+	} else {
+		canonicalHeaders = fmt.Sprintf(
+			"host:%s\nx-amz-content-sha256:%s\nx-amz-date:%s\n",
+			req.URL.Host, payloadHash, amzDate,
+		)
+		signedHeaders = "host;x-amz-content-sha256;x-amz-date"
+	}
+
+	canonicalRequest := fmt.Sprintf("%s\n%s\n%s\n%s\n%s\n%s", req.Method, canonicalURI, canonicalQuery, canonicalHeaders, signedHeaders, payloadHash)
+	credentialScope := fmt.Sprintf("%s/%s/s3/aws4_request", dateStamp, region)
+	stringToSign := fmt.Sprintf("AWS4-HMAC-SHA256\n%s\n%s\n%s", amzDate, credentialScope, sha256Hex([]byte(canonicalRequest)))
+
+	kDate := hmacSHA256Bytes([]byte("AWS4"+bucket.SecretAccessKey), dateStamp)
+	kRegion := hmacSHA256Bytes(kDate, region)
+	kService := hmacSHA256Bytes(kRegion, "s3")
+	kSigning := hmacSHA256Bytes(kService, "aws4_request")
+	signature := hex.EncodeToString(hmacSHA256Bytes(kSigning, stringToSign))
+
+	authHeader := fmt.Sprintf("AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s", bucket.AccessKeyID, credentialScope, signedHeaders, signature)
+	req.Header.Set("Authorization", authHeader)
+}
+
+type s3ListBucketResult struct {
+	Contents []struct {
+		Key          string `xml:"Key"`
+		LastModified string `xml:"LastModified"`
+		ETag         string `xml:"ETag"`
+		Size         int64  `xml:"Size"`
+	} `xml:"Contents"`
+}
+
+func listS3Snapshots(ctx context.Context, bucket *S3BucketConfig) ([]ClusterBackupSnapshot, error) {
+	if bucket == nil {
+		return nil, nil
+	}
+
+	endpoint := strings.TrimRight(bucket.Endpoint, "/")
+	reqURL := fmt.Sprintf("%s/%s?list-type=2", endpoint, url.PathEscape(bucket.Bucket))
+
+	reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, reqURL, nil)
+	if err != nil {
+		return nil, fmt.Errorf("create s3 list request: %w", err)
+	}
+	signS3Request(req, bucket, sha256Hex(nil), "list-type=2")
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("s3 list objects failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		bodyErr, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return nil, fmt.Errorf("s3 list response %d: %s", resp.StatusCode, string(bodyErr))
+	}
+
+	var parsed s3ListBucketResult
+	if err := xml.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+		return nil, fmt.Errorf("decode s3 list xml: %w", err)
+	}
+
+	results := make([]ClusterBackupSnapshot, 0, len(parsed.Contents))
+	for _, obj := range parsed.Contents {
+		filename := strings.TrimSpace(obj.Key)
+		if !isSafeSnapshotFilename(filename) {
+			continue
+		}
+		sizeMb := float64(obj.Size) / (1024.0 * 1024.0)
+		etag := strings.Trim(strings.TrimSpace(obj.ETag), `"`)
+		createdAt := obj.LastModified
+		if createdAt == "" {
+			createdAt = time.Now().UTC().Format(time.RFC3339)
+		}
+		results = append(results, ClusterBackupSnapshot{
+			ID:        "s3-" + strings.TrimSuffix(filename, ".tar.gz"),
+			Filename:  filename,
+			SizeBytes: obj.Size,
+			SizeMb:    float64(int(sizeMb*100)) / 100,
+			Checksum:  etag,
+			Status:    "completed",
+			Source:    "s3",
+			CreatedAt: createdAt,
+		})
+	}
+
+	return results, nil
+}
+
+func downloadSnapshotFromS3(ctx context.Context, orch *orchestrator.Orchestrator, filename, destPath string) error {
+	if !isSafeSnapshotFilename(filename) {
+		return fmt.Errorf("unsafe snapshot filename: %s", filename)
+	}
+
+	bucket := selectTargetS3Bucket(ctx, orch)
+	if bucket == nil {
+		return fmt.Errorf("no S3 bucket configured")
+	}
+
+	endpoint := strings.TrimRight(bucket.Endpoint, "/")
+	reqURL := fmt.Sprintf("%s/%s/%s", endpoint, url.PathEscape(bucket.Bucket), url.PathEscape(filename))
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
+	if err != nil {
+		return fmt.Errorf("create s3 get request: %w", err)
+	}
+	signS3Request(req, bucket, sha256Hex(nil), "")
+
+	client := &http.Client{Timeout: 120 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("s3 get failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		bodyErr, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return fmt.Errorf("s3 get response %d: %s", resp.StatusCode, string(bodyErr))
+	}
+
+	tmpPath := destPath + ".download"
+	out, err := os.Create(tmpPath)
+	if err != nil {
+		return fmt.Errorf("create local archive file: %w", err)
+	}
+	if _, err := io.Copy(out, resp.Body); err != nil {
+		_ = out.Close()
+		_ = os.Remove(tmpPath)
+		return fmt.Errorf("write downloaded archive: %w", err)
+	}
+	if err := out.Close(); err != nil {
+		_ = os.Remove(tmpPath)
+		return fmt.Errorf("close downloaded archive: %w", err)
+	}
+	if err := os.Rename(tmpPath, destPath); err != nil {
+		_ = os.Remove(tmpPath)
+		return fmt.Errorf("move downloaded archive into place: %w", err)
+	}
+
+	log.Printf("[tako-backups] downloaded %s from S3 bucket %s", filename, bucket.Bucket)
+	return nil
+}
+
+func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, archivePath, filename string, targetBucketIDs ...string) error {
+	targetBucket := selectTargetS3Bucket(ctx, orch, targetBucketIDs...)
+	if targetBucket == nil {
+		return nil
+	}
 
 	data, err := os.ReadFile(archivePath)
 	if err != nil {
 		return fmt.Errorf("read archive: %w", err)
 	}
 
-	region := targetBucket.Region
-	if region == "" || region == "auto" {
-		region = "us-east-1"
-	}
-
 	endpoint := strings.TrimRight(targetBucket.Endpoint, "/")
-	parsedURL, err := url.Parse(endpoint)
-	if err != nil {
-		return fmt.Errorf("invalid s3 endpoint url: %w", err)
-	}
-
 	path := fmt.Sprintf("/%s/%s", url.PathEscape(targetBucket.Bucket), url.PathEscape(filename))
 	reqURL := fmt.Sprintf("%s%s", endpoint, path)
-
-	now := time.Now().UTC()
-	amzDate := now.Format("20060102T150405Z")
-	dateStamp := now.Format("20060102")
 
 	contentHash := sha256Hex(data)
 
@@ -712,27 +907,9 @@ func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, ar
 		return fmt.Errorf("create put request: %w", err)
 	}
 
-	req.Header.Set("Host", parsedURL.Host)
-	req.Header.Set("x-amz-date", amzDate)
-	req.Header.Set("x-amz-content-sha256", contentHash)
 	req.Header.Set("Content-Type", "application/gzip")
 	req.Header.Set("Content-Length", fmt.Sprintf("%d", len(data)))
-
-	// AWS SigV4
-	canonicalHeaders := fmt.Sprintf("content-length:%d\ncontent-type:application/gzip\nhost:%s\nx-amz-content-sha256:%s\nx-amz-date:%s\n", len(data), parsedURL.Host, contentHash, amzDate)
-	signedHeaders := "content-length;content-type;host;x-amz-content-sha256;x-amz-date"
-	canonicalRequest := fmt.Sprintf("PUT\n%s\n\n%s\n%s\n%s", path, canonicalHeaders, signedHeaders, contentHash)
-	credentialScope := fmt.Sprintf("%s/%s/s3/aws4_request", dateStamp, region)
-	stringToSign := fmt.Sprintf("AWS4-HMAC-SHA256\n%s\n%s\n%s", amzDate, credentialScope, sha256Hex([]byte(canonicalRequest)))
-
-	kDate := hmacSHA256Bytes([]byte("AWS4"+targetBucket.SecretAccessKey), dateStamp)
-	kRegion := hmacSHA256Bytes(kDate, region)
-	kService := hmacSHA256Bytes(kRegion, "s3")
-	kSigning := hmacSHA256Bytes(kService, "aws4_request")
-	signature := hex.EncodeToString(hmacSHA256Bytes(kSigning, stringToSign))
-
-	authHeader := fmt.Sprintf("AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s", targetBucket.AccessKeyID, credentialScope, signedHeaders, signature)
-	req.Header.Set("Authorization", authHeader)
+	signS3Request(req, targetBucket, contentHash, "")
 
 	client := &http.Client{Timeout: 60 * time.Second}
 	resp, err := client.Do(req)
@@ -759,6 +936,39 @@ func hmacSHA256Bytes(key []byte, data string) []byte {
 func sha256Hex(data []byte) string {
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:])
+}
+
+func listAllSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) []ClusterBackupSnapshot {
+	local := listStoredSnapshots(ctx, orch)
+	seen := make(map[string]bool, len(local))
+	merged := make([]ClusterBackupSnapshot, 0, len(local))
+	for _, s := range local {
+		if s.Source == "" {
+			s.Source = "local"
+		}
+		seen[s.Filename] = true
+		merged = append(merged, s)
+	}
+
+	if bucket := selectTargetS3Bucket(ctx, orch); bucket != nil {
+		remote, err := listS3Snapshots(ctx, bucket)
+		if err != nil {
+			log.Printf("[tako-backups] warning: failed to list remote S3 snapshots: %v", err)
+		} else {
+			for _, rs := range remote {
+				if !seen[rs.Filename] {
+					seen[rs.Filename] = true
+					merged = append(merged, rs)
+				}
+			}
+		}
+	}
+
+	sort.SliceStable(merged, func(i, j int) bool {
+		return merged[i].CreatedAt > merged[j].CreatedAt
+	})
+
+	return merged
 }
 
 func listStoredSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) []ClusterBackupSnapshot {
