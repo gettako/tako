@@ -85,7 +85,9 @@ export function CommandResourceGroups({
                   <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
                     {service.type === SERVICE_TYPE.DOCKERFILE
                       ? "Dockerfile"
-                      : "Compose"}
+                      : service.type === SERVICE_TYPE.IMAGE
+                        ? "Image"
+                        : "Compose"}
                   </span>
                   <span className="ml-auto flex shrink-0 items-center gap-2">
                     <span className="font-mono text-[11px] text-muted-foreground">

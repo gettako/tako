@@ -107,7 +107,9 @@ export function buildBreadcrumbs(
           sublabel:
             s.type === SERVICE_TYPE.DOCKERFILE
               ? "Dockerfile"
-              : "Docker Compose",
+              : s.type === SERVICE_TYPE.IMAGE
+                ? "Container Image"
+                : "Docker Compose",
           href: `/projects/${projId}/services/${s.id}` as Route,
           isCurrent: s.id === srvId,
         }))

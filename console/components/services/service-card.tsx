@@ -73,7 +73,9 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
                 <span className="shrink-0 capitalize">
                   {service.type === SERVICE_TYPE.DOCKERFILE
                     ? "Dockerfile"
-                    : "Compose"}
+                    : service.type === SERVICE_TYPE.IMAGE
+                      ? "Image"
+                      : "Compose"}
                 </span>
                 <span className="text-muted-foreground/60">•</span>
                 <span

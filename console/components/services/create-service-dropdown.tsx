@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ChevronDown, FileCode2, Boxes, Plus } from "lucide-react"
+import { ChevronDown, FileCode2, Boxes, Package, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { SERVICE_TYPE, type ServiceType } from "@/types/platform"
@@ -117,7 +117,33 @@ export function CreateServiceDropdown({
             </div>
           </button>
 
-          {/* Option 2: Docker Compose */}
+          {/* Option 2: Container Image */}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => handleSelect(SERVICE_TYPE.IMAGE)}
+            className="mt-0.5 flex w-full items-start gap-3 rounded-sm p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
+          >
+            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-sm border border-sky-500/20 bg-sky-500/10 text-sky-500">
+              <Package className="size-4" />
+            </div>
+            <div className="flex-1">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-foreground">
+                  Container Image
+                </span>
+                <span className="rounded-sm bg-sky-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-sky-600 dark:text-sky-400">
+                  Pre-built OCI
+                </span>
+              </div>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                Run any pre-built Docker or OCI image directly from a registry
+                without a Git build step.
+              </p>
+            </div>
+          </button>
+
+          {/* Option 3: Docker Compose */}
           <button
             type="button"
             role="menuitem"

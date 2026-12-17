@@ -86,7 +86,9 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   <span className="rounded bg-muted px-2 py-0.5 font-mono text-[11px] tracking-wider uppercase">
                     {service.type === SERVICE_TYPE.DOCKERFILE
                       ? "Dockerfile"
-                      : "Compose"}
+                      : service.type === SERVICE_TYPE.IMAGE
+                        ? "Image"
+                        : "Compose"}
                   </span>
                 </td>
 
