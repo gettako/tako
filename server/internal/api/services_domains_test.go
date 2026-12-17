@@ -131,3 +131,121 @@ func TestDomainAddRemove_SyncsTraefikWithoutRedeploy(t *testing.T) {
 		t.Fatalf("expected second sync-routes action to exclude removed domain, got: %s", receivedActions[1])
 	}
 }
+
+func TestMaintenanceMode_StopsTrafficAndRestoresRealHealth(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer dbConn.Close()
+	if err := store.Migrate(dbConn); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+
+	bus := events.NewBus()
+	orch := orchestrator.New(dbConn, bus, "test-secret")
+	router := newTestRouter(t, dbConn, orch)
+	ctx := context.Background()
+
+	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+		NodeId:      "node-maint-sync",
+		Name:        "node-maint-sync",
+		IpAddress:   "10.0.0.51",
+		EnrollToken: "test-secret",
+	})
+	taskChan := make(chan *takov1.MasterTask, 10)
+	sess := orch.RegisterAgentSession("node-maint-sync", taskChan)
+	defer orch.UnregisterAgentSession("node-maint-sync")
+
+	doneAck := make(chan struct{})
+	var actions []string
+	go func() {
+		defer close(doneAck)
+		for task := range taskChan {
+			if ca := task.GetContainerAction(); ca != nil {
+				actions = append(actions, ca.GetAction())
+				sess.HandleResult(&takov1.AgentTaskResult{
+					TaskId: task.GetTaskId(),
+					Result: &takov1.AgentTaskResult_ContainerActionResult{
+						ContainerActionResult: &takov1.ContainerActionResponse{Success: true, Message: "ok"},
+					},
+				})
+			}
+		}
+	}()
+
+	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{
+		ProjectID: "proj-maint",
+		NodeID:    "node-maint-sync",
+		Name:      "Maint App",
+		Slug:      "maint-live-app",
+		Type:      "app",
+		Image:     "nginx:alpine",
+		Ports:     []int32{8080},
+		Domains:   []string{"maint.example.com"},
+	})
+	if err != nil {
+		t.Fatalf("CreateService failed: %v", err)
+	}
+	// Seed a live deployment and healthy status
+	_, err = orch.Queries().CreateDeployment(ctx, db.CreateDeploymentParams{
+		ID:            "dep-live-maint-1",
+		ServiceID:     srv.ID,
+		CommitHash:    "abcd1234",
+		CommitMessage: "live build",
+		Branch:        "main",
+		Author:        "system",
+		Status:        "live",
+		Steps:         "[]",
+		Logs:          "",
+	})
+	if err != nil {
+		t.Fatalf("CreateDeployment failed: %v", err)
+	}
+	_ = orch.Queries().UpdateServiceStatus(ctx, db.UpdateServiceStatusParams{ID: srv.ID, Status: "healthy"})
+
+	// 1. Enable maintenance mode -> status becomes "maintenance" and sync-routes has maintenanceMode:true
+	enBody, _ := json.Marshal(map[string]bool{"enabled": true})
+	reqEn := httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/maintenance", bytes.NewReader(enBody))
+	recEn := httptest.NewRecorder()
+	router.ServeHTTP(recEn, reqEn)
+	if recEn.Code != http.StatusOK {
+		t.Fatalf("expected 200 on enable maintenance, got %d: %s", recEn.Code, recEn.Body.String())
+	}
+	var enResp ServiceResponse
+	_ = json.NewDecoder(recEn.Body).Decode(&enResp)
+	if !enResp.MaintenanceMode || enResp.Status != "maintenance" {
+		t.Fatalf("expected maintenanceMode=true and status=maintenance, got mode=%v status=%q", enResp.MaintenanceMode, enResp.Status)
+	}
+
+	// 2. Disable maintenance mode -> status restores to "healthy" (not stuck unhealthy/maintenance) and sync-routes restores normal routing
+	disBody, _ := json.Marshal(map[string]bool{"enabled": false})
+	reqDis := httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/maintenance", bytes.NewReader(disBody))
+	recDis := httptest.NewRecorder()
+	router.ServeHTTP(recDis, reqDis)
+	if recDis.Code != http.StatusOK {
+		t.Fatalf("expected 200 on disable maintenance, got %d: %s", recDis.Code, recDis.Body.String())
+	}
+	var disResp ServiceResponse
+	_ = json.NewDecoder(recDis.Body).Decode(&disResp)
+	if disResp.MaintenanceMode || disResp.Status != "healthy" {
+		t.Fatalf("expected maintenanceMode=false and status=healthy restored, got mode=%v status=%q", disResp.MaintenanceMode, disResp.Status)
+	}
+
+	close(taskChan)
+	select {
+	case <-doneAck:
+	case <-time.After(2 * time.Second):
+		t.Fatalf("timed out waiting for mock agent goroutine")
+	}
+
+	if len(actions) != 2 {
+		t.Fatalf("expected 2 sync-routes actions, got %d: %v", len(actions), actions)
+	}
+	if !strings.Contains(actions[0], `"maintenanceMode":true`) {
+		t.Fatalf("expected first route sync to enable maintenanceMode, got: %s", actions[0])
+	}
+	if strings.Contains(actions[1], `"maintenanceMode":true`) {
+		t.Fatalf("expected second route sync to disable maintenanceMode, got: %s", actions[1])
+	}
+}

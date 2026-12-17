@@ -89,3 +89,48 @@ func TestWriteDynamicConfig_MixedDomains(t *testing.T) {
 		t.Fatalf("tako-demo-hello-preview (%d) must appear BEFORE middlewares (%d)\nContent:\n%s", previewIdx, midIdx, s)
 	}
 }
+
+func TestWriteDynamicConfig_MaintenanceModeStopsTrafficWith503(t *testing.T) {
+	tempDir := t.TempDir()
+
+	// Enable maintenance mode -> empty servers list (Traefik returns 503 Service Unavailable)
+	cfgMaint := traefik.RouteConfig{
+		ServiceName:     "maint-svc",
+		ContainerName:   "tako-app-maint-svc-12345678",
+		Domains:         []string{"maint.example.com"},
+		TargetPort:      8080,
+		EnableTLS:       true,
+		MaintenanceMode: true,
+	}
+	if err := traefik.WriteDynamicConfig(tempDir, cfgMaint); err != nil {
+		t.Fatalf("WriteDynamicConfig(maintenance=true) failed: %v", err)
+	}
+	rawMaint, err := os.ReadFile(filepath.Join(tempDir, "maint-svc.yml"))
+	if err != nil {
+		t.Fatalf("failed to read maint-svc.yml: %v", err)
+	}
+	sMaint := string(rawMaint)
+	if !strings.Contains(sMaint, "servers: []") {
+		t.Fatalf("expected empty servers list (503) in maintenance mode, got:\n%s", sMaint)
+	}
+	if strings.Contains(sMaint, "http://tako-app-maint-svc-12345678:8080") {
+		t.Fatalf("maintenance mode must NOT forward traffic to container backend:\n%s", sMaint)
+	}
+
+	// Disable maintenance mode -> restores container backend URL
+	cfgMaint.MaintenanceMode = false
+	if err := traefik.WriteDynamicConfig(tempDir, cfgMaint); err != nil {
+		t.Fatalf("WriteDynamicConfig(maintenance=false) failed: %v", err)
+	}
+	rawNormal, err := os.ReadFile(filepath.Join(tempDir, "maint-svc.yml"))
+	if err != nil {
+		t.Fatalf("failed to read maint-svc.yml after restore: %v", err)
+	}
+	sNormal := string(rawNormal)
+	if strings.Contains(sNormal, "servers: []") {
+		t.Fatalf("restored config must not have empty servers list:\n%s", sNormal)
+	}
+	if !strings.Contains(sNormal, "http://tako-app-maint-svc-12345678:8080") {
+		t.Fatalf("expected restored backend URL in Traefik config, got:\n%s", sNormal)
+	}
+}

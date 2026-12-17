@@ -450,13 +450,14 @@ func (e *Executor) ExecuteDeployWithCallback(
 		// Safely promote canonical domain routing ONLY after health check passes
 		if len(canonicalDomains) > 0 {
 			canonicalCfg := traefik.RouteConfig{
-				ServiceName:   serviceName,
-				ConfigName:    serviceName, // writes to <serviceName>.yml
-				ContainerName: containerName,
-				Domains:       canonicalDomains,
-				TargetPort:    targetPort,
-				EnableTLS:     hasCustomDomain,
-				Network:       "tako-network",
+				ServiceName:     serviceName,
+				ConfigName:      serviceName, // writes to <serviceName>.yml
+				ContainerName:   containerName,
+				Domains:         canonicalDomains,
+				TargetPort:      targetPort,
+				EnableTLS:       hasCustomDomain,
+				Network:         "tako-network",
+				MaintenanceMode: req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true",
 			}
 			_ = traefik.WriteDynamicConfig(dynamicDir, canonicalCfg)
 			sendLog("Deploy", fmt.Sprintf("Canonical domain routing updated to %s", containerName), false)

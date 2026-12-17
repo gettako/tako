@@ -121,22 +121,29 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 	b.WriteString("  services:\n")
 	b.WriteString(fmt.Sprintf("    %s:\n", configName))
 	b.WriteString("      loadBalancer:\n")
-	if cfg.HealthCheckPath != "" {
-		interval := cfg.HealthCheckInterval
-		if interval <= 0 {
-			interval = 15
+	if cfg.MaintenanceMode {
+		// Empty backend servers cause Traefik v3 to return 503 Service Unavailable immediately
+		// without forwarding traffic to the application container.
+		b.WriteString("        # Maintenance mode active: empty servers list returns HTTP 503 Service Unavailable\n")
+		b.WriteString("        servers: []\n")
+	} else {
+		if cfg.HealthCheckPath != "" {
+			interval := cfg.HealthCheckInterval
+			if interval <= 0 {
+				interval = 15
+			}
+			timeout := cfg.HealthCheckTimeout
+			if timeout <= 0 {
+				timeout = 5
+			}
+			b.WriteString("        healthCheck:\n")
+			b.WriteString(fmt.Sprintf("          path: \"%s\"\n", cfg.HealthCheckPath))
+			b.WriteString(fmt.Sprintf("          interval: \"%ds\"\n", interval))
+			b.WriteString(fmt.Sprintf("          timeout: \"%ds\"\n", timeout))
 		}
-		timeout := cfg.HealthCheckTimeout
-		if timeout <= 0 {
-			timeout = 5
-		}
-		b.WriteString("        healthCheck:\n")
-		b.WriteString(fmt.Sprintf("          path: \"%s\"\n", cfg.HealthCheckPath))
-		b.WriteString(fmt.Sprintf("          interval: \"%ds\"\n", interval))
-		b.WriteString(fmt.Sprintf("          timeout: \"%ds\"\n", timeout))
+		b.WriteString("        servers:\n")
+		b.WriteString(fmt.Sprintf("          - url: \"http://%s:%d\"\n", containerHost, cfg.TargetPort))
 	}
-	b.WriteString("        servers:\n")
-	b.WriteString(fmt.Sprintf("          - url: \"http://%s:%d\"\n", containerHost, cfg.TargetPort))
 
 	filePath := filepath.Join(dir, fmt.Sprintf("%s.yml", configName))
 	return os.WriteFile(filePath, []byte(b.String()), 0644)

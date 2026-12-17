@@ -1008,6 +1008,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		// POST /api/v1/services/{id}/maintenance
 		r.Post("/{id}/maintenance", func(w http.ResponseWriter, r *http.Request) {
 			id := chi.URLParam(r, "id")
+			if _, err := orch.Queries().GetServiceByID(r.Context(), id); err != nil {
+				RespondError(w, http.StatusNotFound, "service not found")
+				return
+			}
 			var req struct {
 				Enabled bool `json:"enabled"`
 			}
@@ -1022,6 +1026,44 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
+
+			// Update service status cleanly for maintenance enable/disable
+			nextStatus := updated.Status
+			if req.Enabled {
+				nextStatus = "maintenance"
+			} else {
+				// Restore real health status when disabling maintenance mode
+				hasLive := false
+				if deps, depErr := orch.Queries().ListDeploymentsByService(r.Context(), updated.ID); depErr == nil {
+					for _, d := range deps {
+						if d.Status == "live" || d.Status == "healthy" {
+							hasLive = true
+							break
+						}
+					}
+				}
+				if !hasLive {
+					if _, hasTelemetry := orch.GetLatestServiceTelemetry(updated.ID, updated.Slug); hasTelemetry {
+						hasLive = true
+					}
+				}
+				if hasLive {
+					nextStatus = "healthy"
+				} else if updated.Status == "maintenance" || updated.Status == "unhealthy" {
+					nextStatus = "stopped"
+				}
+			}
+			if nextStatus != updated.Status {
+				_ = orch.Queries().UpdateServiceStatus(r.Context(), db.UpdateServiceStatusParams{
+					ID:     updated.ID,
+					Status: nextStatus,
+				})
+				updated.Status = nextStatus
+			}
+
+			// Push Traefik route update immediately (503 empty backend when enabled, restored container backend when disabled)
+			_ = orch.SyncServiceRoutes(r.Context(), updated.ID)
+
 			domainsDB, _ := orch.Queries().ListServiceDomains(r.Context(), updated.ID)
 			domains := make([]string, 0, len(domainsDB))
 			for _, d := range domainsDB {
