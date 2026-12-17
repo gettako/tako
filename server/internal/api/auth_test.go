@@ -8,9 +8,11 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
 )
@@ -227,18 +229,33 @@ func TestAuthLogin(t *testing.T) {
 		t.Fatalf("expected 200 for valid passkey login, got %d", wValidPkLogin.Code)
 	}
 
-	// Case 8: 2FA status
+	// Case 8: 2FA setup and verified enable
+	reqSetup2FA := httptest.NewRequest(http.MethodPost, "/api/v1/auth/2fa/setup", nil)
+	reqSetup2FA.Header.Set("Authorization", "Bearer "+resp.Token)
+	wSetup2FA := httptest.NewRecorder()
+	router.ServeHTTP(wSetup2FA, reqSetup2FA)
+	if wSetup2FA.Code != http.StatusOK {
+		t.Fatalf("expected 200 for 2FA setup, got %d: %s", wSetup2FA.Code, wSetup2FA.Body.String())
+	}
+	var setup2FAResp struct {
+		Secret     string `json:"secret"`
+		OTPAuthURL string `json:"otpauthUrl"`
+	}
+	_ = json.Unmarshal(wSetup2FA.Body.Bytes(), &setup2FAResp)
+	valid2FACode, err := security.GenerateTOTPCode(setup2FAResp.Secret, time.Now())
+	if err != nil {
+		t.Fatalf("GenerateTOTPCode failed: %v", err)
+	}
 	twoFABody, _ := json.Marshal(TwoFASetting{
-		Enabled:       true,
-		Secret:        "TESTSECRET",
-		RecoveryCodes: []string{"abc-123"},
+		Enabled: true,
+		Code:    valid2FACode,
 	})
 	req2FA := httptest.NewRequest(http.MethodPut, "/api/v1/auth/2fa", bytes.NewReader(twoFABody))
 	req2FA.Header.Set("Authorization", "Bearer "+resp.Token)
 	w2FA := httptest.NewRecorder()
 	router.ServeHTTP(w2FA, req2FA)
 	if w2FA.Code != http.StatusOK {
-		t.Fatalf("expected 200 for update 2FA, got %d", w2FA.Code)
+		t.Fatalf("expected 200 for update 2FA, got %d: %s", w2FA.Code, w2FA.Body.String())
 	}
 
 	// Case 9: Sessions
@@ -729,5 +746,167 @@ func TestProfileUpdateScopedToAuthenticatedUser(t *testing.T) {
 	adminUser, err := orch.Queries().GetUserByEmail(context.Background(), "admin@gettako.dev")
 	if err != nil || adminUser.Name == "Updated Member Name" {
 		t.Errorf("admin user should not have been updated! got: %+v", adminUser)
+	}
+}
+
+func TestTOTP2FALifecycle(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer dbConn.Close()
+	if err := store.Migrate(dbConn); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+	if err := store.SeedDefaultAdmin(context.Background(), dbConn, "totp-admin@gettako.dev", "totp-secret-pass"); err != nil {
+		t.Fatalf("SeedDefaultAdmin failed: %v", err)
+	}
+
+	bus := events.NewBus()
+	orch := orchestrator.New(dbConn, bus, "test-secret")
+	router := NewRouter(dbConn, orch)
+
+	doReq := func(method, path, token string, body any) *httptest.ResponseRecorder {
+		var r *bytes.Reader
+		if body != nil {
+			b, _ := json.Marshal(body)
+			r = bytes.NewReader(b)
+		} else {
+			r = bytes.NewReader(nil)
+		}
+		req := httptest.NewRequest(method, path, r)
+		req.Header.Set("Content-Type", "application/json")
+		req.RemoteAddr = "198.51.100.88:44321"
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		return w
+	}
+
+	t.Cleanup(func() {
+		globalLoginTracker.reset("198.51.100.88:totp-admin@gettako.dev")
+		globalIPLoginTracker.reset("ip:198.51.100.88")
+	})
+
+	// 1. Login before 2FA is enabled
+	wLogin := doReq(http.MethodPost, "/api/v1/auth/login", "", LoginRequest{
+		Email:    "totp-admin@gettako.dev",
+		Password: "totp-secret-pass",
+	})
+	if wLogin.Code != http.StatusOK {
+		t.Fatalf("initial login failed: %d %s", wLogin.Code, wLogin.Body.String())
+	}
+	var loginResp LoginResponse
+	_ = json.Unmarshal(wLogin.Body.Bytes(), &loginResp)
+	token := loginResp.Token
+
+	// 2. Bare {"enabled": true} without setup or code -> 400
+	if w := doReq(http.MethodPut, "/api/v1/auth/2fa", token, map[string]any{"enabled": true}); w.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for bare enable, got %d: %s", w.Code, w.Body.String())
+	}
+
+	// 3. Call POST /api/v1/auth/2fa/setup
+	wSetup := doReq(http.MethodPost, "/api/v1/auth/2fa/setup", token, nil)
+	if wSetup.Code != http.StatusOK {
+		t.Fatalf("expected 200 for 2fa setup, got %d: %s", wSetup.Code, wSetup.Body.String())
+	}
+	var setupResp struct {
+		Secret     string `json:"secret"`
+		OTPAuthURL string `json:"otpauthUrl"`
+	}
+	_ = json.Unmarshal(wSetup.Body.Bytes(), &setupResp)
+	if setupResp.Secret == "" || !strings.HasPrefix(setupResp.OTPAuthURL, "otpauth://totp/Tako:totp-admin@gettako.dev?secret=") {
+		t.Fatalf("unexpected setup response: %+v", setupResp)
+	}
+
+	// 4. Enable with invalid TOTP code -> 400
+	if w := doReq(http.MethodPut, "/api/v1/auth/2fa", token, map[string]any{"enabled": true, "code": "000000"}); w.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid code on enable, got %d: %s", w.Code, w.Body.String())
+	}
+
+	// 5. Enable with valid TOTP code -> 200
+	validCode, err := security.GenerateTOTPCode(setupResp.Secret, time.Now())
+	if err != nil {
+		t.Fatalf("GenerateTOTPCode failed: %v", err)
+	}
+	if w := doReq(http.MethodPut, "/api/v1/auth/2fa", token, map[string]any{"enabled": true, "code": validCode}); w.Code != http.StatusOK {
+		t.Fatalf("expected 200 for valid code on enable, got %d: %s", w.Code, w.Body.String())
+	}
+
+	// 6. Login without TOTP code -> 200 with requiresTwoFactor=true and NO token or cookie
+	wChallenge := doReq(http.MethodPost, "/api/v1/auth/login", "", LoginRequest{
+		Email:    "totp-admin@gettako.dev",
+		Password: "totp-secret-pass",
+	})
+	if wChallenge.Code != http.StatusOK {
+		t.Fatalf("expected 200 challenge, got %d: %s", wChallenge.Code, wChallenge.Body.String())
+	}
+	var challengeBody map[string]any
+	_ = json.Unmarshal(wChallenge.Body.Bytes(), &challengeBody)
+	if challengeBody["requiresTwoFactor"] != true {
+		t.Fatalf("expected requiresTwoFactor=true, got %+v", challengeBody)
+	}
+	if _, hasToken := challengeBody["token"]; hasToken {
+		t.Fatalf("challenge response must NOT include a session token: %+v", challengeBody)
+	}
+	if len(wChallenge.Result().Cookies()) > 0 {
+		t.Fatalf("challenge response must NOT set session cookie")
+	}
+
+	// 7. Login with wrong TOTP code -> 401
+	wBadCode := doReq(http.MethodPost, "/api/v1/auth/login", "", LoginRequest{
+		Email:    "totp-admin@gettako.dev",
+		Password: "totp-secret-pass",
+		TOTPCode: "000000",
+	})
+	if wBadCode.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for wrong TOTP code, got %d: %s", wBadCode.Code, wBadCode.Body.String())
+	}
+
+	// 8. Login with valid TOTP code -> 200 with token and cookie
+	validCodeNow, _ := security.GenerateTOTPCode(setupResp.Secret, time.Now())
+	wGoodCode := doReq(http.MethodPost, "/api/v1/auth/login", "", LoginRequest{
+		Email:    "totp-admin@gettako.dev",
+		Password: "totp-secret-pass",
+		TOTPCode: validCodeNow,
+	})
+	if wGoodCode.Code != http.StatusOK {
+		t.Fatalf("expected 200 for valid TOTP login, got %d: %s", wGoodCode.Code, wGoodCode.Body.String())
+	}
+	var loginAfter2FA LoginResponse
+	_ = json.Unmarshal(wGoodCode.Body.Bytes(), &loginAfter2FA)
+	if loginAfter2FA.Token == "" || !loginAfter2FA.User.TwoFactorEnabled {
+		t.Fatalf("expected token and twoFactorEnabled=true, got %+v", loginAfter2FA)
+	}
+
+	// 9. Disable without verification -> 400
+	if w := doReq(http.MethodPut, "/api/v1/auth/2fa", token, map[string]any{"enabled": false}); w.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for bare disable, got %d: %s", w.Code, w.Body.String())
+	}
+
+	// 10. Disable with wrong password -> 400
+	if w := doReq(http.MethodPut, "/api/v1/auth/2fa", token, map[string]any{"enabled": false, "password": "wrong"}); w.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for wrong password disable, got %d: %s", w.Code, w.Body.String())
+	}
+
+	// 11. Disable with valid password -> 200
+	if w := doReq(http.MethodPut, "/api/v1/auth/2fa", token, map[string]any{"enabled": false, "password": "totp-secret-pass"}); w.Code != http.StatusOK {
+		t.Fatalf("expected 200 for valid password disable, got %d: %s", w.Code, w.Body.String())
+	}
+
+	// 12. Login succeeds again without TOTP code
+	wPlain := doReq(http.MethodPost, "/api/v1/auth/login", "", LoginRequest{
+		Email:    "totp-admin@gettako.dev",
+		Password: "totp-secret-pass",
+	})
+	if wPlain.Code != http.StatusOK {
+		t.Fatalf("expected 200 after 2FA disabled, got %d", wPlain.Code)
+	}
+	var plainResp LoginResponse
+	_ = json.Unmarshal(wPlain.Body.Bytes(), &plainResp)
+	if plainResp.Token == "" || plainResp.User.TwoFactorEnabled {
+		t.Fatalf("expected token and twoFactorEnabled=false, got %+v", plainResp)
 	}
 }

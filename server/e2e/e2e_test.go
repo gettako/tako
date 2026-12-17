@@ -24,6 +24,7 @@ import (
 	"testing"
 	"time"
 
+	"gettako.dev/tako/internal/security"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -356,6 +357,61 @@ func TestE2E(t *testing.T) {
 		}
 		shared.expect(429, "POST", "/api/v1/auth/login", map[string]string{"email": "member@example.com", "password": "bad-final"})
 		shared.expect(200, "POST", "/api/v1/auth/login", map[string]string{"email": e.email, "password": e.password})
+	})
+
+	t.Run("TOTP 2FA setup, challenge, login, and verified disable", func(t *testing.T) {
+		admin.t = t
+		var setup struct {
+			Secret     string `json:"secret"`
+			OTPAuthURL string `json:"otpauthUrl"`
+		}
+		_ = json.Unmarshal(admin.expect(200, "POST", "/api/v1/auth/2fa/setup", nil), &setup)
+		if setup.Secret == "" || setup.OTPAuthURL == "" {
+			t.Fatalf("expected non-empty 2FA setup response, got %+v", setup)
+		}
+		admin.expect(400, "PUT", "/api/v1/auth/2fa", map[string]any{"enabled": true})
+		admin.expect(400, "PUT", "/api/v1/auth/2fa", map[string]any{"enabled": true, "code": "000000"})
+
+		code, err := security.GenerateTOTPCode(setup.Secret, time.Now())
+		if err != nil {
+			t.Fatalf("GenerateTOTPCode failed: %v", err)
+		}
+		admin.expect(200, "PUT", "/api/v1/auth/2fa", map[string]any{"enabled": true, "code": code})
+
+		totpClient := &client{t: t, base: e.base, ip: "192.0.2.150"}
+		var challenge map[string]any
+		_ = json.Unmarshal(totpClient.expect(200, "POST", "/api/v1/auth/login", map[string]string{
+			"email":    e.email,
+			"password": e.password,
+		}), &challenge)
+		if challenge["requiresTwoFactor"] != true {
+			t.Fatalf("expected requiresTwoFactor=true, got %+v", challenge)
+		}
+		if _, hasToken := challenge["token"]; hasToken {
+			t.Fatalf("2FA challenge must not return a token")
+		}
+
+		totpClient.expect(401, "POST", "/api/v1/auth/login", map[string]string{
+			"email":    e.email,
+			"password": e.password,
+			"totpCode": "000000",
+		})
+
+		code2, _ := security.GenerateTOTPCode(setup.Secret, time.Now())
+		var loggedIn struct {
+			Token string `json:"token"`
+		}
+		_ = json.Unmarshal(totpClient.expect(200, "POST", "/api/v1/auth/login", map[string]string{
+			"email":    e.email,
+			"password": e.password,
+			"totpCode": code2,
+		}), &loggedIn)
+		if loggedIn.Token == "" {
+			t.Fatalf("expected session token after valid TOTP login")
+		}
+
+		admin.expect(400, "PUT", "/api/v1/auth/2fa", map[string]any{"enabled": false})
+		admin.expect(200, "PUT", "/api/v1/auth/2fa", map[string]any{"enabled": false, "password": e.password})
 	})
 
 	t.Run("logout invalidates the session", func(t *testing.T) {

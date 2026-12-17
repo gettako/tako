@@ -14,6 +14,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store/db"
 )
 
@@ -108,6 +109,8 @@ func (t *loginAttemptTracker) reset(key string) {
 type LoginRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+	TOTPCode string `json:"totpCode,omitempty"`
+	Code     string `json:"code,omitempty"`
 }
 
 // AuthUserResponse represents public profile attributes of an authenticated user.
@@ -140,8 +143,16 @@ type ChangePasswordRequest struct {
 
 type TwoFASetting struct {
 	Enabled       bool     `json:"enabled"`
+	Code          string   `json:"code,omitempty"`
+	Password      string   `json:"password,omitempty"`
 	Secret        string   `json:"secret,omitempty"`
 	RecoveryCodes []string `json:"recoveryCodes,omitempty"`
+}
+
+type storedUser2FA struct {
+	Enabled    bool   `json:"enabled"`
+	SecretEnc  string `json:"secretEnc,omitempty"`
+	PendingEnc string `json:"pendingEnc,omitempty"`
 }
 
 type PasskeyItem struct {
@@ -241,6 +252,7 @@ func registerAuthRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			r.Get("/me", handleGetMe(orch))
 			r.Put("/profile", handleUpdateProfile(orch))
 			r.Put("/password", handleChangePassword(orch))
+			r.Post("/2fa/setup", handleSetup2FA(orch))
 			r.Put("/2fa", handleUpdate2FA(orch))
 			r.Get("/passkeys", handleGetPasskeys(orch))
 			r.Post("/passkeys", handleAddPasskey(orch))
@@ -299,6 +311,29 @@ func handleLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
+		twoFAState, twoFactorEnabled := loadUser2FA(r.Context(), orch, user.ID)
+		if twoFactorEnabled {
+			totpCode := strings.TrimSpace(req.TOTPCode)
+			if totpCode == "" {
+				totpCode = strings.TrimSpace(req.Code)
+			}
+			if totpCode == "" {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusOK)
+				_ = json.NewEncoder(w).Encode(map[string]any{"requiresTwoFactor": true})
+				return
+			}
+			secret, decErr := security.Decrypt(twoFAState.SecretEnc)
+			if decErr != nil || !security.VerifyTOTPCode(secret, totpCode, time.Now()) {
+				globalLoginTracker.recordFailure(rateLimitKey)
+				globalIPLoginTracker.recordFailure(ipLimitKey)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				_ = json.NewEncoder(w).Encode(map[string]string{"error": "Invalid two-factor authentication code"})
+				return
+			}
+		}
+
 		globalLoginTracker.reset(rateLimitKey)
 
 		token := "tako_tk_" + randomHexID(24)
@@ -309,8 +344,6 @@ func handleLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		if user.AvatarUrl.Valid {
 			avatar = user.AvatarUrl.String
 		}
-
-		twoFactorEnabled := is2FAEnabled(r.Context(), orch)
 
 		resp := LoginResponse{
 			Token: token,
@@ -344,14 +377,38 @@ func handleLogout(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
-func is2FAEnabled(ctx context.Context, orch *orchestrator.Orchestrator) bool {
-	if s, err := orch.Queries().GetSetting(ctx, "user_2fa"); err == nil {
-		var twoFA TwoFASetting
-		if err := json.Unmarshal([]byte(s.Value), &twoFA); err == nil {
-			return twoFA.Enabled
+func user2FAKey(userID string) string {
+	return "user_2fa_" + userID
+}
+
+func loadUser2FA(ctx context.Context, orch *orchestrator.Orchestrator, userID string) (storedUser2FA, bool) {
+	if userID == "" {
+		return storedUser2FA{}, false
+	}
+	if s, err := orch.Queries().GetSetting(ctx, user2FAKey(userID)); err == nil && s.Value != "" {
+		var st storedUser2FA
+		if err := json.Unmarshal([]byte(s.Value), &st); err == nil {
+			return st, st.Enabled && st.SecretEnc != ""
 		}
 	}
-	return false
+	return storedUser2FA{}, false
+}
+
+func saveUser2FA(ctx context.Context, orch *orchestrator.Orchestrator, userID string, st storedUser2FA) error {
+	data, err := json.Marshal(st)
+	if err != nil {
+		return err
+	}
+	_, err = orch.Queries().SetSetting(ctx, db.SetSettingParams{
+		Key:   user2FAKey(userID),
+		Value: string(data),
+	})
+	return err
+}
+
+func isUser2FAEnabled(ctx context.Context, orch *orchestrator.Orchestrator, userID string) bool {
+	_, enabled := loadUser2FA(ctx, orch, userID)
+	return enabled
 }
 
 func handleGetMe(orch *orchestrator.Orchestrator) http.HandlerFunc {
@@ -367,7 +424,7 @@ func handleGetMe(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			avatar = user.AvatarUrl.String
 		}
 
-		twoFactorEnabled := is2FAEnabled(r.Context(), orch)
+		twoFactorEnabled := isUser2FAEnabled(r.Context(), orch, user.ID)
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -427,7 +484,7 @@ func handleUpdateProfile(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			TargetName: updated.Name,
 		})
 
-		twoFactorEnabled := is2FAEnabled(r.Context(), orch)
+		twoFactorEnabled := isUser2FAEnabled(r.Context(), orch, updated.ID)
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -501,44 +558,136 @@ func handleChangePassword(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
+func handleSetup2FA(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		user, err := resolveAuthUser(r, orch)
+		if err != nil {
+			RespondError(w, http.StatusUnauthorized, "unauthenticated")
+			return
+		}
+
+		secret, err := security.GenerateTOTPSecret()
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, "failed to generate 2FA secret")
+			return
+		}
+
+		encSecret, err := security.Encrypt(secret)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, "failed to encrypt 2FA secret")
+			return
+		}
+
+		st, _ := loadUser2FA(r.Context(), orch, user.ID)
+		st.PendingEnc = encSecret
+		if err := saveUser2FA(r.Context(), orch, user.ID, st); err != nil {
+			RespondError(w, http.StatusInternalServerError, "failed to store pending 2FA secret")
+			return
+		}
+
+		RespondJSON(w, http.StatusOK, map[string]string{
+			"secret":     secret,
+			"otpauthUrl": security.BuildOTPAuthURL("Tako", user.Email, secret),
+		})
+	}
+}
+
 func handleUpdate2FA(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		user, err := resolveAuthUser(r, orch)
+		if err != nil {
+			RespondError(w, http.StatusUnauthorized, "unauthenticated")
+			return
+		}
+
 		var req TwoFASetting
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, `{"error":"Invalid request payload"}`, http.StatusBadRequest)
+			RespondError(w, http.StatusBadRequest, "invalid request payload")
 			return
 		}
 
-		data, err := json.Marshal(req)
-		if err != nil {
-			http.Error(w, `{"error":"Serialization error"}`, http.StatusInternalServerError)
+		st, activeEnabled := loadUser2FA(r.Context(), orch, user.ID)
+		code := strings.TrimSpace(req.Code)
+
+		if req.Enabled {
+			if code == "" {
+				RespondError(w, http.StatusBadRequest, "verification code is required to enable 2FA")
+				return
+			}
+			if st.PendingEnc == "" {
+				RespondError(w, http.StatusBadRequest, "2FA setup not initialized; call POST /api/v1/auth/2fa/setup first")
+				return
+			}
+			pendingSecret, decErr := security.Decrypt(st.PendingEnc)
+			if decErr != nil || !security.VerifyTOTPCode(pendingSecret, code, time.Now()) {
+				RespondError(w, http.StatusBadRequest, "invalid 2FA verification code")
+				return
+			}
+
+			st.Enabled = true
+			st.SecretEnc = st.PendingEnc
+			st.PendingEnc = ""
+			if err := saveUser2FA(r.Context(), orch, user.ID, st); err != nil {
+				RespondError(w, http.StatusInternalServerError, "failed to save 2FA status")
+				return
+			}
+
+			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+				Action:     "enable_2fa",
+				TargetType: "user_security",
+				TargetID:   user.ID,
+				TargetName: user.Email,
+			})
+
+			RespondJSON(w, http.StatusOK, map[string]any{
+				"success": true,
+				"enabled": true,
+			})
 			return
 		}
 
-		if _, err := orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-			Key:   "user_2fa",
-			Value: string(data),
-		}); err != nil {
-			http.Error(w, `{"error":"Failed to save 2FA status"}`, http.StatusInternalServerError)
+		// Disabling 2FA requires either a valid TOTP code or the user's current password.
+		if code == "" && req.Password == "" {
+			RespondError(w, http.StatusBadRequest, "a valid 2FA code or current password is required to disable 2FA")
 			return
 		}
 
-		action := "enable_2fa"
-		if !req.Enabled {
-			action = "disable_2fa"
+		verified := false
+		if code != "" && activeEnabled {
+			if activeSecret, decErr := security.Decrypt(st.SecretEnc); decErr == nil && security.VerifyTOTPCode(activeSecret, code, time.Now()) {
+				verified = true
+			}
 		}
+		if !verified && req.Password != "" {
+			if dbUser, uErr := orch.Queries().GetUserByID(r.Context(), user.ID); uErr == nil {
+				if bcrypt.CompareHashAndPassword([]byte(dbUser.PasswordHash), []byte(req.Password)) == nil {
+					verified = true
+				}
+			}
+		}
+		if !verified {
+			RespondError(w, http.StatusBadRequest, "invalid verification code or password")
+			return
+		}
+
+		st.Enabled = false
+		st.SecretEnc = ""
+		st.PendingEnc = ""
+		if err := saveUser2FA(r.Context(), orch, user.ID, st); err != nil {
+			RespondError(w, http.StatusInternalServerError, "failed to save 2FA status")
+			return
+		}
+
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-			Action:     action,
+			Action:     "disable_2fa",
 			TargetType: "user_security",
-			TargetID:   "2fa",
-			TargetName: "Two-Factor Authentication",
+			TargetID:   user.ID,
+			TargetName: user.Email,
 		})
 
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		RespondJSON(w, http.StatusOK, map[string]any{
 			"success": true,
-			"enabled": req.Enabled,
+			"enabled": false,
 		})
 	}
 }
@@ -701,7 +850,7 @@ func handlePasskeyLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			avatar = targetUser.AvatarUrl.String
 		}
 
-		twoFactorEnabled := is2FAEnabled(r.Context(), orch)
+		twoFactorEnabled := isUser2FAEnabled(r.Context(), orch, targetUser.ID)
 		token := "tako_tk_" + randomHexID(24)
 		if fullUser, err := orch.Queries().GetUserByID(r.Context(), targetUser.ID); err == nil {
 			orch.RegisterUserSession(token, fullUser)
@@ -965,7 +1114,6 @@ func handleListUsers(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			http.Error(w, `{"error":"Failed to list users"}`, http.StatusInternalServerError)
 			return
 		}
-		twoFactorEnabled := is2FAEnabled(r.Context(), orch)
 		type UserResp struct {
 			ID               string `json:"id"`
 			Name             string `json:"name"`
@@ -990,7 +1138,7 @@ func handleListUsers(orch *orchestrator.Orchestrator) http.HandlerFunc {
 				Email:            u.Email,
 				Role:             u.Role,
 				AvatarURL:        avatar,
-				TwoFactorEnabled: twoFactorEnabled,
+				TwoFactorEnabled: isUser2FAEnabled(r.Context(), orch, u.ID),
 				CreatedAt:        u.CreatedAt.Format(time.RFC3339),
 			})
 		}
