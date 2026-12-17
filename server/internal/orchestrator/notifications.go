@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"gettako.dev/tako/internal/security"
 )
 
 // NotificationSettings maps platform_settings notification configuration.
@@ -42,6 +44,16 @@ func (o *Orchestrator) DispatchDeploymentNotification(ctx context.Context, data 
 	var cfg NotificationSettings
 	if err := json.Unmarshal([]byte(row.Value), &cfg); err != nil || !cfg.NotificationsEnabled {
 		return
+	}
+
+	if dec, err := security.Decrypt(cfg.DiscordWebhook); err == nil {
+		cfg.DiscordWebhook = dec
+	}
+	if dec, err := security.Decrypt(cfg.SlackWebhook); err == nil {
+		cfg.SlackWebhook = dec
+	}
+	if dec, err := security.Decrypt(cfg.TelegramBotToken); err == nil {
+		cfg.TelegramBotToken = dec
 	}
 
 	client := &http.Client{Timeout: 5 * time.Second}

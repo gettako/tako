@@ -22,6 +22,8 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/security"
+	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
 )
 
@@ -131,6 +133,10 @@ func ExecuteSnapshot(ctx context.Context, orch *orchestrator.Orchestrator) (*Clu
 	_, err := orch.DB().ExecContext(ctx, fmt.Sprintf("VACUUM INTO '%s'", tempDBPath))
 	if err != nil {
 		return nil, fmt.Errorf("sqlite vacuum failed: %w", err)
+	}
+
+	if err := scrubSnapshotDB(ctx, tempDBPath); err != nil {
+		return nil, fmt.Errorf("failed to scrub credentials from snapshot db: %w", err)
 	}
 
 	archivePath := filepath.Join(backupDir, filename)
@@ -472,14 +478,126 @@ func pruneOldSnapshots(ctx context.Context, orch *orchestrator.Orchestrator, ret
 	}
 }
 
-func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, archivePath, filename string, targetBucketIDs ...string) error {
+// snapshotScrubbedSettingKeys lists cluster_settings keys that hold external credentials
+// or session/auth secrets and must never be archived into backup snapshots.
+var snapshotScrubbedSettingKeys = []string{
+	"s3_buckets",
+	"backup_s3_config",
+	"s3_config",
+	"dns_provider",
+	"github_app_config",
+	"github_webhook_secret",
+	"git_providers",
+	"notifications",
+	"user_passkeys",
+	"user_sessions",
+	"user_invites",
+}
+
+// scrubSnapshotDB removes credential-bearing settings and strips secret fields from remaining
+// JSON settings in the temporary snapshot SQLite database, then runs VACUUM to purge freed pages.
+func scrubSnapshotDB(ctx context.Context, dbPath string) error {
+	snapDB, err := store.OpenDB(dbPath)
+	if err != nil {
+		return fmt.Errorf("open temp snapshot db: %w", err)
+	}
+	defer snapDB.Close()
+
+	placeholders := make([]string, len(snapshotScrubbedSettingKeys))
+	args := make([]any, len(snapshotScrubbedSettingKeys))
+	for i, k := range snapshotScrubbedSettingKeys {
+		placeholders[i] = "?"
+		args[i] = k
+	}
+
+	deleteQuery := fmt.Sprintf(
+		"DELETE FROM cluster_settings WHERE key IN (%s) OR key LIKE 'user_2fa%%' OR key LIKE 'user_sessions%%'",
+		strings.Join(placeholders, ","),
+	)
+	if _, err := snapDB.ExecContext(ctx, deleteQuery, args...); err != nil {
+		return fmt.Errorf("delete sensitive settings: %w", err)
+	}
+
+	// Scrub any nested secret fields inside remaining cluster_settings JSON blobs (e.g. domain_settings, platform_settings).
+	rows, err := snapDB.QueryContext(ctx, "SELECT key, value FROM cluster_settings")
+	if err != nil {
+		return fmt.Errorf("query remaining settings: %w", err)
+	}
+	type kv struct {
+		key   string
+		value string
+	}
+	var updates []kv
+	var deletions []string
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			continue
+		}
+		if isEncryptedSettingField(k) {
+			deletions = append(deletions, k)
+			continue
+		}
+		var parsed any
+		if err := json.Unmarshal([]byte(v), &parsed); err != nil {
+			continue
+		}
+		cleaned, changed := scrubSettingSecrets(k, parsed)
+		if !changed {
+			continue
+		}
+		if cleanedBytes, err := json.Marshal(cleaned); err == nil {
+			updates = append(updates, kv{key: k, value: string(cleanedBytes)})
+		}
+	}
+	_ = rows.Close()
+
+	for _, k := range deletions {
+		if _, err := snapDB.ExecContext(ctx, "DELETE FROM cluster_settings WHERE key = ?", k); err != nil {
+			return fmt.Errorf("delete sensitive setting %s: %w", k, err)
+		}
+	}
+	for _, u := range updates {
+		if _, err := snapDB.ExecContext(ctx, "UPDATE cluster_settings SET value = ? WHERE key = ?", u.value, u.key); err != nil {
+			return fmt.Errorf("update scrubbed setting %s: %w", u.key, err)
+		}
+	}
+
+	// Reclaim freed pages so deleted credential bytes do not linger in the raw SQLite file.
+	if _, err := snapDB.ExecContext(ctx, "VACUUM"); err != nil {
+		return fmt.Errorf("vacuum scrubbed snapshot db: %w", err)
+	}
+
+	return nil
+}
+
+// loadS3Buckets reads and transparently decrypts configured S3 buckets from cluster_settings.
+func loadS3Buckets(ctx context.Context, orch *orchestrator.Orchestrator) ([]S3BucketConfig, error) {
 	row, err := orch.Queries().GetSetting(ctx, "s3_buckets")
 	if err != nil || row.Value == "" {
-		return nil
+		return nil, nil
 	}
 
 	var buckets []S3BucketConfig
-	if err := json.Unmarshal([]byte(row.Value), &buckets); err != nil || len(buckets) == 0 {
+	if err := json.Unmarshal([]byte(row.Value), &buckets); err != nil {
+		return nil, err
+	}
+
+	for i := range buckets {
+		if dec, err := security.Decrypt(buckets[i].AccessKeyID); err == nil {
+			buckets[i].AccessKeyID = dec
+		}
+		if dec, err := security.Decrypt(buckets[i].SecretAccessKey); err == nil {
+			buckets[i].SecretAccessKey = dec
+		}
+	}
+
+	return buckets, nil
+}
+
+func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, archivePath, filename string, targetBucketIDs ...string) error {
+	buckets, err := loadS3Buckets(ctx, orch)
+	if err != nil || len(buckets) == 0 {
 		return nil
 	}
 

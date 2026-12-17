@@ -12,6 +12,7 @@ import (
 
 	gh "gettako.dev/tako/internal/github"
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store/db"
 	"github.com/go-chi/chi/v5"
 )
@@ -171,6 +172,7 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				_ = json.NewEncoder(w).Encode(map[string]any{"connected": false})
 				return
 			}
+			decryptGitHubAppConfig(&config)
 
 			// Refresh git_providers to include all multi-org installations
 			updateGitProvidersWithApp(r.Context(), orch, &config)
@@ -224,6 +226,7 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				http.Error(w, "github app not connected", http.StatusBadRequest)
 				return
 			}
+			decryptGitHubAppConfig(&config)
 
 			if req.InstallationID > 0 {
 				config.InstallationID = &req.InstallationID
@@ -610,12 +613,17 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 	if setting.Value != "" {
 		var cfg GitHubAppConfig
 		if err := json.Unmarshal([]byte(setting.Value), &cfg); err == nil {
+			decryptGitHubAppConfig(&cfg)
 			webhookSecret = cfg.WebhookSecret
 		}
 	}
 	if webhookSecret == "" {
 		if s, err := orch.Queries().GetSetting(r.Context(), "github_webhook_secret"); err == nil && s.Value != "" {
-			webhookSecret = s.Value
+			if dec, err := security.Decrypt(s.Value); err == nil {
+				webhookSecret = dec
+			} else {
+				webhookSecret = s.Value
+			}
 		}
 	}
 	if webhookSecret != "" {
@@ -760,4 +768,19 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 
 func verifySignature(secret string, body []byte, signature string) bool {
 	return gh.VerifySignature(secret, body, signature)
+}
+
+func decryptGitHubAppConfig(cfg *GitHubAppConfig) {
+	if cfg == nil {
+		return
+	}
+	if dec, err := security.Decrypt(cfg.ClientSecret); err == nil {
+		cfg.ClientSecret = dec
+	}
+	if dec, err := security.Decrypt(cfg.WebhookSecret); err == nil {
+		cfg.WebhookSecret = dec
+	}
+	if dec, err := security.Decrypt(cfg.PrivateKey); err == nil {
+		cfg.PrivateKey = dec
+	}
 }

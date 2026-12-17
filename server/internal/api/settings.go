@@ -17,6 +17,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store/db"
 )
 
@@ -154,9 +155,11 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			for _, item := range list {
 				var parsed any
 				if err := json.Unmarshal([]byte(item.Value), &parsed); err == nil {
-					result[item.Key] = sanitizeSettingValue(item.Key, parsed)
+					decrypted := decryptSettingValue(item.Key, parsed)
+					result[item.Key] = sanitizeSettingValue(item.Key, decrypted)
 				} else {
-					result[item.Key] = sanitizeSettingValue(item.Key, item.Value)
+					decrypted := decryptSettingValue(item.Key, item.Value)
+					result[item.Key] = sanitizeSettingValue(item.Key, decrypted)
 				}
 			}
 
@@ -175,13 +178,15 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			var parsed any
 			if err := json.Unmarshal([]byte(setting.Value), &parsed); err == nil {
-				sanitized := sanitizeSettingValue(key, parsed)
+				decrypted := decryptSettingValue(key, parsed)
+				sanitized := sanitizeSettingValue(key, decrypted)
 				w.Header().Set("Content-Type", "application/json")
 				_ = json.NewEncoder(w).Encode(sanitized)
 				return
 			}
 
-			sanitized := sanitizeSettingValue(key, setting.Value)
+			decrypted := decryptSettingValue(key, setting.Value)
+			sanitized := sanitizeSettingValue(key, decrypted)
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]any{"value": sanitized})
 		})
@@ -218,11 +223,13 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			if existing, err := orch.Queries().GetSetting(r.Context(), key); err == nil && existing.Value != "" {
 				var existingParsed any
 				if err := json.Unmarshal([]byte(existing.Value), &existingParsed); err == nil {
-					req.Value = restoreRedactedValues(req.Value, existingParsed)
+					existingDecrypted := decryptSettingValue(key, existingParsed)
+					req.Value = restoreRedactedValues(req.Value, existingDecrypted)
 				}
 			}
 
-			valBytes, err := json.Marshal(req.Value)
+			encryptedValue := encryptSettingValue(key, req.Value)
+			valBytes, err := json.Marshal(encryptedValue)
 			if err != nil {
 				http.Error(w, "invalid value serialization", http.StatusBadRequest)
 				return
@@ -268,7 +275,15 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			for k, v := range batch {
-				valBytes, err := json.Marshal(v)
+				if existing, err := orch.Queries().GetSetting(r.Context(), k); err == nil && existing.Value != "" {
+					var existingParsed any
+					if err := json.Unmarshal([]byte(existing.Value), &existingParsed); err == nil {
+						existingDecrypted := decryptSettingValue(k, existingParsed)
+						v = restoreRedactedValues(v, existingDecrypted)
+					}
+				}
+				encryptedVal := encryptSettingValue(k, v)
+				valBytes, err := json.Marshal(encryptedVal)
 				if err != nil {
 					continue
 				}
@@ -472,10 +487,18 @@ var sensitiveSettingKeys = map[string]bool{
 	"webhook_secret":        true,
 	"secretaccesskey":       true,
 	"secret_access_key":     true,
+	"secretkey":             true,
+	"secret_key":            true,
 	"cloudflareapitoken":    true,
 	"cloudflare_api_token":  true,
+	"apitoken":              true,
+	"api_token":             true,
+	"apikey":                true,
+	"api_key":               true,
 	"bottoken":              true,
 	"bot_token":             true,
+	"telegrambottoken":      true,
+	"telegram_bot_token":    true,
 	"recoverycodes":         true,
 	"recovery_codes":        true,
 	"secret":                true,
@@ -487,15 +510,165 @@ var sensitiveSettingKeys = map[string]bool{
 	"github_webhook_secret": true,
 }
 
+// encryptedAtRestExtraKeys lists credential fields encrypted in SQLite at rest in addition to
+// sensitiveSettingKeys (for example S3 access key IDs and outbound notification webhook URLs).
+var encryptedAtRestExtraKeys = map[string]bool{
+	"accesskeyid":     true,
+	"access_key_id":   true,
+	"accesskey":       true,
+	"access_key":      true,
+	"webhookurl":      true,
+	"webhook_url":     true,
+	"discordwebhook":  true,
+	"discord_webhook": true,
+	"slackwebhook":    true,
+	"slack_webhook":   true,
+	"slackwebhookurl": true,
+	"slack_webhook_url": true,
+}
+
 func isSensitiveKey(k string) bool {
 	lk := strings.ToLower(strings.TrimSpace(k))
 	if sensitiveSettingKeys[lk] {
 		return true
 	}
-	if strings.HasSuffix(lk, "_secret") || strings.HasSuffix(lk, "_token") || strings.HasSuffix(lk, "_password") || strings.HasSuffix(lk, "_private_key") {
+	if strings.HasSuffix(lk, "_secret") ||
+		strings.HasSuffix(lk, "_token") ||
+		strings.HasSuffix(lk, "_password") ||
+		strings.HasSuffix(lk, "_private_key") ||
+		strings.HasSuffix(lk, "_api_key") ||
+		strings.HasSuffix(lk, "bottoken") ||
+		strings.HasSuffix(lk, "apitoken") {
 		return true
 	}
 	return false
+}
+
+func isEncryptedSettingField(k string) bool {
+	if isSensitiveKey(k) {
+		return true
+	}
+	lk := strings.ToLower(strings.TrimSpace(k))
+	if encryptedAtRestExtraKeys[lk] {
+		return true
+	}
+	return strings.HasSuffix(lk, "_access_key") || strings.HasSuffix(lk, "_access_key_id")
+}
+
+func encryptSettingValue(settingKey string, val any) any {
+	if settingKey == "user_invites" {
+		return val
+	}
+	if isEncryptedSettingField(settingKey) {
+		if s, ok := val.(string); ok && s != "" && !strings.HasPrefix(s, "enc:v1:") {
+			if enc, err := security.Encrypt(s); err == nil {
+				return enc
+			}
+		}
+	}
+	switch v := val.(type) {
+	case map[string]any:
+		res := make(map[string]any, len(v))
+		for k, item := range v {
+			if isEncryptedSettingField(k) {
+				if s, isStr := item.(string); isStr && s != "" {
+					if !strings.HasPrefix(s, "enc:v1:") {
+						if enc, err := security.Encrypt(s); err == nil {
+							res[k] = enc
+							continue
+						}
+					}
+					res[k] = s
+					continue
+				} else if sl, isSlice := item.([]any); isSlice && len(sl) > 0 {
+					encSlice := make([]any, len(sl))
+					for i, elem := range sl {
+						if es, ok := elem.(string); ok && es != "" && !strings.HasPrefix(es, "enc:v1:") {
+							if enc, err := security.Encrypt(es); err == nil {
+								encSlice[i] = enc
+								continue
+							}
+						}
+						encSlice[i] = elem
+					}
+					res[k] = encSlice
+					continue
+				}
+			}
+			res[k] = encryptSettingValue(k, item)
+		}
+		return res
+	case []any:
+		res := make([]any, len(v))
+		for i, item := range v {
+			res[i] = encryptSettingValue(settingKey, item)
+		}
+		return res
+	default:
+		return val
+	}
+}
+
+func decryptSettingValue(settingKey string, val any) any {
+	if settingKey == "user_invites" {
+		return val
+	}
+	switch v := val.(type) {
+	case string:
+		if strings.HasPrefix(v, "enc:v1:") {
+			if dec, err := security.Decrypt(v); err == nil {
+				return dec
+			}
+		}
+		return v
+	case map[string]any:
+		res := make(map[string]any, len(v))
+		for k, item := range v {
+			res[k] = decryptSettingValue(k, item)
+		}
+		return res
+	case []any:
+		res := make([]any, len(v))
+		for i, item := range v {
+			res[i] = decryptSettingValue(settingKey, item)
+		}
+		return res
+	default:
+		return val
+	}
+}
+
+func scrubSettingSecrets(settingKey string, val any) (any, bool) {
+	switch v := val.(type) {
+	case map[string]any:
+		changed := false
+		res := make(map[string]any, len(v))
+		for k, item := range v {
+			if isEncryptedSettingField(k) {
+				changed = true
+				continue
+			}
+			cleaned, childChanged := scrubSettingSecrets(k, item)
+			if childChanged {
+				changed = true
+			}
+			res[k] = cleaned
+		}
+		return res, changed
+	case []any:
+		changed := false
+		res := make([]any, len(v))
+		for i, item := range v {
+			cleaned, childChanged := scrubSettingSecrets(settingKey, item)
+			if childChanged {
+				changed = true
+			}
+			res[i] = cleaned
+		}
+		return res, changed
+	default:
+		return val, false
+	}
 }
 
 func sanitizeSettingValue(settingKey string, val any) any {
@@ -645,18 +818,17 @@ func handleTestS3(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		}
 
 		secretKey := req.SecretKey
-		if secretKey == "••••••••" || secretKey == "" {
-			if row, err := orch.Queries().GetSetting(r.Context(), "s3_buckets"); err == nil && row.Value != "" {
-				var storedBuckets []S3BucketConfig
-				if err := json.Unmarshal([]byte(row.Value), &storedBuckets); err == nil {
-					for _, sb := range storedBuckets {
-						if sb.Bucket == req.Bucket && (req.Endpoint == "" || sb.Endpoint == req.Endpoint || sb.AccessKeyID == req.AccessKey) {
+		if secretKey == "••••••••" || secretKey == "" || req.AccessKey == "••••••••" || req.AccessKey == "" {
+			if storedBuckets, err := loadS3Buckets(r.Context(), orch); err == nil {
+				for _, sb := range storedBuckets {
+					if sb.Bucket == req.Bucket && (req.Endpoint == "" || sb.Endpoint == req.Endpoint || sb.AccessKeyID == req.AccessKey) {
+						if secretKey == "••••••••" || secretKey == "" {
 							secretKey = sb.SecretAccessKey
-							if req.AccessKey == "" {
-								req.AccessKey = sb.AccessKeyID
-							}
-							break
 						}
+						if req.AccessKey == "••••••••" || req.AccessKey == "" {
+							req.AccessKey = sb.AccessKeyID
+						}
+						break
 					}
 				}
 			}
