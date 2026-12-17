@@ -9,6 +9,7 @@ import {
   type ApiService,
 } from "@/lib/api"
 import { adaptService } from "@/lib/adapters"
+import { normalizeRepositoryUrl } from "@/lib/git"
 import type { ProjectService, ServiceBackupConfig } from "@/types/platform"
 
 export interface CreateServiceInput {
@@ -59,7 +60,9 @@ export async function createService(
     name: input.name,
     slug: input.slug,
     type: input.type,
-    repository: input.repository,
+    repository: input.repository
+      ? normalizeRepositoryUrl(input.repository)
+      : "",
     branch: input.branch,
     dockerfile: input.dockerfile,
     image: input.image,
@@ -93,7 +96,10 @@ export async function updateService(
   if (updates.slug !== undefined) payload.slug = updates.slug
   if (updates.type !== undefined) payload.type = updates.type
   if (updates.status !== undefined) payload.status = updates.status
-  if (updates.gitRepo !== undefined) payload.repository = updates.gitRepo
+  if (updates.gitRepo !== undefined)
+    payload.repository = updates.gitRepo
+      ? normalizeRepositoryUrl(updates.gitRepo)
+      : ""
   if (updates.gitBranch !== undefined) payload.branch = updates.gitBranch
   if (updates.dockerfileContent !== undefined)
     payload.dockerfile = updates.dockerfileContent
