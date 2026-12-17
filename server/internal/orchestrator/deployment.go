@@ -215,6 +215,7 @@ type CreateServiceParams struct {
 	Ports            []int32
 	PortMappings     []ServicePortMapping
 	Volumes          []ServiceVolume
+	Replicas         int64
 	Domains          []string
 	EnvironmentVars  map[string]string
 	PublishToHost    *bool
@@ -632,6 +633,11 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		memLimit = *p.MemoryLimitMB
 	}
 
+	replicas := p.Replicas
+	if replicas <= 0 {
+		replicas = 1
+	}
+
 	srv, err := o.queries.CreateService(ctx, db.CreateServiceParams{
 		ID:               serviceID,
 		ProjectID:        p.ProjectID,
@@ -645,7 +651,7 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		Dockerfile:       p.Dockerfile,
 		Image:            p.Image,
 		Ports:            string(portsJSON),
-		Replicas:         1,
+		Replicas:         replicas,
 		CpuLimit:         cpuLimit,
 		MemoryLimitMb:    memLimit,
 		CommitHash:       "",
@@ -1169,6 +1175,11 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		if strings.TrimSpace(srv.ComposeFile) != "" {
 			envMap["_TAKO_COMPOSE_FILE"] = srv.ComposeFile
 		}
+		replicas := srv.Replicas
+		if replicas < 1 {
+			replicas = 1
+		}
+		envMap["_TAKO_REPLICAS"] = fmt.Sprintf("%d", replicas)
 		var activeRegistry *db.Registry
 		if srv.RegistryID != "" {
 			if reg, err := o.queries.GetRegistryByID(bgCtx, srv.RegistryID); err == nil {

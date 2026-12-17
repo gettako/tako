@@ -3860,6 +3860,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ServicePortMapping'
+        replicas:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 1
+          example: 1
         connection_uri:
           type:
           - string
@@ -4026,6 +4032,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ServicePortMapping'
+        replicas:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 1
+          example: 1
         repository:
           type: string
           example: acme/web-frontend
@@ -4132,6 +4144,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ServicePortMapping'
+        replicas:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 1
+          example: 1
         pre_deploy_command:
           type: string
           example: php artisan down

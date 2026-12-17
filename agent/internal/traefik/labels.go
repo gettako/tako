@@ -16,6 +16,7 @@ type RouteConfig struct {
 	ServiceName         string
 	ConfigName          string
 	ContainerName       string
+	ContainerNames      []string
 	Domains             []string
 	TargetPort          int
 	EnableTLS           bool

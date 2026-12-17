@@ -811,9 +811,23 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 	}
 
 	containerHost := "tako-app-" + serviceName
+	var containerHosts []string
 	if dockerCli != nil {
-		if resolved := dockerCli.ResolveContainer(ctx, containerHost); resolved != "" {
-			containerHost = resolved
+		allResolved := dockerCli.ResolveAllContainers(ctx, containerHost)
+		if len(allResolved) > 0 {
+			containerHost = allResolved[0]
+			// Preserve all sibling replicas belonging to the active deployment revision
+			if idx := strings.LastIndex(containerHost, "-r"); idx > 0 {
+				revPrefix := containerHost[:idx+2]
+				for _, h := range allResolved {
+					if strings.HasPrefix(h, revPrefix) {
+						containerHosts = append(containerHosts, h)
+					}
+				}
+			}
+			if len(containerHosts) == 0 {
+				containerHosts = []string{containerHost}
+			}
 		}
 	}
 
@@ -821,6 +835,7 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 		ServiceName:     serviceName,
 		ConfigName:      serviceName,
 		ContainerName:   containerHost,
+		ContainerNames:  containerHosts,
 		Domains:         payload.Domains,
 		TargetPort:      targetPort,
 		EnableTLS:       payload.EnableTLS,
