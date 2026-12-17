@@ -22,6 +22,15 @@ func TestRealTimeContainerTelemetry(t *testing.T) {
 	ctx := context.Background()
 
 	// Register node
+	_, _ = orch.Queries().CreateProject(ctx, db.CreateProjectParams{
+		ID:          "default",
+		Name:        "Default Project",
+		Slug:        "default",
+		Environment: "production",
+		Status:      "healthy",
+		Tags:        "[]",
+	})
+
 	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
 		NodeId:      "node-telemetry-01",
 		Name:        "Telemetry Node",
@@ -116,6 +125,15 @@ func TestRealTimeContainerTelemetry(t *testing.T) {
 func TestOneClickDatabaseProvisioning(t *testing.T) {
 	router, orch := setupTestRouter(t)
 	ctx := context.Background()
+
+	_, _ = orch.Queries().CreateProject(ctx, db.CreateProjectParams{
+		ID:          "default",
+		Name:        "Default Project",
+		Slug:        "default",
+		Environment: "production",
+		Status:      "healthy",
+		Tags:        "[]",
+	})
 
 	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
 		NodeId:      "node-db-01",

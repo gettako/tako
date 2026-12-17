@@ -1033,7 +1033,11 @@ func handleCreateUser(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			AvatarUrl:    sql.NullString{String: "", Valid: false},
 		})
 		if err != nil {
-			http.Error(w, fmt.Sprintf(`{"error":"Failed to create user: %s"}`, err.Error()), http.StatusBadRequest)
+			if isSQLiteUniqueErr(err) {
+				RespondError(w, http.StatusConflict, "user with this email already exists")
+				return
+			}
+			RespondError(w, http.StatusBadRequest, "failed to create user")
 			return
 		}
 

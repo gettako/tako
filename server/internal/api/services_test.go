@@ -81,6 +81,7 @@ func TestServiceCRUDAndLifecycle(t *testing.T) {
 		payload1 := api.CreateServiceRequest{
 			ProjectID: "prj-test-crud",
 			Name:      "Service No Domain",
+			Image:     "nginx:alpine",
 			Ports:     []int32{1337},
 		}
 		d1, _ := json.Marshal(payload1)
@@ -101,6 +102,7 @@ func TestServiceCRUDAndLifecycle(t *testing.T) {
 		payload2 := api.CreateServiceRequest{
 			ProjectID:     "prj-test-crud",
 			Name:          "Service Internal Only",
+			Image:         "nginx:alpine",
 			Ports:         []int32{3000},
 			PublishToHost: &f,
 		}

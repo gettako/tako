@@ -1,7 +1,6 @@
 package api
 
 import (
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -65,7 +64,15 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			RespondError(w, http.StatusBadRequest, "domain is required")
 			return
 		}
-		if req.Port <= 0 {
+		if !isValidServiceDomain(req.Domain) {
+			RespondError(w, http.StatusBadRequest, "invalid domain format")
+			return
+		}
+		if req.Port < 0 || req.Port > 65535 {
+			RespondError(w, http.StatusBadRequest, "invalid port: must be between 1 and 65535")
+			return
+		}
+		if req.Port == 0 {
 			req.Port = 80
 		}
 		if req.Path == "" {
@@ -102,7 +109,11 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			CertificateType: certType,
 		})
 		if err != nil {
-			RespondError(w, http.StatusBadRequest, fmt.Sprintf("failed to create domain: %v", err))
+			if isSQLiteUniqueErr(err) {
+				RespondError(w, http.StatusConflict, "domain already exists")
+				return
+			}
+			RespondError(w, http.StatusBadRequest, "failed to create domain")
 			return
 		}
 

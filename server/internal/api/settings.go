@@ -136,6 +136,10 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		// PUT /api/v1/settings/{key}
 		r.With(RequireAdmin).Put("/{key}", func(w http.ResponseWriter, r *http.Request) {
 			key := chi.URLParam(r, "key")
+			if !allowedSettingKeys[key] {
+				RespondError(w, http.StatusBadRequest, "unknown setting key")
+				return
+			}
 			var req UpdateSettingRequest
 			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 				http.Error(w, "invalid request body", http.StatusBadRequest)
@@ -201,6 +205,13 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			if err := json.NewDecoder(r.Body).Decode(&batch); err != nil {
 				http.Error(w, "invalid request body", http.StatusBadRequest)
 				return
+			}
+
+			for k := range batch {
+				if !allowedSettingKeys[k] {
+					RespondError(w, http.StatusBadRequest, "unknown setting key")
+					return
+				}
 			}
 
 			for k, v := range batch {

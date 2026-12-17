@@ -28,7 +28,7 @@ func TestServiceBackupEndpoints(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &projResp))
 
-	srvBody := `{"projectId":"` + projResp.ID + `","name":"Test App","slug":"test-app","type":"application","ports":[80]}`
+	srvBody := `{"projectId":"` + projResp.ID + `","name":"Test App","slug":"test-app","type":"application","image":"nginx:alpine","ports":[80]}`
 	req = httptest.NewRequest(http.MethodPost, "/api/v1/services", bytes.NewBufferString(srvBody))
 	req.Header.Set("Content-Type", "application/json")
 	rec = httptest.NewRecorder()
