@@ -137,6 +137,10 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				RespondError(w, http.StatusBadRequest, "name, schedule, and command are required")
 				return
 			}
+			if err := orchestrator.ValidateCron(req.Schedule); err != nil {
+				RespondError(w, http.StatusBadRequest, "invalid cron schedule: "+err.Error())
+				return
+			}
 
 			b := make([]byte, 6)
 			_, _ = rand.Read(b)
@@ -198,12 +202,22 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				name = strings.TrimSpace(*req.Name)
 			}
 			schedule := job.Schedule
-			if req.Schedule != nil && strings.TrimSpace(*req.Schedule) != "" {
-				schedule = strings.TrimSpace(*req.Schedule)
+			if req.Schedule != nil {
+				trimmed := strings.TrimSpace(*req.Schedule)
+				if err := orchestrator.ValidateCron(trimmed); err != nil {
+					RespondError(w, http.StatusBadRequest, "invalid cron schedule: "+err.Error())
+					return
+				}
+				schedule = trimmed
 			}
 			command := job.Command
-			if req.Command != nil && strings.TrimSpace(*req.Command) != "" {
-				command = strings.TrimSpace(*req.Command)
+			if req.Command != nil {
+				trimmed := strings.TrimSpace(*req.Command)
+				if trimmed == "" {
+					RespondError(w, http.StatusBadRequest, "command cannot be empty")
+					return
+				}
+				command = trimmed
 			}
 			status := job.Status
 			if req.Status != nil && (*req.Status == "active" || *req.Status == "paused") {

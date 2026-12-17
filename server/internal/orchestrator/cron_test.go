@@ -70,3 +70,48 @@ func TestMatchCron(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateCron(t *testing.T) {
+	valid := []string{
+		"* * * * *",
+		"0 * * * *",
+		"*/5 * * * *",
+		"30 14 1-15 1,6,12 0-6",
+		"0 2 * * 1-5",
+		"1-30/5 * * * *",
+		"@hourly",
+		"@daily",
+		"@midnight",
+		"@weekly",
+		"@monthly",
+	}
+	for _, expr := range valid {
+		if err := ValidateCron(expr); err != nil {
+			t.Errorf("ValidateCron(%q) unexpected error: %v", expr, err)
+		}
+	}
+
+	invalid := []string{
+		"",
+		"not a cron",
+		"* * * *",
+		"* * * * * *",
+		"60 * * * *",
+		"* 24 * * *",
+		"* * 0 * *",
+		"* * 32 * *",
+		"* * * 13 *",
+		"* * * * 7",
+		"*/0 * * * *",
+		"*/-5 * * * *",
+		"10-5 * * * *",
+		"abc * * * *",
+		"@yearly_unknown",
+		"1,,2 * * * *",
+	}
+	for _, expr := range invalid {
+		if err := ValidateCron(expr); err == nil {
+			t.Errorf("ValidateCron(%q) expected error, got nil", expr)
+		}
+	}
+}

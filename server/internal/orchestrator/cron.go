@@ -48,6 +48,95 @@ func MatchCronPart(part string, val int) bool {
 	return err == nil && num == val
 }
 
+// ValidateCron validates a 5-field standard cron expression or a supported @ alias.
+func ValidateCron(expr string) error {
+	sched := strings.TrimSpace(expr)
+	if sched == "" {
+		return fmt.Errorf("cron schedule is required")
+	}
+	switch sched {
+	case "@hourly", "@daily", "@midnight", "@weekly", "@monthly":
+		return nil
+	}
+	if strings.HasPrefix(sched, "@") {
+		return fmt.Errorf("unsupported cron alias %q", sched)
+	}
+
+	parts := strings.Fields(sched)
+	if len(parts) != 5 {
+		return fmt.Errorf("cron schedule must have exactly 5 fields, got %d", len(parts))
+	}
+
+	type fieldSpec struct {
+		name string
+		min  int
+		max  int
+	}
+	specs := []fieldSpec{
+		{"minute", 0, 59},
+		{"hour", 0, 23},
+		{"day-of-month", 1, 31},
+		{"month", 1, 12},
+		{"day-of-week", 0, 6},
+	}
+
+	for i, spec := range specs {
+		if err := validateCronField(parts[i], spec.min, spec.max); err != nil {
+			return fmt.Errorf("invalid %s field %q: %w", spec.name, parts[i], err)
+		}
+	}
+	return nil
+}
+
+func validateCronField(field string, minVal, maxVal int) error {
+	if field == "" {
+		return fmt.Errorf("empty field")
+	}
+	for _, token := range strings.Split(field, ",") {
+		if token == "" {
+			return fmt.Errorf("empty list element")
+		}
+		base := token
+		if strings.Contains(token, "/") {
+			stepParts := strings.Split(token, "/")
+			if len(stepParts) != 2 {
+				return fmt.Errorf("malformed step %q", token)
+			}
+			step, err := strconv.Atoi(stepParts[1])
+			if err != nil || step <= 0 {
+				return fmt.Errorf("invalid step %q", stepParts[1])
+			}
+			base = stepParts[0]
+		}
+		if base == "*" {
+			continue
+		}
+		if strings.Contains(base, "-") {
+			rangeParts := strings.Split(base, "-")
+			if len(rangeParts) != 2 {
+				return fmt.Errorf("malformed range %q", base)
+			}
+			start, e1 := strconv.Atoi(rangeParts[0])
+			end, e2 := strconv.Atoi(rangeParts[1])
+			if e1 != nil || e2 != nil {
+				return fmt.Errorf("non-numeric range %q", base)
+			}
+			if start < minVal || end > maxVal || start > end {
+				return fmt.Errorf("range %d-%d out of bounds [%d,%d]", start, end, minVal, maxVal)
+			}
+			continue
+		}
+		num, err := strconv.Atoi(base)
+		if err != nil {
+			return fmt.Errorf("non-numeric value %q", base)
+		}
+		if num < minVal || num > maxVal {
+			return fmt.Errorf("value %d out of bounds [%d,%d]", num, minVal, maxVal)
+		}
+	}
+	return nil
+}
+
 // MatchCron checks if the given cron schedule matches time t.
 func MatchCron(schedule string, t time.Time) bool {
 	sched := strings.TrimSpace(schedule)
