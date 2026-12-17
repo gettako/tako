@@ -176,6 +176,12 @@ export interface CreateServiceInput {
   ports: number[]
   domains: string[]
   environmentVars: Record<string, string>
+  volumes?: Array<{
+    type: "volume" | "bind"
+    source: string
+    target: string
+    readOnly: boolean
+  }>
   publishToHost: boolean
   limits: { cpuCores: number; memoryMb: number }
   replicas: number

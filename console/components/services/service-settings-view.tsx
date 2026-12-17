@@ -72,12 +72,17 @@ import {
 import { EDGE_ENTRYPOINTS, getEdgeEntryPoint } from "@/lib/edge"
 import { isValidHostname } from "@/lib/validation"
 import {
+  normalizeServiceVolumes,
+  validateServiceVolume,
+} from "@/lib/volumes"
+import {
   ClusterNode,
   ProjectService,
   SERVICE_STATUS,
   ServiceBackupConfig,
   ServiceDomain,
   ServiceResourceSpecs,
+  type ServiceVolume,
 } from "@/types/platform"
 import { cn } from "@/lib/utils"
 
@@ -297,6 +302,13 @@ export function ServiceSettingsView({
   >({})
   const [envSaveError, setEnvSaveError] = React.useState<string | null>(null)
   const isSavingEnvRef = React.useRef(false)
+
+  // Persistent volumes state
+  const [volumes, setVolumes] = React.useState<ServiceVolume[]>(
+    () => service.volumes || []
+  )
+  const [volumesError, setVolumesError] = React.useState<string | null>(null)
+  const [isSavingVolumes, setIsSavingVolumes] = React.useState(false)
 
   // Networking state
   const [portMappings, setPortMappings] = React.useState(
@@ -549,6 +561,37 @@ export function ServiceSettingsView({
       )
     } finally {
       isSavingEnvRef.current = false
+    }
+  }
+
+  // Handle saving persistent volumes
+  const handleSaveVolumes = async () => {
+    if (isSavingVolumes) return
+    const nonEmpty = volumes.filter(
+      (v) => v.source.trim().length > 0 || v.target.trim().length > 0
+    )
+    for (const vol of nonEmpty) {
+      const err = validateServiceVolume(vol)
+      if (err) {
+        setVolumesError(err)
+        return
+      }
+    }
+    setVolumesError(null)
+    setIsSavingVolumes(true)
+    try {
+      const normalized = normalizeServiceVolumes(nonEmpty)
+      await updateService(service.id, { volumes: normalized })
+      setVolumes(normalized)
+      triggerFeedback("volumes")
+    } catch (err) {
+      setVolumesError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to save volume mounts."
+      )
+    } finally {
+      setIsSavingVolumes(false)
     }
   }
 
@@ -1598,6 +1641,187 @@ export function ServiceSettingsView({
                     <>
                       <Save className="size-3.5" />
                       <span>Save Variables</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Panel 4b: Storage & Persistent Volumes */}
+          {activeSection === "volumes" && (
+            <div className="space-y-6 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+              <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-base font-bold text-foreground">
+                    Storage & Persistent Volumes
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Configure named Docker volumes and host bind mounts that
+                    persist data across container redeployments.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setVolumesError(null)
+                    setVolumes((prev) => [
+                      ...prev,
+                      {
+                        type: "volume",
+                        source: "",
+                        target: "",
+                        readOnly: false,
+                      },
+                    ])
+                  }}
+                  className="gap-1.5 font-mono text-xs"
+                >
+                  <Plus className="size-3.5" />
+                  <span>Add Volume</span>
+                </Button>
+              </div>
+
+              {volumesError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
+                >
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  <span>{volumesError}</span>
+                </div>
+              )}
+
+              {volumes.length === 0 ? (
+                <div className="rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                  No persistent volumes or bind mounts configured for this
+                  service yet.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {volumes.map((vol, idx) => (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-1 gap-2 rounded-md border border-border bg-muted/20 p-3 sm:grid-cols-12 sm:items-center"
+                    >
+                      <select
+                        aria-label={`Volume type ${idx + 1}`}
+                        value={vol.type}
+                        onChange={(e) => {
+                          const nextType =
+                            e.target.value === "bind" ? "bind" : "volume"
+                          setVolumes((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, type: nextType } : item
+                            )
+                          )
+                          setVolumesError(null)
+                        }}
+                        className="h-8 rounded-md border border-border bg-background px-2 font-mono text-xs sm:col-span-2"
+                      >
+                        <option value="volume">volume</option>
+                        <option value="bind">bind</option>
+                      </select>
+
+                      <Input
+                        value={vol.source}
+                        aria-label={`Volume source ${idx + 1}`}
+                        onChange={(e) => {
+                          setVolumes((prev) =>
+                            prev.map((item, i) =>
+                              i === idx
+                                ? { ...item, source: e.target.value }
+                                : item
+                            )
+                          )
+                          setVolumesError(null)
+                        }}
+                        placeholder={
+                          vol.type === "bind" ? "/host/config" : "app_data"
+                        }
+                        className="h-8 font-mono text-xs sm:col-span-4"
+                      />
+
+                      <Input
+                        value={vol.target}
+                        aria-label={`Volume target ${idx + 1}`}
+                        onChange={(e) => {
+                          setVolumes((prev) =>
+                            prev.map((item, i) =>
+                              i === idx
+                                ? { ...item, target: e.target.value }
+                                : item
+                            )
+                          )
+                          setVolumesError(null)
+                        }}
+                        placeholder="/data"
+                        className="h-8 font-mono text-xs sm:col-span-3"
+                      />
+
+                      <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground sm:col-span-2">
+                        <input
+                          type="checkbox"
+                          checked={vol.readOnly}
+                          onChange={(e) =>
+                            setVolumes((prev) =>
+                              prev.map((item, i) =>
+                                i === idx
+                                  ? { ...item, readOnly: e.target.checked }
+                                  : item
+                              )
+                            )
+                          }
+                          className="size-3.5 rounded border-border accent-primary"
+                        />
+                        <span>Read-only</span>
+                      </label>
+
+                      <div className="flex justify-end sm:col-span-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          onClick={() =>
+                            setVolumes((prev) =>
+                              prev.filter((_, i) => i !== idx)
+                            )
+                          }
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="size-3.5" />
+                          <span className="sr-only">Remove volume</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end border-t border-border pt-4">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isSavingVolumes}
+                  onClick={() => void handleSaveVolumes()}
+                  className="gap-2 text-xs"
+                >
+                  {isSavingVolumes ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      <span>Saving Volumes...</span>
+                    </>
+                  ) : saveSuccess === "volumes" ? (
+                    <>
+                      <Check className="size-3.5 text-white" />
+                      <span>Volumes Saved</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="size-3.5" />
+                      <span>Save Volumes</span>
                     </>
                   )}
                 </Button>

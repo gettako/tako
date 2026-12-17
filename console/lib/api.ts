@@ -120,6 +120,13 @@ export interface ApiServiceEnvVar {
   isSecret: boolean
 }
 
+export interface ApiServiceVolume {
+  type: "volume" | "bind" | string
+  source: string
+  target: string
+  readOnly?: boolean
+}
+
 export interface ApiServiceLimits {
   cpuCores: number
   memoryMb: number
@@ -174,6 +181,7 @@ export interface ApiService {
   usage?: ApiServiceUsage
   autoScaling?: ApiServiceAutoScaling
   envVars?: ApiServiceEnvVar[]
+  volumes?: ApiServiceVolume[]
   lastDeployment?: ApiDeployment
   maintenanceMode: boolean
   healthCheckPath?: string
