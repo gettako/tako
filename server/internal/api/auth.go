@@ -25,7 +25,10 @@ type loginAttemptTracker struct {
 	window      time.Duration
 }
 
-var globalLoginTracker = newLoginAttemptTracker(10, 15*time.Minute)
+var (
+	globalLoginTracker   = newLoginAttemptTracker(10, 15*time.Minute)
+	globalIPLoginTracker = newLoginAttemptTracker(50, 15*time.Minute)
+)
 
 // newLoginAttemptTracker creates a rate limiter for tracking login attempts per IP or username.
 func newLoginAttemptTracker(maxAttempts int, window time.Duration) *loginAttemptTracker {
@@ -270,7 +273,7 @@ func handleLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		clientIP := extractRequestIP(r)
 		rateLimitKey := clientIP + ":" + strings.ToLower(req.Email)
 		ipLimitKey := "ip:" + clientIP
-		if globalLoginTracker.isBlocked(rateLimitKey) || globalLoginTracker.isBlocked(ipLimitKey) {
+		if globalLoginTracker.isBlocked(rateLimitKey) || globalIPLoginTracker.isBlocked(ipLimitKey) {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusTooManyRequests)
 			_ = json.NewEncoder(w).Encode(map[string]string{"error": "Too many failed login attempts. Please try again later."})
@@ -280,7 +283,7 @@ func handleLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		user, err := orch.Queries().GetUserByEmail(r.Context(), req.Email)
 		if err != nil {
 			globalLoginTracker.recordFailure(rateLimitKey)
-			globalLoginTracker.recordFailure(ipLimitKey)
+			globalIPLoginTracker.recordFailure(ipLimitKey)
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
 			_ = json.NewEncoder(w).Encode(map[string]string{"error": "Invalid email or password"})
@@ -289,7 +292,7 @@ func handleLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 		if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
 			globalLoginTracker.recordFailure(rateLimitKey)
-			globalLoginTracker.recordFailure(ipLimitKey)
+			globalIPLoginTracker.recordFailure(ipLimitKey)
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
 			_ = json.NewEncoder(w).Encode(map[string]string{"error": "Invalid email or password"})
@@ -297,7 +300,6 @@ func handleLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		}
 
 		globalLoginTracker.reset(rateLimitKey)
-		globalLoginTracker.reset(ipLimitKey)
 
 		token := "tako_tk_" + randomHexID(24)
 		orch.RegisterUserSession(token, user)

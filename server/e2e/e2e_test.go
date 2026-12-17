@@ -348,6 +348,14 @@ func TestE2E(t *testing.T) {
 		// a different (spoofed) client IP is unaffected
 		other := &client{t: t, base: e.base, ip: "192.0.2.100"}
 		other.expect(200, "POST", "/api/v1/auth/login", map[string]string{"email": e.email, "password": e.password})
+
+		// 10 failures on a member account from a shared IP must NOT lock out admin on the same IP
+		shared := &client{t: t, base: e.base, ip: "192.0.2.101"}
+		for i := 0; i < 10; i++ {
+			shared.expect(401, "POST", "/api/v1/auth/login", map[string]string{"email": "member@example.com", "password": fmt.Sprintf("bad-%d", i)})
+		}
+		shared.expect(429, "POST", "/api/v1/auth/login", map[string]string{"email": "member@example.com", "password": "bad-final"})
+		shared.expect(200, "POST", "/api/v1/auth/login", map[string]string{"email": e.email, "password": e.password})
 	})
 
 	t.Run("logout invalidates the session", func(t *testing.T) {
