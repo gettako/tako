@@ -195,4 +195,77 @@ func TestCronJobsAPIAndEngine(t *testing.T) {
 			t.Errorf("expected Monday match")
 		}
 	})
+
+	t.Run("Validation rejects invalid cron schedules and empty command on create and update", func(t *testing.T) {
+		badSchedules := []string{
+			"not a cron",
+			"* * * *",
+			"* * * * * *",
+			"60 * * * *",
+			"*/0 * * * *",
+			"10-5 * * * *",
+			"@bogus",
+		}
+		for _, sched := range badSchedules {
+			payload, _ := json.Marshal(api.CreateCronJobRequest{
+				Name:     "Bad Cron",
+				Schedule: sched,
+				Command:  "echo hi",
+			})
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/crons", bytes.NewReader(payload))
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("schedule %q: expected 400 Bad Request, got %d: %s", sched, rec.Code, rec.Body.String())
+			}
+		}
+
+		// Empty command on create -> 400
+		emptyCmd, _ := json.Marshal(api.CreateCronJobRequest{
+			Name:     "Empty Cmd",
+			Schedule: "*/5 * * * *",
+			Command:  "   ",
+		})
+		reqEmpty := httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/crons", bytes.NewReader(emptyCmd))
+		recEmpty := httptest.NewRecorder()
+		router.ServeHTTP(recEmpty, reqEmpty)
+		if recEmpty.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for empty command on create, got %d", recEmpty.Code)
+		}
+
+		// Create a valid cron job with @daily alias
+		validCreate, _ := json.Marshal(api.CreateCronJobRequest{
+			Name:     "Daily Task",
+			Schedule: "@daily",
+			Command:  "echo ok",
+		})
+		reqCreate := httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/crons", bytes.NewReader(validCreate))
+		recCreate := httptest.NewRecorder()
+		router.ServeHTTP(recCreate, reqCreate)
+		if recCreate.Code != http.StatusCreated {
+			t.Fatalf("expected 201 for valid @daily cron, got %d: %s", recCreate.Code, recCreate.Body.String())
+		}
+		var created api.CronJobResponse
+		_ = json.NewDecoder(recCreate.Body).Decode(&created)
+
+		// PATCH with invalid schedule -> 400
+		badPatchSched := "not a cron"
+		patchBad, _ := json.Marshal(api.UpdateCronJobRequest{Schedule: &badPatchSched})
+		reqPatchBad := httptest.NewRequest(http.MethodPatch, "/api/v1/services/"+srv.ID+"/crons/"+created.ID, bytes.NewReader(patchBad))
+		recPatchBad := httptest.NewRecorder()
+		router.ServeHTTP(recPatchBad, reqPatchBad)
+		if recPatchBad.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for invalid schedule on PATCH, got %d: %s", recPatchBad.Code, recPatchBad.Body.String())
+		}
+
+		// PATCH with empty command -> 400
+		emptyPatchCmd := "   "
+		patchEmptyCmd, _ := json.Marshal(api.UpdateCronJobRequest{Command: &emptyPatchCmd})
+		reqPatchCmd := httptest.NewRequest(http.MethodPatch, "/api/v1/services/"+srv.ID+"/crons/"+created.ID, bytes.NewReader(patchEmptyCmd))
+		recPatchCmd := httptest.NewRecorder()
+		router.ServeHTTP(recPatchCmd, reqPatchCmd)
+		if recPatchCmd.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for empty command on PATCH, got %d: %s", recPatchCmd.Code, recPatchCmd.Body.String())
+		}
+	})
 }
