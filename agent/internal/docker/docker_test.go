@@ -1,7 +1,9 @@
 package docker
 
 import (
+	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -128,6 +130,33 @@ func newTestDockerClient(t *testing.T, containers []types.Container) (*Client, *
 			}
 			http.Error(w, `{"message":"No such container"}`, http.StatusNotFound)
 			return
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/restart"):
+			mu.Lock()
+			actions = append(actions, "restart:"+r.URL.Path)
+			mu.Unlock()
+			w.WriteHeader(http.StatusNoContent)
+			return
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/logs"):
+			mu.Lock()
+			actions = append(actions, "logs:"+r.URL.Path)
+			mu.Unlock()
+			parts := strings.Split(strings.TrimSuffix(r.URL.Path, "/logs"), "/")
+			target := parts[len(parts)-1]
+			if target != "tako-traefik" {
+				http.Error(w, `{"message":"No such container"}`, http.StatusNotFound)
+				return
+			}
+			line := []byte("2026-04-12T10:00:00.000000000Z {\"RequestHost\":\"api.example.com\",\"RequestMethod\":\"GET\",\"RequestPath\":\"/health\",\"DownstreamStatus\":200,\"Duration\":1500000,\"RouterName\":\"my-api-secure@file\"}\n")
+			var frame bytes.Buffer
+			header := make([]byte, 8)
+			header[0] = 1 // stdout
+			binary.BigEndian.PutUint32(header[4:], uint32(len(line)))
+			frame.Write(header)
+			frame.Write(line)
+			w.Header().Set("Content-Type", "application/vnd.docker.raw-stream")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(frame.Bytes())
+			return
 		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/stop"):
 			mu.Lock()
 			actions = append(actions, "stop:"+r.URL.Path)
@@ -244,5 +273,58 @@ func TestResolveAllContainers_MatchesOnlyTakoManagedContainers(t *testing.T) {
 	}
 	if resolved != "custom-labeled-name" {
 		t.Fatalf("expected newest running Tako container 'custom-labeled-name', got %q", resolved)
+	}
+}
+
+func TestResolveContainer_AllowsTakoSystemContainers(t *testing.T) {
+	containers := []types.Container{
+		{
+			ID:      "traefik-001",
+			Names:   []string{"/tako-traefik"},
+			State:   "running",
+			Created: 300,
+		},
+		{
+			ID:      "foreign-001",
+			Names:   []string{"/vaultwarden"},
+			State:   "running",
+			Created: 300,
+		},
+	}
+
+	c, actions, mu := newTestDockerClient(t, containers)
+	ctx := context.Background()
+
+	if got := c.ResolveContainer(ctx, "tako-traefik"); got != "tako-traefik" {
+		t.Fatalf("expected ResolveContainer('tako-traefik') to return 'tako-traefik', got %q", got)
+	}
+
+	logs, err := c.Logs(ctx, "tako-traefik", 100)
+	if err != nil {
+		t.Fatalf("expected Logs('tako-traefik') to succeed, got error: %v", err)
+	}
+	if !strings.Contains(logs, `"RouterName":"my-api-secure@file"`) {
+		t.Fatalf("expected Traefik access log JSON in output, got %q", logs)
+	}
+
+	if err := c.ContainerAction(ctx, "tako-traefik", "restart"); err != nil {
+		t.Fatalf("expected ContainerAction('tako-traefik', 'restart') to succeed, got error: %v", err)
+	}
+
+	// Foreign containers must still never be resolved directly.
+	if got := c.ResolveContainer(ctx, "vaultwarden"); got == "vaultwarden" {
+		t.Fatalf("expected foreign container 'vaultwarden' not to resolve directly")
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	foundRestart := false
+	for _, a := range *actions {
+		if strings.Contains(a, "restart:") && strings.Contains(a, "/containers/tako-traefik/restart") {
+			foundRestart = true
+		}
+	}
+	if !foundRestart {
+		t.Fatalf("expected restart call against /containers/tako-traefik/restart, got %v", *actions)
 	}
 }

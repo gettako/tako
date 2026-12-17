@@ -16,6 +16,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store/db"
 	"github.com/go-chi/chi/v5"
+	"gopkg.in/yaml.v3"
 )
 
 // TraefikConfigFile represents metadata of a Traefik dynamic configuration file on disk.
@@ -200,9 +201,7 @@ func defaultTraefikStaticConfig() string {
   sendAnonymousUsage: false
 
 accessLog:
-  filePath: "/etc/tako/traefik/access.log"
   format: json
-  bufferingSize: 50
 
 api:
   dashboard: false
@@ -230,6 +229,186 @@ certificatesResolvers:
       httpChallenge:
         entryPoint: web
 `
+}
+
+// reconcileTraefikAccessLogYAML ensures a Traefik static YAML config emits unbuffered JSON
+// access logs to container stdout (no bufferingSize, no default local filePath) while preserving
+// all other configuration blocks. Returns (updatedContent, changed, err).
+func reconcileTraefikAccessLogYAML(content string) (string, bool, error) {
+	var doc yaml.Node
+	if err := yaml.Unmarshal([]byte(content), &doc); err != nil {
+		return content, false, err
+	}
+	if doc.Kind != yaml.DocumentNode || len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
+		return content, false, nil
+	}
+
+	root := doc.Content[0]
+	changed := false
+
+	var accessLogVal *yaml.Node
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		if root.Content[i].Value == "accessLog" {
+			accessLogVal = root.Content[i+1]
+			break
+		}
+	}
+
+	if accessLogVal == nil || accessLogVal.Kind != yaml.MappingNode {
+		newVal := &yaml.Node{
+			Kind: yaml.MappingNode,
+			Content: []*yaml.Node{
+				{Kind: yaml.ScalarNode, Value: "format"},
+				{Kind: yaml.ScalarNode, Value: "json"},
+			},
+		}
+		if accessLogVal == nil {
+			root.Content = append(root.Content,
+				&yaml.Node{Kind: yaml.ScalarNode, Value: "accessLog"},
+				newVal,
+			)
+		} else {
+			*accessLogVal = *newVal
+		}
+		changed = true
+	} else {
+		newPairs := make([]*yaml.Node, 0, len(accessLogVal.Content)+2)
+		hasJSONFormat := false
+		for i := 0; i+1 < len(accessLogVal.Content); i += 2 {
+			k := accessLogVal.Content[i]
+			v := accessLogVal.Content[i+1]
+			switch k.Value {
+			case "bufferingSize":
+				// Always strip bufferingSize so single requests flush immediately.
+				changed = true
+				continue
+			case "filePath":
+				// Strip default Tako/Traefik filePath so logs emit to stdout and work across upgraded clusters.
+				trimmed := strings.TrimSpace(v.Value)
+				if trimmed == "/etc/tako/traefik/access.log" || trimmed == "/var/log/traefik/access.log" {
+					changed = true
+					continue
+				}
+				newPairs = append(newPairs, k, v)
+			case "format":
+				if strings.ToLower(strings.TrimSpace(v.Value)) != "json" {
+					v.Value = "json"
+					changed = true
+				}
+				hasJSONFormat = true
+				newPairs = append(newPairs, k, v)
+			default:
+				newPairs = append(newPairs, k, v)
+			}
+		}
+		if !hasJSONFormat {
+			newPairs = append(newPairs,
+				&yaml.Node{Kind: yaml.ScalarNode, Value: "format"},
+				&yaml.Node{Kind: yaml.ScalarNode, Value: "json"},
+			)
+			changed = true
+		}
+		accessLogVal.Content = newPairs
+	}
+
+	if !changed {
+		return content, false, nil
+	}
+
+	var buf strings.Builder
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(&doc); err != nil {
+		_ = enc.Close()
+		return content, false, err
+	}
+	_ = enc.Close()
+	return buf.String(), true, nil
+}
+
+// EnsureTraefikAccessLogConfig reconciles /etc/tako/traefik/traefik.yml on upgraded clusters
+// so Traefik outputs unbuffered JSON access logs to stdout, and schedules a tako-traefik restart
+// via the leader node agent when changes are written.
+func EnsureTraefikAccessLogConfig(ctx context.Context, orch *orchestrator.Orchestrator) error {
+	_, err := EnsureTraefikAccessLogConfigAt(ctx, orch, "/etc/tako/traefik/traefik.yml")
+	return err
+}
+
+// EnsureTraefikAccessLogConfigAt reconciles the Traefik static config file at staticPath and
+// triggers or schedules a tako-traefik container restart on the leader node if the file changed.
+func EnsureTraefikAccessLogConfigAt(ctx context.Context, orch *orchestrator.Orchestrator, staticPath string) (bool, error) {
+	raw, err := os.ReadFile(staticPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return false, nil
+		}
+		return false, err
+	}
+
+	updated, changed, err := reconcileTraefikAccessLogYAML(string(raw))
+	if err != nil || !changed {
+		return false, err
+	}
+
+	if err := os.WriteFile(staticPath, []byte(updated), 0o644); err != nil {
+		return false, err
+	}
+
+	if orch != nil {
+		scheduleTraefikRestartOnLeader(ctx, orch)
+	}
+	return true, nil
+}
+
+func findLeaderNodeID(ctx context.Context, orch *orchestrator.Orchestrator) string {
+	nodes, err := orch.Queries().ListNodes(ctx)
+	if err != nil {
+		return ""
+	}
+	for _, n := range nodes {
+		if n.Role == "leader" {
+			return n.ID
+		}
+	}
+	if len(nodes) > 0 {
+		return nodes[0].ID
+	}
+	return ""
+}
+
+func scheduleTraefikRestartOnLeader(ctx context.Context, orch *orchestrator.Orchestrator) {
+	leaderID := findLeaderNodeID(ctx, orch)
+	if leaderID != "" && orch.GetAgentSession(leaderID) != nil {
+		restartCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		_ = orch.DispatchContainerAction(restartCtx, leaderID, "tako-traefik", "restart")
+		return
+	}
+
+	// Leader agent may connect shortly after control-plane startup; poll briefly until connected.
+	go func() {
+		deadline := time.NewTimer(2 * time.Minute)
+		ticker := time.NewTicker(2 * time.Second)
+		defer deadline.Stop()
+		defer ticker.Stop()
+
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-deadline.C:
+				return
+			case <-ticker.C:
+				lid := findLeaderNodeID(ctx, orch)
+				if lid != "" && orch.GetAgentSession(lid) != nil {
+					restartCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+					_ = orch.DispatchContainerAction(restartCtx, lid, "tako-traefik", "restart")
+					cancel()
+					return
+				}
+			}
+		}
+	}()
 }
 
 func loadNodeTraefikFiles(ctx context.Context, orch *orchestrator.Orchestrator, nodeID string) (map[string]TraefikConfigFileContent, error) {

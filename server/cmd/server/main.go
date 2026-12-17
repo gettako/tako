@@ -72,6 +72,11 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	// Reconcile Traefik static config on upgraded clusters so unbuffered JSON access logs are enabled
+	if err := api.EnsureTraefikAccessLogConfig(ctx, orch); err != nil {
+		log.Printf("[tako-server] warning: failed to reconcile traefik access log config: %v", err)
+	}
+
 	// Start background orchestrator supervisors
 	orch.StartLivenessWatcher(ctx, 5*time.Second, 15)
 	orch.StartAutoScaler(ctx, 15*time.Second)
