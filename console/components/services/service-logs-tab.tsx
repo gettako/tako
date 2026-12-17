@@ -90,114 +90,8 @@ function getContainerNames(service: ProjectService) {
   }
 }
 
-function createInitialLogs(service: ProjectService): ServiceLogEntry[] {
-  const { main, sidecar } = getContainerNames(service)
-  const port = service.portMappings[0]?.container ?? 3000
-  const protocol = service.portMappings[0]?.protocol ?? "tcp"
-  const now = Date.now()
-
-  const entry = (
-    offsetMs: number,
-    level: ServiceLogLevel,
-    container: string,
-    message: string
-  ): ServiceLogEntry => ({
-    id: `log-init-${service.id}-${offsetMs}`,
-    timestamp: formatTimestamp(new Date(now - offsetMs)),
-    level,
-    container,
-    message,
-  })
-
-  if (service.status === SERVICE_STATUS.FAILED) {
-    return [
-      entry(
-        3200,
-        "error",
-        main,
-        `Container ${main} exited with code 1 after repeated health check failures.`
-      ),
-      entry(
-        2100,
-        "error",
-        main,
-        "RuntimeError: upstream probe GET /healthz timed out after 3000ms."
-      ),
-      entry(
-        900,
-        "warn",
-        main,
-        `Restart policy "${service.restartPolicy}" is holding the container in a failed state.`
-      ),
-    ]
-  }
-
-  if (service.status === SERVICE_STATUS.STOPPED) {
-    return [
-      entry(
-        2600,
-        "info",
-        main,
-        `Container ${main} stopped with SIGTERM (exit code 0).`
-      ),
-      entry(
-        1400,
-        "info",
-        sidecar,
-        "Log stream attached to the last known container state."
-      ),
-      entry(
-        400,
-        "warn",
-        main,
-        "Service is stopped; log stream is idle until the container starts."
-      ),
-    ]
-  }
-
-  if (service.status === SERVICE_STATUS.DEPLOYING) {
-    return [
-      entry(
-        2400,
-        "info",
-        main,
-        `Pulling image layers for ${service.name} on ${service.targetNodeId}.`
-      ),
-      entry(
-        1500,
-        "info",
-        main,
-        "Creating container and applying resource limits."
-      ),
-      entry(
-        600,
-        "info",
-        sidecar,
-        "Waiting for readiness probe before the log stream goes live."
-      ),
-    ]
-  }
-
-  return [
-    entry(
-      4200,
-      "info",
-      main,
-      `Container ${main} started with ${service.metrics.memoryLimitMb}MB memory limit.`
-    ),
-    entry(
-      3100,
-      "info",
-      main,
-      `Runtime listening on 0.0.0.0:${port}/${protocol}.`
-    ),
-  ]
-}
-
 export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
-  const [logs, setLogs] = React.useState<ServiceLogEntry[]>(() =>
-    createInitialLogs(service)
-  )
+  const [logs, setLogs] = React.useState<ServiceLogEntry[]>([])
   const [isStreaming, setIsStreaming] = React.useState(true)
   const [containerFilter, setContainerFilter] = React.useState("all")
   const [levelFilter, setLevelFilter] = React.useState<string>("all")
@@ -221,7 +115,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
   )
 
   const targetContainer = containerFilter === "all" ? main : containerFilter
-  const { data: rawLogs } = useServiceLogs(
+  const { data: rawLogs, isPending: isLogsPending } = useServiceLogs(
     service.id,
     targetContainer,
     100,
@@ -229,12 +123,13 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
   )
 
   React.useEffect(() => {
-    if (rawLogs && typeof rawLogs === "string" && rawLogs.trim().length > 0) {
-      const parsed = parseRawContainerLogs(rawLogs, targetContainer)
-      if (parsed.length > 0) {
-        setLogs(parsed.slice(-MAX_LOG_ENTRIES))
-      }
+    if (typeof rawLogs !== "string") return
+    if (rawLogs.trim().length === 0) {
+      setLogs([])
+      return
     }
+    const parsed = parseRawContainerLogs(rawLogs, targetContainer)
+    setLogs(parsed.slice(-MAX_LOG_ENTRIES))
   }, [rawLogs, targetContainer])
 
   const filteredLogs = React.useMemo(() => {
@@ -458,7 +353,11 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
       >
         {filteredLogs.length === 0 ? (
           <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-            No service logs matching the current filter.
+            {isLogsPending && streamActive
+              ? "Connecting to container log stream..."
+              : logs.length === 0
+                ? "No container logs available yet."
+                : "No service logs matching the current filter."}
           </div>
         ) : (
           <div className="space-y-1">

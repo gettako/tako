@@ -7,6 +7,7 @@ import {
   Boxes,
   FileCode2,
   Loader2,
+  Package,
   RotateCw,
   Trash2,
 } from "lucide-react"
@@ -19,6 +20,7 @@ import {
   type ProjectService,
 } from "@/types/platform"
 import { activeStatusDotClass } from "@/lib/status"
+import { formatPortMappingDisplay } from "@/lib/ports"
 import { cn } from "@/lib/utils"
 
 interface ServiceTableProps {
@@ -64,6 +66,8 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                     <div className="flex size-7 shrink-0 items-center justify-center rounded border border-border bg-muted/40 text-foreground">
                       {service.type === SERVICE_TYPE.DOCKERFILE ? (
                         <FileCode2 className="size-3.5 text-primary" />
+                      ) : service.type === SERVICE_TYPE.IMAGE ? (
+                        <Package className="size-3.5 text-sky-500" />
                       ) : (
                         <Boxes className="size-3.5 text-emerald-500" />
                       )}
@@ -123,7 +127,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   {service.portMappings.length > 0 ? (
                     <span className="text-foreground">
                       {service.portMappings
-                        .map((p) => `${p.host}:${p.container}`)
+                        .map((p) => formatPortMappingDisplay(p))
                         .join(", ")}
                     </span>
                   ) : (

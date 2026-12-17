@@ -495,9 +495,15 @@ function CreateServiceContent({
   // Service Core Properties
   const [type, setType] = React.useState<ServiceType>(initialType)
   const defaultRepo = GITHUB_ACCOUNTS[0].repos[0]
-  const [name, setName] = React.useState(defaultRepo.name)
-  const [slug, setSlug] = React.useState(defaultRepo.name)
-  const [description, setDescription] = React.useState(defaultRepo.description)
+  const [name, setName] = React.useState(
+    initialType === SERVICE_TYPE.IMAGE ? "" : defaultRepo.name
+  )
+  const [slug, setSlug] = React.useState(
+    initialType === SERVICE_TYPE.IMAGE ? "" : defaultRepo.name
+  )
+  const [description, setDescription] = React.useState(
+    initialType === SERVICE_TYPE.IMAGE ? "" : defaultRepo.description
+  )
 
   // Step 1: Source configuration
   const [sourceMode, setSourceMode] = React.useState<
@@ -829,11 +835,15 @@ function CreateServiceContent({
                 "flex size-9 items-center justify-center rounded border",
                 type === SERVICE_TYPE.DOCKERFILE
                   ? "border-primary/30 bg-primary/10 text-primary"
-                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                  : type === SERVICE_TYPE.IMAGE
+                    ? "border-sky-500/30 bg-sky-500/10 text-sky-500"
+                    : "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
               )}
             >
               {type === SERVICE_TYPE.DOCKERFILE ? (
                 <FileCode2 className="size-5" />
+              ) : type === SERVICE_TYPE.IMAGE ? (
+                <Package className="size-5" />
               ) : (
                 <Boxes className="size-5" />
               )}
@@ -842,12 +852,16 @@ function CreateServiceContent({
               <DialogTitle className="text-base font-semibold text-foreground">
                 {type === SERVICE_TYPE.DOCKERFILE
                   ? "Create Application Service"
-                  : "Create Docker Compose Stack"}
+                  : type === SERVICE_TYPE.IMAGE
+                    ? "Deploy Container Image"
+                    : "Create Docker Compose Stack"}
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
                 {type === SERVICE_TYPE.DOCKERFILE
                   ? "Containerized workload built via Dockerfile and dispatched through gRPC"
-                  : "Multi-container stack orchestrating microservices, networks, and persistent volumes"}
+                  : type === SERVICE_TYPE.IMAGE
+                    ? "Deploy a pre-built Docker or OCI image directly from a registry"
+                    : "Multi-container stack orchestrating microservices, networks, and persistent volumes"}
               </DialogDescription>
             </DialogHeader>
           </div>
@@ -869,7 +883,14 @@ function CreateServiceContent({
             </button>
             <button
               type="button"
-              onClick={() => setType(SERVICE_TYPE.IMAGE)}
+              onClick={() => {
+                setType(SERVICE_TYPE.IMAGE)
+                if (name === defaultRepo.name) {
+                  setName("")
+                  setSlug("")
+                  setDescription("")
+                }
+              }}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-all",
                 type === SERVICE_TYPE.IMAGE

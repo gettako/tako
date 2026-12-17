@@ -126,8 +126,18 @@ export function BackupsPanel() {
     frequency: "daily",
     timeUtc: "03:00",
     retentionDays: 14,
-    destinationBucketId: s3Buckets[0]?.id || "bkt-r2-artifacts",
+    destinationBucketId: s3Buckets[0]?.id || "",
   }
+
+  const resolvedDefaultBucketId = React.useMemo(() => {
+    if (
+      currentSchedule.destinationBucketId &&
+      s3Buckets.some((b) => b.id === currentSchedule.destinationBucketId)
+    ) {
+      return currentSchedule.destinationBucketId
+    }
+    return s3Buckets.find((b) => b.isDefault)?.id || s3Buckets[0]?.id || ""
+  }, [currentSchedule.destinationBucketId, s3Buckets])
 
   const bucketOptions: SelectOption[] = React.useMemo(() => {
     return s3Buckets.map((b) => ({
@@ -147,9 +157,15 @@ export function BackupsPanel() {
   const [retentionDays, setRetentionDays] = React.useState(
     String(currentSchedule.retentionDays)
   )
-  const [bucketId, setBucketId] = React.useState(
-    currentSchedule.destinationBucketId
-  )
+  const [bucketId, setBucketId] = React.useState(resolvedDefaultBucketId)
+  React.useEffect(() => {
+    if (
+      !bucketId ||
+      (s3Buckets.length > 0 && !s3Buckets.some((b) => b.id === bucketId))
+    ) {
+      setBucketId(resolvedDefaultBucketId)
+    }
+  }, [bucketId, resolvedDefaultBucketId, s3Buckets])
   const { errors, validate, clearError } = useZodForm(backupScheduleSchema)
   const [scheduleSaved, setScheduleSaved] = React.useState(false)
 
@@ -406,7 +422,7 @@ export function BackupsPanel() {
 
         <div className="overflow-hidden rounded-lg border border-border">
           <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-xs">
+            <table className="w-full min-w-[640px] text-left font-mono text-xs">
               <thead className="border-b border-border bg-muted/40 text-[11px] text-muted-foreground uppercase">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">

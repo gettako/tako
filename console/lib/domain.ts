@@ -1,4 +1,43 @@
-import type { ServiceDomain } from "@/types/platform"
+import { NODE_ROLE, NODE_STATUS, type ClusterNode, type ServiceDomain } from "@/types/platform"
+import { isPrivateIp } from "@/lib/geoip"
+
+export function resolveClusterDnsTargetIp(
+  nodes: Pick<ClusterNode, "role" | "status" | "publicIp" | "ipAddress">[]
+): string {
+  const isUsableIp = (ip?: string): ip is string => {
+    const clean = (ip || "").trim()
+    return Boolean(clean && clean !== "127.0.0.1" && clean !== "::1" && clean !== "0.0.0.0")
+  }
+
+  const onlineLeader = nodes.find(
+    (n) => n.role === NODE_ROLE.MASTER && n.status === NODE_STATUS.ONLINE
+  )
+  if (isUsableIp(onlineLeader?.publicIp) && !isPrivateIp(onlineLeader.publicIp)) {
+    return onlineLeader.publicIp.trim()
+  }
+
+  const onlinePublic = nodes.find(
+    (n) => n.status === NODE_STATUS.ONLINE && isUsableIp(n.publicIp) && !isPrivateIp(n.publicIp)
+  )
+  if (onlinePublic?.publicIp) return onlinePublic.publicIp.trim()
+
+  const anyPublic = nodes.find(
+    (n) => isUsableIp(n.publicIp) && !isPrivateIp(n.publicIp)
+  )
+  if (anyPublic?.publicIp) return anyPublic.publicIp.trim()
+
+  if (isUsableIp(onlineLeader?.publicIp)) return onlineLeader.publicIp.trim()
+  if (isUsableIp(onlineLeader?.ipAddress)) return onlineLeader.ipAddress.trim()
+
+  const anyLeader = nodes.find((n) => n.role === NODE_ROLE.MASTER)
+  if (isUsableIp(anyLeader?.publicIp)) return anyLeader.publicIp.trim()
+  if (isUsableIp(anyLeader?.ipAddress)) return anyLeader.ipAddress.trim()
+
+  const firstUsable = nodes.find(
+    (n) => isUsableIp(n.publicIp) || isUsableIp(n.ipAddress)
+  )
+  return (firstUsable?.publicIp || firstUsable?.ipAddress || "").trim()
+}
 
 export function normalizePath(path?: string): string {
   const value = (path || "").trim()

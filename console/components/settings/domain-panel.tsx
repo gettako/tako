@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { usePlatformData } from "@/context/platform-data-context"
+import { resolveClusterDnsTargetIp } from "@/lib/domain"
 import {
   useDomainConfig,
   useReloadTraefik,
@@ -81,8 +82,7 @@ export function DomainPanel() {
 
   const domainConfig = initialDomainConfig ?? fallbackDomainConfig
 
-  const leaderNode = nodes.find((n) => n.role === "master") || nodes[0]
-  const detectedLeaderIp = leaderNode?.ipAddress || "142.250.190.46"
+  const detectedLeaderIp = resolveClusterDnsTargetIp(nodes) || "Pending node IP"
 
   const [domain, setDomain] = React.useState(domainConfig.domain)
   const [sslAutoRenew, setSslAutoRenew] = React.useState(

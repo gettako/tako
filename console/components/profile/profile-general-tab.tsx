@@ -85,13 +85,34 @@ export const TIMEZONE_OPTIONS: SelectOption[] = [
   },
 ]
 
+export function resolveTimezoneOption(timezone?: string | null): string {
+  const raw = (timezone || "").trim()
+  if (!raw) return "UTC (Coordinated Universal Time)"
+
+  const exact = TIMEZONE_OPTIONS.find((opt) => opt.value === raw)
+  if (exact) return exact.value
+
+  const normalized = raw.toLowerCase()
+  const prefixMatch = TIMEZONE_OPTIONS.find((opt) =>
+    opt.value.toLowerCase().startsWith(`${normalized} `)
+  )
+  if (prefixMatch) return prefixMatch.value
+
+  return "UTC (Coordinated Universal Time)"
+}
+
 export function ProfileGeneralTab() {
   const { currentUser, updateCurrentUser, sessions } = usePlatformData()
 
   const [name, setName] = React.useState(currentUser.name)
   const [handle, setHandle] = React.useState(currentUser.handle)
   const [email, setEmail] = React.useState(currentUser.email)
-  const [timezone, setTimezone] = React.useState(currentUser.timezone)
+  const [timezone, setTimezone] = React.useState(() =>
+    resolveTimezoneOption(currentUser.timezone)
+  )
+  React.useEffect(() => {
+    setTimezone(resolveTimezoneOption(currentUser.timezone))
+  }, [currentUser.timezone])
   const { errors, validate, clearError } = useZodForm(profileSchema)
 
   const [saved, setSaved] = React.useState(false)

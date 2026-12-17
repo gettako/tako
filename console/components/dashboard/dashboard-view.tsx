@@ -21,7 +21,7 @@ import { CreateProjectDialog } from "@/components/projects/create-project-dialog
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { usePlatformData } from "@/context/platform-data-context"
-import { sortNodes } from "@/lib/adapters"
+import { formatDateTime, sortNodes } from "@/lib/adapters"
 import { cn } from "@/lib/utils"
 import { NODE_STATUS, SERVICE_STATUS } from "@/types/platform"
 
@@ -36,7 +36,8 @@ function cpuTone(percent: number): string {
 function formatRelativeTime(timestamp: string): string {
   try {
     const diffMs = Date.now() - new Date(timestamp).getTime()
-    if (Number.isNaN(diffMs) || diffMs < 0) return timestamp
+    if (Number.isNaN(diffMs)) return formatDateTime(timestamp)
+    if (diffMs < 0) return "just now"
     const diffSec = Math.floor(diffMs / 1000)
     if (diffSec < 60) return "just now"
     const diffMin = Math.floor(diffSec / 60)
@@ -46,7 +47,7 @@ function formatRelativeTime(timestamp: string): string {
     const diffDays = Math.floor(diffHours / 24)
     return `${diffDays}d ago`
   } catch {
-    return timestamp
+    return formatDateTime(timestamp)
   }
 }
 
@@ -117,13 +118,15 @@ export function DashboardView() {
   // order, this memo just keeps the dashboard's own slice in sync with it.
   const sortedNodes = React.useMemo(() => sortNodes(nodes), [nodes])
 
-  // Recent 7 audit events
+  // Recent 7 audit events (newest first, deterministic tie-breaker)
   const recentLogs = React.useMemo(() => {
     return [...auditLogs]
-      .sort(
-        (a, b) =>
+      .sort((a, b) => {
+        const diff =
           new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-      )
+        if (diff !== 0 && !Number.isNaN(diff)) return diff
+        return b.id.localeCompare(a.id)
+      })
       .slice(0, 7)
   }, [auditLogs])
 
