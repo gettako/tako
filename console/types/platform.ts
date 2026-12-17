@@ -73,6 +73,7 @@ export interface Project {
 export const SERVICE_TYPE = {
   DOCKERFILE: "dockerfile",
   COMPOSE: "docker-compose",
+  IMAGE: "image",
 } as const
 export type ServiceType = (typeof SERVICE_TYPE)[keyof typeof SERVICE_TYPE]
 

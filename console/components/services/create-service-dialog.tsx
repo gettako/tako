@@ -12,6 +12,7 @@ import {
   Globe,
   HardDrive,
   Layers,
+  Package,
   Plus,
   Server,
   Trash2,
@@ -283,7 +284,11 @@ const portSchema = z
 
 const serviceSchema = z
   .object({
-    type: z.enum([SERVICE_TYPE.DOCKERFILE, SERVICE_TYPE.COMPOSE]),
+    type: z.enum([
+      SERVICE_TYPE.DOCKERFILE,
+      SERVICE_TYPE.IMAGE,
+      SERVICE_TYPE.COMPOSE,
+    ]),
     name: z
       .string()
       .trim()
@@ -322,6 +327,8 @@ const serviceSchema = z
         "Enter a valid branch or tag name."
       ),
     publicGitUrl: z.string().trim(),
+    dockerImage: z.string().trim(),
+    domainsInput: z.string().trim(),
     rootDirectory: z
       .string()
       .trim()
@@ -390,7 +397,21 @@ const serviceSchema = z
       }),
   })
   .superRefine((values, context) => {
-    if (values.sourceMode === "public_url") {
+    if (values.type === SERVICE_TYPE.IMAGE) {
+      if (!values.dockerImage) {
+        context.addIssue({
+          code: "custom",
+          path: ["dockerImage"],
+          message: "Container image reference is required.",
+        })
+      } else if (/\s/.test(values.dockerImage)) {
+        context.addIssue({
+          code: "custom",
+          path: ["dockerImage"],
+          message: "Image reference cannot contain spaces.",
+        })
+      }
+    } else if (values.sourceMode === "public_url") {
       if (!values.publicGitUrl) {
         context.addIssue({
           code: "custom",
@@ -481,6 +502,9 @@ function CreateServiceContent({
   const [publicGitUrl, setPublicGitUrl] = React.useState(
     "https://github.com/gettako/tako-edge-proxy"
   )
+  const [dockerImage, setDockerImage] = React.useState("")
+  const [domainsInput, setDomainsInput] = React.useState("")
+  const [publishToHost, setPublishToHost] = React.useState(true)
   const [rootDirectory, setRootDirectory] = React.useState("/")
   const [selectedComposeTemplate, setSelectedComposeTemplate] = React.useState(
     COMPOSE_TEMPLATES[0].id
@@ -618,6 +642,8 @@ function CreateServiceContent({
     selectedRepo,
     gitBranch,
     publicGitUrl,
+    dockerImage,
+    domainsInput,
     rootDirectory,
     selectedComposeTemplate,
     targetNode,
@@ -637,12 +663,19 @@ function CreateServiceContent({
     const valid = validate(getServiceValues())
     if (!valid) return
 
-    const gitRepoUrl =
-      sourceMode === "github"
+    const isImageService = type === SERVICE_TYPE.IMAGE
+    const gitRepoUrl = isImageService
+      ? ""
+      : sourceMode === "github"
         ? buildGitHubCloneUrl(selectedAccount, selectedRepo)
         : sourceMode === "public_url"
           ? normalizeRepositoryUrl(publicGitUrl)
           : "embedded-compose-manifest"
+
+    const parsedDomains = domainsInput
+      .split(",")
+      .map((d) => d.trim())
+      .filter(Boolean)
 
     const cleanEnvVars = envVars.filter((ev) => ev.key.trim().length > 0)
     const envVarsRecord: Record<string, string> = {}
@@ -663,14 +696,14 @@ function CreateServiceContent({
       slug: slug || name.trim().toLowerCase(),
       type,
       repository: gitRepoUrl || "",
-      branch: gitBranch || "main",
+      branch: isImageService ? "" : gitBranch || "main",
       dockerfile:
         type === SERVICE_TYPE.DOCKERFILE
           ? sourceMode === "template"
             ? SAMPLE_DOCKERFILE
             : ""
           : "",
-      image: "",
+      image: isImageService ? dockerImage.trim() : "",
       composeFile:
         type === SERVICE_TYPE.COMPOSE
           ? sourceMode === "template"
@@ -678,14 +711,14 @@ function CreateServiceContent({
             : SAMPLE_COMPOSE
           : "",
       ports: parsedPorts,
-      domains: [],
+      domains: parsedDomains,
       environmentVars: envVarsRecord,
-      publishToHost: true,
+      publishToHost,
       limits: {
         cpuCores: Number(cpuLimit) || 1,
         memoryMb: Number(memoryLimitMb) || 512,
       },
-      replicas: 1,
+      replicas,
     })
 
     await refresh()
@@ -695,7 +728,13 @@ function CreateServiceContent({
       action: "service.create",
       category: "project",
       actor: { name: "Console Operator", type: "user" },
-      target: `${name.trim()} (${type === SERVICE_TYPE.DOCKERFILE ? "Application" : "Compose"})`,
+      target: `${name.trim()} (${
+        type === SERVICE_TYPE.DOCKERFILE
+          ? "Application"
+          : type === SERVICE_TYPE.IMAGE
+            ? "Container Image"
+            : "Compose"
+      })`,
       details: `Created service on node ${targetNode} with ${cpuLimit} vCPU, ${memoryLimitMb}MB RAM limit`,
       status: "success",
     })
@@ -769,6 +808,19 @@ function CreateServiceContent({
             >
               <FileCode2 className="size-3.5" />
               <span>Application</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setType(SERVICE_TYPE.IMAGE)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-all",
+                type === SERVICE_TYPE.IMAGE
+                  ? "bg-sky-600 text-white shadow-xs dark:bg-sky-500 dark:text-zinc-950"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Package className="size-3.5" />
+              <span>Container Image</span>
             </button>
             <button
               type="button"
@@ -883,6 +935,55 @@ function CreateServiceContent({
         {/* STEP 1: SOURCE & REPOSITORY */}
         {step === 1 && (
           <div className="space-y-5">
+            {type === SERVICE_TYPE.IMAGE ? (
+              <div className="space-y-4 rounded-md border border-border bg-muted/20 p-4">
+                <Field data-invalid={Boolean(errors.dockerImage)}>
+                  <FieldLabel className="text-xs">
+                    Container Image Reference
+                  </FieldLabel>
+                  <div className="relative">
+                    <Package className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
+                    <Input
+                      required
+                      placeholder="vaultwarden/server:latest"
+                      value={dockerImage}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        setDockerImage(val)
+                        clearError("dockerImage")
+                        const cleanName = val
+                          .trim()
+                          .split("/")
+                          .pop()
+                          ?.split(":")[0]
+                          ?.replace(/[^a-zA-Z0-9-]/g, "-")
+                          .toLowerCase()
+                        if (cleanName && (!name || name === defaultRepo.name)) {
+                          setName(cleanName)
+                          setSlug(cleanName)
+                        }
+                      }}
+                      aria-invalid={Boolean(errors.dockerImage)}
+                      aria-describedby={
+                        errors.dockerImage ? "service-docker-image-error" : undefined
+                      }
+                      className="pl-8 font-mono text-xs"
+                    />
+                  </div>
+                  <FieldError
+                    id="service-docker-image-error"
+                    className="text-[11px]"
+                  >
+                    {errors.dockerImage}
+                  </FieldError>
+                  <span className="text-[11px] text-muted-foreground">
+                    Specify any Docker Hub, GHCR, or private registry image
+                    reference (e.g. nginx:alpine, vaultwarden/server:latest).
+                  </span>
+                </Field>
+              </div>
+            ) : (
+              <>
             {/* Source Method Selection Tabs */}
             <div>
               <FieldLabel className="mb-2 block text-xs font-medium text-foreground">
@@ -1165,6 +1266,8 @@ function CreateServiceContent({
                   </FieldError>
                 </div>
               </div>
+            )}
+              </>
             )}
 
             {/* Service Identity Configuration */}
@@ -1628,6 +1731,46 @@ function CreateServiceContent({
                   </FieldError>
                 </Field>
               </div>
+              {/* Domains & Host Exposure */}
+              <div className="grid grid-cols-1 gap-4 border-t border-border/40 pt-3 sm:grid-cols-2">
+                <Field>
+                  <FieldLabel className="text-xs">
+                    Domains (Optional, comma-separated)
+                  </FieldLabel>
+                  <Input
+                    placeholder="app.example.com, vault.example.com"
+                    value={domainsInput}
+                    onChange={(e) => setDomainsInput(e.target.value)}
+                    className="h-8 font-mono text-xs"
+                  />
+                  <span className="text-[11px] text-muted-foreground">
+                    Routed through Traefik ingress automatically.
+                  </span>
+                </Field>
+
+                <Field>
+                  <FieldLabel className="text-xs">
+                    Host Port Exposure
+                  </FieldLabel>
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border bg-muted/20 p-2.5 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={publishToHost}
+                      onChange={(e) => setPublishToHost(e.target.checked)}
+                      className="mt-0.5 size-3.5 rounded border-border accent-primary"
+                    />
+                    <span className="leading-snug">
+                      <span className="block font-medium text-foreground">
+                        Publish port directly on host (0.0.0.0)
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        Leave unchecked to keep traffic private to Traefik /
+                        localhost.
+                      </span>
+                    </span>
+                  </label>
+                </Field>
+              </div>
             </div>
           </div>
         )}
@@ -1737,18 +1880,22 @@ function CreateServiceContent({
                   <span className="ml-2 font-mono text-foreground uppercase">
                     {type === SERVICE_TYPE.DOCKERFILE
                       ? "Application (Dockerfile)"
-                      : "Docker Compose"}
+                      : type === SERVICE_TYPE.IMAGE
+                        ? "Container Image"
+                        : "Docker Compose"}
                   </span>
                 </div>
 
                 <div>
                   <span className="text-muted-foreground">Source:</span>
                   <span className="ml-2 font-mono text-[11px] text-foreground">
-                    {sourceMode === "github"
-                      ? `${selectedAccount}/${selectedRepo} (${gitBranch})`
-                      : sourceMode === "public_url"
-                        ? `${publicGitUrl} (${gitBranch})`
-                        : `Template: ${selectedComposeTemplate}`}
+                    {type === SERVICE_TYPE.IMAGE
+                      ? dockerImage || "-"
+                      : sourceMode === "github"
+                        ? `${selectedAccount}/${selectedRepo} (${gitBranch})`
+                        : sourceMode === "public_url"
+                          ? `${publicGitUrl} (${gitBranch})`
+                          : `Template: ${selectedComposeTemplate}`}
                   </span>
                 </div>
 

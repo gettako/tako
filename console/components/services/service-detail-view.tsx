@@ -134,7 +134,7 @@ export function ServiceDetailView({
 
   // Derive active tab to prevent invalid config tab state on Dockerfile services
   const currentTab =
-    service?.type === SERVICE_TYPE.DOCKERFILE &&
+    service?.type !== SERVICE_TYPE.COMPOSE &&
     activeTab === SERVICE_DETAIL_TAB.CONFIG
       ? SERVICE_DETAIL_TAB.OVERVIEW
       : activeTab
@@ -253,7 +253,9 @@ export function ServiceDetailView({
               <span className="rounded border border-border/70 bg-muted/50 px-2 py-0.5 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
                 {service.type === SERVICE_TYPE.DOCKERFILE
                   ? "Dockerfile"
-                  : "Docker Compose"}
+                  : service.type === SERVICE_TYPE.IMAGE
+                    ? "Container Image"
+                    : "Docker Compose"}
               </span>
               <div className="flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 font-mono text-xs">
                 {isDeploying ? (

@@ -254,9 +254,13 @@ export function adaptProject(project: ApiProject): Project {
 }
 
 function normalizeServiceType(type: string): ServiceType {
-  return type === SERVICE_TYPE.COMPOSE || type === "compose"
-    ? SERVICE_TYPE.COMPOSE
-    : SERVICE_TYPE.DOCKERFILE
+  if (type === SERVICE_TYPE.COMPOSE || type === "compose") {
+    return SERVICE_TYPE.COMPOSE
+  }
+  if (type === SERVICE_TYPE.IMAGE || type === "docker-image") {
+    return SERVICE_TYPE.IMAGE
+  }
+  return SERVICE_TYPE.DOCKERFILE
 }
 
 function normalizeServiceStatus(status: string): ServiceStatus {

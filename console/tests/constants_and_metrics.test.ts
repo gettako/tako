@@ -62,6 +62,7 @@ describe("API Client & Domain Constants Specification", () => {
 
     expect(SERVICE_TYPE.DOCKERFILE).toBe("dockerfile")
     expect(SERVICE_TYPE.COMPOSE).toBe("docker-compose")
+    expect(SERVICE_TYPE.IMAGE).toBe("image")
 
     expect(PROJECT_ENVIRONMENT.PRODUCTION).toBe("production")
     expect(PROJECT_ENVIRONMENT.STAGING).toBe("staging")
