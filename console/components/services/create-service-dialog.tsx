@@ -515,7 +515,7 @@ function CreateServiceContent({
   )
   const [dockerImage, setDockerImage] = React.useState("")
   const [domainsInput, setDomainsInput] = React.useState("")
-  const [publishToHost, setPublishToHost] = React.useState(true)
+  const [publishToHost, setPublishToHost] = React.useState(false)
   const [rootDirectory, setRootDirectory] = React.useState("/")
   const [selectedComposeTemplate, setSelectedComposeTemplate] = React.useState(
     COMPOSE_TEMPLATES[0].id

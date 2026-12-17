@@ -379,6 +379,14 @@ export function adaptDomain(
   }
 }
 
+export function isMaskedConnectionString(value?: string | null): boolean {
+  return Boolean(value && value.includes("********"))
+}
+
+export function formatHostExposureLabel(publishToHost: boolean): string {
+  return publishToHost ? "Public 0.0.0.0" : "Private / Localhost"
+}
+
 export function adaptService(service: ApiService): ProjectService {
   const type = normalizeServiceType(service.type)
   const ports = service.ports?.length ? service.ports : []
@@ -426,6 +434,9 @@ export function adaptService(service: ApiService): ProjectService {
     dockerfileContent: service.dockerfile || "",
     composeContent: service.composeFile || "",
     image: service.image || undefined,
+    databaseType: service.databaseType || undefined,
+    databaseVersion: service.databaseVersion || undefined,
+    connectionString: service.connectionString || undefined,
     gitRepo: service.repository || "",
     gitBranch: service.branch || "",
     commitHash: service.commitHash || undefined,

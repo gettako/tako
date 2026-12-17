@@ -234,6 +234,9 @@ export interface ProjectService {
   dockerfileContent: string
   composeContent: string
   image?: string
+  databaseType?: string
+  databaseVersion?: string
+  connectionString?: string
   gitRepo: string
   gitBranch: string
   commitHash?: string
