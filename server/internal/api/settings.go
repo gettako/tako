@@ -22,6 +22,59 @@ import (
 
 var domainRegex = regexp.MustCompile(`^([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$`)
 
+// lookupDomainIPs resolves A/AAAA records for domain verification (overridable in tests).
+var lookupDomainIPs = func(ctx context.Context, host string) ([]net.IP, error) {
+	return net.DefaultResolver.LookupIP(ctx, "ip", host)
+}
+
+func isPublicIP(ipStr string) bool {
+	ip := net.ParseIP(strings.TrimSpace(ipStr))
+	if ip == nil {
+		return false
+	}
+	return !ip.IsLoopback() && !ip.IsPrivate() && !ip.IsLinkLocalUnicast() && !ip.IsLinkLocalMulticast() && !ip.IsUnspecified()
+}
+
+// resolveExpectedNodeIP selects the expected public IP for DNS verification from cluster nodes,
+// preferring the leader node's public IP and falling back to private IP only when no public IP is known.
+func resolveExpectedNodeIP(nodes []db.Node) string {
+	pickFrom := func(candidates []db.Node) string {
+		for _, n := range candidates {
+			if pub := strings.TrimSpace(n.PublicIp); pub != "" && isPublicIP(pub) {
+				return pub
+			}
+			if priv := strings.TrimSpace(n.IpAddress); priv != "" && isPublicIP(priv) {
+				return priv
+			}
+		}
+		for _, n := range candidates {
+			if pub := strings.TrimSpace(n.PublicIp); pub != "" {
+				return pub
+			}
+		}
+		for _, n := range candidates {
+			if priv := strings.TrimSpace(n.IpAddress); priv != "" {
+				return priv
+			}
+		}
+		return ""
+	}
+
+	var leaders []db.Node
+	for _, n := range nodes {
+		if n.Role == "leader" {
+			leaders = append(leaders, n)
+		}
+	}
+	if ip := pickFrom(leaders); ip != "" {
+		return ip
+	}
+	if ip := pickFrom(nodes); ip != "" {
+		return ip
+	}
+	return "127.0.0.1"
+}
+
 // cleanDomain strips protocol schemes, port numbers, and path suffixes from domain strings.
 func cleanDomain(domain string) string {
 	d := strings.TrimSpace(domain)
@@ -267,20 +320,11 @@ func handleVerifyDomain(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		// Resolve ExpectedIP if empty
+		// Resolve ExpectedIP if empty: prefer leader node's PublicIp, fallback to private IpAddress
 		expectedIP := strings.TrimSpace(req.ExpectedIP)
 		if expectedIP == "" {
-			nodes, err := orch.Queries().ListNodes(r.Context())
-			if err == nil {
-				for _, n := range nodes {
-					if n.Role == "leader" && n.IpAddress != "" {
-						expectedIP = n.IpAddress
-						break
-					}
-				}
-				if expectedIP == "" && len(nodes) > 0 {
-					expectedIP = nodes[0].IpAddress
-				}
+			if nodes, err := orch.Queries().ListNodes(r.Context()); err == nil {
+				expectedIP = resolveExpectedNodeIP(nodes)
 			}
 		}
 		if expectedIP == "" {
@@ -305,7 +349,7 @@ func handleVerifyDomain(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		} else {
 			lookupCtx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 			defer cancel()
-			ips, err := net.DefaultResolver.LookupIP(lookupCtx, "ip", lookupDomain)
+			ips, err := lookupDomainIPs(lookupCtx, lookupDomain)
 			if err == nil {
 				for _, ip := range ips {
 					ipStr := ip.String()
