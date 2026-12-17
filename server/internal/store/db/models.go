@@ -188,6 +188,7 @@ type Service struct {
 	HealthCheckRetries      int64     `json:"health_check_retries"`
 	HealthCheckInitialDelay int64     `json:"health_check_initial_delay"`
 	RegistryID              string    `json:"registry_id"`
+	Volumes                 string    `json:"volumes"`
 }
 
 type ServiceDomain struct {

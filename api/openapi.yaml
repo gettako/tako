@@ -3719,6 +3719,31 @@ components:
       - compose
       default: web
       example: web
+    ServiceVolume:
+      type: object
+      required:
+      - source
+      - target
+      properties:
+        type:
+          type: string
+          enum:
+          - volume
+          - bind
+          default: volume
+          example: volume
+        source:
+          type: string
+          description: Named Docker volume identifier or absolute host path for bind mounts
+          example: vaultwarden-data
+        target:
+          type: string
+          description: Absolute mount path inside the container
+          example: /data
+        readOnly:
+          type: boolean
+          default: false
+          example: false
     Service:
       type: object
       required:
@@ -3800,6 +3825,10 @@ components:
           - string
           - 'null'
           example: /var/lib/postgresql/data
+        volumes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceVolume'
         connection_uri:
           type:
           - string
@@ -3950,6 +3979,10 @@ components:
         volume_mount_path:
           type: string
           example: /var/lib/postgresql/data
+        volumes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceVolume'
         repository:
           type: string
           example: acme/web-frontend
@@ -4044,6 +4077,10 @@ components:
         volume_mount_path:
           type: string
           example: /var/lib/postgresql/data
+        volumes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceVolume'
         pre_deploy_command:
           type: string
           example: php artisan down
