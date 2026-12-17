@@ -130,14 +130,14 @@ func main() {
 
 	serverAddr := getEnv("TAKO_MASTER_URL", getEnv("TAKO_SERVER_ADDR", DefaultMasterServerAddr))
 	masterURL := flag.String("master-url", serverAddr, "Master gRPC server address (host:port)")
-	enrollToken := flag.String("token", getEnv("TAKO_ENROLL_TOKEN", ""), "Master enrollment token for agent")
-	nodeID := flag.String("node-id", getEnv("TAKO_NODE_ID", ""), "Node ID (auto-generated if empty)")
+	enrollToken := flag.String("token", getEnv("TAKO_ENROLL_TOKEN", ""), "One-time enrollment token from the console install command")
 	nodeName := flag.String("node-name", getEnv("TAKO_NODE_NAME", defaultHost), "Human-readable name for this node")
 	role := flag.String("role", getEnv("TAKO_NODE_ROLE", DefaultRole), "Node role: leader or worker")
 	ipAddress := flag.String("ip-address", getEnv("TAKO_IP_ADDRESS", getEnv("TAKO_PRIVATE_IP", "")), "Node IP address")
 	publicIP := flag.String("public-ip", getEnv("TAKO_PUBLIC_IP", ""), "Public IP address (optional)")
 	stateFile := flag.String("state-file", getEnv("TAKO_STATE_FILE", DefaultStateFile), "Path to persist local agent registration state")
-	insecure := flag.Bool("insecure", getEnv("TAKO_INSECURE", "true") == "true", "Use insecure gRPC connection (no TLS)")
+	caFingerprint := flag.String("ca-fingerprint", getEnv("TAKO_CA_FINGERPRINT", ""), "SHA-256 fingerprint of the master CA (from the console install command)")
+	bootstrapDir := flag.String("bootstrap-dir", getEnv("TAKO_BOOTSTRAP_DIR", ""), "Directory with ca.crt and enroll-token shared by a co-located master")
 	heartbeatInterval := flag.Duration("interval", metricsInterval(), "Heartbeat and metrics interval")
 
 	flag.Parse()
@@ -167,14 +167,14 @@ func main() {
 	cfg := daemon.Config{
 		MasterURL:         *masterURL,
 		EnrollToken:       *enrollToken,
-		NodeID:            *nodeID,
 		NodeName:          *nodeName,
 		Role:              *role,
 		IPAddress:         *ipAddress,
 		PublicIP:          *publicIP,
 		StateFile:         *stateFile,
 		HeartbeatInterval: *heartbeatInterval,
-		Insecure:          *insecure,
+		CAFingerprint:     *caFingerprint,
+		BootstrapDir:      *bootstrapDir,
 	}
 
 	d, err := daemon.New(cfg)

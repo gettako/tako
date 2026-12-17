@@ -18,11 +18,16 @@ import (
 type AgentSession struct {
 	NodeID          string
 	TaskChan        chan *takov1.MasterTask
+	revoked         chan struct{}
+	revokeOnce      sync.Once
 	mu              sync.RWMutex
 	logCallbacks    map[string]func(chunk *takov1.DeployLogChunk)
 	execCallbacks   map[string]func(res *takov1.ExecCommandResponse)
 	resultCallbacks map[string]chan *takov1.AgentTaskResult
 }
+
+// Revoked is closed when the node's certificate is revoked; the stream must terminate.
+func (s *AgentSession) Revoked() <-chan struct{} { return s.revoked }
 
 func (s *AgentSession) RegisterDeployLogCallback(taskID string, cb func(chunk *takov1.DeployLogChunk)) {
 	s.mu.Lock()
@@ -106,6 +111,7 @@ func (r *AgentRegistry) Register(nodeID string, taskChan chan *takov1.MasterTask
 	sess := &AgentSession{
 		NodeID:          nodeID,
 		TaskChan:        taskChan,
+		revoked:         make(chan struct{}),
 		logCallbacks:    make(map[string]func(chunk *takov1.DeployLogChunk)),
 		execCallbacks:   make(map[string]func(res *takov1.ExecCommandResponse)),
 		resultCallbacks: make(map[string]chan *takov1.AgentTaskResult),
@@ -121,6 +127,17 @@ func (r *AgentRegistry) Unregister(nodeID string) {
 	defer r.mu.Unlock()
 	delete(r.agents, nodeID)
 	log.Printf("[orchestrator] unregistered agent task session for node: %s", nodeID)
+}
+
+// Revoke terminates the live session for nodeID, if any.
+func (r *AgentRegistry) Revoke(nodeID string) {
+	r.mu.Lock()
+	sess := r.agents[nodeID]
+	delete(r.agents, nodeID)
+	r.mu.Unlock()
+	if sess != nil {
+		sess.revokeOnce.Do(func() { close(sess.revoked) })
+	}
 }
 
 // Get retrieves an agent session for the specified node ID if connected.

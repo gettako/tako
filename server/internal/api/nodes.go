@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -16,15 +17,15 @@ import (
 
 // NodeResponse models a cluster worker or leader node, enriched with live telemetry and connection status.
 type NodeResponse struct {
-	ID            string            `json:"id"`
-	Name          string            `json:"name"`
-	IPAddress     string            `json:"ipAddress"`
-	PublicIP      string            `json:"publicIp,omitempty"`
-	Role          string            `json:"role"`
-	Status        string            `json:"status"`
-	CPUTotalCores int32             `json:"cpuTotalCores"`
-	MemoryTotalMB int64             `json:"memoryTotalMb"`
-	DiskTotalGB   float64           `json:"diskTotalGb"`
+	ID             string            `json:"id"`
+	Name           string            `json:"name"`
+	IPAddress      string            `json:"ipAddress"`
+	PublicIP       string            `json:"publicIp,omitempty"`
+	Role           string            `json:"role"`
+	Status         string            `json:"status"`
+	CPUTotalCores  int32             `json:"cpuTotalCores"`
+	MemoryTotalMB  int64             `json:"memoryTotalMb"`
+	DiskTotalGB    float64           `json:"diskTotalGb"`
 	Usage          ResourceUsageJSON `json:"usage"`
 	ServicesCount  int               `json:"servicesCount"`
 	AgentConnected bool              `json:"agentConnected"`
@@ -106,10 +107,46 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	r.Route("/nodes", func(r chi.Router) {
 		// POST /api/v1/nodes/enroll-token
 		r.With(RequireAdmin).Post("/enroll-token", func(w http.ResponseWriter, r *http.Request) {
-			token := orch.GenerateEnrollToken()
+			if orch.PKI() == nil {
+				RespondError(w, http.StatusServiceUnavailable, "certificate authority not ready")
+				return
+			}
+			// node_id binds the token to an existing node: the re-enroll path for nodes offline past cert expiry.
+			boundID := r.URL.Query().Get("node_id")
+			if boundID != "" {
+				if _, err := orch.Queries().GetNodeByID(r.Context(), boundID); err != nil {
+					RespondError(w, http.StatusNotFound, "node not found")
+					return
+				}
+			}
+			token, err := orch.IssueEnrollToken(r.Context(), orchestrator.EnrollTokenTTL, boundID)
+			if err != nil {
+				RespondError(w, http.StatusInternalServerError, "failed to issue enrollment token")
+				return
+			}
 			RespondJSON(w, http.StatusOK, map[string]string{
-				"token": token,
+				"token":          token,
+				"ca_fingerprint": orch.PKI().Fingerprint(),
 			})
+		})
+
+		// POST /api/v1/nodes/server-cert/regenerate: reissue the gRPC server certificate after the
+		// master's IP or domain changes. Agents pin the CA, so they keep connecting.
+		r.With(RequireAdmin).Post("/server-cert/regenerate", func(w http.ResponseWriter, r *http.Request) {
+			if orch.PKI() == nil {
+				RespondError(w, http.StatusServiceUnavailable, "certificate authority not ready")
+				return
+			}
+			var body struct {
+				Hosts []string `json:"hosts"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			sans := append([]string{"localhost", "127.0.0.1", "tako-server", orch.MasterNodeID()}, body.Hosts...)
+			if err := orch.PKI().RegenerateServerCert(r.Context(), sans); err != nil {
+				RespondError(w, http.StatusInternalServerError, "failed to regenerate server certificate")
+				return
+			}
+			RespondJSON(w, http.StatusOK, map[string]string{"status": "regenerated"})
 		})
 
 		// GET /api/v1/nodes
@@ -188,13 +225,12 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			// Unregister any active session and revoke auth tokens for this node
-			orch.UnregisterAgentSession(id)
-			orch.RevokeNodeAuthToken(id)
-
 			if err := orch.Queries().DeleteNode(r.Context(), id); err != nil {
 				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
+			// Row deletion already invalidates the certificate; also drop its live stream.
+			orch.RevokeNode(id)
 
 			clientIP := extractRequestIP(r)
 			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{

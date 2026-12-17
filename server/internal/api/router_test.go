@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"gettako.dev/tako/internal/pki"
+	"gettako.dev/tako/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -59,6 +61,12 @@ func setupTestRouter(t *testing.T) (http.Handler, *orchestrator.Orchestrator) {
 	token := "test-admin-token-" + user.ID
 	orch.RegisterUserSession(token, user)
 
+	ca, err := pki.Load(context.Background(), database, []string{"127.0.0.1"})
+	if err != nil {
+		t.Fatalf("pki.Load failed: %v", err)
+	}
+	orch.SetPKI(ca)
+
 	router := api.NewRouter(database, orch)
 
 	return &testRouterWrapper{
@@ -102,12 +110,11 @@ func TestRouterEndpoints(t *testing.T) {
 	t.Run("Node CRUD & Detail", func(t *testing.T) {
 		// Register a node via orchestrator
 		ctx := context.Background()
-		_, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+		_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
 			NodeId:        "node-api-1",
 			Name:          "API Worker 1",
 			IpAddress:     "192.168.1.50",
 			CpuTotalCores: 8,
-			EnrollToken:   "test-enroll",
 		})
 		if err != nil {
 			t.Fatalf("RegisterNode failed: %v", err)
@@ -197,6 +204,11 @@ func TestAuthSecurityAndRBAC(t *testing.T) {
 
 	bus := events.NewBus()
 	orch := orchestrator.New(database, bus, "test-enroll")
+	ca, err := pki.Load(context.Background(), database, []string{"127.0.0.1"})
+	if err != nil {
+		t.Fatalf("pki.Load failed: %v", err)
+	}
+	orch.SetPKI(ca)
 	// Naked router - raw production router without test wrapper!
 	rawRouter := api.NewRouter(database, orch)
 

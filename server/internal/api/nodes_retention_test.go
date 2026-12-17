@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gettako.dev/tako/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -17,10 +18,9 @@ func TestNodeRetentionAndPruneAPI(t *testing.T) {
 	ctx := context.Background()
 
 	nodeID := "node-retention-test-01"
-	_, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      nodeID,
-		Name:        "Worker Node Retention",
-		EnrollToken: "test-enroll",
+	_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId: nodeID,
+		Name:   "Worker Node Retention",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)

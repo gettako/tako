@@ -109,8 +109,34 @@ paths:
                   token:
                     type: string
                     example: ab12cd34ef56
+                  ca_fingerprint:
+                    type: string
+                    description: SHA-256 of the master CA certificate; the agent pins it on first contact.
                 required:
                 - token
+                - ca_fingerprint
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/nodes/server-cert/regenerate:
+    post:
+      summary: Regenerate gRPC server certificate
+      description: Reissues the master gRPC server certificate (e.g. after an IP or domain change). Agents pin the CA and keep connecting.
+      operationId: regenerateServerCert
+      tags:
+      - Nodes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hosts:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Server certificate regenerated
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/nodes/{id}:

@@ -2,6 +2,7 @@ package orchestrator_test
 
 import (
 	"context"
+	"gettako.dev/tako/internal/testutil"
 	"testing"
 	"time"
 
@@ -106,7 +107,7 @@ func TestFeature_NodeRegistrationAndHeartbeatState(t *testing.T) {
 	nodeID := "node-hb-test"
 
 	// 1. Register Node
-	regResp, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+	regResp, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
 		NodeId:        nodeID,
 		Name:          "Edge Node 1",
 		Role:          "worker",
@@ -115,7 +116,6 @@ func TestFeature_NodeRegistrationAndHeartbeatState(t *testing.T) {
 		CpuTotalCores: 16,
 		MemoryTotalMb: 32768,
 		DiskTotalGb:   500,
-		EnrollToken:   "test-enroll-token",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
@@ -179,4 +179,3 @@ func TestFeature_SessionStorePruning(t *testing.T) {
 		t.Errorf("expected 0 pruned, got %d", pruned)
 	}
 }
-

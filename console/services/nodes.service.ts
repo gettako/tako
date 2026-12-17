@@ -72,9 +72,14 @@ export async function deleteNode(id: string): Promise<void> {
   await apiDelete(`/nodes/${id}`)
 }
 
-export async function generateEnrollToken(): Promise<string> {
-  const data = await apiPost<{ token: string }>("/nodes/enroll-token")
-  return data.token
+export async function generateEnrollToken(): Promise<{
+  token: string
+  caFingerprint: string
+}> {
+  const data = await apiPost<{ token: string; ca_fingerprint: string }>(
+    "/nodes/enroll-token"
+  )
+  return { token: data.token, caFingerprint: data.ca_fingerprint }
 }
 
 export async function pingNode(id: string): Promise<number | null> {

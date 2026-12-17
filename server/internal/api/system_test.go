@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"gettako.dev/tako/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -108,11 +109,10 @@ func TestSystemUpdateEndpoint(t *testing.T) {
 	ctx := context.Background()
 
 	// Register a mock node
-	_, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-worker-upd",
-		Name:        "Worker Update Test",
-		IpAddress:   "10.0.0.9",
-		EnrollToken: "test-master-token",
+	_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId:    "node-worker-upd",
+		Name:      "Worker Update Test",
+		IpAddress: "10.0.0.9",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
@@ -151,11 +151,10 @@ func TestNodeAgentUpdateEndpoint(t *testing.T) {
 	ctx := context.Background()
 
 	// Register a mock node
-	_, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-single-upd",
-		Name:        "Single Worker",
-		IpAddress:   "10.0.0.10",
-		EnrollToken: "test-master-token",
+	_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId:    "node-single-upd",
+		Name:      "Single Worker",
+		IpAddress: "10.0.0.10",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)

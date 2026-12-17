@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gettako.dev/tako/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -54,7 +55,7 @@ func TestSettingsAndMetricsAPI(t *testing.T) {
 	}
 
 	// 3. Register node and send heartbeat to populate metrics
-	regResp, err := orch.RegisterNode(context.Background(), &takov1.RegisterNodeRequest{
+	regResp, err := testutil.RegisterNode(orch, context.Background(), &takov1.RegisterNodeRequest{
 		NodeId:        "node-test",
 		Name:          "node-test",
 		IpAddress:     "192.168.1.50",
@@ -64,7 +65,6 @@ func TestSettingsAndMetricsAPI(t *testing.T) {
 		DockerVersion: "26.1.5",
 		Os:            "linux",
 		KernelVersion: "6.8.0",
-		EnrollToken:   "test-secret",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
@@ -440,4 +440,3 @@ func TestSettingsS3AndNotificationTestEndpoints(t *testing.T) {
 		}
 	})
 }
-

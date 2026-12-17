@@ -3,6 +3,7 @@ package orchestrator_test
 import (
 	"context"
 	"fmt"
+	"gettako.dev/tako/internal/testutil"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -89,7 +90,7 @@ func waitStatus(t *testing.T, orch *orchestrator.Orchestrator, depID, want strin
 func setupRaceService(t *testing.T, delay time.Duration) (*orchestrator.Orchestrator, *fakeAgent, string, func()) {
 	orch, _, cleanup := setupTestOrchestrator(t)
 	ctx := context.Background()
-	if _, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{NodeId: "w1", Name: "w1", IpAddress: "10.0.0.2", Role: "worker", EnrollToken: "test-enroll-token"}); err != nil {
+	if _, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{NodeId: "w1", Name: "w1", IpAddress: "10.0.0.2", Role: "worker"}); err != nil {
 		t.Fatal(err)
 	}
 	ch := make(chan *takov1.MasterTask, 32)

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gettako.dev/tako/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -31,10 +32,9 @@ func TestRealTimeContainerTelemetry(t *testing.T) {
 		Tags:        "[]",
 	})
 
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-telemetry-01",
-		Name:        "Telemetry Node",
-		EnrollToken: "test-enroll",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId: "node-telemetry-01",
+		Name:   "Telemetry Node",
 	})
 
 	// Create service
@@ -135,11 +135,10 @@ func TestOneClickDatabaseProvisioning(t *testing.T) {
 		Tags:        "[]",
 	})
 
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-db-01",
-		Name:        "Database Node",
-		PublicIp:    "43.156.243.241",
-		EnrollToken: "test-enroll",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId:   "node-db-01",
+		Name:     "Database Node",
+		PublicIp: "43.156.243.241",
 	})
 
 	tests := []struct {

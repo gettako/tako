@@ -33,8 +33,8 @@ services:
     environment:
       - TAKO_SERVER_ADDR=${TAKO_SERVER_ADDR:-${TAKO_MASTER_URL:-tako-server:50051}}
       - TAKO_MASTER_URL=${TAKO_MASTER_URL:-${TAKO_SERVER_ADDR:-tako-server:50051}}
-      - TAKO_ENROLL_TOKEN=${TAKO_ENROLL_TOKEN:-${TAKO_AGENT_TOKEN:-local-master-token}}
-      - TAKO_NODE_ID=${TAKO_NODE_ID:-}
+      - TAKO_ENROLL_TOKEN=${TAKO_ENROLL_TOKEN:-${TAKO_AGENT_TOKEN:?copy the install command from the console}}
+      - TAKO_CA_FINGERPRINT=${TAKO_CA_FINGERPRINT:?copy the install command from the console}
       - TAKO_NODE_NAME=${TAKO_NODE_NAME:-}
       - TAKO_NODE_ROLE=${TAKO_NODE_ROLE:-worker}
       - TAKO_PUBLIC_IP=${TAKO_PUBLIC_IP:-}

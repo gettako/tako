@@ -4,66 +4,68 @@ package grpc
 
 import (
 	"context"
+	"crypto/tls"
 	"strings"
-	"sync"
 	"time"
 
 	"gettako.dev/tako/internal/orchestrator"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/status"
 )
 
-// ServerConfig configures gRPC listeners with orchestrator handles and enrollment secrets.
+// ServerConfig configures the gRPC listener. TLSConfig is mandatory: there is no plaintext mode.
 type ServerConfig struct {
-	AgentSecret  string
+	TLSConfig    *tls.Config
 	Orchestrator *orchestrator.Orchestrator
 	MasterNodeID string
 }
 
-// AgentHandler implements takov1.AgentServiceServer for agent handshakes,
+// AgentHandler implements takov1.AgentServiceServer for enrollment, agent handshakes,
 // telemetry ingestion, and dispatching execution tasks.
 type AgentHandler struct {
 	takov1.UnimplementedAgentServiceServer
 	orchestrator *orchestrator.Orchestrator
 	masterNodeID string
-	tokenStore   map[string]string
-	tokenStoreMu sync.RWMutex
 }
 
-// RegisterNode authenticates agent enroll tokens and provisions permanent node auth tokens.
+// Enroll exchanges a one-time enrollment token and CSR for a node certificate.
+func (h *AgentHandler) Enroll(ctx context.Context, req *takov1.EnrollRequest) (*takov1.CertificateResponse, error) {
+	if h.orchestrator == nil {
+		return nil, status.Error(codes.Unavailable, "orchestrator not configured")
+	}
+	return h.orchestrator.EnrollNode(ctx, req)
+}
+
+// RenewCertificate issues a fresh certificate to the node authenticated by the current one.
+func (h *AgentHandler) RenewCertificate(ctx context.Context, req *takov1.RenewCertificateRequest) (*takov1.CertificateResponse, error) {
+	if h.orchestrator == nil {
+		return nil, status.Error(codes.Unavailable, "orchestrator not configured")
+	}
+	nodeID, _ := ctx.Value(nodeAuthKey{}).(string)
+	return h.orchestrator.RenewNodeCertificate(ctx, nodeID, req.GetCsrPem())
+}
+
+// RegisterNode refreshes metadata for the node identified by its certificate.
 func (h *AgentHandler) RegisterNode(ctx context.Context, req *takov1.RegisterNodeRequest) (*takov1.RegisterNodeResponse, error) {
+	nodeID, _ := ctx.Value(nodeAuthKey{}).(string)
 	if h.orchestrator != nil {
-		return h.orchestrator.RegisterNode(ctx, req)
+		return h.orchestrator.RegisterNode(ctx, nodeID, req)
 	}
-	masterID := h.masterNodeID
-	if masterID == "" {
-		masterID = "tako-master-01"
-	}
-	isMasterNode := req.GetNodeId() == masterID || req.GetName() == masterID
-	if req.GetRole() == "leader" && !isMasterNode {
-		return nil, status.Error(codes.PermissionDenied, "cannot register node with leader role")
-	}
-	token := "tako-agent-" + req.GetNodeId() + "-token"
-	h.tokenStoreMu.Lock()
-	if h.tokenStore != nil {
-		h.tokenStore[token] = req.GetNodeId()
-	}
-	h.tokenStoreMu.Unlock()
 	return &takov1.RegisterNodeResponse{
-		NodeId:       req.GetNodeId(),
+		NodeId:       nodeID,
 		Status:       "registered",
 		RegisteredAt: time.Now().UTC().Format(time.RFC3339),
-		AuthToken:    token,
 	}, nil
 }
 
 // Heartbeat handles incoming metrics from worker nodes and persists them to SQLite.
 func (h *AgentHandler) Heartbeat(ctx context.Context, req *takov1.HeartbeatRequest) (*takov1.HeartbeatResponse, error) {
 	callerNode, _ := ctx.Value(nodeAuthKey{}).(string)
-	if callerNode != "" && callerNode != "master" && callerNode != req.GetNodeId() {
+	if callerNode != req.GetNodeId() {
 		return nil, status.Errorf(codes.PermissionDenied, "authenticated node %s cannot send heartbeat for %s", callerNode, req.GetNodeId())
 	}
 	if h.orchestrator != nil {
@@ -93,7 +95,7 @@ func (h *AgentHandler) StreamTasks(stream takov1.AgentService_StreamTasksServer)
 	}
 
 	callerNode, _ := stream.Context().Value(nodeAuthKey{}).(string)
-	if callerNode != "" && callerNode != "master" && callerNode != nodeID {
+	if callerNode != nodeID {
 		return status.Errorf(codes.PermissionDenied, "authenticated node %s cannot claim session for %s", callerNode, nodeID)
 	}
 
@@ -137,9 +139,15 @@ func (h *AgentHandler) StreamTasks(stream takov1.AgentService_StreamTasksServer)
 		}
 	}()
 
+	var revoked <-chan struct{}
+	if sess != nil {
+		revoked = sess.Revoked()
+	}
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
+	case <-revoked:
+		return status.Error(codes.Unauthenticated, "node certificate revoked")
 	case err := <-errChan:
 		return err
 	}
@@ -147,7 +155,6 @@ func (h *AgentHandler) StreamTasks(stream takov1.AgentService_StreamTasksServer)
 
 // NewServer initializes and configures a gRPC server with authentication and service stubs.
 func NewServer(cfg ServerConfig) *grpc.Server {
-	fallbackTokens := make(map[string]string)
 	mid := cfg.MasterNodeID
 	if mid == "" && cfg.Orchestrator != nil {
 		mid = cfg.Orchestrator.MasterNodeID()
@@ -155,10 +162,10 @@ func NewServer(cfg ServerConfig) *grpc.Server {
 	agentHandler := &AgentHandler{
 		orchestrator: cfg.Orchestrator,
 		masterNodeID: mid,
-		tokenStore:   fallbackTokens,
 	}
 
 	opts := []grpc.ServerOption{
+		grpc.Creds(credentials.NewTLS(cfg.TLSConfig)),
 		grpc.KeepaliveEnforcementPolicy(keepalive.EnforcementPolicy{
 			MinTime:             5 * time.Second,
 			PermitWithoutStream: true,
@@ -168,8 +175,8 @@ func NewServer(cfg ServerConfig) *grpc.Server {
 			Time:              30 * time.Second,
 			Timeout:           5 * time.Second,
 		}),
-		grpc.UnaryInterceptor(AuthInterceptor(cfg.AgentSecret, cfg.Orchestrator, fallbackTokens)),
-		grpc.StreamInterceptor(StreamAuthInterceptor(cfg.AgentSecret, cfg.Orchestrator, fallbackTokens)),
+		grpc.UnaryInterceptor(AuthInterceptor(cfg.Orchestrator)),
+		grpc.StreamInterceptor(StreamAuthInterceptor(cfg.Orchestrator)),
 	}
 
 	srv := grpc.NewServer(opts...)

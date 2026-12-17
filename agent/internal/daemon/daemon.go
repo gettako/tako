@@ -29,21 +29,27 @@ import (
 type Config struct {
 	MasterURL         string
 	EnrollToken       string
-	NodeID            string
 	NodeName          string
 	Role              string
 	IPAddress         string
 	PublicIP          string
 	StateFile         string
 	HeartbeatInterval time.Duration
-	Insecure          bool
+	// CAFingerprint pins the master CA (hex SHA-256); required for first enrollment.
+	CAFingerprint string
+	// BootstrapDir optionally holds ca.crt and enroll-token written by a co-located master.
+	BootstrapDir string
 }
 
 // State represents persistent node identity and credentials stored on disk
 // so the agent can reconnect without re-enrolling from scratch.
 type State struct {
-	NodeID    string `json:"node_id"`
-	AuthToken string `json:"auth_token"`
+	NodeID        string `json:"node_id"`
+	CertPEM       string `json:"cert_pem"`
+	KeyPEM        string `json:"key_pem"`
+	CAFingerprint string `json:"ca_fingerprint"`
+	// EnrolledWith is the hash of the last enrollment token spent, so a fresh token triggers re-enrollment.
+	EnrolledWith string `json:"enrolled_with"`
 }
 
 // Daemon supervises worker node operations: registration handshake,
@@ -105,14 +111,6 @@ func New(cfg Config) (*Daemon, error) {
 		cfg.Role = "worker"
 	}
 
-	grpcCli, err := client.New(client.Config{
-		ServerAddr: cfg.MasterURL,
-		Insecure:   cfg.Insecure,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("failed to initialize grpc client: %w", err)
-	}
-
 	dockerCli, err := docker.New()
 	if err != nil {
 		log.Printf("[tako-agent] warning: docker client initialization failed (%v); continuing without docker", err)
@@ -120,7 +118,6 @@ func New(cfg Config) (*Daemon, error) {
 
 	d := &Daemon{
 		cfg:           cfg,
-		grpcCli:       grpcCli,
 		dockerCli:     dockerCli,
 		collector:     metrics.NewCollector(),
 		executor:      deploy.NewExecutor(dockerCli),
@@ -128,7 +125,32 @@ func New(cfg Config) (*Daemon, error) {
 	}
 
 	d.loadState()
+	if err := d.initClient(); err != nil {
+		return nil, err
+	}
 	return d, nil
+}
+
+// initClient builds the master client pinned to the best known CA fingerprint and installs the stored certificate.
+func (d *Daemon) initClient() error {
+	fp := d.cfg.CAFingerprint
+	if fp == "" {
+		fp = d.state.CAFingerprint
+	}
+	if fp == "" {
+		fp = d.bootstrapFingerprint()
+	}
+	cli, err := client.New(client.Config{ServerAddr: d.cfg.MasterURL, CAFingerprint: fp})
+	if err != nil {
+		return fmt.Errorf("failed to initialize grpc client: %w", err)
+	}
+	if d.state.CertPEM != "" {
+		if pair, _, err := client.LoadKeyPair(d.state.CertPEM, d.state.KeyPEM); err == nil {
+			cli.SetCertificate(pair)
+		}
+	}
+	d.grpcCli = cli
+	return nil
 }
 
 // loadState reads persistent node ID and auth token from the state file on disk.
@@ -143,7 +165,6 @@ func (d *Daemon) loadState() {
 	var s State
 	if err := json.Unmarshal(data, &s); err == nil && s.NodeID != "" {
 		d.state = s
-		d.grpcCli.SetAuthToken(s.AuthToken)
 		log.Printf("[tako-agent] loaded existing state: node_id=%s", s.NodeID)
 	}
 }
@@ -177,17 +198,7 @@ func (d *Daemon) EnsureRegistered(ctx context.Context) error {
 		}
 	}
 
-	nodeID := d.cfg.NodeID
-	if nodeID == "" {
-		if d.state.NodeID != "" {
-			nodeID = d.state.NodeID
-		} else {
-			nodeID = d.cfg.NodeName
-		}
-	}
-
 	req := &takov1.RegisterNodeRequest{
-		NodeId:        nodeID,
 		Name:          d.cfg.NodeName,
 		IpAddress:     d.cfg.IPAddress,
 		PublicIp:      d.cfg.PublicIP,
@@ -198,21 +209,29 @@ func (d *Daemon) EnsureRegistered(ctx context.Context) error {
 		DockerVersion: dockerVer,
 		Os:            sysInfo.OS,
 		KernelVersion: sysInfo.KernelVersion,
-		EnrollToken:   d.cfg.EnrollToken,
 	}
 
-	log.Printf("[tako-agent] registering node %s with master %s...", nodeID, d.cfg.MasterURL)
+	if err := d.ensureCertificate(ctx); err != nil {
+		return err
+	}
+	req.NodeId = d.state.NodeID
+
+	log.Printf("[tako-agent] registering node %s with master %s...", d.state.NodeID, d.cfg.MasterURL)
 	resp, err := d.grpcCli.RegisterNode(ctx, req)
+	if status.Code(err) == codes.Unauthenticated {
+		// Revoked, superseded or expired certificate: a fresh enrollment token is the way back in.
+		if token, _ := d.enrollToken(); token != "" && hashToken(token) != d.state.EnrolledWith {
+			d.state.CertPEM = ""
+			if err := d.ensureCertificate(ctx); err != nil {
+				return err
+			}
+			req.NodeId = d.state.NodeID
+			resp, err = d.grpcCli.RegisterNode(ctx, req)
+		}
+	}
 	if err != nil {
 		return fmt.Errorf("node registration failed: %w", err)
 	}
-
-	d.state = State{
-		NodeID:    resp.GetNodeId(),
-		AuthToken: resp.GetAuthToken(),
-	}
-	d.grpcCli.SetAuthToken(resp.GetAuthToken())
-	_ = d.saveState()
 
 	log.Printf("[tako-agent] node registered successfully: id=%s status=%s", resp.GetNodeId(), resp.GetStatus())
 	return nil
@@ -233,6 +252,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 
 	// Start bi-directional task streaming loop with master
 	go d.listenTasks(ctx)
+	go d.renewLoop(ctx)
 
 	log.Printf("[tako-agent] starting heartbeat loop (interval: %v)...", d.cfg.HeartbeatInterval)
 	ticker := time.NewTicker(d.cfg.HeartbeatInterval)

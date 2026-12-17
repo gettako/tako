@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gettako.dev/tako/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -32,11 +33,10 @@ func TestDomainAddRemove_SyncsTraefikWithoutRedeploy(t *testing.T) {
 	router := newTestRouter(t, dbConn, orch)
 	ctx := context.Background()
 
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-dom-sync",
-		Name:        "node-dom-sync",
-		IpAddress:   "10.0.0.50",
-		EnrollToken: "test-secret",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId:    "node-dom-sync",
+		Name:      "node-dom-sync",
+		IpAddress: "10.0.0.50",
 	})
 	taskChan := make(chan *takov1.MasterTask, 10)
 	sess := orch.RegisterAgentSession("node-dom-sync", taskChan)
@@ -147,11 +147,10 @@ func TestMaintenanceMode_StopsTrafficAndRestoresRealHealth(t *testing.T) {
 	router := newTestRouter(t, dbConn, orch)
 	ctx := context.Background()
 
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-maint-sync",
-		Name:        "node-maint-sync",
-		IpAddress:   "10.0.0.51",
-		EnrollToken: "test-secret",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId:    "node-maint-sync",
+		Name:      "node-maint-sync",
+		IpAddress: "10.0.0.51",
 	})
 	taskChan := make(chan *takov1.MasterTask, 10)
 	sess := orch.RegisterAgentSession("node-maint-sync", taskChan)

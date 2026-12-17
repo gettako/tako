@@ -4,7 +4,7 @@
 // SQLite database and drives it through its public interfaces only, the way
 // the console and a worker agent do. Run: go test -tags e2e ./e2e/...
 //
-// Set TAKO_E2E_BASE_URL (and TAKO_E2E_ADMIN_EMAIL/PASSWORD, TAKO_E2E_AGENT_SECRET,
+// Set TAKO_E2E_BASE_URL (and TAKO_E2E_ADMIN_EMAIL/PASSWORD,
 // TAKO_E2E_GRPC_ADDR) to run the same suite against an already deployed
 // cluster, e.g. the Incus master (see e2e/incus.sh).
 package e2e
@@ -12,7 +12,16 @@ package e2e
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/hex"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"io"
 	"net"
@@ -28,13 +37,12 @@ import (
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"
 )
 
 type env struct {
-	base, email, password, secret, grpcAddr string
+	base, email, password, grpcAddr string
 }
 
 func freePort(t *testing.T) string {
@@ -58,7 +66,6 @@ func setupWithEnv(t *testing.T, extraEnv ...string) env {
 			base:     strings.TrimRight(base, "/"),
 			email:    os.Getenv("TAKO_E2E_ADMIN_EMAIL"),
 			password: os.Getenv("TAKO_E2E_ADMIN_PASSWORD"),
-			secret:   os.Getenv("TAKO_E2E_AGENT_SECRET"),
 			grpcAddr: os.Getenv("TAKO_E2E_GRPC_ADDR"),
 		}
 	}
@@ -67,13 +74,12 @@ func setupWithEnv(t *testing.T, extraEnv ...string) env {
 	if out, err := exec.Command("go", "build", "-o", bin, "../cmd/server").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
-	e := env{email: "e2e@gettako.dev", password: "e2e-password-123", secret: "e2e-agent-secret"}
+	e := env{email: "e2e@gettako.dev", password: "e2e-password-123"}
 	httpPort, grpcPort := freePort(t), freePort(t)
 	cmd := exec.Command(bin)
 	cmd.Env = append(os.Environ(),
 		"TAKO_HTTP_PORT="+httpPort, "TAKO_GRPC_PORT="+grpcPort,
 		"TAKO_DB_PATH="+filepath.Join(dir, "tako.db"),
-		"TAKO_AGENT_SECRET="+e.secret,
 		"TAKO_INITIAL_ADMIN_EMAIL="+e.email, "TAKO_INITIAL_ADMIN_PASSWORD="+e.password,
 		"TAKO_ENV=test",
 	)
@@ -427,51 +433,80 @@ func TestE2E(t *testing.T) {
 		c.expect(401, "GET", "/api/v1/auth/me", nil)
 	})
 
-	t.Run("agent gRPC: auth, register, heartbeat", func(t *testing.T) {
-		if e.grpcAddr == "" || e.secret == "" {
-			t.Skip("TAKO_E2E_GRPC_ADDR / TAKO_E2E_AGENT_SECRET not set")
+	t.Run("agent gRPC: mTLS enroll, register, heartbeat, revoke", func(t *testing.T) {
+		if e.grpcAddr == "" {
+			t.Skip("TAKO_E2E_GRPC_ADDR not set")
 		}
-		conn, err := grpc.NewClient(e.grpcAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
-		if err != nil {
-			t.Fatal(err)
+		var issued struct {
+			Token         string `json:"token"`
+			CAFingerprint string `json:"ca_fingerprint"`
 		}
-		defer conn.Close()
-		ac := takov1.NewAgentServiceClient(conn)
+		if err := json.Unmarshal(admin.expect(200, "POST", "/api/v1/nodes/enroll-token", nil), &issued); err != nil || issued.Token == "" || issued.CAFingerprint == "" {
+			t.Fatalf("enroll-token response: %+v %v", issued, err)
+		}
+		var cert *tls.Certificate
+		dial := func() *grpc.ClientConn {
+			cfg := &tls.Config{
+				MinVersion:         tls.VersionTLS13,
+				InsecureSkipVerify: true, // pinned below
+				VerifyPeerCertificate: func(raw [][]byte, _ [][]*x509.Certificate) error {
+					sum := sha256.Sum256(raw[len(raw)-1])
+					if hex.EncodeToString(sum[:]) != issued.CAFingerprint {
+						return fmt.Errorf("CA fingerprint mismatch")
+					}
+					return nil
+				},
+			}
+			if cert != nil {
+				cfg.Certificates = []tls.Certificate{*cert}
+			}
+			conn, err := grpc.NewClient(e.grpcAddr, grpc.WithTransportCredentials(credentials.NewTLS(cfg)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = conn.Close() })
+			return conn
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 
-		if _, err := ac.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: "e2e-node"}); status.Code(err) != codes.Unauthenticated {
-			t.Fatalf("anonymous heartbeat must be rejected: %v", err)
+		anon := takov1.NewAgentServiceClient(dial())
+		if _, err := anon.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: "e2e-node"}); status.Code(err) != codes.Unauthenticated {
+			t.Fatalf("heartbeat without client certificate must be rejected: %v", err)
 		}
-		bad := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer wrong")
-		if _, err := ac.Heartbeat(bad, &takov1.HeartbeatRequest{NodeId: "e2e-node"}); status.Code(err) != codes.Unauthenticated {
-			t.Fatalf("wrong secret must be rejected: %v", err)
-		}
-		if _, err := ac.RegisterNode(ctx, &takov1.RegisterNodeRequest{NodeId: "rogue", Name: "rogue", EnrollToken: "wrong"}); status.Code(err) != codes.PermissionDenied {
+		key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		csr, _ := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{Subject: pkix.Name{CommonName: "e2e-node"}}, key)
+		csrPEM := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE REQUEST", Bytes: csr}))
+		if _, err := anon.Enroll(ctx, &takov1.EnrollRequest{Token: "wrong", CsrPem: csrPEM, Name: "rogue"}); status.Code(err) != codes.PermissionDenied {
 			t.Fatalf("wrong enroll token must be rejected: %v", err)
 		}
-		if _, err := ac.RegisterNode(ctx, &takov1.RegisterNodeRequest{NodeId: "rogue", Name: "rogue", Role: "leader", EnrollToken: e.secret}); status.Code(err) != codes.PermissionDenied {
-			t.Fatalf("non-master must not register as leader: %v", err)
-		}
-		reg, err := ac.RegisterNode(ctx, &takov1.RegisterNodeRequest{NodeId: "e2e-node", Name: "e2e-node", IpAddress: "10.0.0.50", PublicIp: "203.0.113.50", EnrollToken: e.secret})
+		resp, err := anon.Enroll(ctx, &takov1.EnrollRequest{Token: issued.Token, CsrPem: csrPEM, Name: "e2e-node", IpAddress: "10.0.0.50", PublicIp: "203.0.113.50"})
 		if err != nil {
+			t.Fatalf("enroll: %v", err)
+		}
+		block, _ := pem.Decode([]byte(resp.GetCertPem()))
+		cert = &tls.Certificate{Certificate: [][]byte{block.Bytes}, PrivateKey: key}
+		if _, err := anon.Enroll(ctx, &takov1.EnrollRequest{Token: issued.Token, CsrPem: csrPEM, Name: "again"}); status.Code(err) != codes.PermissionDenied {
+			t.Fatalf("enrollment token must be single-use: %v", err)
+		}
+
+		id := resp.GetNodeId()
+		ac := takov1.NewAgentServiceClient(dial())
+		if _, err := ac.RegisterNode(ctx, &takov1.RegisterNodeRequest{Name: "e2e-node", IpAddress: "10.0.0.50"}); err != nil {
 			t.Fatalf("register: %v", err)
 		}
-		token := reg.GetAuthToken()
-		if token == "" {
-			token = e.secret
+		if _, err := ac.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: id, CpuPercent: 5}); err != nil {
+			t.Fatalf("mTLS heartbeat: %v", err)
 		}
-		good := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)
-		if _, err := ac.Heartbeat(good, &takov1.HeartbeatRequest{NodeId: "e2e-node", CpuPercent: 5}); err != nil {
-			t.Fatalf("authed heartbeat: %v", err)
+		if _, err := ac.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: "someone-else"}); status.Code(err) != codes.PermissionDenied {
+			t.Fatalf("certificate must be scoped to its node: %v", err)
 		}
-		if reg.GetAuthToken() != "" {
-			if _, err := ac.Heartbeat(good, &takov1.HeartbeatRequest{NodeId: "someone-else"}); status.Code(err) != codes.PermissionDenied {
-				t.Fatalf("node token must be scoped to its node: %v", err)
-			}
-		}
-		if !bytes.Contains(admin.expect(200, "GET", "/api/v1/nodes", nil), []byte("e2e-node")) {
+		if !bytes.Contains(admin.expect(200, "GET", "/api/v1/nodes", nil), []byte(id)) {
 			t.Fatal("registered node not visible via REST")
+		}
+		admin.expect(200, "DELETE", "/api/v1/nodes/"+id, nil)
+		if _, err := ac.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: id}); status.Code(err) != codes.Unauthenticated {
+			t.Fatalf("deleted node's certificate must be rejected before expiry: %v", err)
 		}
 	})
 }

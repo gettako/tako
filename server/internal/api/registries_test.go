@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gettako.dev/tako/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -112,10 +113,9 @@ func TestRegistriesAPI(t *testing.T) {
 	t.Run("Create Service with Registry and Verify Auth Attachment", func(t *testing.T) {
 		// Register a node and agent session
 		nodeID := "node-reg-test-01"
-		_, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-			NodeId:      nodeID,
-			Name:        "Registry Test Node",
-			EnrollToken: "test-enroll",
+		_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+			NodeId: nodeID,
+			Name:   "Registry Test Node",
 		})
 		if err != nil {
 			t.Fatalf("RegisterNode failed: %v", err)
@@ -163,10 +163,9 @@ func TestRegistriesAPI(t *testing.T) {
 
 	t.Run("Auto-match Registry by Image Domain Prefix", func(t *testing.T) {
 		nodeID := "node-reg-auto-01"
-		_, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-			NodeId:      nodeID,
-			Name:        "Registry Auto Test Node",
-			EnrollToken: "test-enroll",
+		_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+			NodeId: nodeID,
+			Name:   "Registry Auto Test Node",
 		})
 		if err != nil {
 			t.Fatalf("RegisterNode failed: %v", err)

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gettako.dev/tako/internal/testutil"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -32,10 +33,9 @@ func TestServiceCRUDAndLifecycle(t *testing.T) {
 		Tags:        "[]",
 	})
 
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-srv-crud",
-		Name:        "CRUD Node",
-		EnrollToken: "test-enroll",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId: "node-srv-crud",
+		Name:   "CRUD Node",
 	})
 
 	var serviceID string
@@ -859,10 +859,9 @@ func TestServiceMaintenanceMode(t *testing.T) {
 		Status:      "healthy",
 		Tags:        "[]",
 	})
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-maint",
-		Name:        "Maint Node",
-		EnrollToken: "maint-token",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId: "node-maint",
+		Name:   "Maint Node",
 	})
 
 	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{
@@ -950,11 +949,10 @@ func TestServiceHealthCheckProbes(t *testing.T) {
 		Status:      "healthy",
 		Tags:        "[]",
 	})
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-probe",
-		Name:        "Probe Node",
-		IpAddress:   "127.0.0.1",
-		EnrollToken: "probe-token",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId:    "node-probe",
+		Name:      "Probe Node",
+		IpAddress: "127.0.0.1",
 	})
 
 	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{
@@ -1118,4 +1116,3 @@ func TestServiceHealthCheckProbes(t *testing.T) {
 		}
 	})
 }
-

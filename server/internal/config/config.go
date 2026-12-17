@@ -12,10 +12,13 @@ type Config struct {
 	GRPCPort      string
 	DBPath        string
 	Env           string
-	AgentSecret   string
 	AdminEmail    string
 	AdminPassword string
 	NodeName      string
+	// GRPCSANs are extra DNS names/IPs for the gRPC server certificate.
+	GRPCSANs string
+	// BootstrapDir, when set, receives the CA certificate and a one-time master-agent enrollment token.
+	BootstrapDir string
 	// TrustedProxies is a comma separated list of CIDRs/IPs allowed to set
 	// X-Forwarded-For / X-Real-IP. Empty means loopback + private ranges.
 	TrustedProxies string
@@ -58,10 +61,11 @@ func Load() *Config {
 		GRPCPort:       getEnv("TAKO_GRPC_PORT", DefaultGRPCPort),
 		DBPath:         getEnv("TAKO_DB_PATH", DefaultDBPath),
 		Env:            getEnv("TAKO_ENV", DefaultEnv),
-		AgentSecret:    os.Getenv("TAKO_AGENT_SECRET"),
 		AdminEmail:     getEnvAny([]string{"TAKO_INITIAL_ADMIN_EMAIL", "TAKO_ADMIN_EMAIL"}, DefaultAdminEmail),
 		AdminPassword:  getEnvAny([]string{"TAKO_INITIAL_ADMIN_PASSWORD", "TAKO_ADMIN_PASSWORD"}, DefaultAdminPassword),
 		NodeName:       getEnvAny([]string{"TAKO_NODE_NAME", "TAKO_NODE_ID"}, "tako-master-01"),
+		GRPCSANs:       os.Getenv("TAKO_GRPC_SANS"),
+		BootstrapDir:   os.Getenv("TAKO_BOOTSTRAP_DIR"),
 		TrustedProxies: os.Getenv("TAKO_TRUSTED_PROXIES"),
 	}
 }

@@ -223,7 +223,7 @@ interface PlatformDataContextType {
     updates: { name?: string; ipAddress?: string; publicIp?: string }
   ) => Promise<void>
   deleteNode: (id: string) => Promise<void>
-  generateEnrollToken: () => Promise<string>
+  generateEnrollToken: () => Promise<{ token: string; caFingerprint: string }>
 
   addProject: (project: CreateProjectInput) => Promise<Project>
   deleteProject: (id: string) => Promise<void>

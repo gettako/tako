@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gettako.dev/tako/internal/testutil"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -44,11 +45,10 @@ func TestInputValidationAndUniqueConflicts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateProject failed: %v", err)
 	}
-	_, err = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-val-1",
-		Name:        "node-val-1",
-		IpAddress:   "10.0.0.10",
-		EnrollToken: "test-secret",
+	_, err = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId:    "node-val-1",
+		Name:      "node-val-1",
+		IpAddress: "10.0.0.10",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
@@ -327,24 +327,22 @@ func TestResourceLimitValidation(t *testing.T) {
 	}
 
 	// Node with known capacity: 4 cores, 8192 MB RAM
-	_, err = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+	_, err = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
 		NodeId:        "node-cap-4c",
 		Name:          "node-cap-4c",
 		IpAddress:     "10.0.0.20",
 		CpuTotalCores: 4,
 		MemoryTotalMb: 8192,
-		EnrollToken:   "test-secret",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
 	}
 
 	// Node with 0 reported capacity (falls back to global ceiling 128 cores / 524288 MB)
-	_, err = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-cap-zero",
-		Name:        "node-cap-zero",
-		IpAddress:   "10.0.0.21",
-		EnrollToken: "test-secret",
+	_, err = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId:    "node-cap-zero",
+		Name:      "node-cap-zero",
+		IpAddress: "10.0.0.21",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
@@ -516,11 +514,10 @@ func TestDatabaseDefaultsRedisAuthAndMaskedList(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateProject failed: %v", err)
 	}
-	_, err = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-db-sec",
-		Name:        "node-db-sec",
-		IpAddress:   "10.0.0.70",
-		EnrollToken: "test-secret",
+	_, err = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId:    "node-db-sec",
+		Name:      "node-db-sec",
+		IpAddress: "10.0.0.70",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
@@ -635,11 +632,11 @@ func TestDatabaseDefaultsRedisAuthAndMaskedList(t *testing.T) {
 
 	// Direct maskConnectionString checks across all 4 DB engines
 	maskCases := map[string]string{
-		"postgresql://tako:s3cr3t@10.0.0.1:5432/mydb":                  "postgresql://tako:********@10.0.0.1:5432/mydb",
-		"mysql://tako:s3cr3t@tcp(10.0.0.1:3306)/mydb":                  "mysql://tako:********@tcp(10.0.0.1:3306)/mydb",
-		"redis://:s3cr3t@10.0.0.1:6379":                                "redis://:********@10.0.0.1:6379",
-		"mongodb://tako:s3cr3t@10.0.0.1:27017/mydb?authSource=admin":   "mongodb://tako:********@10.0.0.1:27017/mydb?authSource=admin",
-		"redis://10.0.0.1:6379":                                        "redis://10.0.0.1:6379",
+		"postgresql://tako:s3cr3t@10.0.0.1:5432/mydb":                "postgresql://tako:********@10.0.0.1:5432/mydb",
+		"mysql://tako:s3cr3t@tcp(10.0.0.1:3306)/mydb":                "mysql://tako:********@tcp(10.0.0.1:3306)/mydb",
+		"redis://:s3cr3t@10.0.0.1:6379":                              "redis://:********@10.0.0.1:6379",
+		"mongodb://tako:s3cr3t@10.0.0.1:27017/mydb?authSource=admin": "mongodb://tako:********@10.0.0.1:27017/mydb?authSource=admin",
+		"redis://10.0.0.1:6379":                                      "redis://10.0.0.1:6379",
 	}
 	for in, want := range maskCases {
 		if got := maskConnectionString(in); got != want {

@@ -19,7 +19,7 @@ The control plane reads configuration from the environment upon startup.
 | `TAKO_GRPC_PORT` | `50051` | TCP port for gRPC streaming connections with worker agents. |
 | `TAKO_DB_PATH` | `tako.db` | Filesystem path to the embedded SQLite database file. |
 | `TAKO_ENV` | `development` | Runtime environment mode (`development` or `production`). |
-| `TAKO_AGENT_SECRET` | *empty* | Shared secret or enrollment token used to authorize incoming agent connections. |
+| `TAKO_GRPC_SANS` | *empty* | Extra comma-separated DNS names/IPs added to the gRPC server certificate. The internal CA is created automatically on first start. |
 | `TAKO_INITIAL_ADMIN_EMAIL` | `admin@gettako.dev` | Email for the first admin account, created on first boot. |
 | `TAKO_INITIAL_ADMIN_PASSWORD` | *(set by installer)* | Password for the first admin account. The installer generates a random one if you do not provide it — there is no fixed default to rely on. |
 | `TAKO_NODE_NAME` | `tako-master-01` | Human-readable identifier for the master node. |
@@ -31,7 +31,6 @@ TAKO_ENV=production
 TAKO_HTTP_PORT=8080
 TAKO_GRPC_PORT=50051
 TAKO_DB_PATH=/etc/tako/data/tako.db
-TAKO_AGENT_SECRET=super-secure-cluster-token
 TAKO_INITIAL_ADMIN_EMAIL=operator@example.com
 TAKO_INITIAL_ADMIN_PASSWORD=change-me-immediately-123
 ```
@@ -45,21 +44,21 @@ The worker daemon can be configured via environment variables or CLI flags passe
 | Flag | Environment Variable | Default Value | Description |
 | :--- | :--- | :--- | :--- |
 | `--master-url` | `TAKO_MASTER_URL` | `127.0.0.1:50051` | Address (`host:port`) of the master gRPC server. |
-| `--token` | `TAKO_ENROLL_TOKEN` | *empty* | Enrollment token matching master's `TAKO_AGENT_SECRET`. |
-| `--node-id` | `TAKO_NODE_ID` | *auto-generated* | Unique identifier for this worker node. |
+| `--token` | `TAKO_ENROLL_TOKEN` | *empty* | One-time enrollment token from the console install command. Only needed to enroll (or re-enroll). |
+| `--ca-fingerprint` | `TAKO_CA_FINGERPRINT` | *empty* | SHA-256 fingerprint of the master CA, from the console install command. The agent refuses any master that does not match. |
 | `--node-name` | `TAKO_NODE_NAME` | `$HOSTNAME` | Human-readable name displayed in the console. |
 | `--role` | `TAKO_NODE_ROLE` | `worker` | Node role classification (`leader` or `worker`). |
 | `--ip-address` | `TAKO_IP_ADDRESS` | *auto-detected* | Private/internal IP address of the node. |
 | `--public-ip` | `TAKO_PUBLIC_IP` | *auto-detected* | Public IPv4 address probed via external echo endpoints. |
 | `--interval` | `TAKO_METRICS_INTERVAL` | `3s` | Interval for streaming heartbeat and telemetry metrics. |
 | `--state-file` | `TAKO_STATE_FILE` | `/tmp/tako-agent.json` | Path where local node registration state is persisted. |
-| `--insecure` | `TAKO_INSECURE` | `true` | Plaintext gRPC connection. The server does not offer TLS yet, so this must stay `true` — protect the connection by restricting port 50051 to your workers or a private network (see [Limitations](/limitations)). |
 | *N/A* | `TAKO_TRAEFIK_DYNAMIC_DIR`| `/etc/tako/traefik/dynamic` | Directory where Traefik dynamic YAML routes are written. |
 
 ### Minimal Worker `.env` Example
 ```bash
 TAKO_MASTER_URL=master.example.com:50051
-TAKO_ENROLL_TOKEN=super-secure-cluster-token
+TAKO_ENROLL_TOKEN=<token from console>
+TAKO_CA_FINGERPRINT=<fingerprint from console>
 TAKO_NODE_NAME=edge-sg-01
 TAKO_NODE_ROLE=worker
 TAKO_METRICS_INTERVAL=3s

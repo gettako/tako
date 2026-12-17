@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/pki"
 	"gettako.dev/tako/internal/store"
 	"github.com/go-chi/chi/v5"
 )
@@ -32,6 +33,14 @@ func newTestRouter(t *testing.T, database *sql.DB, orch *orchestrator.Orchestrat
 	}
 	token := "test-admin-token-" + user.ID
 	orch.RegisterUserSession(token, user)
+
+	if orch.PKI() == nil {
+		ca, err := pki.Load(context.Background(), database, []string{"127.0.0.1"})
+		if err != nil {
+			t.Fatalf("pki.Load failed: %v", err)
+		}
+		orch.SetPKI(ca)
+	}
 
 	router := NewRouter(database, orch)
 	return &internalTestRouterWrapper{
