@@ -176,6 +176,29 @@ func TestServiceVolumesCreatePatchValidationAndDeployDispatch(t *testing.T) {
 		t.Fatalf("expected patched volumes, got %+v", patched.Volumes)
 	}
 
+	// 3b. Verify GET /api/v1/services, ListServicesByProject, and ListServicesByNode all scan volumes cleanly
+	reqList := httptest.NewRequest(http.MethodGet, "/api/v1/services", nil)
+	wList := httptest.NewRecorder()
+	router.ServeHTTP(wList, reqList)
+	if wList.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK for GET /api/v1/services, got %d: %s", wList.Code, wList.Body.String())
+	}
+	var listed []ServiceResponse
+	if err := json.Unmarshal(wList.Body.Bytes(), &listed); err != nil {
+		t.Fatalf("decode service list failed: %v", err)
+	}
+	if len(listed) != 1 || len(listed[0].Volumes) != 2 || listed[0].Volumes[1].Source != "/srv/certs" {
+		t.Fatalf("expected GET /api/v1/services to include scanned volumes, got %+v", listed)
+	}
+	byProj, err := orch.Queries().ListServicesByProject(ctx, "prj-vol")
+	if err != nil || len(byProj) != 1 || byProj[0].Volumes == "" {
+		t.Fatalf("ListServicesByProject failed: err=%v len=%d", err, len(byProj))
+	}
+	byNode, err := orch.Queries().ListServicesByNode(ctx, "node-vol")
+	if err != nil || len(byNode) != 1 || byNode[0].Volumes == "" {
+		t.Fatalf("ListServicesByNode failed: err=%v len=%d", err, len(byNode))
+	}
+
 	// 4. Verify DeployRequest dispatches _TAKO_VOLUMES to agent
 	taskCh := make(chan *takov1.MasterTask, 4)
 	sess := orch.RegisterAgentSession("node-vol", taskCh)

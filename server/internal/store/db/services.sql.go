@@ -346,6 +346,8 @@ func (q *Queries) ListAllServices(ctx context.Context) ([]Service, error) {
 			&i.HealthCheckRetries,
 			&i.HealthCheckInitialDelay,
 			&i.RegistryID,
+			&i.Volumes,
+			&i.PortMappings,
 		); err != nil {
 			return nil, err
 		}
@@ -488,6 +490,8 @@ func (q *Queries) ListServicesByNode(ctx context.Context, nodeID string) ([]Serv
 			&i.HealthCheckRetries,
 			&i.HealthCheckInitialDelay,
 			&i.RegistryID,
+			&i.Volumes,
+			&i.PortMappings,
 		); err != nil {
 			return nil, err
 		}
@@ -558,6 +562,8 @@ func (q *Queries) ListServicesByProject(ctx context.Context, projectID string) (
 			&i.HealthCheckRetries,
 			&i.HealthCheckInitialDelay,
 			&i.RegistryID,
+			&i.Volumes,
+			&i.PortMappings,
 		); err != nil {
 			return nil, err
 		}

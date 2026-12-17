@@ -163,6 +163,21 @@ func TestServicePortMappingsCreatePatchValidationAndDeployDispatch(t *testing.T)
 		t.Fatalf("expected 200 OK for PATCH portMappings, got %d: %s", wPatch.Code, wPatch.Body.String())
 	}
 
+	// 3b. Verify GET /api/v1/services returns scanned portMappings
+	reqList := httptest.NewRequest(http.MethodGet, "/api/v1/services", nil)
+	wList := httptest.NewRecorder()
+	router.ServeHTTP(wList, reqList)
+	if wList.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK for GET /api/v1/services, got %d: %s", wList.Code, wList.Body.String())
+	}
+	var listed []ServiceResponse
+	if err := json.Unmarshal(wList.Body.Bytes(), &listed); err != nil {
+		t.Fatalf("decode service list failed: %v", err)
+	}
+	if len(listed) != 1 || len(listed[0].PortMappings) != 3 || listed[0].PortMappings[2].HostIP != "127.0.0.1" {
+		t.Fatalf("expected GET /api/v1/services to include scanned portMappings, got %+v", listed)
+	}
+
 	// 4. Verify DeployRequest sends _TAKO_PORT_MAPPINGS to agent
 	taskCh := make(chan *takov1.MasterTask, 4)
 	sess := orch.RegisterAgentSession("node-ports", taskCh)
