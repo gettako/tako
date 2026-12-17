@@ -190,6 +190,9 @@ type Service struct {
 	RegistryID              string    `json:"registry_id"`
 	Volumes                 string    `json:"volumes"`
 	PortMappings            string    `json:"port_mappings"`
+	WatchPaths              string    `json:"watch_paths"`
+	TriggerType             string    `json:"trigger_type"`
+	TagPattern              string    `json:"tag_pattern"`
 }
 
 type ServiceDomain struct {

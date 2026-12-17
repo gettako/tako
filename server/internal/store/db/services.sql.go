@@ -22,7 +22,7 @@ INSERT INTO services (
     ?, ?, ?, ?,
     ?, ?, ?, ?, ?,
     ?
-) RETURNING id, project_id, node_id, name, slug, type, status, repository, branch, commit_hash, dockerfile, build_command, compose_file, image, database_type, database_version, connection_string, ports, replicas, cpu_limit, memory_limit_mb, publish_to_host, swap_limit_mb, auto_scaling_enabled, min_replicas, max_replicas, target_cpu_percent, auto_rollback_enabled, auto_scaling_metric, target_memory_percent, scale_down_cpu_percent, cooldown_seconds, created_at, updated_at, maintenance_mode, health_check_path, health_check_port, health_check_interval, health_check_timeout, health_check_retries, health_check_initial_delay, registry_id, volumes, port_mappings
+) RETURNING id, project_id, node_id, name, slug, type, status, repository, branch, commit_hash, dockerfile, build_command, compose_file, image, database_type, database_version, connection_string, ports, replicas, cpu_limit, memory_limit_mb, publish_to_host, swap_limit_mb, auto_scaling_enabled, min_replicas, max_replicas, target_cpu_percent, auto_rollback_enabled, auto_scaling_metric, target_memory_percent, scale_down_cpu_percent, cooldown_seconds, created_at, updated_at, maintenance_mode, health_check_path, health_check_port, health_check_interval, health_check_timeout, health_check_retries, health_check_initial_delay, registry_id, volumes, port_mappings, watch_paths, trigger_type, tag_pattern
 `
 
 type CreateServiceParams struct {
@@ -121,6 +121,9 @@ func (q *Queries) CreateService(ctx context.Context, arg CreateServiceParams) (S
 		&i.RegistryID,
 		&i.Volumes,
 		&i.PortMappings,
+		&i.WatchPaths,
+		&i.TriggerType,
+		&i.TagPattern,
 	)
 	return i, err
 }
@@ -235,7 +238,7 @@ func (q *Queries) DeleteServiceEnvVars(ctx context.Context, serviceID string) er
 }
 
 const getServiceByID = `-- name: GetServiceByID :one
-SELECT id, project_id, node_id, name, slug, type, status, repository, branch, commit_hash, dockerfile, build_command, compose_file, image, database_type, database_version, connection_string, ports, replicas, cpu_limit, memory_limit_mb, publish_to_host, swap_limit_mb, auto_scaling_enabled, min_replicas, max_replicas, target_cpu_percent, auto_rollback_enabled, auto_scaling_metric, target_memory_percent, scale_down_cpu_percent, cooldown_seconds, created_at, updated_at, maintenance_mode, health_check_path, health_check_port, health_check_interval, health_check_timeout, health_check_retries, health_check_initial_delay, registry_id, volumes, port_mappings FROM services WHERE id = ? LIMIT 1
+SELECT id, project_id, node_id, name, slug, type, status, repository, branch, commit_hash, dockerfile, build_command, compose_file, image, database_type, database_version, connection_string, ports, replicas, cpu_limit, memory_limit_mb, publish_to_host, swap_limit_mb, auto_scaling_enabled, min_replicas, max_replicas, target_cpu_percent, auto_rollback_enabled, auto_scaling_metric, target_memory_percent, scale_down_cpu_percent, cooldown_seconds, created_at, updated_at, maintenance_mode, health_check_path, health_check_port, health_check_interval, health_check_timeout, health_check_retries, health_check_initial_delay, registry_id, volumes, port_mappings, watch_paths, trigger_type, tag_pattern FROM services WHERE id = ? LIMIT 1
 `
 
 func (q *Queries) GetServiceByID(ctx context.Context, id string) (Service, error) {
@@ -286,12 +289,15 @@ func (q *Queries) GetServiceByID(ctx context.Context, id string) (Service, error
 		&i.RegistryID,
 		&i.Volumes,
 		&i.PortMappings,
+		&i.WatchPaths,
+		&i.TriggerType,
+		&i.TagPattern,
 	)
 	return i, err
 }
 
 const listAllServices = `-- name: ListAllServices :many
-SELECT id, project_id, node_id, name, slug, type, status, repository, branch, commit_hash, dockerfile, build_command, compose_file, image, database_type, database_version, connection_string, ports, replicas, cpu_limit, memory_limit_mb, publish_to_host, swap_limit_mb, auto_scaling_enabled, min_replicas, max_replicas, target_cpu_percent, auto_rollback_enabled, auto_scaling_metric, target_memory_percent, scale_down_cpu_percent, cooldown_seconds, created_at, updated_at, maintenance_mode, health_check_path, health_check_port, health_check_interval, health_check_timeout, health_check_retries, health_check_initial_delay, registry_id, volumes, port_mappings FROM services ORDER BY created_at DESC
+SELECT id, project_id, node_id, name, slug, type, status, repository, branch, commit_hash, dockerfile, build_command, compose_file, image, database_type, database_version, connection_string, ports, replicas, cpu_limit, memory_limit_mb, publish_to_host, swap_limit_mb, auto_scaling_enabled, min_replicas, max_replicas, target_cpu_percent, auto_rollback_enabled, auto_scaling_metric, target_memory_percent, scale_down_cpu_percent, cooldown_seconds, created_at, updated_at, maintenance_mode, health_check_path, health_check_port, health_check_interval, health_check_timeout, health_check_retries, health_check_initial_delay, registry_id, volumes, port_mappings, watch_paths, trigger_type, tag_pattern FROM services ORDER BY created_at DESC
 `
 
 func (q *Queries) ListAllServices(ctx context.Context) ([]Service, error) {
@@ -348,6 +354,9 @@ func (q *Queries) ListAllServices(ctx context.Context) ([]Service, error) {
 			&i.RegistryID,
 			&i.Volumes,
 			&i.PortMappings,
+			&i.WatchPaths,
+			&i.TriggerType,
+			&i.TagPattern,
 		); err != nil {
 			return nil, err
 		}
@@ -435,7 +444,7 @@ func (q *Queries) ListServiceEnvVars(ctx context.Context, serviceID string) ([]S
 }
 
 const listServicesByNode = `-- name: ListServicesByNode :many
-SELECT id, project_id, node_id, name, slug, type, status, repository, branch, commit_hash, dockerfile, build_command, compose_file, image, database_type, database_version, connection_string, ports, replicas, cpu_limit, memory_limit_mb, publish_to_host, swap_limit_mb, auto_scaling_enabled, min_replicas, max_replicas, target_cpu_percent, auto_rollback_enabled, auto_scaling_metric, target_memory_percent, scale_down_cpu_percent, cooldown_seconds, created_at, updated_at, maintenance_mode, health_check_path, health_check_port, health_check_interval, health_check_timeout, health_check_retries, health_check_initial_delay, registry_id, volumes, port_mappings FROM services WHERE node_id = ? ORDER BY created_at DESC
+SELECT id, project_id, node_id, name, slug, type, status, repository, branch, commit_hash, dockerfile, build_command, compose_file, image, database_type, database_version, connection_string, ports, replicas, cpu_limit, memory_limit_mb, publish_to_host, swap_limit_mb, auto_scaling_enabled, min_replicas, max_replicas, target_cpu_percent, auto_rollback_enabled, auto_scaling_metric, target_memory_percent, scale_down_cpu_percent, cooldown_seconds, created_at, updated_at, maintenance_mode, health_check_path, health_check_port, health_check_interval, health_check_timeout, health_check_retries, health_check_initial_delay, registry_id, volumes, port_mappings, watch_paths, trigger_type, tag_pattern FROM services WHERE node_id = ? ORDER BY created_at DESC
 `
 
 func (q *Queries) ListServicesByNode(ctx context.Context, nodeID string) ([]Service, error) {
@@ -492,6 +501,9 @@ func (q *Queries) ListServicesByNode(ctx context.Context, nodeID string) ([]Serv
 			&i.RegistryID,
 			&i.Volumes,
 			&i.PortMappings,
+			&i.WatchPaths,
+			&i.TriggerType,
+			&i.TagPattern,
 		); err != nil {
 			return nil, err
 		}
@@ -507,7 +519,7 @@ func (q *Queries) ListServicesByNode(ctx context.Context, nodeID string) ([]Serv
 }
 
 const listServicesByProject = `-- name: ListServicesByProject :many
-SELECT id, project_id, node_id, name, slug, type, status, repository, branch, commit_hash, dockerfile, build_command, compose_file, image, database_type, database_version, connection_string, ports, replicas, cpu_limit, memory_limit_mb, publish_to_host, swap_limit_mb, auto_scaling_enabled, min_replicas, max_replicas, target_cpu_percent, auto_rollback_enabled, auto_scaling_metric, target_memory_percent, scale_down_cpu_percent, cooldown_seconds, created_at, updated_at, maintenance_mode, health_check_path, health_check_port, health_check_interval, health_check_timeout, health_check_retries, health_check_initial_delay, registry_id, volumes, port_mappings FROM services WHERE project_id = ? ORDER BY created_at DESC
+SELECT id, project_id, node_id, name, slug, type, status, repository, branch, commit_hash, dockerfile, build_command, compose_file, image, database_type, database_version, connection_string, ports, replicas, cpu_limit, memory_limit_mb, publish_to_host, swap_limit_mb, auto_scaling_enabled, min_replicas, max_replicas, target_cpu_percent, auto_rollback_enabled, auto_scaling_metric, target_memory_percent, scale_down_cpu_percent, cooldown_seconds, created_at, updated_at, maintenance_mode, health_check_path, health_check_port, health_check_interval, health_check_timeout, health_check_retries, health_check_initial_delay, registry_id, volumes, port_mappings, watch_paths, trigger_type, tag_pattern FROM services WHERE project_id = ? ORDER BY created_at DESC
 `
 
 func (q *Queries) ListServicesByProject(ctx context.Context, projectID string) ([]Service, error) {
@@ -564,6 +576,9 @@ func (q *Queries) ListServicesByProject(ctx context.Context, projectID string) (
 			&i.RegistryID,
 			&i.Volumes,
 			&i.PortMappings,
+			&i.WatchPaths,
+			&i.TriggerType,
+			&i.TagPattern,
 		); err != nil {
 			return nil, err
 		}

@@ -214,6 +214,30 @@ func ValidateComposeFile(raw string) error {
 	return nil
 }
 
+// NormalizeWatchPaths trims whitespace and drops empty path entries.
+func NormalizeWatchPaths(paths []string) []string {
+	out := make([]string, 0, len(paths))
+	for _, p := range paths {
+		clean := strings.TrimSpace(p)
+		if clean != "" {
+			out = append(out, clean)
+		}
+	}
+	return out
+}
+
+// ValidateTriggerType validates and normalizes a service auto-deploy trigger type ("push" or "tag").
+func ValidateTriggerType(raw string) (string, error) {
+	t := strings.ToLower(strings.TrimSpace(raw))
+	if t == "" {
+		return "push", nil
+	}
+	if t != "push" && t != "tag" {
+		return "", fmt.Errorf("invalid triggerType %q: must be 'push' or 'tag'", raw)
+	}
+	return t, nil
+}
+
 // CreateServiceParams specifies parameters for registering a new application or database service.
 type CreateServiceParams struct {
 	ProjectID        string
@@ -229,6 +253,9 @@ type CreateServiceParams struct {
 	Ports            []int32
 	PortMappings     []ServicePortMapping
 	Volumes          []ServiceVolume
+	WatchPaths       []string
+	TriggerType      string
+	TagPattern       string
 	Replicas         int64
 	Domains          []string
 	EnvironmentVars  map[string]string
@@ -257,6 +284,9 @@ type UpdateServiceParams struct {
 	PublishToHost           *bool
 	Volumes                 *[]ServiceVolume
 	PortMappings            *[]ServicePortMapping
+	WatchPaths              *[]string
+	TriggerType             *string
+	TagPattern              *string
 	CPULimit                *float64
 	MemoryLimitMB           *int64
 	SwapLimitMB             *int64
@@ -438,6 +468,20 @@ func (o *Orchestrator) UpdateService(ctx context.Context, id string, p UpdateSer
 	}
 	if p.ComposeFile != nil {
 		_, _ = o.db.ExecContext(ctx, "UPDATE services SET compose_file = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", *p.ComposeFile, id)
+	}
+	if p.WatchPaths != nil {
+		wp := NormalizeWatchPaths(*p.WatchPaths)
+		if b, err := json.Marshal(wp); err == nil {
+			_, _ = o.db.ExecContext(ctx, "UPDATE services SET watch_paths = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", string(b), id)
+		}
+	}
+	if p.TriggerType != nil {
+		if tt, err := ValidateTriggerType(*p.TriggerType); err == nil {
+			_, _ = o.db.ExecContext(ctx, "UPDATE services SET trigger_type = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", tt, id)
+		}
+	}
+	if p.TagPattern != nil {
+		_, _ = o.db.ExecContext(ctx, "UPDATE services SET tag_pattern = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", strings.TrimSpace(*p.TagPattern), id)
 	}
 
 	updated, err := o.queries.GetServiceByID(ctx, id)
@@ -732,6 +776,23 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 			srv.PortMappings = string(b)
 		}
 	}
+	watchPaths := NormalizeWatchPaths(p.WatchPaths)
+	if len(watchPaths) > 0 {
+		if b, err := json.Marshal(watchPaths); err == nil {
+			_, _ = o.db.ExecContext(ctx, "UPDATE services SET watch_paths = ? WHERE id = ?", string(b), serviceID)
+			srv.WatchPaths = string(b)
+		}
+	}
+	triggerType, ttErr := ValidateTriggerType(p.TriggerType)
+	if ttErr != nil {
+		triggerType = "push"
+	}
+	tagPattern := strings.TrimSpace(p.TagPattern)
+	if triggerType != "push" || tagPattern != "" {
+		_, _ = o.db.ExecContext(ctx, "UPDATE services SET trigger_type = ?, tag_pattern = ? WHERE id = ?", triggerType, tagPattern, serviceID)
+		srv.TriggerType = triggerType
+		srv.TagPattern = tagPattern
+	}
 
 	_, _ = o.RecordAudit(ctx, AuditLogInput{
 		Action:     "create_service",
@@ -846,6 +907,58 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 	}
 
 	return o.DispatchContainerAction(ctx, srv.NodeID, "tako-app-"+srv.Slug, "sync-routes:"+string(payloadBytes))
+}
+
+// RecordSkippedDeployment persists a skipped deployment record when a webhook push does not match watch paths.
+func (o *Orchestrator) RecordSkippedDeployment(ctx context.Context, serviceID, branch, commitHash, commitMsg, author, reason string) (*db.Deployment, error) {
+	now := time.Now().UTC()
+	nowStr := formatStepTime(now)
+	depID := "dep-" + randomHex(8)
+	if strings.TrimSpace(commitMsg) == "" {
+		commitMsg = "Webhook push skipped"
+	}
+	if strings.TrimSpace(author) == "" {
+		author = "github-webhook"
+	}
+	steps := []DeploymentStepJSON{
+		{
+			Name:       "Skipped",
+			Status:     "skipped",
+			StartedAt:  nowStr,
+			FinishedAt: nowStr,
+			DurationMS: 0,
+			Logs:       []string{reason},
+		},
+	}
+	stepsJSON, _ := json.Marshal(steps)
+	logLine := fmt.Sprintf("[%s] %s\n", now.Format("15:04:05"), reason)
+
+	dep, err := o.queries.CreateDeployment(ctx, db.CreateDeploymentParams{
+		ID:            depID,
+		ServiceID:     serviceID,
+		CommitHash:    commitHash,
+		CommitMessage: commitMsg,
+		Branch:        branch,
+		Author:        author,
+		Status:        "skipped",
+		Steps:         string(stepsJSON),
+		Logs:          logLine,
+		Url:           "",
+	})
+	if err != nil {
+		return nil, err
+	}
+	_ = o.queries.UpdateDeploymentStatus(ctx, db.UpdateDeploymentStatusParams{
+		ID:         depID,
+		Status:     "skipped",
+		DurationMs: 0,
+		FinishedAt: sql.NullTime{Time: now, Valid: true},
+		Steps:      string(stepsJSON),
+		Logs:       logLine,
+		Url:        "",
+	})
+	dep.FinishedAt = sql.NullTime{Time: now, Valid: true}
+	return &dep, nil
 }
 
 // TriggerDeploy initiates a new deployment pipeline for a given service.
