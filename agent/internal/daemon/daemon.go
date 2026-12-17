@@ -574,6 +574,18 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
+		if action == "uninstall-node" {
+			ok, msg := d.scheduleUninstall(containerID == "purge")
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: ok, Message: msg},
+				},
+			})
+			return
+		}
+
 		if action == "update-agent" {
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
 				TaskId: taskID,
@@ -835,6 +847,26 @@ func (d *Daemon) executeAgentUpdate() {
 	if _, err := exec.LookPath("systemctl"); err == nil {
 		_ = exec.Command("systemctl", "restart", "tako-agent").Run()
 	}
+}
+
+// scheduleUninstall starts the host uninstall after the result has been sent. The master's own agent
+// never uninstalls itself from the console: that would take the control plane down.
+func (d *Daemon) scheduleUninstall(purge bool) (bool, string) {
+	if d.cfg.Role == "leader" {
+		return false, "refusing to uninstall the master node from the console; run the uninstaller on the master host"
+	}
+	if d.dockerCli == nil {
+		return false, "docker is not available on this node"
+	}
+	go func() {
+		time.Sleep(1 * time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := d.dockerCli.UninstallNode(ctx, purge); err != nil {
+			log.Printf("[tako-agent] uninstall helper failed to start: %v", err)
+		}
+	}()
+	return true, "uninstall scheduled"
 }
 
 // executeControlPlaneUpdate initiates rolling upgrade of control plane containers.

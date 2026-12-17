@@ -1,5 +1,6 @@
 "use client"
 
+import type { NodeRemovalOptions } from "@/lib/node-removal"
 import * as React from "react"
 import Link from "next/link"
 import { Plus, Radio, Search, Server } from "lucide-react"
@@ -21,8 +22,8 @@ export function NodesView() {
   const deleteNodeMutation = useDeleteNode()
   const { nodesViewMode, setNodesViewMode } = usePlatformData()
 
-  const deleteNode = async (id: string) => {
-    await deleteNodeMutation.mutateAsync(id)
+  const deleteNode = async (id: string, options?: NodeRemovalOptions) => {
+    await deleteNodeMutation.mutateAsync({ id, options })
   }
 
   const [addNodeOpen, setAddNodeOpen] = React.useState(false)

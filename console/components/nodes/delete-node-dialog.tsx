@@ -13,6 +13,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import {
+  manualUninstallCommand,
+  type NodeRemovalMode,
+  type NodeRemovalOptions,
+} from "@/lib/node-removal"
 import { NODE_ROLE, NODE_STATUS, type ClusterNode } from "@/types/platform"
 import { activeStatusDotClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
@@ -21,7 +26,10 @@ interface DeleteNodeDialogProps {
   node: ClusterNode | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onConfirm: (nodeId: string) => Promise<void> | void
+  onConfirm: (
+    nodeId: string,
+    options: NodeRemovalOptions
+  ) => Promise<void> | void
 }
 
 export function DeleteNodeDialog({
@@ -33,6 +41,8 @@ export function DeleteNodeDialog({
   const [confirmationName, setConfirmationName] = React.useState("")
   const [isDeleting, setIsDeleting] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [mode, setMode] = React.useState<NodeRemovalMode | null>(null)
+  const [purge, setPurge] = React.useState(false)
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (isDeleting) return
@@ -40,6 +50,8 @@ export function DeleteNodeDialog({
       setError(null)
       setIsDeleting(false)
       setConfirmationName("")
+      setMode(null)
+      setPurge(false)
     }
     onOpenChange(nextOpen)
   }
@@ -49,6 +61,14 @@ export function DeleteNodeDialog({
   const isMaster = node.role === NODE_ROLE.MASTER
   const hasServices = (node.servicesCount ?? 0) > 0
   const isConfirmed = confirmationName.trim() === node.name.trim()
+  // The agent can only clean its own machine while it is connected.
+  const canUninstall = node.status === NODE_STATUS.ONLINE
+  const activeMode: NodeRemovalMode =
+    mode ?? (canUninstall ? "uninstall" : "detach")
+  const options: NodeRemovalOptions = {
+    mode: activeMode,
+    purge: activeMode === "uninstall" && purge,
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -112,39 +132,107 @@ export function DeleteNodeDialog({
                 <span>Confirm Node Removal</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
-                This will unregister the node and sever agent telemetry
-                connections.
+                Choose whether to also clean up the machine, then confirm below.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 text-xs">
-              {hasServices ? (
-                <div className="rounded border border-amber-500/30 bg-amber-500/10 p-3 text-muted-foreground">
-                  <div className="flex items-start gap-2">
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" />
-                    <div className="space-y-1">
-                      <p className="font-semibold text-foreground">
-                        Active Services Detected
-                      </p>
-                      <p className="leading-relaxed">
-                        This node currently hosts{" "}
-                        <strong className="text-foreground">
-                          {node.servicesCount} installed{" "}
-                          {node.servicesCount === 1 ? "service" : "services"}
-                        </strong>
-                        . Deleting this node will force remove all assigned
-                        services and terminate their containers.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded border border-destructive/30 bg-destructive/5 p-3 text-muted-foreground">
-                  <p className="leading-relaxed">
-                    Are you sure you want to remove{" "}
-                    <strong className="text-foreground">{node.name}</strong>{" "}
-                    from the cluster? This action cannot be undone.
+              <fieldset className="space-y-2" disabled={isDeleting}>
+                <legend className="mb-1 font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
+                  What should happen to the machine?
+                </legend>
+                <label
+                  className={cn(
+                    "flex cursor-pointer items-start gap-2.5 rounded border p-3",
+                    activeMode === "uninstall"
+                      ? "border-destructive/50 bg-destructive/5"
+                      : "border-border/80",
+                    !canUninstall && "cursor-not-allowed opacity-60"
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="node-removal-mode"
+                    className="mt-0.5"
+                    checked={activeMode === "uninstall"}
+                    disabled={!canUninstall}
+                    onChange={() => setMode("uninstall")}
+                  />
+                  <span className="space-y-1">
+                    <span className="block font-semibold text-foreground">
+                      Remove node and clean up the machine
+                    </span>
+                    <span className="block leading-relaxed text-muted-foreground">
+                      Stops and removes
+                      {hasServices
+                        ? ` the ${node.servicesCount} deployed ${node.servicesCount === 1 ? "service" : "services"}`
+                        : " all deployed services"}
+                      , the Tako agent and its Traefik. Service data and volumes
+                      are kept on disk unless you also delete them.
+                    </span>
+                    {!canUninstall && (
+                      <span className="block text-amber-500">
+                        Unavailable: the agent is offline.
+                      </span>
+                    )}
+                  </span>
+                </label>
+                <label
+                  className={cn(
+                    "flex cursor-pointer items-start gap-2.5 rounded border p-3",
+                    activeMode === "detach"
+                      ? "border-amber-500/50 bg-amber-500/5"
+                      : "border-border/80"
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="node-removal-mode"
+                    className="mt-0.5"
+                    checked={activeMode === "detach"}
+                    onChange={() => setMode("detach")}
+                  />
+                  <span className="space-y-1">
+                    <span className="block font-semibold text-foreground">
+                      Detach only
+                    </span>
+                    <span className="block leading-relaxed text-muted-foreground">
+                      Removes the node from this cluster
+                      {hasServices
+                        ? ` and deletes its ${node.servicesCount} service ${node.servicesCount === 1 ? "record" : "records"}`
+                        : ""}
+                      . Containers keep running on the machine, but are no
+                      longer managed.
+                    </span>
+                  </span>
+                </label>
+
+                {activeMode === "uninstall" && (
+                  <label className="flex cursor-pointer items-start gap-2.5 px-1 pt-1">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={purge}
+                      onChange={(e) => setPurge(e.target.checked)}
+                    />
+                    <span className="leading-relaxed text-muted-foreground">
+                      <strong className="text-destructive">
+                        Also delete service volumes and Tako data
+                      </strong>{" "}
+                      on the machine. This cannot be undone.
+                    </span>
+                  </label>
+                )}
+              </fieldset>
+
+              {!canUninstall && (
+                <div className="space-y-1.5 rounded border border-border/80 bg-muted/20 p-3">
+                  <p className="text-muted-foreground">
+                    To clean up an offline machine, run this on it:
                   </p>
+                  <code className="block font-mono text-[11px] break-all text-foreground">
+                    {manualUninstallCommand(false)}
+                  </code>
                 </div>
               )}
 
@@ -229,7 +317,7 @@ export function DeleteNodeDialog({
                   try {
                     setIsDeleting(true)
                     setError(null)
-                    await onConfirm(node.id)
+                    await onConfirm(node.id, options)
                     handleOpenChange(false)
                   } catch (err) {
                     setError(
@@ -242,7 +330,11 @@ export function DeleteNodeDialog({
                   }
                 }}
               >
-                {isDeleting ? "Removing..." : "Remove Node"}
+                {isDeleting
+                  ? "Removing..."
+                  : activeMode === "uninstall"
+                    ? "Remove and Clean Up"
+                    : "Detach Node"}
               </Button>
             </DialogFooter>
           </>

@@ -511,6 +511,18 @@ func (c *Client) UpdateTraefik(ctx context.Context) error {
 	return c.RunHostHelper(ctx, "tako-traefik-updater", cmd)
 }
 
+// UninstallNode removes this machine's Tako stack by running the installer's --uninstall from a
+// detached helper container (the agent cannot delete its own container while it runs). The
+// installer copy is taken before running because the uninstall deletes /opt/tako/src.
+func (c *Client) UninstallNode(ctx context.Context, purge bool) error {
+	flags := "--uninstall --yes"
+	if purge {
+		flags += " --purge"
+	}
+	cmd := `sync; if [ -f /host/opt/tako/src/install.sh ]; then cp /host/opt/tako/src/install.sh /host/tmp/tako-uninstall.sh; else curl -fsSL https://gettako.dev/install.sh -o /host/tmp/tako-uninstall.sh; fi; chroot /host bash /tmp/tako-uninstall.sh ` + flags + `; rm -f /host/tmp/tako-uninstall.sh`
+	return c.RunHostHelper(ctx, "tako-uninstaller", cmd)
+}
+
 // Close closes the Docker client connection.
 func (c *Client) Close() error {
 	if c.cli != nil {

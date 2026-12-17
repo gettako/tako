@@ -1,5 +1,6 @@
 "use client"
 
+import type { NodeRemovalOptions } from "@/lib/node-removal"
 import * as React from "react"
 
 import {
@@ -222,7 +223,7 @@ interface PlatformDataContextType {
     id: string,
     updates: { name?: string; ipAddress?: string; publicIp?: string }
   ) => Promise<void>
-  deleteNode: (id: string) => Promise<void>
+  deleteNode: (id: string, options?: NodeRemovalOptions) => Promise<void>
   generateEnrollToken: () => Promise<{ token: string; caFingerprint: string }>
 
   addProject: (project: CreateProjectInput) => Promise<Project>
@@ -492,8 +493,11 @@ function mapSettings(
     Array.isArray(raw.s3_buckets) && raw.s3_buckets.length > 0
       ? (raw.s3_buckets as Record<string, unknown>[])
       : Array.isArray((stored as Record<string, unknown>).s3Buckets)
-      ? ((stored as Record<string, unknown>).s3Buckets as Record<string, unknown>[])
-      : []
+        ? ((stored as Record<string, unknown>).s3Buckets as Record<
+            string,
+            unknown
+          >[])
+        : []
 
   const settings: PlatformSettings = {
     ...DEFAULT_SETTINGS,
@@ -554,7 +558,10 @@ function mapSettings(
 }
 
 function generateRandomState(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
     return crypto.randomUUID()
   }
   if (
@@ -753,14 +760,18 @@ export function PlatformDataProvider({
             : "pat",
         avatarUrl: provider.avatarUrl ? String(provider.avatarUrl) : undefined,
         connectedAt: String(provider.connectedAt || ""),
-        installUrl: provider.installUrl ? String(provider.installUrl) : undefined,
+        installUrl: provider.installUrl
+          ? String(provider.installUrl)
+          : undefined,
         appSlug: provider.appSlug ? String(provider.appSlug) : undefined,
         appId: typeof provider.appId === "number" ? provider.appId : undefined,
         installationId:
           typeof provider.installationId === "number"
             ? provider.installationId
             : undefined,
-        accountType: provider.accountType ? String(provider.accountType) : undefined,
+        accountType: provider.accountType
+          ? String(provider.accountType)
+          : undefined,
       }))
     )
 
@@ -1138,12 +1149,12 @@ export function PlatformDataProvider({
   )
 
   const deleteNode = React.useCallback(
-    async (id: string) => {
+    async (id: string, options?: NodeRemovalOptions) => {
       const node = nodes.find((n) => n.id === id)
       if (node?.role === NODE_ROLE.MASTER) {
         throw new Error("Master node cannot be deleted")
       }
-      await serviceDeleteNode(`${id}?force=true`)
+      await serviceDeleteNode(id, options)
       await Promise.all([refreshNodes(), refreshServices()])
     },
     [nodes, refreshNodes, refreshServices]
@@ -1956,7 +1967,9 @@ export function PlatformDataProvider({
             updatedAt: String(r.updatedAt || "Just now"),
             autoDeploy: Boolean(r.autoDeploy ?? true),
             installationId:
-              typeof r.installationId === "number" ? r.installationId : undefined,
+              typeof r.installationId === "number"
+                ? r.installationId
+                : undefined,
             account: r.account ? String(r.account) : undefined,
             accountType: r.accountType ? String(r.accountType) : undefined,
           }))

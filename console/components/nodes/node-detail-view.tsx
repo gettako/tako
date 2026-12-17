@@ -859,8 +859,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         node={node}
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        onConfirm={async (id) => {
-          await deleteNode(id)
+        onConfirm={async (id, options) => {
+          await deleteNode(id, options)
           window.location.assign("/nodes")
         }}
       />

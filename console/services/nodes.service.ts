@@ -1,3 +1,8 @@
+import {
+  DEFAULT_NODE_REMOVAL,
+  nodeRemovalQuery,
+  type NodeRemovalOptions,
+} from "@/lib/node-removal"
 import { apiDelete, apiGet, apiPatch, apiPost, type ApiNode } from "@/lib/api"
 import { adaptNode, sortNodes } from "@/lib/adapters"
 import type { ClusterNode } from "@/types/platform"
@@ -68,8 +73,11 @@ export async function updateNode(
   return adaptNode(data)
 }
 
-export async function deleteNode(id: string): Promise<void> {
-  await apiDelete(`/nodes/${id}`)
+export async function deleteNode(
+  id: string,
+  options: NodeRemovalOptions = DEFAULT_NODE_REMOVAL
+): Promise<void> {
+  await apiDelete(`/nodes/${id}${nodeRemovalQuery(options)}`)
 }
 
 export async function generateEnrollToken(): Promise<{
@@ -99,7 +107,10 @@ export async function restartNodeAgent(id: string): Promise<void> {
 export async function updateNodeAgent(
   id: string
 ): Promise<{ success: boolean; message: string }> {
-  return apiPost<{ success: boolean; message: string }>(`/nodes/${id}/update`, {})
+  return apiPost<{ success: boolean; message: string }>(
+    `/nodes/${id}/update`,
+    {}
+  )
 }
 
 export async function upgradeNodeTraefik(
@@ -138,7 +149,9 @@ export async function getNodeMetrics(
     const swapUsed = p.swapUsedMb ?? 0
     const swapTotal = p.swapTotalMb ?? 2048
     const swapPercent =
-      swapTotal > 0 ? Math.min(100, Math.round((swapUsed / swapTotal) * 100)) : 0
+      swapTotal > 0
+        ? Math.min(100, Math.round((swapUsed / swapTotal) * 100))
+        : 0
 
     return {
       time: p.timestamp,
