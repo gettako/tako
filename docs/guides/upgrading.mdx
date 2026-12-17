@@ -1,0 +1,47 @@
+---
+title: "Upgrading"
+description: "Update the master and workers, and what to do before and after."
+---
+
+TAKO has no tagged releases yet. Updates pull the latest `main`, so take a [snapshot](/guides/backups) first and check the [commit history](https://github.com/gettako/tako/commits/main) for changes that affect you.
+
+## Before you update
+
+1. Create a snapshot under **Settings → Backups** and confirm it uploaded.
+2. Copy `/opt/tako/.env` somewhere safe.
+3. Note which nodes are online. A node that is offline during an update has to be updated separately.
+
+## Update from the console
+
+Open **Settings → Overview** and choose **Update Platform**. You can update everything or one part:
+
+| Target | What it updates |
+| :--- | :--- |
+| Control plane | `tako-server`, `tako-console` and the master's `tako-agent`. The console is briefly unavailable. |
+| Agents | The `tako-agent` on workers. |
+| Traefik | The ingress container, keeping certificates and routes. |
+
+Running application containers keep serving while the control plane restarts.
+
+## Update from the machine
+
+On the master:
+
+```bash
+cd /opt/tako/src && git fetch origin && git reset --hard origin/main
+cd /opt/tako && docker compose build && docker compose up -d
+```
+
+`git reset --hard` discards local edits inside `/opt/tako/src`. Your data, `.env` and certificates live outside it.
+
+## Moving from an installation that predates mutual TLS
+
+The master's own agent enrolls itself on the first start after the update: the server writes the CA certificate and a token to the bootstrap directory, and the agent picks them up. Expect one or two agent restarts while the two start in order.
+
+Existing workers have no certificate. In the console open **Nodes → Add Node**, copy the new install command and run it on each worker. It carries a fresh token and the CA fingerprint.
+
+## After you update
+
+- Open **Nodes** and check every node is **Online**.
+- Check that services that were healthy are healthy again. Services marked unhealthy while a node was offline recover on the next heartbeat.
+- If something is wrong, see [Troubleshooting](/guides/troubleshooting).

@@ -1,0 +1,64 @@
+---
+title: "Troubleshooting"
+description: "Fixes for the problems seen most often: nodes offline, enrollment failures, unhealthy services, port conflicts."
+---
+
+## Where to look first
+
+On any node:
+
+```bash
+docker ps --filter name=tako
+docker logs --tail 100 tako-agent
+```
+
+On the master, the server and console logs are in the same compose project:
+
+```bash
+cd /opt/tako && docker compose logs -f server
+```
+
+## A node shows Offline
+
+The master marks a node offline after about 15 seconds without a heartbeat. Running containers on it keep serving.
+
+1. Check the agent is running: `docker ps --filter name=tako-agent`.
+2. Read its log: `docker logs --tail 100 tako-agent`.
+3. Check the node can reach the master on `50051` outbound.
+4. If the log says the certificate is rejected, the node was removed or its certificate expired. Re-enroll it: [Managing Nodes](/guides/nodes#re-enroll-a-node).
+
+## The agent loops with "CA fingerprint missing"
+
+The agent has no certificate and no fingerprint to enroll with.
+
+- **On a worker:** run the install command from **Nodes → Add Node** again. It includes `--ca-fingerprint`.
+- **On the master after updating from an older install:** the agent should enroll itself from the bootstrap directory. Restart the stack (`cd /opt/tako && docker compose up -d`) so the server writes the token first, and check that the server and agent share `/etc/tako/traefik/dynamic`.
+
+## Enrollment fails
+
+- The token is single use and valid for an hour. Generate a new one.
+- A token created for one node cannot enroll another.
+- Repeated attempts from one address are rate limited. Wait a minute.
+- The fingerprint must come from the same master you connect to.
+
+## A service stays unhealthy
+
+When a node goes offline its services are marked unhealthy. They return to healthy on the first heartbeat that reports a running container for them. If one does not:
+
+1. Confirm the node is **Online**.
+2. Open the service and check the container is running and its health check passes.
+3. Check the health check path and port in the service settings.
+
+## A published port is not reachable
+
+If a host port is already in use on the node, the deploy log shows `host port conflict` and names the binding that was dropped. The other ports stay published. Free the port, or choose another host port, and redeploy.
+
+To see what is using a port: `sudo ss -ltnup | grep :<PORT>`.
+
+## The console cannot be reached after an update
+
+The console restarts during a control plane update and takes a minute or two. If it stays down, check `cd /opt/tako && docker compose ps` and the server logs.
+
+## Removing a node fails with "agent is offline"
+
+Cleaning up a machine needs its agent online. Detach the node instead, then run `install.sh --uninstall` on the machine. See [Removing Tako](/guides/uninstall).

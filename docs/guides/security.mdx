@@ -1,0 +1,48 @@
+---
+title: "Security"
+description: "How agents authenticate, what is encrypted, who can do what, and what to lock down."
+---
+
+## Agent connections
+
+Agents connect to the master over mutual TLS. Each side proves who it is, and the master checks every call against the node's certificate.
+
+- The master runs its own certificate authority. It is created on first start and its key is stored encrypted in the database.
+- A new worker enrolls once with a single-use token that expires after an hour, and gets a certificate that lasts 90 days. The agent renews it on its own.
+- The agent pins the CA fingerprint from the console install command. It will not talk to a master that presents a different CA.
+- Removing a node in the console invalidates its certificate immediately.
+
+The full flow is in [Architecture](/architecture#agent-security).
+
+## What is encrypted at rest
+
+Environment variable values, registry passwords, webhook secrets and the CA key are encrypted with AES-256-GCM before they are written to the database. The key comes from `TAKO_ENCRYPTION_KEY`, or from `TAKO_AUTH_SECRET` when that is not set. The installer generates `TAKO_AUTH_SECRET` and keeps it in `/opt/tako/.env`.
+
+<Warning>
+  If that secret changes or is lost, stored secrets and the CA key cannot be decrypted. Keep a copy of `.env` next to your [snapshots](/guides/backups). Reinstalling over kept data reuses the existing secret.
+</Warning>
+
+## People and sessions
+
+- Accounts have one of two roles: `admin` or `member`. Removing a node and reissuing the server certificate need an admin.
+- Console sessions use an HTTP-only cookie that lasts 24 hours.
+- Accounts can add passkeys and two-factor authentication. Turn on 2FA for every admin.
+- Invites fix the role at creation; the invitee cannot choose a higher one.
+- The admin password is shown once by the installer. Change it after the first sign-in.
+
+## Network checklist
+
+| Port | Where | Recommendation |
+| :--- | :--- | :--- |
+| `80`, `443` | Every node that serves traffic | Open. Traefik terminates HTTPS here. |
+| `3000` | Master | Open only until the console has a domain, then close it. |
+| `8080` | Master | Keep closed. The console proxies the API. |
+| `50051` | Master | Mutual TLS protects it, but allow only your workers where you can. |
+
+Workers need no inbound management ports.
+
+## Recovery
+
+- Keep snapshots and a copy of `.env` off the master.
+- If you lose the master and the CA with it, every worker has to be enrolled again with a fresh token.
+- There is no CA rotation command yet. See [Limitations](/limitations).
