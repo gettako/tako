@@ -697,16 +697,65 @@ type TestNotificationRequest struct {
 	TelegramChatID   string `json:"telegramChatId,omitempty"`
 }
 
+type NotificationChannelResult struct {
+	Channel    string `json:"channel"`
+	OK         bool   `json:"ok"`
+	StatusCode int    `json:"statusCode,omitempty"`
+	Error      string `json:"error,omitempty"`
+}
+
+func dispatchTestWebhook(ctx context.Context, client *http.Client, channel, targetURL string, payload any) NotificationChannelResult {
+	if !strings.HasPrefix(targetURL, "http://") && !strings.HasPrefix(targetURL, "https://") {
+		return NotificationChannelResult{
+			Channel: channel,
+			OK:      false,
+			Error:   "invalid webhook URL scheme",
+		}
+	}
+	body, _ := json.Marshal(payload)
+	postReq, err := http.NewRequestWithContext(ctx, http.MethodPost, targetURL, bytes.NewReader(body))
+	if err != nil {
+		return NotificationChannelResult{
+			Channel: channel,
+			OK:      false,
+			Error:   err.Error(),
+		}
+	}
+	postReq.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(postReq)
+	if err != nil {
+		return NotificationChannelResult{
+			Channel: channel,
+			OK:      false,
+			Error:   err.Error(),
+		}
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode >= 200 && resp.StatusCode <= 299 {
+		return NotificationChannelResult{
+			Channel:    channel,
+			OK:         true,
+			StatusCode: resp.StatusCode,
+		}
+	}
+	return NotificationChannelResult{
+		Channel:    channel,
+		OK:         false,
+		StatusCode: resp.StatusCode,
+		Error:      fmt.Sprintf("HTTP %d", resp.StatusCode),
+	}
+}
+
 func handleTestNotifications(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req TestNotificationRequest
 		_ = json.NewDecoder(r.Body).Decode(&req)
 
 		client := &http.Client{Timeout: 4 * time.Second}
-		var dispatches []string
+		results := make([]NotificationChannelResult, 0, 2)
 
-		if req.WebhookURL != "" && strings.HasPrefix(req.WebhookURL, "http") {
-			body, _ := json.Marshal(map[string]any{
+		if strings.TrimSpace(req.WebhookURL) != "" {
+			res := dispatchTestWebhook(r.Context(), client, "Discord Webhook", strings.TrimSpace(req.WebhookURL), map[string]any{
 				"content": "🐙 **Takō Platform Alert Test**: Outbound webhook telemetry integration verified successfully.",
 				"embeds": []map[string]any{
 					{
@@ -717,41 +766,66 @@ func handleTestNotifications(orch *orchestrator.Orchestrator) http.HandlerFunc {
 					},
 				},
 			})
-			postReq, _ := http.NewRequestWithContext(r.Context(), http.MethodPost, req.WebhookURL, bytes.NewReader(body))
-			postReq.Header.Set("Content-Type", "application/json")
-			if resp, err := client.Do(postReq); err == nil {
-				_ = resp.Body.Close()
-				dispatches = append(dispatches, "Discord Webhook")
-			}
+			results = append(results, res)
 		}
 
-		if req.SlackWebhookURL != "" && strings.HasPrefix(req.SlackWebhookURL, "http") && !strings.Contains(req.SlackWebhookURL, "XXXXX") {
-			body, _ := json.Marshal(map[string]any{
+		if strings.TrimSpace(req.SlackWebhookURL) != "" && !strings.Contains(req.SlackWebhookURL, "XXXXX") {
+			res := dispatchTestWebhook(r.Context(), client, "Slack Webhook", strings.TrimSpace(req.SlackWebhookURL), map[string]any{
 				"text": "🐙 *Takō Platform Alert Test*: Outbound Slack integration verified successfully.",
 			})
-			postReq, _ := http.NewRequestWithContext(r.Context(), http.MethodPost, req.SlackWebhookURL, bytes.NewReader(body))
-			postReq.Header.Set("Content-Type", "application/json")
-			if resp, err := client.Do(postReq); err == nil {
-				_ = resp.Body.Close()
-				dispatches = append(dispatches, "Slack Webhook")
+			results = append(results, res)
+		}
+
+		if len(results) == 0 {
+			results = append(results, NotificationChannelResult{
+				Channel: "Synthetic Broadcast Pipeline",
+				OK:      true,
+			})
+			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+				Action:     "test_notifications",
+				TargetType: "notifications",
+				TargetID:   "outbound_webhooks",
+				TargetName: "Synthetic Broadcast Pipeline",
+			})
+			RespondJSON(w, http.StatusOK, map[string]any{
+				"ok":      true,
+				"message": "Synthetic test alert dispatched via Synthetic Broadcast Pipeline.",
+				"results": results,
+			})
+			return
+		}
+
+		var succeeded []string
+		for _, res := range results {
+			if res.OK {
+				succeeded = append(succeeded, res.Channel)
 			}
 		}
 
-		if len(dispatches) == 0 {
-			dispatches = append(dispatches, "Synthetic Broadcast Pipeline")
+		targetName := strings.Join(succeeded, ", ")
+		if targetName == "" {
+			targetName = "failed"
 		}
-
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "test_notifications",
 			TargetType: "notifications",
 			TargetID:   "outbound_webhooks",
-			TargetName: strings.Join(dispatches, ", "),
+			TargetName: targetName,
 		})
 
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		if len(succeeded) == 0 {
+			RespondJSON(w, http.StatusBadGateway, map[string]any{
+				"ok":      false,
+				"error":   "All configured notification channels failed.",
+				"results": results,
+			})
+			return
+		}
+
+		RespondJSON(w, http.StatusOK, map[string]any{
 			"ok":      true,
-			"message": fmt.Sprintf("Synthetic test alert dispatched via %s.", strings.Join(dispatches, ", ")),
+			"message": fmt.Sprintf("Test alert dispatched via %s.", strings.Join(succeeded, ", ")),
+			"results": results,
 		})
 	}
 }
