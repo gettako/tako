@@ -1,11 +1,64 @@
 package orchestrator
 
 import (
+	"strings"
 	"sync"
 	"time"
 
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
+
+func normalizeTelemetryKey(raw string) string {
+	return strings.ToLower(strings.TrimPrefix(strings.TrimSpace(raw), "/"))
+}
+
+// extractSlugCandidatesFromContainerName derives possible service slugs from a Docker
+// container name such as "/tako-app-my-svc-9c7028d1" or "tako-app-my-svc-9c7028d1-r0".
+func extractSlugCandidatesFromContainerName(name string) []string {
+	clean := normalizeTelemetryKey(name)
+	if !strings.HasPrefix(clean, "tako-app-") {
+		return nil
+	}
+	rest := strings.TrimPrefix(clean, "tako-app-")
+	if rest == "" {
+		return nil
+	}
+	out := []string{rest}
+
+	// Strip optional replica suffix "-r<digits>"
+	if idx := strings.LastIndex(rest, "-r"); idx > 0 {
+		suffix := rest[idx+2:]
+		allDigits := len(suffix) > 0
+		for _, ch := range suffix {
+			if ch < '0' || ch > '9' {
+				allDigits = false
+				break
+			}
+		}
+		if allDigits {
+			rest = rest[:idx]
+			out = append(out, rest)
+		}
+	}
+
+	// Strip trailing revision hash / tag suffix ("-9c7028d1", "-live", "-latest", "-preview")
+	if idx := strings.LastIndex(rest, "-"); idx > 0 {
+		tail := rest[idx+1:]
+		isHex := len(tail) >= 7
+		if isHex {
+			for _, ch := range tail {
+				if !((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f')) {
+					isHex = false
+					break
+				}
+			}
+		}
+		if isHex || tail == "live" || tail == "latest" || tail == "preview" {
+			out = append(out, rest[:idx])
+		}
+	}
+	return out
+}
 
 // ServiceTelemetryPoint represents a single metric snapshot of container CPU, RAM, Network, and Disk I/O.
 type ServiceTelemetryPoint struct {
@@ -56,14 +109,19 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 		}
 
 		keys := make(map[string]struct{})
-		if c.GetServiceId() != "" {
-			keys[c.GetServiceId()] = struct{}{}
+		if k := normalizeTelemetryKey(c.GetServiceId()); k != "" {
+			keys[k] = struct{}{}
 		}
-		if c.GetServiceSlug() != "" {
-			keys[c.GetServiceSlug()] = struct{}{}
+		if k := normalizeTelemetryKey(c.GetServiceSlug()); k != "" {
+			keys[k] = struct{}{}
 		}
-		if c.GetName() != "" {
-			keys[c.GetName()] = struct{}{}
+		if k := normalizeTelemetryKey(c.GetName()); k != "" {
+			keys[k] = struct{}{}
+			for _, cand := range extractSlugCandidatesFromContainerName(k) {
+				if cand != "" {
+					keys[cand] = struct{}{}
+				}
+			}
 		}
 
 		for k := range keys {
@@ -78,15 +136,39 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 	}
 }
 
-// GetLatest retrieves the most recently sampled telemetry point for a service.
+// GetLatest retrieves the most recently sampled telemetry point for a service,
+// matching by serviceID, serviceSlug, or tako-app-<slug> container name (case-insensitive).
 func (t *TelemetryStore) GetLatest(serviceID, serviceSlug string) (ServiceTelemetryPoint, bool) {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
-	if pt, ok := t.latest[serviceID]; ok {
-		return pt, true
+
+	if idKey := normalizeTelemetryKey(serviceID); idKey != "" {
+		if pt, ok := t.latest[idKey]; ok {
+			return pt, true
+		}
 	}
-	if pt, ok := t.latest[serviceSlug]; ok {
-		return pt, true
+	if slugKey := normalizeTelemetryKey(serviceSlug); slugKey != "" {
+		if pt, ok := t.latest[slugKey]; ok {
+			return pt, true
+		}
+		containerExact := "tako-app-" + slugKey
+		if pt, ok := t.latest[containerExact]; ok {
+			return pt, true
+		}
+		containerPrefix := containerExact + "-"
+		var best ServiceTelemetryPoint
+		found := false
+		for k, pt := range t.latest {
+			if strings.HasPrefix(k, containerPrefix) {
+				if !found || pt.Timestamp.After(best.Timestamp) {
+					best = pt
+					found = true
+				}
+			}
+		}
+		if found {
+			return best, true
+		}
 	}
 	return ServiceTelemetryPoint{}, false
 }
@@ -95,15 +177,42 @@ func (t *TelemetryStore) GetLatest(serviceID, serviceSlug string) (ServiceTeleme
 func (t *TelemetryStore) GetHistory(serviceID, serviceSlug string) []ServiceTelemetryPoint {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
-	if hist, ok := t.history[serviceID]; ok && len(hist) > 0 {
-		res := make([]ServiceTelemetryPoint, len(hist))
-		copy(res, hist)
-		return res
+
+	lookup := func(key string) []ServiceTelemetryPoint {
+		if key == "" {
+			return nil
+		}
+		if hist, ok := t.history[key]; ok && len(hist) > 0 {
+			res := make([]ServiceTelemetryPoint, len(hist))
+			copy(res, hist)
+			return res
+		}
+		return nil
 	}
-	if hist, ok := t.history[serviceSlug]; ok && len(hist) > 0 {
-		res := make([]ServiceTelemetryPoint, len(hist))
-		copy(res, hist)
-		return res
+
+	if hist := lookup(normalizeTelemetryKey(serviceID)); hist != nil {
+		return hist
+	}
+	if slugKey := normalizeTelemetryKey(serviceSlug); slugKey != "" {
+		if hist := lookup(slugKey); hist != nil {
+			return hist
+		}
+		containerExact := "tako-app-" + slugKey
+		if hist := lookup(containerExact); hist != nil {
+			return hist
+		}
+		containerPrefix := containerExact + "-"
+		var best []ServiceTelemetryPoint
+		for k, hist := range t.history {
+			if strings.HasPrefix(k, containerPrefix) && len(hist) > len(best) {
+				best = hist
+			}
+		}
+		if len(best) > 0 {
+			res := make([]ServiceTelemetryPoint, len(best))
+			copy(res, best)
+			return res
+		}
 	}
 	return nil
 }

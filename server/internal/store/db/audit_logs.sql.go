@@ -61,7 +61,7 @@ func (q *Queries) CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) 
 }
 
 const listAuditLogs = `-- name: ListAuditLogs :many
-SELECT id, actor_id, actor_name, actor_email, "action", target_type, target_id, target_name, metadata, ip_address, timestamp FROM audit_logs ORDER BY timestamp DESC LIMIT ? OFFSET ?
+SELECT id, actor_id, actor_name, actor_email, "action", target_type, target_id, target_name, metadata, ip_address, timestamp FROM audit_logs ORDER BY timestamp DESC, rowid DESC, id DESC LIMIT ? OFFSET ?
 `
 
 type ListAuditLogsParams struct {

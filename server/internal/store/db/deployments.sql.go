@@ -117,7 +117,7 @@ func (q *Queries) GetDeploymentByID(ctx context.Context, id string) (Deployment,
 }
 
 const listDeploymentsByService = `-- name: ListDeploymentsByService :many
-SELECT id, service_id, commit_hash, commit_message, branch, author, status, url, steps, logs, duration_ms, started_at, finished_at, created_at FROM deployments WHERE service_id = ? ORDER BY created_at DESC
+SELECT id, service_id, commit_hash, commit_message, branch, author, status, url, steps, logs, duration_ms, started_at, finished_at, created_at FROM deployments WHERE service_id = ? ORDER BY created_at DESC, rowid DESC, id DESC
 `
 
 func (q *Queries) ListDeploymentsByService(ctx context.Context, serviceID string) ([]Deployment, error) {
@@ -167,7 +167,7 @@ SELECT
 FROM deployments d
 LEFT JOIN services s ON d.service_id = s.id
 WHERE d.service_id = ?
-ORDER BY d.created_at DESC
+ORDER BY d.created_at DESC, d.rowid DESC, d.id DESC
 `
 
 type ListDeploymentsWithServiceByServiceRow struct {
@@ -235,7 +235,7 @@ SELECT
     d.finished_at, d.created_at, d.url
 FROM deployments d
 LEFT JOIN services s ON d.service_id = s.id
-ORDER BY d.created_at DESC
+ORDER BY d.created_at DESC, d.rowid DESC, d.id DESC
 LIMIT ?
 `
 

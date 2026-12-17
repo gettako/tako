@@ -23,6 +23,20 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// stepTimestampFormat uses millisecond RFC3339 precision so rapid stage transitions keep distinct timestamps.
+const stepTimestampFormat = "2006-01-02T15:04:05.000Z07:00"
+
+func formatStepTime(t time.Time) string {
+	return t.UTC().Format(stepTimestampFormat)
+}
+
+func parseStepTime(s string) (time.Time, error) {
+	if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
+		return t, nil
+	}
+	return time.Parse(time.RFC3339, s)
+}
+
 // DeploymentStepJSON models individual step execution telemetry (logs, timings, status)
 // stored in the deployments table JSON column.
 type DeploymentStepJSON struct {
@@ -869,7 +883,7 @@ func (o *Orchestrator) triggerDeploy(ctx context.Context, serviceID, branch, com
 
 	depID := "dep-" + randomHex(8)
 	initialSteps := []DeploymentStepJSON{
-		{Name: "Queued", Status: "running", StartedAt: time.Now().UTC().Format(time.RFC3339)},
+		{Name: "Queued", Status: "running", StartedAt: formatStepTime(time.Now().UTC())},
 	}
 	stepsJSON, _ := json.Marshal(initialSteps)
 
@@ -987,15 +1001,47 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		var ports []int32
 		_ = json.Unmarshal([]byte(srv.Ports), &ports)
 
+		// Preserve the original Queued StartedAt timestamp from deployment creation.
+		pipelineStart := time.Now().UTC()
+		queuedStartedStr := formatStepTime(pipelineStart)
+		queuedDuration := int64(0)
+		if existingDep, err := o.queries.GetDeploymentByID(bgCtx, depID); err == nil {
+			var existingSteps []DeploymentStepJSON
+			if err := json.Unmarshal([]byte(existingDep.Steps), &existingSteps); err == nil {
+				for _, st := range existingSteps {
+					if st.Name == "Queued" && st.StartedAt != "" {
+						queuedStartedStr = st.StartedAt
+						break
+					}
+				}
+			} else if !existingDep.StartedAt.IsZero() {
+				queuedStartedStr = formatStepTime(existingDep.StartedAt)
+			}
+			if qs, err := parseStepTime(queuedStartedStr); err == nil {
+				if d := pipelineStart.Sub(qs).Milliseconds(); d >= 0 {
+					queuedDuration = d
+				}
+			}
+		}
+
+		var stepsMu sync.Mutex
 		stepsState := []DeploymentStepJSON{
-			{Name: "Queued", Status: "success", StartedAt: time.Now().UTC().Format(time.RFC3339), FinishedAt: time.Now().UTC().Format(time.RFC3339)},
+			{
+				Name:       "Queued",
+				Status:     "success",
+				StartedAt:  queuedStartedStr,
+				FinishedAt: formatStepTime(pipelineStart),
+				DurationMS: queuedDuration,
+			},
 		}
 
 		doneCh := make(chan struct{})
 		var doneOnce sync.Once
 
 		sess.RegisterDeployLogCallback(depID, func(chunk *takov1.DeployLogChunk) {
-			logMsg := fmt.Sprintf("[%s] [%s] %s\n", time.Now().Format("15:04:05"), chunk.Step, chunk.Message)
+			now := time.Now().UTC()
+			nowStr := formatStepTime(now)
+			logMsg := fmt.Sprintf("[%s] [%s] %s\n", now.Format("15:04:05"), chunk.Step, chunk.Message)
 			status := "building"
 			if chunk.Step == "Deploy" || chunk.Step == "Health check" {
 				status = "deploying"
@@ -1003,18 +1049,6 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				status = "live"
 			} else if chunk.IsError {
 				status = "failed"
-			}
-
-			stepFound := false
-			for i, st := range stepsState {
-				if st.Name == chunk.Step {
-					stepsState[i].Logs = append(stepsState[i].Logs, chunk.Message)
-					if chunk.IsError {
-						stepsState[i].Status = "failed"
-					}
-					stepFound = true
-					break
-				}
 			}
 
 			// Automatically update deployment and service commit metadata when reported by agent
@@ -1040,18 +1074,41 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 					}
 				}
 			}
-			if !stepFound {
-				now := time.Now().UTC()
-				nowStr := now.Format(time.RFC3339)
 
-				// Mark any previously running step as completed / success if it didn't fail
+			stepsMu.Lock()
+			stepFound := false
+			for i, st := range stepsState {
+				if st.Name == chunk.Step {
+					stepsState[i].Logs = append(stepsState[i].Logs, chunk.Message)
+					if chunk.IsError {
+						stepsState[i].Status = "failed"
+						if stepsState[i].FinishedAt == "" {
+							stepsState[i].FinishedAt = nowStr
+							if startTime, err := parseStepTime(st.StartedAt); err == nil {
+								if d := now.Sub(startTime).Milliseconds(); d >= 0 {
+									stepsState[i].DurationMS = d
+								}
+							}
+						}
+					}
+					stepFound = true
+					break
+				}
+			}
+
+			if !stepFound {
+				// Mark any previously running step as completed / success without touching already-finished steps.
 				for i, st := range stepsState {
 					if st.Status == "running" {
 						stepsState[i].Status = "success"
-						stepsState[i].FinishedAt = nowStr
-						if st.StartedAt != "" {
-							if startTime, err := time.Parse(time.RFC3339, st.StartedAt); err == nil {
-								stepsState[i].DurationMS = now.Sub(startTime).Milliseconds()
+						if stepsState[i].FinishedAt == "" {
+							stepsState[i].FinishedAt = nowStr
+							if st.StartedAt != "" {
+								if startTime, err := parseStepTime(st.StartedAt); err == nil {
+									if d := now.Sub(startTime).Milliseconds(); d >= 0 {
+										stepsState[i].DurationMS = d
+									}
+								}
 							}
 						}
 					}
@@ -1065,7 +1122,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				}
 
 				finishedAtStr := ""
-				if stepStatus == "success" {
+				if stepStatus == "success" || stepStatus == "failed" {
 					finishedAtStr = nowStr
 				}
 
@@ -1079,18 +1136,26 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			}
 
 			if chunk.Step == "Live" {
-				nowStr := time.Now().UTC().Format(time.RFC3339)
 				for i := range stepsState {
 					if stepsState[i].Status != "failed" {
 						stepsState[i].Status = "success"
 						if stepsState[i].FinishedAt == "" {
 							stepsState[i].FinishedAt = nowStr
+							if startTime, err := parseStepTime(stepsState[i].StartedAt); err == nil {
+								if d := now.Sub(startTime).Milliseconds(); d >= 0 {
+									stepsState[i].DurationMS = d
+								}
+							}
 						}
 					}
 				}
 			}
 
-			stepsBytes, _ := json.Marshal(stepsState)
+			stepsCopy := make([]DeploymentStepJSON, len(stepsState))
+			copy(stepsCopy, stepsState)
+			stepsBytes, _ := json.Marshal(stepsCopy)
+			stepsMu.Unlock()
+
 			_ = o.queries.AppendDeploymentLog(bgCtx, db.AppendDeploymentLogParams{
 				ID:     depID,
 				Logs:   logMsg,
@@ -1107,7 +1172,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 					"message":       logMsg,
 					"status":        status,
 					"is_error":      chunk.IsError,
-					"steps":         stepsState,
+					"steps":         stepsCopy,
 				},
 			})
 
@@ -1262,6 +1327,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		select {
 		case <-doneCh:
 			now := time.Now().UTC()
+			stepsMu.Lock()
 			finalStatus := "live"
 			for _, s := range stepsState {
 				if s.Status == "failed" {
@@ -1270,6 +1336,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				}
 			}
 			finalStepsBytes, _ := json.Marshal(stepsState)
+			stepsMu.Unlock()
 			curDep, err := o.queries.GetDeploymentByID(bgCtx, depID)
 			if err == nil {
 				durationMs := now.Sub(curDep.CreatedAt).Milliseconds()
@@ -1425,9 +1492,28 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 	// No active agent session connected for this node
 	now := time.Now().UTC()
 	errMsg := fmt.Sprintf("[%s] Error: No active agent connected for node %s. Deployment failed.\n", now.Format("15:04:05"), srv.NodeID)
+	curDep, err := o.queries.GetDeploymentByID(bgCtx, depID)
+	queuedStartStr := formatStepTime(now)
+	queuedDur := int64(0)
+	if err == nil {
+		var existingSteps []DeploymentStepJSON
+		if jsonErr := json.Unmarshal([]byte(curDep.Steps), &existingSteps); jsonErr == nil {
+			for _, st := range existingSteps {
+				if st.Name == "Queued" && st.StartedAt != "" {
+					queuedStartStr = st.StartedAt
+					break
+				}
+			}
+		}
+		if qs, parseErr := parseStepTime(queuedStartStr); parseErr == nil {
+			if d := now.Sub(qs).Milliseconds(); d >= 0 {
+				queuedDur = d
+			}
+		}
+	}
 	failedSteps := []DeploymentStepJSON{
-		{Name: "Queued", Status: "success", StartedAt: now.Format(time.RFC3339), FinishedAt: now.Format(time.RFC3339)},
-		{Name: "Deploy", Status: "failed", StartedAt: now.Format(time.RFC3339), FinishedAt: now.Format(time.RFC3339), Logs: []string{errMsg}},
+		{Name: "Queued", Status: "success", StartedAt: queuedStartStr, FinishedAt: formatStepTime(now), DurationMS: queuedDur},
+		{Name: "Deploy", Status: "failed", StartedAt: formatStepTime(now), FinishedAt: formatStepTime(now), Logs: []string{errMsg}},
 	}
 	stepsBytes, _ := json.Marshal(failedSteps)
 	_ = o.queries.AppendDeploymentLog(bgCtx, db.AppendDeploymentLogParams{
@@ -1437,7 +1523,6 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		Steps:  string(stepsBytes),
 	})
 
-	curDep, err := o.queries.GetDeploymentByID(bgCtx, depID)
 	durationMs := int64(0)
 	if err == nil {
 		durationMs = now.Sub(curDep.CreatedAt).Milliseconds()
@@ -1565,7 +1650,7 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 
 	newDepID := "dep-" + randomHex(8)
 	initialSteps := []DeploymentStepJSON{
-		{Name: "Queued", Status: "running", StartedAt: time.Now().UTC().Format(time.RFC3339)},
+		{Name: "Queued", Status: "running", StartedAt: formatStepTime(time.Now().UTC())},
 	}
 	stepsJSON, _ := json.Marshal(initialSteps)
 
