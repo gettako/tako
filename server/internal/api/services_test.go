@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -951,6 +953,7 @@ func TestServiceHealthCheckProbes(t *testing.T) {
 	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
 		NodeId:      "node-probe",
 		Name:        "Probe Node",
+		IpAddress:   "127.0.0.1",
 		EnrollToken: "probe-token",
 	})
 
@@ -1020,27 +1023,94 @@ func TestServiceHealthCheckProbes(t *testing.T) {
 	})
 
 	t.Run("Execute Health Check Test Probe via POST", func(t *testing.T) {
-		probePayload := map[string]any{
-			"path": "/healthz",
-			"port": 8080,
-		}
-		data, _ := json.Marshal(probePayload)
-		req := httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/health-check/test", bytes.NewReader(data))
-		req.Header.Set("Content-Type", "application/json")
-		rec := httptest.NewRecorder()
-		router.ServeHTTP(rec, req)
+		// Spin up a real local HTTP server on 127.0.0.1 serving /healthz -> 200 and /broken -> 503
+		probeSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/healthz" {
+				w.WriteHeader(http.StatusOK)
+				_, _ = w.Write([]byte("ok"))
+				return
+			}
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}))
+		defer probeSrv.Close()
 
-		if rec.Code != http.StatusOK {
-			t.Fatalf("expected 200 OK for health-check/test, got %d (body: %s)", rec.Code, rec.Body.String())
+		_, portStr, err := net.SplitHostPort(strings.TrimPrefix(probeSrv.URL, "http://"))
+		if err != nil {
+			t.Fatalf("failed to parse probe server port: %v", err)
 		}
-		var probeRes map[string]any
-		_ = json.NewDecoder(rec.Body).Decode(&probeRes)
-		if probeRes["ok"] != true {
-			t.Errorf("expected ok=true, got %v", probeRes["ok"])
+		probePort, _ := strconv.Atoi(portStr)
+
+		// 1. Reachable healthy target -> ok: true, status: 200
+		okPayload, _ := json.Marshal(map[string]any{"path": "/healthz", "port": probePort})
+		reqOK := httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/health-check/test", bytes.NewReader(okPayload))
+		reqOK.Header.Set("Content-Type", "application/json")
+		recOK := httptest.NewRecorder()
+		router.ServeHTTP(recOK, reqOK)
+		if recOK.Code != http.StatusOK {
+			t.Fatalf("expected 200 OK for health-check/test, got %d (body: %s)", recOK.Code, recOK.Body.String())
+		}
+		var okRes struct {
+			OK        bool   `json:"ok"`
+			Status    int    `json:"status"`
+			LatencyMS int64  `json:"latencyMs"`
+			Message   string `json:"message"`
+		}
+		_ = json.NewDecoder(recOK.Body).Decode(&okRes)
+		if !okRes.OK || okRes.Status != 200 {
+			t.Fatalf("expected ok=true status=200 for healthy target, got %+v", okRes)
 		}
 
-		// Non-existent service should return 404
-		reqNotFound := httptest.NewRequest(http.MethodPost, "/api/v1/services/non-existent-srv/health-check/test", bytes.NewReader(data))
+		// 2. Reachable target returning 503 -> ok: false, status: 503
+		failPayload, _ := json.Marshal(map[string]any{"path": "/broken", "port": probePort})
+		reqFail := httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/health-check/test", bytes.NewReader(failPayload))
+		reqFail.Header.Set("Content-Type", "application/json")
+		recFail := httptest.NewRecorder()
+		router.ServeHTTP(recFail, reqFail)
+		if recFail.Code != http.StatusOK {
+			t.Fatalf("expected 200 OK envelope for failing probe, got %d", recFail.Code)
+		}
+		var failRes struct {
+			OK     bool   `json:"ok"`
+			Status int    `json:"status"`
+			Error  string `json:"error"`
+		}
+		_ = json.NewDecoder(recFail.Body).Decode(&failRes)
+		if failRes.OK || failRes.Status != 503 || failRes.Error == "" {
+			t.Fatalf("expected ok=false status=503 for broken endpoint, got %+v", failRes)
+		}
+
+		// 3. Unreachable closed port -> ok: false, status: 0, non-empty error
+		closedSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+		_, closedPortStr, _ := net.SplitHostPort(strings.TrimPrefix(closedSrv.URL, "http://"))
+		closedPort, _ := strconv.Atoi(closedPortStr)
+		closedSrv.Close()
+
+		unreachPayload, _ := json.Marshal(map[string]any{"path": "/healthz", "port": closedPort})
+		reqUnreach := httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/health-check/test", bytes.NewReader(unreachPayload))
+		reqUnreach.Header.Set("Content-Type", "application/json")
+		recUnreach := httptest.NewRecorder()
+		router.ServeHTTP(recUnreach, reqUnreach)
+		var unreachRes struct {
+			OK     bool   `json:"ok"`
+			Status int    `json:"status"`
+			Error  string `json:"error"`
+		}
+		_ = json.NewDecoder(recUnreach.Body).Decode(&unreachRes)
+		if unreachRes.OK || unreachRes.Status != 0 || unreachRes.Error == "" {
+			t.Fatalf("expected ok=false status=0 for unreachable target, got %+v", unreachRes)
+		}
+
+		// 4. Invalid path with shell injection characters -> 400
+		badPayload, _ := json.Marshal(map[string]any{"path": "/healthz; id", "port": probePort})
+		reqBad := httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/health-check/test", bytes.NewReader(badPayload))
+		recBad := httptest.NewRecorder()
+		router.ServeHTTP(recBad, reqBad)
+		if recBad.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for invalid probe path, got %d", recBad.Code)
+		}
+
+		// 5. Non-existent service should return 404
+		reqNotFound := httptest.NewRequest(http.MethodPost, "/api/v1/services/non-existent-srv/health-check/test", bytes.NewReader(okPayload))
 		recNotFound := httptest.NewRecorder()
 		router.ServeHTTP(recNotFound, reqNotFound)
 		if recNotFound.Code != http.StatusNotFound {
