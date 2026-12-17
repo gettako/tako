@@ -399,48 +399,103 @@ func StartBackupScheduler(ctx context.Context, orch *orchestrator.Orchestrator, 
 	}()
 }
 
+// BackupScheduleConfig represents the persisted cluster backup_schedule setting.
+type BackupScheduleConfig struct {
+	Enabled       *bool  `json:"enabled,omitempty"`
+	Frequency     string `json:"frequency"` // "hourly", "daily", "weekly", "disabled"
+	TimeUTC       string `json:"timeUtc"`   // "HH:MM" in UTC (default "02:00")
+	RetentionDays int    `json:"retentionDays"`
+	LastBackupAt  string `json:"lastBackupAt"`
+}
+
+func parseScheduleTimeUTC(raw string) (int, int) {
+	parts := strings.Split(strings.TrimSpace(raw), ":")
+	if len(parts) == 2 {
+		var h, m int
+		if _, errH := fmt.Sscanf(parts[0], "%d", &h); errH == nil {
+			if _, errM := fmt.Sscanf(parts[1], "%d", &m); errM == nil {
+				if h >= 0 && h <= 23 && m >= 0 && m <= 59 {
+					return h, m
+				}
+			}
+		}
+	}
+	return 2, 0 // default 02:00 UTC
+}
+
+// shouldRunScheduledBackup evaluates whether an automated cluster backup is due at now (evaluated in UTC).
+func shouldRunScheduledBackup(cfg BackupScheduleConfig, now time.Time) bool {
+	if cfg.Enabled != nil && !*cfg.Enabled {
+		return false
+	}
+
+	freq := strings.ToLower(strings.TrimSpace(cfg.Frequency))
+	if freq == "" || freq == "disabled" {
+		return false
+	}
+
+	nowUTC := now.UTC()
+	var lastTime time.Time
+	hasLast := false
+	if strings.TrimSpace(cfg.LastBackupAt) != "" {
+		if parsed, err := time.Parse(time.RFC3339, cfg.LastBackupAt); err == nil {
+			lastTime = parsed.UTC()
+			hasLast = true
+		}
+	}
+
+	switch freq {
+	case "hourly":
+		if !hasLast {
+			return true
+		}
+		return nowUTC.Sub(lastTime) >= time.Hour
+
+	case "daily":
+		hour, minute := parseScheduleTimeUTC(cfg.TimeUTC)
+		todaySlot := time.Date(nowUTC.Year(), nowUTC.Month(), nowUTC.Day(), hour, minute, 0, 0, time.UTC)
+		if nowUTC.Before(todaySlot) {
+			return false
+		}
+		if hasLast && !lastTime.Before(todaySlot) {
+			return false
+		}
+		return true
+
+	case "weekly":
+		hour, minute := parseScheduleTimeUTC(cfg.TimeUTC)
+		// Anchor weekly slot on Sunday at configured timeUtc.
+		sunday := nowUTC.AddDate(0, 0, -int(nowUTC.Weekday()))
+		weekSlot := time.Date(sunday.Year(), sunday.Month(), sunday.Day(), hour, minute, 0, 0, time.UTC)
+		if nowUTC.Before(weekSlot) {
+			return false
+		}
+		if hasLast && !lastTime.Before(weekSlot) {
+			return false
+		}
+		return true
+
+	default:
+		return false
+	}
+}
+
 func checkAndRunScheduledBackup(ctx context.Context, orch *orchestrator.Orchestrator) {
 	row, err := orch.Queries().GetSetting(ctx, "backup_schedule")
 	if err != nil || row.Value == "" {
 		return
 	}
 
-	var sched struct {
-		Frequency     string `json:"frequency"` // "hourly", "daily", "weekly", "disabled"
-		RetentionDays int    `json:"retentionDays"`
-		LastBackupAt  string `json:"lastBackupAt"`
-	}
+	var sched BackupScheduleConfig
 	if err := json.Unmarshal([]byte(row.Value), &sched); err != nil {
 		return
 	}
 
-	if sched.Frequency == "" || sched.Frequency == "disabled" {
+	if sched.Enabled != nil && !*sched.Enabled {
 		return
 	}
 
-	var interval time.Duration
-	switch sched.Frequency {
-	case "hourly":
-		interval = time.Hour
-	case "daily":
-		interval = 24 * time.Hour
-	case "weekly":
-		interval = 7 * 24 * time.Hour
-	default:
-		return
-	}
-
-	shouldRun := false
-	if sched.LastBackupAt == "" {
-		shouldRun = true
-	} else {
-		lastTime, err := time.Parse(time.RFC3339, sched.LastBackupAt)
-		if err != nil || time.Since(lastTime) >= interval {
-			shouldRun = true
-		}
-	}
-
-	if shouldRun {
+	if shouldRunScheduledBackup(sched, time.Now().UTC()) {
 		log.Printf("[tako-backups] running scheduled %s snapshot...", sched.Frequency)
 		_, _ = ExecuteSnapshot(ctx, orch)
 	}
