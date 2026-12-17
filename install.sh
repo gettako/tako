@@ -11,6 +11,9 @@
 #
 #   Worker Node:
 #     curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent --token <TOKEN> --ca-fingerprint <SHA256> --master <MASTER_IP:50051>
+#
+#   Uninstall (master or worker, auto-detected; keeps data unless --purge):
+#     curl -fsSL https://gettako.dev/install.sh | bash -s -- --uninstall [--purge] [--yes] [--dry-run]
 # ==============================================================================
 
 set -euo pipefail
@@ -80,6 +83,162 @@ preflight_port_check() {
     return 1
   fi
   return 0
+}
+
+# ==============================================================================
+# Uninstaller (install.sh --uninstall [--purge] [--yes] [--dry-run])
+# Works for master and worker. Default keeps data so a reinstall restores the node;
+# --purge removes everything, including the database and CA on a master.
+# ==============================================================================
+UNINSTALL=0
+PURGE=0
+ASSUME_YES=0
+DRY_RUN=0
+TAKO_TRAEFIK_ROOT="${TAKO_TRAEFIK_ROOT:-/etc/tako/traefik}"
+TAKO_CONTAINERS=(tako-server tako-console tako-agent tako-traefik)
+
+uninstall_run() {
+  if [[ "$DRY_RUN" == "1" ]]; then
+    echo "  [dry-run] $*"
+    return 0
+  fi
+  "$@"
+}
+
+# Refuse to rm -rf anything that does not look like a Tako directory.
+safe_rm_dir() {
+  local dir="${1%/}"
+  if [[ -z "$dir" || "$dir" != /* || "$(awk -F/ '{print NF-1}' <<< "$dir")" -lt 2 || "$dir" != *tako* ]]; then
+    echo -e "${RED}[ERROR] Refusing to delete suspicious path: '${1}'${NC}" >&2
+    return 1
+  fi
+  uninstall_run rm -rf -- "$dir"
+}
+
+detect_install_mode() {
+  local compose="${TAKO_DIR}/docker-compose.yml"
+  if [[ -f "$compose" ]] && grep -q 'container_name: tako-server' "$compose"; then
+    echo master; return
+  fi
+  if [[ -f "$compose" ]] && grep -q 'container_name: tako-agent' "$compose"; then
+    echo worker; return
+  fi
+  local names
+  names="$(docker ps -a --format '{{.Names}}' 2>/dev/null || true)"
+  if grep -qx 'tako-server' <<< "$names"; then echo master; return; fi
+  if grep -qx 'tako-agent' <<< "$names"; then echo worker; return; fi
+  echo none
+}
+
+# Containers created by deployments (labelled by the agent, or named tako-app-*).
+list_app_containers() {
+  {
+    docker ps -a --filter 'label=tako.service.id' --format '{{.Names}}' 2>/dev/null || true
+    docker ps -a --filter 'name=^tako-app-' --format '{{.Names}}' 2>/dev/null || true
+  } | awk 'NF' | sort -u
+}
+
+# Named volumes mounted by the given containers (only these are ever purged).
+list_app_volumes() {
+  local c
+  for c in "$@"; do
+    docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}}{{"\n"}}{{end}}{{end}}' "$c" 2>/dev/null || true
+  done | awk 'NF' | sort -u
+}
+
+confirm_uninstall() {
+  [[ "$ASSUME_YES" == "1" || "$DRY_RUN" == "1" ]] && return 0
+  local want="uninstall" answer=""
+  [[ "$PURGE" == "1" ]] && want="delete all data"
+  if ! { : </dev/tty; } 2>/dev/null; then
+    echo -e "${RED}[ERROR] No terminal to confirm on. Re-run with --yes to proceed non-interactively.${NC}" >&2
+    return 1
+  fi
+  echo -ne "Type ${BOLD}${want}${NC} to continue: " >/dev/tty
+  read -r answer </dev/tty || true
+  if [[ "$answer" != "$want" ]]; then
+    echo "Aborted. Nothing was changed."
+    return 1
+  fi
+}
+
+tako_uninstall() {
+  local mode
+  mode="$(detect_install_mode)"
+  if [[ "$mode" == "none" ]]; then
+    echo -e "${GREEN}No Tako installation found (looked in ${TAKO_DIR} and Docker). Nothing to do.${NC}"
+    return 0
+  fi
+
+  local -a apps=() volumes=() present=()
+  local c
+  while IFS= read -r c; do [[ -n "$c" ]] && apps+=("$c"); done < <(list_app_containers)
+  for c in "${TAKO_CONTAINERS[@]}"; do
+    docker inspect "$c" >/dev/null 2>&1 && present+=("$c")
+  done
+  if [[ "$PURGE" == "1" && ${#apps[@]} -gt 0 ]]; then
+    while IFS= read -r c; do [[ -n "$c" ]] && volumes+=("$c"); done < <(list_app_volumes "${apps[@]}")
+  fi
+
+  echo -e "${BOLD}Tako ${mode} uninstall${NC}$([[ "$DRY_RUN" == "1" ]] && echo ' (dry run)')"
+  echo "  Will remove:"
+  echo "    - Tako containers: ${present[*]:-none running}"
+  echo "    - Deployed service containers: ${#apps[@]}${apps[*]:+ (${apps[*]})}"
+  echo "    - Tako images, network tako-network, generated Traefik routes, ${TAKO_DIR}/src and compose file"
+  if [[ "$PURGE" == "1" ]]; then
+    echo -e "    - ${RED}PURGE:${NC} ${TAKO_DIR} (config, secrets$([[ "$mode" == "master" ]] && echo ', database and CA')), ${TAKO_TRAEFIK_ROOT} (incl. TLS certs), ${#volumes[@]} service volume(s)${volumes[*]:+ (${volumes[*]})}"
+  else
+    echo "  Will keep (re-run without --purge restores this node on reinstall):"
+    echo "    - ${TAKO_DIR}/data and ${TAKO_DIR}/.env, TLS certs in ${TAKO_TRAEFIK_ROOT}/acme.json, service volumes"
+  fi
+  if [[ "$mode" == "master" ]]; then
+    echo -e "  ${YELLOW}Workers enrolled to this master keep running but can no longer connect.${NC}"
+    echo -e "  ${YELLOW}Remove them from the console first (Nodes > Remove node) or run this uninstaller on each worker.${NC}"
+    [[ "$PURGE" == "1" ]] && echo -e "  ${YELLOW}Consider a snapshot backup first: the database and CA cannot be recovered after --purge.${NC}"
+  fi
+
+  confirm_uninstall || return 1
+
+  echo "Removing deployed service containers..."
+  for c in "${apps[@]}"; do
+    uninstall_run docker rm -f "$c" >/dev/null || echo -e "${YELLOW}  warning: could not remove ${c}${NC}"
+  done
+
+  echo "Stopping Tako..."
+  if [[ -f "${TAKO_DIR}/docker-compose.yml" ]]; then
+    uninstall_run docker compose -f "${TAKO_DIR}/docker-compose.yml" --project-directory "${TAKO_DIR}" down --remove-orphans || true
+  fi
+  for c in "${present[@]}"; do
+    uninstall_run docker rm -f "$c" >/dev/null 2>&1 || true
+  done
+  uninstall_run docker network rm tako-network >/dev/null 2>&1 || true
+  for c in tako-server tako-console tako-agent; do
+    uninstall_run docker rmi -f "${c}:local" >/dev/null 2>&1 || true
+  done
+
+  # Derived state: routes point at containers that no longer exist.
+  if [[ -d "${TAKO_TRAEFIK_ROOT}/dynamic" ]]; then
+    uninstall_run find "${TAKO_TRAEFIK_ROOT}/dynamic" -mindepth 1 -delete
+  fi
+  uninstall_run rm -f -- "${TAKO_TRAEFIK_ROOT}/tako.yml"
+
+  if [[ "$PURGE" == "1" ]]; then
+    for c in "${volumes[@]}"; do
+      uninstall_run docker volume rm -f "$c" >/dev/null 2>&1 || echo -e "${YELLOW}  warning: could not remove volume ${c}${NC}"
+    done
+    safe_rm_dir "$TAKO_TRAEFIK_ROOT"
+    safe_rm_dir "$TAKO_DIR"
+    [[ "$DRY_RUN" == "1" ]] || rmdir /etc/tako 2>/dev/null || true
+  else
+    safe_rm_dir "${TAKO_DIR}/src"
+    uninstall_run rm -f -- "${TAKO_DIR}/docker-compose.yml"
+  fi
+
+  echo -e "${GREEN}${BOLD}✓ Tako ${mode} uninstalled.${NC}"
+  if [[ "$mode" == "worker" ]]; then
+    echo "The node still appears offline in the console; remove it there (Nodes > Remove node)."
+  fi
+  [[ "$PURGE" == "1" ]] || echo "Data kept in ${TAKO_DIR}. Re-run the installer to bring this node back, or add --purge to delete it."
 }
 
 if [[ "${TAKO_INSTALLER_LIB_ONLY:-0}" == "1" ]]; then
@@ -152,11 +311,37 @@ while [[ $# -gt 0 ]]; do
       SKIP_PORT_CHECK=1
       shift
       ;;
+    --uninstall)
+      UNINSTALL=1
+      shift
+      ;;
+    --purge)
+      PURGE=1
+      shift
+      ;;
+    --yes|-y)
+      ASSUME_YES=1
+      shift
+      ;;
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
     *)
       shift
       ;;
   esac
 done
+
+if [[ "$UNINSTALL" == "1" ]]; then
+  if [[ $EUID -ne 0 && "$DRY_RUN" != "1" ]]; then
+    echo -e "${RED}[ERROR] The uninstaller must be run as root (or via sudo).${NC}" >&2
+    exit 1
+  fi
+  command -v docker &>/dev/null || { echo -e "${RED}[ERROR] Docker is not installed; nothing to uninstall.${NC}" >&2; exit 1; }
+  tako_uninstall
+  exit $?
+fi
 
 CONSOLE_BIND="$(normalize_bind_spec "$TAKO_CONSOLE_BIND" 3000)"
 HTTP_BIND="$(normalize_bind_spec "$TAKO_HTTP_BIND" 8080)"
@@ -529,7 +714,12 @@ fi
 echo -e "\n${BOLD}=== Configure Tako Master Server ===${NC}\n"
 
 # Security Hardening: Generate Strong Default Secrets
-AUTH_SECRET="${TAKO_AUTH_SECRET:-$(generate_random_secret 32)}"
+# A kept data dir is encrypted with the old secret (database secrets, CA key): reuse it on reinstall.
+EXISTING_AUTH_SECRET=""
+if [[ -f "${TAKO_DIR}/.env" ]]; then
+  EXISTING_AUTH_SECRET="$(grep -m1 '^TAKO_AUTH_SECRET=' "${TAKO_DIR}/.env" | cut -d= -f2- || true)"
+fi
+AUTH_SECRET="${TAKO_AUTH_SECRET:-${EXISTING_AUTH_SECRET:-$(generate_random_secret 32)}}"
 DEFAULT_ADMIN_PASS="$(generate_random_secret 16)"
 
 SERVER_IP="${TAKO_PUBLIC_IP:-$PUBLIC_IP}"
