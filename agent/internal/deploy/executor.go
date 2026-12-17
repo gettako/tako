@@ -2,6 +2,7 @@ package deploy
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -262,17 +263,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 			containerResources.MemorySwap = memBytes
 		}
 
-		var binds []string
-		lowerImg := strings.ToLower(targetImage)
-		if strings.Contains(lowerImg, "postgres") {
-			binds = append(binds, fmt.Sprintf("tako-data-%s:/var/lib/postgresql/data", serviceName))
-		} else if strings.Contains(lowerImg, "mysql") {
-			binds = append(binds, fmt.Sprintf("tako-data-%s:/var/lib/mysql", serviceName))
-		} else if strings.Contains(lowerImg, "redis") {
-			binds = append(binds, fmt.Sprintf("tako-data-%s:/data", serviceName))
-		} else if strings.Contains(lowerImg, "mongo") {
-			binds = append(binds, fmt.Sprintf("tako-data-%s:/data/db", serviceName))
-		}
+		binds := buildContainerBinds(serviceName, targetImage, req.GetEnvVars())
 
 		var healthDesc string
 		healthConfig, healthDesc = buildContainerHealthConfig(targetImage, req.GetEnvVars(), targetPort)
@@ -597,4 +588,59 @@ func buildDatabaseContainerCmd(image string, envVars map[string]string) []string
 		}
 	}
 	return nil
+}
+
+type volumeMountSpec struct {
+	Type     string `json:"type"`
+	Source   string `json:"source"`
+	Target   string `json:"target"`
+	ReadOnly bool   `json:"readOnly,omitempty"`
+}
+
+// buildContainerBinds assembles Docker HostConfig.Binds from explicit service volume mounts
+// (_TAKO_VOLUMES) and engine-default database data volumes without duplicating explicit targets.
+func buildContainerBinds(serviceName, targetImage string, envVars map[string]string) []string {
+	var binds []string
+	declaredTargets := make(map[string]bool)
+
+	if raw := strings.TrimSpace(envVars["_TAKO_VOLUMES"]); raw != "" && raw != "[]" {
+		var specs []volumeMountSpec
+		if err := json.Unmarshal([]byte(raw), &specs); err == nil {
+			for _, v := range specs {
+				src := strings.TrimSpace(v.Source)
+				dst := strings.TrimSpace(v.Target)
+				if src == "" || dst == "" {
+					continue
+				}
+				cleanDst := filepath.Clean(dst)
+				if declaredTargets[cleanDst] {
+					continue
+				}
+				declaredTargets[cleanDst] = true
+				bind := fmt.Sprintf("%s:%s", src, dst)
+				if v.ReadOnly {
+					bind += ":ro"
+				}
+				binds = append(binds, bind)
+			}
+		}
+	}
+
+	lowerImg := strings.ToLower(targetImage)
+	var autoDBTarget string
+	switch {
+	case strings.Contains(lowerImg, "postgres"):
+		autoDBTarget = "/var/lib/postgresql/data"
+	case strings.Contains(lowerImg, "mysql") || strings.Contains(lowerImg, "mariadb"):
+		autoDBTarget = "/var/lib/mysql"
+	case strings.Contains(lowerImg, "redis") || strings.Contains(lowerImg, "valkey"):
+		autoDBTarget = "/data"
+	case strings.Contains(lowerImg, "mongo"):
+		autoDBTarget = "/data/db"
+	}
+	if autoDBTarget != "" && !declaredTargets[filepath.Clean(autoDBTarget)] {
+		binds = append(binds, fmt.Sprintf("tako-data-%s:%s", serviceName, autoDBTarget))
+	}
+
+	return binds
 }

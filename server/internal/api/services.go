@@ -30,9 +30,10 @@ type CreateServiceRequest struct {
 	Branch           string            `json:"branch"`
 	Dockerfile       string            `json:"dockerfile"`
 	ComposeFile      string            `json:"composeFile,omitempty"`
-	Image            string            `json:"image"`
-	Ports            []int32           `json:"ports"`
-	Domains          []string          `json:"domains"`
+	Image            string                       `json:"image"`
+	Ports            []int32                      `json:"ports"`
+	Volumes          []orchestrator.ServiceVolume `json:"volumes,omitempty"`
+	Domains          []string                     `json:"domains"`
 	EnvironmentVars  map[string]string `json:"environmentVars"`
 	PublishToHost    *bool             `json:"publishToHost,omitempty"`
 	DatabaseType     string            `json:"databaseType,omitempty"`
@@ -169,8 +170,9 @@ type ServiceResponse struct {
 	DatabaseType            string                      `json:"databaseType,omitempty"`
 	DatabaseVersion         string                      `json:"databaseVersion,omitempty"`
 	ConnectionString        string                      `json:"connectionString,omitempty"`
-	Ports                   []int32                     `json:"ports"`
-	Domains                 []string                    `json:"domains"`
+	Ports                   []int32                      `json:"ports"`
+	Volumes                 []orchestrator.ServiceVolume `json:"volumes"`
+	Domains                 []string                     `json:"domains"`
 	DomainDetails           []ServiceDomainResponse     `json:"domainDetails,omitempty"`
 	PublishToHost           bool                        `json:"publishToHost"`
 	AutoRollbackEnabled     bool                        `json:"autoRollbackEnabled"`
@@ -276,6 +278,14 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		ports = []int32{80}
 	}
 
+	var volumes []orchestrator.ServiceVolume
+	if strings.TrimSpace(s.Volumes) != "" {
+		_ = json.Unmarshal([]byte(s.Volumes), &volumes)
+	}
+	if volumes == nil {
+		volumes = []orchestrator.ServiceVolume{}
+	}
+
 	var details []ServiceDomainResponse
 	swapMb := s.SwapLimitMb
 	var usage *ServiceUsageResponse
@@ -321,6 +331,7 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		DatabaseVersion:     s.DatabaseVersion,
 		ConnectionString:    s.ConnectionString,
 		Ports:               ports,
+		Volumes:             volumes,
 		Domains:             domains,
 		DomainDetails:       details,
 		PublishToHost:       s.PublishToHost != 0,
@@ -383,6 +394,12 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					RespondError(w, http.StatusBadRequest, "invalid port: must be between 1 and 65535")
 					return
 				}
+			}
+
+			normalizedVolumes, volErr := orchestrator.ValidateAndNormalizeVolumes(req.Volumes)
+			if volErr != nil {
+				RespondError(w, http.StatusBadRequest, volErr.Error())
+				return
 			}
 
 			for i, d := range req.Domains {
@@ -458,6 +475,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				ComposeFile:      req.ComposeFile,
 				Image:            req.Image,
 				Ports:            req.Ports,
+				Volumes:          normalizedVolumes,
 				Domains:          req.Domains,
 				EnvironmentVars:  req.EnvironmentVars,
 				PublishToHost:    req.PublishToHost,
@@ -724,8 +742,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				BuildCommand        *string `json:"buildCommand"`
 				Image               *string `json:"image"`
 				Replicas            *int64  `json:"replicas"`
-				PublishToHost       *bool   `json:"publishToHost"`
-				AutoRollbackEnabled *bool   `json:"autoRollbackEnabled"`
+				PublishToHost       *bool                         `json:"publishToHost"`
+				Volumes             *[]orchestrator.ServiceVolume `json:"volumes"`
+				AutoRollbackEnabled *bool                         `json:"autoRollbackEnabled"`
 				Limits              *struct {
 					CPUCores *float64 `json:"cpuCores"`
 					MemoryMB *int64   `json:"memoryMb"`
@@ -779,6 +798,15 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			if req.HealthCheckPort != nil && (*req.HealthCheckPort < 0 || *req.HealthCheckPort > 65535) {
 				RespondError(w, http.StatusBadRequest, "invalid health check port: must be between 0 and 65535")
 				return
+			}
+			var validatedVolumes *[]orchestrator.ServiceVolume
+			if req.Volumes != nil {
+				nv, volErr := orchestrator.ValidateAndNormalizeVolumes(*req.Volumes)
+				if volErr != nil {
+					RespondError(w, http.StatusBadRequest, volErr.Error())
+					return
+				}
+				validatedVolumes = &nv
 			}
 			if req.Domains != nil {
 				for _, d := range *req.Domains {
@@ -849,7 +877,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			hasConfigUpdate := req.Name != nil || req.Repository != nil || req.Branch != nil ||
 				req.CommitHash != nil || req.Dockerfile != nil || req.BuildCommand != nil ||
-				req.Image != nil || req.Replicas != nil || req.PublishToHost != nil || cpuPtr != nil || memPtr != nil || swapPtr != nil ||
+				req.Image != nil || req.Replicas != nil || req.PublishToHost != nil || validatedVolumes != nil || cpuPtr != nil || memPtr != nil || swapPtr != nil ||
 				req.AutoScaling != nil || req.AutoRollbackEnabled != nil || req.MaintenanceMode != nil ||
 				req.HealthCheckPath != nil || req.HealthCheckPort != nil || req.HealthCheckInterval != nil ||
 				req.HealthCheckTimeout != nil || req.HealthCheckRetries != nil || req.HealthCheckInitialDelay != nil || req.RegistryID != nil
@@ -865,6 +893,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					Image:                   req.Image,
 					Replicas:                req.Replicas,
 					PublishToHost:           req.PublishToHost,
+					Volumes:                 validatedVolumes,
 					CPULimit:                cpuPtr,
 					MemoryLimitMB:           memPtr,
 					SwapLimitMB:             swapPtr,

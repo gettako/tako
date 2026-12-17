@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -62,6 +64,67 @@ func marshalDeploymentConfigSnapshot(srv db.Service) string {
 	return string(b)
 }
 
+// ServiceVolume represents a persistent Docker volume or host bind mount attached to a service container.
+type ServiceVolume struct {
+	Type     string `json:"type"`               // "volume" (default) or "bind"
+	Source   string `json:"source"`             // named volume identifier or absolute host path
+	Target   string `json:"target"`             // absolute container mount path
+	ReadOnly bool   `json:"readOnly,omitempty"` // mount read-only when true
+}
+
+var volumeNameRegex = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
+
+// ValidateAndNormalizeVolumes validates volume mount entries and normalizes defaults.
+func ValidateAndNormalizeVolumes(volumes []ServiceVolume) ([]ServiceVolume, error) {
+	if len(volumes) == 0 {
+		return []ServiceVolume{}, nil
+	}
+	normalized := make([]ServiceVolume, 0, len(volumes))
+	seenTargets := make(map[string]bool, len(volumes))
+	for i, v := range volumes {
+		vType := strings.ToLower(strings.TrimSpace(v.Type))
+		if vType == "" {
+			vType = "volume"
+		}
+		if vType != "volume" && vType != "bind" {
+			return nil, fmt.Errorf("volumes[%d]: invalid type %q (must be 'volume' or 'bind')", i, v.Type)
+		}
+
+		source := strings.TrimSpace(v.Source)
+		target := strings.TrimSpace(v.Target)
+		if source == "" {
+			return nil, fmt.Errorf("volumes[%d]: source is required", i)
+		}
+		if target == "" || !strings.HasPrefix(target, "/") || strings.Contains(target, "..") || strings.ContainsAny(target, ":\x00\n\r") {
+			return nil, fmt.Errorf("volumes[%d]: target must be an absolute path without '..'", i)
+		}
+
+		if vType == "volume" {
+			if !volumeNameRegex.MatchString(source) {
+				return nil, fmt.Errorf("volumes[%d]: invalid volume source %q (must match ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$)", i, source)
+			}
+		} else {
+			if !strings.HasPrefix(source, "/") || strings.Contains(source, "..") || strings.ContainsAny(source, ":\x00\n\r") {
+				return nil, fmt.Errorf("volumes[%d]: bind source must be an absolute path without '..'", i)
+			}
+		}
+
+		cleanTarget := filepath.Clean(target)
+		if seenTargets[cleanTarget] {
+			return nil, fmt.Errorf("volumes[%d]: duplicate mount target %q", i, cleanTarget)
+		}
+		seenTargets[cleanTarget] = true
+
+		normalized = append(normalized, ServiceVolume{
+			Type:     vType,
+			Source:   source,
+			Target:   target,
+			ReadOnly: v.ReadOnly,
+		})
+	}
+	return normalized, nil
+}
+
 // CreateServiceParams specifies parameters for registering a new application or database service.
 type CreateServiceParams struct {
 	ProjectID        string
@@ -75,6 +138,7 @@ type CreateServiceParams struct {
 	ComposeFile      string
 	Image            string
 	Ports            []int32
+	Volumes          []ServiceVolume
 	Domains          []string
 	EnvironmentVars  map[string]string
 	PublishToHost    *bool
@@ -99,6 +163,7 @@ type UpdateServiceParams struct {
 	Image                   *string
 	Replicas                *int64
 	PublishToHost           *bool
+	Volumes                 *[]ServiceVolume
 	CPULimit                *float64
 	MemoryLimitMB           *int64
 	SwapLimitMB             *int64
@@ -259,6 +324,15 @@ func (o *Orchestrator) UpdateService(ctx context.Context, id string, p UpdateSer
 	}
 	if p.RegistryID != nil {
 		_, _ = o.db.ExecContext(ctx, "UPDATE services SET registry_id = ? WHERE id = ?", *p.RegistryID, id)
+	}
+	if p.Volumes != nil {
+		vols := *p.Volumes
+		if vols == nil {
+			vols = []ServiceVolume{}
+		}
+		if b, err := json.Marshal(vols); err == nil {
+			_, _ = o.db.ExecContext(ctx, "UPDATE services SET volumes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", string(b), id)
+		}
 	}
 
 	updated, err := o.queries.GetServiceByID(ctx, id)
@@ -534,6 +608,13 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 
 	if p.RegistryID != "" {
 		_, _ = o.db.ExecContext(ctx, "UPDATE services SET registry_id = ? WHERE id = ?", p.RegistryID, serviceID)
+		srv.RegistryID = p.RegistryID
+	}
+	if len(p.Volumes) > 0 {
+		if b, err := json.Marshal(p.Volumes); err == nil {
+			_, _ = o.db.ExecContext(ctx, "UPDATE services SET volumes = ? WHERE id = ?", string(b), serviceID)
+			srv.Volumes = string(b)
+		}
 	}
 
 	_, _ = o.RecordAudit(ctx, AuditLogInput{
@@ -982,6 +1063,9 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		}
 		if srv.MaintenanceMode == 1 {
 			envMap["TAKO_MAINTENANCE_MODE"] = "true"
+		}
+		if strings.TrimSpace(srv.Volumes) != "" && strings.TrimSpace(srv.Volumes) != "[]" {
+			envMap["_TAKO_VOLUMES"] = srv.Volumes
 		}
 		var activeRegistry *db.Registry
 		if srv.RegistryID != "" {
