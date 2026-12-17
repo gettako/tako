@@ -83,12 +83,14 @@ export function ServiceDetailView({
   )
 
   // Code editor state
-  const [configContent, setConfigContent] = React.useState(
-    () =>
-      (service?.type === SERVICE_TYPE.DOCKERFILE
-        ? service.dockerfileContent
-        : service?.composeContent) || ""
-  )
+  const remoteConfigContent =
+    (service?.type === SERVICE_TYPE.DOCKERFILE
+      ? service.dockerfileContent
+      : service?.composeContent) || ""
+  const [configContent, setConfigContent] = React.useState(remoteConfigContent)
+  React.useEffect(() => {
+    setConfigContent(remoteConfigContent)
+  }, [service?.id, remoteConfigContent])
   const [configSaved, setConfigSaved] = React.useState(false)
   const [configError, setConfigError] = React.useState<string | null>(null)
   const [isSavingConfig, setIsSavingConfig] = React.useState(false)
