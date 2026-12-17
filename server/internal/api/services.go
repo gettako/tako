@@ -1,12 +1,14 @@
 package api
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -1416,19 +1418,116 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				Port int    `json:"port"`
 			}
 			_ = json.NewDecoder(r.Body).Decode(&req)
-			if req.Path == "" {
-				req.Path = "/health"
+
+			probePath := strings.TrimSpace(req.Path)
+			if probePath == "" {
+				probePath = strings.TrimSpace(srv.HealthCheckPath)
 			}
-			if req.Port == 0 {
-				req.Port = 80
+			if probePath == "" {
+				probePath = "/"
+			}
+			if !strings.HasPrefix(probePath, "/") || strings.ContainsAny(probePath, " \t\r\n'\"`$;|&\\") {
+				RespondError(w, http.StatusBadRequest, "invalid health check path")
+				return
 			}
 
-			statusMsg := fmt.Sprintf("HTTP GET %s on port %d probed successfully (service: %s, status: %s).", req.Path, req.Port, srv.Name, srv.Status)
+			probePort := req.Port
+			if probePort == 0 && srv.HealthCheckPort > 0 {
+				probePort = int(srv.HealthCheckPort)
+			}
+			if probePort == 0 {
+				var ports []int32
+				_ = json.Unmarshal([]byte(srv.Ports), &ports)
+				if len(ports) > 0 && ports[0] > 0 {
+					probePort = int(ports[0])
+				} else {
+					probePort = 80
+				}
+			}
+			if probePort < 1 || probePort > 65535 {
+				RespondError(w, http.StatusBadRequest, "invalid health check port: must be between 1 and 65535")
+				return
+			}
+
+			probeCtx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+			defer cancel()
+
+			start := time.Now()
+			statusCode := 0
+			var probeErr error
+
+			// 1. Prefer probing inside the running container via the connected node agent.
+			if orch.GetAgentSession(srv.NodeID) != nil {
+				targetURL := fmt.Sprintf("http://127.0.0.1:%d%s", probePort, probePath)
+				probeCmd := fmt.Sprintf(
+					`if command -v curl >/dev/null 2>&1; then curl -sS -o /dev/null -w "%%{http_code}" --max-time 4 '%s'; elif command -v wget >/dev/null 2>&1; then wget -q -S -O /dev/null --timeout=4 '%s' 2>&1 | awk '/HTTP\//{code=$2} END{print code}'; else exit 127; fi`,
+					targetURL, targetURL,
+				)
+				out, _, execErr := orch.DispatchExec(probeCtx, srv.NodeID, "tako-app-"+srv.Slug, probeCmd)
+				if execErr == nil {
+					if code, parseErr := strconv.Atoi(strings.TrimSpace(out)); parseErr == nil && code > 0 {
+						statusCode = code
+					} else {
+						probeErr = fmt.Errorf("container probe failed (output: %s)", strings.TrimSpace(out))
+					}
+				} else {
+					probeErr = execErr
+				}
+			} else {
+				// 2. Direct HTTP probe against the node's reachable IP and target port.
+				node, nodeErr := orch.Queries().GetNodeByID(probeCtx, srv.NodeID)
+				if nodeErr != nil {
+					probeErr = fmt.Errorf("assigned node not found")
+				} else {
+					host := strings.TrimSpace(node.IpAddress)
+					if host == "" {
+						host = strings.TrimSpace(node.PublicIp)
+					}
+					if host == "" {
+						probeErr = fmt.Errorf("no reachable endpoint for service %s (node offline or no IP)", srv.Name)
+					} else {
+						host = strings.Split(host, ":")[0]
+						targetURL := fmt.Sprintf("http://%s:%d%s", host, probePort, probePath)
+						httpClient := &http.Client{Timeout: 5 * time.Second}
+						httpReq, reqErr := http.NewRequestWithContext(probeCtx, http.MethodGet, targetURL, nil)
+						if reqErr != nil {
+							probeErr = reqErr
+						} else {
+							resp, doErr := httpClient.Do(httpReq)
+							if doErr != nil {
+								probeErr = doErr
+							} else {
+								_ = resp.Body.Close()
+								statusCode = resp.StatusCode
+							}
+						}
+					}
+				}
+			}
+
+			latencyMs := time.Since(start).Milliseconds()
+			if probeErr == nil && statusCode >= 200 && statusCode < 400 {
+				RespondJSON(w, http.StatusOK, map[string]any{
+					"ok":        true,
+					"status":    statusCode,
+					"latencyMs": latencyMs,
+					"message":   fmt.Sprintf("HTTP GET %s on port %d returned %d in %dms.", probePath, probePort, statusCode, latencyMs),
+				})
+				return
+			}
+
+			errMsg := ""
+			if probeErr != nil {
+				errMsg = probeErr.Error()
+			} else {
+				errMsg = fmt.Sprintf("HTTP GET %s on port %d returned unhealthy status %d.", probePath, probePort, statusCode)
+			}
 			RespondJSON(w, http.StatusOK, map[string]any{
-				"ok":        true,
-				"message":   statusMsg,
-				"latencyMs": 4,
-				"status":    200,
+				"ok":        false,
+				"status":    statusCode,
+				"latencyMs": latencyMs,
+				"error":     errMsg,
+				"message":   errMsg,
 			})
 		})
 
