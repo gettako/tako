@@ -193,7 +193,11 @@ export interface CreateServiceInput {
 interface PlatformDataContextType {
   status: PlatformStatus
   error: string | null
-  login: (email: string, password: string) => Promise<void>
+  login: (
+    email: string,
+    password: string,
+    totpCode?: string
+  ) => Promise<{ requiresTwoFactor: boolean }>
   loginWithPasskey: (credentialId?: string) => Promise<void>
   logout: () => Promise<void>
   refresh: () => Promise<void>
@@ -297,7 +301,11 @@ interface PlatformDataContextType {
     currentPassword: string,
     newPassword: string
   ) => Promise<void>
-  updateTwoFactor: (enabled: boolean) => Promise<void>
+  updateTwoFactor: (input: {
+    enabled: boolean
+    code?: string
+    password?: string
+  }) => Promise<void>
   sessions: UserSession[]
   revokeSession: (id: string) => Promise<void>
   revokeAllOtherSessions: () => Promise<void>
@@ -1034,13 +1042,21 @@ export function PlatformDataProvider({
   }, [])
 
   const login = React.useCallback(
-    async (email: string, password: string) => {
+    async (
+      email: string,
+      password: string,
+      totpCode?: string
+    ): Promise<{ requiresTwoFactor: boolean }> => {
       setError(null)
       try {
-        await serviceLogin(email, password)
+        const res = await serviceLogin(email, password, totpCode)
+        if (res?.requiresTwoFactor) {
+          return { requiresTwoFactor: true }
+        }
         await loadCurrentUser()
         setStatus("authenticated")
         await refreshAll()
+        return { requiresTwoFactor: false }
       } catch (err) {
         const message = err instanceof Error ? err.message : "Unable to sign in"
         setError(message)
@@ -1785,9 +1801,12 @@ export function PlatformDataProvider({
   )
 
   const updateTwoFactor = React.useCallback(
-    async (enabled: boolean) => {
-      await serviceUpdateTwoFactor(enabled)
-      setCurrentUser((current) => ({ ...current, twoFactorEnabled: enabled }))
+    async (input: { enabled: boolean; code?: string; password?: string }) => {
+      await serviceUpdateTwoFactor(input)
+      setCurrentUser((current) => ({
+        ...current,
+        twoFactorEnabled: input.enabled,
+      }))
       await refreshAuditLogs()
     },
     [refreshAuditLogs]

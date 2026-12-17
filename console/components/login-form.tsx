@@ -57,6 +57,8 @@ export function LoginForm({
   const { login, loginWithPasskey } = usePlatformData()
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
+  const [requiresTwoFactor, setRequiresTwoFactor] = React.useState(false)
+  const [totpCode, setTotpCode] = React.useState("")
   const { errors, validate, clearError } = useZodForm(loginSchema)
   const [isResetDialogOpen, setIsResetDialogOpen] = React.useState(false)
   const [isCopied, setIsCopied] = React.useState(false)
@@ -78,12 +80,41 @@ export function LoginForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormError(null)
+
+    if (requiresTwoFactor) {
+      if (!/^\d{6}$/.test(totpCode.trim())) {
+        setFormError("Enter the 6-digit authenticator code.")
+        return
+      }
+      setIsSubmitting(true)
+      try {
+        const result = await login(email.trim(), password, totpCode.trim())
+        if (!result.requiresTwoFactor) {
+          router.push("/dashboard")
+        }
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Invalid two-factor authentication code."
+        setFormError(message)
+      } finally {
+        setIsSubmitting(false)
+      }
+      return
+    }
+
     const valid = validate({ email, password })
     if (!valid) return
 
     setIsSubmitting(true)
     try {
-      await login(email.trim(), password)
+      const result = await login(email.trim(), password)
+      if (result.requiresTwoFactor) {
+        setRequiresTwoFactor(true)
+        setTotpCode("")
+        return
+      }
       router.push("/dashboard")
     } catch (err: unknown) {
       const message =
@@ -180,19 +211,81 @@ export function LoginForm({
       >
         <FieldGroup className="gap-4">
           <div className="flex flex-col items-center gap-1 text-center">
-            <h1 className="text-2xl font-bold">Login to your account</h1>
+            <h1 className="text-2xl font-bold">
+              {requiresTwoFactor
+                ? "Two-Factor Authentication"
+                : "Login to your account"}
+            </h1>
             <p className="text-sm text-balance text-muted-foreground">
-              Enter your credentials to access the console
+              {requiresTwoFactor
+                ? "Enter the 6-digit verification code from your authenticator app"
+                : "Enter your credentials to access the console"}
             </p>
           </div>
 
           {formError && (
-            <div className="flex items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs font-medium text-destructive">
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs font-medium text-destructive"
+            >
               <AlertCircleIcon className="size-4 shrink-0" />
               <span>{formError}</span>
             </div>
           )}
 
+          {requiresTwoFactor ? (
+            <>
+              <Field>
+                <FieldLabel htmlFor="totpCode">Authenticator Code</FieldLabel>
+                <Input
+                  id="totpCode"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="123456"
+                  maxLength={6}
+                  value={totpCode}
+                  onChange={(e) => {
+                    setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    setFormError(null)
+                  }}
+                  className="text-center font-mono text-base font-bold tracking-widest"
+                  required
+                />
+              </Field>
+              <Field className="gap-2">
+                <Button
+                  type="submit"
+                  disabled={isSubmitting || totpCode.length !== 6}
+                  className="w-full"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2Icon className="mr-2 size-4 animate-spin" />
+                      Verifying...
+                    </>
+                  ) : (
+                    "Verify & Login"
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    setRequiresTwoFactor(false)
+                    setTotpCode("")
+                    setFormError(null)
+                  }}
+                  className="w-full text-xs text-muted-foreground"
+                >
+                  Back to email & password
+                </Button>
+              </Field>
+            </>
+          ) : (
+            <>
           <Field data-invalid={Boolean(errors.email)}>
             <FieldLabel htmlFor="email">Email</FieldLabel>
             <Input
@@ -293,6 +386,8 @@ export function LoginForm({
               Sign in with the TAKO app
             </Button>
           </Field>
+            </>
+          )}
         </FieldGroup>
       </form>
 

@@ -6,8 +6,10 @@ import {
   apiPut,
   setAuthToken,
   type ApiCurrentUser,
+  type ApiLoginResponse,
   type ApiPasskey,
   type ApiSession,
+  type ApiTwoFactorSetupResponse,
 } from "@/lib/api"
 import { persistSetting } from "@/services/settings.service"
 import { USER_ROLE, type CurrentUserProfile, type UserPasskey, type UserRole, type UserSession } from "@/types/platform"
@@ -121,19 +123,40 @@ export async function updatePassword(
   await apiPut("/auth/password", { currentPassword, newPassword })
 }
 
-export async function updateTwoFactor(enabled: boolean): Promise<void> {
-  await apiPut("/auth/2fa", { enabled })
+export interface UpdateTwoFactorInput {
+  enabled: boolean
+  code?: string
+  password?: string
+}
+
+export async function setupTwoFactor(): Promise<ApiTwoFactorSetupResponse> {
+  return apiPost<ApiTwoFactorSetupResponse>("/auth/2fa/setup", {})
+}
+
+export async function updateTwoFactor(
+  input: UpdateTwoFactorInput
+): Promise<void> {
+  const payload: Record<string, unknown> = { enabled: input.enabled }
+  if (input.code?.trim()) {
+    payload.code = input.code.trim()
+  }
+  if (input.password) {
+    payload.password = input.password
+  }
+  await apiPut("/auth/2fa", payload)
 }
 
 export async function login(
   email: string,
-  password: string
-): Promise<{ token: string }> {
-  const res = await apiPost<{ token: string }>("/auth/login", {
-    email,
-    password,
-  })
-  if (res?.token) {
+  password: string,
+  totpCode?: string
+): Promise<ApiLoginResponse> {
+  const payload: Record<string, string> = { email, password }
+  if (totpCode?.trim()) {
+    payload.totpCode = totpCode.trim()
+  }
+  const res = await apiPost<ApiLoginResponse>("/auth/login", payload)
+  if (res?.token && !res?.requiresTwoFactor) {
     setAuthToken(res.token)
   }
   return res

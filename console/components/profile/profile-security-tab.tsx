@@ -46,6 +46,7 @@ import {
 } from "@/hooks/use-auth"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
+import { setupTwoFactor } from "@/services/auth.service"
 import type { UserPasskey } from "@/types/platform"
 
 export const DEFAULT_RECOVERY_CODES = [
@@ -121,7 +122,7 @@ export const PASSKEY_TYPE_OPTIONS: SelectOption[] = [
 export function ProfileSecurityTab() {
   const {
     currentUser,
-    updateCurrentUser,
+    updateTwoFactor,
     addAuditLog,
   } = usePlatformData()
   const { data: passkeys = [] } = usePasskeys()
@@ -148,7 +149,15 @@ export function ProfileSecurityTab() {
   const [disable2FAModalOpen, setDisable2FAModalOpen] = React.useState(false)
   const [verifyCode, setVerifyCode] = React.useState("")
   const [verifyStatus, setVerifyStatus] = React.useState<string | null>(null)
+  const [twoFactorError, setTwoFactorError] = React.useState<string | null>(null)
+  const [isLoadingSetup, setIsLoadingSetup] = React.useState(false)
+  const [isSubmitting2FA, setIsSubmitting2FA] = React.useState(false)
+  const [totpSecret, setTotpSecret] = React.useState<string>("")
   const [qrCodeUrl, setQrCodeUrl] = React.useState<string>("")
+  const [disableCode, setDisableCode] = React.useState("")
+  const [disablePassword, setDisablePassword] = React.useState("")
+  const [disableError, setDisableError] = React.useState<string | null>(null)
+  const [isDisabling2FA, setIsDisabling2FA] = React.useState(false)
   const {
     errors: twoFactorErrors,
     validate: validateTwoFactor,
@@ -160,25 +169,49 @@ export function ProfileSecurityTab() {
     DEFAULT_RECOVERY_CODES
   )
 
-  const totpSecret = DEFAULT_TOTP_SECRET
-
   React.useEffect(() => {
-    if (twoFactorModalOpen) {
-      const cleanSecret = totpSecret.replace(/[^A-Z2-7]/gi, "").toUpperCase()
-      const otpauthUrl = `otpauth://totp/Tako:${encodeURIComponent(currentUser.email)}?secret=${cleanSecret}&issuer=Tako&algorithm=SHA1&digits=6&period=30`
+    if (!twoFactorModalOpen) return
+    let cancelled = false
+    setIsLoadingSetup(true)
+    setTwoFactorError(null)
+    setQrCodeUrl("")
+    setTotpSecret("")
 
-      QRCode.toDataURL(otpauthUrl, {
-        margin: 1,
-        width: 320,
-        color: {
-          dark: "#000000",
-          light: "#ffffff",
-        },
+    setupTwoFactor()
+      .then(async (res) => {
+        if (cancelled) return
+        setTotpSecret(res.secret)
+        const dataUrl = await QRCode.toDataURL(res.otpauthUrl, {
+          margin: 1,
+          width: 320,
+          color: {
+            dark: "#000000",
+            light: "#ffffff",
+          },
+        })
+        if (!cancelled) {
+          setQrCodeUrl(dataUrl)
+        }
       })
-        .then(setQrCodeUrl)
-        .catch((err) => console.error("Error generating QR code:", err))
+      .catch((err) => {
+        if (!cancelled) {
+          setTwoFactorError(
+            err instanceof Error && err.message
+              ? err.message
+              : "Failed to initialize two-factor authentication setup."
+          )
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingSetup(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
     }
-  }, [twoFactorModalOpen, currentUser.email, totpSecret])
+  }, [twoFactorModalOpen])
 
   // 3. Passkey state
   const [addPasskeyModalOpen, setAddPasskeyModalOpen] = React.useState(false)
@@ -277,31 +310,70 @@ export function ProfileSecurityTab() {
     })
   }
 
-  const handleVerify2FACode = (e: React.FormEvent) => {
+  const handleVerify2FACode = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isSubmitting2FA) return
     if (!validateTwoFactor({ verifyCode })) return
 
-    setVerifyStatus("success")
-    updateCurrentUser({ twoFactorEnabled: true })
-    setTimeout(() => {
-      setTwoFactorModalOpen(false)
-      setVerifyStatus(null)
-      setVerifyCode("")
-    }, 1000)
+    setTwoFactorError(null)
+    setIsSubmitting2FA(true)
+    try {
+      await updateTwoFactor({ enabled: true, code: verifyCode })
+      setVerifyStatus("success")
+      setTimeout(() => {
+        setTwoFactorModalOpen(false)
+        setVerifyStatus(null)
+        setVerifyCode("")
+      }, 600)
+    } catch (err) {
+      setTwoFactorError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Invalid authenticator code. Please try again."
+      )
+    } finally {
+      setIsSubmitting2FA(false)
+    }
   }
 
-  const handleDisable2FA = () => {
-    updateCurrentUser({ twoFactorEnabled: false })
-    setDisable2FAModalOpen(false)
-    addAuditLog({
-      action: "2FA Disabled",
-      category: "security",
-      actor: { name: currentUser.email, type: "user" },
-      target: "2FA TOTP",
-      details:
-        "Disabled two-factor authentication requirement for operator account",
-      status: "failure",
-    })
+  const handleDisable2FA = async () => {
+    if (isDisabling2FA) return
+    if (!disableCode.trim() && !disablePassword) {
+      setDisableError(
+        "Enter your 6-digit authenticator code or current password to disable 2FA."
+      )
+      return
+    }
+
+    setDisableError(null)
+    setIsDisabling2FA(true)
+    try {
+      await updateTwoFactor({
+        enabled: false,
+        ...(disableCode.trim() ? { code: disableCode.trim() } : {}),
+        ...(disablePassword ? { password: disablePassword } : {}),
+      })
+      setDisable2FAModalOpen(false)
+      setDisableCode("")
+      setDisablePassword("")
+      addAuditLog({
+        action: "2FA Disabled",
+        category: "security",
+        actor: { name: currentUser.email, type: "user" },
+        target: "2FA TOTP",
+        details:
+          "Disabled two-factor authentication requirement for operator account",
+        status: "failure",
+      })
+    } catch (err) {
+      setDisableError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Verification failed. Check your TOTP code or password."
+      )
+    } finally {
+      setIsDisabling2FA(false)
+    }
   }
 
   const handleRegisterPasskey = async (e: React.FormEvent) => {
@@ -1042,7 +1114,7 @@ export function ProfileSecurityTab() {
               </span>
               <div className="flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2 font-mono text-xs">
                 <span className="font-semibold tracking-widest text-foreground">
-                  {totpSecret}
+                  {isLoadingSetup ? "Loading secret..." : totpSecret || "—"}
                 </span>
                 <Button
                   type="button"
@@ -1094,6 +1166,16 @@ export function ProfileSecurityTab() {
                 </FieldError>
               </Field>
 
+              {twoFactorError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
+                >
+                  <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+                  <span>{twoFactorError}</span>
+                </div>
+              )}
+
               {verifyStatus === "success" && (
                 <p className="flex items-center gap-1 text-[11px] font-medium text-emerald-500">
                   <Check className="size-3" />
@@ -1106,6 +1188,7 @@ export function ProfileSecurityTab() {
                   type="button"
                   variant="outline"
                   size="sm"
+                  disabled={isSubmitting2FA}
                   onClick={() => setTwoFactorModalOpen(false)}
                 >
                   Close
@@ -1114,10 +1197,14 @@ export function ProfileSecurityTab() {
                   type="submit"
                   size="sm"
                   disabled={
-                    verifyCode.length !== 6 || verifyStatus === "success"
+                    isLoadingSetup ||
+                    isSubmitting2FA ||
+                    !totpSecret ||
+                    verifyCode.length !== 6 ||
+                    verifyStatus === "success"
                   }
                 >
-                  Verify & Activate
+                  {isSubmitting2FA ? "Verifying..." : "Verify & Activate"}
                 </Button>
               </DialogFooter>
             </form>
@@ -1126,7 +1213,17 @@ export function ProfileSecurityTab() {
       </Dialog>
 
       {/* Disable 2FA Confirmation Modal */}
-      <Dialog open={disable2FAModalOpen} onOpenChange={setDisable2FAModalOpen}>
+      <Dialog
+        open={disable2FAModalOpen}
+        onOpenChange={(open) => {
+          setDisable2FAModalOpen(open)
+          if (!open) {
+            setDisableCode("")
+            setDisablePassword("")
+            setDisableError(null)
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
@@ -1134,15 +1231,56 @@ export function ProfileSecurityTab() {
               <span>Disable Two-Factor Authentication?</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Disabling 2FA lowers your account security and leaves the cluster
-              vulnerable if your password is compromised.
+              Confirm with a current 6-digit TOTP code or your account password
+              to disable 2FA for{" "}
+              <strong className="text-foreground">{currentUser.email}</strong>.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="py-2 text-xs text-muted-foreground">
-            Are you sure you want to disable TOTP multi-factor authentication
-            for <strong className="text-foreground">{currentUser.email}</strong>
-            ?
+          <div className="space-y-3 py-2 text-xs">
+            <Field>
+              <FieldLabel htmlFor="disable-totp-code" className="text-xs">
+                6-Digit Authenticator Code
+              </FieldLabel>
+              <Input
+                id="disable-totp-code"
+                value={disableCode}
+                onChange={(e) => {
+                  setDisableCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  setDisableError(null)
+                }}
+                placeholder="123456"
+                maxLength={6}
+                className="font-mono text-xs tracking-widest"
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="disable-totp-password" className="text-xs">
+                Or Current Password
+              </FieldLabel>
+              <Input
+                id="disable-totp-password"
+                type="password"
+                value={disablePassword}
+                onChange={(e) => {
+                  setDisablePassword(e.target.value)
+                  setDisableError(null)
+                }}
+                placeholder="Enter current password"
+                className="text-xs"
+              />
+            </Field>
+
+            {disableError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
+              >
+                <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+                <span>{disableError}</span>
+              </div>
+            )}
           </div>
 
           <DialogFooter>
@@ -1150,6 +1288,7 @@ export function ProfileSecurityTab() {
               type="button"
               variant="outline"
               size="sm"
+              disabled={isDisabling2FA}
               onClick={() => setDisable2FAModalOpen(false)}
             >
               Cancel
@@ -1158,9 +1297,10 @@ export function ProfileSecurityTab() {
               type="button"
               variant="destructive"
               size="sm"
-              onClick={handleDisable2FA}
+              disabled={isDisabling2FA}
+              onClick={() => void handleDisable2FA()}
             >
-              Disable 2FA
+              {isDisabling2FA ? "Disabling..." : "Disable 2FA"}
             </Button>
           </DialogFooter>
         </DialogContent>
