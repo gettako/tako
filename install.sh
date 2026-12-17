@@ -15,6 +15,77 @@
 
 set -euo pipefail
 
+# Color styling
+BOLD='\033[1m'
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+YELLOW='\033[0;33m'
+CYAN='\033[0;36m'
+RED='\033[0;31m'
+NC='\033[0m' # No Color
+
+normalize_bind_spec() {
+  local val="$1"
+  local def_port="$2"
+  if [[ "$val" != *:* ]]; then
+    echo "${val}:${def_port}"
+  else
+    echo "$val"
+  fi
+}
+
+extract_bind_port() {
+  local spec="$1"
+  local def_port="$2"
+  if [[ "$spec" == *:* ]]; then
+    echo "${spec##*:}"
+  else
+    echo "$def_port"
+  fi
+}
+
+check_port_listener() {
+  local port="$1"
+  local match=""
+  if command -v ss &>/dev/null; then
+    match="$(ss -tlnp "sport = :${port}" 2>/dev/null | awk 'NR>1 && NF>0')"
+  elif command -v lsof &>/dev/null; then
+    match="$(lsof -nP -iTCP:"${port}" -sTCP:LISTEN 2>/dev/null | awk 'NR>1 && NF>0')"
+  elif command -v netstat &>/dev/null; then
+    match="$(netstat -tlnp 2>/dev/null | awk -v p=":${port}" 'NR>2 && $4 ~ p"$"')"
+  fi
+  printf '%s' "$match"
+}
+
+preflight_port_check() {
+  local conflicts=0
+  local port listener
+  for port in "$@"; do
+    [[ -z "$port" ]] && continue
+    listener="$(check_port_listener "$port")"
+    if [[ -n "$listener" ]]; then
+      if [[ $conflicts -eq 0 ]]; then
+        echo -e "${RED}[ERROR] Preflight port check failed. Required ports are already in use:${NC}" >&2
+      fi
+      conflicts=$((conflicts + 1))
+      echo -e "${RED}  - Port ${port} is already in use by:${NC}" >&2
+      while IFS= read -r line; do
+        echo "      ${line}" >&2
+      done <<< "$listener"
+    fi
+  done
+
+  if [[ $conflicts -gt 0 ]]; then
+    echo -e "${YELLOW}Stop the conflicting service(s) above before installing Tako, or set TAKO_SKIP_PORT_CHECK=1 (--skip-port-check) if upgrading an existing Tako installation.${NC}" >&2
+    return 1
+  fi
+  return 0
+}
+
+if [[ "${TAKO_INSTALLER_LIB_ONLY:-0}" == "1" ]]; then
+  return 0 2>/dev/null || exit 0
+fi
+
 TAKO_REPO="${TAKO_REPO:-https://github.com/gettako/tako.git}"
 TAKO_BRANCH="${TAKO_BRANCH:-main}"
 TAKO_DIR="${TAKO_DIR:-/opt/tako}"
@@ -26,6 +97,11 @@ AGENT_TOKEN="${TAKO_AGENT_TOKEN:-${TAKO_ENROLLMENT_TOKEN:-${TAKO_TOKEN:-}}}"
 MASTER_URL="${TAKO_MASTER_URL:-${TAKO_SERVER_URL:-${TAKO_MASTER:-}}}"
 ADMIN_EMAIL="${TAKO_EMAIL:-}"
 ADMIN_PASSWORD="${TAKO_PASSWORD:-}"
+TAKO_CONSOLE_BIND="${TAKO_CONSOLE_BIND:-127.0.0.1:3000}"
+TAKO_HTTP_BIND="${TAKO_HTTP_BIND:-127.0.0.1:8080}"
+TAKO_GRPC_BIND="${TAKO_GRPC_BIND:-127.0.0.1:50051}"
+EXPOSE_GRPC=0
+SKIP_PORT_CHECK="${TAKO_SKIP_PORT_CHECK:-0}"
 
 # Parse command line flags
 while [[ $# -gt 0 ]]; do
@@ -62,20 +138,27 @@ while [[ $# -gt 0 ]]; do
       ADMIN_PASSWORD="$2"
       shift 2
       ;;
+    --expose-grpc)
+      EXPOSE_GRPC=1
+      TAKO_GRPC_BIND="0.0.0.0:50051"
+      shift
+      ;;
+    --skip-port-check)
+      SKIP_PORT_CHECK=1
+      shift
+      ;;
     *)
       shift
       ;;
   esac
 done
 
-# Color styling
-BOLD='\033[1m'
-GREEN='\033[0;32m'
-BLUE='\033[0;34m'
-YELLOW='\033[0;33m'
-CYAN='\033[0;36m'
-RED='\033[0;31m'
-NC='\033[0m' # No Color
+CONSOLE_BIND="$(normalize_bind_spec "$TAKO_CONSOLE_BIND" 3000)"
+HTTP_BIND="$(normalize_bind_spec "$TAKO_HTTP_BIND" 8080)"
+GRPC_BIND="$(normalize_bind_spec "$TAKO_GRPC_BIND" 50051)"
+CONSOLE_PORT="$(extract_bind_port "$CONSOLE_BIND" 3000)"
+HTTP_PORT="$(extract_bind_port "$HTTP_BIND" 8080)"
+GRPC_PORT="$(extract_bind_port "$GRPC_BIND" 50051)"
 
 echo -e "${BLUE}${BOLD}"
 echo "  _____     _       "
@@ -107,6 +190,16 @@ case "$ARCH" in
 esac
 
 echo -e "${GREEN}✓ Host detected:${NC} OS=$OS, Arch=$ARCH"
+
+# 1b. Early Port Preflight Check (before installing/building/starting containers)
+if [[ "$SKIP_PORT_CHECK" != "1" ]]; then
+  if [[ $IS_AGENT -eq 1 ]]; then
+    preflight_port_check 80 443 || exit 1
+  else
+    preflight_port_check 80 443 "$CONSOLE_PORT" "$HTTP_PORT" "$GRPC_PORT" || exit 1
+  fi
+  echo -e "${GREEN}✓ Port preflight check passed.${NC}"
+fi
 
 # 2. Git Check & Auto-Installation
 if ! command -v git &> /dev/null; then
@@ -488,8 +581,15 @@ TAKO_INITIAL_ADMIN_EMAIL=${ADMIN_EMAIL}
 TAKO_INITIAL_ADMIN_PASSWORD=${ADMIN_PASSWORD}
 TAKO_PUBLIC_IP=${SERVER_IP}
 TAKO_PRIVATE_IP=${SERVER_PRIVATE_IP}
+TAKO_CONSOLE_BIND=${CONSOLE_BIND}
+TAKO_HTTP_BIND=${HTTP_BIND}
+TAKO_GRPC_BIND=${GRPC_BIND}
 EOF
 chmod 600 "${TAKO_DIR}/.env"
+
+if [[ $EXPOSE_GRPC -eq 1 || "${GRPC_BIND}" == 0.0.0.0:* ]]; then
+  echo -e "${YELLOW}[WARN] gRPC port (${GRPC_BIND}) is exposed publicly for worker node enrollment. Restrict TCP port ${GRPC_PORT} via firewall (UFW / Security Group) to trusted worker IPs.${NC}"
+fi
 
 cat << EOF > "${TAKO_DIR}/docker-compose.yml"
 services:
@@ -501,8 +601,8 @@ services:
     container_name: tako-server
     restart: unless-stopped
     ports:
-      - "50051:50051"
-      - "8080:8080"
+      - "${GRPC_BIND}:50051"
+      - "${HTTP_BIND}:8080"
     volumes:
       - ./data/sqlite:/data
       - /etc/tako/traefik:/etc/tako/traefik
@@ -527,7 +627,7 @@ services:
     container_name: tako-console
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${CONSOLE_BIND}:3000"
     environment:
       - TAKO_SERVER_URL=http://tako-server:8080
     depends_on:
@@ -596,7 +696,7 @@ echo -e "\n${YELLOW}Starting Tako Master stack...${NC}"
 echo -e "\n=================================================="
 echo -e "${GREEN}${BOLD}✓ Tako Master Installed Successfully from Source!${NC}"
 echo -e "=================================================="
-echo -e "Console Dashboard : ${BOLD}http://${SERVER_IP}:3000${NC}"
+echo -e "Console Dashboard : ${BOLD}http://${SERVER_IP}${NC} (local bind: http://${CONSOLE_BIND})"
 echo -e "Admin Email       : ${BOLD}${ADMIN_EMAIL}${NC}"
 echo -e "Admin Password    : ${YELLOW}${BOLD}${ADMIN_PASSWORD}${NC}  ${RED}(Save this password!)${NC}"
 echo -e "Enrollment Token  : ${CYAN}${BOLD}${ENROLL_TOKEN}${NC}"
@@ -607,6 +707,10 @@ echo -e "Service Control (Docker Compose):"
 echo -e "  Status : ${BOLD}cd ${TAKO_DIR} && docker compose ps${NC}"
 echo -e "  Logs   : ${BOLD}cd ${TAKO_DIR} && docker compose logs -f${NC}"
 echo -e "--------------------------------------------------"
+if [[ "${GRPC_BIND}" == 127.0.0.1:* ]]; then
+  echo -e "${YELLOW}Note (Multi-Node Workers):${NC} Console (${CONSOLE_BIND}), HTTP API (${HTTP_BIND}), and gRPC (${GRPC_BIND}) are bound to localhost by default."
+  echo -e "To enroll remote worker nodes, re-run with ${BOLD}--expose-grpc${NC} or set ${BOLD}TAKO_GRPC_BIND=<private-ip>:50051${NC} and allow port ${GRPC_PORT} in your firewall."
+fi
 echo -e "To add a Worker Node, run this command on the worker server:"
-echo -e "  ${BOLD}curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent --token '${ENROLL_TOKEN}' --master '${SERVER_IP}:50051'${NC}"
+echo -e "  ${BOLD}curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent --token '${ENROLL_TOKEN}' --master '${SERVER_IP}:${GRPC_PORT}'${NC}"
 echo -e "=================================================="
