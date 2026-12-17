@@ -509,3 +509,156 @@ func TestFeature_ManualRollbackDeployment(t *testing.T) {
 		t.Errorf("expected active commit to be 'hash-v1-stable', got '%s'", updatedSrv.CommitHash)
 	}
 }
+
+func TestAutoRollback_RestoresKnownGoodConfigAndStopsOnRollbackFailure(t *testing.T) {
+	orch, _, cleanup := setupTestOrchestrator(t)
+	defer cleanup()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+		NodeId:      "worker-node-loop",
+		Name:        "Loop Guard Worker",
+		Role:        "worker",
+		EnrollToken: "test-enroll-token",
+	})
+	taskChan := make(chan *takov1.MasterTask, 10)
+	agentSession := orch.RegisterAgentSession("worker-node-loop", taskChan)
+	defer orch.UnregisterAgentSession("worker-node-loop")
+
+	// 1. Create service with working healthCheckPath="/healthz" and auto-rollback enabled
+	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{
+		ProjectID: "proj-loop",
+		NodeID:    "worker-node-loop",
+		Name:      "Loop Guard API",
+		Slug:      "loop-guard-api",
+		Type:      "app",
+		Image:     "nginx:1.25",
+	})
+	if err != nil {
+		t.Fatalf("CreateService failed: %v", err)
+	}
+	goodPath := "/healthz"
+	autoRB := true
+	_, err = orch.UpdateService(ctx, srv.ID, orchestrator.UpdateServiceParams{
+		HealthCheckPath:     &goodPath,
+		AutoRollbackEnabled: &autoRB,
+	})
+	if err != nil {
+		t.Fatalf("UpdateService failed: %v", err)
+	}
+
+	// 2. First deploy succeeds -> live with config snapshot capturing healthCheckPath="/healthz"
+	dep1, err := orch.TriggerDeployWithParams(ctx, srv.ID, "main", "aaaa1111")
+	if err != nil {
+		t.Fatalf("TriggerDeploy dep1 failed: %v", err)
+	}
+	select {
+	case task := <-taskChan:
+		if got := task.GetDeploy().GetEnvVars()["TAKO_HEALTHCHECK_PATH"]; got != "/healthz" {
+			t.Fatalf("dep1 expected TAKO_HEALTHCHECK_PATH=/healthz, got %q", got)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatalf("timed out waiting for dep1 task")
+	}
+	agentSession.HandleResult(&takov1.AgentTaskResult{
+		TaskId: dep1.ID,
+		Result: &takov1.AgentTaskResult_DeployLog{
+			DeployLog: &takov1.DeployLogChunk{Step: "Live", Message: "Healthy"},
+		},
+	})
+	// Wait for dep1 to become live
+	for i := 0; i < 40; i++ {
+		time.Sleep(25 * time.Millisecond)
+		if d, err := orch.GetDeployment(ctx, dep1.ID); err == nil && d.Status == "live" {
+			break
+		}
+	}
+
+	// 3. Change healthCheckPath to broken "/definitely-not-here" and deploy dep2
+	badPath := "/definitely-not-here"
+	_, err = orch.UpdateService(ctx, srv.ID, orchestrator.UpdateServiceParams{
+		HealthCheckPath: &badPath,
+	})
+	if err != nil {
+		t.Fatalf("UpdateService bad path failed: %v", err)
+	}
+
+	dep2, err := orch.TriggerDeployWithParams(ctx, srv.ID, "main", "bbbb2222")
+	if err != nil {
+		t.Fatalf("TriggerDeploy dep2 failed: %v", err)
+	}
+	select {
+	case task := <-taskChan:
+		if got := task.GetDeploy().GetEnvVars()["TAKO_HEALTHCHECK_PATH"]; got != "/definitely-not-here" {
+			t.Fatalf("dep2 expected broken TAKO_HEALTHCHECK_PATH, got %q", got)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatalf("timed out waiting for dep2 task")
+	}
+
+	// 4. dep2 fails health check -> auto-rollback triggers ONCE and restores "/healthz"
+	agentSession.HandleResult(&takov1.AgentTaskResult{
+		TaskId: dep2.ID,
+		Result: &takov1.AgentTaskResult_DeployLog{
+			DeployLog: &takov1.DeployLogChunk{
+				Step:    "Health check",
+				Message: "HTTP 404 on /definitely-not-here",
+				IsError: true,
+			},
+		},
+	})
+
+	var rbTask *takov1.MasterTask
+	select {
+	case rbTask = <-taskChan:
+	case <-time.After(4 * time.Second):
+		t.Fatalf("timed out waiting for auto-rollback task")
+	}
+
+	// Rollback task MUST use the restored last known-good healthCheckPath="/healthz", NOT "/definitely-not-here"
+	if got := rbTask.GetDeploy().GetEnvVars()["TAKO_HEALTHCHECK_PATH"]; got != "/healthz" {
+		t.Fatalf("auto-rollback did not restore known-good healthCheckPath: got %q, want /healthz", got)
+	}
+	if got := rbTask.GetDeploy().GetCommitHash(); got != "aaaa1111" {
+		t.Fatalf("auto-rollback expected commit aaaa1111, got %q", got)
+	}
+
+	// Verify service record was also restored to "/healthz"
+	restoredSrv, err := orch.Queries().GetServiceByID(ctx, srv.ID)
+	if err != nil {
+		t.Fatalf("GetServiceByID failed: %v", err)
+	}
+	if restoredSrv.HealthCheckPath != "/healthz" {
+		t.Fatalf("expected service health_check_path restored to /healthz, got %q", restoredSrv.HealthCheckPath)
+	}
+
+	// 5. Simulate the rollback deployment ITSELF failing -> MUST NOT loop (no further deploy tasks!)
+	agentSession.HandleResult(&takov1.AgentTaskResult{
+		TaskId: rbTask.GetTaskId(),
+		Result: &takov1.AgentTaskResult_DeployLog{
+			DeployLog: &takov1.DeployLogChunk{
+				Step:    "Health check",
+				Message: "Rollback container also failed health check",
+				IsError: true,
+			},
+		},
+	})
+
+	// Wait longer than the 500ms auto-rollback delay and verify NO second rollback is queued
+	select {
+	case extraTask := <-taskChan:
+		t.Fatalf("infinite auto-rollback loop detected! Unexpected extra deploy task: %+v", extraTask.GetDeploy())
+	case <-time.After(1200 * time.Millisecond):
+		// Good: hard stop after 1 rollback attempt
+	}
+
+	rbDep, err := orch.GetDeployment(ctx, rbTask.GetTaskId())
+	if err != nil {
+		t.Fatalf("GetDeployment(rbTask) failed: %v", err)
+	}
+	if rbDep.Status != "failed" {
+		t.Fatalf("expected failed rollback deployment to stay 'failed', got %q", rbDep.Status)
+	}
+}

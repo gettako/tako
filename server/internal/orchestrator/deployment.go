@@ -30,6 +30,38 @@ type DeploymentStepJSON struct {
 	Logs       []string `json:"logs,omitempty"`
 }
 
+// DeploymentConfigSnapshot captures the runtime and health-check configuration active
+// when a deployment is created or promoted to live, enabling exact config restoration on rollback.
+type DeploymentConfigSnapshot struct {
+	Image                   string `json:"image,omitempty"`
+	CommitHash              string `json:"commitHash,omitempty"`
+	Branch                  string `json:"branch,omitempty"`
+	Ports                   string `json:"ports,omitempty"`
+	HealthCheckPath         string `json:"healthCheckPath,omitempty"`
+	HealthCheckPort         int64  `json:"healthCheckPort,omitempty"`
+	HealthCheckInterval     int64  `json:"healthCheckInterval,omitempty"`
+	HealthCheckTimeout      int64  `json:"healthCheckTimeout,omitempty"`
+	HealthCheckRetries      int64  `json:"healthCheckRetries,omitempty"`
+	HealthCheckInitialDelay int64  `json:"healthCheckInitialDelay,omitempty"`
+}
+
+func marshalDeploymentConfigSnapshot(srv db.Service) string {
+	snap := DeploymentConfigSnapshot{
+		Image:                   srv.Image,
+		CommitHash:              srv.CommitHash,
+		Branch:                  srv.Branch,
+		Ports:                   srv.Ports,
+		HealthCheckPath:         srv.HealthCheckPath,
+		HealthCheckPort:         srv.HealthCheckPort,
+		HealthCheckInterval:     srv.HealthCheckInterval,
+		HealthCheckTimeout:      srv.HealthCheckTimeout,
+		HealthCheckRetries:      srv.HealthCheckRetries,
+		HealthCheckInitialDelay: srv.HealthCheckInitialDelay,
+	}
+	b, _ := json.Marshal(snap)
+	return string(b)
+}
+
 // CreateServiceParams specifies parameters for registering a new application or database service.
 type CreateServiceParams struct {
 	ProjectID        string
@@ -600,6 +632,7 @@ func (o *Orchestrator) triggerDeploy(ctx context.Context, serviceID, branch, com
 	// Run deployment pipeline asynchronously with updated service object
 	srv.CommitHash = targetCommit
 	srv.Branch = targetBranch
+	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ?, trigger = 'manual' WHERE id = ?", marshalDeploymentConfigSnapshot(srv), depID)
 	o.startPipeline(srv, depID, previewDomain, previewURL, onStart)
 
 	return &dep, nil
@@ -951,7 +984,11 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 					_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET status = 'superseded' WHERE service_id = ? AND id != ? AND status = 'live'", srv.ID, depID)
 					if curDep.CommitHash != "" {
 						_, _ = o.db.ExecContext(bgCtx, "UPDATE services SET commit_hash = ?, branch = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", curDep.CommitHash, curDep.Branch, srv.ID)
+						srv.CommitHash = curDep.CommitHash
+						srv.Branch = curDep.Branch
 					}
+					// Refresh config snapshot upon reaching live so commit/branch resolved during clone are recorded.
+					_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET config_snapshot = ? WHERE id = ?", marshalDeploymentConfigSnapshot(srv), depID)
 				}
 
 				o.DispatchDeploymentNotification(bgCtx, DeploymentNotificationData{
@@ -966,6 +1003,32 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 
 			// Auto-Rollback on Health Check Failure
 			if finalStatus == "failed" {
+				// Never trigger auto-rollback if this deployment was itself a rollback attempt (hard stop).
+				var depTrigger string
+				_ = o.db.QueryRowContext(bgCtx, "SELECT trigger FROM deployments WHERE id = ?", depID).Scan(&depTrigger)
+				if depTrigger == "auto_rollback" || depTrigger == "manual_rollback" {
+					stopMsg := fmt.Sprintf("[%s] [Auto-Rollback Stopped] Rollback deployment failed; refusing to trigger another auto-rollback to prevent an infinite loop.\n",
+						time.Now().Format("15:04:05"))
+					_ = o.queries.AppendDeploymentLog(bgCtx, db.AppendDeploymentLogParams{
+						ID:     depID,
+						Logs:   stopMsg,
+						Status: "failed",
+						Steps:  string(finalStepsBytes),
+					})
+					o.bus.Publish(events.Event{
+						Type: events.EventDeploymentLog,
+						Payload: map[string]any{
+							"deployment_id": depID,
+							"service_id":    srv.ID,
+							"step":          "Health check",
+							"message":       stopMsg,
+							"status":        "failed",
+							"is_error":      true,
+						},
+					})
+					return
+				}
+
 				var autoRollbackEnabled int64 = 1
 				_ = o.db.QueryRowContext(bgCtx, "SELECT auto_rollback_enabled FROM services WHERE id = ?", srv.ID).Scan(&autoRollbackEnabled)
 				if autoRollbackEnabled == 0 {
@@ -1035,7 +1098,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 
 					go func(targetID string) {
 						time.Sleep(500 * time.Millisecond)
-						_, _ = o.RollbackDeployment(context.Background(), targetID)
+						_, _ = o.rollbackDeployment(context.Background(), targetID, "auto_rollback")
 					}(lastHealthy.ID)
 				}
 			}
@@ -1119,8 +1182,12 @@ func (o *Orchestrator) GetDeployment(ctx context.Context, depID string) (db.Depl
 // ErrInvalidRollbackTarget indicates a deployment cannot be used as a rollback target (e.g. failed).
 var ErrInvalidRollbackTarget = errors.New("cannot rollback to a failed deployment")
 
-// RollbackDeployment reverts a service to the revision of a specified deployment.
+// RollbackDeployment reverts a service to the revision and known-good config of a specified deployment.
 func (o *Orchestrator) RollbackDeployment(ctx context.Context, depID string) (*db.Deployment, error) {
+	return o.rollbackDeployment(ctx, depID, "manual_rollback")
+}
+
+func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger string) (*db.Deployment, error) {
 	targetDep, err := o.queries.GetDeploymentByID(ctx, depID)
 	if err != nil {
 		return nil, fmt.Errorf("deployment %s not found: %w", depID, err)
@@ -1134,10 +1201,64 @@ func (o *Orchestrator) RollbackDeployment(ctx context.Context, depID string) (*d
 		return nil, fmt.Errorf("service not found: %w", err)
 	}
 
-	// Update service's active commit_hash to target's commit_hash
-	_, _ = o.db.ExecContext(ctx, "UPDATE services SET commit_hash = ?, branch = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", targetDep.CommitHash, targetDep.Branch, srv.ID)
+	// Restore the last known-good runtime & health-check config snapshot if captured on targetDep.
+	var snapRaw string
+	_ = o.db.QueryRowContext(ctx, "SELECT config_snapshot FROM deployments WHERE id = ?", targetDep.ID).Scan(&snapRaw)
+	if snapRaw != "" {
+		var snap DeploymentConfigSnapshot
+		if err := json.Unmarshal([]byte(snapRaw), &snap); err == nil {
+			if snap.Image != "" {
+				srv.Image = snap.Image
+			}
+			if snap.Ports != "" {
+				srv.Ports = snap.Ports
+			}
+			if snap.HealthCheckPath != "" {
+				srv.HealthCheckPath = snap.HealthCheckPath
+			}
+			srv.HealthCheckPort = snap.HealthCheckPort
+			if snap.HealthCheckInterval > 0 {
+				srv.HealthCheckInterval = snap.HealthCheckInterval
+			}
+			if snap.HealthCheckTimeout > 0 {
+				srv.HealthCheckTimeout = snap.HealthCheckTimeout
+			}
+			if snap.HealthCheckRetries > 0 {
+				srv.HealthCheckRetries = snap.HealthCheckRetries
+			}
+			srv.HealthCheckInitialDelay = snap.HealthCheckInitialDelay
+		}
+	}
+
+	// Update service's active revision and restored runtime config in DB
 	srv.CommitHash = targetDep.CommitHash
 	srv.Branch = targetDep.Branch
+	_, _ = o.db.ExecContext(ctx, `
+		UPDATE services SET
+			commit_hash = ?,
+			branch = ?,
+			image = ?,
+			ports = ?,
+			health_check_path = ?,
+			health_check_port = ?,
+			health_check_interval = ?,
+			health_check_timeout = ?,
+			health_check_retries = ?,
+			health_check_initial_delay = ?,
+			updated_at = CURRENT_TIMESTAMP
+		WHERE id = ?`,
+		srv.CommitHash,
+		srv.Branch,
+		srv.Image,
+		srv.Ports,
+		srv.HealthCheckPath,
+		srv.HealthCheckPort,
+		srv.HealthCheckInterval,
+		srv.HealthCheckTimeout,
+		srv.HealthCheckRetries,
+		srv.HealthCheckInitialDelay,
+		srv.ID,
+	)
 
 	newDepID := "dep-" + randomHex(8)
 	initialSteps := []DeploymentStepJSON{
@@ -1196,6 +1317,7 @@ func (o *Orchestrator) RollbackDeployment(ctx context.Context, depID string) (*d
 		},
 	})
 
+	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ?, trigger = ? WHERE id = ?", marshalDeploymentConfigSnapshot(srv), trigger, newDepID)
 	o.startPipeline(srv, newDepID, previewDomain, previewURL, nil)
 
 	return &dep, nil
