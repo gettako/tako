@@ -19,6 +19,10 @@
   <a href="LICENSE">Apache 2.0</a>
 </p>
 
+<p align="center">
+  <img src="docs/dashboard-laptop.png" alt="TAKO console dashboard" width="880" />
+</p>
+
 Unlike most self-hosted PaaS tools, TAKO never manages your servers over
 SSH. A small Go agent on each server dials out to the master over gRPC, so
 workers open no inbound management ports and can sit behind NAT or a
