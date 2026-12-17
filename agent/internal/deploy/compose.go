@@ -18,9 +18,44 @@ import (
 // ComposeCommandRunner executes `docker compose <args...>` inside dir and streams combined output lines.
 type ComposeCommandRunner func(ctx context.Context, dir string, args []string, onLine func(string)) error
 
+func defaultComposeProbe(ctx context.Context, bin string, args ...string) error {
+	return exec.CommandContext(ctx, bin, args...).Run()
+}
+
+// resolveComposeCommand locates an available Docker Compose CLI, preferring the
+// `docker compose` v2 plugin and falling back to standalone `docker-compose`.
+func resolveComposeCommand(
+	ctx context.Context,
+	lookPath func(string) (string, error),
+	probe func(context.Context, string, ...string) error,
+) (string, []string, error) {
+	if lookPath == nil {
+		lookPath = exec.LookPath
+	}
+	if probe == nil {
+		probe = defaultComposeProbe
+	}
+
+	if dockerBin, err := lookPath("docker"); err == nil && dockerBin != "" {
+		if probeErr := probe(ctx, dockerBin, "compose", "version"); probeErr == nil {
+			return dockerBin, []string{"compose"}, nil
+		}
+	}
+
+	if standaloneBin, err := lookPath("docker-compose"); err == nil && standaloneBin != "" {
+		return standaloneBin, nil, nil
+	}
+
+	return "", nil, fmt.Errorf("docker compose plugin is not installed (missing docker-cli-compose) and standalone docker-compose binary was not found; install docker-cli-compose or docker-compose on the agent host/image")
+}
+
 func defaultComposeRunner(ctx context.Context, dir string, args []string, onLine func(string)) error {
-	cmdArgs := append([]string{"compose"}, args...)
-	cmd := exec.CommandContext(ctx, "docker", cmdArgs...)
+	bin, prefixArgs, err := resolveComposeCommand(ctx, exec.LookPath, defaultComposeProbe)
+	if err != nil {
+		return err
+	}
+	cmdArgs := append(append([]string(nil), prefixArgs...), args...)
+	cmd := exec.CommandContext(ctx, bin, cmdArgs...)
 	cmd.Dir = dir
 
 	pr, pw := io.Pipe()

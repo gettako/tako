@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 FROM alpine:3.20 AS runner
 
-RUN apk add --no-cache ca-certificates tzdata curl docker-cli git
+RUN apk add --no-cache ca-certificates tzdata curl docker-cli docker-cli-compose git
 
 WORKDIR /app
 COPY --from=builder /bin/tako-agent /app/tako-agent
