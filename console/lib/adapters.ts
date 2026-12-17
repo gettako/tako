@@ -255,11 +255,18 @@ export function adaptProject(project: ApiProject): Project {
   }
 }
 
-function normalizeServiceType(type: string): ServiceType {
+function normalizeServiceType(
+  type: string,
+  options?: { image?: string; repository?: string }
+): ServiceType {
   if (type === SERVICE_TYPE.COMPOSE || type === "compose") {
     return SERVICE_TYPE.COMPOSE
   }
-  if (type === SERVICE_TYPE.IMAGE || type === "docker-image") {
+  if (
+    type === SERVICE_TYPE.IMAGE ||
+    type === "docker-image" ||
+    (type === "docker" && Boolean(options?.image) && !options?.repository)
+  ) {
     return SERVICE_TYPE.IMAGE
   }
   return SERVICE_TYPE.DOCKERFILE
@@ -388,7 +395,10 @@ export function formatHostExposureLabel(publishToHost: boolean): string {
 }
 
 export function adaptService(service: ApiService): ProjectService {
-  const type = normalizeServiceType(service.type)
+  const type = normalizeServiceType(service.type, {
+    image: service.image,
+    repository: service.repository,
+  })
   const ports = service.ports?.length ? service.ports : []
   const domainDetails = service.domainDetails?.length
     ? service.domainDetails.map((domain) => adaptDomain(domain, service.slug))

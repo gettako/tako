@@ -8,6 +8,7 @@ import {
   FileCode2,
   GitCommit,
   Loader2,
+  Package,
   RotateCw,
   Server,
   Trash2,
@@ -22,6 +23,7 @@ import {
 } from "@/types/platform"
 import { activeStatusDotClass } from "@/lib/status"
 import { formatCommitHash } from "@/lib/adapters"
+import { formatPortMappingDisplay } from "@/lib/ports"
 import { cn } from "@/lib/utils"
 
 interface ServiceCardProps {
@@ -45,7 +47,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
   const extraPortsCount =
     service.portMappings.length > 1 ? service.portMappings.length - 1 : 0
   const allPortsTooltip = service.portMappings
-    .map((p) => `${p.host}:${p.container}`)
+    .map((p) => formatPortMappingDisplay(p))
     .join(", ")
 
   return (
@@ -57,6 +59,8 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
             <div className="flex size-8 shrink-0 items-center justify-center rounded border border-border bg-muted/40 text-foreground">
               {service.type === SERVICE_TYPE.DOCKERFILE ? (
                 <FileCode2 className="size-4 text-primary" />
+              ) : service.type === SERVICE_TYPE.IMAGE ? (
+                <Package className="size-4 text-sky-500" />
               ) : (
                 <Boxes className="size-4 text-emerald-500" />
               )}
@@ -132,7 +136,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
               title={allPortsTooltip}
             >
               <span>
-                {primaryPort.host}:{primaryPort.container}
+                {formatPortMappingDisplay(primaryPort)}
               </span>
               {extraPortsCount > 0 && (
                 <span className="text-[10px] text-muted-foreground">

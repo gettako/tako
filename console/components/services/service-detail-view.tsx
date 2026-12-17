@@ -15,6 +15,7 @@ import {
   Layers,
   LayoutDashboard,
   Loader2,
+  Package,
   Play,
   Radio,
   RefreshCw,
@@ -258,6 +259,8 @@ export function ServiceDetailView({
           <div className="flex size-11 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40">
             {service.type === SERVICE_TYPE.DOCKERFILE ? (
               <FileCode2 className="size-6 text-primary" />
+            ) : service.type === SERVICE_TYPE.IMAGE ? (
+              <Package className="size-6 text-sky-500" />
             ) : (
               <Boxes className="size-6 text-emerald-500" />
             )}

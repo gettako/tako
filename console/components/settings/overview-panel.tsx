@@ -36,6 +36,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { usePlatformData } from "@/context/platform-data-context"
+import { resolveClusterDnsTargetIp } from "@/lib/domain"
 import { cn } from "@/lib/utils"
 
 interface OverviewPanelProps {
@@ -70,8 +71,13 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   // Real Computed Cluster Metrics
   const onlineNodes = nodes.filter((n) => n.status === NODE_STATUS.ONLINE)
   const leaderNode =
-    nodes.find((n) => n.role === NODE_ROLE.MASTER) || nodes[0]
-  const leaderIp = leaderNode?.ipAddress || "142.250.190.46"
+    nodes.find(
+      (n) => n.role === NODE_ROLE.MASTER && n.status === NODE_STATUS.ONLINE
+    ) ||
+    nodes.find((n) => n.role === NODE_ROLE.MASTER) ||
+    onlineNodes[0] ||
+    nodes[0]
+  const leaderIp = resolveClusterDnsTargetIp(nodes) || "Unavailable"
   const runningServices = services.filter(
     (s) =>
       s.status === SERVICE_STATUS.RUNNING ||

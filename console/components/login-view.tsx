@@ -40,7 +40,7 @@ export function LoginView() {
       {/* Main Content Layout - 12-col grid prioritizing expansive left-side edge map */}
       <div className="grid flex-1 pt-16 lg:grid-cols-12 lg:pt-0">
         {/* Left Column: Global Edge Network Visualization (Full, large map) */}
-        <div className="relative hidden flex-col justify-between overflow-hidden border-r border-border/70 bg-background p-4 pt-20 sm:p-6 lg:col-span-7 lg:flex lg:p-6 xl:col-span-7 xl:p-8 xl:pt-20">
+        <div className="relative hidden flex-col justify-between overflow-hidden border-r border-border/70 bg-background px-4 pt-20 pb-4 sm:px-6 sm:pb-6 lg:col-span-7 lg:flex lg:px-6 lg:pt-20 lg:pb-6 xl:col-span-7 xl:px-8 xl:pt-20 xl:pb-8">
           {/* Subtle ambient radial gradient behind the network canvas */}
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.08),transparent_70%)]" />
 

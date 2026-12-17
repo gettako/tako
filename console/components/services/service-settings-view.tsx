@@ -70,6 +70,7 @@ import {
   normalizePath,
 } from "@/lib/domain"
 import { EDGE_ENTRYPOINTS, getEdgeEntryPoint } from "@/lib/edge"
+import { isPrivateIp } from "@/lib/geoip"
 import { isValidHostname } from "@/lib/validation"
 import { validatePortMapping } from "@/lib/ports"
 import {
@@ -1144,10 +1145,34 @@ export function ServiceSettingsView({
                         <td className="py-2 font-bold text-foreground">A</td>
                         <td className="py-2 text-foreground">@</td>
                         <td className="py-2 text-foreground">
-                          {targetNode?.ipAddress || "142.250.190.46"}
+                          {targetNode?.publicIp ||
+                            targetNode?.ipAddress ||
+                            "Pending node IP"}
                         </td>
-                        <td className="py-2 font-semibold text-emerald-500">
-                          Verified
+                        <td className="py-2 font-semibold">
+                          {(() => {
+                            const ip =
+                              targetNode?.publicIp || targetNode?.ipAddress || ""
+                            if (!ip) {
+                              return (
+                                <span className="text-muted-foreground">
+                                  Pending DNS
+                                </span>
+                              )
+                            }
+                            if (isPrivateIp(ip)) {
+                              return (
+                                <span className="text-amber-500">
+                                  Private IP
+                                </span>
+                              )
+                            }
+                            return (
+                              <span className="text-emerald-500">
+                                Ready for DNS
+                              </span>
+                            )
+                          })()}
                         </td>
                       </tr>
                     </tbody>

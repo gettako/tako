@@ -30,13 +30,14 @@ import {
   domainUrl,
   normalizePath,
 } from "@/lib/domain"
-import { ClusterNode, Project, ProjectService } from "@/types/platform"
+import { ClusterNode, NODE_STATUS, Project, ProjectService } from "@/types/platform"
 import { copyToClipboard } from "@/lib/clipboard"
 import {
   formatCommitHash,
   formatHostExposureLabel,
   isMaskedConnectionString,
 } from "@/lib/adapters"
+import { useServiceMetrics } from "@/hooks/use-services"
 import { getService } from "@/services/services.service"
 import { cn } from "@/lib/utils"
 
@@ -128,6 +129,14 @@ export function ServiceOverviewTab({
     },
   ]
 
+  const { data: metricsHistory } = useServiceMetrics(service.id, "1h")
+  const latestSample = React.useMemo(() => {
+    if (!Array.isArray(metricsHistory) || metricsHistory.length === 0) {
+      return null
+    }
+    return metricsHistory[metricsHistory.length - 1]
+  }, [metricsHistory])
+
   const specs = service.resourceSpecs || {
     cpuReservation: 0.25,
     cpuLimit: 1.0,
@@ -136,10 +145,27 @@ export function ServiceOverviewTab({
     replicas: 1,
   }
 
-  const memoryPercent = Math.min(
-    100,
-    Math.round((service.metrics.memoryMb / specs.memoryLimitMb) * 100)
-  )
+  const effectiveCpuPercent =
+    service.metrics.cpuPercent > 0
+      ? service.metrics.cpuPercent
+      : latestSample
+        ? Math.round(latestSample.cpu * 10) / 10
+        : 0
+  const effectiveMemoryMb =
+    service.metrics.memoryMb > 0
+      ? service.metrics.memoryMb
+      : latestSample
+        ? Math.round(latestSample.memory)
+        : 0
+  const effectiveMemoryLimitMb = specs.memoryLimitMb || 0
+
+  const memoryPercent =
+    effectiveMemoryLimitMb > 0
+      ? Math.min(
+          100,
+          Math.round((effectiveMemoryMb / effectiveMemoryLimitMb) * 100)
+        )
+      : latestSample?.memoryPercent ?? 0
 
   return (
     <div className="space-y-6">
@@ -237,7 +263,7 @@ export function ServiceOverviewTab({
           </div>
           <div className="mt-2.5 flex items-baseline gap-2">
             <span className="font-mono text-2xl font-bold text-foreground">
-              {service.metrics.cpuPercent}%
+              {effectiveCpuPercent}%
             </span>
             <span className="font-mono text-xs text-muted-foreground">
               of {specs.cpuLimit} vCPU limit
@@ -247,11 +273,11 @@ export function ServiceOverviewTab({
             <div
               className={cn(
                 "h-full transition-all duration-500",
-                service.metrics.cpuPercent > 80
+                effectiveCpuPercent > 80
                   ? "bg-destructive"
                   : "bg-primary"
               )}
-              style={{ width: `${Math.min(100, service.metrics.cpuPercent)}%` }}
+              style={{ width: `${Math.min(100, effectiveCpuPercent)}%` }}
             />
           </div>
           <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
@@ -268,7 +294,7 @@ export function ServiceOverviewTab({
           </div>
           <div className="mt-2.5 flex items-baseline gap-2">
             <span className="font-mono text-2xl font-bold text-foreground">
-              {service.metrics.memoryMb} MB
+              {effectiveMemoryMb} MB
             </span>
             <span className="font-mono text-xs text-muted-foreground">
               ({memoryPercent}%)
@@ -285,7 +311,7 @@ export function ServiceOverviewTab({
           </div>
           <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
             <span>Reserved: {specs.memoryReservationMb} MB</span>
-            <span>Max: {specs.memoryLimitMb} MB</span>
+            <span>Max: {effectiveMemoryLimitMb || specs.memoryLimitMb} MB</span>
           </div>
         </div>
 
@@ -304,7 +330,7 @@ export function ServiceOverviewTab({
             </span>
           </div>
           <div className="mt-2.5 flex items-center gap-2 font-mono text-xs text-muted-foreground">
-            <span className="size-2 rounded-full bg-primary" />
+            <span className="size-2 rounded-full bg-emerald-500" />
             <span>Active ingress stream via edge proxy</span>
           </div>
           <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
@@ -598,7 +624,16 @@ export function ServiceOverviewTab({
 
           <div className="flex items-center justify-between py-2.5">
             <div className="flex items-center gap-2.5">
-              <span className="size-2 rounded-full bg-primary" />
+              <span
+                className={cn(
+                  "size-2 rounded-full",
+                  targetNode?.status === NODE_STATUS.OFFLINE
+                    ? "bg-destructive"
+                    : targetNode?.status === NODE_STATUS.DEGRADED
+                      ? "bg-amber-500"
+                      : "bg-emerald-500"
+                )}
+              />
               <span className="font-medium text-foreground">
                 gRPC Bi-directional Heartbeat Ping
               </span>

@@ -71,6 +71,18 @@ export function toApiPortMappings(
     })
 }
 
+export function formatPortMappingDisplay(
+  pm: Pick<PortMapping, "host" | "container" | "protocol">
+): string {
+  const proto = pm.protocol === "udp" ? "udp" : "tcp"
+  if (pm.host && pm.host > 0) {
+    return proto === "udp"
+      ? `${pm.host}:${pm.container}/udp`
+      : `${pm.host}:${pm.container}`
+  }
+  return `${pm.container}/${proto}`
+}
+
 export function fromApiPortMappings(
   service: Pick<ApiService, "portMappings" | "ports" | "publishToHost">
 ): PortMapping[] {
