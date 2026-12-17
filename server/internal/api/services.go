@@ -34,6 +34,9 @@ type CreateServiceRequest struct {
 	Ports            []int32                           `json:"ports"`
 	PortMappings     []orchestrator.ServicePortMapping `json:"portMappings,omitempty"`
 	Volumes          []orchestrator.ServiceVolume      `json:"volumes,omitempty"`
+	WatchPaths       []string                          `json:"watchPaths,omitempty"`
+	TriggerType      string                            `json:"triggerType,omitempty"`
+	TagPattern       string                            `json:"tagPattern,omitempty"`
 	Replicas         *int64                            `json:"replicas,omitempty"`
 	Domains          []string                     `json:"domains"`
 	EnvironmentVars  map[string]string `json:"environmentVars"`
@@ -175,7 +178,10 @@ type ServiceResponse struct {
 	Ports                   []int32                           `json:"ports"`
 	PortMappings            []orchestrator.ServicePortMapping `json:"portMappings"`
 	Volumes                 []orchestrator.ServiceVolume      `json:"volumes"`
-	Domains                 []string                     `json:"domains"`
+	WatchPaths              []string                          `json:"watchPaths"`
+	TriggerType             string                            `json:"triggerType"`
+	TagPattern              string                            `json:"tagPattern"`
+	Domains                 []string                          `json:"domains"`
 	DomainDetails           []ServiceDomainResponse     `json:"domainDetails,omitempty"`
 	PublishToHost           bool                        `json:"publishToHost"`
 	AutoRollbackEnabled     bool                        `json:"autoRollbackEnabled"`
@@ -297,6 +303,18 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		portMappings = []orchestrator.ServicePortMapping{}
 	}
 
+	var watchPaths []string
+	if s.WatchPaths != "" {
+		_ = json.Unmarshal([]byte(s.WatchPaths), &watchPaths)
+	}
+	if watchPaths == nil {
+		watchPaths = []string{}
+	}
+	triggerType := strings.TrimSpace(s.TriggerType)
+	if triggerType == "" {
+		triggerType = "push"
+	}
+
 	var details []ServiceDomainResponse
 	swapMb := s.SwapLimitMb
 	var usage *ServiceUsageResponse
@@ -344,6 +362,9 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		Ports:               ports,
 		PortMappings:        portMappings,
 		Volumes:             volumes,
+		WatchPaths:          watchPaths,
+		TriggerType:         triggerType,
+		TagPattern:          s.TagPattern,
 		Domains:             domains,
 		DomainDetails:       details,
 		PublishToHost:       s.PublishToHost != 0,
@@ -419,6 +440,14 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				RespondError(w, http.StatusBadRequest, pmErr.Error())
 				return
 			}
+
+			normalizedTriggerType, ttErr := orchestrator.ValidateTriggerType(req.TriggerType)
+			if ttErr != nil {
+				RespondError(w, http.StatusBadRequest, ttErr.Error())
+				return
+			}
+			normalizedWatchPaths := orchestrator.NormalizeWatchPaths(req.WatchPaths)
+			normalizedTagPattern := strings.TrimSpace(req.TagPattern)
 
 			createReplicas := int64(1)
 			if req.Replicas != nil {
@@ -508,6 +537,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				Ports:            req.Ports,
 				PortMappings:     normalizedPortMappings,
 				Volumes:          normalizedVolumes,
+				WatchPaths:       normalizedWatchPaths,
+				TriggerType:      normalizedTriggerType,
+				TagPattern:       normalizedTagPattern,
 				Replicas:         createReplicas,
 				Domains:          req.Domains,
 				EnvironmentVars:  req.EnvironmentVars,
@@ -785,6 +817,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				PublishToHost       *bool                              `json:"publishToHost"`
 				Volumes             *[]orchestrator.ServiceVolume      `json:"volumes"`
 				PortMappings        *[]orchestrator.ServicePortMapping `json:"portMappings"`
+				WatchPaths          *[]string                          `json:"watchPaths"`
+				TriggerType         *string                            `json:"triggerType"`
+				TagPattern          *string                            `json:"tagPattern"`
 				AutoRollbackEnabled *bool                              `json:"autoRollbackEnabled"`
 				Limits              *struct {
 					CPUCores *float64 `json:"cpuCores"`
@@ -868,6 +903,25 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 				validatedPortMappings = &npm
 			}
+			var validatedWatchPaths *[]string
+			if req.WatchPaths != nil {
+				nwp := orchestrator.NormalizeWatchPaths(*req.WatchPaths)
+				validatedWatchPaths = &nwp
+			}
+			var validatedTriggerType *string
+			if req.TriggerType != nil {
+				ntt, ttErr := orchestrator.ValidateTriggerType(*req.TriggerType)
+				if ttErr != nil {
+					RespondError(w, http.StatusBadRequest, ttErr.Error())
+					return
+				}
+				validatedTriggerType = &ntt
+			}
+			var validatedTagPattern *string
+			if req.TagPattern != nil {
+				ntp := strings.TrimSpace(*req.TagPattern)
+				validatedTagPattern = &ntp
+			}
 			if req.Domains != nil {
 				for _, d := range *req.Domains {
 					dom := strings.TrimSpace(strings.ToLower(d.Domain))
@@ -937,7 +991,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			hasConfigUpdate := req.Name != nil || req.Repository != nil || req.Branch != nil ||
 				req.CommitHash != nil || req.Dockerfile != nil || req.BuildCommand != nil || req.ComposeFile != nil ||
-				req.Image != nil || req.Replicas != nil || req.PublishToHost != nil || validatedVolumes != nil || validatedPortMappings != nil || cpuPtr != nil || memPtr != nil || swapPtr != nil ||
+				req.Image != nil || req.Replicas != nil || req.PublishToHost != nil || validatedVolumes != nil || validatedPortMappings != nil ||
+				validatedWatchPaths != nil || validatedTriggerType != nil || validatedTagPattern != nil ||
+				cpuPtr != nil || memPtr != nil || swapPtr != nil ||
 				req.AutoScaling != nil || req.AutoRollbackEnabled != nil || req.MaintenanceMode != nil ||
 				req.HealthCheckPath != nil || req.HealthCheckPort != nil || req.HealthCheckInterval != nil ||
 				req.HealthCheckTimeout != nil || req.HealthCheckRetries != nil || req.HealthCheckInitialDelay != nil || req.RegistryID != nil
@@ -956,6 +1012,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					PublishToHost:           req.PublishToHost,
 					Volumes:                 validatedVolumes,
 					PortMappings:            validatedPortMappings,
+					WatchPaths:              validatedWatchPaths,
+					TriggerType:             validatedTriggerType,
+					TagPattern:              validatedTagPattern,
 					CPULimit:                cpuPtr,
 					MemoryLimitMB:           memPtr,
 					SwapLimitMB:             swapPtr,

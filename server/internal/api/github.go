@@ -703,56 +703,195 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 	if event == "push" {
 		var pushPayload struct {
 			Ref        string `json:"ref"`
+			After      string `json:"after"`
+			Deleted    bool   `json:"deleted"`
 			Repository struct {
 				CloneURL string `json:"clone_url"`
 				HTMLURL  string `json:"html_url"`
 				FullName string `json:"full_name"`
 			} `json:"repository"`
+			Commits []struct {
+				ID       string   `json:"id"`
+				Message  string   `json:"message"`
+				Added    []string `json:"added"`
+				Modified []string `json:"modified"`
+				Removed  []string `json:"removed"`
+			} `json:"commits"`
 			HeadCommit struct {
-				ID      string `json:"id"`
-				Message string `json:"message"`
+				ID       string   `json:"id"`
+				Message  string   `json:"message"`
+				Added    []string `json:"added"`
+				Modified []string `json:"modified"`
+				Removed  []string `json:"removed"`
 			} `json:"head_commit"`
 		}
 
 		if err := json.Unmarshal(body, &pushPayload); err == nil {
-			branch := strings.TrimPrefix(pushPayload.Ref, "refs/heads/")
-			repoURL := pushPayload.Repository.CloneURL
-			if repoURL == "" {
-				repoURL = pushPayload.Repository.HTMLURL
+			if pushPayload.Deleted {
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"received": true,
+					"event":    event,
+					"ignored":  "deleted",
+				})
+				return
 			}
+
+			isTagPush := strings.HasPrefix(pushPayload.Ref, "refs/tags/")
+			refName := strings.TrimPrefix(pushPayload.Ref, "refs/heads/")
+			if isTagPush {
+				refName = strings.TrimPrefix(pushPayload.Ref, "refs/tags/")
+			}
+
+			commitHash := strings.TrimSpace(pushPayload.HeadCommit.ID)
+			if commitHash == "" {
+				after := strings.TrimSpace(pushPayload.After)
+				if after != "" && strings.Trim(after, "0") != "" {
+					commitHash = after
+				}
+			}
+
+			// Collect deduplicated changed files across commits + head_commit
+			changedSet := make(map[string]struct{})
+			var changedFiles []string
+			addFiles := func(files []string) {
+				for _, f := range files {
+					f = strings.TrimSpace(f)
+					if f == "" {
+						continue
+					}
+					if _, exists := changedSet[f]; !exists {
+						changedSet[f] = struct{}{}
+						changedFiles = append(changedFiles, f)
+					}
+				}
+			}
+			for _, c := range pushPayload.Commits {
+				addFiles(c.Added)
+				addFiles(c.Modified)
+				addFiles(c.Removed)
+			}
+			addFiles(pushPayload.HeadCommit.Added)
+			addFiles(pushPayload.HeadCommit.Modified)
+			addFiles(pushPayload.HeadCommit.Removed)
 
 			// Match services in database
 			services, err := orch.Queries().ListAllServices(r.Context())
 			if err == nil {
 				var deployedList []map[string]any
+				var skippedList []map[string]any
+				repoFullNameLower := strings.ToLower(strings.TrimSpace(pushPayload.Repository.FullName))
+
 				for _, s := range services {
-					if s.Repository != "" && strings.Contains(s.Repository, pushPayload.Repository.FullName) {
-						if s.Branch == "" || s.Branch == branch {
-							// Trigger automated deployment
-							dep, depErr := orch.TriggerDeployWithParams(r.Context(), s.ID, branch, pushPayload.HeadCommit.ID)
-							if depErr == nil {
-								_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-									Action:     "github_push_deploy",
-									TargetType: "service",
-									TargetID:   s.ID,
-									TargetName: s.Name,
-								})
-								deployedList = append(deployedList, map[string]any{
-									"serviceId":    s.ID,
-									"deploymentId": dep.ID,
-								})
+					if s.Repository == "" || repoFullNameLower == "" || !strings.Contains(strings.ToLower(s.Repository), repoFullNameLower) {
+						continue
+					}
+
+					triggerType := strings.ToLower(strings.TrimSpace(s.TriggerType))
+					if triggerType == "" {
+						triggerType = "push"
+					}
+
+					if isTagPush {
+						if triggerType != "tag" {
+							continue
+						}
+						tagPat := strings.TrimSpace(s.TagPattern)
+						if tagPat != "" && !matchGlobPath(tagPat, refName) {
+							continue
+						}
+						dep, depErr := orch.TriggerDeployWithParams(r.Context(), s.ID, refName, commitHash)
+						if depErr == nil {
+							_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+								Action:     "github_tag_deploy",
+								TargetType: "service",
+								TargetID:   s.ID,
+								TargetName: s.Name,
+								Metadata: map[string]any{
+									"tag":        refName,
+									"commitHash": commitHash,
+								},
+							})
+							deployedList = append(deployedList, map[string]any{
+								"serviceId":    s.ID,
+								"deploymentId": dep.ID,
+								"tag":          refName,
+							})
+						}
+						continue
+					}
+
+					// Branch push
+					if triggerType == "tag" {
+						continue
+					}
+					if s.Branch != "" && s.Branch != refName {
+						continue
+					}
+
+					var watchPaths []string
+					if s.WatchPaths != "" {
+						_ = json.Unmarshal([]byte(s.WatchPaths), &watchPaths)
+					}
+					watchPaths = orchestrator.NormalizeWatchPaths(watchPaths)
+
+					if len(watchPaths) > 0 && len(changedFiles) > 0 {
+						matched := false
+						for _, f := range changedFiles {
+							for _, pat := range watchPaths {
+								if matchGlobPath(pat, f) {
+									matched = true
+									break
+								}
+							}
+							if matched {
+								break
 							}
 						}
+						if !matched {
+							reason := fmt.Sprintf("Skipped: no changed files matched watch paths [%s]", strings.Join(watchPaths, ", "))
+							skipDep, skipErr := orch.RecordSkippedDeployment(r.Context(), s.ID, refName, commitHash, pushPayload.HeadCommit.Message, "github-webhook", reason)
+							depID := ""
+							if skipErr == nil && skipDep != nil {
+								depID = skipDep.ID
+							}
+							skippedList = append(skippedList, map[string]any{
+								"serviceId":    s.ID,
+								"deploymentId": depID,
+								"reason":       reason,
+							})
+							continue
+						}
+					}
+
+					// Trigger automated deployment
+					dep, depErr := orch.TriggerDeployWithParams(r.Context(), s.ID, refName, commitHash)
+					if depErr == nil {
+						_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+							Action:     "github_push_deploy",
+							TargetType: "service",
+							TargetID:   s.ID,
+							TargetName: s.Name,
+						})
+						deployedList = append(deployedList, map[string]any{
+							"serviceId":    s.ID,
+							"deploymentId": dep.ID,
+						})
 					}
 				}
-				if len(deployedList) > 0 {
+
+				if len(deployedList) > 0 || len(skippedList) > 0 {
+					resp := map[string]any{
+						"deployed":    len(deployedList) > 0,
+						"deployments": deployedList,
+						"skipped":     skippedList,
+					}
+					if len(deployedList) > 0 {
+						resp["serviceId"] = deployedList[0]["serviceId"]
+						resp["deploymentId"] = deployedList[0]["deploymentId"]
+					}
 					w.Header().Set("Content-Type", "application/json")
-					_ = json.NewEncoder(w).Encode(map[string]any{
-						"deployed":     true,
-						"serviceId":    deployedList[0]["serviceId"],
-						"deploymentId": deployedList[0]["deploymentId"],
-						"deployments":  deployedList,
-					})
+					_ = json.NewEncoder(w).Encode(resp)
 					return
 				}
 			}
@@ -764,6 +903,75 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 		"received": true,
 		"event":    event,
 	})
+}
+
+// matchGlobPath matches a path or tag against a glob pattern supporting '*', '?', and '**'.
+func matchGlobPath(pattern, target string) bool {
+	p := strings.TrimPrefix(strings.TrimPrefix(strings.ReplaceAll(strings.TrimSpace(pattern), "\\", "/"), "./"), "/")
+	t := strings.TrimPrefix(strings.TrimPrefix(strings.ReplaceAll(strings.TrimSpace(target), "\\", "/"), "./"), "/")
+	if p == "" {
+		return false
+	}
+	pSegs := strings.Split(p, "/")
+	tSegs := strings.Split(t, "/")
+	return matchGlobSegments(pSegs, tSegs)
+}
+
+func matchGlobSegments(pSegs, tSegs []string) bool {
+	for len(pSegs) > 0 {
+		if pSegs[0] == "**" {
+			// Collapse consecutive "**" segments
+			for len(pSegs) > 1 && pSegs[1] == "**" {
+				pSegs = pSegs[1:]
+			}
+			if len(pSegs) == 1 {
+				return true
+			}
+			// "**" matches zero or more target segments
+			for i := 0; i <= len(tSegs); i++ {
+				if matchGlobSegments(pSegs[1:], tSegs[i:]) {
+					return true
+				}
+			}
+			return false
+		}
+		if len(tSegs) == 0 {
+			return false
+		}
+		if !matchGlobSingleSegment(pSegs[0], tSegs[0]) {
+			return false
+		}
+		pSegs = pSegs[1:]
+		tSegs = tSegs[1:]
+	}
+	return len(tSegs) == 0
+}
+
+func matchGlobSingleSegment(pattern, value string) bool {
+	p := []rune(pattern)
+	v := []rune(value)
+	pi, vi := 0, 0
+	starIdx, matchIdx := -1, 0
+	for vi < len(v) {
+		if pi < len(p) && (p[pi] == '?' || p[pi] == v[vi]) {
+			pi++
+			vi++
+		} else if pi < len(p) && p[pi] == '*' {
+			starIdx = pi
+			matchIdx = vi
+			pi++
+		} else if starIdx != -1 {
+			pi = starIdx + 1
+			matchIdx++
+			vi = matchIdx
+		} else {
+			return false
+		}
+	}
+	for pi < len(p) && p[pi] == '*' {
+		pi++
+	}
+	return pi == len(p)
 }
 
 func verifySignature(secret string, body []byte, signature string) bool {
