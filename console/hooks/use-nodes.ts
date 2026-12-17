@@ -14,6 +14,7 @@ import {
   updateNodeAgent,
   upgradeNodeTraefik,
 } from "@/services/nodes.service"
+import type { NodeRemovalOptions } from "@/lib/node-removal"
 import type { ClusterNode } from "@/types/platform"
 
 export const nodeKeys = {
@@ -77,7 +78,13 @@ export function useDeleteNode() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (id: string) => deleteNode(id),
+    mutationFn: ({
+      id,
+      options,
+    }: {
+      id: string
+      options?: NodeRemovalOptions
+    }) => deleteNode(id, options),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: nodeKeys.all })
     },
@@ -140,4 +147,3 @@ export function useUpgradeNodeTraefik() {
     },
   })
 }
-

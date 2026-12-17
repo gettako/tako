@@ -64,7 +64,8 @@
               "guides/deployments",
               "guides/monitoring",
               "guides/backups",
-              "guides/configuration"
+              "guides/configuration",
+              "guides/uninstall"
             ]
           },
           {
