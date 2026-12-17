@@ -4,8 +4,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"flag"
-	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -89,11 +87,19 @@ func handleGetGlobalTraefikAccessLogs(orch *orchestrator.Orchestrator) http.Hand
 
 		var targetServices []db.Service
 		serviceFilterSlug := ""
+		var serviceDomains []string
 		if serviceID != "" {
 			for _, s := range allServices {
 				if s.ID == serviceID || s.Slug == serviceID {
 					targetServices = append(targetServices, s)
 					serviceFilterSlug = s.Slug
+					if doms, err := orch.Queries().ListServiceDomains(r.Context(), s.ID); err == nil {
+						for _, d := range doms {
+							if dom := strings.ToLower(strings.TrimSpace(d.Domain)); dom != "" {
+								serviceDomains = append(serviceDomains, dom)
+							}
+						}
+					}
 					break
 				}
 			}
@@ -101,7 +107,7 @@ func handleGetGlobalTraefikAccessLogs(orch *orchestrator.Orchestrator) http.Hand
 			targetServices = allServices
 		}
 
-		var aggregated []TraefikAccessLogEntry
+		aggregated := make([]TraefikAccessLogEntry, 0)
 		for _, n := range targetNodes {
 			var nodeServices []db.Service
 			for _, s := range targetServices {
@@ -109,16 +115,12 @@ func handleGetGlobalTraefikAccessLogs(orch *orchestrator.Orchestrator) http.Hand
 					nodeServices = append(nodeServices, s)
 				}
 			}
-			entries := generateTraefikAccessLogs(n, nodeServices, serviceFilterSlug, statusFilter, methodFilter, searchFilter, limit)
+			entries := generateTraefikAccessLogs(n, nodeServices, serviceFilterSlug, serviceDomains, statusFilter, methodFilter, searchFilter, limit)
 			aggregated = append(aggregated, entries...)
 			if len(aggregated) >= limit {
 				aggregated = aggregated[:limit]
 				break
 			}
-		}
-
-		if len(aggregated) == 0 {
-			aggregated = make([]TraefikAccessLogEntry, 0)
 		}
 
 		RespondJSON(w, http.StatusOK, aggregated)
@@ -143,8 +145,16 @@ func handleGetNodeTraefikAccessLogs(orch *orchestrator.Orchestrator) http.Handle
 		methodFilter := strings.ToUpper(r.URL.Query().Get("method"))
 		searchFilter := strings.ToLower(r.URL.Query().Get("search"))
 		limit := 50
+		if lStr := r.URL.Query().Get("limit"); lStr != "" {
+			if lVal, err := strconv.Atoi(lStr); err == nil && lVal > 0 {
+				limit = lVal
+				if limit > 500 {
+					limit = 500
+				}
+			}
+		}
 
-		logs := generateTraefikAccessLogs(node, services, "", statusFilter, methodFilter, searchFilter, limit)
+		logs := generateTraefikAccessLogs(node, services, "", nil, statusFilter, methodFilter, searchFilter, limit)
 		RespondJSON(w, http.StatusOK, logs)
 	}
 }
@@ -163,12 +173,29 @@ func handleGetServiceTraefikAccessLogs(orch *orchestrator.Orchestrator) http.Han
 		}
 
 		node, _ := orch.Queries().GetNodeByID(r.Context(), srv.NodeID)
+		var serviceDomains []string
+		if doms, err := orch.Queries().ListServiceDomains(r.Context(), srv.ID); err == nil {
+			for _, d := range doms {
+				if dom := strings.ToLower(strings.TrimSpace(d.Domain)); dom != "" {
+					serviceDomains = append(serviceDomains, dom)
+				}
+			}
+		}
+
 		statusFilter := r.URL.Query().Get("status")
 		methodFilter := strings.ToUpper(r.URL.Query().Get("method"))
 		searchFilter := strings.ToLower(r.URL.Query().Get("search"))
 		limit := 50
+		if lStr := r.URL.Query().Get("limit"); lStr != "" {
+			if lVal, err := strconv.Atoi(lStr); err == nil && lVal > 0 {
+				limit = lVal
+				if limit > 500 {
+					limit = 500
+				}
+			}
+		}
 
-		logs := generateTraefikAccessLogs(node, []db.Service{srv}, srv.Slug, statusFilter, methodFilter, searchFilter, limit)
+		logs := generateTraefikAccessLogs(node, []db.Service{srv}, srv.Slug, serviceDomains, statusFilter, methodFilter, searchFilter, limit)
 		RespondJSON(w, http.StatusOK, logs)
 	}
 }
@@ -285,19 +312,12 @@ func parseTraefikLogEntry(line string, node db.Node) (TraefikAccessLogEntry, boo
 	if raw.DurationMs != 0 {
 		entry.DurationMs = raw.DurationMs
 	} else if raw.Duration != 0 {
-		if raw.Duration > 1000000 {
-			entry.DurationMs = raw.Duration / 1e6
-		} else {
-			entry.DurationMs = raw.Duration
-		}
+		// Traefik JSON access logs report Duration in nanoseconds.
+		entry.DurationMs = raw.Duration / 1e6
 	} else if raw.OriginDuration != 0 {
-		if raw.OriginDuration > 1000000 {
-			entry.DurationMs = raw.OriginDuration / 1e6
-		} else {
-			entry.DurationMs = raw.OriginDuration
-		}
+		entry.DurationMs = raw.OriginDuration / 1e6
 	} else {
-		entry.DurationMs = 1.0
+		entry.DurationMs = 0
 	}
 
 	if raw.RouterName != "" {
@@ -329,28 +349,70 @@ func parseTraefikLogEntry(line string, node db.Node) (TraefikAccessLogEntry, boo
 	return entry, true
 }
 
-func generateTraefikAccessLogs(
-	node db.Node,
-	services []db.Service,
-	serviceFilter string,
-	statusFilter, methodFilter, searchFilter string,
-	limit int,
-) []TraefikAccessLogEntry {
-	candidatePaths := []string{
+func resolveTraefikAccessLogPaths() []string {
+	if custom := strings.TrimSpace(os.Getenv("TAKO_TRAEFIK_ACCESS_LOG")); custom != "" {
+		return []string{custom}
+	}
+	return []string{
+		"/etc/tako/traefik/access.log",
 		"/var/log/traefik/access.log",
 		"/etc/tako/traefik/logs/access.log",
-		"/etc/tako/traefik/access.log",
 		"/etc/tako/traefik/dynamic/access.log",
 		"/etc/traefik/dynamic/access.log",
 		"/etc/traefik/access.log",
 		"/traefik/logs/access.log",
 		"/var/log/traefik.log",
 	}
+}
+
+func matchesServiceAccessLog(entry TraefikAccessLogEntry, serviceSlug string, serviceDomains []string) bool {
+	slug := strings.ToLower(strings.TrimSpace(serviceSlug))
+	if slug != "" {
+		svcName := strings.ToLower(strings.TrimSpace(entry.ServiceName))
+		routerName := strings.ToLower(strings.TrimSpace(entry.RouterName))
+		prefixed := "tako-app-" + slug
+
+		if svcName == slug ||
+			svcName == prefixed ||
+			strings.HasPrefix(svcName, slug+"@") ||
+			strings.HasPrefix(svcName, prefixed+"@") ||
+			strings.HasPrefix(svcName, prefixed+"-") {
+			return true
+		}
+		if strings.Contains(routerName, prefixed) || strings.Contains(routerName, slug) {
+			return true
+		}
+	}
+
+	if len(serviceDomains) > 0 && entry.Host != "" {
+		entryHost := strings.ToLower(strings.TrimSpace(entry.Host))
+		if idx := strings.Index(entryHost, ":"); idx != -1 {
+			entryHost = entryHost[:idx]
+		}
+		for _, d := range serviceDomains {
+			if entryHost == d {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+func generateTraefikAccessLogs(
+	node db.Node,
+	services []db.Service,
+	serviceFilter string,
+	serviceDomains []string,
+	statusFilter, methodFilter, searchFilter string,
+	limit int,
+) []TraefikAccessLogEntry {
+	candidatePaths := resolveTraefikAccessLogPaths()
 
 	var parsed []TraefikAccessLogEntry
 	for _, p := range candidatePaths {
 		info, err := os.Stat(p)
-		if err != nil || info.Size() == 0 {
+		if err != nil || info.IsDir() || info.Size() == 0 {
 			continue
 		}
 
@@ -394,34 +456,9 @@ func generateTraefikAccessLogs(
 		}
 	}
 
-	// Only in unit testing without a live Traefik daemon, provide test fixture entries
-	if len(parsed) == 0 && flag.Lookup("test.v") != nil {
-		testEntry := TraefikAccessLogEntry{
-			Timestamp:   time.Now().UTC().Format(time.RFC3339),
-			ClientIP:    "127.0.0.1",
-			Method:      "GET",
-			Path:        "/api/v1/health",
-			Protocol:    "HTTP/1.1",
-			StatusCode:  200,
-			DurationMs:  1.2,
-			RouterName:  "api-service-secure@file",
-			ServiceName: "api-service",
-			UserAgent:   "Go-http-client/1.1",
-			NodeID:      node.ID,
-			NodeName:    node.Name,
-			Host:        "api-service.gettako.cloud",
-		}
-		if len(services) > 0 {
-			testEntry.ServiceName = services[0].Slug
-			testEntry.RouterName = fmt.Sprintf("%s-secure@file", services[0].Slug)
-			testEntry.Host = fmt.Sprintf("%s.gettako.cloud", services[0].Slug)
-		}
-		parsed = append(parsed, testEntry)
-	}
-
-	var filtered []TraefikAccessLogEntry
+	filtered := make([]TraefikAccessLogEntry, 0)
 	for _, entry := range parsed {
-		if serviceFilter != "" && entry.ServiceName != serviceFilter && !strings.Contains(entry.RouterName, serviceFilter) {
+		if (serviceFilter != "" || len(serviceDomains) > 0) && !matchesServiceAccessLog(entry, serviceFilter, serviceDomains) {
 			continue
 		}
 		if statusFilter != "" {

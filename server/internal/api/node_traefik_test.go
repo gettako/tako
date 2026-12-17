@@ -8,6 +8,8 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -713,6 +715,13 @@ func TestNodeDeletion_WithWorkloadsAndForce(t *testing.T) {
 }
 
 func TestTraefikAccessLogsAPI(t *testing.T) {
+	logPath := filepath.Join(t.TempDir(), "access.log")
+	sampleLine := `{"StartUTC":"2026-06-07T10:00:01Z","ClientHost":"127.0.0.1","RequestMethod":"GET","RequestPath":"/health","RequestProtocol":"HTTP/1.1","DownstreamStatus":200,"Duration":1500000,"RequestHost":"web-service.gettako.cloud","RouterName":"web-service-secure@file","ServiceName":"web-service"}` + "\n"
+	if err := os.WriteFile(logPath, []byte(sampleLine), 0o644); err != nil {
+		t.Fatalf("failed to write sample access log: %v", err)
+	}
+	t.Setenv("TAKO_TRAEFIK_ACCESS_LOG", logPath)
+
 	memDB, err := store.OpenDB(":memory:")
 	if err != nil {
 		t.Fatalf("OpenDB failed: %v", err)

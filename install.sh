@@ -270,6 +270,11 @@ global:
   checkNewVersion: false
   sendAnonymousUsage: false
 
+accessLog:
+  filePath: "/etc/tako/traefik/access.log"
+  format: json
+  bufferingSize: 50
+
 api:
   dashboard: false
 
@@ -299,6 +304,8 @@ EOF
 
 touch /etc/tako/traefik/acme.json
 chmod 600 /etc/tako/traefik/acme.json
+touch /etc/tako/traefik/access.log
+chmod 644 /etc/tako/traefik/access.log
 
 # Create docker network if not exists
 docker network inspect tako-network >/dev/null 2>&1 || docker network create --driver bridge tako-network
@@ -357,6 +364,7 @@ services:
       - /etc/tako/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
       - /etc/tako/traefik/dynamic:/etc/traefik/dynamic
       - /etc/tako/traefik/acme.json:/acme.json
+      - /etc/tako/traefik/access.log:/etc/tako/traefik/access.log
     environment:
       - TAKO_ACME_EMAIL=\${TAKO_ACME_EMAIL:-admin@gettako.dev}
       - TRAEFIK_CERTIFICATESRESOLVERS_LETSENCRYPT_ACME_EMAIL=\${TAKO_ACME_EMAIL:-admin@gettako.dev}
@@ -507,6 +515,7 @@ services:
       - TAKO_INITIAL_ADMIN_PASSWORD=${ADMIN_PASSWORD}
       - TAKO_AGENT_SECRET=${ENROLL_TOKEN}
       - TAKO_NODE_NAME=tako-master-01
+      - TAKO_TRAEFIK_ACCESS_LOG=/etc/tako/traefik/access.log
     networks:
       - tako-network
 
@@ -539,6 +548,7 @@ services:
       - /etc/tako/traefik/tako.yml:/etc/traefik/dynamic/tako.yml:ro
       - /etc/tako/traefik/dynamic:/etc/traefik/dynamic
       - /etc/tako/traefik/acme.json:/acme.json
+      - /etc/tako/traefik/access.log:/etc/tako/traefik/access.log
     environment:
       - TAKO_ACME_EMAIL=${ADMIN_EMAIL}
     networks:

@@ -199,6 +199,11 @@ func defaultTraefikStaticConfig() string {
   checkNewVersion: false
   sendAnonymousUsage: false
 
+accessLog:
+  filePath: "/etc/tako/traefik/access.log"
+  format: json
+  bufferingSize: 50
+
 api:
   dashboard: false
 
