@@ -280,6 +280,42 @@ export interface ApiSnapshot {
   createdAt: string
 }
 
+export interface ApiVolumeBackupConfig {
+  id: string
+  serviceId: string
+  volumeSource: string
+  volumeTarget: string
+  volumeType: "volume" | "bind" | string
+  enabled: boolean
+  cronSchedule: string
+  retentionCount: number
+  destinationBucketId: string
+  prefix: string
+  lastBackupAt: string
+  lastBackupStatus: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ApiVolumeBackup {
+  id: string
+  serviceId: string
+  configId: string
+  volumeSource: string
+  volumeTarget: string
+  volumeType: "volume" | "bind" | string
+  filename: string
+  s3Key: string
+  destinationBucketId: string
+  sizeBytes: number
+  checksum: string
+  status: string
+  storageSource: string
+  errorMessage?: string
+  createdAt: string
+  completedAt?: string
+}
+
 export interface ApiSession {
   id: string
   userId: string

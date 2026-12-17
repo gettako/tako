@@ -117,6 +117,42 @@ export interface ServiceVolume {
   readOnly: boolean
 }
 
+export interface VolumeBackupConfig {
+  id: string
+  serviceId: string
+  volumeSource: string
+  volumeTarget: string
+  volumeType: "volume" | "bind"
+  enabled: boolean
+  cronSchedule: string
+  retentionCount: number
+  destinationBucketId: string
+  prefix: string
+  lastBackupAt: string
+  lastBackupStatus: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface VolumeBackup {
+  id: string
+  serviceId: string
+  configId: string
+  volumeSource: string
+  volumeTarget: string
+  volumeType: "volume" | "bind"
+  filename: string
+  s3Key: string
+  destinationBucketId: string
+  sizeBytes: number
+  checksum: string
+  status: "completed" | "running" | "failed" | "restoring" | string
+  storageSource: "s3" | "local" | string
+  errorMessage?: string
+  createdAt: string
+  completedAt?: string
+}
+
 export type DeploymentStepName =
   | "Queued"
   | "Clone"

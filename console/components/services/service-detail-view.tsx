@@ -12,6 +12,7 @@ import {
   Clock,
   Copy,
   FileCode2,
+  HardDrive,
   Layers,
   LayoutDashboard,
   Loader2,
@@ -37,6 +38,7 @@ import { ServiceLogsTab } from "@/components/services/service-logs-tab"
 import { ServiceOverviewTab } from "@/components/services/service-overview-tab"
 import { ServiceSettingsView } from "@/components/services/service-settings-view"
 import { ServiceTerminalTab } from "@/components/services/service-terminal-tab"
+import { ServiceVolumeBackupsTab } from "@/components/services/service-volume-backups-tab"
 import { usePlatformData } from "@/context/platform-data-context"
 import { activeStatusDotClass } from "@/lib/status"
 import { copyToClipboard } from "@/lib/clipboard"
@@ -49,6 +51,7 @@ export const SERVICE_DETAIL_TAB = {
   TERMINAL: "terminal",
   LOGS: "logs",
   CRONS: "crons",
+  VOLUME_BACKUPS: "volume-backups",
   CONFIG: "config",
   SETTINGS: "settings",
 } as const
@@ -591,6 +594,28 @@ export function ServiceDetailView({
           <span>Cron Jobs</span>
         </button>
 
+        {/* Tab 5b: Volume Backups */}
+        <button
+          type="button"
+          onClick={() => setActiveTab(SERVICE_DETAIL_TAB.VOLUME_BACKUPS)}
+          className={cn(
+            "relative flex items-center gap-2 px-4 py-2.5 font-medium whitespace-nowrap transition-colors",
+            currentTab === SERVICE_DETAIL_TAB.VOLUME_BACKUPS
+              ? "font-semibold text-primary"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          {currentTab === SERVICE_DETAIL_TAB.VOLUME_BACKUPS && (
+            <motion.div
+              layoutId="service-detail-tab-indicator"
+              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+              transition={{ type: "spring", stiffness: 450, damping: 35 }}
+            />
+          )}
+          <HardDrive className="size-3.5" />
+          <span>Volume Backups</span>
+        </button>
+
         {/* Tab 6: Compose Manifest (Only for Docker Compose services; Dockerfile tab removed) */}
         {service.type === SERVICE_TYPE.COMPOSE && (
           <button
@@ -673,6 +698,14 @@ export function ServiceDetailView({
         {/* View 5: Scheduled Cron Jobs */}
         {currentTab === SERVICE_DETAIL_TAB.CRONS && (
           <ServiceCronsTab service={service} />
+        )}
+
+        {/* View 5b: Per-service Volume Backups */}
+        {currentTab === SERVICE_DETAIL_TAB.VOLUME_BACKUPS && (
+          <ServiceVolumeBackupsTab
+            service={service}
+            onNavigateSettings={() => setActiveTab(SERVICE_DETAIL_TAB.SETTINGS)}
+          />
         )}
 
         {/* View 6: Docker Compose Manifest Editor (Only for compose services) */}
