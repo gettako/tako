@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gettako.dev/tako/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -31,11 +32,10 @@ func TestEnvUpdate_RedeployGatingAndHeader(t *testing.T) {
 	router := newTestRouter(t, dbConn, orch)
 	ctx := context.Background()
 
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-env-gate",
-		Name:        "node-env-gate",
-		IpAddress:   "10.0.0.60",
-		EnrollToken: "test-secret",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId:    "node-env-gate",
+		Name:      "node-env-gate",
+		IpAddress: "10.0.0.60",
 	})
 	taskChan := make(chan *takov1.MasterTask, 10)
 	_ = orch.RegisterAgentSession("node-env-gate", taskChan)

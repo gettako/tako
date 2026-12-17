@@ -1,55 +1,95 @@
-// Package grpc provides authentication interceptors for securing gRPC RPC endpoints.
+// Package grpc provides mTLS identity interceptors for securing gRPC RPC endpoints.
 package grpc
 
 import (
 	"context"
+	"net"
 	"strings"
+	"sync"
+	"time"
 
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/pki"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 )
 
 // nodeAuthKey is a context key used to store the verified node identifier of the caller.
 type nodeAuthKey struct{}
 
-// validateToken verifies the bearer token from gRPC metadata against master secrets,
-// dynamically registered node tokens, or fallback tokens.
-func validateToken(ctx context.Context, secret string, orch *orchestrator.Orchestrator, fallbackTokens map[string]string) (context.Context, error) {
-	if secret == "" && orch == nil && len(fallbackTokens) == 0 {
-		return ctx, nil
+const (
+	agentServicePrefix = "/tako.v1.AgentService/"
+	enrollMethodSuffix = "/Enroll"
+	enrollAttempts     = 10
+	enrollWindow       = time.Minute
+)
+
+// enrollLimiter caps Enroll attempts per source IP; Enroll is the only RPC served without a client certificate.
+type enrollLimiter struct {
+	mu   sync.Mutex
+	hits map[string][]time.Time
+}
+
+func (l *enrollLimiter) allow(ip string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := time.Now()
+	cutoff := now.Add(-enrollWindow)
+	for k, ts := range l.hits {
+		for len(ts) > 0 && ts[0].Before(cutoff) {
+			ts = ts[1:]
+		}
+		if len(ts) == 0 {
+			delete(l.hits, k)
+		} else {
+			l.hits[k] = ts
+		}
 	}
-	md, ok := metadata.FromIncomingContext(ctx)
+	if len(l.hits[ip]) >= enrollAttempts {
+		return false
+	}
+	l.hits[ip] = append(l.hits[ip], now)
+	return true
+}
+
+func peerIP(ctx context.Context) string {
+	p, ok := peer.FromContext(ctx)
+	if !ok || p.Addr == nil {
+		return ""
+	}
+	host, _, err := net.SplitHostPort(p.Addr.String())
+	if err != nil {
+		return p.Addr.String()
+	}
+	return host
+}
+
+// authenticate derives the caller's node identity from its verified client certificate and
+// confirms with the database that this exact certificate is still the node's current one.
+func authenticate(ctx context.Context, orch *orchestrator.Orchestrator, fullMethod string) (context.Context, error) {
+	// Agents only speak AgentService; other services are master-internal and have no node-facing callers.
+	if !strings.HasPrefix(fullMethod, agentServicePrefix) {
+		return ctx, status.Error(codes.PermissionDenied, "method not available to agents")
+	}
+	p, ok := peer.FromContext(ctx)
 	if !ok {
-		return ctx, status.Error(codes.Unauthenticated, "missing metadata")
+		return ctx, status.Error(codes.Unauthenticated, "missing peer")
 	}
-	token := extractToken(md)
-	if token == "" {
-		return ctx, status.Error(codes.Unauthenticated, "invalid or missing authentication token")
+	info, ok := p.AuthInfo.(credentials.TLSInfo)
+	if !ok || len(info.State.VerifiedChains) == 0 || len(info.State.VerifiedChains[0]) == 0 {
+		return ctx, status.Error(codes.Unauthenticated, "client certificate required")
 	}
-
-	// Direct match with master agent secret
-	if secret != "" && token == secret {
-		return context.WithValue(ctx, nodeAuthKey{}, "master"), nil
+	nodeID, serial, ok := pki.NodeIdentity(info.State.VerifiedChains[0][0])
+	if !ok {
+		return ctx, status.Error(codes.Unauthenticated, "certificate has no node identity")
 	}
-
-	// Match with dynamically registered node token in orchestrator
-	if orch != nil {
-		if nodeID, valid := orch.ValidateNodeAuthToken(token); valid {
-			return context.WithValue(ctx, nodeAuthKey{}, nodeID), nil
-		}
+	if orch != nil && !orch.VerifyNodeCert(ctx, nodeID, serial) {
+		return ctx, status.Error(codes.Unauthenticated, "certificate revoked or superseded")
 	}
-
-	// Match with registered fallback token (for test harnesses)
-	if fallbackTokens != nil {
-		if nodeID, valid := fallbackTokens[token]; valid {
-			return context.WithValue(ctx, nodeAuthKey{}, nodeID), nil
-		}
-	}
-
-	return ctx, status.Error(codes.Unauthenticated, "invalid or missing authentication token")
+	return context.WithValue(ctx, nodeAuthKey{}, nodeID), nil
 }
 
 // wrappedServerStream overrides the Context method of grpc.ServerStream to inject authentication values.
@@ -62,13 +102,17 @@ func (w *wrappedServerStream) Context() context.Context {
 	return w.ctx
 }
 
-// AuthInterceptor validates bearer token or agent secret from incoming gRPC metadata.
-func AuthInterceptor(secret string, orch *orchestrator.Orchestrator, fallbackTokens map[string]string) grpc.UnaryServerInterceptor {
+// AuthInterceptor authenticates unary RPCs by client certificate, except rate-limited Enroll.
+func AuthInterceptor(orch *orchestrator.Orchestrator) grpc.UnaryServerInterceptor {
+	limiter := &enrollLimiter{hits: map[string][]time.Time{}}
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
-		if strings.HasSuffix(info.FullMethod, "/RegisterNode") {
+		if strings.HasSuffix(info.FullMethod, enrollMethodSuffix) {
+			if !limiter.allow(peerIP(ctx)) {
+				return nil, status.Error(codes.ResourceExhausted, "too many enrollment attempts")
+			}
 			return handler(ctx, req)
 		}
-		newCtx, err := validateToken(ctx, secret, orch, fallbackTokens)
+		newCtx, err := authenticate(ctx, orch, info.FullMethod)
 		if err != nil {
 			return nil, err
 		}
@@ -76,28 +120,13 @@ func AuthInterceptor(secret string, orch *orchestrator.Orchestrator, fallbackTok
 	}
 }
 
-// StreamAuthInterceptor validates authentication for streaming RPCs.
-func StreamAuthInterceptor(secret string, orch *orchestrator.Orchestrator, fallbackTokens map[string]string) grpc.StreamServerInterceptor {
+// StreamAuthInterceptor authenticates streaming RPCs by client certificate.
+func StreamAuthInterceptor(orch *orchestrator.Orchestrator) grpc.StreamServerInterceptor {
 	return func(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
-		newCtx, err := validateToken(ss.Context(), secret, orch, fallbackTokens)
+		newCtx, err := authenticate(ss.Context(), orch, info.FullMethod)
 		if err != nil {
 			return err
 		}
 		return handler(srv, &wrappedServerStream{ServerStream: ss, ctx: newCtx})
 	}
-}
-
-// extractToken pulls bearer or x-agent-token credentials from incoming gRPC metadata.
-func extractToken(md metadata.MD) string {
-	if vals := md.Get("authorization"); len(vals) > 0 {
-		val := vals[0]
-		if strings.HasPrefix(strings.ToLower(val), "bearer ") {
-			return strings.TrimSpace(val[7:])
-		}
-		return strings.TrimSpace(val)
-	}
-	if vals := md.Get("x-agent-token"); len(vals) > 0 {
-		return strings.TrimSpace(vals[0])
-	}
-	return ""
 }

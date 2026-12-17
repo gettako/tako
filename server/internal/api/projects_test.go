@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gettako.dev/tako/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -105,10 +106,9 @@ func TestDeleteProjectWithServices(t *testing.T) {
 	}
 
 	// 2. Register node and create service under this project
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-proj-del",
-		Name:        "Node Proj Del",
-		EnrollToken: "test-enroll",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId: "node-proj-del",
+		Name:   "Node Proj Del",
 	})
 
 	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{
@@ -175,10 +175,9 @@ func TestDeleteProjectCascade(t *testing.T) {
 	}
 
 	// 2. Register node and create service
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-cascade",
-		Name:        "Node Cascade",
-		EnrollToken: "test-enroll",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId: "node-cascade",
+		Name:   "Node Cascade",
 	})
 
 	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{

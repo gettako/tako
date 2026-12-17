@@ -42,6 +42,7 @@ export function AddNodeDialog({
   const setIsOpen = isControlled ? onOpenChange! : setInternalOpen
 
   const [token, setToken] = React.useState<string | null>(null)
+  const [caFingerprint, setCaFingerprint] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
   const [initialCount, setInitialCount] = React.useState(nodes.length)
   const isLoading = generateTokenMutation.isPending
@@ -55,7 +56,8 @@ export function AddNodeDialog({
     setError(null)
     try {
       const generated = await generateTokenMutation.mutateAsync()
-      setToken(generated)
+      setToken(generated.token)
+      setCaFingerprint(generated.caFingerprint)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to issue token")
     }
@@ -74,6 +76,7 @@ export function AddNodeDialog({
   const joinCommand = token
     ? `curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent \\
   --token '${token}' \\
+  --ca-fingerprint '${caFingerprint}' \\
   --master '${grpcHost}:${grpcPort}'`
     : "Issuing enrollment token..."
 

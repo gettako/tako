@@ -2,6 +2,7 @@ package orchestrator_test
 
 import (
 	"context"
+	"gettako.dev/tako/internal/testutil"
 	"testing"
 	"time"
 
@@ -19,11 +20,10 @@ func TestFeature_AutoscalingScaleUpAndDownLifecycle(t *testing.T) {
 
 	// 1. Create node
 	nodeID := "node-auto-scale"
-	_, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      nodeID,
-		Name:        "AutoScale Node",
-		Role:        "worker",
-		EnrollToken: "test-enroll-token",
+	_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId: nodeID,
+		Name:   "AutoScale Node",
+		Role:   "worker",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
@@ -156,11 +156,10 @@ func TestFeature_AutoscalingMemoryMetric(t *testing.T) {
 	defer cancel()
 
 	nodeID := "node-mem-scale"
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      nodeID,
-		Name:        "Mem Scale Node",
-		Role:        "worker",
-		EnrollToken: "test-enroll-token",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId: nodeID,
+		Name:   "Mem Scale Node",
+		Role:   "worker",
 	})
 
 	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{

@@ -10,7 +10,7 @@
 #     ./install.sh
 #
 #   Worker Node:
-#     curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent --token <TOKEN> --master <MASTER_IP:50051>
+#     curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent --token <TOKEN> --ca-fingerprint <SHA256> --master <MASTER_IP:50051>
 # ==============================================================================
 
 set -euo pipefail
@@ -94,6 +94,7 @@ if [[ "${TAKO_MODE:-}" == "agent" || "${0:-}" =~ agent ]]; then
   IS_AGENT=1
 fi
 AGENT_TOKEN="${TAKO_AGENT_TOKEN:-${TAKO_ENROLLMENT_TOKEN:-${TAKO_TOKEN:-}}}"
+CA_FINGERPRINT="${TAKO_CA_FINGERPRINT:-}"
 MASTER_URL="${TAKO_MASTER_URL:-${TAKO_SERVER_URL:-${TAKO_MASTER:-}}}"
 ADMIN_EMAIL="${TAKO_EMAIL:-}"
 ADMIN_PASSWORD="${TAKO_PASSWORD:-}"
@@ -112,6 +113,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --token|-t)
       AGENT_TOKEN="$2"
+      shift 2
+      ;;
+    --ca-fingerprint)
+      CA_FINGERPRINT="$2"
       shift 2
       ;;
     --master|-m)
@@ -421,6 +426,11 @@ if [[ $IS_AGENT -eq 1 ]]; then
     fi
   fi
 
+  if [[ -z "$CA_FINGERPRINT" ]]; then
+    echo -e "${RED}[ERROR] --ca-fingerprint is required: copy the full install command from the console (Nodes > Add node).${NC}"
+    exit 1
+  fi
+
   if [[ -z "${TAKO_PUBLIC_IP:-}" ]]; then
     prompt_input "Enter Node Public IP" "$NODE_IP" NODE_IP
   fi
@@ -433,6 +443,7 @@ if [[ $IS_AGENT -eq 1 ]]; then
   cat << EOF > "${TAKO_DIR}/.env"
 TAKO_MASTER_URL=${MASTER_URL}
 TAKO_AGENT_TOKEN=${AGENT_TOKEN}
+TAKO_CA_FINGERPRINT=${CA_FINGERPRINT}
 TAKO_NODE_NAME=${NODE_NAME}
 TAKO_PUBLIC_IP=${NODE_IP}
 TAKO_PRIVATE_IP=${NODE_PRIVATE_IP}
@@ -476,7 +487,7 @@ services:
       - TAKO_SERVER_ADDR=\${TAKO_SERVER_ADDR:-\${TAKO_MASTER_URL:-${MASTER_URL}}}
       - TAKO_MASTER_URL=\${TAKO_MASTER_URL:-\${TAKO_SERVER_ADDR:-${MASTER_URL}}}
       - TAKO_ENROLL_TOKEN=\${TAKO_ENROLL_TOKEN:-\${TAKO_AGENT_TOKEN:-${AGENT_TOKEN}}}
-      - TAKO_NODE_ID=\${TAKO_NODE_ID:-}
+      - TAKO_CA_FINGERPRINT=\${TAKO_CA_FINGERPRINT:-${CA_FINGERPRINT}}
       - TAKO_NODE_NAME=\${TAKO_NODE_NAME:-${NODE_NAME}}
       - TAKO_NODE_ROLE=\${TAKO_NODE_ROLE:-worker}
       - TAKO_PUBLIC_IP=\${TAKO_PUBLIC_IP:-${NODE_IP}}
@@ -519,7 +530,6 @@ echo -e "\n${BOLD}=== Configure Tako Master Server ===${NC}\n"
 
 # Security Hardening: Generate Strong Default Secrets
 AUTH_SECRET="${TAKO_AUTH_SECRET:-$(generate_random_secret 32)}"
-ENROLL_TOKEN="${TAKO_AGENT_TOKEN:-$(generate_random_secret 32)}"
 DEFAULT_ADMIN_PASS="$(generate_random_secret 16)"
 
 SERVER_IP="${TAKO_PUBLIC_IP:-$PUBLIC_IP}"
@@ -571,7 +581,6 @@ EOF
 # Save credentials & environment variables to .env with 600 permissions
 cat << EOF > "${TAKO_DIR}/.env"
 TAKO_AUTH_SECRET=${AUTH_SECRET}
-TAKO_AGENT_SECRET=${ENROLL_TOKEN}
 TAKO_INITIAL_ADMIN_EMAIL=${ADMIN_EMAIL}
 TAKO_INITIAL_ADMIN_PASSWORD=${ADMIN_PASSWORD}
 TAKO_PUBLIC_IP=${SERVER_IP}
@@ -600,6 +609,7 @@ services:
       - "${HTTP_BIND}:8080"
     volumes:
       - ./data/sqlite:/data
+      - ./data/bootstrap:/bootstrap
       - /etc/tako/traefik:/etc/tako/traefik
     environment:
       - TAKO_HTTP_PORT=8080
@@ -608,8 +618,8 @@ services:
       - TAKO_AUTH_SECRET=${AUTH_SECRET}
       - TAKO_INITIAL_ADMIN_EMAIL=${ADMIN_EMAIL}
       - TAKO_INITIAL_ADMIN_PASSWORD=${ADMIN_PASSWORD}
-      - TAKO_AGENT_SECRET=${ENROLL_TOKEN}
       - TAKO_NODE_NAME=tako-master-01
+      - TAKO_BOOTSTRAP_DIR=/bootstrap
     networks:
       - tako-network
 
@@ -659,12 +669,12 @@ services:
       - /etc/os-release:/etc/os-release:ro
       - /etc/tako/traefik/dynamic:/etc/tako/traefik/dynamic
       - ./data/agent:/data
+      - ./data/bootstrap:/bootstrap:ro
       - /proc/sysrq-trigger:/host-sysrq-trigger
     environment:
       - TAKO_SERVER_ADDR=\${TAKO_SERVER_ADDR:-\${TAKO_MASTER_URL:-tako-server:50051}}
       - TAKO_MASTER_URL=\${TAKO_MASTER_URL:-\${TAKO_SERVER_ADDR:-tako-server:50051}}
-      - TAKO_ENROLL_TOKEN=\${TAKO_ENROLL_TOKEN:-\${TAKO_AGENT_TOKEN:-${ENROLL_TOKEN}}}
-      - TAKO_NODE_ID=\${TAKO_NODE_ID:-tako-master-01}
+      - TAKO_BOOTSTRAP_DIR=/bootstrap
       - TAKO_NODE_NAME=\${TAKO_NODE_NAME:-tako-master-01}
       - TAKO_NODE_ROLE=\${TAKO_NODE_ROLE:-leader}
       - TAKO_PUBLIC_IP=\${TAKO_PUBLIC_IP:-${SERVER_IP}}
@@ -692,7 +702,6 @@ echo -e "=================================================="
 echo -e "Console Dashboard : ${BOLD}http://${SERVER_IP}${NC} (local bind: http://${CONSOLE_BIND})"
 echo -e "Admin Email       : ${BOLD}${ADMIN_EMAIL}${NC}"
 echo -e "Admin Password    : ${YELLOW}${BOLD}${ADMIN_PASSWORD}${NC}  ${RED}(Save this password!)${NC}"
-echo -e "Enrollment Token  : ${CYAN}${BOLD}${ENROLL_TOKEN}${NC}"
 echo -e "Working Dir       : ${BOLD}${TAKO_DIR}${NC}"
 echo -e "Credentials File  : ${BOLD}${TAKO_DIR}/.env (chmod 600)${NC}"
 echo -e "--------------------------------------------------"
@@ -704,6 +713,6 @@ if [[ "${GRPC_BIND}" == 127.0.0.1:* ]]; then
   echo -e "${YELLOW}Note (Multi-Node Workers):${NC} Console (${CONSOLE_BIND}), HTTP API (${HTTP_BIND}), and gRPC (${GRPC_BIND}) are bound to localhost by default."
   echo -e "To enroll remote worker nodes, re-run with ${BOLD}--expose-grpc${NC} or set ${BOLD}TAKO_GRPC_BIND=<private-ip>:50051${NC} and allow port ${GRPC_PORT} in your firewall."
 fi
-echo -e "To add a Worker Node, run this command on the worker server:"
-echo -e "  ${BOLD}curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent --token '${ENROLL_TOKEN}' --master '${SERVER_IP}:${GRPC_PORT}'${NC}"
+echo -e "To add a Worker Node, open the console (Nodes > Add node) and run the generated install command on the worker."
+echo -e "Agent traffic is mutual TLS; the install command pins this master's CA fingerprint, so serve the console over HTTPS before using it from a public network."
 echo -e "=================================================="

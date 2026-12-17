@@ -2,6 +2,7 @@ package orchestrator_test
 
 import (
 	"context"
+	"gettako.dev/tako/internal/testutil"
 	"path/filepath"
 	"testing"
 	"time"
@@ -32,23 +33,13 @@ func TestOrchestratorRegistrationHeartbeatAndLiveness(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	// 1. Enrollment token validation
-	_, err = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-worker-bad",
-		EnrollToken: "wrong-token",
-	})
-	if err == nil {
-		t.Fatalf("expected error on invalid enroll token")
-	}
-
 	// 2. Successful Registration
-	regResp, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+	regResp, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
 		NodeId:        "node-worker-good",
 		Name:          "Worker Good",
 		IpAddress:     "10.0.0.2",
 		CpuTotalCores: 4,
 		MemoryTotalMb: 8192,
-		EnrollToken:   "test-master-token",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
@@ -193,32 +184,5 @@ func TestOrchestratorRetentionCleanup(t *testing.T) {
 	}
 	if countRecentAudit != 1 {
 		t.Errorf("expected audit-recent to be retained, found count %d", countRecentAudit)
-	}
-}
-
-func TestRevokeNodeAuthToken(t *testing.T) {
-	database, err := store.OpenDB(":memory:")
-	if err != nil {
-		t.Fatalf("OpenDB failed: %v", err)
-	}
-	defer database.Close()
-
-	orch := orchestrator.New(database, events.NewBus(), "secret")
-
-	token := "test-agent-token-123"
-	nodeID := "node-worker-01"
-
-	orch.RegisterNodeAuthToken(token, nodeID)
-
-	gotID, valid := orch.ValidateNodeAuthToken(token)
-	if !valid || gotID != nodeID {
-		t.Fatalf("expected node %s valid, got %s (valid: %v)", nodeID, gotID, valid)
-	}
-
-	orch.RevokeNodeAuthToken(nodeID)
-
-	_, validAfter := orch.ValidateNodeAuthToken(token)
-	if validAfter {
-		t.Fatalf("expected token to be revoked, but it was still valid")
 	}
 }
