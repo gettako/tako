@@ -26,6 +26,7 @@ import {
   type ApiSystemVersion,
   type ApiUser,
 } from "@/lib/api"
+import { toApiPortMappings } from "@/lib/ports"
 import { subscribeGeoIp } from "@/lib/geoip"
 import { getAuditLogs, createAuditLog } from "@/services/audit.service"
 import {
@@ -121,6 +122,7 @@ import {
   type PlatformSettings,
   type PlatformUser,
   type PlatformUserInvite,
+  type PortMapping,
   type Project,
   type ProjectService,
   type S3BucketConfig,
@@ -174,6 +176,7 @@ export interface CreateServiceInput {
   image: string
   composeFile: string
   ports: number[]
+  portMappings?: PortMapping[]
   domains: string[]
   environmentVars: Record<string, string>
   volumes?: Array<{
@@ -1173,6 +1176,13 @@ export function PlatformDataProvider({
           payload.healthCheckTimeout = hc.timeoutSec || 3
           payload.healthCheckRetries = hc.retries || 3
         }
+      }
+
+      // Normalize UI portMappings ({host, container, protocol, hostIp}) to API contract ({hostPort, containerPort, protocol, hostIp})
+      if (Array.isArray(payload.portMappings)) {
+        payload.portMappings = toApiPortMappings(
+          payload.portMappings as PortMapping[]
+        )
       }
 
       // If envVars is supplied, save via PUT /services/:id/env using the JSON array contract.

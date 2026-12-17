@@ -127,6 +127,13 @@ export interface ApiServiceVolume {
   readOnly?: boolean
 }
 
+export interface ApiServicePortMapping {
+  hostPort: number
+  containerPort: number
+  protocol: "tcp" | "udp" | string
+  hostIp?: string
+}
+
 export interface ApiServiceLimits {
   cpuCores: number
   memoryMb: number
@@ -172,6 +179,7 @@ export interface ApiService {
   databaseVersion?: string
   connectionString?: string
   ports: number[]
+  portMappings?: ApiServicePortMapping[]
   domains: string[]
   domainDetails?: ApiDomain[]
   publishToHost: boolean

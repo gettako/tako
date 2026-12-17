@@ -71,6 +71,7 @@ import {
 } from "@/lib/domain"
 import { EDGE_ENTRYPOINTS, getEdgeEntryPoint } from "@/lib/edge"
 import { isValidHostname } from "@/lib/validation"
+import { validatePortMapping } from "@/lib/ports"
 import {
   normalizeServiceVolumes,
   validateServiceVolume,
@@ -317,6 +318,8 @@ export function ServiceSettingsView({
   const [newHostPort, setNewHostPort] = React.useState("")
   const [newContainerPort, setNewContainerPort] = React.useState("")
   const [newProtocol, setNewProtocol] = React.useState<"tcp" | "udp">("tcp")
+  const [newHostIp, setNewHostIp] = React.useState("")
+  const [portError, setPortError] = React.useState<string | null>(null)
   const [isPublicIngress, setIsPublicIngress] = React.useState(true)
 
   // Health checks state
@@ -599,15 +602,24 @@ export function ServiceSettingsView({
   const handleAddPort = () => {
     const host = Number.parseInt(newHostPort, 10)
     const container = Number.parseInt(newContainerPort, 10)
-    if (!host || !container) return
-    const updated = [
-      ...portMappings,
-      { host, container, protocol: newProtocol },
-    ]
+    const candidate = {
+      host,
+      container,
+      protocol: newProtocol,
+      ...(newHostIp.trim() ? { hostIp: newHostIp.trim() } : {}),
+    }
+    const err = validatePortMapping(candidate, portMappings)
+    if (err) {
+      setPortError(err)
+      return
+    }
+    setPortError(null)
+    const updated = [...portMappings, candidate]
     setPortMappings(updated)
     updateService(service.id, { portMappings: updated })
     setNewHostPort("")
     setNewContainerPort("")
+    setNewHostIp("")
     triggerFeedback("networking")
   }
 
@@ -1868,6 +1880,11 @@ export function ServiceSettingsView({
                         <span className="py-0.2 rounded bg-muted px-1.5 text-[10px] text-muted-foreground uppercase">
                           {pm.protocol}
                         </span>
+                        {pm.hostIp && (
+                          <span className="rounded border border-border/70 bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                            {pm.hostIp}
+                          </span>
+                        )}
                       </div>
 
                       <Button
@@ -1883,15 +1900,29 @@ export function ServiceSettingsView({
                   ))}
                 </div>
 
+                {portError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
+                  >
+                    <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                    <span>{portError}</span>
+                  </div>
+                )}
+
                 {/* Add Port Form using shadcn Field, Input, and SearchableSelect */}
                 <div className="flex flex-col gap-2.5 rounded border border-border/80 bg-muted/10 p-3 sm:flex-row sm:items-end">
                   <Field className="flex-1">
                     <FieldLabel className="text-[11px]">Host Port</FieldLabel>
                     <Input
                       type="number"
+                      aria-label="Host Port"
                       value={newHostPort}
-                      onChange={(e) => setNewHostPort(e.target.value)}
-                      placeholder="8080"
+                      onChange={(e) => {
+                        setNewHostPort(e.target.value)
+                        setPortError(null)
+                      }}
+                      placeholder="53"
                       className="font-mono text-xs"
                     />
                   </Field>
@@ -1901,9 +1932,28 @@ export function ServiceSettingsView({
                     </FieldLabel>
                     <Input
                       type="number"
+                      aria-label="Container Port"
                       value={newContainerPort}
-                      onChange={(e) => setNewContainerPort(e.target.value)}
-                      placeholder="8080"
+                      onChange={(e) => {
+                        setNewContainerPort(e.target.value)
+                        setPortError(null)
+                      }}
+                      placeholder="53"
+                      className="font-mono text-xs"
+                    />
+                  </Field>
+                  <Field className="flex-1">
+                    <FieldLabel className="text-[11px]">
+                      Host IP (Optional)
+                    </FieldLabel>
+                    <Input
+                      aria-label="Host IP"
+                      value={newHostIp}
+                      onChange={(e) => {
+                        setNewHostIp(e.target.value)
+                        setPortError(null)
+                      }}
+                      placeholder="0.0.0.0"
                       className="font-mono text-xs"
                     />
                   </Field>

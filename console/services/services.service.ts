@@ -10,8 +10,10 @@ import {
 } from "@/lib/api"
 import { adaptService } from "@/lib/adapters"
 import { normalizeRepositoryUrl } from "@/lib/git"
+import { toApiPortMappings } from "@/lib/ports"
 import { normalizeServiceVolumes } from "@/lib/volumes"
 import type {
+  PortMapping,
   ProjectService,
   ServiceBackupConfig,
   ServiceVolume,
@@ -29,6 +31,7 @@ export interface CreateServiceInput {
   image: string
   composeFile: string
   ports: number[]
+  portMappings?: PortMapping[]
   domains: string[]
   environmentVars: Record<string, string>
   volumes?: ServiceVolume[]
@@ -74,6 +77,9 @@ export async function createService(
     image: input.image,
     composeFile: input.composeFile,
     ports: input.ports,
+    ...(input.portMappings
+      ? { portMappings: toApiPortMappings(input.portMappings) }
+      : {}),
     domains: input.domains,
     envVars: Object.entries(input.environmentVars).map(([key, value]) => ({
       key,
@@ -143,7 +149,7 @@ export async function updateService(
   }
 
   if (updates.portMappings) {
-    payload.ports = updates.portMappings.map((p) => p.host)
+    payload.portMappings = toApiPortMappings(updates.portMappings)
   }
 
   if (updates.domains) {
