@@ -129,9 +129,34 @@ func handleUpdateServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 			},
 		})
 
-		// If service was healthy, re-trigger deployment so new env vars are applied
-		if srv.Status == "healthy" {
-			_, _ = orch.TriggerEnvRedeploy(r.Context(), id)
+		// Trigger env redeploy for any active/deployed service unless explicitly stopped or in maintenance.
+		shouldRedeploy := false
+		if srv.MaintenanceMode == 0 && srv.Status != "stopped" && srv.Status != "maintenance" {
+			switch srv.Status {
+			case "healthy", "unhealthy", "degraded", "running":
+				shouldRedeploy = true
+			default:
+				if deps, depErr := orch.Queries().ListDeploymentsByService(r.Context(), id); depErr == nil {
+					for _, d := range deps {
+						if d.Status == "live" || d.Status == "healthy" {
+							shouldRedeploy = true
+							break
+						}
+					}
+				}
+			}
+		}
+
+		redeployTriggered := false
+		if shouldRedeploy {
+			if _, depErr := orch.TriggerEnvRedeploy(r.Context(), id); depErr == nil {
+				redeployTriggered = true
+			}
+		}
+		if redeployTriggered {
+			w.Header().Set("X-Tako-Redeploy-Triggered", "true")
+		} else {
+			w.Header().Set("X-Tako-Redeploy-Triggered", "false")
 		}
 
 		RespondJSON(w, http.StatusOK, res)
