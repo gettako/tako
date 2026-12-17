@@ -49,14 +49,51 @@ type State struct {
 // Daemon supervises worker node operations: registration handshake,
 // periodic resource metric collection, and gRPC task stream processing.
 type Daemon struct {
-	cfg       Config
-	grpcCli   *client.Client
-	dockerCli *docker.Client
-	collector *metrics.Collector
-	executor  *deploy.Executor
-	mu        sync.RWMutex
-	streamMu  sync.Mutex // Serializes gRPC stream writes to prevent HTTP/2 race conditions
-	state     State
+	cfg           Config
+	grpcCli       *client.Client
+	dockerCli     *docker.Client
+	collector     *metrics.Collector
+	executor      *deploy.Executor
+	mu            sync.RWMutex
+	streamMu      sync.Mutex // Serializes gRPC stream writes to prevent HTTP/2 race conditions
+	deployMu      sync.Mutex
+	activeDeploys map[string]context.CancelFunc
+	state         State
+}
+
+func (d *Daemon) registerActiveDeploy(depID string, cancel context.CancelFunc) {
+	if depID == "" || cancel == nil {
+		return
+	}
+	d.deployMu.Lock()
+	defer d.deployMu.Unlock()
+	if d.activeDeploys == nil {
+		d.activeDeploys = make(map[string]context.CancelFunc)
+	}
+	d.activeDeploys[depID] = cancel
+}
+
+func (d *Daemon) unregisterActiveDeploy(depID string) {
+	if depID == "" {
+		return
+	}
+	d.deployMu.Lock()
+	defer d.deployMu.Unlock()
+	delete(d.activeDeploys, depID)
+}
+
+func (d *Daemon) cancelActiveDeploy(depID string) bool {
+	if depID == "" {
+		return false
+	}
+	d.deployMu.Lock()
+	cancel, ok := d.activeDeploys[depID]
+	d.deployMu.Unlock()
+	if ok && cancel != nil {
+		cancel()
+		return true
+	}
+	return false
 }
 
 // New initializes the agent Daemon, connecting to local Docker engine and preparing gRPC client stubs.
@@ -82,11 +119,12 @@ func New(cfg Config) (*Daemon, error) {
 	}
 
 	d := &Daemon{
-		cfg:       cfg,
-		grpcCli:   grpcCli,
-		dockerCli: dockerCli,
-		collector: metrics.NewCollector(),
-		executor:  deploy.NewExecutor(dockerCli),
+		cfg:           cfg,
+		grpcCli:       grpcCli,
+		dockerCli:     dockerCli,
+		collector:     metrics.NewCollector(),
+		executor:      deploy.NewExecutor(dockerCli),
+		activeDeploys: make(map[string]context.CancelFunc),
 	}
 
 	d.loadState()
@@ -423,8 +461,23 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 	switch t := task.GetTask().(type) {
 	case *takov1.MasterTask_Deploy:
 		deployReq := t.Deploy
+		depKey := deployReq.GetDeploymentId()
+		if depKey == "" {
+			depKey = taskID
+		}
+		deployCtx, deployCancel := context.WithCancel(ctx)
+		d.registerActiveDeploy(depKey, deployCancel)
+		defer func() {
+			d.unregisterActiveDeploy(depKey)
+			deployCancel()
+		}()
+
 		log.Printf("[tako-agent] executing deploy task %s for service %s", taskID, deployReq.GetServiceName())
-		if err := d.executor.ExecuteDeployWithCallback(ctx, deployReq, sendDeployLog); err != nil {
+		if err := d.executor.ExecuteDeployWithCallback(deployCtx, deployReq, sendDeployLog); err != nil {
+			if errors.Is(err, context.Canceled) || deployCtx.Err() != nil {
+				log.Printf("[tako-agent] deploy task %s cancelled cleanly", depKey)
+				return
+			}
 			sendDeployLog(&takov1.DeployLogChunk{
 				DeploymentId: deployReq.GetDeploymentId(),
 				Step:         "Error",
@@ -552,6 +605,26 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 				time.Sleep(1 * time.Second)
 				d.executeTraefikUpdate()
 			}()
+			return
+		}
+
+		if action == "cancel-deploy" {
+			cancelled := d.cancelActiveDeploy(containerID)
+			msg := "deployment cancellation signalled"
+			if !cancelled {
+				msg = "deployment not active on node"
+			}
+			log.Printf("[tako-agent] cancel-deploy for %s: %s", containerID, msg)
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{
+						Success: true,
+						Message: msg,
+					},
+				},
+			})
 			return
 		}
 

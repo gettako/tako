@@ -1052,6 +1052,14 @@ func (o *Orchestrator) triggerDeploy(ctx context.Context, serviceID, branch, com
 
 func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomain, previewURL string) {
 	bgCtx := context.Background()
+	pipeCtx, pipeCancel := context.WithCancel(bgCtx)
+	defer pipeCancel()
+
+	if !o.deployQ.registerActive(depID, pipeCancel) {
+		o.deployQ.unregisterActive(depID)
+		return
+	}
+	defer o.deployQ.unregisterActive(depID)
 
 	// Check if active agent is connected for this node
 	sess := o.GetAgentSession(srv.NodeID)
@@ -1152,6 +1160,9 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		var doneOnce sync.Once
 
 		sess.RegisterDeployLogCallback(depID, func(chunk *takov1.DeployLogChunk) {
+			if o.deployQ.isCancelled(depID) || pipeCtx.Err() != nil {
+				return
+			}
 			now := time.Now().UTC()
 			nowStr := formatStepTime(now)
 			logMsg := fmt.Sprintf("[%s] [%s] %s\n", now.Format("15:04:05"), chunk.Step, chunk.Message)
@@ -1438,7 +1449,14 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		}
 
 		select {
+		case <-pipeCtx.Done():
+			// Cancelled while active; CancelDeployment has already persisted status="cancelled"
+			// and preserved the previous live service state. Never overwrite with failed or trigger rollback.
+			return
 		case <-doneCh:
+			if o.deployQ.isCancelled(depID) || pipeCtx.Err() != nil {
+				return
+			}
 			now := time.Now().UTC()
 			stepsMu.Lock()
 			finalStatus := "live"
@@ -1682,6 +1700,142 @@ func (o *Orchestrator) GetDeployment(ctx context.Context, depID string) (db.Depl
 
 // ErrInvalidRollbackTarget indicates a deployment cannot be used as a rollback target (e.g. failed).
 var ErrInvalidRollbackTarget = errors.New("cannot rollback to a failed deployment")
+
+// ErrDeploymentNotCancellable indicates a deployment is already in a terminal state and cannot be cancelled.
+var ErrDeploymentNotCancellable = errors.New("deployment cannot be cancelled in its current state")
+
+// CancelDeployment cancels a queued, building, or deploying deployment.
+// Queued deployments are cancelled immediately without affecting the live service;
+// active deployments cancel their pipeline context and signal the worker agent via "cancel-deploy".
+func (o *Orchestrator) CancelDeployment(ctx context.Context, depID string) (db.Deployment, error) {
+	dep, err := o.queries.GetDeploymentByID(ctx, depID)
+	if err != nil {
+		return db.Deployment{}, err
+	}
+
+	switch dep.Status {
+	case "queued", "building", "deploying":
+	default:
+		return db.Deployment{}, fmt.Errorf("%w: %s", ErrDeploymentNotCancellable, dep.Status)
+	}
+
+	srv, srvErr := o.queries.GetServiceByID(ctx, dep.ServiceID)
+	activeCancel := o.deployQ.markCancelled(depID)
+	o.deployQ.clearPendingEnv(dep.ServiceID, depID)
+
+	wasRunning := dep.Status == "building" || dep.Status == "deploying" || activeCancel != nil
+	if activeCancel != nil {
+		activeCancel()
+	}
+
+	if wasRunning && srvErr == nil && srv.NodeID != "" && o.GetAgentSession(srv.NodeID) != nil {
+		cancelCtx, cancelTimeout := context.WithTimeout(context.Background(), 5*time.Second)
+		_ = o.DispatchContainerAction(cancelCtx, srv.NodeID, depID, "cancel-deploy")
+		cancelTimeout()
+	}
+
+	now := time.Now().UTC()
+	nowStr := formatStepTime(now)
+	var steps []DeploymentStepJSON
+	if dep.Steps != "" {
+		_ = json.Unmarshal([]byte(dep.Steps), &steps)
+	}
+	hasCancelledStep := false
+	for i := range steps {
+		if steps[i].Status == "running" {
+			steps[i].Status = "cancelled"
+			if steps[i].FinishedAt == "" {
+				steps[i].FinishedAt = nowStr
+				if startTime, err := parseStepTime(steps[i].StartedAt); err == nil {
+					if d := now.Sub(startTime).Milliseconds(); d >= 0 {
+						steps[i].DurationMS = d
+					}
+				}
+			}
+		}
+		if steps[i].Name == "Cancelled" {
+			hasCancelledStep = true
+		}
+	}
+	if !hasCancelledStep {
+		steps = append(steps, DeploymentStepJSON{
+			Name:       "Cancelled",
+			Status:     "cancelled",
+			StartedAt:  nowStr,
+			FinishedAt: nowStr,
+			DurationMS: 0,
+			Logs:       []string{"Deployment cancelled by user"},
+		})
+	}
+	stepsBytes, _ := json.Marshal(steps)
+	cancelLogLine := fmt.Sprintf("[%s] Deployment cancelled by user\n", now.Format("15:04:05"))
+	updatedLogs := dep.Logs + cancelLogLine
+	durationMs := now.Sub(dep.CreatedAt).Milliseconds()
+	if durationMs < 0 {
+		durationMs = 0
+	}
+
+	if err := o.queries.UpdateDeploymentStatus(ctx, db.UpdateDeploymentStatusParams{
+		ID:         depID,
+		Status:     "cancelled",
+		DurationMs: durationMs,
+		FinishedAt: sql.NullTime{Time: now, Valid: true},
+		Steps:      string(stepsBytes),
+		Logs:       updatedLogs,
+		Url:        dep.Url,
+	}); err != nil {
+		return db.Deployment{}, err
+	}
+
+	// Preserve or restore live service health if another live deployment exists
+	if srvErr == nil {
+		var liveCount int
+		_ = o.db.QueryRowContext(ctx, "SELECT COUNT(1) FROM deployments WHERE service_id = ? AND id != ? AND status = 'live'", srv.ID, depID).Scan(&liveCount)
+		if liveCount > 0 && srv.Status != "healthy" && srv.Status != "maintenance" && srv.Status != "stopped" {
+			_ = o.queries.UpdateServiceStatus(ctx, db.UpdateServiceStatusParams{
+				ID:     srv.ID,
+				Status: "healthy",
+			})
+			o.bus.Publish(events.Event{
+				Type: events.EventServiceUpdated,
+				Payload: map[string]any{
+					"service_id": srv.ID,
+					"status":     "healthy",
+				},
+			})
+		}
+	}
+
+	o.bus.Publish(events.Event{
+		Type: events.EventDeploymentLog,
+		Payload: map[string]any{
+			"deployment_id": depID,
+			"service_id":    dep.ServiceID,
+			"step":          "Cancelled",
+			"message":       cancelLogLine,
+			"status":        "cancelled",
+			"done":          true,
+			"steps":         steps,
+		},
+	})
+
+	targetName := dep.ServiceID
+	if srvErr == nil && srv.Name != "" {
+		targetName = srv.Name
+	}
+	_, _ = o.RecordAudit(ctx, AuditLogInput{
+		Action:     "cancel_deployment",
+		TargetType: "deployment",
+		TargetID:   depID,
+		TargetName: targetName,
+		Metadata: map[string]any{
+			"serviceId":      dep.ServiceID,
+			"previousStatus": dep.Status,
+		},
+	})
+
+	return o.queries.GetDeploymentByID(ctx, depID)
+}
 
 // RollbackDeployment reverts a service to the revision and known-good config of a specified deployment.
 func (o *Orchestrator) RollbackDeployment(ctx context.Context, depID string) (*db.Deployment, error) {

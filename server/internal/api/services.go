@@ -1712,6 +1712,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			})
 		})
 
+		// Service-scoped deployment cancellation alias
+		r.Post("/{id}/deployments/{deploymentId}/cancel", handleCancelServiceDeployment(orch))
+
 		// Service Backup & S3 Storage
 		r.Get("/{id}/backup", handleGetServiceBackup(orch))
 		r.With(RequireAdmin).Put("/{id}/backup", handleUpdateServiceBackup(orch))

@@ -89,6 +89,10 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 	sendLog("Queued", fmt.Sprintf("Deployment %s initialized for service %s", depID, serviceName), false)
 
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
 	// If a Docker Compose definition was supplied, delegate to the compose runner.
 	if rawCompose := req.GetEnvVars()["_TAKO_COMPOSE_FILE"]; strings.TrimSpace(rawCompose) != "" {
 		return e.executeComposeDeploy(ctx, req, serviceName, rawCompose, sendLog)
@@ -146,6 +150,10 @@ func (e *Executor) ExecuteDeployWithCallback(
 		}
 	} else {
 		sendLog("Push/Load image", fmt.Sprintf("Using specified image %s", targetImage), false)
+	}
+
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 
 	// Step 2: Prepare Traefik Labels & Dynamic Config
@@ -285,15 +293,21 @@ func (e *Executor) ExecuteDeployWithCallback(
 		containerCmd := buildDatabaseContainerCmd(targetImage, req.GetEnvVars())
 
 		cleanupReplicas := func(started []string) {
+			cleanupCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			defer cancel()
 			_ = os.Remove(filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, commit8)))
 			for _, name := range started {
-				_ = e.dockerCli.ContainerStop(ctx, name, container.StopOptions{})
-				_ = e.dockerCli.ContainerRemove(ctx, name, container.RemoveOptions{Force: true})
+				_ = e.dockerCli.ContainerStop(cleanupCtx, name, container.StopOptions{})
+				_ = e.dockerCli.ContainerRemove(cleanupCtx, name, container.RemoveOptions{Force: true})
 			}
 		}
 
 		var startedReplicas []string
 		for idx, rName := range replicaNames {
+			if err := ctx.Err(); err != nil {
+				cleanupReplicas(startedReplicas)
+				return err
+			}
 			// Stop & remove existing container with the same name if exists (re-deploying same commit)
 			_ = e.dockerCli.ContainerStop(ctx, rName, container.StopOptions{})
 			_ = e.dockerCli.ContainerRemove(ctx, rName, container.RemoveOptions{Force: true})
@@ -413,6 +427,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 					}
 					select {
 					case <-ctx.Done():
+						cleanupReplicas(startedReplicas)
 						return ctx.Err()
 					case <-time.After(wait):
 					}
@@ -481,6 +496,11 @@ func (e *Executor) ExecuteDeployWithCallback(
 			sendLog("Health check", fmt.Sprintf("Health check passed: container %s is running and stable", rName), false)
 		}
 
+		if err := ctx.Err(); err != nil {
+			cleanupReplicas(startedReplicas)
+			return err
+		}
+
 		// Safely promote canonical domain routing ONLY after all replicas pass health check
 		if len(canonicalDomains) > 0 {
 			canonicalCfg := traefik.RouteConfig{
@@ -499,13 +519,25 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 			// Allow Traefik dynamic file provider to converge before terminating old containers
 			if e.traefikConvergeDelay > 0 {
-				time.Sleep(e.traefikConvergeDelay)
+				select {
+				case <-ctx.Done():
+					return ctx.Err()
+				case <-time.After(e.traefikConvergeDelay):
+				}
 			}
 		}
 	} else {
 		sendLog("Deploy", fmt.Sprintf("Container %s registered in orchestrator", strings.Join(replicaNames, ", ")), false)
 		sendLog("Health check", "Verifying service container status...", false)
-		time.Sleep(50 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 
 	// Retention Pruning: enforce maximum number of retained preview deployments
