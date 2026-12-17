@@ -489,3 +489,161 @@ func TestResourceLimitValidation(t *testing.T) {
 		t.Fatalf("expected 400 for excessive PATCH memory, got %d", rec.Code)
 	}
 }
+
+func TestDatabaseDefaultsRedisAuthAndMaskedList(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer dbConn.Close()
+	if err := store.Migrate(dbConn); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+
+	bus := events.NewBus()
+	orch := orchestrator.New(dbConn, bus, "test-secret")
+	router := newTestRouter(t, dbConn, orch)
+	ctx := context.Background()
+
+	proj, err := orch.Queries().CreateProject(ctx, db.CreateProjectParams{
+		ID:          "proj-db-sec",
+		Name:        "DB Security Project",
+		Slug:        "db-sec-proj",
+		Environment: "production",
+		Status:      "healthy",
+		Tags:        "[]",
+	})
+	if err != nil {
+		t.Fatalf("CreateProject failed: %v", err)
+	}
+	_, err = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+		NodeId:      "node-db-sec",
+		Name:        "node-db-sec",
+		IpAddress:   "10.0.0.70",
+		EnrollToken: "test-secret",
+	})
+	if err != nil {
+		t.Fatalf("RegisterNode failed: %v", err)
+	}
+
+	doJSON := func(method, path string, body any) *httptest.ResponseRecorder {
+		var r *bytes.Reader
+		if body != nil {
+			b, _ := json.Marshal(body)
+			r = bytes.NewReader(b)
+		} else {
+			r = bytes.NewReader(nil)
+		}
+		req := httptest.NewRequest(method, path, r)
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// 1. Create Redis DB without explicit publishToHost or REDIS_PASSWORD
+	recRedis := doJSON(http.MethodPost, "/api/v1/services", CreateServiceRequest{
+		ProjectID:       proj.ID,
+		NodeID:          "node-db-sec",
+		Name:            "Secure Redis",
+		Slug:            "secure-redis",
+		Type:            "database",
+		DatabaseType:    "redis",
+		DatabaseVersion: "7-alpine",
+	})
+	if recRedis.Code != http.StatusCreated {
+		t.Fatalf("expected 201 for Redis DB, got %d: %s", recRedis.Code, recRedis.Body.String())
+	}
+	var redisSrv ServiceResponse
+	_ = json.NewDecoder(recRedis.Body).Decode(&redisSrv)
+
+	if redisSrv.PublishToHost {
+		t.Fatalf("expected database service PublishToHost to default to false")
+	}
+	if !strings.HasPrefix(redisSrv.ConnectionString, "redis://:") || !strings.Contains(redisSrv.ConnectionString, "@10.0.0.70:6379") {
+		t.Fatalf("expected authenticated Redis connection string, got: %q", redisSrv.ConnectionString)
+	}
+
+	// Extract plaintext password from created connection string
+	atIdx := strings.Index(redisSrv.ConnectionString, "@")
+	plainPass := strings.TrimPrefix(redisSrv.ConnectionString[:atIdx], "redis://:")
+	if len(plainPass) < 16 {
+		t.Fatalf("expected strong generated Redis password (>=16 chars), got %q", plainPass)
+	}
+
+	// 2. Create Postgres DB with explicit publishToHost=true
+	pubTrue := true
+	recPG := doJSON(http.MethodPost, "/api/v1/services", CreateServiceRequest{
+		ProjectID:       proj.ID,
+		NodeID:          "node-db-sec",
+		Name:            "Public Postgres",
+		Slug:            "public-pg",
+		Type:            "database",
+		DatabaseType:    "postgresql",
+		DatabaseVersion: "16-alpine",
+		PublishToHost:   &pubTrue,
+	})
+	if recPG.Code != http.StatusCreated {
+		t.Fatalf("expected 201 for Postgres DB, got %d: %s", recPG.Code, recPG.Body.String())
+	}
+	var pgSrv ServiceResponse
+	_ = json.NewDecoder(recPG.Body).Decode(&pgSrv)
+	if !pgSrv.PublishToHost {
+		t.Fatalf("expected explicit publishToHost=true to be respected")
+	}
+
+	// 3. GET /api/v1/services MUST mask connectionString passwords
+	recList := doJSON(http.MethodGet, "/api/v1/services", nil)
+	if recList.Code != http.StatusOK {
+		t.Fatalf("expected 200 for GET /services, got %d", recList.Code)
+	}
+	if strings.Contains(recList.Body.String(), plainPass) {
+		t.Fatalf("GET /api/v1/services leaked plaintext Redis password in list response: %s", recList.Body.String())
+	}
+	var listed []ServiceResponse
+	_ = json.NewDecoder(recList.Body).Decode(&listed)
+	foundRedisMasked := false
+	foundPGMasked := false
+	for _, s := range listed {
+		if s.ID == redisSrv.ID {
+			if s.ConnectionString != "redis://:********@10.0.0.70:6379" {
+				t.Fatalf("expected masked redis connection string, got %q", s.ConnectionString)
+			}
+			foundRedisMasked = true
+		}
+		if s.ID == pgSrv.ID {
+			if !strings.Contains(s.ConnectionString, "postgresql://tako:********@10.0.0.70:5432/") {
+				t.Fatalf("expected masked postgres connection string, got %q", s.ConnectionString)
+			}
+			foundPGMasked = true
+		}
+	}
+	if !foundRedisMasked || !foundPGMasked {
+		t.Fatalf("expected both DB services in list response")
+	}
+
+	// 4. GET /api/v1/services/{id} returns full credentials to admin
+	recDetail := doJSON(http.MethodGet, "/api/v1/services/"+redisSrv.ID, nil)
+	if recDetail.Code != http.StatusOK {
+		t.Fatalf("expected 200 for GET /services/{id}, got %d", recDetail.Code)
+	}
+	var detailSrv ServiceResponse
+	_ = json.NewDecoder(recDetail.Body).Decode(&detailSrv)
+	if detailSrv.ConnectionString != redisSrv.ConnectionString {
+		t.Fatalf("expected admin GET /services/{id} to receive full connectionString, got %q", detailSrv.ConnectionString)
+	}
+
+	// Direct maskConnectionString checks across all 4 DB engines
+	maskCases := map[string]string{
+		"postgresql://tako:s3cr3t@10.0.0.1:5432/mydb":                  "postgresql://tako:********@10.0.0.1:5432/mydb",
+		"mysql://tako:s3cr3t@tcp(10.0.0.1:3306)/mydb":                  "mysql://tako:********@tcp(10.0.0.1:3306)/mydb",
+		"redis://:s3cr3t@10.0.0.1:6379":                                "redis://:********@10.0.0.1:6379",
+		"mongodb://tako:s3cr3t@10.0.0.1:27017/mydb?authSource=admin":   "mongodb://tako:********@10.0.0.1:27017/mydb?authSource=admin",
+		"redis://10.0.0.1:6379":                                        "redis://10.0.0.1:6379",
+	}
+	for in, want := range maskCases {
+		if got := maskConnectionString(in); got != want {
+			t.Errorf("maskConnectionString(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

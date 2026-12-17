@@ -413,10 +413,11 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 			if len(p.Ports) == 0 {
 				p.Ports = []int32{6379}
 			}
-			if pass, ok := p.EnvironmentVars["REDIS_PASSWORD"]; ok && pass != "" {
-				p.ConnectionString = fmt.Sprintf("redis://:%s@%s:%d", pass, nodeIP, p.Ports[0])
-			} else {
-				p.ConnectionString = fmt.Sprintf("redis://%s:%d", nodeIP, p.Ports[0])
+			if pass, ok := p.EnvironmentVars["REDIS_PASSWORD"]; !ok || strings.TrimSpace(pass) == "" {
+				p.EnvironmentVars["REDIS_PASSWORD"] = randomHex(16)
+			}
+			if p.ConnectionString == "" {
+				p.ConnectionString = fmt.Sprintf("redis://:%s@%s:%d", p.EnvironmentVars["REDIS_PASSWORD"], nodeIP, p.Ports[0])
 			}
 
 		case "mongodb", "mongo":
@@ -454,7 +455,7 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		if !*p.PublishToHost {
 			publishToHostVal = 0
 		}
-	} else if len(p.Domains) > 0 {
+	} else if p.Type == "database" || len(p.Domains) > 0 {
 		publishToHostVal = 0
 	}
 
@@ -511,14 +512,23 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		}
 	}
 
-	// Insert env vars
+	// Insert env vars (encrypt password/secret credentials at rest)
 	for k, v := range p.EnvironmentVars {
+		upper := strings.ToUpper(k)
+		isSecret := int64(0)
+		valToStore := v
+		if strings.Contains(upper, "PASSWORD") || strings.Contains(upper, "SECRET") {
+			isSecret = 1
+			if enc, encErr := security.Encrypt(v); encErr == nil {
+				valToStore = enc
+			}
+		}
 		_, _ = o.queries.CreateServiceEnvVar(ctx, db.CreateServiceEnvVarParams{
 			ID:        "env-" + randomHex(8),
 			ServiceID: serviceID,
 			Key:       k,
-			Value:     v,
-			IsSecret:  0,
+			Value:     valToStore,
+			IsSecret:  isSecret,
 		})
 	}
 

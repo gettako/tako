@@ -237,7 +237,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 		exposedPorts := make(nat.PortSet)
 		portBindings := make(nat.PortMap)
 
-		if req.GetPublishToHost() && targetPort > 0 {
+		if hostBindIP, shouldBind := resolveHostBindIP(targetImage, req.GetEnvVars(), req.GetPublishToHost()); shouldBind && targetPort > 0 {
 			// Proactively release the host port from any other running preview containers of this service
 			e.releaseServiceHostPort(ctx, req.GetServiceId(), serviceName, containerName, targetPort, sendLog)
 
@@ -245,11 +245,11 @@ func (e *Executor) ExecuteDeployWithCallback(
 			exposedPorts[portKey] = struct{}{}
 			portBindings[portKey] = []nat.PortBinding{
 				{
-					HostIP:   "0.0.0.0",
+					HostIP:   hostBindIP,
 					HostPort: fmt.Sprintf("%d", targetPort),
 				},
 			}
-			sendLog("Deploy", fmt.Sprintf("Publishing host port 0.0.0.0:%d -> %d/tcp", targetPort, targetPort), false)
+			sendLog("Deploy", fmt.Sprintf("Publishing host port %s:%d -> %d/tcp", hostBindIP, targetPort, targetPort), false)
 		}
 
 		var containerResources container.Resources
@@ -288,10 +288,13 @@ func (e *Executor) ExecuteDeployWithCallback(
 			},
 		}
 
+		containerCmd := buildDatabaseContainerCmd(targetImage, req.GetEnvVars())
+
 		resp, err := e.dockerCli.ContainerCreate(
 			ctx,
 			&container.Config{
 				Image:        targetImage,
+				Cmd:          containerCmd,
 				Env:          envList,
 				Labels:       traefikLabels,
 				ExposedPorts: exposedPorts,
@@ -322,6 +325,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 					ctx,
 					&container.Config{
 						Image:        targetImage,
+						Cmd:          containerCmd,
 						Env:          envList,
 						Labels:       traefikLabels,
 						ExposedPorts: exposedPorts,
@@ -555,4 +559,42 @@ func buildContainerHealthConfig(image string, envVars map[string]string, targetP
 	}
 
 	return nil, ""
+}
+
+func isDatabaseWorkload(image string, envVars map[string]string) bool {
+	if strings.EqualFold(envVars["_TAKO_SERVICE_TYPE"], "database") ||
+		strings.EqualFold(envVars["TAKO_SERVICE_TYPE"], "database") {
+		return true
+	}
+	lowerImg := strings.ToLower(image)
+	return strings.Contains(lowerImg, "postgres") ||
+		strings.Contains(lowerImg, "mysql") ||
+		strings.Contains(lowerImg, "mariadb") ||
+		strings.Contains(lowerImg, "redis") ||
+		strings.Contains(lowerImg, "valkey") ||
+		strings.Contains(lowerImg, "mongo")
+}
+
+// resolveHostBindIP determines whether and on which host interface to bind a container port.
+// Database services bind to 127.0.0.1 by default and only expose on 0.0.0.0 when publishToHost
+// is explicitly opted in.
+func resolveHostBindIP(image string, envVars map[string]string, publishToHost bool) (string, bool) {
+	if publishToHost {
+		return "0.0.0.0", true
+	}
+	if isDatabaseWorkload(image, envVars) {
+		return "127.0.0.1", true
+	}
+	return "", false
+}
+
+// buildDatabaseContainerCmd returns engine-specific command arguments (such as Redis --requirepass).
+func buildDatabaseContainerCmd(image string, envVars map[string]string) []string {
+	lowerImg := strings.ToLower(image)
+	if strings.Contains(lowerImg, "redis") || strings.Contains(lowerImg, "valkey") {
+		if pass := strings.TrimSpace(envVars["REDIS_PASSWORD"]); pass != "" {
+			return []string{"redis-server", "--requirepass", pass}
+		}
+	}
+	return nil
 }

@@ -168,7 +168,7 @@ func TestOneClickDatabaseProvisioning(t *testing.T) {
 			versionTag:   "7-alpine",
 			expectedImg:  "redis:7-alpine",
 			expectedPort: 6379,
-			checkConnStr: "redis://43.156.243.241:6379",
+			checkConnStr: "redis://:",
 		},
 		{
 			dbType:       "mongodb",
