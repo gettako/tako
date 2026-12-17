@@ -37,6 +37,63 @@ type CreateServiceRequest struct {
 	DatabaseVersion  string            `json:"databaseVersion,omitempty"`
 	ConnectionString string            `json:"connectionString,omitempty"`
 	RegistryID       string            `json:"registryId,omitempty"`
+	CPUCores         *float64          `json:"cpuCores,omitempty"`
+	CPULimit         *float64          `json:"cpuLimit,omitempty"`
+	MemoryMB         *int64            `json:"memoryMb,omitempty"`
+	MemoryLimitMB    *int64            `json:"memoryLimitMb,omitempty"`
+	Limits           *struct {
+		CPUCores *float64 `json:"cpuCores"`
+		MemoryMB *int64   `json:"memoryMb"`
+		SwapMB   *int64   `json:"swapMb"`
+	} `json:"limits,omitempty"`
+}
+
+const (
+	maxCPUCoresCeiling = 128.0
+	maxMemoryMBCeiling = int64(524288)
+)
+
+func validateResourceLimits(cpu *float64, mem *int64, swap *int64, node *db.Node) error {
+	if cpu != nil {
+		v := *cpu
+		if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+			return fmt.Errorf("invalid cpu limit: must be a non-negative finite number")
+		}
+		if v > 0 {
+			if node != nil && node.CpuTotalCores > 0 {
+				if v > float64(node.CpuTotalCores) {
+					return fmt.Errorf("cpu limit (%.2f) exceeds assigned node capacity (%d cores)", v, node.CpuTotalCores)
+				}
+			} else if v > maxCPUCoresCeiling {
+				return fmt.Errorf("cpu limit exceeds maximum allowed (%.0f cores)", maxCPUCoresCeiling)
+			}
+		}
+	}
+	if mem != nil {
+		v := *mem
+		if v < 0 {
+			return fmt.Errorf("invalid memory limit: must be non-negative")
+		}
+		if v > 0 {
+			if node != nil && node.MemoryTotalMb > 0 {
+				if v > node.MemoryTotalMb {
+					return fmt.Errorf("memory limit (%d MB) exceeds assigned node capacity (%d MB)", v, node.MemoryTotalMb)
+				}
+			} else if v > maxMemoryMBCeiling {
+				return fmt.Errorf("memory limit exceeds maximum allowed (%d MB)", maxMemoryMBCeiling)
+			}
+		}
+	}
+	if swap != nil {
+		v := *swap
+		if v < 0 {
+			return fmt.Errorf("invalid swap limit: must be non-negative")
+		}
+		if v > maxMemoryMBCeiling {
+			return fmt.Errorf("swap limit exceeds maximum allowed (%d MB)", maxMemoryMBCeiling)
+		}
+	}
+	return nil
 }
 
 // ServiceLimitsResponse represents container resource constraints (CPU, RAM, Swap).
@@ -323,11 +380,41 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 			}
 
+			var assignedNode *db.Node
 			if req.NodeID != "" {
-				if _, err := orch.Queries().GetNodeByID(r.Context(), req.NodeID); err != nil {
+				n, err := orch.Queries().GetNodeByID(r.Context(), req.NodeID)
+				if err != nil {
 					RespondError(w, http.StatusBadRequest, "node not found")
 					return
 				}
+				assignedNode = &n
+			}
+
+			var createCPU *float64
+			var createMem *int64
+			var createSwap *int64
+			if req.Limits != nil {
+				createCPU = req.Limits.CPUCores
+				createMem = req.Limits.MemoryMB
+				createSwap = req.Limits.SwapMB
+			}
+			if createCPU == nil {
+				if req.CPUCores != nil {
+					createCPU = req.CPUCores
+				} else if req.CPULimit != nil {
+					createCPU = req.CPULimit
+				}
+			}
+			if createMem == nil {
+				if req.MemoryMB != nil {
+					createMem = req.MemoryMB
+				} else if req.MemoryLimitMB != nil {
+					createMem = req.MemoryLimitMB
+				}
+			}
+			if err := validateResourceLimits(createCPU, createMem, createSwap, assignedNode); err != nil {
+				RespondError(w, http.StatusBadRequest, err.Error())
+				return
 			}
 
 			srv, err := orch.CreateService(r.Context(), orchestrator.CreateServiceParams{
@@ -349,6 +436,8 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				DatabaseVersion:  req.DatabaseVersion,
 				ConnectionString: req.ConnectionString,
 				RegistryID:       req.RegistryID,
+				CPULimit:         createCPU,
+				MemoryLimitMB:    createMem,
 			})
 			if err != nil {
 				if isSQLiteUniqueErr(err) {
@@ -609,6 +698,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					MemoryMB *int64   `json:"memoryMb"`
 					SwapMB   *int64   `json:"swapMb"`
 				} `json:"limits"`
+				CPUCores      *float64 `json:"cpuCores,omitempty"`
+				CPULimit      *float64 `json:"cpuLimit,omitempty"`
+				MemoryMB      *int64   `json:"memoryMb,omitempty"`
+				MemoryLimitMB *int64   `json:"memoryLimitMb,omitempty"`
 				AutoScaling *struct {
 					Enabled             *bool    `json:"enabled"`
 					MinReplicas         *int64   `json:"minReplicas"`
@@ -675,6 +768,32 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				cpuPtr = req.Limits.CPUCores
 				memPtr = req.Limits.MemoryMB
 				swapPtr = req.Limits.SwapMB
+			}
+			if cpuPtr == nil {
+				if req.CPUCores != nil {
+					cpuPtr = req.CPUCores
+				} else if req.CPULimit != nil {
+					cpuPtr = req.CPULimit
+				}
+			}
+			if memPtr == nil {
+				if req.MemoryMB != nil {
+					memPtr = req.MemoryMB
+				} else if req.MemoryLimitMB != nil {
+					memPtr = req.MemoryLimitMB
+				}
+			}
+			if cpuPtr != nil || memPtr != nil || swapPtr != nil {
+				var assignedNode *db.Node
+				if srv.NodeID != "" {
+					if n, nErr := orch.Queries().GetNodeByID(r.Context(), srv.NodeID); nErr == nil {
+						assignedNode = &n
+					}
+				}
+				if err := validateResourceLimits(cpuPtr, memPtr, swapPtr, assignedNode); err != nil {
+					RespondError(w, http.StatusBadRequest, err.Error())
+					return
+				}
 			}
 
 			var asEnabledPtr *bool
