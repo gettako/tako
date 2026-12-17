@@ -24,6 +24,8 @@ The control plane reads configuration from the environment upon startup.
 | `TAKO_INITIAL_ADMIN_PASSWORD` | *(set by installer)* | Password for the first admin account. The installer generates a random one if you do not provide it — there is no fixed default to rely on. |
 | `TAKO_NODE_NAME` | `tako-master-01` | Human-readable identifier for the master node. |
 | `TAKO_BACKUP_DIR` | `/data/backups` | Filesystem path where local snapshot archives (`.tar.gz`) are stored. |
+| `TAKO_BOOTSTRAP_DIR` | `/etc/tako/traefik/dynamic/.tako-bootstrap` | Directory where the server writes the CA certificate and a master-bound enrollment token for the local agent. Must be shared with that agent. |
+| `TAKO_TRUSTED_PROXIES` | *empty* | Comma-separated proxies trusted to set the client IP. Empty uses the defaults. |
 
 ### Minimal Master `.env` Example
 ```bash
@@ -46,6 +48,7 @@ The worker daemon can be configured via environment variables or CLI flags passe
 | `--master-url` | `TAKO_MASTER_URL` | `127.0.0.1:50051` | Address (`host:port`) of the master gRPC server. |
 | `--token` | `TAKO_ENROLL_TOKEN` | *empty* | One-time enrollment token from the console install command. Only needed to enroll (or re-enroll). |
 | `--ca-fingerprint` | `TAKO_CA_FINGERPRINT` | *empty* | SHA-256 fingerprint of the master CA, from the console install command. The agent refuses any master that does not match. |
+| `--bootstrap-dir` | `TAKO_BOOTSTRAP_DIR` | *auto* | Directory with `ca.crt` and `enroll-token` shared by a co-located master. Used by the agent on the master; workers do not need it. |
 | `--node-name` | `TAKO_NODE_NAME` | `$HOSTNAME` | Human-readable name displayed in the console. |
 | `--role` | `TAKO_NODE_ROLE` | `worker` | Node role classification (`leader` or `worker`). |
 | `--ip-address` | `TAKO_IP_ADDRESS` | *auto-detected* | Private/internal IP address of the node. |

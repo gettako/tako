@@ -4,20 +4,24 @@
   "name": "TAKO Documentation",
   "colors": {
     "primary": "#DB3E1F",
-    "light": "#ff552e",
-    "dark": "#b93016"
+    "light": "#FF552E",
+    "dark": "#DB3E1F"
   },
   "appearance": {
-    "default": "dark"
+    "default": "light"
   },
   "background": {
     "color": {
+      "light": "#ffffff",
       "dark": "#0b0c14"
     }
   },
   "fonts": {
     "family": "Inter",
     "heading": {
+      "family": "Inter"
+    },
+    "body": {
       "family": "Inter"
     }
   },
@@ -90,5 +94,6 @@
         "openapi": "openapi.yaml"
       }
     ]
-  }
+  },
+  "description": "Self-hosted deploy platform. Agents dial out, one embedded database, HTTPS by default."
 }

@@ -69,6 +69,7 @@ Environment variables configure runtime behavior without altering container imag
 Tako simplifies network routing through local Traefik dynamic provider integration:
 - **Internal Port**: Specify the port your application listens on inside the container (e.g., `3000` for Next.js, `8080` for Go/Java).
 - **Public Host Port (Optional)**: If you are running services that require direct TCP access (such as PostgreSQL on `:5432` or Redis on `:6379`), you can bind an explicit host port.
+- **Port Conflicts**: If a host port is already taken on the node, TAKO drops only that binding and keeps the other published ports. The deploy log names the binding it dropped.
 - **Virtual Host Routing**: For HTTP/HTTPS web services, Traefik automatically routes incoming requests based on the configured domain names without needing host port conflicts.
 
 ---
