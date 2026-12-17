@@ -196,17 +196,28 @@ func (e *Executor) ExecuteDeployWithCallback(
 		dynamicDir = "/etc/tako/traefik/dynamic"
 	}
 
+	replicas := parseDesiredReplicas(req.GetEnvVars())
+	replicaNames := make([]string, 0, replicas)
+	if replicas == 1 {
+		replicaNames = append(replicaNames, containerName)
+	} else {
+		for idx := 0; idx < replicas; idx++ {
+			replicaNames = append(replicaNames, fmt.Sprintf("%s-r%d", containerName, idx))
+		}
+	}
+
 	// 1. Write preview dynamic config specifically for this commit (if preview domains present)
 	var traefikLabels map[string]string
 	if len(previewDomains) > 0 {
 		previewCfg := traefik.RouteConfig{
-			ServiceName:   serviceName,
-			ConfigName:    fmt.Sprintf("%s-%s", serviceName, commit8),
-			ContainerName: containerName,
-			Domains:       previewDomains,
-			TargetPort:    targetPort,
-			EnableTLS:     false,
-			Network:       "tako-network",
+			ServiceName:    serviceName,
+			ConfigName:     fmt.Sprintf("%s-%s", serviceName, commit8),
+			ContainerName:  replicaNames[0],
+			ContainerNames: replicaNames,
+			Domains:        previewDomains,
+			TargetPort:     targetPort,
+			EnableTLS:      false,
+			Network:        "tako-network",
 		}
 		_ = traefik.WriteDynamicConfig(dynamicDir, previewCfg)
 		traefikLabels = traefik.GenerateLabels(previewCfg)
@@ -220,18 +231,14 @@ func (e *Executor) ExecuteDeployWithCallback(
 	traefikLabels["tako.commit.prefix"] = commit8
 
 	if len(req.GetDomains()) > 0 {
-		sendLog("Deploy", fmt.Sprintf("Prepared Traefik routing rules for %d domains (port %d)", len(req.GetDomains()), targetPort), false)
+		sendLog("Deploy", fmt.Sprintf("Prepared Traefik routing rules for %d domains (port %d, replicas %d)", len(req.GetDomains()), targetPort, replicas), false)
 	} else if req.GetPublishToHost() {
 		sendLog("Deploy", fmt.Sprintf("Direct TCP host port exposure (port %d, no HTTP routing)", targetPort), false)
 	}
 
-	// Step 3: Run Container
+	// Step 3: Run Container(s)
 	var healthConfig *container.HealthConfig
 	if e.dockerCli != nil {
-		// Stop & remove existing container with the same name if exists (re-deploying same commit)
-		_ = e.dockerCli.ContainerStop(ctx, containerName, container.StopOptions{})
-		_ = e.dockerCli.ContainerRemove(ctx, containerName, container.RemoveOptions{Force: true})
-
 		// Convert env vars map to slice (skip internal Tako orchestrator signals)
 		envList := make([]string, 0, len(req.GetEnvVars()))
 		for k, v := range req.GetEnvVars() {
@@ -243,7 +250,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 		exposedPorts, portBindings, hostPortsToRelease, portLogs := buildContainerPorts(targetImage, req.GetEnvVars(), targetPort, req.GetPublishToHost())
 		for _, hp := range hostPortsToRelease {
-			e.releaseServiceHostPort(ctx, req.GetServiceId(), serviceName, containerName, hp, sendLog)
+			e.releaseServiceHostPort(ctx, req.GetServiceId(), serviceName, replicaNames[0], hp, sendLog)
 		}
 		for _, pl := range portLogs {
 			sendLog("Deploy", pl, false)
@@ -277,173 +284,210 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 		containerCmd := buildDatabaseContainerCmd(targetImage, req.GetEnvVars())
 
-		resp, err := e.dockerCli.ContainerCreate(
-			ctx,
-			&container.Config{
-				Image:        targetImage,
-				Cmd:          containerCmd,
-				Env:          envList,
-				Labels:       traefikLabels,
-				ExposedPorts: exposedPorts,
-				Healthcheck:  healthConfig,
-			},
-			&container.HostConfig{
-				RestartPolicy: container.RestartPolicy{Name: "unless-stopped"},
-				PortBindings:  portBindings,
-				Resources:     containerResources,
-				Binds:         binds,
-				LogConfig:     logConfig,
-			},
-			&network.NetworkingConfig{
-				EndpointsConfig: map[string]*network.EndpointSettings{
-					"tako-network": {},
-				},
-			},
-			nil,
-			containerName,
-		)
-		if err == nil {
-			startErr := e.dockerCli.ContainerStart(ctx, resp.ID, container.StartOptions{})
-			if startErr != nil && strings.Contains(startErr.Error(), "port is already allocated") {
-				sendLog("Deploy", fmt.Sprintf("Notice: host port %d is occupied. Falling back to Traefik domain routing.", targetPort), false)
-
-				_ = e.dockerCli.ContainerRemove(ctx, resp.ID, container.RemoveOptions{Force: true})
-				respFallback, createFallbackErr := e.dockerCli.ContainerCreate(
-					ctx,
-					&container.Config{
-						Image:        targetImage,
-						Cmd:          containerCmd,
-						Env:          envList,
-						Labels:       traefikLabels,
-						ExposedPorts: exposedPorts,
-						Healthcheck:  healthConfig,
-					},
-					&container.HostConfig{
-						RestartPolicy: container.RestartPolicy{Name: "unless-stopped"},
-						PortBindings:  nil,
-						Resources:     containerResources,
-						Binds:         binds,
-						LogConfig:     logConfig,
-					},
-					&network.NetworkingConfig{
-						EndpointsConfig: map[string]*network.EndpointSettings{
-							"tako-network": {},
-						},
-					},
-					nil,
-					containerName,
-				)
-				if createFallbackErr == nil {
-					resp = respFallback
-					startErr = e.dockerCli.ContainerStart(ctx, resp.ID, container.StartOptions{})
-				}
+		cleanupReplicas := func(started []string) {
+			_ = os.Remove(filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, commit8)))
+			for _, name := range started {
+				_ = e.dockerCli.ContainerStop(ctx, name, container.StopOptions{})
+				_ = e.dockerCli.ContainerRemove(ctx, name, container.RemoveOptions{Force: true})
 			}
-
-			if startErr != nil {
-				_ = os.Remove(filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, commit8)))
-				sendLog("Deploy", fmt.Sprintf("Error: could not start container %s: %v", resp.ID[:12], startErr), true)
-				return fmt.Errorf("failed to start container %s: %w", resp.ID[:12], startErr)
-			} else {
-				sendLog("Deploy", fmt.Sprintf("Container %s started successfully", resp.ID[:12]), false)
-			}
-		} else {
-			sendLog("Deploy", fmt.Sprintf("Docker container creation simulated: %s (%v)", containerName, err), false)
 		}
-	} else {
-		sendLog("Deploy", fmt.Sprintf("Container %s registered in orchestrator", containerName), false)
-	}
 
-	// Step 4: Health Check & Live
-	sendLog("Health check", "Verifying service container status...", false)
-	if e.dockerCli != nil {
-		healthy := false
-		var lastInspectErr error
+		var startedReplicas []string
+		for idx, rName := range replicaNames {
+			// Stop & remove existing container with the same name if exists (re-deploying same commit)
+			_ = e.dockerCli.ContainerStop(ctx, rName, container.StopOptions{})
+			_ = e.dockerCli.ContainerRemove(ctx, rName, container.RemoveOptions{Force: true})
+
+			replicaLabels := make(map[string]string, len(traefikLabels)+1)
+			for lk, lv := range traefikLabels {
+				replicaLabels[lk] = lv
+			}
+			if replicas > 1 {
+				replicaLabels["tako.replica.index"] = strconv.Itoa(idx)
+			}
+
+			// Bind static host ports ONLY on replica 0 so replicas 1..N never collide on host ports.
+			var replicaPortBindings nat.PortMap
+			if idx == 0 {
+				replicaPortBindings = portBindings
+			}
+
+			resp, err := e.dockerCli.ContainerCreate(
+				ctx,
+				&container.Config{
+					Image:        targetImage,
+					Cmd:          containerCmd,
+					Env:          envList,
+					Labels:       replicaLabels,
+					ExposedPorts: exposedPorts,
+					Healthcheck:  healthConfig,
+				},
+				&container.HostConfig{
+					RestartPolicy: container.RestartPolicy{Name: "unless-stopped"},
+					PortBindings:  replicaPortBindings,
+					Resources:     containerResources,
+					Binds:         binds,
+					LogConfig:     logConfig,
+				},
+				&network.NetworkingConfig{
+					EndpointsConfig: map[string]*network.EndpointSettings{
+						"tako-network": {},
+					},
+				},
+				nil,
+				rName,
+			)
+			if err == nil {
+				startErr := e.dockerCli.ContainerStart(ctx, resp.ID, container.StartOptions{})
+				if startErr != nil && strings.Contains(startErr.Error(), "port is already allocated") {
+					sendLog("Deploy", fmt.Sprintf("Notice: host port %d is occupied. Falling back to Traefik domain routing.", targetPort), false)
+
+					_ = e.dockerCli.ContainerRemove(ctx, resp.ID, container.RemoveOptions{Force: true})
+					respFallback, createFallbackErr := e.dockerCli.ContainerCreate(
+						ctx,
+						&container.Config{
+							Image:        targetImage,
+							Cmd:          containerCmd,
+							Env:          envList,
+							Labels:       replicaLabels,
+							ExposedPorts: exposedPorts,
+							Healthcheck:  healthConfig,
+						},
+						&container.HostConfig{
+							RestartPolicy: container.RestartPolicy{Name: "unless-stopped"},
+							PortBindings:  nil,
+							Resources:     containerResources,
+							Binds:         binds,
+							LogConfig:     logConfig,
+						},
+						&network.NetworkingConfig{
+							EndpointsConfig: map[string]*network.EndpointSettings{
+								"tako-network": {},
+							},
+						},
+						nil,
+						rName,
+					)
+					if createFallbackErr == nil {
+						resp = respFallback
+						startErr = e.dockerCli.ContainerStart(ctx, resp.ID, container.StartOptions{})
+					}
+				}
+
+				if startErr != nil {
+					cleanupReplicas(startedReplicas)
+					shortID := resp.ID
+					if len(shortID) > 12 {
+						shortID = shortID[:12]
+					}
+					sendLog("Deploy", fmt.Sprintf("Error: could not start container %s (%s): %v", shortID, rName, startErr), true)
+					return fmt.Errorf("failed to start container %s: %w", shortID, startErr)
+				}
+				shortID := resp.ID
+				if len(shortID) > 12 {
+					shortID = shortID[:12]
+				}
+				startedReplicas = append(startedReplicas, rName)
+				sendLog("Deploy", fmt.Sprintf("Container %s (%s) started successfully", shortID, rName), false)
+			} else {
+				sendLog("Deploy", fmt.Sprintf("Docker container creation simulated: %s (%v)", rName, err), false)
+			}
+		}
+
+		// Step 4: Health Check & Live (verify ALL replicas)
+		sendLog("Health check", "Verifying service container status...", false)
 		maxAttempts := 15
 		if healthConfig != nil {
 			maxAttempts = 35 // Allow up to 35s for health check warming up
 		}
 
-		for i := 0; i < maxAttempts; i++ {
-			if i > 0 {
-				wait := e.probeInterval
-				if wait <= 0 {
-					wait = 1 * time.Second
-				}
-				select {
-				case <-ctx.Done():
-					return ctx.Err()
-				case <-time.After(wait):
-				}
-			}
-			inspect, err := e.dockerCli.ContainerInspect(ctx, containerName)
-			if err != nil {
-				lastInspectErr = err
-				continue
-			}
+		for _, rName := range replicaNames {
+			healthy := false
+			var lastInspectErr error
 
-			if inspect.State != nil {
-				if !inspect.State.Running && inspect.State.ExitCode != 0 {
-					_ = os.Remove(filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, commit8)))
-					errMsg := fmt.Sprintf("Health check FAILED: container exited prematurely with code %d (Error: %s)", inspect.State.ExitCode, inspect.State.Error)
-					sendLog("Health check", errMsg, true)
-					return fmt.Errorf("container exited prematurely with code %d", inspect.State.ExitCode)
+			for i := 0; i < maxAttempts; i++ {
+				if i > 0 {
+					wait := e.probeInterval
+					if wait <= 0 {
+						wait = 1 * time.Second
+					}
+					select {
+					case <-ctx.Done():
+						return ctx.Err()
+					case <-time.After(wait):
+					}
 				}
-				if inspect.State.OOMKilled {
-					_ = os.Remove(filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, commit8)))
-					errMsg := "Health check FAILED: container terminated by OOM killer"
-					sendLog("Health check", errMsg, true)
-					return fmt.Errorf("container terminated by OOM killer")
+				inspect, err := e.dockerCli.ContainerInspect(ctx, rName)
+				if err != nil {
+					lastInspectErr = err
+					continue
 				}
-				hasHealthProbe := healthConfig != nil
-				if inspect.State.Health != nil {
-					switch inspect.State.Health.Status {
-					case "unhealthy":
-						_ = os.Remove(filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, commit8)))
-						errMsg := "Health check FAILED: container reported unhealthy status"
+
+				if inspect.State != nil {
+					if !inspect.State.Running && inspect.State.ExitCode != 0 {
+						cleanupReplicas(startedReplicas)
+						errMsg := fmt.Sprintf("Health check FAILED: container %s exited prematurely with code %d (Error: %s)", rName, inspect.State.ExitCode, inspect.State.Error)
 						sendLog("Health check", errMsg, true)
-						return fmt.Errorf("container reported unhealthy status")
-					case "healthy":
-						healthy = true
-					case "starting":
-						// Container healthcheck is still warming up; wait for next probe
-					default:
-						if !hasHealthProbe && inspect.State.Running {
-							if i > 0 {
-								healthy = true
+						return fmt.Errorf("container exited prematurely with code %d", inspect.State.ExitCode)
+					}
+					if inspect.State.OOMKilled {
+						cleanupReplicas(startedReplicas)
+						errMsg := fmt.Sprintf("Health check FAILED: container %s terminated by OOM killer", rName)
+						sendLog("Health check", errMsg, true)
+						return fmt.Errorf("container terminated by OOM killer")
+					}
+					hasHealthProbe := healthConfig != nil
+					if inspect.State.Health != nil {
+						switch inspect.State.Health.Status {
+						case "unhealthy":
+							cleanupReplicas(startedReplicas)
+							errMsg := fmt.Sprintf("Health check FAILED: container %s reported unhealthy status", rName)
+							sendLog("Health check", errMsg, true)
+							return fmt.Errorf("container reported unhealthy status")
+						case "healthy":
+							healthy = true
+						case "starting":
+							// Container healthcheck is still warming up; wait for next probe
+						default:
+							if !hasHealthProbe && inspect.State.Running {
+								if i > 0 {
+									healthy = true
+								}
 							}
 						}
+					} else if !hasHealthProbe && inspect.State.Running {
+						// Verify container stability on startup
+						if i > 0 {
+							healthy = true
+						}
 					}
-				} else if !hasHealthProbe && inspect.State.Running {
-					// Verify container stability on startup
-					if i > 0 {
-						healthy = true
+
+					if healthy {
+						break
 					}
 				}
+			}
 
-				if healthy {
-					break
+			if !healthy {
+				cleanupReplicas(startedReplicas)
+				errMsg := fmt.Sprintf("Health check FAILED: container %s did not become healthy within timeout", rName)
+				if lastInspectErr != nil {
+					errMsg = fmt.Sprintf("Health check FAILED: %v", lastInspectErr)
 				}
+				sendLog("Health check", errMsg, true)
+				return fmt.Errorf("%s", errMsg)
 			}
+
+			sendLog("Health check", fmt.Sprintf("Health check passed: container %s is running and stable", rName), false)
 		}
 
-		if !healthy {
-			_ = os.Remove(filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, commit8)))
-			errMsg := "Health check FAILED: container did not become healthy within timeout"
-			if lastInspectErr != nil {
-				errMsg = fmt.Sprintf("Health check FAILED: %v", lastInspectErr)
-			}
-			sendLog("Health check", errMsg, true)
-			return fmt.Errorf("%s", errMsg)
-		}
-
-		sendLog("Health check", fmt.Sprintf("Health check passed: container %s is running and stable", containerName), false)
-
-		// Safely promote canonical domain routing ONLY after health check passes
+		// Safely promote canonical domain routing ONLY after all replicas pass health check
 		if len(canonicalDomains) > 0 {
 			canonicalCfg := traefik.RouteConfig{
 				ServiceName:     serviceName,
 				ConfigName:      serviceName, // writes to <serviceName>.yml
-				ContainerName:   containerName,
+				ContainerName:   replicaNames[0],
+				ContainerNames:  replicaNames,
 				Domains:         canonicalDomains,
 				TargetPort:      targetPort,
 				EnableTLS:       hasCustomDomain,
@@ -451,7 +495,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 				MaintenanceMode: req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true",
 			}
 			_ = traefik.WriteDynamicConfig(dynamicDir, canonicalCfg)
-			sendLog("Deploy", fmt.Sprintf("Canonical domain routing updated to %s", containerName), false)
+			sendLog("Deploy", fmt.Sprintf("Canonical domain routing updated to %s", strings.Join(replicaNames, ", ")), false)
 
 			// Allow Traefik dynamic file provider to converge before terminating old containers
 			if e.traefikConvergeDelay > 0 {
@@ -459,6 +503,8 @@ func (e *Executor) ExecuteDeployWithCallback(
 			}
 		}
 	} else {
+		sendLog("Deploy", fmt.Sprintf("Container %s registered in orchestrator", strings.Join(replicaNames, ", ")), false)
+		sendLog("Health check", "Verifying service container status...", false)
 		time.Sleep(50 * time.Millisecond)
 	}
 
@@ -584,6 +630,21 @@ func buildDatabaseContainerCmd(image string, envVars map[string]string) []string
 		}
 	}
 	return nil
+}
+
+func parseDesiredReplicas(envVars map[string]string) int {
+	if raw := strings.TrimSpace(envVars["_TAKO_REPLICAS"]); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil {
+			if n < 1 {
+				return 1
+			}
+			if n > 20 {
+				return 20
+			}
+			return n
+		}
+	}
+	return 1
 }
 
 type portMappingSpec struct {

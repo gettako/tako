@@ -34,6 +34,7 @@ type CreateServiceRequest struct {
 	Ports            []int32                           `json:"ports"`
 	PortMappings     []orchestrator.ServicePortMapping `json:"portMappings,omitempty"`
 	Volumes          []orchestrator.ServiceVolume      `json:"volumes,omitempty"`
+	Replicas         *int64                            `json:"replicas,omitempty"`
 	Domains          []string                     `json:"domains"`
 	EnvironmentVars  map[string]string `json:"environmentVars"`
 	PublishToHost    *bool             `json:"publishToHost,omitempty"`
@@ -419,6 +420,15 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
+			createReplicas := int64(1)
+			if req.Replicas != nil {
+				if *req.Replicas < 1 || *req.Replicas > 20 {
+					RespondError(w, http.StatusBadRequest, "invalid replicas: must be between 1 and 20")
+					return
+				}
+				createReplicas = *req.Replicas
+			}
+
 			for i, d := range req.Domains {
 				cleanDom := strings.TrimSpace(strings.ToLower(d))
 				if !isValidServiceDomain(cleanDom) {
@@ -498,6 +508,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				Ports:            req.Ports,
 				PortMappings:     normalizedPortMappings,
 				Volumes:          normalizedVolumes,
+				Replicas:         createReplicas,
 				Domains:          req.Domains,
 				EnvironmentVars:  req.EnvironmentVars,
 				PublishToHost:    req.PublishToHost,
@@ -817,6 +828,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			if req.Name != nil && strings.TrimSpace(*req.Name) == "" {
 				RespondError(w, http.StatusBadRequest, "service name cannot be empty")
+				return
+			}
+			if req.Replicas != nil && (*req.Replicas < 1 || *req.Replicas > 20) {
+				RespondError(w, http.StatusBadRequest, "invalid replicas: must be between 1 and 20")
 				return
 			}
 			if req.HealthCheckPort != nil && (*req.HealthCheckPort < 0 || *req.HealthCheckPort > 65535) {

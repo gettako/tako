@@ -72,10 +72,12 @@ func (e *Executor) pruneOldDeployments(
 			commitPart := strings.TrimSuffix(strings.TrimPrefix(base, serviceName+"-"), ".yml")
 			if commitPart != "" && commitPart != serviceName {
 				expectedContainer := fmt.Sprintf("tako-app-%s-%s", serviceName, commitPart)
+				expectedReplicaPrefix := expectedContainer + "-r"
 				containerExists := false
 				for _, sc := range allContainers {
 					for _, name := range sc.Names {
-						if strings.TrimPrefix(name, "/") == expectedContainer {
+						clean := strings.TrimPrefix(name, "/")
+						if clean == expectedContainer || strings.HasPrefix(clean, expectedReplicaPrefix) {
 							containerExists = true
 							break
 						}
@@ -101,41 +103,77 @@ func (e *Executor) pruneOldDeployments(
 		}
 	}
 
-	if len(serviceContainers) <= retentionLimit {
-		return
+	// Group containers by deployment revision so multi-replica deployments count as a single revision.
+	type revisionGroup struct {
+		key        string
+		maxCreated int64
+		containers []types.Container
 	}
-
-	// Sort containers by Created timestamp descending (newest first)
-	sort.Slice(serviceContainers, func(i, j int) bool {
-		return serviceContainers[i].Created > serviceContainers[j].Created
-	})
-
-	for i := retentionLimit; i < len(serviceContainers); i++ {
-		c := serviceContainers[i]
-		commitPrefix := c.Labels["tako.commit.prefix"]
-		if commitPrefix == "" {
+	groupMap := make(map[string]*revisionGroup)
+	for _, c := range serviceContainers {
+		revKey := c.Labels["tako.commit.prefix"]
+		if revKey == "" {
 			for _, n := range c.Names {
 				cleanName := strings.TrimPrefix(n, "/")
 				if strings.HasPrefix(cleanName, "tako-app-"+serviceName+"-") {
-					commitPrefix = strings.TrimPrefix(cleanName, "tako-app-"+serviceName+"-")
+					rest := strings.TrimPrefix(cleanName, "tako-app-"+serviceName+"-")
+					if idx := strings.LastIndex(rest, "-r"); idx > 0 {
+						if _, err := strconv.Atoi(rest[idx+2:]); err == nil {
+							rest = rest[:idx]
+						}
+					}
+					revKey = rest
 					break
 				}
 			}
 		}
+		if revKey == "" {
+			revKey = c.ID
+		}
+		grp, exists := groupMap[revKey]
+		if !exists {
+			grp = &revisionGroup{key: revKey, maxCreated: c.Created}
+			groupMap[revKey] = grp
+		}
+		if c.Created > grp.maxCreated {
+			grp.maxCreated = c.Created
+		}
+		grp.containers = append(grp.containers, c)
+	}
 
+	if len(groupMap) <= retentionLimit {
+		return
+	}
+
+	groups := make([]*revisionGroup, 0, len(groupMap))
+	for _, grp := range groupMap {
+		groups = append(groups, grp)
+	}
+	sort.Slice(groups, func(i, j int) bool {
+		if groups[i].maxCreated == groups[j].maxCreated {
+			return groups[i].key > groups[j].key
+		}
+		return groups[i].maxCreated > groups[j].maxCreated
+	})
+
+	for i := retentionLimit; i < len(groups); i++ {
+		grp := groups[i]
+		commitPrefix := grp.key
 		stopTimeout := 10
-		_ = e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{Timeout: &stopTimeout})
-		_ = e.dockerCli.ContainerRemove(ctx, c.ID, container.RemoveOptions{Force: true})
+		for _, c := range grp.containers {
+			_ = e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{Timeout: &stopTimeout})
+			_ = e.dockerCli.ContainerRemove(ctx, c.ID, container.RemoveOptions{Force: true})
+
+			shortID := c.ID
+			if len(shortID) > 12 {
+				shortID = shortID[:12]
+			}
+			sendLog("Health check", fmt.Sprintf("Pruned older container %s (revision: %s) to maintain retention quota of %d", shortID, commitPrefix, retentionLimit), false)
+		}
 
 		if commitPrefix != "" {
 			previewConfigPath := filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, commitPrefix))
 			_ = os.Remove(previewConfigPath)
 		}
-
-		shortID := c.ID
-		if len(shortID) > 12 {
-			shortID = shortID[:12]
-		}
-		sendLog("Health check", fmt.Sprintf("Pruned older container %s (revision: %s) to maintain retention quota of %d", shortID, commitPrefix, retentionLimit), false)
 	}
 }

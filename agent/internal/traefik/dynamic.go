@@ -142,7 +142,18 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 			b.WriteString(fmt.Sprintf("          timeout: \"%ds\"\n", timeout))
 		}
 		b.WriteString("        servers:\n")
-		b.WriteString(fmt.Sprintf("          - url: \"http://%s:%d\"\n", containerHost, cfg.TargetPort))
+		var serverHosts []string
+		for _, h := range cfg.ContainerNames {
+			if trimmed := strings.TrimSpace(h); trimmed != "" {
+				serverHosts = append(serverHosts, trimmed)
+			}
+		}
+		if len(serverHosts) == 0 {
+			serverHosts = []string{containerHost}
+		}
+		for _, h := range serverHosts {
+			b.WriteString(fmt.Sprintf("          - url: \"http://%s:%d\"\n", h, cfg.TargetPort))
+		}
 	}
 
 	filePath := filepath.Join(dir, fmt.Sprintf("%s.yml", configName))
