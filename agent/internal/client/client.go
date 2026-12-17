@@ -1,11 +1,17 @@
 // Package client provides the gRPC client used by the agent daemon to communicate
-// with the master server, including TLS configuration, reconnect backoff, and bearer token auth.
+// with the master server over mutual TLS pinned to the master's CA fingerprint.
 package client
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
 	"crypto/tls"
+	"crypto/x509"
+	"encoding/hex"
+	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -13,39 +19,82 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/backoff"
 	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/keepalive"
-	"google.golang.org/grpc/metadata"
 )
 
-// Config configures gRPC connection parameters and auth tokens.
+// Config configures the master connection.
 type Config struct {
 	ServerAddr string
-	AuthToken  string
-	Insecure   bool
+	// CAFingerprint is the hex SHA-256 of the master CA certificate, from the install command.
+	CAFingerprint string
 }
 
-// Client wraps a gRPC ClientConn and provides typed RPC wrappers for node registration,
-// heartbeats, and task streaming with automatic bearer token injection.
+// Client wraps a gRPC ClientConn and provides typed RPC wrappers.
 type Client struct {
 	mu          sync.RWMutex
 	cfg         Config
+	cert        *tls.Certificate
 	conn        *grpc.ClientConn
 	agentClient takov1.AgentServiceClient
 }
 
-// New creates and dials a new gRPC client to Tako Master with resilient reconnect backoff.
-func New(cfg Config) (*Client, error) {
-	c := &Client{cfg: cfg}
+// NormalizeFingerprint lowercases and strips separators so "AB:CD" and "abcd" compare equal.
+func NormalizeFingerprint(fp string) string {
+	return strings.ToLower(strings.NewReplacer(":", "", " ", "").Replace(fp))
+}
 
-	var creds credentials.TransportCredentials
-	if cfg.Insecure {
-		creds = insecure.NewCredentials()
-	} else {
-		creds = credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS12})
+// pinnedTLS trusts the master only if the CA at the end of its chain matches fingerprint and
+// signed a ServerAuth leaf. Hostname is not checked, so the master's IP/domain can change.
+func (c *Client) pinnedTLS(fingerprint string) *tls.Config {
+	want := NormalizeFingerprint(fingerprint)
+	return &tls.Config{
+		MinVersion:         tls.VersionTLS13,
+		InsecureSkipVerify: true, // replaced by VerifyPeerCertificate below
+		VerifyPeerCertificate: func(raw [][]byte, _ [][]*x509.Certificate) error {
+			return verifyPinned(raw, want)
+		},
+		GetClientCertificate: func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
+			c.mu.RLock()
+			defer c.mu.RUnlock()
+			if c.cert == nil {
+				return &tls.Certificate{}, nil
+			}
+			return c.cert, nil
+		},
 	}
+}
 
-	opts := []grpc.DialOption{
+func verifyPinned(raw [][]byte, wantFP string) error {
+	if len(raw) < 2 || wantFP == "" {
+		return errors.New("master did not present a CA chain or no CA fingerprint configured")
+	}
+	certs := make([]*x509.Certificate, len(raw))
+	for i, der := range raw {
+		cert, err := x509.ParseCertificate(der)
+		if err != nil {
+			return err
+		}
+		certs[i] = cert
+	}
+	ca := certs[len(certs)-1]
+	sum := sha256.Sum256(ca.Raw)
+	if subtle.ConstantTimeCompare([]byte(hex.EncodeToString(sum[:])), []byte(wantFP)) != 1 {
+		return errors.New("master CA fingerprint does not match the pinned fingerprint")
+	}
+	roots := x509.NewCertPool()
+	roots.AddCert(ca)
+	leaf := certs[0]
+	// A slow local clock must not lock the node out: never evaluate before the leaf became valid.
+	now := time.Now()
+	if now.Before(leaf.NotBefore) {
+		now = leaf.NotBefore.Add(time.Second)
+	}
+	_, err := leaf.Verify(x509.VerifyOptions{Roots: roots, CurrentTime: now, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}})
+	return err
+}
+
+func dial(addr string, creds credentials.TransportCredentials) (*grpc.ClientConn, error) {
+	conn, err := grpc.NewClient(addr,
 		grpc.WithTransportCredentials(creds),
 		grpc.WithConnectParams(grpc.ConnectParams{
 			Backoff: backoff.Config{
@@ -61,71 +110,96 @@ func New(cfg Config) (*Client, error) {
 			Timeout:             5 * time.Second,
 			PermitWithoutStream: true,
 		}),
-		grpc.WithUnaryInterceptor(c.unaryAuthInterceptor()),
-		grpc.WithStreamInterceptor(c.streamAuthInterceptor()),
-	}
-
-	conn, err := grpc.NewClient(cfg.ServerAddr, opts...)
+	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to dial master %s: %w", cfg.ServerAddr, err)
+		return nil, fmt.Errorf("failed to dial master %s: %w", addr, err)
 	}
+	return conn, nil
+}
 
+// New creates a lazily connected client. Install a node certificate with SetCertificate
+// before the first RPC other than Enroll.
+func New(cfg Config) (*Client, error) {
+	c := &Client{cfg: cfg}
+	conn, err := dial(cfg.ServerAddr, credentials.NewTLS(c.pinnedTLS(cfg.CAFingerprint)))
+	if err != nil {
+		return nil, err
+	}
 	c.conn = conn
 	c.agentClient = takov1.NewAgentServiceClient(conn)
-
 	return c, nil
 }
 
-// SetAuthToken updates the bearer authentication token dynamically (e.g. after registration handshake).
-func (c *Client) SetAuthToken(token string) {
+// Reconnect replaces the connection so the next handshake presents the current certificate.
+// Streams on the old connection end and callers re-fetch AgentClient.
+func (c *Client) Reconnect() error {
+	conn, err := dial(c.cfg.ServerAddr, credentials.NewTLS(c.pinnedTLS(c.cfg.CAFingerprint)))
+	if err != nil {
+		return err
+	}
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.cfg.AuthToken = token
+	old := c.conn
+	c.conn = conn
+	c.agentClient = takov1.NewAgentServiceClient(conn)
+	c.mu.Unlock()
+	if old != nil {
+		_ = old.Close()
+	}
+	return nil
 }
 
-func (c *Client) getAuthToken() string {
+func (c *Client) stub() takov1.AgentServiceClient {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	return c.cfg.AuthToken
+	return c.agentClient
 }
 
-func (c *Client) unaryAuthInterceptor() grpc.UnaryClientInterceptor {
-	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
-		if token := c.getAuthToken(); token != "" {
-			ctx = metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)
-		}
-		return invoker(ctx, method, req, reply, cc, opts...)
-	}
+// SetCertificate swaps the client certificate used for new TLS handshakes (enrollment, renewal).
+func (c *Client) SetCertificate(cert tls.Certificate) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.cert = &cert
 }
 
-func (c *Client) streamAuthInterceptor() grpc.StreamClientInterceptor {
-	return func(ctx context.Context, desc *grpc.StreamDesc, cc *grpc.ClientConn, method string, streamer grpc.Streamer, opts ...grpc.CallOption) (grpc.ClientStream, error) {
-		if token := c.getAuthToken(); token != "" {
-			ctx = metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)
-		}
-		return streamer(ctx, desc, cc, method, opts...)
+// Enroll exchanges an enrollment token and CSR for a node certificate. It uses its own
+// short-lived certificate-less connection so the main connection never caches a handshake without one.
+func Enroll(ctx context.Context, cfg Config, req *takov1.EnrollRequest) (*takov1.CertificateResponse, error) {
+	tmp := &Client{cfg: cfg}
+	conn, err := dial(cfg.ServerAddr, credentials.NewTLS(tmp.pinnedTLS(cfg.CAFingerprint)))
+	if err != nil {
+		return nil, err
 	}
+	defer conn.Close()
+	return takov1.NewAgentServiceClient(conn).Enroll(ctx, req)
+}
+
+// RenewCertificate requests a replacement certificate over the current mTLS connection.
+func (c *Client) RenewCertificate(ctx context.Context, csrPEM string) (*takov1.CertificateResponse, error) {
+	return c.stub().RenewCertificate(ctx, &takov1.RenewCertificateRequest{CsrPem: csrPEM})
 }
 
 // RegisterNode invokes the RegisterNode RPC to enroll or re-identify the agent with the master server.
 func (c *Client) RegisterNode(ctx context.Context, req *takov1.RegisterNodeRequest) (*takov1.RegisterNodeResponse, error) {
-	return c.agentClient.RegisterNode(ctx, req)
+	return c.stub().RegisterNode(ctx, req)
 }
 
 // Heartbeat transmits host and container resource metrics to the master server.
 func (c *Client) Heartbeat(ctx context.Context, req *takov1.HeartbeatRequest) (*takov1.HeartbeatResponse, error) {
-	return c.agentClient.Heartbeat(ctx, req)
+	return c.stub().Heartbeat(ctx, req)
 }
 
 // AgentClient returns the underlying gRPC generated client stub for streaming tasks.
 func (c *Client) AgentClient() takov1.AgentServiceClient {
-	return c.agentClient
+	return c.stub()
 }
 
 // Close closes the underlying gRPC client transport connection.
 func (c *Client) Close() error {
-	if c.conn != nil {
-		return c.conn.Close()
+	c.mu.RLock()
+	conn := c.conn
+	c.mu.RUnlock()
+	if conn != nil {
+		return conn.Close()
 	}
 	return nil
 }

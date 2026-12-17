@@ -2,6 +2,7 @@ package orchestrator_test
 
 import (
 	"context"
+	"gettako.dev/tako/internal/testutil"
 	"strings"
 	"testing"
 	"time"
@@ -30,7 +31,7 @@ func TestFeature_DemoVerify_CompleteE2ELifecycle(t *testing.T) {
 	// -------------------------------------------------------------
 	// 1. Register Edge Worker Node & Connect Mock Agent Session
 	// -------------------------------------------------------------
-	_, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+	_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
 		NodeId:        "worker-demo-edge",
 		Name:          "Edge Node Demo",
 		IpAddress:     "192.168.1.100",
@@ -38,7 +39,6 @@ func TestFeature_DemoVerify_CompleteE2ELifecycle(t *testing.T) {
 		Role:          "worker",
 		CpuTotalCores: 8,
 		MemoryTotalMb: 16384,
-		EnrollToken:   "test-enroll-token",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)

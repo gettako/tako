@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gettako.dev/tako/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -71,11 +72,10 @@ func TestServiceMetricsAccuracy(t *testing.T) {
 	})
 
 	// Register node
-	_, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "node-acc-1",
-		Name:        "node-acc-1",
-		IpAddress:   "192.168.1.10",
-		EnrollToken: "test-enroll",
+	_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId:    "node-acc-1",
+		Name:      "node-acc-1",
+		IpAddress: "192.168.1.10",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
@@ -202,11 +202,10 @@ func TestClusterMetricsHeartbeatAggregationAccurate(t *testing.T) {
 	ctx := context.Background()
 
 	// Register node with 9523 MB total (~9.3 GB)
-	_, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+	_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
 		NodeId:        "node-cluster-test",
 		Name:          "node-cluster-test",
 		IpAddress:     "192.168.1.50",
-		EnrollToken:   "test-enroll",
 		MemoryTotalMb: 9523,
 		CpuTotalCores: 8,
 		DiskTotalGb:   100,

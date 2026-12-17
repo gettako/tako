@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -16,6 +18,7 @@ import (
 	"gettako.dev/tako/internal/events"
 	internalgrpc "gettako.dev/tako/internal/grpc"
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/pki"
 	"gettako.dev/tako/internal/store"
 )
 
@@ -53,7 +56,7 @@ func main() {
 	}
 
 	eventBus := events.NewBus()
-	orch := orchestrator.New(db, eventBus, cfg.AgentSecret, cfg.NodeName)
+	orch := orchestrator.New(db, eventBus, "", cfg.NodeName)
 
 	// Ensure master node exists in cluster topology
 	masterIP := os.Getenv("TAKO_PRIVATE_IP")
@@ -62,6 +65,18 @@ func main() {
 	}
 	if err := orch.EnsureMasterNode(context.Background(), masterIP, os.Getenv("TAKO_PUBLIC_IP")); err != nil {
 		log.Printf("[tako-server] warning: failed to ensure master node: %v", err)
+	}
+
+	authority, err := pki.Load(context.Background(), db, serverCertSANs(cfg, masterIP))
+	if err != nil {
+		log.Fatalf("[tako-server] failed to initialize certificate authority: %v", err)
+	}
+	orch.SetPKI(authority)
+	log.Printf("[tako-server] agent CA fingerprint (sha256): %s", authority.Fingerprint())
+	if cfg.BootstrapDir != "" {
+		if err := writeBootstrap(context.Background(), cfg.BootstrapDir, orch, authority); err != nil {
+			log.Fatalf("[tako-server] failed to write agent bootstrap files: %v", err)
+		}
 	}
 
 	// Synchronize Traefik dynamic routing configuration for Tako console on boot
@@ -99,7 +114,7 @@ func main() {
 	}
 
 	grpcSrv := internalgrpc.NewServer(internalgrpc.ServerConfig{
-		AgentSecret:  cfg.AgentSecret,
+		TLSConfig:    authority.ServerTLSConfig(),
 		Orchestrator: orch,
 		MasterNodeID: cfg.NodeName,
 	})
@@ -136,4 +151,33 @@ func main() {
 	grpcSrv.GracefulStop()
 
 	log.Println("[tako-server] server stopped cleanly")
+}
+
+// serverCertSANs lists every name/IP the gRPC server certificate should cover.
+func serverCertSANs(cfg *config.Config, masterIP string) []string {
+	sans := []string{"localhost", "127.0.0.1", "::1", "tako-server", cfg.NodeName, masterIP, os.Getenv("TAKO_PUBLIC_IP")}
+	sans = append(sans, strings.Split(cfg.GRPCSANs, ",")...)
+	out := sans[:0]
+	for _, s := range sans {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// writeBootstrap lets the master's own agent enroll without any plaintext path: the CA certificate
+// and a fresh single-use token bound to the master node are shared through a dedicated volume.
+func writeBootstrap(ctx context.Context, dir string, orch *orchestrator.Orchestrator, a *pki.Authority) error {
+	token, err := orch.IssueEnrollToken(ctx, 24*time.Hour, orch.MasterNodeID())
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "ca.crt"), a.CAPEM(), 0o644); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "enroll-token"), []byte(token), 0o600)
 }

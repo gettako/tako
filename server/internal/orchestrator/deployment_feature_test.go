@@ -2,6 +2,7 @@ package orchestrator_test
 
 import (
 	"context"
+	"gettako.dev/tako/internal/testutil"
 	"path/filepath"
 	"testing"
 	"time"
@@ -48,7 +49,7 @@ func TestFeature_DeploymentHappyPathLifecycle(t *testing.T) {
 	defer cancel()
 
 	// 1. Create a test worker node
-	_, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+	_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
 		NodeId:        "worker-node-1",
 		Name:          "Worker Node 1",
 		IpAddress:     "192.168.1.50",
@@ -56,7 +57,6 @@ func TestFeature_DeploymentHappyPathLifecycle(t *testing.T) {
 		Role:          "worker",
 		CpuTotalCores: 8,
 		MemoryTotalMb: 16384,
-		EnrollToken:   "test-enroll-token",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
@@ -251,11 +251,10 @@ func TestFeature_DeploymentFailureAndAutoRollback(t *testing.T) {
 	defer cancel()
 
 	// 1. Setup node and agent
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "worker-node-rollback",
-		Name:        "Rollback Worker",
-		Role:        "worker",
-		EnrollToken: "test-enroll-token",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId: "worker-node-rollback",
+		Name:   "Rollback Worker",
+		Role:   "worker",
 	})
 	taskChan := make(chan *takov1.MasterTask, 10)
 	agentSession := orch.RegisterAgentSession("worker-node-rollback", taskChan)
@@ -427,11 +426,10 @@ func TestFeature_ManualRollbackDeployment(t *testing.T) {
 	defer cancel()
 
 	// 1. Setup node and agent
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "worker-manual-rollback",
-		Name:        "Manual Rollback Worker",
-		Role:        "worker",
-		EnrollToken: "test-enroll-token",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId: "worker-manual-rollback",
+		Name:   "Manual Rollback Worker",
+		Role:   "worker",
 	})
 	taskChan := make(chan *takov1.MasterTask, 10)
 	agentSession := orch.RegisterAgentSession("worker-manual-rollback", taskChan)
@@ -517,11 +515,10 @@ func TestAutoRollback_RestoresKnownGoodConfigAndStopsOnRollbackFailure(t *testin
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	_, _ = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId:      "worker-node-loop",
-		Name:        "Loop Guard Worker",
-		Role:        "worker",
-		EnrollToken: "test-enroll-token",
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId: "worker-node-loop",
+		Name:   "Loop Guard Worker",
+		Role:   "worker",
 	})
 	taskChan := make(chan *takov1.MasterTask, 10)
 	agentSession := orch.RegisterAgentSession("worker-node-loop", taskChan)

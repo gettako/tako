@@ -8,12 +8,38 @@ import "tako/v1/deployment.proto";
 import "tako/v1/container.proto";
 
 service AgentService {
+  // Enroll is the only RPC served without a client certificate. It trades a
+  // one-time enrollment token and a CSR for a node certificate.
+  rpc Enroll (EnrollRequest) returns (CertificateResponse);
+  rpc RenewCertificate (RenewCertificateRequest) returns (CertificateResponse);
   rpc RegisterNode (RegisterNodeRequest) returns (RegisterNodeResponse);
   rpc Heartbeat (HeartbeatRequest) returns (HeartbeatResponse);
   rpc StreamTasks (stream AgentTaskResult) returns (stream MasterTask);
 }
 
+message EnrollRequest {
+  string token = 1;
+  string csr_pem = 2;
+  string name = 3;
+  string ip_address = 4;
+  string public_ip = 5;
+  string role = 6;
+}
+
+message RenewCertificateRequest {
+  string csr_pem = 1;
+}
+
+message CertificateResponse {
+  string node_id = 1;
+  string cert_pem = 2;
+  string ca_pem = 3;
+  int64 not_after = 4;
+}
+
 message RegisterNodeRequest {
+  reserved 12;
+  reserved "enroll_token";
   string node_id = 1;
   string name = 2;
   string ip_address = 3;
@@ -25,14 +51,14 @@ message RegisterNodeRequest {
   string docker_version = 9;
   string os = 10;
   string kernel_version = 11;
-  string enroll_token = 12;
 }
 
 message RegisterNodeResponse {
+  reserved 4;
+  reserved "auth_token";
   string node_id = 1;
   string status = 2;
   string registered_at = 3;
-  string auth_token = 4;
 }
 
 message ContainerTelemetry {

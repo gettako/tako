@@ -2,6 +2,7 @@ package orchestrator_test
 
 import (
 	"context"
+	"gettako.dev/tako/internal/testutil"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -93,8 +94,8 @@ func TestDeployRace_CachedRollbackSyncsServiceCommit(t *testing.T) {
 	defer cleanup()
 	ctx := context.Background()
 
-	if _, err := orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
-		NodeId: "w-cache", Name: "w-cache", IpAddress: "10.0.0.3", Role: "worker", EnrollToken: "test-enroll-token",
+	if _, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
+		NodeId: "w-cache", Name: "w-cache", IpAddress: "10.0.0.3", Role: "worker",
 	}); err != nil {
 		t.Fatal(err)
 	}

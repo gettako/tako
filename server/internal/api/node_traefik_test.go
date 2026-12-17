@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"gettako.dev/tako/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -36,7 +37,7 @@ func TestNodeTraefikConfigurationAPI(t *testing.T) {
 	router := newTestRouter(t, db, orch)
 
 	// Register a test node
-	regResp, err := orch.RegisterNode(context.Background(), &takov1.RegisterNodeRequest{
+	regResp, err := testutil.RegisterNode(orch, context.Background(), &takov1.RegisterNodeRequest{
 		NodeId:        "node-traefik-01",
 		Name:          "tako-edge-node",
 		IpAddress:     "192.168.1.100",
@@ -46,7 +47,6 @@ func TestNodeTraefikConfigurationAPI(t *testing.T) {
 		DockerVersion: "26.1.0",
 		Os:            "linux",
 		KernelVersion: "6.8.0",
-		EnrollToken:   "test-secret",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
@@ -189,7 +189,7 @@ func TestNodeTraefikFilesAPI(t *testing.T) {
 	orch := orchestrator.New(db, bus, "test-secret")
 	router := newTestRouter(t, db, orch)
 
-	regResp, err := orch.RegisterNode(context.Background(), &takov1.RegisterNodeRequest{
+	regResp, err := testutil.RegisterNode(orch, context.Background(), &takov1.RegisterNodeRequest{
 		NodeId:        "node-files-01",
 		Name:          "tako-files-node",
 		IpAddress:     "192.168.1.101",
@@ -199,7 +199,6 @@ func TestNodeTraefikFilesAPI(t *testing.T) {
 		DockerVersion: "26.1.0",
 		Os:            "linux",
 		KernelVersion: "6.8.0",
-		EnrollToken:   "test-secret",
 	})
 	if err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
@@ -364,9 +363,8 @@ func TestUpdateNodeEndpoint(t *testing.T) {
 		DockerVersion: "26.1.0",
 		Os:            "Ubuntu 22.04 LTS",
 		KernelVersion: "5.15.0-generic",
-		EnrollToken:   "test-token",
 	}
-	_, err = orch.RegisterNode(context.Background(), regReq)
+	_, err = testutil.RegisterNode(orch, context.Background(), regReq)
 	if err != nil {
 		t.Fatalf("failed to register node: %v", err)
 	}
@@ -426,9 +424,8 @@ func TestRebootNodeEndpoint(t *testing.T) {
 		DockerVersion: "26.1.0",
 		Os:            "Ubuntu 22.04 LTS",
 		KernelVersion: "5.15.0-generic",
-		EnrollToken:   "test-token",
 	}
-	_, err = orch.RegisterNode(context.Background(), regReq)
+	_, err = testutil.RegisterNode(orch, context.Background(), regReq)
 	if err != nil {
 		t.Fatalf("failed to register node: %v", err)
 	}
@@ -504,7 +501,6 @@ func TestNodeOffline_ServicesImpact(t *testing.T) {
 		DockerVersion: "24.0.5",
 		Os:            "Ubuntu 22.04",
 		KernelVersion: "5.15.0",
-		EnrollToken:   "token-123",
 	})
 	if err != nil {
 		t.Fatalf("CreateNode failed: %v", err)
