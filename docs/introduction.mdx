@@ -8,9 +8,9 @@ your Dockerfile, health-checks the release and routes your domain over
 HTTPS — on your servers, under your control. It is open source under
 [Apache 2.0](https://github.com/gettako/tako/blob/main/LICENSE).
 
-TAKO is early and actively developed. It runs real workloads in
-production, but expect breaking changes between updates and back up
-before upgrading.
+TAKO is early and actively developed (pre-1.0). Expect breaking changes
+between updates, and take a [snapshot](/guides/backups) before
+upgrading.
 
 ## How it differs
 
@@ -21,10 +21,10 @@ other way around.
 - **Agents dial out.** A small Go agent (`tako-agent`) on each server
   opens a persistent gRPC connection to the master and keeps it open.
   Workers accept no inbound management connections and can sit behind
-  NAT or a strict firewall. Note that this connection is currently
-  plaintext (authenticated by enrollment token) — restrict port 50051
-  on the master to your workers or a private network. See
-  [Limitations](/limitations).
+  NAT or a strict firewall. The connection uses mutual TLS: each agent
+  proves itself with a certificate issued by the master's own CA, and
+  pins that CA's fingerprint so it cannot be pointed at an imposter.
+  See [Architecture](/architecture#agent-security).
 - **No database to operate.** All state lives in an embedded SQLite
   database (WAL mode) on the master. There is no PostgreSQL, Redis or
   message broker to run alongside the control plane, and backups are

@@ -55,7 +55,7 @@ flowchart TD
 ### 1. Control Plane (`tako-server`)
 Written in **Go**, `tako-server` holds all platform state:
 - **REST API (`:8080`)**: Used by the console and by API clients to manage projects, services, deployments, nodes, users and audit logs.
-- **gRPC Server (`:50051`)**: Holds the persistent bidirectional streams agents dial in on. Connections are authenticated with the enrollment token but are currently **plaintext** — restrict this port to your worker IPs or a private network (see [Limitations](/limitations)).
+- **gRPC Server (`:50051`)**: Holds the persistent bidirectional streams agents dial in on. Connections use **mutual TLS**: the server presents a certificate from its internal CA and requires a node certificate on every call except enrollment (see [Agent security](#agent-security)).
 - **Embedded Database (SQLite WAL)**: Stores all metadata with no external database to operate. WAL mode allows concurrent reads alongside writes.
 - **Scheduler**: Places each deployment on the node chosen for the service and tracks its state through the deploy pipeline.
 
@@ -72,9 +72,22 @@ A modern web application built with **Next.js 16**, **React 19**, **Tailwind CSS
 
 ---
 
+## Agent security
+
+Agent connections use mutual TLS (TLS 1.3) with a certificate authority that lives on the master.
+
+- **Internal CA.** The master creates an ECDSA CA on first start. The CA key is stored encrypted in the database and is included in backups.
+- **Enrollment.** The console install command carries a single-use token (valid for one hour) and the CA fingerprint. The agent connects, checks the server certificate against that fingerprint, sends a certificate request and receives a node certificate. The `Enroll` call is the only one that needs no client certificate, and it is rate limited.
+- **Identity.** The master assigns the node identity itself (`spiffe://tako/node/<id>`); whatever the request asks for is ignored. Agents can call only the agent service.
+- **Renewal.** Node certificates last 90 days and renew automatically after two thirds of their lifetime.
+- **Revocation.** Removing a node in the console invalidates its certificate immediately and closes its open stream.
+- **Master agent.** The agent on the master enrolls itself from a bootstrap directory that the server fills with a master-bound token and the CA certificate. No manual step is needed, including after an upgrade.
+
+---
+
 ## gRPC Communication Protocol
 
-Communication between `tako-server` and `tako-agent` relies on bidirectional gRPC streams defined in `api/proto/tako/v1`:
+Communication between `tako-server` and `tako-agent` relies on gRPC services defined in `api/proto/tako/v1`. Besides `Enroll` and `RenewCertificate` (certificates), there are two bidirectional streams:
 
 1. **`StreamTasks`**:
    - The master dispatches deployment, restart, cancel, and rollback tasks to the agent.

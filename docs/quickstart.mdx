@@ -12,10 +12,8 @@ description: "Install the TAKO master, add a worker, and deploy your first appli
 - Ports:
   - `80/tcp` and `443/tcp` on every node that serves traffic (Traefik)
   - `3000/tcp` on the master for the console, until you put it behind a domain
-  - `50051/tcp` on the master for agents — restrict this to your worker
-    IPs or a private network. The agent connection is currently
-    plaintext (authenticated by enrollment token), so do not expose it
-    to the whole internet. See [Limitations](/limitations).
+  - `50051/tcp` on the master for agents. The connection is mutual TLS,
+    but limit it to your worker IPs or a private network where you can.
 
 Docker does not need to be pre-installed; the installer sets it up.
 
@@ -50,12 +48,13 @@ you on the new server. It looks like this:
 
 ```bash
 curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent \
-  --token <TOKEN> --master <MASTER_IP>:50051
+  --token <TOKEN> --ca-fingerprint <SHA256> --master <MASTER_IP>:50051
 ```
 
-The agent dials out to the master on its own — no inbound ports and no
-SSH access needed on the worker. Within a few seconds the node shows as
-**Online** in the console.
+The token works once and expires after an hour. The fingerprint tells
+the agent which master to trust. The agent dials out to the master on
+its own, with no inbound ports and no SSH access needed on the worker.
+Within a few seconds the node shows as **Online** in the console.
 
 ## 4. Deploy your first service
 
@@ -79,3 +78,8 @@ environment variables, private registries and rollbacks.
 
 Traefik requests a Let's Encrypt certificate automatically and serves
 the domain over HTTPS once DNS resolves.
+
+## Removing a node or Tako
+
+Remove a worker from **Nodes**, or uninstall a machine with
+`install.sh --uninstall`. See [Removing Tako](/guides/uninstall).
