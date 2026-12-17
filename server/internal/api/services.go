@@ -435,6 +435,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					return
 				}
 			}
+			if err := orchestrator.ValidateComposeFile(req.ComposeFile); err != nil {
+				RespondError(w, http.StatusBadRequest, err.Error())
+				return
+			}
 
 			if req.ProjectID != "" {
 				if _, err := orch.Queries().GetProjectByID(r.Context(), req.ProjectID); err != nil {
@@ -758,6 +762,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				CommitHash          *string `json:"commitHash"`
 				Dockerfile          *string `json:"dockerfile"`
 				BuildCommand        *string `json:"buildCommand"`
+				ComposeFile         *string `json:"composeFile"`
 				Image               *string `json:"image"`
 				Replicas            *int64  `json:"replicas"`
 				PublishToHost       *bool                              `json:"publishToHost"`
@@ -817,6 +822,12 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			if req.HealthCheckPort != nil && (*req.HealthCheckPort < 0 || *req.HealthCheckPort > 65535) {
 				RespondError(w, http.StatusBadRequest, "invalid health check port: must be between 0 and 65535")
 				return
+			}
+			if req.ComposeFile != nil {
+				if err := orchestrator.ValidateComposeFile(*req.ComposeFile); err != nil {
+					RespondError(w, http.StatusBadRequest, err.Error())
+					return
+				}
 			}
 			var validatedVolumes *[]orchestrator.ServiceVolume
 			if req.Volumes != nil {
@@ -904,7 +915,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			hasConfigUpdate := req.Name != nil || req.Repository != nil || req.Branch != nil ||
-				req.CommitHash != nil || req.Dockerfile != nil || req.BuildCommand != nil ||
+				req.CommitHash != nil || req.Dockerfile != nil || req.BuildCommand != nil || req.ComposeFile != nil ||
 				req.Image != nil || req.Replicas != nil || req.PublishToHost != nil || validatedVolumes != nil || validatedPortMappings != nil || cpuPtr != nil || memPtr != nil || swapPtr != nil ||
 				req.AutoScaling != nil || req.AutoRollbackEnabled != nil || req.MaintenanceMode != nil ||
 				req.HealthCheckPath != nil || req.HealthCheckPort != nil || req.HealthCheckInterval != nil ||
@@ -918,6 +929,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					CommitHash:              req.CommitHash,
 					Dockerfile:              req.Dockerfile,
 					BuildCommand:            req.BuildCommand,
+					ComposeFile:             req.ComposeFile,
 					Image:                   req.Image,
 					Replicas:                req.Replicas,
 					PublishToHost:           req.PublishToHost,

@@ -579,7 +579,16 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 		}
 
 		var err error
-		if d.dockerCli != nil {
+		if handled, cErr := deploy.ExecuteComposeAction(ctx, containerID, action); handled {
+			err = cErr
+			if action == "remove" || action == "delete" {
+				dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
+				if dynamicDir == "" {
+					dynamicDir = "/etc/tako/traefik/dynamic"
+				}
+				_ = traefik.RemoveDynamicConfig(dynamicDir, strings.TrimPrefix(containerID, "tako-app-"))
+			}
+		} else if d.dockerCli != nil {
 			err = d.dockerCli.ContainerAction(ctx, containerID, action)
 			if action == "remove" || action == "delete" {
 				dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")

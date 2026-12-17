@@ -20,6 +20,7 @@ import (
 	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store/db"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+	"gopkg.in/yaml.v3"
 )
 
 // DeploymentStepJSON models individual step execution telemetry (logs, timings, status)
@@ -178,6 +179,27 @@ func ValidateAndNormalizePortMappings(mappings []ServicePortMapping) ([]ServiceP
 	return normalized, nil
 }
 
+// ValidateComposeFile verifies that a non-empty composeFile is valid YAML containing a non-empty services block.
+func ValidateComposeFile(raw string) error {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal([]byte(trimmed), &doc); err != nil {
+		return fmt.Errorf("invalid composeFile YAML: %w", err)
+	}
+	servicesRaw, ok := doc["services"]
+	if !ok || servicesRaw == nil {
+		return fmt.Errorf("invalid composeFile: must define a top-level 'services' block")
+	}
+	servicesMap, ok := servicesRaw.(map[string]any)
+	if !ok || len(servicesMap) == 0 {
+		return fmt.Errorf("invalid composeFile: 'services' must be a non-empty mapping")
+	}
+	return nil
+}
+
 // CreateServiceParams specifies parameters for registering a new application or database service.
 type CreateServiceParams struct {
 	ProjectID        string
@@ -214,6 +236,7 @@ type UpdateServiceParams struct {
 	CommitHash              *string
 	Dockerfile              *string
 	BuildCommand            *string
+	ComposeFile             *string
 	Image                   *string
 	Replicas                *int64
 	PublishToHost           *bool
@@ -397,6 +420,9 @@ func (o *Orchestrator) UpdateService(ctx context.Context, id string, p UpdateSer
 		if b, err := json.Marshal(pms); err == nil {
 			_, _ = o.db.ExecContext(ctx, "UPDATE services SET port_mappings = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", string(b), id)
 		}
+	}
+	if p.ComposeFile != nil {
+		_, _ = o.db.ExecContext(ctx, "UPDATE services SET compose_file = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", *p.ComposeFile, id)
 	}
 
 	updated, err := o.queries.GetServiceByID(ctx, id)
@@ -700,8 +726,8 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		},
 	})
 
-	// Automatically trigger initial deployment if explicitly requested and repository or image is configured
-	if p.AutoDeploy && (srv.Repository != "" || srv.Image != "") {
+	// Automatically trigger initial deployment if explicitly requested and repository, image, or composeFile is configured
+	if p.AutoDeploy && (srv.Repository != "" || srv.Image != "" || srv.ComposeFile != "") {
 		if _, err := o.TriggerDeploy(ctx, srv.ID); err == nil {
 			srv.Status = "queued"
 		}
@@ -1139,6 +1165,9 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		}
 		if strings.TrimSpace(srv.PortMappings) != "" && strings.TrimSpace(srv.PortMappings) != "[]" {
 			envMap["_TAKO_PORT_MAPPINGS"] = srv.PortMappings
+		}
+		if strings.TrimSpace(srv.ComposeFile) != "" {
+			envMap["_TAKO_COMPOSE_FILE"] = srv.ComposeFile
 		}
 		var activeRegistry *db.Registry
 		if srv.RegistryID != "" {

@@ -1,0 +1,211 @@
+package deploy
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"gettako.dev/tako/agent/internal/traefik"
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+)
+
+// ComposeCommandRunner executes `docker compose <args...>` inside dir and streams combined output lines.
+type ComposeCommandRunner func(ctx context.Context, dir string, args []string, onLine func(string)) error
+
+func defaultComposeRunner(ctx context.Context, dir string, args []string, onLine func(string)) error {
+	cmdArgs := append([]string{"compose"}, args...)
+	cmd := exec.CommandContext(ctx, "docker", cmdArgs...)
+	cmd.Dir = dir
+
+	pr, pw := io.Pipe()
+	cmd.Stdout = pw
+	cmd.Stderr = pw
+
+	if err := cmd.Start(); err != nil {
+		_ = pr.Close()
+		_ = pw.Close()
+		return err
+	}
+
+	readDone := make(chan struct{})
+	go func() {
+		defer close(readDone)
+		scanner := bufio.NewScanner(pr)
+		scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+		for scanner.Scan() {
+			line := strings.TrimSpace(scanner.Text())
+			if line != "" && onLine != nil {
+				onLine(line)
+			}
+		}
+	}()
+
+	waitErr := cmd.Wait()
+	_ = pw.Close()
+	<-readDone
+	_ = pr.Close()
+	return waitErr
+}
+
+func composeBaseDir() string {
+	if custom := strings.TrimSpace(os.Getenv("TAKO_COMPOSE_DIR")); custom != "" {
+		return custom
+	}
+	return filepath.Join(os.TempDir(), "tako-compose")
+}
+
+func composeProjectName(serviceNameOrContainer string) string {
+	clean := strings.TrimPrefix(strings.TrimSpace(serviceNameOrContainer), "/")
+	if strings.HasPrefix(clean, "tako-app-") {
+		clean = strings.TrimPrefix(clean, "tako-app-")
+	}
+	sanitized := traefik.SanitizeName(clean)
+	if sanitized == "" {
+		sanitized = "app"
+	}
+	return "tako-app-" + sanitized
+}
+
+func formatDotEnvContent(envVars map[string]string) string {
+	keys := make([]string, 0, len(envVars))
+	for k := range envVars {
+		if strings.HasPrefix(k, "_TAKO_") {
+			continue
+		}
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
+	var b strings.Builder
+	for _, k := range keys {
+		v := envVars[k]
+		if strings.ContainsAny(v, " \t\n\r\"'$#") {
+			escaped := strings.ReplaceAll(v, `\`, `\\`)
+			escaped = strings.ReplaceAll(escaped, `"`, `\"`)
+			escaped = strings.ReplaceAll(escaped, "\n", `\n`)
+			b.WriteString(fmt.Sprintf("%s=\"%s\"\n", k, escaped))
+		} else {
+			b.WriteString(fmt.Sprintf("%s=%s\n", k, v))
+		}
+	}
+	return b.String()
+}
+
+func (e *Executor) executeComposeDeploy(
+	ctx context.Context,
+	req *takov1.DeployRequest,
+	serviceName string,
+	composeContent string,
+	sendLog func(step, msg string, isError bool),
+) error {
+	projectName := composeProjectName(serviceName)
+	projectDir := filepath.Join(composeBaseDir(), projectName)
+	if err := os.MkdirAll(projectDir, 0o700); err != nil {
+		return fmt.Errorf("failed to create compose project directory: %w", err)
+	}
+
+	composePath := filepath.Join(projectDir, "compose.yml")
+	if err := os.WriteFile(composePath, []byte(composeContent), 0o644); err != nil {
+		return fmt.Errorf("failed to write compose file: %w", err)
+	}
+
+	envPath := filepath.Join(projectDir, ".env")
+	envContent := formatDotEnvContent(req.GetEnvVars())
+	if err := os.WriteFile(envPath, []byte(envContent), 0o600); err != nil {
+		return fmt.Errorf("failed to write compose .env file: %w", err)
+	}
+	_ = os.Chmod(envPath, 0o600)
+
+	runner := e.composeRunner
+	if runner == nil {
+		runner = defaultComposeRunner
+	}
+
+	sendLog("Deploy", fmt.Sprintf("Deploying Docker Compose stack %s...", projectName), false)
+	args := []string{"-p", projectName, "-f", composePath, "--env-file", envPath, "up", "-d", "--remove-orphans"}
+	if err := runner(ctx, projectDir, args, func(line string) {
+		sendLog("Deploy", line, false)
+	}); err != nil {
+		sendLog("Deploy", fmt.Sprintf("Docker Compose deployment failed: %v", err), true)
+		return fmt.Errorf("docker compose up failed: %w", err)
+	}
+
+	// Write canonical Traefik dynamic routing if domains are configured
+	if len(req.GetDomains()) > 0 {
+		dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
+		if dynamicDir == "" {
+			dynamicDir = "/etc/tako/traefik/dynamic"
+		}
+		targetPort := 80
+		if len(req.GetPorts()) > 0 && req.GetPorts()[0] > 0 {
+			targetPort = int(req.GetPorts()[0])
+		}
+		hasCustomDomain := false
+		for _, d := range req.GetDomains() {
+			if !traefik.IsWildcardDomain(d) {
+				hasCustomDomain = true
+				break
+			}
+		}
+		_ = traefik.WriteDynamicConfig(dynamicDir, traefik.RouteConfig{
+			ServiceName:     serviceName,
+			ConfigName:      serviceName,
+			ContainerName:   projectName,
+			Domains:         req.GetDomains(),
+			TargetPort:      targetPort,
+			EnableTLS:       hasCustomDomain,
+			Network:         "tako-network",
+			MaintenanceMode: req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true",
+		})
+	}
+
+	sendLog("Live", fmt.Sprintf("Compose stack %s is live and running!", projectName), false)
+	return nil
+}
+
+// ExecuteComposeAction executes lifecycle actions (stop, start, restart, remove/delete)
+// on a Docker Compose-backed service if a persisted compose project exists on disk.
+func ExecuteComposeAction(ctx context.Context, serviceOrContainer, action string) (bool, error) {
+	return ExecuteComposeActionWithRunner(ctx, serviceOrContainer, action, defaultComposeRunner)
+}
+
+// ExecuteComposeActionWithRunner is the testable entry point for compose project lifecycle actions.
+func ExecuteComposeActionWithRunner(ctx context.Context, serviceOrContainer, action string, runner ComposeCommandRunner) (bool, error) {
+	projectName := composeProjectName(serviceOrContainer)
+	projectDir := filepath.Join(composeBaseDir(), projectName)
+	composePath := filepath.Join(projectDir, "compose.yml")
+	if _, err := os.Stat(composePath); err != nil {
+		return false, nil
+	}
+
+	if runner == nil {
+		runner = defaultComposeRunner
+	}
+
+	baseArgs := []string{"-p", projectName, "-f", composePath}
+	envPath := filepath.Join(projectDir, ".env")
+	if _, err := os.Stat(envPath); err == nil {
+		baseArgs = append(baseArgs, "--env-file", envPath)
+	}
+
+	switch strings.ToLower(strings.TrimSpace(action)) {
+	case "stop":
+		return true, runner(ctx, projectDir, append(baseArgs, "stop"), nil)
+	case "start":
+		return true, runner(ctx, projectDir, append(baseArgs, "start"), nil)
+	case "restart":
+		return true, runner(ctx, projectDir, append(baseArgs, "restart"), nil)
+	case "remove", "delete":
+		err := runner(ctx, projectDir, append(baseArgs, "down", "--remove-orphans"), nil)
+		_ = os.RemoveAll(projectDir)
+		return true, err
+	default:
+		return false, nil
+	}
+}

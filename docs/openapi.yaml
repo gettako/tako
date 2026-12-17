@@ -3887,6 +3887,10 @@ components:
           example: /healthz
         status:
           $ref: '#/components/schemas/ServiceStatus'
+        composeFile:
+          type: string
+          description: Persisted Docker Compose YAML content for compose-backed services
+          example: "services:\n  web:\n    image: nginx:alpine\n"
         primary_domain:
           type:
           - string
@@ -3960,6 +3964,10 @@ components:
           example: acme-web
         status:
           $ref: '#/components/schemas/ServiceStatus'
+        composeFile:
+          type: string
+          description: Persisted Docker Compose YAML content for compose-backed services
+          example: "services:\n  web:\n    image: nginx:alpine\n"
         internal_port:
           type: integer
           example: 3000
@@ -4050,6 +4058,10 @@ components:
         compose_file_content:
           type: string
           example: "version: '3.8'\nservices:\n  web:\n    image: nginx:alpine\n"
+        composeFile:
+          type: string
+          description: Docker Compose YAML definition (must include a non-empty services block)
+          example: "services:\n  web:\n    image: nginx:alpine\n"
         compose_file_path:
           type: string
           example: docker-compose.yml
@@ -4129,6 +4141,10 @@ components:
         compose_file_content:
           type: string
           example: "version: '3.8'\nservices:\n  web:\n    image: nginx:alpine\n"
+        composeFile:
+          type: string
+          description: Docker Compose YAML definition (must include a non-empty services block)
+          example: "services:\n  web:\n    image: nginx:alpine\n"
         compose_file_path:
           type: string
           example: docker-compose.yml
@@ -5174,6 +5190,10 @@ components:
           example: srv_web
         status:
           $ref: '#/components/schemas/ServiceStatus'
+        composeFile:
+          type: string
+          description: Persisted Docker Compose YAML content for compose-backed services
+          example: "services:\n  web:\n    image: nginx:alpine\n"
         active_deployment_id:
           type:
           - string
