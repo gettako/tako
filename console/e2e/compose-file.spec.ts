@@ -69,8 +69,8 @@ test.describe("Compose file integration and YAML validation (#4)", () => {
       `/projects/${MOCK_PROJECT.id}/services/${composeService.id}`
     )
 
-    // Switch to Compose Config tab
-    await page.getByRole("button", { name: /Compose Config|Configuration/i }).click()
+    // Switch to Docker Compose tab
+    await page.getByRole("button", { name: "Docker Compose" }).click()
     await expect(page.getByText("docker-compose.yml").first()).toBeVisible()
 
     // First Save triggers 400 YAML validation error -> displayed cleanly
