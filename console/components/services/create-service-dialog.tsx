@@ -38,7 +38,11 @@ import {
 import { useCreateService } from "@/hooks/use-services"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useZodForm } from "@/hooks/use-zod-form"
-import { isHttpUrl } from "@/lib/validation"
+import {
+  buildGitHubCloneUrl,
+  isValidGitRepositoryUrl,
+  normalizeRepositoryUrl,
+} from "@/lib/git"
 import { NODE_ROLE, SERVICE_TYPE, type ServiceType } from "@/types/platform"
 import { cn } from "@/lib/utils"
 
@@ -393,11 +397,12 @@ const serviceSchema = z
           path: ["publicGitUrl"],
           message: "Public repository URL is required.",
         })
-      } else if (!isHttpUrl(values.publicGitUrl)) {
+      } else if (!isValidGitRepositoryUrl(values.publicGitUrl)) {
         context.addIssue({
           code: "custom",
           path: ["publicGitUrl"],
-          message: "Enter a valid HTTP or HTTPS repository URL.",
+          message:
+            "Enter a valid Git repository URL (https://, http://, ssh://, or git@host:owner/repo.git).",
         })
       }
     }
@@ -634,9 +639,9 @@ function CreateServiceContent({
 
     const gitRepoUrl =
       sourceMode === "github"
-        ? `github.com/${selectedAccount}/${selectedRepo}`
+        ? buildGitHubCloneUrl(selectedAccount, selectedRepo)
         : sourceMode === "public_url"
-          ? publicGitUrl.trim()
+          ? normalizeRepositoryUrl(publicGitUrl)
           : "embedded-compose-manifest"
 
     const cleanEnvVars = envVars.filter((ev) => ev.key.trim().length > 0)
