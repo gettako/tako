@@ -30,9 +30,10 @@ type CreateServiceRequest struct {
 	Branch           string            `json:"branch"`
 	Dockerfile       string            `json:"dockerfile"`
 	ComposeFile      string            `json:"composeFile,omitempty"`
-	Image            string                       `json:"image"`
-	Ports            []int32                      `json:"ports"`
-	Volumes          []orchestrator.ServiceVolume `json:"volumes,omitempty"`
+	Image            string                            `json:"image"`
+	Ports            []int32                           `json:"ports"`
+	PortMappings     []orchestrator.ServicePortMapping `json:"portMappings,omitempty"`
+	Volumes          []orchestrator.ServiceVolume      `json:"volumes,omitempty"`
 	Domains          []string                     `json:"domains"`
 	EnvironmentVars  map[string]string `json:"environmentVars"`
 	PublishToHost    *bool             `json:"publishToHost,omitempty"`
@@ -170,8 +171,9 @@ type ServiceResponse struct {
 	DatabaseType            string                      `json:"databaseType,omitempty"`
 	DatabaseVersion         string                      `json:"databaseVersion,omitempty"`
 	ConnectionString        string                      `json:"connectionString,omitempty"`
-	Ports                   []int32                      `json:"ports"`
-	Volumes                 []orchestrator.ServiceVolume `json:"volumes"`
+	Ports                   []int32                           `json:"ports"`
+	PortMappings            []orchestrator.ServicePortMapping `json:"portMappings"`
+	Volumes                 []orchestrator.ServiceVolume      `json:"volumes"`
 	Domains                 []string                     `json:"domains"`
 	DomainDetails           []ServiceDomainResponse     `json:"domainDetails,omitempty"`
 	PublishToHost           bool                        `json:"publishToHost"`
@@ -286,6 +288,14 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		volumes = []orchestrator.ServiceVolume{}
 	}
 
+	var portMappings []orchestrator.ServicePortMapping
+	if strings.TrimSpace(s.PortMappings) != "" {
+		_ = json.Unmarshal([]byte(s.PortMappings), &portMappings)
+	}
+	if portMappings == nil {
+		portMappings = []orchestrator.ServicePortMapping{}
+	}
+
 	var details []ServiceDomainResponse
 	swapMb := s.SwapLimitMb
 	var usage *ServiceUsageResponse
@@ -331,6 +341,7 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		DatabaseVersion:     s.DatabaseVersion,
 		ConnectionString:    s.ConnectionString,
 		Ports:               ports,
+		PortMappings:        portMappings,
 		Volumes:             volumes,
 		Domains:             domains,
 		DomainDetails:       details,
@@ -399,6 +410,12 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			normalizedVolumes, volErr := orchestrator.ValidateAndNormalizeVolumes(req.Volumes)
 			if volErr != nil {
 				RespondError(w, http.StatusBadRequest, volErr.Error())
+				return
+			}
+
+			normalizedPortMappings, pmErr := orchestrator.ValidateAndNormalizePortMappings(req.PortMappings)
+			if pmErr != nil {
+				RespondError(w, http.StatusBadRequest, pmErr.Error())
 				return
 			}
 
@@ -475,6 +492,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				ComposeFile:      req.ComposeFile,
 				Image:            req.Image,
 				Ports:            req.Ports,
+				PortMappings:     normalizedPortMappings,
 				Volumes:          normalizedVolumes,
 				Domains:          req.Domains,
 				EnvironmentVars:  req.EnvironmentVars,
@@ -742,9 +760,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				BuildCommand        *string `json:"buildCommand"`
 				Image               *string `json:"image"`
 				Replicas            *int64  `json:"replicas"`
-				PublishToHost       *bool                         `json:"publishToHost"`
-				Volumes             *[]orchestrator.ServiceVolume `json:"volumes"`
-				AutoRollbackEnabled *bool                         `json:"autoRollbackEnabled"`
+				PublishToHost       *bool                              `json:"publishToHost"`
+				Volumes             *[]orchestrator.ServiceVolume      `json:"volumes"`
+				PortMappings        *[]orchestrator.ServicePortMapping `json:"portMappings"`
+				AutoRollbackEnabled *bool                              `json:"autoRollbackEnabled"`
 				Limits              *struct {
 					CPUCores *float64 `json:"cpuCores"`
 					MemoryMB *int64   `json:"memoryMb"`
@@ -807,6 +826,15 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					return
 				}
 				validatedVolumes = &nv
+			}
+			var validatedPortMappings *[]orchestrator.ServicePortMapping
+			if req.PortMappings != nil {
+				npm, pmErr := orchestrator.ValidateAndNormalizePortMappings(*req.PortMappings)
+				if pmErr != nil {
+					RespondError(w, http.StatusBadRequest, pmErr.Error())
+					return
+				}
+				validatedPortMappings = &npm
 			}
 			if req.Domains != nil {
 				for _, d := range *req.Domains {
@@ -877,7 +905,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			hasConfigUpdate := req.Name != nil || req.Repository != nil || req.Branch != nil ||
 				req.CommitHash != nil || req.Dockerfile != nil || req.BuildCommand != nil ||
-				req.Image != nil || req.Replicas != nil || req.PublishToHost != nil || validatedVolumes != nil || cpuPtr != nil || memPtr != nil || swapPtr != nil ||
+				req.Image != nil || req.Replicas != nil || req.PublishToHost != nil || validatedVolumes != nil || validatedPortMappings != nil || cpuPtr != nil || memPtr != nil || swapPtr != nil ||
 				req.AutoScaling != nil || req.AutoRollbackEnabled != nil || req.MaintenanceMode != nil ||
 				req.HealthCheckPath != nil || req.HealthCheckPort != nil || req.HealthCheckInterval != nil ||
 				req.HealthCheckTimeout != nil || req.HealthCheckRetries != nil || req.HealthCheckInitialDelay != nil || req.RegistryID != nil
@@ -894,6 +922,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					Replicas:                req.Replicas,
 					PublishToHost:           req.PublishToHost,
 					Volumes:                 validatedVolumes,
+					PortMappings:            validatedPortMappings,
 					CPULimit:                cpuPtr,
 					MemoryLimitMB:           memPtr,
 					SwapLimitMB:             swapPtr,

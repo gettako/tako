@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -125,6 +126,58 @@ func ValidateAndNormalizeVolumes(volumes []ServiceVolume) ([]ServiceVolume, erro
 	return normalized, nil
 }
 
+// ServicePortMapping defines an explicit TCP or UDP host-to-container port binding.
+type ServicePortMapping struct {
+	HostPort      int32  `json:"hostPort"`
+	ContainerPort int32  `json:"containerPort"`
+	Protocol      string `json:"protocol"`         // "tcp" (default) or "udp"
+	HostIP        string `json:"hostIp,omitempty"` // default "0.0.0.0"
+}
+
+// ValidateAndNormalizePortMappings validates TCP/UDP port mappings, fills defaults, and rejects duplicates.
+func ValidateAndNormalizePortMappings(mappings []ServicePortMapping) ([]ServicePortMapping, error) {
+	if len(mappings) == 0 {
+		return []ServicePortMapping{}, nil
+	}
+	normalized := make([]ServicePortMapping, 0, len(mappings))
+	seen := make(map[string]bool, len(mappings))
+	for i, m := range mappings {
+		if m.HostPort < 1 || m.HostPort > 65535 {
+			return nil, fmt.Errorf("portMappings[%d]: hostPort must be between 1 and 65535", i)
+		}
+		if m.ContainerPort < 1 || m.ContainerPort > 65535 {
+			return nil, fmt.Errorf("portMappings[%d]: containerPort must be between 1 and 65535", i)
+		}
+		proto := strings.ToLower(strings.TrimSpace(m.Protocol))
+		if proto == "" {
+			proto = "tcp"
+		}
+		if proto != "tcp" && proto != "udp" {
+			return nil, fmt.Errorf("portMappings[%d]: invalid protocol %q (must be 'tcp' or 'udp')", i, m.Protocol)
+		}
+		hostIP := strings.TrimSpace(m.HostIP)
+		if hostIP == "" {
+			hostIP = "0.0.0.0"
+		} else if net.ParseIP(hostIP) == nil {
+			return nil, fmt.Errorf("portMappings[%d]: invalid hostIp %q", i, m.HostIP)
+		}
+
+		key := fmt.Sprintf("%s:%d/%s", hostIP, m.HostPort, proto)
+		if seen[key] {
+			return nil, fmt.Errorf("portMappings[%d]: duplicate host binding %s", i, key)
+		}
+		seen[key] = true
+
+		normalized = append(normalized, ServicePortMapping{
+			HostPort:      m.HostPort,
+			ContainerPort: m.ContainerPort,
+			Protocol:      proto,
+			HostIP:        hostIP,
+		})
+	}
+	return normalized, nil
+}
+
 // CreateServiceParams specifies parameters for registering a new application or database service.
 type CreateServiceParams struct {
 	ProjectID        string
@@ -138,6 +191,7 @@ type CreateServiceParams struct {
 	ComposeFile      string
 	Image            string
 	Ports            []int32
+	PortMappings     []ServicePortMapping
 	Volumes          []ServiceVolume
 	Domains          []string
 	EnvironmentVars  map[string]string
@@ -164,6 +218,7 @@ type UpdateServiceParams struct {
 	Replicas                *int64
 	PublishToHost           *bool
 	Volumes                 *[]ServiceVolume
+	PortMappings            *[]ServicePortMapping
 	CPULimit                *float64
 	MemoryLimitMB           *int64
 	SwapLimitMB             *int64
@@ -332,6 +387,15 @@ func (o *Orchestrator) UpdateService(ctx context.Context, id string, p UpdateSer
 		}
 		if b, err := json.Marshal(vols); err == nil {
 			_, _ = o.db.ExecContext(ctx, "UPDATE services SET volumes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", string(b), id)
+		}
+	}
+	if p.PortMappings != nil {
+		pms := *p.PortMappings
+		if pms == nil {
+			pms = []ServicePortMapping{}
+		}
+		if b, err := json.Marshal(pms); err == nil {
+			_, _ = o.db.ExecContext(ctx, "UPDATE services SET port_mappings = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", string(b), id)
 		}
 	}
 
@@ -614,6 +678,12 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		if b, err := json.Marshal(p.Volumes); err == nil {
 			_, _ = o.db.ExecContext(ctx, "UPDATE services SET volumes = ? WHERE id = ?", string(b), serviceID)
 			srv.Volumes = string(b)
+		}
+	}
+	if len(p.PortMappings) > 0 {
+		if b, err := json.Marshal(p.PortMappings); err == nil {
+			_, _ = o.db.ExecContext(ctx, "UPDATE services SET port_mappings = ? WHERE id = ?", string(b), serviceID)
+			srv.PortMappings = string(b)
 		}
 	}
 
@@ -1066,6 +1136,9 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		}
 		if strings.TrimSpace(srv.Volumes) != "" && strings.TrimSpace(srv.Volumes) != "[]" {
 			envMap["_TAKO_VOLUMES"] = srv.Volumes
+		}
+		if strings.TrimSpace(srv.PortMappings) != "" && strings.TrimSpace(srv.PortMappings) != "[]" {
+			envMap["_TAKO_PORT_MAPPINGS"] = srv.PortMappings
 		}
 		var activeRegistry *db.Registry
 		if srv.RegistryID != "" {

@@ -3719,6 +3719,33 @@ components:
       - compose
       default: web
       example: web
+    ServicePortMapping:
+      type: object
+      required:
+      - hostPort
+      - containerPort
+      properties:
+        hostPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          example: 53
+        containerPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          example: 53
+        protocol:
+          type: string
+          enum:
+          - tcp
+          - udp
+          default: tcp
+          example: udp
+        hostIp:
+          type: string
+          default: 0.0.0.0
+          example: 0.0.0.0
     ServiceVolume:
       type: object
       required:
@@ -3829,6 +3856,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ServiceVolume'
+        portMappings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicePortMapping'
         connection_uri:
           type:
           - string
@@ -3983,6 +4014,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ServiceVolume'
+        portMappings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicePortMapping'
         repository:
           type: string
           example: acme/web-frontend
@@ -4081,6 +4116,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ServiceVolume'
+        portMappings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicePortMapping'
         pre_deploy_command:
           type: string
           example: php artisan down
