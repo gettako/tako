@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
 
 func TestLoadPrefersCanonicalDeploymentVariables(t *testing.T) {
 	t.Setenv("TAKO_HTTP_PORT", "9090")
@@ -41,5 +44,15 @@ func TestLoadFallsBackToLegacyVariables(t *testing.T) {
 	}
 	if cfg.AdminPassword != "legacy-password" {
 		t.Fatalf("expected legacy admin password, got %q", cfg.AdminPassword)
+	}
+}
+
+func TestDefaultBootstrapDirUsesSharedTraefikDir(t *testing.T) {
+	shared := t.TempDir()
+	if got := defaultBootstrapDir(shared); got != filepath.Join(shared, ".tako-bootstrap") {
+		t.Fatalf("expected hidden folder inside the shared dir, got %q", got)
+	}
+	if got := defaultBootstrapDir(filepath.Join(shared, "missing")); got != "" {
+		t.Fatalf("bootstrap must be disabled when the shared dir is absent, got %q", got)
 	}
 }

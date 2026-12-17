@@ -3,6 +3,7 @@ package daemon_test
 import (
 	"context"
 	"net"
+	"os"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -35,7 +36,11 @@ func (s *recordingMasterServer) Enroll(ctx context.Context, req *takov1.EnrollRe
 		return nil, status.Error(codes.PermissionDenied, "invalid enrollment token")
 	}
 	now := time.Now()
-	return &takov1.CertificateResponse{NodeId: "assigned-id", CertPem: s.ca.SignNode(req.GetCsrPem(), "assigned-id", now.Add(-5*time.Minute), now.Add(time.Hour))}, nil
+	nodeID := "assigned-id"
+	if req.GetRole() == "leader" {
+		nodeID = "tako-master-01"
+	}
+	return &takov1.CertificateResponse{NodeId: nodeID, CertPem: s.ca.SignNode(req.GetCsrPem(), nodeID, now.Add(-5*time.Minute), now.Add(time.Hour))}, nil
 }
 
 func hasClientCert(ctx context.Context) bool {
@@ -179,4 +184,52 @@ func TestDaemonRegistrationAndHeartbeatLoop(t *testing.T) {
 		t.Errorf("expected exactly one enrollment, got %d", len(mock.enrollTokens))
 	}
 	mock.mu.Unlock()
+}
+
+// Upgrading a pre-mTLS install: old state (node id + bearer token, no certificate), a stale shared
+// secret in the environment, and nothing but the bootstrap files the new master dropped next to Traefik's dynamic config.
+func TestUpgradedMasterAgentEnrollsFromBootstrapDir(t *testing.T) {
+	mock, addr := startMaster(t)
+
+	dynamicDir := t.TempDir()
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", dynamicDir)
+	boot := filepath.Join(dynamicDir, ".tako-bootstrap")
+	if err := os.MkdirAll(boot, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(boot, "ca.crt"), []byte(mock.ca.PEM), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(boot, "enroll-token"), []byte("token-test\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	stateFile := filepath.Join(t.TempDir(), "agent.json")
+	if err := os.WriteFile(stateFile, []byte(`{"node_id":"tako-master-01","auth_token":"tako-agent-tako-master-01-oldtoken"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	d, err := daemon.New(daemon.Config{
+		MasterURL:   addr,
+		EnrollToken: "old-reusable-secret", // what a pre-mTLS compose file still passes
+		NodeName:    "tako-master-01",
+		Role:        "leader",
+		StateFile:   stateFile,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := d.EnsureRegistered(ctx); err != nil {
+		t.Fatalf("upgraded agent must enroll on its own: %v", err)
+	}
+	mock.mu.Lock()
+	defer mock.mu.Unlock()
+	if mock.registeredNode != "tako-master-01" {
+		t.Fatalf("expected registration as tako-master-01 over mTLS, got %q", mock.registeredNode)
+	}
+	if got := mock.enrollTokens; len(got) != 2 || got[0] != "old-reusable-secret" || got[1] != "token-test" {
+		t.Fatalf("expected stale token refused then bootstrap token accepted, got %v", got)
+	}
 }

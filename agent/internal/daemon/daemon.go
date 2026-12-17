@@ -110,6 +110,9 @@ func New(cfg Config) (*Daemon, error) {
 	if cfg.Role == "" {
 		cfg.Role = "worker"
 	}
+	if cfg.BootstrapDir == "" {
+		cfg.BootstrapDir = defaultBootstrapDir()
+	}
 
 	dockerCli, err := docker.New()
 	if err != nil {
@@ -220,7 +223,7 @@ func (d *Daemon) EnsureRegistered(ctx context.Context) error {
 	resp, err := d.grpcCli.RegisterNode(ctx, req)
 	if status.Code(err) == codes.Unauthenticated {
 		// Revoked, superseded or expired certificate: a fresh enrollment token is the way back in.
-		if token, _ := d.enrollToken(); token != "" && hashToken(token) != d.state.EnrolledWith {
+		if d.hasUnspentToken() {
 			d.state.CertPEM = ""
 			if err := d.ensureCertificate(ctx); err != nil {
 				return err
