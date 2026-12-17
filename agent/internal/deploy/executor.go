@@ -26,6 +26,7 @@ import (
 // health probe verification, and preview deployment pruning.
 type Executor struct {
 	dockerCli            dockerEngine
+	composeRunner        ComposeCommandRunner
 	probeInterval        time.Duration
 	traefikConvergeDelay time.Duration
 }
@@ -87,6 +88,11 @@ func (e *Executor) ExecuteDeployWithCallback(
 	}
 
 	sendLog("Queued", fmt.Sprintf("Deployment %s initialized for service %s", depID, serviceName), false)
+
+	// If a Docker Compose definition was supplied, delegate to the compose runner.
+	if rawCompose := req.GetEnvVars()["_TAKO_COMPOSE_FILE"]; strings.TrimSpace(rawCompose) != "" {
+		return e.executeComposeDeploy(ctx, req, serviceName, rawCompose, sendLog)
+	}
 
 	commit8 := req.GetCommitHash()
 	if len(commit8) > 8 {
