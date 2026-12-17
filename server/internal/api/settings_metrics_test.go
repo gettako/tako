@@ -328,5 +328,111 @@ func TestSettingsS3AndNotificationTestEndpoints(t *testing.T) {
 			t.Errorf("expected mock webhook server to receive test notification payload")
 		}
 	})
+
+	t.Run("Notifications_Test_Checks_HTTP_Status_And_Network_Errors", func(t *testing.T) {
+		srv200 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer srv200.Close()
+
+		srv404 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusNotFound)
+		}))
+		defer srv404.Close()
+
+		srv500 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusInternalServerError)
+		}))
+		defer srv500.Close()
+
+		closedSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+		unreachableURL := closedSrv.URL
+		closedSrv.Close()
+
+		// 1. 200 OK -> 200 with ok=true and statusCode=200
+		p200, _ := json.Marshal(TestNotificationRequest{WebhookURL: srv200.URL})
+		req200 := httptest.NewRequest(http.MethodPost, "/api/v1/settings/notifications/test", bytes.NewReader(p200))
+		w200 := httptest.NewRecorder()
+		router.ServeHTTP(w200, req200)
+		if w200.Code != http.StatusOK {
+			t.Fatalf("expected 200 for 200 webhook, got %d: %s", w200.Code, w200.Body.String())
+		}
+		var r200 struct {
+			OK      bool                        `json:"ok"`
+			Results []NotificationChannelResult `json:"results"`
+		}
+		_ = json.NewDecoder(w200.Body).Decode(&r200)
+		if !r200.OK || len(r200.Results) != 1 || !r200.Results[0].OK || r200.Results[0].StatusCode != 200 {
+			t.Fatalf("unexpected 200 response: %+v", r200)
+		}
+
+		// 2. 404 Not Found -> 502 with ok=false and statusCode=404
+		p404, _ := json.Marshal(TestNotificationRequest{WebhookURL: srv404.URL})
+		req404 := httptest.NewRequest(http.MethodPost, "/api/v1/settings/notifications/test", bytes.NewReader(p404))
+		w404 := httptest.NewRecorder()
+		router.ServeHTTP(w404, req404)
+		if w404.Code != http.StatusBadGateway {
+			t.Fatalf("expected 502 for 404 webhook, got %d: %s", w404.Code, w404.Body.String())
+		}
+		var r404 struct {
+			OK      bool                        `json:"ok"`
+			Results []NotificationChannelResult `json:"results"`
+		}
+		_ = json.NewDecoder(w404.Body).Decode(&r404)
+		if r404.OK || len(r404.Results) != 1 || r404.Results[0].OK || r404.Results[0].StatusCode != 404 {
+			t.Fatalf("unexpected 404 response: %+v", r404)
+		}
+
+		// 3. 500 Internal Server Error -> 502 with ok=false and statusCode=500
+		p500, _ := json.Marshal(TestNotificationRequest{SlackWebhookURL: srv500.URL})
+		req500 := httptest.NewRequest(http.MethodPost, "/api/v1/settings/notifications/test", bytes.NewReader(p500))
+		w500 := httptest.NewRecorder()
+		router.ServeHTTP(w500, req500)
+		if w500.Code != http.StatusBadGateway {
+			t.Fatalf("expected 502 for 500 webhook, got %d: %s", w500.Code, w500.Body.String())
+		}
+		var r500 struct {
+			OK      bool                        `json:"ok"`
+			Results []NotificationChannelResult `json:"results"`
+		}
+		_ = json.NewDecoder(w500.Body).Decode(&r500)
+		if r500.OK || len(r500.Results) != 1 || r500.Results[0].OK || r500.Results[0].StatusCode != 500 {
+			t.Fatalf("unexpected 500 response: %+v", r500)
+		}
+
+		// 4. Unreachable URL -> 502 with ok=false and non-empty error
+		pUnreach, _ := json.Marshal(TestNotificationRequest{WebhookURL: unreachableURL})
+		reqUnreach := httptest.NewRequest(http.MethodPost, "/api/v1/settings/notifications/test", bytes.NewReader(pUnreach))
+		wUnreach := httptest.NewRecorder()
+		router.ServeHTTP(wUnreach, reqUnreach)
+		if wUnreach.Code != http.StatusBadGateway {
+			t.Fatalf("expected 502 for unreachable webhook, got %d: %s", wUnreach.Code, wUnreach.Body.String())
+		}
+		var rUnreach struct {
+			OK      bool                        `json:"ok"`
+			Results []NotificationChannelResult `json:"results"`
+		}
+		_ = json.NewDecoder(wUnreach.Body).Decode(&rUnreach)
+		if rUnreach.OK || len(rUnreach.Results) != 1 || rUnreach.Results[0].OK || rUnreach.Results[0].Error == "" {
+			t.Fatalf("unexpected unreachable response: %+v", rUnreach)
+		}
+
+		// 5. Partial success (one 200, one 500) -> 200 with ok=true and both per-channel results
+		pPartial, _ := json.Marshal(TestNotificationRequest{WebhookURL: srv200.URL, SlackWebhookURL: srv500.URL})
+		reqPartial := httptest.NewRequest(http.MethodPost, "/api/v1/settings/notifications/test", bytes.NewReader(pPartial))
+		wPartial := httptest.NewRecorder()
+		router.ServeHTTP(wPartial, reqPartial)
+		if wPartial.Code != http.StatusOK {
+			t.Fatalf("expected 200 for partial success, got %d: %s", wPartial.Code, wPartial.Body.String())
+		}
+		var rPartial struct {
+			OK      bool                        `json:"ok"`
+			Results []NotificationChannelResult `json:"results"`
+		}
+		_ = json.NewDecoder(wPartial.Body).Decode(&rPartial)
+		if !rPartial.OK || len(rPartial.Results) != 2 || !rPartial.Results[0].OK || rPartial.Results[1].OK {
+			t.Fatalf("unexpected partial response: %+v", rPartial)
+		}
+	})
 }
 
