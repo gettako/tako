@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to TAKO will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [v0.1.0] - 2026-12-17
+
+First public beta. TAKO is a self-hosted deploy platform: a small Go agent
+on each server dials out to the master, so workers open no inbound
+management ports. State lives in embedded SQLite.
+
+### Added
+- One-command installer for the master and for worker nodes, with port
+  preflight checks and localhost-bound console/API/gRPC by default.
+- Mutual TLS for the agent-to-master gRPC connection: internal CA on the
+  master, CA fingerprint pinned through the console install command,
+  per-node certificates from one-time enrollment tokens, automatic renewal
+  and revocation. No certificate handling for the user.
+- Deploy from GitHub (Dockerfile), Docker Compose stacks, or pre-built
+  container images, with health checks and automatic rollback on failure.
+- Domains with automatic Let's Encrypt HTTPS, per-domain container port,
+  and DNS verification.
+- Persistent volumes and bind mounts, multi-port publishing including UDP.
+- Environment variables with a bulk Raw .env editor and secret masking.
+- Watch paths and tag triggers for auto-deploy, deployment cancellation
+  and a global deployments queue.
+- Cluster snapshots to local disk or S3-compatible storage, scheduled
+  backups, and per-service volume backups with restore.
+- Cron jobs per service, CPU/memory limits, replicas, maintenance mode.
+- Teams with invites and roles, two-factor authentication, passkeys,
+  audit log, access logs, and notifications.
+- Uninstaller for master and worker (`--uninstall`, `--purge`,
+  `--dry-run`), and node removal with optional machine cleanup from the
+  console.
+- Documentation at [docs.gettako.dev](https://docs.gettako.dev), including
+  security, upgrading, managing nodes, and troubleshooting guides.
+
+### Known limitations
+- A domain on a Compose service cannot yet choose which container in the
+  stack it routes to.
+- The worker installer expects ports 80/443 for its own Traefik; on a
+  host shared with another proxy, run the agent without it for now.
