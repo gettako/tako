@@ -248,9 +248,18 @@ func (r *AgentRegistry) DispatchContainerLogs(ctx context.Context, nodeID, conta
 
 // DispatchContainerAction triggers lifecycle actions (start, stop, restart, delete) on a container.
 func (r *AgentRegistry) DispatchContainerAction(ctx context.Context, nodeID, containerID, action string) error {
+	_, err := r.DispatchContainerActionWithResult(ctx, nodeID, containerID, action, 15*time.Second)
+	return err
+}
+
+// DispatchContainerActionWithResult triggers a container action and returns the agent's response message.
+func (r *AgentRegistry) DispatchContainerActionWithResult(ctx context.Context, nodeID, containerID, action string, timeout time.Duration) (string, error) {
 	sess := r.Get(nodeID)
 	if sess == nil {
-		return fmt.Errorf("node agent not connected: %s", nodeID)
+		return "", fmt.Errorf("node agent not connected: %s", nodeID)
+	}
+	if timeout <= 0 {
+		timeout = 15 * time.Second
 	}
 
 	taskID := "action-" + randomHex(8)
@@ -270,19 +279,22 @@ func (r *AgentRegistry) DispatchContainerAction(ctx context.Context, nodeID, con
 		},
 	}:
 	case <-ctx.Done():
-		return ctx.Err()
+		return "", ctx.Err()
 	}
 
 	select {
 	case res := <-resCh:
 		actRes := res.GetContainerActionResult()
-		if actRes != nil && !actRes.Success {
-			return fmt.Errorf("%s", actRes.Message)
+		if actRes == nil {
+			return "", fmt.Errorf("invalid response from agent")
 		}
-		return nil
-	case <-time.After(15 * time.Second):
-		return fmt.Errorf("container action timed out waiting for agent response")
+		if !actRes.Success {
+			return actRes.Message, fmt.Errorf("%s", actRes.Message)
+		}
+		return actRes.Message, nil
+	case <-time.After(timeout):
+		return "", fmt.Errorf("container action timed out waiting for agent response")
 	case <-ctx.Done():
-		return ctx.Err()
+		return "", ctx.Err()
 	}
 }

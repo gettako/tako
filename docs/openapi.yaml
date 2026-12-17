@@ -1392,6 +1392,237 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/deployments/{deploymentId}/cancel:
+    post:
+      summary: Cancel a service deployment
+      description: Cancels a queued, building, or deploying deployment scoped to the specified service.
+      operationId: cancelServiceDeployment
+      tags:
+      - Deployments
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: deploymentId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Updated deployment with status cancelled
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: Deployment is already in a terminal state
+  /api/v1/services/{id}/volume-backups/configs:
+    get:
+      summary: List per-service volume backup configurations
+      description: Lists scheduled and configured persistent volume backup rules for a service.
+      operationId: listServiceVolumeBackupConfigs
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: List of volume backup configurations
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    post:
+      summary: Create per-service volume backup configuration
+      description: Creates a new scheduled backup configuration for a service Docker volume or bind mount.
+      operationId: createServiceVolumeBackupConfig
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Created volume backup configuration
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/volume-backups/configs/{configId}:
+    put:
+      summary: Update per-service volume backup configuration
+      description: Updates schedule, retention count, or target bucket for a volume backup configuration.
+      operationId: updateServiceVolumeBackupConfig
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: configId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Updated volume backup configuration
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    delete:
+      summary: Delete per-service volume backup configuration
+      description: Deletes a volume backup schedule configuration for a service.
+      operationId: deleteServiceVolumeBackupConfig
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: configId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Configuration deleted
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/volume-backups:
+    get:
+      summary: List per-service volume backup history
+      description: Lists recorded volume backup runs and artifacts for a service in newest-first order.
+      operationId: listServiceVolumeBackups
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: List of volume backup records
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/volume-backups/trigger:
+    post:
+      summary: Trigger on-demand per-service volume backup
+      description: Archives a service volume or bind mount via the worker agent and uploads to S3 or local storage.
+      operationId: triggerServiceVolumeBackup
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Completed volume backup record
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/volume-backups/{backupId}/restore:
+    post:
+      summary: Restore a per-service volume backup
+      description: Stops the service container, verifies SHA-256 checksum, extracts the backup archive, and restarts the service.
+      operationId: restoreServiceVolumeBackup
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: backupId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Volume restored successfully
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/volume-backups/{backupId}:
+    delete:
+      summary: Delete a per-service volume backup
+      description: Removes a volume backup record and best-effort deletes its S3 or local archive artifact.
+      operationId: deleteServiceVolumeBackup
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: backupId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Volume backup deleted
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/crons:
     get:
       summary: List service cron jobs
@@ -1635,6 +1866,18 @@ paths:
           description: List of deployments
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/deployments/queue:
+    get:
+      summary: List active deployment queue across all services
+      description: Returns queued, building, and deploying deployments across the cluster ordered by active status then oldest-first.
+      operationId: listDeploymentQueue
+      tags:
+      - Deployments
+      responses:
+        '200':
+          description: Active deployment queue
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
   /api/v1/deployments/{id}:
     get:
       summary: Get deployment detail
@@ -1655,6 +1898,28 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/deployments/{id}/cancel:
+    post:
+      summary: Cancel a queued or running deployment
+      description: Cancels a queued, building, or deploying deployment without disrupting the previous live container.
+      operationId: cancelDeployment
+      tags:
+      - Deployments
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Updated deployment with status cancelled
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: Deployment is already in a terminal state
   /api/v1/deployments/{id}/rollback:
     post:
       summary: Rollback deployment
