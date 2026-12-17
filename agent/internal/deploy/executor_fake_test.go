@@ -348,8 +348,8 @@ func TestExecuteDeploy_StartFailureAndNoProbeStability(t *testing.T) {
 		err := exec.ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
 			DeploymentId: "dep-stable",
 			ServiceId:    "srv-st",
-			ServiceName:  "mongo-app",
-			Image:        "mongo:7",
+			ServiceName:  "static-app",
+			Image:        "nginx:alpine",
 		}, nil)
 		if err != nil {
 			t.Fatalf("expected stable container to pass, got %v", err)
