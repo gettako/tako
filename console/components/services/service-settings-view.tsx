@@ -60,6 +60,10 @@ import {
   useTriggerServiceBackup,
   useTestServiceHealthCheck,
 } from "@/hooks/use-services"
+import {
+  formatWatchPathsInput,
+  parseWatchPathsInput,
+} from "@/services/services.service"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { getServiceContainers, resolveDomainContainer } from "@/lib/container"
 import {
@@ -210,6 +214,17 @@ export function ServiceSettingsView({
   const [gitBranch, setGitBranch] = React.useState(service.gitBranch)
   const [autoDeploy, setAutoDeploy] = React.useState(true)
   const [registryId, setRegistryId] = React.useState(service.registryId || "")
+  const [triggerType, setTriggerType] = React.useState<"push" | "tag">(
+    service.triggerType === "tag" ? "tag" : "push"
+  )
+  const [watchPathsText, setWatchPathsText] = React.useState(() =>
+    formatWatchPathsInput(service.watchPaths)
+  )
+  const [tagPattern, setTagPattern] = React.useState(service.tagPattern || "")
+  const [generalSaveError, setGeneralSaveError] = React.useState<string | null>(
+    null
+  )
+  const [isSavingGeneral, setIsSavingGeneral] = React.useState(false)
 
   // Domains state
   const [domains, setDomains] = React.useState<ServiceDomain[]>(() => {
@@ -421,28 +436,46 @@ export function ServiceSettingsView({
   const targetNode = nodes.find((n) => n.id === targetNodeId)
 
   // Handle saving General settings
-  const handleSaveGeneral = () => {
-    updateService(service.id, {
-      name,
-      slug,
-      description,
-      targetNodeId,
-      restartPolicy: restartPolicy as
-        | "always"
-        | "on-failure"
-        | "unless-stopped",
-      gitBranch,
-      registryId,
-    })
-    addAuditLog({
-      action: "Service Settings Updated",
-      category: "config",
-      actor: { name: "operator@tako.internal", type: "user" },
-      target: `${service.name} (${service.id})`,
-      details: "Updated general settings, restart policy, and git tracking",
-      status: "success",
-    })
-    triggerFeedback("general")
+  const handleSaveGeneral = async () => {
+    if (isSavingGeneral) return
+    setGeneralSaveError(null)
+    setIsSavingGeneral(true)
+    const parsedWatchPaths = parseWatchPathsInput(watchPathsText)
+    const cleanedTagPattern = tagPattern.trim()
+    try {
+      await updateService(service.id, {
+        name,
+        slug,
+        description,
+        targetNodeId,
+        restartPolicy: restartPolicy as
+          | "always"
+          | "on-failure"
+          | "unless-stopped",
+        gitBranch,
+        registryId,
+        triggerType,
+        watchPaths: parsedWatchPaths,
+        tagPattern: cleanedTagPattern,
+      })
+      addAuditLog({
+        action: "Service Settings Updated",
+        category: "config",
+        actor: { name: "operator@tako.internal", type: "user" },
+        target: `${service.name} (${service.id})`,
+        details: `Updated general settings, restart policy, and deploy triggers (${triggerType})`,
+        status: "success",
+      })
+      triggerFeedback("general")
+    } catch (err) {
+      setGeneralSaveError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to save service settings."
+      )
+    } finally {
+      setIsSavingGeneral(false)
+    }
   }
 
   const resetNewDomainForm = () => {
@@ -962,6 +995,99 @@ export function ServiceSettingsView({
                     </div>
                   </Field>
                 </div>
+
+                {/* Deploy Triggers (Monorepo Watch Paths & Tag Releases) */}
+                <div className="space-y-4 rounded-md border border-border/80 bg-muted/20 p-4">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <span className="text-xs font-semibold text-foreground">
+                        Deploy Triggers
+                      </span>
+                      <p className="text-[11px] text-muted-foreground">
+                        Filter webhook deployments by changed file paths in a
+                        monorepo or trigger only on matching Git tags.
+                      </p>
+                    </div>
+                    <fieldset
+                      aria-label="Deploy trigger type"
+                      className="inline-flex rounded-md border border-border bg-background p-0.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setTriggerType("push")}
+                        className={cn(
+                          "rounded px-2.5 py-1 text-xs font-medium transition-colors",
+                          triggerType === "push"
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        On Push
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTriggerType("tag")}
+                        className={cn(
+                          "rounded px-2.5 py-1 text-xs font-medium transition-colors",
+                          triggerType === "tag"
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        On Tag
+                      </button>
+                    </fieldset>
+                  </div>
+
+                  {triggerType === "push" ? (
+                    <Field>
+                      <FieldLabel
+                        htmlFor="service-watch-paths"
+                        className="text-xs"
+                      >
+                        Watch Paths (comma-separated globs)
+                      </FieldLabel>
+                      <Input
+                        id="service-watch-paths"
+                        value={watchPathsText}
+                        onChange={(e) => setWatchPathsText(e.target.value)}
+                        placeholder="apps/web/**, packages/ui/**"
+                        className="font-mono text-xs"
+                      />
+                      <p className="text-[11px] text-muted-foreground">
+                        Leave blank to deploy on every push to{" "}
+                        <span className="font-mono">{gitBranch || "main"}</span>
+                        . Pushes that do not match any path are recorded as{" "}
+                        <span className="font-mono">skipped</span>.
+                      </p>
+                    </Field>
+                  ) : (
+                    <Field>
+                      <FieldLabel
+                        htmlFor="service-tag-pattern"
+                        className="text-xs"
+                      >
+                        Tag Pattern (glob)
+                      </FieldLabel>
+                      <Input
+                        id="service-tag-pattern"
+                        value={tagPattern}
+                        onChange={(e) => setTagPattern(e.target.value)}
+                        placeholder="v*"
+                        className="font-mono text-xs"
+                      />
+                      <p className="text-[11px] text-muted-foreground">
+                        Deploy only when a pushed Git tag matches this pattern
+                        (for example <span className="font-mono">v*</span> or{" "}
+                        <span className="font-mono">release-*</span>).
+                      </p>
+                    </Field>
+                  )}
+                </div>
+
+                {generalSaveError && (
+                  <p className="text-xs text-destructive">{generalSaveError}</p>
+                )}
               </FieldGroup>
 
               <div className="flex items-center justify-between border-t border-border pt-4">
@@ -972,6 +1098,7 @@ export function ServiceSettingsView({
                   type="button"
                   size="sm"
                   onClick={handleSaveGeneral}
+                  disabled={isSavingGeneral}
                   className="gap-2 text-xs"
                 >
                   {saveSuccess === "general" ? (

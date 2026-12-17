@@ -152,6 +152,7 @@ export const DEPLOYMENT_STATUS = {
   FAILED: "failed",
   BUILDING: "building",
   ROLLED_BACK: "rolled_back",
+  SKIPPED: "skipped",
   PENDING: "pending",
 } as const
 export type DeploymentStatus =
@@ -240,6 +241,9 @@ export interface ProjectService {
   gitRepo: string
   gitBranch: string
   commitHash?: string
+  watchPaths?: string[]
+  triggerType?: "push" | "tag"
+  tagPattern?: string
   lastDeployment: DeploymentRecord
   metrics: ServiceMetrics
   restartPolicy: "always" | "on-failure" | "unless-stopped"

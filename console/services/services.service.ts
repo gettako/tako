@@ -19,6 +19,18 @@ import type {
   ServiceVolume,
 } from "@/types/platform"
 
+export function parseWatchPathsInput(raw: string): string[] {
+  return raw
+    .split(/[\n,]/)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+}
+
+export function formatWatchPathsInput(paths?: string[]): string {
+  if (!Array.isArray(paths) || paths.length === 0) return ""
+  return paths.join(", ")
+}
+
 export interface CreateServiceInput {
   projectId: string
   nodeId: string
@@ -39,6 +51,9 @@ export interface CreateServiceInput {
   limits: { cpuCores: number; memoryMb: number }
   replicas: number
   registryId?: string
+  watchPaths?: string[]
+  triggerType?: "push" | "tag"
+  tagPattern?: string
 }
 
 export interface ServiceMetricPoint {
@@ -95,6 +110,11 @@ export async function createService(
     },
     replicas: input.replicas,
     registryId: input.registryId,
+    ...(input.watchPaths !== undefined ? { watchPaths: input.watchPaths } : {}),
+    ...(input.triggerType !== undefined
+      ? { triggerType: input.triggerType }
+      : {}),
+    ...(input.tagPattern !== undefined ? { tagPattern: input.tagPattern } : {}),
   }
   const created = await apiPost<ApiService>("/services", payload)
   return adaptService(created)
@@ -114,6 +134,10 @@ export async function updateService(
       ? normalizeRepositoryUrl(updates.gitRepo)
       : ""
   if (updates.gitBranch !== undefined) payload.branch = updates.gitBranch
+  if (updates.watchPaths !== undefined) payload.watchPaths = updates.watchPaths
+  if (updates.triggerType !== undefined)
+    payload.triggerType = updates.triggerType
+  if (updates.tagPattern !== undefined) payload.tagPattern = updates.tagPattern
   if (updates.dockerfileContent !== undefined)
     payload.dockerfile = updates.dockerfileContent
   if (updates.composeContent !== undefined)
