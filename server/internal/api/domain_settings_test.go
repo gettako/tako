@@ -2,7 +2,9 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -10,6 +12,7 @@ import (
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/db"
 )
 
 func TestDomainSettingsAndVerification(t *testing.T) {
@@ -217,5 +220,85 @@ func TestDomainSanitizationAndEdgeCases(t *testing.T) {
 	}
 	if !wildResp.Valid || !wildResp.DnsVerified {
 		t.Fatalf("expected valid and dnsVerified for wildcard domain, got %+v", wildResp)
+	}
+}
+
+func TestVerifyDomain_UsesPublicIPWithPrivateFallback(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer dbConn.Close()
+	if err := store.Migrate(dbConn); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+
+	bus := events.NewBus()
+	orch := orchestrator.New(dbConn, bus, "test-secret")
+	router := newTestRouter(t, dbConn, orch)
+	ctx := context.Background()
+
+	// Mock DNS lookup deterministically
+	origLookup := lookupDomainIPs
+	t.Cleanup(func() { lookupDomainIPs = origLookup })
+	lookupDomainIPs = func(_ context.Context, host string) ([]net.IP, error) {
+		switch host {
+		case "console.prod.example.com":
+			return []net.IP{net.ParseIP("138.2.95.21")}, nil
+		case "internal.lan.example.com":
+			return []net.IP{net.ParseIP("10.0.0.140")}, nil
+		default:
+			return nil, nil
+		}
+	}
+
+	// 1. Leader with PublicIp="138.2.95.21" and private IpAddress="10.0.0.140"
+	_, err = orch.Queries().CreateNode(ctx, db.CreateNodeParams{
+		ID:        "node-leader-pub",
+		Name:      "tako-master",
+		Role:      "leader",
+		IpAddress: "10.0.0.140",
+		PublicIp:  "138.2.95.21",
+		Status:    "online",
+	})
+	if err != nil {
+		t.Fatalf("CreateNode failed: %v", err)
+	}
+
+	body1, _ := json.Marshal(map[string]any{"domain": "console.prod.example.com"})
+	req1 := httptest.NewRequest(http.MethodPost, "/api/v1/settings/domain/verify", bytes.NewReader(body1))
+	req1.Header.Set("Content-Type", "application/json")
+	w1 := httptest.NewRecorder()
+	router.ServeHTTP(w1, req1)
+	if w1.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK, got %d: %s", w1.Code, w1.Body.String())
+	}
+	var resp1 VerifyDomainResponse
+	_ = json.Unmarshal(w1.Body.Bytes(), &resp1)
+	if resp1.ExpectedIP != "138.2.95.21" {
+		t.Fatalf("expected ExpectedIP=138.2.95.21, got %q", resp1.ExpectedIP)
+	}
+	if !resp1.DnsVerified {
+		t.Fatalf("expected dnsVerified=true when DNS matches leader PublicIp, got %+v", resp1)
+	}
+
+	// 2. Fallback to private IpAddress when PublicIp is empty
+	_, _ = dbConn.ExecContext(ctx, "UPDATE nodes SET public_ip = '' WHERE id = 'node-leader-pub'")
+
+	body2, _ := json.Marshal(map[string]any{"domain": "internal.lan.example.com"})
+	req2 := httptest.NewRequest(http.MethodPost, "/api/v1/settings/domain/verify", bytes.NewReader(body2))
+	req2.Header.Set("Content-Type", "application/json")
+	w2 := httptest.NewRecorder()
+	router.ServeHTTP(w2, req2)
+	if w2.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK, got %d: %s", w2.Code, w2.Body.String())
+	}
+	var resp2 VerifyDomainResponse
+	_ = json.Unmarshal(w2.Body.Bytes(), &resp2)
+	if resp2.ExpectedIP != "10.0.0.140" {
+		t.Fatalf("expected fallback ExpectedIP=10.0.0.140 when PublicIp empty, got %q", resp2.ExpectedIP)
+	}
+	if !resp2.DnsVerified {
+		t.Fatalf("expected dnsVerified=true on private IP fallback, got %+v", resp2)
 	}
 }
