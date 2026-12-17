@@ -4,8 +4,12 @@ import (
 	"context"
 	"net"
 	"testing"
+	"time"
 
+	"gettako.dev/tako/internal/events"
 	internalgrpc "gettako.dev/tako/internal/grpc"
+	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/store"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -184,5 +188,109 @@ func TestRegisterNodeRejectsLeaderRoleAndExecFailsClosed(t *testing.T) {
 	}
 	if execResp.GetExitCode() == 0 || execResp.GetError() == "" {
 		t.Errorf("expected non-zero exit code and error for unknown container, got code=%d, err=%s", execResp.GetExitCode(), execResp.GetError())
+	}
+}
+
+func TestRegisterNodeEnrollmentTokens(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer dbConn.Close()
+	if err := store.Migrate(dbConn); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+
+	const staticSecret = "static-agent-secret-xyz"
+	bus := events.NewBus()
+	orch := orchestrator.New(dbConn, bus, staticSecret)
+
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen failed: %v", err)
+	}
+	defer lis.Close()
+
+	srv := internalgrpc.NewServer(internalgrpc.ServerConfig{
+		AgentSecret:  staticSecret,
+		Orchestrator: orch,
+	})
+	go func() { _ = srv.Serve(lis) }()
+	defer srv.Stop()
+
+	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatalf("dial failed: %v", err)
+	}
+	defer conn.Close()
+
+	agentClient := takov1.NewAgentServiceClient(conn)
+	ctx := context.Background()
+
+	// 1. Console-issued single-use token succeeds on first registration
+	issuedToken := orch.GenerateEnrollToken()
+	reg1, err := agentClient.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+		NodeId:      "worker-issued-1",
+		Name:        "worker-issued-1",
+		IpAddress:   "10.0.1.1",
+		EnrollToken: issuedToken,
+	})
+	if err != nil {
+		t.Fatalf("expected issued enroll token to succeed, got err: %v", err)
+	}
+	if reg1.GetStatus() != "registered" || reg1.GetAuthToken() == "" {
+		t.Fatalf("unexpected register response: %+v", reg1)
+	}
+
+	// 2. Reusing the same single-use token must fail with PermissionDenied
+	_, err = agentClient.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+		NodeId:      "worker-issued-2",
+		Name:        "worker-issued-2",
+		IpAddress:   "10.0.1.2",
+		EnrollToken: issuedToken,
+	})
+	if st, ok := status.FromError(err); !ok || st.Code() != codes.PermissionDenied {
+		t.Fatalf("expected PermissionDenied on token reuse, got: %v", err)
+	}
+
+	// 3. Expired token must fail with PermissionDenied
+	shortToken, err := orch.IssueEnrollToken(ctx, 15*time.Millisecond)
+	if err != nil {
+		t.Fatalf("IssueEnrollToken failed: %v", err)
+	}
+	time.Sleep(35 * time.Millisecond)
+	_, err = agentClient.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+		NodeId:      "worker-expired",
+		Name:        "worker-expired",
+		IpAddress:   "10.0.1.3",
+		EnrollToken: shortToken,
+	})
+	if st, ok := status.FromError(err); !ok || st.Code() != codes.PermissionDenied {
+		t.Fatalf("expected PermissionDenied on expired token, got: %v", err)
+	}
+
+	// 4. Random invalid token must fail with PermissionDenied
+	_, err = agentClient.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+		NodeId:      "worker-bogus",
+		Name:        "worker-bogus",
+		IpAddress:   "10.0.1.4",
+		EnrollToken: "totally-invalid-token",
+	})
+	if st, ok := status.FromError(err); !ok || st.Code() != codes.PermissionDenied {
+		t.Fatalf("expected PermissionDenied on invalid token, got: %v", err)
+	}
+
+	// 5. Static TAKO_AGENT_SECRET fallback still works
+	regStatic, err := agentClient.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+		NodeId:      "worker-static-1",
+		Name:        "worker-static-1",
+		IpAddress:   "10.0.1.5",
+		EnrollToken: staticSecret,
+	})
+	if err != nil {
+		t.Fatalf("expected static secret fallback to succeed, got: %v", err)
+	}
+	if regStatic.GetStatus() != "registered" {
+		t.Fatalf("unexpected static register response: %+v", regStatic)
 	}
 }
