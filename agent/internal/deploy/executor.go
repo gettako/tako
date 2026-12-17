@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -353,11 +354,14 @@ func (e *Executor) ExecuteDeployWithCallback(
 			)
 			if err == nil {
 				startErr := e.dockerCli.ContainerStart(ctx, resp.ID, container.StartOptions{})
-				if startErr != nil && strings.Contains(startErr.Error(), "port is already allocated") {
-					sendLog("Deploy", fmt.Sprintf("Notice: host port %d is occupied. Falling back to Traefik domain routing.", targetPort), false)
+				// A busy host port must only cost us that one binding: retry without it and keep the rest.
+				for remaining := replicaPortBindings; startErr != nil && isPortConflict(startErr) && len(remaining) > 0; {
+					var dropped []string
+					remaining, dropped = dropConflictingBinding(remaining, startErr.Error())
+					sendLog("Deploy", fmt.Sprintf("Notice: host port conflict (%v). Dropping binding(s) %s and keeping %d other port(s).", startErr, strings.Join(dropped, ", "), countBindings(remaining)), false)
 
 					_ = e.dockerCli.ContainerRemove(ctx, resp.ID, container.RemoveOptions{Force: true})
-					respFallback, createFallbackErr := e.dockerCli.ContainerCreate(
+					respRetry, createRetryErr := e.dockerCli.ContainerCreate(
 						ctx,
 						&container.Config{
 							Image:        targetImage,
@@ -369,7 +373,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 						},
 						&container.HostConfig{
 							RestartPolicy: container.RestartPolicy{Name: "unless-stopped"},
-							PortBindings:  nil,
+							PortBindings:  remaining,
 							Resources:     containerResources,
 							Binds:         binds,
 							LogConfig:     logConfig,
@@ -382,10 +386,12 @@ func (e *Executor) ExecuteDeployWithCallback(
 						nil,
 						rName,
 					)
-					if createFallbackErr == nil {
-						resp = respFallback
-						startErr = e.dockerCli.ContainerStart(ctx, resp.ID, container.StartOptions{})
+					if createRetryErr != nil {
+						startErr = createRetryErr
+						break
 					}
+					resp = respRetry
+					startErr = e.dockerCli.ContainerStart(ctx, resp.ID, container.StartOptions{})
 				}
 
 				if startErr != nil {
@@ -803,4 +809,47 @@ func buildContainerBinds(serviceName, targetImage string, envVars map[string]str
 	}
 
 	return binds
+}
+
+func isPortConflict(err error) bool {
+	m := strings.ToLower(err.Error())
+	return strings.Contains(m, "port is already allocated") || strings.Contains(m, "address already in use")
+}
+
+func countBindings(m nat.PortMap) int {
+	n := 0
+	for _, b := range m {
+		n += len(b)
+	}
+	return n
+}
+
+var conflictHostPortRe = regexp.MustCompile(`(?:Bind for|listen (?:tcp|udp)[46]?|bind:?)[^\n]*?:(\d+)\b`)
+
+// dropConflictingBinding returns a copy of bindings without the host port named in a Docker
+// "port is already allocated" error, plus a description of what was dropped. If the error does
+// not name a port, every binding is dropped (the pre-existing behaviour) and reported as such.
+func dropConflictingBinding(bindings nat.PortMap, errMsg string) (nat.PortMap, []string) {
+	out := make(nat.PortMap, len(bindings))
+	var dropped []string
+	if m := conflictHostPortRe.FindStringSubmatch(errMsg); m != nil {
+		for port, bs := range bindings {
+			for _, b := range bs {
+				if b.HostPort == m[1] {
+					dropped = append(dropped, fmt.Sprintf("%s:%s->%s", b.HostIP, b.HostPort, port))
+					continue
+				}
+				out[port] = append(out[port], b)
+			}
+		}
+		if len(dropped) > 0 {
+			return out, dropped
+		}
+	}
+	for port, bs := range bindings {
+		for _, b := range bs {
+			dropped = append(dropped, fmt.Sprintf("%s:%s->%s", b.HostIP, b.HostPort, port))
+		}
+	}
+	return nat.PortMap{}, dropped
 }
