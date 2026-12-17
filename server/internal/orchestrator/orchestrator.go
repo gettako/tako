@@ -4,7 +4,9 @@ package orchestrator
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log"
@@ -241,14 +243,73 @@ func (o *Orchestrator) DispatchContainerAction(ctx context.Context, nodeID, cont
 	return o.agents.DispatchContainerAction(ctx, nodeID, containerID, action)
 }
 
-// GenerateEnrollToken creates a cryptographically random enrollment token.
+const enrollTokenTimeFormat = "2006-01-02 15:04:05.000000000"
+
+func hashEnrollToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
+}
+
+// IssueEnrollToken generates a cryptographically random single-use enrollment token,
+// persists its SHA-256 hash in SQLite with the given TTL, and returns the plaintext token.
+func (o *Orchestrator) IssueEnrollToken(ctx context.Context, ttl time.Duration) (string, error) {
+	if ttl <= 0 {
+		ttl = 24 * time.Hour
+	}
+	token := randomHex(24)
+	if o.db != nil {
+		expiresAt := time.Now().UTC().Add(ttl).Format(enrollTokenTimeFormat)
+		if _, err := o.db.ExecContext(ctx,
+			`INSERT INTO enrollment_tokens (token_hash, expires_at) VALUES (?, ?)`,
+			hashEnrollToken(token), expiresAt,
+		); err != nil {
+			return "", fmt.Errorf("failed to persist enrollment token: %w", err)
+		}
+	}
+	return token, nil
+}
+
+// GenerateEnrollToken creates and persists a single-use enrollment token valid for 24 hours.
 func (o *Orchestrator) GenerateEnrollToken() string {
-	return randomHex(24)
+	token, err := o.IssueEnrollToken(context.Background(), 24*time.Hour)
+	if err != nil {
+		return randomHex(24)
+	}
+	return token
+}
+
+func (o *Orchestrator) consumeEnrollToken(ctx context.Context, token string) (bool, error) {
+	if token == "" || o.db == nil {
+		return false, nil
+	}
+	now := time.Now().UTC().Format(enrollTokenTimeFormat)
+	res, err := o.db.ExecContext(ctx,
+		`UPDATE enrollment_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?`,
+		now, hashEnrollToken(token), now,
+	)
+	if err != nil {
+		return false, err
+	}
+	n, _ := res.RowsAffected()
+	return n == 1, nil
 }
 
 // RegisterNode handles node registration handshake and persists node record.
 func (o *Orchestrator) RegisterNode(ctx context.Context, req *takov1.RegisterNodeRequest) (*takov1.RegisterNodeResponse, error) {
-	if o.enrollToken != "" && req.GetEnrollToken() != o.enrollToken {
+	reqToken := req.GetEnrollToken()
+	authorized := false
+	if o.enrollToken != "" && reqToken == o.enrollToken {
+		authorized = true
+	} else if reqToken != "" {
+		consumed, err := o.consumeEnrollToken(ctx, reqToken)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to verify enrollment token: %v", err)
+		}
+		authorized = consumed
+	} else if o.enrollToken == "" {
+		authorized = true
+	}
+	if !authorized {
 		return nil, status.Error(codes.PermissionDenied, "invalid enrollment token")
 	}
 
