@@ -3,6 +3,7 @@
 import * as React from "react"
 import {
   AlertTriangle,
+  Ban,
   CheckCircle2,
   Clock,
   GitBranch,
@@ -17,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
+  canCancelDeployment,
   canRollbackDeployment,
   DEPLOYMENT_STATUS_FILTER_OPTIONS,
   getDeploymentStatusMeta,
@@ -33,6 +35,8 @@ export interface DeploymentHistoryTableProps {
   selectedDeploymentId?: string
   onSelectDeployment: (deployment: DeploymentRecord) => void
   onRequestRollback: (deployment: DeploymentRecord) => void
+  onCancelDeployment?: (deployment: DeploymentRecord) => void
+  cancellingId?: string | null
   isDeploying?: boolean
   activeCommitHash?: string
   activeDeploymentId?: string
@@ -45,6 +49,8 @@ export function DeploymentHistoryTable({
   selectedDeploymentId,
   onSelectDeployment,
   onRequestRollback,
+  onCancelDeployment,
+  cancellingId = null,
   isDeploying = false,
   activeCommitHash,
   activeDeploymentId,
@@ -355,7 +361,27 @@ export function DeploymentHistoryTable({
                     {/* Actions */}
                     <td className="px-4 py-3.5 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        {isCurrentActive ? (
+                        {canCancelDeployment(dep) && onCancelDeployment ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            disabled={cancellingId === dep.id}
+                            onClick={() => onCancelDeployment(dep)}
+                            className="h-7 gap-1 border-rose-500/40 font-mono text-[11px] text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+                          >
+                            {cancellingId === dep.id ? (
+                              <Loader2 className="size-3 animate-spin" />
+                            ) : (
+                              <Ban className="size-3" />
+                            )}
+                            <span>
+                              {dep.rawStatus === "queued"
+                                ? "Cancel Queue"
+                                : "Cancel"}
+                            </span>
+                          </Button>
+                        ) : isCurrentActive ? (
                           <div className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-500">
                             <CheckCircle2 className="size-3.5" />
                             <span className="hidden lg:inline">Active</span>

@@ -10,6 +10,7 @@ import { AppHeader } from "@/components/layout/app-header"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { MobileNavigation } from "@/components/layout/mobile-navigation"
 import { usePlatformData } from "@/context/platform-data-context"
+import { useDeploymentQueue } from "@/hooks/use-deployments"
 import { buildBreadcrumbs } from "@/lib/breadcrumbs"
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -18,6 +19,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
   const [isCollapsed, setIsCollapsed] = React.useState(false)
   const { nodes, projects, services, status, error } = usePlatformData()
+  const { data: activeQueue = [] } = useDeploymentQueue(
+    status === "authenticated"
+  )
 
   const breadcrumbs = React.useMemo(
     () => buildBreadcrumbs(pathname, { nodes, projects, services }),
@@ -26,6 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const navBadges: Record<string, string | undefined> = {
     "/projects": projects.length > 0 ? `${projects.length}` : undefined,
+    "/deployments": activeQueue.length > 0 ? `${activeQueue.length}` : undefined,
     "/nodes": nodes.length > 0 ? `${nodes.length}` : undefined,
   }
 

@@ -152,6 +152,7 @@ export const DEPLOYMENT_STATUS = {
   FAILED: "failed",
   BUILDING: "building",
   ROLLED_BACK: "rolled_back",
+  CANCELLED: "cancelled",
   SKIPPED: "skipped",
   PENDING: "pending",
 } as const
@@ -161,11 +162,19 @@ export type DeploymentStatus =
 export interface DeploymentRecord {
   id: string
   serviceId: string
+  serviceName?: string
+  serviceSlug?: string
+  projectId?: string
+  projectName?: string
+  nodeId?: string
+  nodeName?: string
   status: DeploymentStatus
+  rawStatus?: string
   triggerBy: string
   commitHash: string
   duration: string
   startedAt: string
+  startedAtIso?: string
   message: string
   branch?: string
   author?: string

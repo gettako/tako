@@ -87,6 +87,12 @@ export interface ApiDeploymentStep {
 export interface ApiDeployment {
   id: string
   serviceId: string
+  serviceName?: string
+  serviceSlug?: string
+  projectId?: string
+  projectName?: string
+  nodeId?: string
+  nodeName?: string
   commitHash: string
   commitMessage: string
   branch: string

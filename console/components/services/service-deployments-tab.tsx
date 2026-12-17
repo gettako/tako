@@ -29,6 +29,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
+  useCancelDeploy,
   useServiceDeployments,
   useTriggerDeploy,
   useTriggerRollback,
@@ -51,7 +52,11 @@ import {
 import { cn } from "@/lib/utils"
 import { formatCommitHash } from "@/lib/adapters"
 import { ApiError } from "@/lib/api"
-import { formatRollbackError, getDeploymentStatusMeta } from "@/lib/status"
+import {
+  formatCancelDeploymentError,
+  formatRollbackError,
+  getDeploymentStatusMeta,
+} from "@/lib/status"
 
 interface ServiceDeploymentsTabProps {
   service: ProjectService
@@ -67,6 +72,23 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
 
   const triggerDeployMutation = useTriggerDeploy(service.id)
   const triggerRollbackMutation = useTriggerRollback(service.id)
+  const cancelDeployMutation = useCancelDeploy(service.id)
+  const [cancellingId, setCancellingId] = React.useState<string | null>(null)
+  const [cancelError, setCancelError] = React.useState<string | null>(null)
+
+  const handleCancelDeployment = async (dep: DeploymentRecord) => {
+    if (!dep.id || cancellingId) return
+    setCancelError(null)
+    setCancellingId(dep.id)
+    try {
+      await cancelDeployMutation.mutateAsync(dep.id)
+      await loadDeployments()
+    } catch (err) {
+      setCancelError(formatCancelDeploymentError(err))
+    } finally {
+      setCancellingId(null)
+    }
+  }
 
   const isDeploying =
     activeDeployingId === service.id ||
@@ -679,12 +701,35 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
         )}
       </div>
 
+      {cancelError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-500"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="size-4 shrink-0" />
+            <span>{cancelError}</span>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => setCancelError(null)}
+            className="text-rose-500 hover:bg-rose-500/10"
+          >
+            Dismiss
+          </Button>
+        </div>
+      )}
+
       {/* Deployment History Table (Clicking row adapts the pipeline information above) */}
       <DeploymentHistoryTable
         deployments={history}
         selectedDeploymentId={selectedDeployment.id}
         onSelectDeployment={handleSelectDeploymentFromTable}
         onRequestRollback={handleOpenRollbackDialog}
+        onCancelDeployment={handleCancelDeployment}
+        cancellingId={cancellingId}
         isDeploying={isDeploying}
         activeDeploymentId={activeDeploymentId}
         activeCommitHash={service.lastDeployment?.commitHash}

@@ -56,6 +56,7 @@ export const DEPLOYMENT_STATUS_FILTER_OPTIONS: ReadonlyArray<{
   { value: DEPLOYMENT_STATUS.SUPERSEDED, label: "Superseded" },
   { value: DEPLOYMENT_STATUS.FAILED, label: "Failed" },
   { value: DEPLOYMENT_STATUS.ROLLED_BACK, label: "Rolled Back" },
+  { value: DEPLOYMENT_STATUS.CANCELLED, label: "Cancelled" },
   { value: DEPLOYMENT_STATUS.SKIPPED, label: "Skipped" },
 ]
 
@@ -76,6 +77,9 @@ export function normalizeDeploymentStatus(
       return DEPLOYMENT_STATUS.FAILED
     case DEPLOYMENT_STATUS.ROLLED_BACK:
       return DEPLOYMENT_STATUS.ROLLED_BACK
+    case DEPLOYMENT_STATUS.CANCELLED:
+    case "canceled":
+      return DEPLOYMENT_STATUS.CANCELLED
     case DEPLOYMENT_STATUS.SKIPPED:
       return DEPLOYMENT_STATUS.SKIPPED
     case "queued":
@@ -130,6 +134,16 @@ export function getDeploymentStatusMeta(
         dotClass: "bg-amber-500",
         isRollbackEligible: true,
       }
+    case DEPLOYMENT_STATUS.CANCELLED:
+      return {
+        status: DEPLOYMENT_STATUS.CANCELLED,
+        label: "Cancelled",
+        tone: "neutral",
+        badgeClass:
+          "border-slate-500/30 bg-slate-500/10 text-slate-600 dark:text-slate-400",
+        dotClass: "bg-slate-400",
+        isRollbackEligible: false,
+      }
     case DEPLOYMENT_STATUS.SKIPPED:
       return {
         status: DEPLOYMENT_STATUS.SKIPPED,
@@ -178,6 +192,34 @@ export function canRollbackDeployment(
     return false
   }
   return getDeploymentStatusMeta(deployment.status).isRollbackEligible
+}
+
+export function canCancelDeployment(
+  deployment: Pick<DeploymentRecord, "id" | "status" | "rawStatus">
+): boolean {
+  if (!deployment.id) return false
+  if (deployment.status === DEPLOYMENT_STATUS.BUILDING) return true
+  const raw = (deployment.rawStatus ?? "").trim().toLowerCase()
+  return raw === "queued" || raw === "building" || raw === "deploying"
+}
+
+export function formatCancelDeploymentError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 404) {
+      return "Deployment not found. It may have been removed."
+    }
+    if (error.status === 409) {
+      return (
+        error.message ||
+        "This deployment has already finished and can no longer be cancelled."
+      )
+    }
+    return error.message || `Cancel failed (HTTP ${error.status}).`
+  }
+  if (error instanceof Error && error.message) {
+    return error.message
+  }
+  return "Failed to cancel deployment. Please try again."
 }
 
 export function formatRollbackError(error: unknown): string {

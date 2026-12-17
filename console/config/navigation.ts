@@ -5,6 +5,7 @@ import {
   FolderGit2,
   LayoutDashboard,
   Radio,
+  Rocket,
   ScrollText,
   Server,
   Settings,
@@ -39,6 +40,12 @@ export const navigationGroups: NavigationGroup[] = [
         href: "/projects",
         icon: FolderGit2,
         commandLabel: "Projects & Services",
+      },
+      {
+        name: "Deployments",
+        href: "/deployments",
+        icon: Rocket,
+        commandLabel: "Deployment Queue & History",
       },
       {
         name: "Live Traffic",
