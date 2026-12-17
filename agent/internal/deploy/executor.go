@@ -219,6 +219,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 	}
 
 	// Step 3: Run Container
+	var healthConfig *container.HealthConfig
 	if e.dockerCli != nil {
 		// Stop & remove existing container with the same name if exists (re-deploying same commit)
 		_ = e.dockerCli.ContainerStop(ctx, containerName, container.StopOptions{})
@@ -273,36 +274,10 @@ func (e *Executor) ExecuteDeployWithCallback(
 			binds = append(binds, fmt.Sprintf("tako-data-%s:/data/db", serviceName))
 		}
 
-		var healthConfig *container.HealthConfig
-		if healthPath := req.GetEnvVars()["TAKO_HEALTHCHECK_PATH"]; healthPath != "" {
-			interval := 15 * time.Second
-			if v, err := strconv.Atoi(req.GetEnvVars()["TAKO_HEALTHCHECK_INTERVAL"]); err == nil && v > 0 {
-				interval = time.Duration(v) * time.Second
-			}
-			timeout := 5 * time.Second
-			if v, err := strconv.Atoi(req.GetEnvVars()["TAKO_HEALTHCHECK_TIMEOUT"]); err == nil && v > 0 {
-				timeout = time.Duration(v) * time.Second
-			}
-			retries := 3
-			if v, err := strconv.Atoi(req.GetEnvVars()["TAKO_HEALTHCHECK_RETRIES"]); err == nil && v > 0 {
-				retries = v
-			}
-			startPeriod := 5 * time.Second
-			if v, err := strconv.Atoi(req.GetEnvVars()["TAKO_HEALTHCHECK_INITIAL_DELAY"]); err == nil && v > 0 {
-				startPeriod = time.Duration(v) * time.Second
-			}
-			checkPort := targetPort
-			if v, err := strconv.Atoi(req.GetEnvVars()["TAKO_HEALTHCHECK_PORT"]); err == nil && v > 0 {
-				checkPort = v
-			}
-			healthConfig = &container.HealthConfig{
-				Test:        []string{"CMD-SHELL", fmt.Sprintf("wget -q -O - http://127.0.0.1:%d%s > /dev/null || curl -f http://127.0.0.1:%d%s > /dev/null || exit 1", checkPort, healthPath, checkPort, healthPath)},
-				Interval:    interval,
-				Timeout:     timeout,
-				Retries:     retries,
-				StartPeriod: startPeriod,
-			}
-			sendLog("Health check", fmt.Sprintf("Configured container health probe: GET http://127.0.0.1:%d%s (every %v, retries %d)", checkPort, healthPath, interval, retries), false)
+		var healthDesc string
+		healthConfig, healthDesc = buildContainerHealthConfig(targetImage, req.GetEnvVars(), targetPort)
+		if healthConfig != nil && healthDesc != "" {
+			sendLog("Health check", healthDesc, false)
 		}
 
 		logConfig := container.LogConfig{
@@ -393,7 +368,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 		healthy := false
 		var lastInspectErr error
 		maxAttempts := 15
-		if req.GetEnvVars()["TAKO_HEALTHCHECK_PATH"] != "" {
+		if healthConfig != nil {
 			maxAttempts = 35 // Allow up to 35s for health check warming up
 		}
 
@@ -428,7 +403,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 					sendLog("Health check", errMsg, true)
 					return fmt.Errorf("container terminated by OOM killer")
 				}
-				hasHealthProbe := req.GetEnvVars()["TAKO_HEALTHCHECK_PATH"] != ""
+				hasHealthProbe := healthConfig != nil
 				if inspect.State.Health != nil {
 					switch inspect.State.Health.Status {
 					case "unhealthy":
@@ -501,4 +476,82 @@ func (e *Executor) ExecuteDeployWithCallback(
 	sendLog("Live", fmt.Sprintf("Service %s is live and ready to receive traffic!", serviceName), false)
 
 	return nil
+}
+
+// buildContainerHealthConfig builds a Docker container HealthConfig using protocol-appropriate
+// readiness probes for databases (never HTTP) and HTTP GET probes for application services.
+func buildContainerHealthConfig(image string, envVars map[string]string, targetPort int) (*container.HealthConfig, string) {
+	interval := 15 * time.Second
+	if v, err := strconv.Atoi(envVars["TAKO_HEALTHCHECK_INTERVAL"]); err == nil && v > 0 {
+		interval = time.Duration(v) * time.Second
+	}
+	timeout := 5 * time.Second
+	if v, err := strconv.Atoi(envVars["TAKO_HEALTHCHECK_TIMEOUT"]); err == nil && v > 0 {
+		timeout = time.Duration(v) * time.Second
+	}
+	retries := 3
+	if v, err := strconv.Atoi(envVars["TAKO_HEALTHCHECK_RETRIES"]); err == nil && v > 0 {
+		retries = v
+	}
+	startPeriod := 5 * time.Second
+	if v, err := strconv.Atoi(envVars["TAKO_HEALTHCHECK_INITIAL_DELAY"]); err == nil && v > 0 {
+		startPeriod = time.Duration(v) * time.Second
+	}
+	checkPort := targetPort
+	if v, err := strconv.Atoi(envVars["TAKO_HEALTHCHECK_PORT"]); err == nil && v > 0 {
+		checkPort = v
+	}
+
+	lowerImg := strings.ToLower(image)
+	isDatabase := strings.EqualFold(envVars["_TAKO_SERVICE_TYPE"], "database") ||
+		strings.EqualFold(envVars["TAKO_SERVICE_TYPE"], "database")
+
+	var dbCmd string
+	var dbLabel string
+	switch {
+	case strings.Contains(lowerImg, "postgres"):
+		dbCmd = `pg_isready -U "${POSTGRES_USER:-postgres}" -d "${POSTGRES_DB:-postgres}"`
+		dbLabel = "pg_isready"
+	case strings.Contains(lowerImg, "mysql") || strings.Contains(lowerImg, "mariadb"):
+		dbCmd = `mysqladmin ping -h 127.0.0.1 -u root ${MYSQL_ROOT_PASSWORD:+-p"$MYSQL_ROOT_PASSWORD"}`
+		dbLabel = "mysqladmin ping"
+	case strings.Contains(lowerImg, "redis") || strings.Contains(lowerImg, "valkey"):
+		if envVars["REDIS_PASSWORD"] != "" {
+			dbCmd = `redis-cli -a "$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG`
+		} else {
+			dbCmd = `if [ -n "$REDIS_PASSWORD" ]; then redis-cli -a "$REDIS_PASSWORD" --no-auth-warning ping; else redis-cli ping; fi | grep -q PONG`
+		}
+		dbLabel = "redis-cli ping"
+	case strings.Contains(lowerImg, "mongo"):
+		dbCmd = `mongosh --quiet --eval "db.adminCommand('ping').ok" || mongo --quiet --eval "db.adminCommand('ping').ok"`
+		dbLabel = "mongosh ping"
+	case isDatabase:
+		if checkPort <= 0 {
+			checkPort = 5432
+		}
+		dbCmd = fmt.Sprintf(`nc -z 127.0.0.1 %d || (exec 3<>/dev/tcp/127.0.0.1/%d) 2>/dev/null || exit 1`, checkPort, checkPort)
+		dbLabel = fmt.Sprintf("TCP 127.0.0.1:%d", checkPort)
+	}
+
+	if dbCmd != "" {
+		return &container.HealthConfig{
+			Test:        []string{"CMD-SHELL", dbCmd},
+			Interval:    interval,
+			Timeout:     timeout,
+			Retries:     retries,
+			StartPeriod: startPeriod,
+		}, fmt.Sprintf("Configured database readiness probe: %s (every %v, retries %d)", dbLabel, interval, retries)
+	}
+
+	if healthPath := envVars["TAKO_HEALTHCHECK_PATH"]; healthPath != "" {
+		return &container.HealthConfig{
+			Test:        []string{"CMD-SHELL", fmt.Sprintf("wget -q -O - http://127.0.0.1:%d%s > /dev/null || curl -f http://127.0.0.1:%d%s > /dev/null || exit 1", checkPort, healthPath, checkPort, healthPath)},
+			Interval:    interval,
+			Timeout:     timeout,
+			Retries:     retries,
+			StartPeriod: startPeriod,
+		}, fmt.Sprintf("Configured container health probe: GET http://127.0.0.1:%d%s (every %v, retries %d)", checkPort, healthPath, interval, retries)
+	}
+
+	return nil, ""
 }

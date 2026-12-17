@@ -856,7 +856,11 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		})
 		defer sess.UnregisterDeployLogCallback(depID)
 
-		if srv.HealthCheckPath != "" {
+		if srv.Type == "database" {
+			envMap["_TAKO_SERVICE_TYPE"] = "database"
+			// Database services use protocol-specific readiness probes on the agent, never HTTP GET.
+			delete(envMap, "TAKO_HEALTHCHECK_PATH")
+		} else if srv.HealthCheckPath != "" {
 			envMap["TAKO_HEALTHCHECK_PATH"] = srv.HealthCheckPath
 			if srv.HealthCheckPort > 0 {
 				envMap["TAKO_HEALTHCHECK_PORT"] = fmt.Sprintf("%d", srv.HealthCheckPort)
