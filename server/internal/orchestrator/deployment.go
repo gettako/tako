@@ -491,6 +491,31 @@ func (o *Orchestrator) UpdateService(ctx context.Context, id string, p UpdateSer
 	return &updated, nil
 }
 
+// NormalizeServiceType normalizes generic service types ("", "app", "docker", "dockerfile")
+// based on deployment source so image-only workloads report "image" and compose stacks report "compose".
+func NormalizeServiceType(rawType, image, repository, composeFile string) string {
+	t := strings.ToLower(strings.TrimSpace(rawType))
+	if t == "database" {
+		return "database"
+	}
+	hasCompose := strings.TrimSpace(composeFile) != ""
+	hasImage := strings.TrimSpace(image) != ""
+	hasRepo := strings.TrimSpace(repository) != ""
+	if t == "" || t == "app" || t == "docker" || t == "dockerfile" {
+		if hasCompose {
+			return "compose"
+		}
+		if hasImage && !hasRepo {
+			return "image"
+		}
+		if t == "" {
+			return "app"
+		}
+		return t
+	}
+	return t
+}
+
 // CreateService creates a new service, associates domains and environment variables.
 func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams) (*db.Service, error) {
 	if p.ProjectID == "" {
@@ -538,9 +563,7 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 			p.Slug = "srv-" + randomHex(4)
 		}
 	}
-	if p.Type == "" {
-		p.Type = "app"
-	}
+	p.Type = NormalizeServiceType(p.Type, p.Image, p.Repository, p.ComposeFile)
 	if p.Branch == "" {
 		p.Branch = "main"
 	}

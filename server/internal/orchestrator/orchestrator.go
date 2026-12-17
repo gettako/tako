@@ -469,8 +469,27 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 	})
 
 	// Process container-level real-time telemetry from agent
+	containersPayload := make([]map[string]any, 0, len(req.GetContainers()))
 	if len(req.GetContainers()) > 0 {
 		o.telemetry.RecordContainerSamples(req.GetContainers())
+		for _, c := range req.GetContainers() {
+			slug := strings.TrimSpace(c.GetServiceSlug())
+			if slug == "" {
+				if cands := extractSlugCandidatesFromContainerName(c.GetName()); len(cands) > 0 {
+					slug = cands[len(cands)-1]
+				}
+			}
+			containersPayload = append(containersPayload, map[string]any{
+				"service_id":      c.GetServiceId(),
+				"service_slug":    slug,
+				"name":            c.GetName(),
+				"cpu_percent":     c.GetCpuPercent(),
+				"memory_used_mb":  c.GetMemoryUsedMb(),
+				"memory_limit_mb": c.GetMemoryLimitMb(),
+				"network_rx_kbps": c.GetNetworkRxKbps(),
+				"network_tx_kbps": c.GetNetworkTxKbps(),
+			})
+		}
 	}
 
 	o.bus.Publish(events.Event{
@@ -483,6 +502,7 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 			"network_rx_kbps": req.GetNetworkRxKbps(),
 			"network_tx_kbps": req.GetNetworkTxKbps(),
 			"timestamp":       req.GetTimestamp(),
+			"containers":      containersPayload,
 		},
 	})
 

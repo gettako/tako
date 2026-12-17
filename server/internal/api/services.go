@@ -347,7 +347,7 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		NodeID:              s.NodeID,
 		Name:                s.Name,
 		Slug:                s.Slug,
-		Type:                s.Type,
+		Type:                orchestrator.NormalizeServiceType(s.Type, s.Image, s.Repository, s.ComposeFile),
 		Status:              s.Status,
 		Repository:          s.Repository,
 		Branch:              s.Branch,
@@ -661,7 +661,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					envVars = []ServiceEnvVarResponse{}
 				}
 				var usage *ServiceUsageResponse
-				if (!hasNode || node.Status != "offline") && s.Status != "stopped" {
+				if !hasNode || node.Status != "offline" {
 					if pt, ok := orch.GetLatestServiceTelemetry(s.ID, s.Slug); ok {
 						usage = &ServiceUsageResponse{
 							CPUPercent:    pt.CPUPercent,

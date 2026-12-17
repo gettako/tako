@@ -389,3 +389,262 @@ func TestIssue29_PipelineStagesPreserveDistinctTimestamps(t *testing.T) {
 		seenStarts[st.StartedAt] = st.Name
 	}
 }
+
+func TestIssue29_NormalizeServiceTypeOnCreateAndExistingRows(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer dbConn.Close()
+	if err := store.Migrate(dbConn); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+
+	bus := events.NewBus()
+	orch := orchestrator.New(dbConn, bus, "test-secret")
+	router := newTestRouter(t, dbConn, orch)
+	ctx := context.Background()
+
+	_, _ = orch.Queries().CreateNode(ctx, db.CreateNodeParams{ID: "node-type-1", Name: "master", Role: "leader", Status: "online"})
+	proj, _ := orch.Queries().CreateProject(ctx, db.CreateProjectParams{
+		ID: "proj-type-1", Name: "Type Proj", Slug: "type-proj", Environment: "production", Status: "healthy", Tags: "[]",
+	})
+
+	createReq := func(payload map[string]any) ServiceResponse {
+		t.Helper()
+		b, _ := json.Marshal(payload)
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/services", bytes.NewReader(b))
+		req.Header.Set("Content-Type", "application/json")
+		router.ServeHTTP(w, req)
+		if w.Code != http.StatusCreated {
+			t.Fatalf("POST /api/v1/services failed (%d): %s", w.Code, w.Body.String())
+		}
+		var out ServiceResponse
+		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+			t.Fatalf("decode response: %v", err)
+		}
+		return out
+	}
+
+	// 1. type="app" + image + empty repository -> normalized to "image"
+	imgSvc := createReq(map[string]any{
+		"projectId": proj.ID,
+		"nodeId":    "node-type-1",
+		"name":      "Hello Tako",
+		"slug":      "hello-tako",
+		"type":      "app",
+		"image":     "nginx:alpine",
+		"ports":     []int{80},
+	})
+	if imgSvc.Type != "image" {
+		t.Fatalf("expected type='image' for image-only service created with type='app', got %q", imgSvc.Type)
+	}
+
+	// 2. type="dockerfile" + image + empty repository -> normalized to "image"
+	dockerImgSvc := createReq(map[string]any{
+		"projectId": proj.ID,
+		"nodeId":    "node-type-1",
+		"name":      "Feat Volbackup",
+		"slug":      "feat-volbackup",
+		"type":      "dockerfile",
+		"image":     "nginx:alpine",
+		"ports":     []int{80},
+	})
+	if dockerImgSvc.Type != "image" {
+		t.Fatalf("expected type='image' for image-only service created with type='dockerfile', got %q", dockerImgSvc.Type)
+	}
+
+	// 3. type="app" + composeFile -> normalized to "compose"
+	composeSvc := createReq(map[string]any{
+		"projectId":   proj.ID,
+		"nodeId":      "node-type-1",
+		"name":        "Compose Stack",
+		"slug":        "compose-stack",
+		"type":        "app",
+		"composeFile": "services:\n  web:\n    image: nginx:alpine\n",
+	})
+	if composeSvc.Type != "compose" {
+		t.Fatalf("expected type='compose' when composeFile is set, got %q", composeSvc.Type)
+	}
+
+	// 4. type="app" + git repository -> remains "app"
+	gitSvc := createReq(map[string]any{
+		"projectId":  proj.ID,
+		"nodeId":     "node-type-1",
+		"name":       "Git App",
+		"slug":       "git-app",
+		"type":       "app",
+		"repository": "https://github.com/gettako/demo",
+		"ports":      []int{3000},
+	})
+	if gitSvc.Type != "app" {
+		t.Fatalf("expected type='app' for repository-backed service, got %q", gitSvc.Type)
+	}
+
+	// 5. Legacy DB row stored with type="app" + image="nginx:alpine" + repository=""
+	if _, err := dbConn.ExecContext(ctx, "UPDATE services SET type = 'app' WHERE id = ?", imgSvc.ID); err != nil {
+		t.Fatalf("force legacy DB type='app' failed: %v", err)
+	}
+
+	wList := httptest.NewRecorder()
+	router.ServeHTTP(wList, httptest.NewRequest(http.MethodGet, "/api/v1/services", nil))
+	var list []ServiceResponse
+	_ = json.Unmarshal(wList.Body.Bytes(), &list)
+	foundInList := false
+	for _, s := range list {
+		if s.ID == imgSvc.ID {
+			foundInList = true
+			if s.Type != "image" {
+				t.Fatalf("GET /api/v1/services: expected legacy image-only row normalized to 'image', got %q", s.Type)
+			}
+		}
+	}
+	if !foundInList {
+		t.Fatalf("service %s not found in GET /api/v1/services", imgSvc.ID)
+	}
+
+	wDetail := httptest.NewRecorder()
+	router.ServeHTTP(wDetail, httptest.NewRequest(http.MethodGet, "/api/v1/services/"+imgSvc.ID, nil))
+	var detail ServiceResponse
+	_ = json.Unmarshal(wDetail.Body.Bytes(), &detail)
+	if detail.Type != "image" {
+		t.Fatalf("GET /api/v1/services/{id}: expected legacy image-only row normalized to 'image', got %q", detail.Type)
+	}
+}
+
+func TestIssue29_HeartbeatPublishesContainersInNodeMetricsAndMatchesServiceEndpoints(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer dbConn.Close()
+	if err := store.Migrate(dbConn); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+
+	bus := events.NewBus()
+	orch := orchestrator.New(dbConn, bus, "test-secret")
+	router := newTestRouter(t, dbConn, orch)
+	ctx := context.Background()
+
+	_, _ = orch.Queries().CreateNode(ctx, db.CreateNodeParams{ID: "node-sse-1", Name: "master", Role: "leader", Status: "online"})
+	proj, _ := orch.Queries().CreateProject(ctx, db.CreateProjectParams{
+		ID: "proj-sse-1", Name: "SSE Proj", Slug: "sse-proj", Environment: "production", Status: "healthy", Tags: "[]",
+	})
+	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{
+		ProjectID: proj.ID,
+		NodeID:    "node-sse-1",
+		Name:      "Feat Volbackup",
+		Slug:      "feat-volbackup",
+		Type:      "app",
+		Image:     "nginx:alpine",
+		Ports:     []int32{80},
+	})
+	if err != nil {
+		t.Fatalf("CreateService failed: %v", err)
+	}
+	// Keep status as "deploying" to verify active telemetry is not hidden while deploying
+	_ = orch.Queries().UpdateServiceStatus(ctx, db.UpdateServiceStatusParams{ID: srv.ID, Status: "deploying"})
+
+	sub := bus.Subscribe()
+	defer bus.Unsubscribe(sub)
+
+	_, err = orch.Heartbeat(ctx, &takov1.HeartbeatRequest{
+		NodeId:        "node-sse-1",
+		CpuPercent:    15.0,
+		MemoryUsedMb:  1024,
+		DiskUsedGb:    20,
+		NetworkRxKbps: 10.5,
+		NetworkTxKbps: 5.5,
+		Timestamp:     time.Now().Unix(),
+		Containers: []*takov1.ContainerTelemetry{
+			{
+				ContainerId:   "cid-vol-1",
+				ServiceId:     srv.ID,
+				Name:          "/tako-app-feat-volbackup-1a2b3c4d",
+				CpuPercent:    12.5,
+				MemoryUsedMb:  128,
+				MemoryLimitMb: 512,
+				NetworkRxKbps: 3.5,
+				NetworkTxKbps: 1.5,
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Heartbeat failed: %v", err)
+	}
+
+	// 1. Verify EventNodeMetrics includes "containers" telemetry snapshot
+	var metricsEv events.Event
+	select {
+	case metricsEv = <-sub:
+	case <-time.After(2 * time.Second):
+		t.Fatalf("timed out waiting for EventNodeMetrics")
+	}
+	if metricsEv.Type != events.EventNodeMetrics {
+		t.Fatalf("expected event %s, got %s", events.EventNodeMetrics, metricsEv.Type)
+	}
+	rawPayload, _ := json.Marshal(metricsEv.Payload)
+	var decoded struct {
+		NodeID     string `json:"node_id"`
+		Containers []struct {
+			ServiceID     string  `json:"service_id"`
+			ServiceSlug   string  `json:"service_slug"`
+			Name          string  `json:"name"`
+			CPUPercent    float64 `json:"cpu_percent"`
+			MemoryUsedMB  int64   `json:"memory_used_mb"`
+			MemoryLimitMB int64   `json:"memory_limit_mb"`
+			NetworkRxKBps float64 `json:"network_rx_kbps"`
+			NetworkTxKBps float64 `json:"network_tx_kbps"`
+		} `json:"containers"`
+	}
+	if err := json.Unmarshal(rawPayload, &decoded); err != nil {
+		t.Fatalf("decode EventNodeMetrics payload: %v", err)
+	}
+	if len(decoded.Containers) != 1 {
+		t.Fatalf("expected 1 container in EventNodeMetrics payload, got %d (payload=%s)", len(decoded.Containers), string(rawPayload))
+	}
+	c := decoded.Containers[0]
+	if c.ServiceID != srv.ID || c.ServiceSlug != "feat-volbackup" || c.MemoryUsedMB != 128 || c.CPUPercent != 12.5 {
+		t.Fatalf("unexpected container telemetry in EventNodeMetrics: %+v", c)
+	}
+
+	// 2. Verify GET /api/v1/services, GET /api/v1/services/{id}, and GET /api/v1/services/{id}/metrics all agree on memoryUsedMb=128
+	wList := httptest.NewRecorder()
+	router.ServeHTTP(wList, httptest.NewRequest(http.MethodGet, "/api/v1/services", nil))
+	var list []ServiceResponse
+	_ = json.Unmarshal(wList.Body.Bytes(), &list)
+	var listMem int64
+	for _, s := range list {
+		if s.ID == srv.ID {
+			if s.Usage == nil {
+				t.Fatalf("expected non-nil usage in GET /api/v1/services while deploying with active telemetry")
+			}
+			listMem = s.Usage.MemoryUsedMB
+		}
+	}
+
+	wDetail := httptest.NewRecorder()
+	router.ServeHTTP(wDetail, httptest.NewRequest(http.MethodGet, "/api/v1/services/"+srv.ID, nil))
+	var detail ServiceResponse
+	_ = json.Unmarshal(wDetail.Body.Bytes(), &detail)
+	if detail.Usage == nil {
+		t.Fatalf("expected non-nil usage in GET /api/v1/services/{id}")
+	}
+
+	wMetrics := httptest.NewRecorder()
+	router.ServeHTTP(wMetrics, httptest.NewRequest(http.MethodGet, "/api/v1/services/"+srv.ID+"/metrics?range=1h", nil))
+	var metricPts []struct {
+		Memory int64 `json:"memory"`
+	}
+	_ = json.Unmarshal(wMetrics.Body.Bytes(), &metricPts)
+	if len(metricPts) == 0 {
+		t.Fatalf("expected metric points from GET /api/v1/services/{id}/metrics")
+	}
+	latestMetricsMem := metricPts[len(metricPts)-1].Memory
+
+	if listMem != 128 || detail.Usage.MemoryUsedMB != 128 || latestMetricsMem != 128 {
+		t.Fatalf("telemetry mismatch across endpoints: list=%d detail=%d metrics=%d (want 128)", listMem, detail.Usage.MemoryUsedMB, latestMetricsMem)
+	}
+}
