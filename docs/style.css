@@ -3,7 +3,14 @@
  * instead of shadows, square corners, Inter for text and Geist Mono for code and labels.
  * Tokens mirror tako-web/src/styles/global.css.
  */
-@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap");
+/* Geist Mono is served from this site, so reading the docs makes no third-party request. */
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/geist-mono-latin-wght-normal.woff2") format("woff2-variations");
+}
 
 :root {
   --tako-ink: #0b0c14;
