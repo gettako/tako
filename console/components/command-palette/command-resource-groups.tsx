@@ -1,4 +1,4 @@
-import { Boxes, FileCode2, FolderGit2, Server } from "lucide-react"
+import { Boxes, FileCode2, FolderGit2, Package, Server } from "lucide-react"
 
 import {
   CommandGroup,
@@ -76,6 +76,8 @@ export function CommandResourceGroups({
                 >
                   {service.type === SERVICE_TYPE.DOCKERFILE ? (
                     <FileCode2 className="size-4 shrink-0 text-muted-foreground" />
+                  ) : service.type === SERVICE_TYPE.IMAGE ? (
+                    <Package className="size-4 shrink-0 text-sky-500" />
                   ) : (
                     <Boxes className="size-4 shrink-0 text-emerald-500" />
                   )}

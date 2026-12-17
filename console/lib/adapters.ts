@@ -257,19 +257,124 @@ export function adaptProject(project: ApiProject): Project {
 
 function normalizeServiceType(
   type: string,
-  options?: { image?: string; repository?: string }
+  options?: { image?: string; repository?: string; composeFile?: string }
 ): ServiceType {
-  if (type === SERVICE_TYPE.COMPOSE || type === "compose") {
+  const normalizedType = (type || "").trim().toLowerCase()
+  const hasComposeFile = Boolean(options?.composeFile?.trim())
+  const hasImage = Boolean(options?.image?.trim())
+  const hasRepository = Boolean(options?.repository?.trim())
+
+  if (
+    normalizedType === SERVICE_TYPE.COMPOSE ||
+    normalizedType === "compose" ||
+    hasComposeFile
+  ) {
     return SERVICE_TYPE.COMPOSE
   }
   if (
-    type === SERVICE_TYPE.IMAGE ||
-    type === "docker-image" ||
-    (type === "docker" && Boolean(options?.image) && !options?.repository)
+    normalizedType === SERVICE_TYPE.IMAGE ||
+    normalizedType === "docker-image" ||
+    (hasImage && !hasRepository)
   ) {
     return SERVICE_TYPE.IMAGE
   }
   return SERVICE_TYPE.DOCKERFILE
+}
+
+export interface NodeMetricsContainerSample {
+  service_id?: string
+  service_slug?: string
+  name?: string
+  cpu_percent?: number
+  memory_used_mb?: number
+  memory_limit_mb?: number
+  network_rx_kbps?: number
+  network_tx_kbps?: number
+}
+
+function normalizeContainerName(name?: string): string {
+  return (name || "").trim().replace(/^\/+/, "").toLowerCase()
+}
+
+export function applyContainerTelemetryToServices(
+  services: ProjectService[],
+  containers: unknown
+): ProjectService[] {
+  if (!Array.isArray(containers) || containers.length === 0 || services.length === 0) {
+    return services
+  }
+
+  const samples = containers.filter(
+    (item): item is NodeMetricsContainerSample =>
+      Boolean(item) && typeof item === "object"
+  )
+  if (samples.length === 0) return services
+
+  let changed = false
+  const next = services.map((service) => {
+    const svcId = service.id.trim().toLowerCase()
+    const svcSlug = service.slug.trim().toLowerCase()
+    const expectedName = svcSlug ? `tako-app-${svcSlug}` : ""
+    const expectedPrefix = expectedName ? `${expectedName}-` : ""
+
+    const match = samples.find((c) => {
+      const sampleId = (c.service_id || "").trim().toLowerCase()
+      if (sampleId && svcId && sampleId === svcId) return true
+
+      const sampleSlug = (c.service_slug || "").trim().toLowerCase()
+      if (sampleSlug && svcSlug && sampleSlug === svcSlug) return true
+
+      if (expectedName) {
+        const containerName = normalizeContainerName(c.name)
+        if (
+          containerName === expectedName ||
+          containerName.startsWith(expectedPrefix)
+        ) {
+          return true
+        }
+      }
+      return false
+    })
+
+    if (!match) return service
+
+    const cpuPercent = Math.round((Number(match.cpu_percent) || 0) * 10) / 10
+    const memoryMb = Math.round(Number(match.memory_used_mb) || 0)
+    const sampleLimitMb = Math.round(Number(match.memory_limit_mb) || 0)
+    const memoryLimitMb =
+      sampleLimitMb > 0 ? sampleLimitMb : service.metrics.memoryLimitMb
+    const networkRxMb = Number(
+      ((Number(match.network_rx_kbps) || 0) / 1024).toFixed(2)
+    )
+    const networkTxMb = Number(
+      ((Number(match.network_tx_kbps) || 0) / 1024).toFixed(2)
+    )
+
+    if (
+      service.metrics.cpuPercent === cpuPercent &&
+      service.metrics.memoryMb === memoryMb &&
+      service.metrics.memoryLimitMb === memoryLimitMb &&
+      service.metrics.networkRxMb === networkRxMb &&
+      service.metrics.networkTxMb === networkTxMb
+    ) {
+      return service
+    }
+
+    changed = true
+    return {
+      ...service,
+      metrics: {
+        ...service.metrics,
+        cpuPercent,
+        memoryMb,
+        memoryLimitMb,
+        networkRxMb,
+        networkTxMb,
+      },
+    }
+  })
+
+  return changed ? next : services
 }
 
 function normalizeServiceStatus(status: string): ServiceStatus {
@@ -406,6 +511,7 @@ export function adaptService(service: ApiService): ProjectService {
   const type = normalizeServiceType(service.type, {
     image: service.image,
     repository: service.repository,
+    composeFile: service.composeFile,
   })
   const ports = service.ports?.length ? service.ports : []
   const domainDetails = service.domainDetails?.length

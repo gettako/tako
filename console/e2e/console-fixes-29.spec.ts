@@ -104,4 +104,65 @@ test.describe("Console bug fixes (#29)", () => {
     await expect(page.getByText("No container logs available yet.")).toBeVisible()
     await expect(page.getByText(/Runtime listening on 0\.0\.0\.0/)).toHaveCount(0)
   })
+
+  test("legacy app-typed image service renders Image label and live 4 MB RAM in grid and table views", async ({
+    page,
+  }) => {
+    await mockApi(page, { authenticated: true })
+
+    const legacyImageService = {
+      ...MOCK_SERVICE,
+      id: "svc-hello-tako",
+      projectId: MOCK_PROJECT.id,
+      nodeId: MOCK_NODE.id,
+      name: "Hello Tako",
+      slug: "hello-tako",
+      type: "app",
+      image: "nginx:alpine",
+      repository: "",
+      branch: "",
+      status: "running",
+      ports: [80],
+      portMappings: [{ hostPort: 0, containerPort: 80, protocol: "tcp" }],
+      publishToHost: false,
+      usage: {
+        cpuPercent: 0.4,
+        memoryUsedMb: 4,
+        memoryLimitMb: 512,
+        networkRxKbps: 12,
+        networkTxKbps: 8,
+      },
+    }
+
+    await page.route(`**/api/v1/projects/${MOCK_PROJECT.id}`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(MOCK_PROJECT),
+      })
+    )
+    await page.route("**/api/v1/services", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([legacyImageService]),
+      })
+    )
+
+    await page.goto(`/projects/${MOCK_PROJECT.id}`)
+
+    // Grid view checks
+    await expect(page.getByText("Hello Tako").first()).toBeVisible()
+    await expect(page.getByText("Image", { exact: true }).first()).toBeVisible()
+    await expect(page.getByText("Dockerfile", { exact: true })).toHaveCount(0)
+    await expect(page.getByText(/4\s+MB RAM/)).toBeVisible()
+    await expect(page.getByText(/0\s+MB RAM/)).toHaveCount(0)
+
+    // Switch to Table view and re-verify
+    await page.getByRole("button", { name: /^Table$/i }).click()
+    await expect(page.getByText("Image", { exact: true }).first()).toBeVisible()
+    await expect(page.getByText("Dockerfile", { exact: true })).toHaveCount(0)
+    await expect(page.getByText("4 MB", { exact: true })).toBeVisible()
+    await expect(page.getByText("0 MB", { exact: true })).toHaveCount(0)
+  })
 })

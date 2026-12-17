@@ -98,6 +98,7 @@ import {
   adaptDeployment,
   adaptDeploymentLog,
   adaptNode,
+  applyContainerTelemetryToServices,
   adaptProject,
   adaptRegistry,
   adaptService,
@@ -201,6 +202,7 @@ interface PlatformDataContextType {
   loginWithPasskey: (credentialId?: string) => Promise<void>
   logout: () => Promise<void>
   refresh: () => Promise<void>
+  refreshServices: () => Promise<void>
 
   nodesViewMode: ViewMode
   setNodesViewMode: (mode: ViewMode) => void
@@ -992,6 +994,14 @@ export function PlatformDataProvider({
               }
             })
           )
+          if (
+            Array.isArray(payload.containers) &&
+            payload.containers.length > 0
+          ) {
+            setServices((current) =>
+              applyContainerTelemetryToServices(current, payload.containers)
+            )
+          }
         }
       },
     })
@@ -1004,11 +1014,21 @@ export function PlatformDataProvider({
       },
     })
 
+    const telemetrySafetyTimer = setInterval(() => {
+      if (
+        typeof document === "undefined" ||
+        document.visibilityState === "visible"
+      ) {
+        void refreshServices().catch(() => {})
+      }
+    }, 15_000)
+
     return () => {
       closeNodes()
       closeServices()
+      clearInterval(telemetrySafetyTimer)
     }
-  }, [status, scheduleNodeRefresh, scheduleServiceRefresh])
+  }, [status, scheduleNodeRefresh, scheduleServiceRefresh, refreshServices])
 
   React.useEffect(() => {
     return () => {
@@ -1995,6 +2015,7 @@ export function PlatformDataProvider({
       setProjectsViewMode,
       servicesViewMode,
       setServicesViewMode,
+      refreshServices,
       nodes,
       projects,
       services,
@@ -2075,6 +2096,7 @@ export function PlatformDataProvider({
       setProjectsViewMode,
       servicesViewMode,
       setServicesViewMode,
+      refreshServices,
       nodes,
       projects,
       services,
