@@ -235,22 +235,12 @@ func (e *Executor) ExecuteDeployWithCallback(
 			envList = append(envList, fmt.Sprintf("%s=%s", k, v))
 		}
 
-		exposedPorts := make(nat.PortSet)
-		portBindings := make(nat.PortMap)
-
-		if hostBindIP, shouldBind := resolveHostBindIP(targetImage, req.GetEnvVars(), req.GetPublishToHost()); shouldBind && targetPort > 0 {
-			// Proactively release the host port from any other running preview containers of this service
-			e.releaseServiceHostPort(ctx, req.GetServiceId(), serviceName, containerName, targetPort, sendLog)
-
-			portKey := nat.Port(fmt.Sprintf("%d/tcp", targetPort))
-			exposedPorts[portKey] = struct{}{}
-			portBindings[portKey] = []nat.PortBinding{
-				{
-					HostIP:   hostBindIP,
-					HostPort: fmt.Sprintf("%d", targetPort),
-				},
-			}
-			sendLog("Deploy", fmt.Sprintf("Publishing host port %s:%d -> %d/tcp", hostBindIP, targetPort, targetPort), false)
+		exposedPorts, portBindings, hostPortsToRelease, portLogs := buildContainerPorts(targetImage, req.GetEnvVars(), targetPort, req.GetPublishToHost())
+		for _, hp := range hostPortsToRelease {
+			e.releaseServiceHostPort(ctx, req.GetServiceId(), serviceName, containerName, hp, sendLog)
+		}
+		for _, pl := range portLogs {
+			sendLog("Deploy", pl, false)
 		}
 
 		var containerResources container.Resources
@@ -588,6 +578,77 @@ func buildDatabaseContainerCmd(image string, envVars map[string]string) []string
 		}
 	}
 	return nil
+}
+
+type portMappingSpec struct {
+	HostPort      int    `json:"hostPort"`
+	ContainerPort int    `json:"containerPort"`
+	Protocol      string `json:"protocol"`
+	HostIP        string `json:"hostIp,omitempty"`
+}
+
+// buildContainerPorts builds ExposedPorts and HostConfig.PortBindings from explicit
+// TCP/UDP portMappings (_TAKO_PORT_MAPPINGS) plus default publishToHost/DB host binding.
+func buildContainerPorts(targetImage string, envVars map[string]string, targetPort int, publishToHost bool) (nat.PortSet, nat.PortMap, []int, []string) {
+	exposedPorts := make(nat.PortSet)
+	portBindings := make(nat.PortMap)
+	var releasePorts []int
+	seenRelease := make(map[int]bool)
+	var logs []string
+
+	addRelease := func(hp int) {
+		if hp > 0 && !seenRelease[hp] {
+			seenRelease[hp] = true
+			releasePorts = append(releasePorts, hp)
+		}
+	}
+
+	if raw := strings.TrimSpace(envVars["_TAKO_PORT_MAPPINGS"]); raw != "" && raw != "[]" {
+		var mappings []portMappingSpec
+		if err := json.Unmarshal([]byte(raw), &mappings); err == nil {
+			for _, m := range mappings {
+				if m.HostPort < 1 || m.HostPort > 65535 || m.ContainerPort < 1 || m.ContainerPort > 65535 {
+					continue
+				}
+				proto := strings.ToLower(strings.TrimSpace(m.Protocol))
+				if proto != "udp" {
+					proto = "tcp"
+				}
+				hostIP := strings.TrimSpace(m.HostIP)
+				if hostIP == "" {
+					hostIP = "0.0.0.0"
+				}
+				portKey, err := nat.NewPort(proto, strconv.Itoa(m.ContainerPort))
+				if err != nil {
+					continue
+				}
+				exposedPorts[portKey] = struct{}{}
+				portBindings[portKey] = append(portBindings[portKey], nat.PortBinding{
+					HostIP:   hostIP,
+					HostPort: strconv.Itoa(m.HostPort),
+				})
+				addRelease(m.HostPort)
+				logs = append(logs, fmt.Sprintf("Publishing host port %s:%d -> %d/%s", hostIP, m.HostPort, m.ContainerPort, proto))
+			}
+		}
+	}
+
+	if hostBindIP, shouldBind := resolveHostBindIP(targetImage, envVars, publishToHost); shouldBind && targetPort > 0 {
+		portKey := nat.Port(fmt.Sprintf("%d/tcp", targetPort))
+		if _, alreadyBound := portBindings[portKey]; !alreadyBound {
+			exposedPorts[portKey] = struct{}{}
+			portBindings[portKey] = []nat.PortBinding{
+				{
+					HostIP:   hostBindIP,
+					HostPort: fmt.Sprintf("%d", targetPort),
+				},
+			}
+			addRelease(targetPort)
+			logs = append(logs, fmt.Sprintf("Publishing host port %s:%d -> %d/tcp", hostBindIP, targetPort, targetPort))
+		}
+	}
+
+	return exposedPorts, portBindings, releasePorts, logs
 }
 
 type volumeMountSpec struct {
