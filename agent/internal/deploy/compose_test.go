@@ -128,3 +128,87 @@ func TestExecutorComposeDeployAndLifecycleActions(t *testing.T) {
 		t.Errorf("expected handled=false after remove, got handled=%v err=%v", handled, err)
 	}
 }
+
+func TestResolveComposeCommand_PluginFallbackAndMissingError(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("prefers docker compose plugin when available", func(t *testing.T) {
+		lookPath := func(name string) (string, error) {
+			if name == "docker" {
+				return "/usr/bin/docker", nil
+			}
+			return "", os.ErrNotExist
+		}
+		probe := func(_ context.Context, bin string, args ...string) error {
+			if bin == "/usr/bin/docker" && len(args) == 2 && args[0] == "compose" && args[1] == "version" {
+				return nil
+			}
+			return os.ErrInvalid
+		}
+
+		bin, prefix, err := resolveComposeCommand(ctx, lookPath, probe)
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		if bin != "/usr/bin/docker" || len(prefix) != 1 || prefix[0] != "compose" {
+			t.Fatalf("expected (/usr/bin/docker, [compose]), got (%q, %v)", bin, prefix)
+		}
+	})
+
+	t.Run("falls back to standalone docker-compose when docker compose plugin is missing", func(t *testing.T) {
+		lookPath := func(name string) (string, error) {
+			switch name {
+			case "docker":
+				return "/usr/bin/docker", nil
+			case "docker-compose":
+				return "/usr/local/bin/docker-compose", nil
+			default:
+				return "", os.ErrNotExist
+			}
+		}
+		probe := func(_ context.Context, _ string, _ ...string) error {
+			return os.ErrInvalid // simulates docker without compose plugin
+		}
+
+		bin, prefix, err := resolveComposeCommand(ctx, lookPath, probe)
+		if err != nil {
+			t.Fatalf("expected fallback to succeed, got %v", err)
+		}
+		if bin != "/usr/local/bin/docker-compose" || len(prefix) != 0 {
+			t.Fatalf("expected (/usr/local/bin/docker-compose, []), got (%q, %v)", bin, prefix)
+		}
+	})
+
+	t.Run("returns actionable error when neither plugin nor standalone binary exists", func(t *testing.T) {
+		lookPath := func(name string) (string, error) {
+			if name == "docker" {
+				return "/usr/bin/docker", nil
+			}
+			return "", os.ErrNotExist
+		}
+		probe := func(_ context.Context, _ string, _ ...string) error {
+			return os.ErrInvalid
+		}
+
+		_, _, err := resolveComposeCommand(ctx, lookPath, probe)
+		if err == nil {
+			t.Fatalf("expected actionable error when compose plugin is unavailable")
+		}
+		msg := err.Error()
+		if !strings.Contains(msg, "docker-cli-compose") || !strings.Contains(msg, "docker-compose") {
+			t.Fatalf("expected error to mention docker-cli-compose and docker-compose, got: %s", msg)
+		}
+	})
+}
+
+func TestAgentDockerfileIncludesDockerComposePlugin(t *testing.T) {
+	dockerfilePath := filepath.Clean(filepath.Join("..", "..", "Dockerfile"))
+	raw, err := os.ReadFile(dockerfilePath)
+	if err != nil {
+		t.Fatalf("failed to read agent/Dockerfile at %s: %v", dockerfilePath, err)
+	}
+	content := string(raw)
+	if !strings.Contains(content, "docker-cli-compose") {
+		t.Fatalf("expected agent/Dockerfile to install docker-cli-compose, got:\n%s", content)
+	}
+}
