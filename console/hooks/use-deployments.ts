@@ -5,6 +5,8 @@ import {
   cancelDeploy,
   getDeployment,
   getDeploymentLogs,
+  getDeploymentQueue,
+  getRecentDeployments,
   getServiceDeployments,
   getServiceLogs,
   triggerDeploy,
@@ -15,6 +17,9 @@ import { DEPLOYMENT_STATUS } from "@/types/platform"
 export const deploymentKeys = {
   all: ["deployments"] as const,
   list: (filters?: object) => [...deploymentKeys.all, "list", filters] as const,
+  queue: () => [...deploymentKeys.all, "queue"] as const,
+  recent: (filters?: object) =>
+    [...deploymentKeys.all, "recent", filters] as const,
   detail: (id: string) => [...deploymentKeys.all, "detail", id] as const,
   byService: (serviceId: string) =>
     [...deploymentKeys.all, "byService", serviceId] as const,
@@ -100,15 +105,41 @@ export function useTriggerRollback(serviceId: string) {
   })
 }
 
-export function useCancelDeploy(serviceId: string) {
+export function useDeploymentQueue(enabled = true) {
+  return useQuery({
+    queryKey: deploymentKeys.queue(),
+    queryFn: () => getDeploymentQueue(),
+    enabled,
+    refetchInterval: (query) => {
+      const records = query.state.data
+      return Array.isArray(records) && records.length > 0 ? 4000 : 15000
+    },
+  })
+}
+
+export function useRecentDeployments(
+  options?: { status?: string; limit?: number },
+  enabled = true
+) {
+  return useQuery({
+    queryKey: deploymentKeys.recent(options),
+    queryFn: () => getRecentDeployments(options),
+    enabled,
+  })
+}
+
+export function useCancelDeploy(serviceId?: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: (deploymentId: string) => cancelDeploy(deploymentId),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: deploymentKeys.byService(serviceId),
-      })
+      if (serviceId) {
+        queryClient.invalidateQueries({
+          queryKey: deploymentKeys.byService(serviceId),
+        })
+      }
+      queryClient.invalidateQueries({ queryKey: deploymentKeys.all })
       queryClient.invalidateQueries({ queryKey: ["services"] })
     },
   })

@@ -18,6 +18,29 @@ export async function getDeployment(
   return adaptDeployment(data)
 }
 
+export async function getDeploymentQueue(): Promise<DeploymentRecord[]> {
+  const data = await apiGet<ApiDeployment[]>("/deployments/queue")
+  return Array.isArray(data) ? data.map(adaptDeployment) : []
+}
+
+export async function getRecentDeployments(options?: {
+  status?: string
+  limit?: number
+}): Promise<DeploymentRecord[]> {
+  const params = new URLSearchParams()
+  if (options?.status && options.status !== "all") {
+    params.set("status", options.status)
+  }
+  if (options?.limit) {
+    params.set("limit", String(options.limit))
+  }
+  const qs = params.toString()
+  const data = await apiGet<ApiDeployment[]>(
+    `/deployments${qs ? `?${qs}` : ""}`
+  )
+  return Array.isArray(data) ? data.map(adaptDeployment) : []
+}
+
 export async function triggerDeploy(
   serviceId: string
 ): Promise<{ deploymentId: string; status: string }> {
@@ -28,8 +51,14 @@ export async function triggerRollback(deploymentId: string): Promise<void> {
   await apiPost(`/deployments/${deploymentId}/rollback`, {})
 }
 
-export async function cancelDeploy(deploymentId: string): Promise<void> {
-  await apiPost(`/deployments/${deploymentId}/cancel`, {})
+export async function cancelDeploy(
+  deploymentId: string
+): Promise<DeploymentRecord> {
+  const res = await apiPost<ApiDeployment>(
+    `/deployments/${encodeURIComponent(deploymentId)}/cancel`,
+    {}
+  )
+  return adaptDeployment(res)
 }
 
 export async function getDeploymentLogs(
