@@ -40,6 +40,7 @@ type CreateServiceParams struct {
 	Repository       string
 	Branch           string
 	Dockerfile       string
+	ComposeFile      string
 	Image            string
 	Ports            []int32
 	Domains          []string
@@ -432,7 +433,7 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		MemoryLimitMb:    512,
 		CommitHash:       "",
 		BuildCommand:     "",
-		ComposeFile:      "",
+		ComposeFile:      p.ComposeFile,
 		DatabaseType:     p.DatabaseType,
 		DatabaseVersion:  p.DatabaseVersion,
 		ConnectionString: p.ConnectionString,

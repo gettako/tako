@@ -1,0 +1,299 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"gettako.dev/tako/internal/events"
+	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/db"
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+)
+
+func TestInputValidationAndUniqueConflicts(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer dbConn.Close()
+	if err := store.Migrate(dbConn); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+
+	bus := events.NewBus()
+	orch := orchestrator.New(dbConn, bus, "test-secret")
+	router := newTestRouter(t, dbConn, orch)
+	ctx := context.Background()
+
+	// Seed a valid project and node
+	proj, err := orch.Queries().CreateProject(ctx, db.CreateProjectParams{
+		ID:          "proj-val-1",
+		Name:        "Validation Project",
+		Slug:        "val-proj",
+		Environment: "production",
+		Status:      "healthy",
+		Tags:        "[]",
+	})
+	if err != nil {
+		t.Fatalf("CreateProject failed: %v", err)
+	}
+	_, err = orch.RegisterNode(ctx, &takov1.RegisterNodeRequest{
+		NodeId:      "node-val-1",
+		Name:        "node-val-1",
+		IpAddress:   "10.0.0.10",
+		EnrollToken: "test-secret",
+	})
+	if err != nil {
+		t.Fatalf("RegisterNode failed: %v", err)
+	}
+
+	doJSON := func(method, path string, body any) *httptest.ResponseRecorder {
+		var r *bytes.Reader
+		if body != nil {
+			b, _ := json.Marshal(body)
+			r = bytes.NewReader(b)
+		} else {
+			r = bytes.NewReader(nil)
+		}
+		req := httptest.NewRequest(method, path, r)
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	t.Run("Service creation input validation", func(t *testing.T) {
+		invalidCases := []struct {
+			name    string
+			payload CreateServiceRequest
+		}{
+			{
+				name: "empty name",
+				payload: CreateServiceRequest{
+					ProjectID: proj.ID,
+					NodeID:    "node-val-1",
+					Name:      "   ",
+					Slug:      "valid-slug",
+					Image:     "nginx:alpine",
+				},
+			},
+			{
+				name: "invalid slug uppercase and spaces",
+				payload: CreateServiceRequest{
+					ProjectID: proj.ID,
+					NodeID:    "node-val-1",
+					Name:      "My App",
+					Slug:      "Invalid Slug!",
+					Image:     "nginx:alpine",
+				},
+			},
+			{
+				name: "invalid slug leading hyphen",
+				payload: CreateServiceRequest{
+					ProjectID: proj.ID,
+					NodeID:    "node-val-1",
+					Name:      "My App",
+					Slug:      "-bad-slug",
+					Image:     "nginx:alpine",
+				},
+			},
+			{
+				name: "port below 1",
+				payload: CreateServiceRequest{
+					ProjectID: proj.ID,
+					NodeID:    "node-val-1",
+					Name:      "Port Zero",
+					Slug:      "port-zero",
+					Image:     "nginx:alpine",
+					Ports:     []int32{0},
+				},
+			},
+			{
+				name: "port above 65535",
+				payload: CreateServiceRequest{
+					ProjectID: proj.ID,
+					NodeID:    "node-val-1",
+					Name:      "Port High",
+					Slug:      "port-high",
+					Image:     "nginx:alpine",
+					Ports:     []int32{70000},
+				},
+			},
+			{
+				name: "app service without image repository or composeFile",
+				payload: CreateServiceRequest{
+					ProjectID: proj.ID,
+					NodeID:    "node-val-1",
+					Name:      "No Source",
+					Slug:      "no-source",
+					Type:      "app",
+				},
+			},
+			{
+				name: "nonexistent projectId",
+				payload: CreateServiceRequest{
+					ProjectID: "proj-does-not-exist",
+					NodeID:    "node-val-1",
+					Name:      "Bad Project",
+					Slug:      "bad-proj",
+					Image:     "nginx:alpine",
+				},
+			},
+			{
+				name: "nonexistent nodeId",
+				payload: CreateServiceRequest{
+					ProjectID: proj.ID,
+					NodeID:    "node-does-not-exist",
+					Name:      "Bad Node",
+					Slug:      "bad-node",
+					Image:     "nginx:alpine",
+				},
+			},
+			{
+				name: "invalid domain in service creation",
+				payload: CreateServiceRequest{
+					ProjectID: proj.ID,
+					NodeID:    "node-val-1",
+					Name:      "Bad Domain",
+					Slug:      "bad-domain",
+					Image:     "nginx:alpine",
+					Domains:   []string{"not a valid domain!"},
+				},
+			},
+		}
+
+		for _, tc := range invalidCases {
+			t.Run(tc.name, func(t *testing.T) {
+				rec := doJSON(http.MethodPost, "/api/v1/services", tc.payload)
+				if rec.Code != http.StatusBadRequest {
+					t.Fatalf("expected 400 Bad Request, got %d: %s", rec.Code, rec.Body.String())
+				}
+			})
+		}
+	})
+
+	// Create one valid service for duplicate slug + domain tests
+	rec := doJSON(http.MethodPost, "/api/v1/services", CreateServiceRequest{
+		ProjectID: proj.ID,
+		NodeID:    "node-val-1",
+		Name:      "Valid Service",
+		Slug:      "valid-svc",
+		Type:      "app",
+		Image:     "nginx:alpine",
+		Ports:     []int32{8080},
+	})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("expected 201 Created, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var createdSrv ServiceResponse
+	_ = json.NewDecoder(rec.Body).Decode(&createdSrv)
+
+	t.Run("Duplicate service slug returns 409 without leaking SQLite error", func(t *testing.T) {
+		dup := doJSON(http.MethodPost, "/api/v1/services", CreateServiceRequest{
+			ProjectID: proj.ID,
+			NodeID:    "node-val-1",
+			Name:      "Duplicate Service",
+			Slug:      "valid-svc",
+			Type:      "app",
+			Image:     "nginx:alpine",
+		})
+		if dup.Code != http.StatusConflict {
+			t.Fatalf("expected 409 Conflict, got %d: %s", dup.Code, dup.Body.String())
+		}
+		if strings.Contains(dup.Body.String(), "UNIQUE constraint") {
+			t.Fatalf("response leaked raw SQLite constraint error: %s", dup.Body.String())
+		}
+	})
+
+	t.Run("Domain validation and duplicate domain 409", func(t *testing.T) {
+		for _, badDom := range []string{"bad domain.com", "http://example.com", "invalid_host!", "-bad.example.com"} {
+			r := doJSON(http.MethodPost, "/api/v1/services/"+createdSrv.ID+"/domains", map[string]any{
+				"domain": badDom,
+				"port":   80,
+			})
+			if r.Code != http.StatusBadRequest {
+				t.Fatalf("domain %q: expected 400, got %d: %s", badDom, r.Code, r.Body.String())
+			}
+		}
+
+		okDom := doJSON(http.MethodPost, "/api/v1/services/"+createdSrv.ID+"/domains", map[string]any{
+			"domain": "app.example.com",
+			"port":   8080,
+		})
+		if okDom.Code != http.StatusCreated {
+			t.Fatalf("expected 201 for valid domain, got %d: %s", okDom.Code, okDom.Body.String())
+		}
+
+		dupDom := doJSON(http.MethodPost, "/api/v1/services/"+createdSrv.ID+"/domains", map[string]any{
+			"domain": "app.example.com",
+			"port":   8080,
+		})
+		if dupDom.Code != http.StatusConflict {
+			t.Fatalf("expected 409 for duplicate domain, got %d: %s", dupDom.Code, dupDom.Body.String())
+		}
+		if strings.Contains(dupDom.Body.String(), "UNIQUE constraint") {
+			t.Fatalf("response leaked raw SQLite constraint error: %s", dupDom.Body.String())
+		}
+	})
+
+	t.Run("Settings allowlist rejects unknown keys", func(t *testing.T) {
+		badKey := doJSON(http.MethodPut, "/api/v1/settings/arbitrary_unknown_key", map[string]any{"value": "nope"})
+		if badKey.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for unknown setting key, got %d: %s", badKey.Code, badKey.Body.String())
+		}
+
+		internalKey := doJSON(http.MethodPut, "/api/v1/settings/user_2fa", map[string]any{"value": map[string]any{"enabled": false}})
+		if internalKey.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for internal security key user_2fa, got %d: %s", internalKey.Code, internalKey.Body.String())
+		}
+
+		goodKey := doJSON(http.MethodPut, "/api/v1/settings/platform_settings", map[string]any{"value": map[string]any{"clusterName": "tako"}})
+		if goodKey.Code != http.StatusOK {
+			t.Fatalf("expected 200 for allowlisted key, got %d: %s", goodKey.Code, goodKey.Body.String())
+		}
+	})
+
+	t.Run("Duplicate project slug returns 409", func(t *testing.T) {
+		dupProj := doJSON(http.MethodPost, "/api/v1/projects", map[string]any{
+			"name": "Duplicate Project",
+			"slug": "val-proj",
+		})
+		if dupProj.Code != http.StatusConflict {
+			t.Fatalf("expected 409 for duplicate project slug, got %d: %s", dupProj.Code, dupProj.Body.String())
+		}
+		if strings.Contains(dupProj.Body.String(), "UNIQUE constraint") {
+			t.Fatalf("response leaked raw SQLite constraint error: %s", dupProj.Body.String())
+		}
+	})
+
+	t.Run("Duplicate user email returns 409", func(t *testing.T) {
+		first := doJSON(http.MethodPost, "/api/v1/auth/users", map[string]any{
+			"name":     "Alice",
+			"email":    "alice@example.com",
+			"password": "password123",
+			"role":     "member",
+		})
+		if first.Code != http.StatusCreated {
+			t.Fatalf("expected 201 for first user, got %d: %s", first.Code, first.Body.String())
+		}
+
+		dupUser := doJSON(http.MethodPost, "/api/v1/auth/users", map[string]any{
+			"name":     "Alice Clone",
+			"email":    "alice@example.com",
+			"password": "password123",
+			"role":     "member",
+		})
+		if dupUser.Code != http.StatusConflict {
+			t.Fatalf("expected 409 for duplicate user email, got %d: %s", dupUser.Code, dupUser.Body.String())
+		}
+		if strings.Contains(dupUser.Body.String(), "UNIQUE constraint") {
+			t.Fatalf("response leaked raw SQLite constraint error: %s", dupUser.Body.String())
+		}
+	})
+}

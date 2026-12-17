@@ -81,6 +81,16 @@ func TestServiceMetricsAccuracy(t *testing.T) {
 		t.Fatalf("RegisterNode failed: %v", err)
 	}
 
+	// Seed project for service creation
+	_, _ = orch.Queries().CreateProject(ctx, db.CreateProjectParams{
+		ID:          "prj-acc-test",
+		Name:        "Accuracy Project",
+		Slug:        "prj-acc-test",
+		Environment: "production",
+		Status:      "healthy",
+		Tags:        "[]",
+	})
+
 	// Create service via API POST
 	createPayload := api.CreateServiceRequest{
 		ProjectID:       "prj-acc-test",
@@ -88,6 +98,7 @@ func TestServiceMetricsAccuracy(t *testing.T) {
 		Name:            "Accuracy Service",
 		Slug:            "acc-srv",
 		Type:            "app",
+		Image:           "nginx:alpine",
 		Ports:           []int32{8080},
 		Domains:         []string{"acc.gettako.local"},
 		EnvironmentVars: map[string]string{"PORT": "8080"},

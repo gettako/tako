@@ -27,6 +27,7 @@ type CreateServiceRequest struct {
 	Repository       string            `json:"repository"`
 	Branch           string            `json:"branch"`
 	Dockerfile       string            `json:"dockerfile"`
+	ComposeFile      string            `json:"composeFile,omitempty"`
 	Image            string            `json:"image"`
 	Ports            []int32           `json:"ports"`
 	Domains          []string          `json:"domains"`
@@ -270,6 +271,65 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
+			req.Name = strings.TrimSpace(req.Name)
+			if req.Name == "" {
+				RespondError(w, http.StatusBadRequest, "service name is required")
+				return
+			}
+
+			req.Slug = strings.TrimSpace(req.Slug)
+			if req.Slug != "" {
+				if !isValidSlug(req.Slug) {
+					RespondError(w, http.StatusBadRequest, "invalid slug: must contain only lowercase letters, numbers, and hyphens")
+					return
+				}
+			} else {
+				derived := strings.ReplaceAll(strings.ToLower(req.Name), " ", "-")
+				if !isValidSlug(derived) {
+					RespondError(w, http.StatusBadRequest, "invalid slug derived from name: provide an explicit lowercase alphanumeric slug")
+					return
+				}
+				req.Slug = derived
+			}
+
+			for _, p := range req.Ports {
+				if p < 1 || p > 65535 {
+					RespondError(w, http.StatusBadRequest, "invalid port: must be between 1 and 65535")
+					return
+				}
+			}
+
+			for i, d := range req.Domains {
+				cleanDom := strings.TrimSpace(strings.ToLower(d))
+				if !isValidServiceDomain(cleanDom) {
+					RespondError(w, http.StatusBadRequest, "invalid domain format")
+					return
+				}
+				req.Domains[i] = cleanDom
+			}
+
+			svcType := strings.ToLower(strings.TrimSpace(req.Type))
+			if svcType != "database" {
+				if strings.TrimSpace(req.Image) == "" && strings.TrimSpace(req.Repository) == "" && strings.TrimSpace(req.ComposeFile) == "" {
+					RespondError(w, http.StatusBadRequest, "app service requires an image, repository, or composeFile")
+					return
+				}
+			}
+
+			if req.ProjectID != "" {
+				if _, err := orch.Queries().GetProjectByID(r.Context(), req.ProjectID); err != nil {
+					RespondError(w, http.StatusBadRequest, "project not found")
+					return
+				}
+			}
+
+			if req.NodeID != "" {
+				if _, err := orch.Queries().GetNodeByID(r.Context(), req.NodeID); err != nil {
+					RespondError(w, http.StatusBadRequest, "node not found")
+					return
+				}
+			}
+
 			srv, err := orch.CreateService(r.Context(), orchestrator.CreateServiceParams{
 				ProjectID:        req.ProjectID,
 				NodeID:           req.NodeID,
@@ -279,6 +339,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				Repository:       req.Repository,
 				Branch:           req.Branch,
 				Dockerfile:       req.Dockerfile,
+				ComposeFile:      req.ComposeFile,
 				Image:            req.Image,
 				Ports:            req.Ports,
 				Domains:          req.Domains,
@@ -290,6 +351,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				RegistryID:       req.RegistryID,
 			})
 			if err != nil {
+				if isSQLiteUniqueErr(err) {
+					RespondError(w, http.StatusConflict, "service with this slug already exists")
+					return
+				}
 				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
@@ -579,6 +644,28 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			if err := DecodeJSON(r, &req); err != nil {
 				RespondError(w, http.StatusBadRequest, "invalid request body")
 				return
+			}
+
+			if req.Name != nil && strings.TrimSpace(*req.Name) == "" {
+				RespondError(w, http.StatusBadRequest, "service name cannot be empty")
+				return
+			}
+			if req.HealthCheckPort != nil && (*req.HealthCheckPort < 0 || *req.HealthCheckPort > 65535) {
+				RespondError(w, http.StatusBadRequest, "invalid health check port: must be between 0 and 65535")
+				return
+			}
+			if req.Domains != nil {
+				for _, d := range *req.Domains {
+					dom := strings.TrimSpace(strings.ToLower(d.Domain))
+					if !isValidServiceDomain(dom) {
+						RespondError(w, http.StatusBadRequest, "invalid domain format")
+						return
+					}
+					if d.Port < 0 || d.Port > 65535 {
+						RespondError(w, http.StatusBadRequest, "invalid port: must be between 1 and 65535")
+						return
+					}
+				}
 			}
 
 			var cpuPtr *float64

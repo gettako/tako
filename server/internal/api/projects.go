@@ -86,6 +86,10 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 			projects, err := orch.Queries().ListProjects(r.Context())
 			if err != nil {
+				if isSQLiteUniqueErr(err) {
+					RespondError(w, http.StatusConflict, "project with this slug already exists")
+					return
+				}
 				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
@@ -145,6 +149,10 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				Tags:        string(tagsJSON),
 			})
 			if err != nil {
+				if isSQLiteUniqueErr(err) {
+					RespondError(w, http.StatusConflict, "project with this slug already exists")
+					return
+				}
 				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
@@ -246,6 +254,10 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				Tags:        tagsStr,
 			})
 			if err != nil {
+				if isSQLiteUniqueErr(err) {
+					RespondError(w, http.StatusConflict, "project with this slug already exists")
+					return
+				}
 				RespondError(w, http.StatusBadRequest, err.Error())
 				return
 			}
@@ -294,6 +306,10 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			// Project can only be deleted if it has no services, unless cascade=true
 			services, err := orch.Queries().ListServicesByProject(r.Context(), p.ID)
 			if err != nil {
+				if isSQLiteUniqueErr(err) {
+					RespondError(w, http.StatusConflict, "project with this slug already exists")
+					return
+				}
 				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
