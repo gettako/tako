@@ -435,31 +435,106 @@ func TestAuthRateLimit(t *testing.T) {
 	// Reset for test cleanup
 	globalLoginTracker.reset("192.168.10.55:target@gettako.dev")
 	globalLoginTracker.reset("192.168.10.56:target@gettako.dev")
-	globalLoginTracker.reset("ip:192.168.10.55")
-	globalLoginTracker.reset("ip:192.168.10.56")
+	globalIPLoginTracker.reset("ip:192.168.10.55")
+	globalIPLoginTracker.reset("ip:192.168.10.56")
 }
 
-func TestAuthRateLimit_IPWideSpray(t *testing.T) {
-	db, err := store.OpenDB(":memory:")
+func TestAuthRateLimit_PerAccountDoesNotLockOutOtherAccountOnSameIP(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
 	if err != nil {
 		t.Fatalf("OpenDB failed: %v", err)
 	}
-	defer db.Close()
+	defer dbConn.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := store.Migrate(dbConn); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+	if err := store.SeedDefaultAdmin(context.Background(), dbConn, "admin@gettako.dev", "admin-secret-123"); err != nil {
+		t.Fatalf("SeedDefaultAdmin failed: %v", err)
+	}
+
+	bus := events.NewBus()
+	orch := orchestrator.New(dbConn, bus, "test-secret")
+	router := NewRouter(dbConn, orch)
+
+	sharedIP := "198.51.100.77"
+	t.Cleanup(func() {
+		globalLoginTracker.reset(sharedIP + ":member@gettako.dev")
+		globalLoginTracker.reset(sharedIP + ":admin@gettako.dev")
+		globalIPLoginTracker.reset("ip:" + sharedIP)
+	})
+
+	// 10 failed attempts on member@gettako.dev from sharedIP
+	for i := 0; i < 10; i++ {
+		payload, _ := json.Marshal(LoginRequest{
+			Email:    "member@gettako.dev",
+			Password: "wrong-password",
+		})
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(payload))
+		req.Header.Set("Content-Type", "application/json")
+		req.RemoteAddr = sharedIP + ":54321"
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		if w.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: expected 401 Unauthorized, got %d", i+1, w.Code)
+		}
+	}
+
+	// 11th attempt on member@gettako.dev from sharedIP must be locked out (429)
+	memberPayload, _ := json.Marshal(LoginRequest{
+		Email:    "member@gettako.dev",
+		Password: "wrong-password",
+	})
+	reqMember := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(memberPayload))
+	reqMember.Header.Set("Content-Type", "application/json")
+	reqMember.RemoteAddr = sharedIP + ":54321"
+	wMember := httptest.NewRecorder()
+	router.ServeHTTP(wMember, reqMember)
+	if wMember.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 for locked-out member account, got %d", wMember.Code)
+	}
+
+	// admin@gettako.dev from the SAME IP must still be able to log in with valid credentials
+	adminPayload, _ := json.Marshal(LoginRequest{
+		Email:    "admin@gettako.dev",
+		Password: "admin-secret-123",
+	})
+	reqAdmin := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(adminPayload))
+	reqAdmin.Header.Set("Content-Type", "application/json")
+	reqAdmin.RemoteAddr = sharedIP + ":54321"
+	wAdmin := httptest.NewRecorder()
+	router.ServeHTTP(wAdmin, reqAdmin)
+	if wAdmin.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK for admin from same IP, got %d: %s", wAdmin.Code, wAdmin.Body.String())
+	}
+}
+
+func TestAuthRateLimit_IPWideSpray(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer dbConn.Close()
+
+	if err := store.Migrate(dbConn); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
 	bus := events.NewBus()
-	orch := orchestrator.New(db, bus, "test-secret")
-	router := NewRouter(db, orch)
+	orch := orchestrator.New(dbConn, bus, "test-secret")
+	router := NewRouter(dbConn, orch)
 
 	sprayIP := "198.51.100.99"
+	t.Cleanup(func() {
+		globalIPLoginTracker.reset("ip:" + sprayIP)
+	})
 
-	// 10 attempts across different emails from the same IP
-	for i := 0; i < 10; i++ {
+	// 50 attempts across different emails from the same IP
+	for i := 0; i < 50; i++ {
+		email := "user" + string(rune('a'+(i%26))) + string(rune('0'+(i/26))) + "@gettako.dev"
 		payload, _ := json.Marshal(LoginRequest{
-			Email:    strings.ToLower(string(rune('a'+i))) + "@gettako.dev",
+			Email:    email,
 			Password: "wrong-password",
 		})
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(payload))
@@ -473,7 +548,7 @@ func TestAuthRateLimit_IPWideSpray(t *testing.T) {
 		}
 	}
 
-	// 11th attempt with yet another email from sprayIP should be blocked (429)
+	// 51st attempt with yet another email from sprayIP should be blocked (429)
 	sprayPayload, _ := json.Marshal(LoginRequest{
 		Email:    "newuser@gettako.dev",
 		Password: "password",
@@ -487,8 +562,6 @@ func TestAuthRateLimit_IPWideSpray(t *testing.T) {
 	if blockedW.Code != http.StatusTooManyRequests {
 		t.Fatalf("expected 429 Too Many Requests for spray IP, got %d", blockedW.Code)
 	}
-
-	globalLoginTracker.reset("ip:" + sprayIP)
 }
 
 
