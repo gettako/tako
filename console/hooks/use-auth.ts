@@ -15,6 +15,7 @@ import {
   updateCurrentUser,
   updatePassword,
   updateTwoFactor,
+  type UpdateTwoFactorInput,
 } from "@/services/auth.service"
 import type { CurrentUserProfile } from "@/types/platform"
 
@@ -67,7 +68,7 @@ export function useUpdateTwoFactor() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (enabled: boolean) => updateTwoFactor(enabled),
+    mutationFn: (input: UpdateTwoFactorInput) => updateTwoFactor(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: authKeys.me() })
     },
@@ -145,10 +146,12 @@ export function useLogin() {
     mutationFn: ({
       email,
       password,
+      totpCode,
     }: {
       email: string
       password: string
-    }) => login(email, password),
+      totpCode?: string
+    }) => login(email, password, totpCode),
     onSuccess: () => {
       queryClient.invalidateQueries()
     },

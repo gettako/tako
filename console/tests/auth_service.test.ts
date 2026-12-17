@@ -4,9 +4,12 @@ import {
   formatSessionError,
   getCurrentUser,
   getSessions,
+  login,
   mapCurrentUser,
   revokeAllOtherSessions,
   revokeSession,
+  setupTwoFactor,
+  updateTwoFactor,
 } from "../services/auth.service"
 import { ApiError, type ApiCurrentUser } from "../lib/api"
 
@@ -203,5 +206,91 @@ describe("session management & error formatting", () => {
       "Server error"
     )
     expect(formatSessionError(new Error("Network down"))).toBe("Network down")
+  })
+})
+
+describe("TOTP two-factor authentication service (#23)", () => {
+  const originalFetch = global.fetch
+
+  afterEach(() => {
+    global.fetch = originalFetch
+  })
+
+  it("calls POST /auth/2fa/setup and returns server secret and otpauthUrl", async () => {
+    let seenUrl = ""
+    let seenMethod = ""
+    global.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      seenUrl = String(input)
+      seenMethod = init?.method || "GET"
+      return new Response(
+        JSON.stringify({
+          secret: "JBSWY3DPEHPK3PXP",
+          otpauthUrl:
+            "otpauth://totp/Tako:admin@gettako.dev?secret=JBSWY3DPEHPK3PXP&issuer=Tako",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    }) as unknown as typeof fetch
+
+    const res = await setupTwoFactor()
+    expect(seenMethod).toBe("POST")
+    expect(seenUrl).toBe("/api/v1/auth/2fa/setup")
+    expect(res.secret).toBe("JBSWY3DPEHPK3PXP")
+    expect(res.otpauthUrl).toContain("otpauth://totp/")
+  })
+
+  it("sends verified enable and disable payloads to PUT /auth/2fa", async () => {
+    const calls: Array<{ url: string; method: string; body: Record<string, unknown> }> = []
+    global.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({
+        url: String(input),
+        method: init?.method || "GET",
+        body: JSON.parse(String(init?.body || "{}")) as Record<string, unknown>,
+      })
+      return new Response(JSON.stringify({ enabled: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    }) as unknown as typeof fetch
+
+    await updateTwoFactor({ enabled: true, code: "123456" })
+    await updateTwoFactor({ enabled: false, password: "MyPassword123!" })
+
+    expect(calls[0]).toEqual({
+      url: "/api/v1/auth/2fa",
+      method: "PUT",
+      body: { enabled: true, code: "123456" },
+    })
+    expect(calls[1]).toEqual({
+      url: "/api/v1/auth/2fa",
+      method: "PUT",
+      body: { enabled: false, password: "MyPassword123!" },
+    })
+  })
+
+  it("handles requiresTwoFactor challenge and sends totpCode on second login step", async () => {
+    const bodies: Array<Record<string, unknown>> = []
+    global.fetch = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>
+      bodies.push(body)
+      if (!body.totpCode) {
+        return new Response(JSON.stringify({ requiresTwoFactor: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        })
+      }
+      return new Response(
+        JSON.stringify({ token: "jwt-verified", user: BASE_USER }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    }) as unknown as typeof fetch
+
+    const step1 = await login("admin@gettako.dev", "secret123")
+    expect(step1.requiresTwoFactor).toBe(true)
+    expect(step1.token).toBeUndefined()
+
+    const step2 = await login("admin@gettako.dev", "secret123", "654321")
+    expect(step2.token).toBe("jwt-verified")
+    expect(bodies[1].totpCode).toBe("654321")
   })
 })

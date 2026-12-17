@@ -240,6 +240,17 @@ export interface ApiCurrentUser {
   createdAt?: string
 }
 
+export interface ApiTwoFactorSetupResponse {
+  secret: string
+  otpauthUrl: string
+}
+
+export interface ApiLoginResponse {
+  token?: string
+  requiresTwoFactor?: boolean
+  user?: ApiCurrentUser
+}
+
 export interface ApiRegistry {
   id: string
   name: string
