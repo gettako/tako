@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
@@ -210,8 +211,27 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
+			// uninstall=true also cleans the machine: the agent removes its service containers, then Tako itself.
+			// It runs before any database change so a failure leaves the node exactly as it was.
+			uninstall := r.URL.Query().Get("uninstall") == "true"
+			purge := uninstall && r.URL.Query().Get("purge") == "true"
+			if uninstall {
+				scope := "keep-data"
+				if purge {
+					scope = "purge"
+				}
+				if orch.GetAgentSession(id) == nil {
+					RespondError(w, http.StatusConflict, "node agent is offline: it cannot be uninstalled remotely. Run the uninstaller on the machine, or detach the node")
+					return
+				}
+				if _, err := orch.DispatchContainerActionWithResult(r.Context(), id, scope, "uninstall-node", 20*time.Second); err != nil {
+					RespondError(w, http.StatusBadGateway, "agent could not start the uninstall: "+err.Error())
+					return
+				}
+			}
+
 			services, _ := orch.Queries().ListServicesByNode(r.Context(), id)
-			force := r.URL.Query().Get("force") == "true"
+			force := r.URL.Query().Get("force") == "true" || uninstall
 			if len(services) > 0 && !force {
 				RespondError(w, http.StatusBadRequest, fmt.Sprintf("cannot delete node %s: %d service(s) are currently assigned to this node; remove services first or delete with force=true", node.Name, len(services)))
 				return
@@ -234,7 +254,7 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			clientIP := extractRequestIP(r)
 			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-				Action:     "delete_node",
+				Action:     nodeDeleteAuditAction(uninstall, purge),
 				TargetType: "node",
 				TargetID:   id,
 				TargetName: node.Name,
@@ -438,5 +458,16 @@ func handleUpdateNodeAgent(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			"success": true,
 			"message": fmt.Sprintf("Agent update signal dispatched to node %s", node.Name),
 		})
+	}
+}
+
+func nodeDeleteAuditAction(uninstall, purge bool) string {
+	switch {
+	case purge:
+		return "uninstall_node_purge"
+	case uninstall:
+		return "uninstall_node"
+	default:
+		return "delete_node"
 	}
 }
