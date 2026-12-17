@@ -82,31 +82,52 @@ func (c *Client) Events(ctx context.Context) (<-chan events.Message, <-chan erro
 	})
 }
 
-// ResolveContainer resolves a container name or service identifier to an active Docker container name/ID.
-// If exact containerName exists directly, it is returned. Otherwise, it searches for matching
-// containers created for this service (e.g. tako-app-<slug>-<commit>), prioritizing running containers
-// and the most recently created one.
+// isTakoManagedContainer reports whether a container was created by Tako
+// based on its Tako service labels or the canonical "tako-app-" name prefix.
+func isTakoManagedContainer(name string, labels map[string]string) bool {
+	if labels != nil {
+		if labels["tako.service.id"] != "" || labels["tako.service.name"] != "" {
+			return true
+		}
+	}
+	return strings.HasPrefix(strings.TrimPrefix(name, "/"), "tako-app-")
+}
+
+// ResolveContainer resolves a container name or service identifier to an active Tako-managed Docker
+// container name/ID. Direct inspect matches are only accepted for Tako-managed containers so
+// foreign containers sharing a bare service slug are never touched.
 func (c *Client) ResolveContainer(ctx context.Context, containerName string) string {
 	if c.cli == nil || containerName == "" {
 		return containerName
 	}
 
-	// Direct inspect check
-	if _, err := c.cli.ContainerInspect(ctx, containerName); err == nil {
-		return containerName
+	// Direct inspect check — only accept containers managed by Tako.
+	if info, err := c.cli.ContainerInspect(ctx, containerName); err == nil {
+		var labels map[string]string
+		if info.Config != nil {
+			labels = info.Config.Labels
+		}
+		if isTakoManagedContainer(info.Name, labels) {
+			return containerName
+		}
 	}
 
-	// Query matching containers
+	// Query matching Tako containers
 	containers := c.ResolveAllContainers(ctx, containerName)
 	if len(containers) > 0 {
 		return containers[0]
 	}
 
-	return containerName
+	clean := strings.TrimPrefix(containerName, "/")
+	if strings.HasPrefix(clean, "tako-app-") {
+		return containerName
+	}
+	return "tako-app-" + clean
 }
 
-// ResolveAllContainers returns all container IDs or names matching the given identifier or service slug,
-// prioritizing running containers and sorting by newest created timestamp first.
+// ResolveAllContainers returns all Tako-managed container names/IDs matching the given identifier
+// or service slug, prioritizing running containers and sorting by newest created timestamp first.
+// Foreign containers that happen to share the bare slug are never matched.
 func (c *Client) ResolveAllContainers(ctx context.Context, nameOrSlug string) []string {
 	if c.cli == nil || nameOrSlug == "" {
 		if nameOrSlug != "" {
@@ -117,7 +138,10 @@ func (c *Client) ResolveAllContainers(ctx context.Context, nameOrSlug string) []
 
 	all, err := c.cli.ContainerList(ctx, container.ListOptions{All: true})
 	if err != nil {
-		return []string{nameOrSlug}
+		if strings.HasPrefix(strings.TrimPrefix(nameOrSlug, "/"), "tako-app-") {
+			return []string{nameOrSlug}
+		}
+		return nil
 	}
 
 	slug := strings.TrimPrefix(strings.TrimPrefix(nameOrSlug, "/"), "tako-app-")
@@ -130,7 +154,7 @@ func (c *Client) ResolveAllContainers(ctx context.Context, nameOrSlug string) []
 		if !isMatch {
 			for _, n := range cont.Names {
 				clean := strings.TrimPrefix(n, "/")
-				if strings.HasPrefix(clean, prefix) || clean == legacy || clean == nameOrSlug || clean == slug {
+				if strings.HasPrefix(clean, prefix) || clean == legacy {
 					isMatch = true
 					break
 				}
@@ -167,7 +191,7 @@ func (c *Client) ResolveAllContainers(ctx context.Context, nameOrSlug string) []
 				if !isMatch {
 					for _, n := range cont.Names {
 						clean := strings.TrimPrefix(n, "/")
-						if strings.HasPrefix(clean, basePrefix) || clean == baseLegacy || clean == baseSlug {
+						if strings.HasPrefix(clean, basePrefix) || clean == baseLegacy {
 							isMatch = true
 							break
 						}
@@ -181,7 +205,7 @@ func (c *Client) ResolveAllContainers(ctx context.Context, nameOrSlug string) []
 	}
 
 	if len(matched) == 0 {
-		return []string{nameOrSlug}
+		return nil
 	}
 
 	// Sort: running containers first, then newest Created timestamp first

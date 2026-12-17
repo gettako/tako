@@ -2,10 +2,17 @@ package docker
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+	"github.com/docker/docker/api/types"
+	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/client"
 )
 
 func TestResolveContainerNilClient(t *testing.T) {
@@ -88,5 +95,154 @@ func TestStreamChunkWriterAndNilClientPaths(t *testing.T) {
 	snap[0] = &takov1.ContainerTelemetry{ContainerId: "mutated"}
 	if c.GetCachedTelemetry()[0].GetContainerId() != "c1" {
 		t.Fatalf("cached telemetry slice should be copied")
+	}
+}
+
+func newTestDockerClient(t *testing.T, containers []types.Container) (*Client, *[]string, *sync.Mutex) {
+	t.Helper()
+	var mu sync.Mutex
+	var actions []string
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/containers/json"):
+			_ = json.NewEncoder(w).Encode(containers)
+			return
+		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/containers/") && strings.HasSuffix(r.URL.Path, "/json"):
+			parts := strings.Split(strings.TrimSuffix(r.URL.Path, "/json"), "/")
+			target := parts[len(parts)-1]
+			for _, cont := range containers {
+				for _, n := range cont.Names {
+					if strings.TrimPrefix(n, "/") == target || cont.ID == target {
+						_ = json.NewEncoder(w).Encode(types.ContainerJSON{
+							ContainerJSONBase: &types.ContainerJSONBase{
+								ID:   cont.ID,
+								Name: n,
+							},
+							Config: &container.Config{Labels: cont.Labels},
+						})
+						return
+					}
+				}
+			}
+			http.Error(w, `{"message":"No such container"}`, http.StatusNotFound)
+			return
+		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/stop"):
+			mu.Lock()
+			actions = append(actions, "stop:"+r.URL.Path)
+			mu.Unlock()
+			w.WriteHeader(http.StatusNoContent)
+			return
+		case r.Method == http.MethodDelete && strings.Contains(r.URL.Path, "/containers/"):
+			mu.Lock()
+			actions = append(actions, "remove:"+r.URL.Path)
+			mu.Unlock()
+			w.WriteHeader(http.StatusNoContent)
+			return
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	cli, err := client.NewClientWithOpts(
+		client.WithHost(srv.URL),
+		client.WithVersion("1.45"),
+	)
+	if err != nil {
+		t.Fatalf("failed to create test docker client: %v", err)
+	}
+	t.Cleanup(func() { _ = cli.Close() })
+
+	return &Client{
+		cli:         cli,
+		prevMetrics: make(map[string]containerMetricSample),
+	}, &actions, &mu
+}
+
+func TestResolveAllContainers_NeverMatchesForeignContainerByBareSlug(t *testing.T) {
+	containers := []types.Container{
+		{
+			ID:      "foreign-vw-001",
+			Names:   []string{"/vaultwarden"},
+			State:   "running",
+			Created: 200,
+		},
+	}
+
+	c, actions, mu := newTestDockerClient(t, containers)
+	ctx := context.Background()
+
+	if got := c.ResolveAllContainers(ctx, "vaultwarden"); len(got) != 0 {
+		t.Fatalf("expected no match for foreign container 'vaultwarden', got %v", got)
+	}
+	if got := c.ResolveAllContainers(ctx, "tako-app-vaultwarden"); len(got) != 0 {
+		t.Fatalf("expected no match for 'tako-app-vaultwarden' against foreign 'vaultwarden', got %v", got)
+	}
+	if got := c.ResolveAllContainers(ctx, "tako-app-vaultwarden-a1b2c3d4"); len(got) != 0 {
+		t.Fatalf("expected no fallback match against foreign 'vaultwarden', got %v", got)
+	}
+
+	// Deleting service "vaultwarden" must never stop or remove the foreign container.
+	if err := c.ContainerAction(ctx, "vaultwarden", "remove"); err != nil {
+		t.Fatalf("ContainerAction(remove) returned unexpected error: %v", err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(*actions) != 0 {
+		t.Fatalf("expected zero docker stop/remove calls against foreign container, got %v", *actions)
+	}
+}
+
+func TestResolveAllContainers_MatchesOnlyTakoManagedContainers(t *testing.T) {
+	containers := []types.Container{
+		{
+			ID:      "foreign-vw-001",
+			Names:   []string{"/vaultwarden"},
+			State:   "running",
+			Created: 500,
+		},
+		{
+			ID:      "tako-vw-rev",
+			Names:   []string{"/tako-app-vaultwarden-a1b2c3d4"},
+			State:   "running",
+			Created: 300,
+		},
+		{
+			ID:      "tako-vw-legacy",
+			Names:   []string{"/tako-app-vaultwarden"},
+			State:   "exited",
+			Created: 200,
+		},
+		{
+			ID:      "tako-vw-labeled",
+			Names:   []string{"/custom-labeled-name"},
+			Labels:  map[string]string{"tako.service.name": "vaultwarden", "tako.service.id": "srv_vw"},
+			State:   "running",
+			Created: 400,
+		},
+	}
+
+	c, _, _ := newTestDockerClient(t, containers)
+	ctx := context.Background()
+
+	got := c.ResolveAllContainers(ctx, "vaultwarden")
+	if len(got) != 3 {
+		t.Fatalf("expected 3 Tako-managed containers, got %v", got)
+	}
+	for _, name := range got {
+		if name == "vaultwarden" {
+			t.Fatalf("foreign container 'vaultwarden' must never be matched: %v", got)
+		}
+	}
+
+	// ResolveContainer must not direct-inspect and return the foreign container either.
+	resolved := c.ResolveContainer(ctx, "vaultwarden")
+	if resolved == "vaultwarden" {
+		t.Fatalf("ResolveContainer must not return foreign container 'vaultwarden'")
+	}
+	if resolved != "custom-labeled-name" {
+		t.Fatalf("expected newest running Tako container 'custom-labeled-name', got %q", resolved)
 	}
 }
