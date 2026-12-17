@@ -1178,6 +1178,16 @@ export function PlatformDataProvider({
         }
       }
 
+      // Normalize UI field aliases to Core REST API fields
+      if (payload.composeContent !== undefined) {
+        payload.composeFile = payload.composeContent
+        delete payload.composeContent
+      }
+      if (payload.dockerfileContent !== undefined) {
+        payload.dockerfile = payload.dockerfileContent
+        delete payload.dockerfileContent
+      }
+
       // Normalize UI portMappings ({host, container, protocol, hostIp}) to API contract ({hostPort, containerPort, protocol, hostIp})
       if (Array.isArray(payload.portMappings)) {
         payload.portMappings = toApiPortMappings(
