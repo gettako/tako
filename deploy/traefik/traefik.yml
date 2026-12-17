@@ -6,9 +6,7 @@ log:
   level: INFO
 
 accessLog:
-  filePath: "/etc/tako/traefik/access.log"
   format: json
-  bufferingSize: 50
 
 api:
   dashboard: false

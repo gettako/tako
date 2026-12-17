@@ -11,7 +11,6 @@ services:
       - /etc/tako/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
       - /etc/tako/traefik/dynamic:/etc/traefik/dynamic
       - /etc/tako/traefik/acme.json:/acme.json
-      - /etc/tako/traefik/access.log:/etc/tako/traefik/access.log
     environment:
       - TAKO_ACME_EMAIL=${TAKO_ACME_EMAIL:-admin@gettako.dev}
       - TRAEFIK_CERTIFICATESRESOLVERS_LETSENCRYPT_ACME_EMAIL=${TAKO_ACME_EMAIL:-admin@gettako.dev}

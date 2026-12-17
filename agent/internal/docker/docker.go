@@ -82,9 +82,23 @@ func (c *Client) Events(ctx context.Context) (<-chan events.Message, <-chan erro
 	})
 }
 
+// isTakoSystemContainer reports whether name is one of Tako's own platform infrastructure
+// containers (such as the Traefik ingress proxy).
+func isTakoSystemContainer(name string) bool {
+	switch strings.TrimPrefix(name, "/") {
+	case "tako-traefik", "tako-server", "tako-console", "tako-agent":
+		return true
+	default:
+		return false
+	}
+}
+
 // isTakoManagedContainer reports whether a container was created by Tako
-// based on its Tako service labels or the canonical "tako-app-" name prefix.
+// based on its Tako service labels, canonical "tako-app-" prefix, or platform system name.
 func isTakoManagedContainer(name string, labels map[string]string) bool {
+	if isTakoSystemContainer(name) {
+		return true
+	}
 	if labels != nil {
 		if labels["tako.service.id"] != "" || labels["tako.service.name"] != "" {
 			return true
@@ -112,13 +126,17 @@ func (c *Client) ResolveContainer(ctx context.Context, containerName string) str
 		}
 	}
 
+	clean := strings.TrimPrefix(containerName, "/")
+	if isTakoSystemContainer(clean) {
+		return clean
+	}
+
 	// Query matching Tako containers
 	containers := c.ResolveAllContainers(ctx, containerName)
 	if len(containers) > 0 {
 		return containers[0]
 	}
 
-	clean := strings.TrimPrefix(containerName, "/")
 	if strings.HasPrefix(clean, "tako-app-") {
 		return containerName
 	}

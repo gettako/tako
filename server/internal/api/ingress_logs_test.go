@@ -14,6 +14,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
 func TestGlobalIngressAccessLogsAPI(t *testing.T) {
@@ -269,5 +270,360 @@ func TestServiceAccessLogsFromTraefikJSONFile(t *testing.T) {
 	}
 	if strings.TrimSpace(wQuiet.Body.String()) != "[]" {
 		t.Fatalf("expected JSON empty array [] for quiet service, got: %s", wQuiet.Body.String())
+	}
+}
+
+func TestParseTraefikLogEntry_DockerTimestampsAndNonAccessLogs(t *testing.T) {
+	node := db.Node{ID: "node-1", Name: "master-01"}
+
+	// 1. Plain JSON access log
+	plain := `{"StartUTC":"2026-12-17T03:00:01Z","ClientHost":"203.0.113.10","RequestMethod":"GET","RequestPath":"/hello","RequestProtocol":"HTTP/2.0","DownstreamStatus":200,"Duration":3400000,"RequestHost":"demo.example.com","RouterName":"demo-app-secure@file","ServiceName":"demo-app@file"}`
+	entry, ok := parseTraefikLogEntry(plain, node)
+	if !ok {
+		t.Fatalf("expected plain JSON access log to parse")
+	}
+	if entry.Method != "GET" || entry.Path != "/hello" || entry.StatusCode != 200 || entry.DurationMs != 3.4 || entry.Host != "demo.example.com" {
+		t.Errorf("unexpected parsed entry: %+v", entry)
+	}
+
+	// 2. Docker timestamp prefixed JSON access log
+	prefixed := `2026-12-17T03:00:02.987654321Z {"StartUTC":"2026-12-17T03:00:02Z","ClientHost":"198.51.100.22","RequestMethod":"POST","RequestPath":"/submit","RequestProtocol":"HTTP/1.1","DownstreamStatus":201,"Duration":8500000,"RequestHost":"demo-10-0-0-1.sslip.io","RouterName":"demo-app-preview@file","ServiceName":"demo-app@file"}`
+	entry2, ok := parseTraefikLogEntry(prefixed, node)
+	if !ok {
+		t.Fatalf("expected Docker-timestamp-prefixed JSON access log to parse")
+	}
+	if entry2.Method != "POST" || entry2.Path != "/submit" || entry2.StatusCode != 201 || entry2.RouterName != "demo-app-preview@file" {
+		t.Errorf("unexpected prefixed parsed entry: %+v", entry2)
+	}
+
+	// 3. Traefik startup/info JSON log MUST be rejected (not turned into fake GET / 200)
+	startupJSON := `2026-12-17T03:00:00.000000000Z {"level":"info","time":"2026-12-17T03:00:00Z","message":"Configuration loaded from file: /etc/traefik/traefik.yml"}`
+	if bad, ok := parseTraefikLogEntry(startupJSON, node); ok {
+		t.Fatalf("expected startup JSON log to be rejected, but parsed: %+v", bad)
+	}
+
+	// 4. Plain non-JSON Traefik log MUST be rejected
+	plainNoise := `2026-12-17T03:00:00Z time="2026-12-17T03:00:00Z" level=info msg="Starting Traefik"`
+	if bad, ok := parseTraefikLogEntry(plainNoise, node); ok {
+		t.Fatalf("expected non-JSON log line to be rejected, but parsed: %+v", bad)
+	}
+}
+
+func TestMatchesServiceAccessLog_DynamicRoutersAndDomains(t *testing.T) {
+	tests := []struct {
+		name    string
+		entry   TraefikAccessLogEntry
+		slugs   []string
+		domains []string
+		want    bool
+	}{
+		{
+			name:  "matches dynamic preview router",
+			entry: TraefikAccessLogEntry{RouterName: "fastapi-service-preview@file", ServiceName: "fastapi-service@file"},
+			slugs: []string{"fastapi-service"},
+			want:  true,
+		},
+		{
+			name:  "matches dynamic secure router",
+			entry: TraefikAccessLogEntry{RouterName: "fastapi-service-secure@file", ServiceName: "fastapi-service@file"},
+			slugs: []string{"fastapi-service"},
+			want:  true,
+		},
+		{
+			name:  "matches commit preview router",
+			entry: TraefikAccessLogEntry{RouterName: "fastapi-service-86436999-preview@file", ServiceName: "fastapi-service-86436999@file"},
+			slugs: []string{"fastapi-service"},
+			want:  true,
+		},
+		{
+			name:    "matches custom host domain with port",
+			entry:   TraefikAccessLogEntry{RouterName: "custom@file", ServiceName: "other@file", Host: "api.example.com:443"},
+			slugs:   []string{"my-app"},
+			domains: []string{"api.example.com"},
+			want:    true,
+		},
+		{
+			name:  "does not cross-match substring of another service",
+			entry: TraefikAccessLogEntry{RouterName: "billing-api-secure@file", ServiceName: "billing-api@file", Host: "billing-api.example.com"},
+			slugs: []string{"api"},
+			want:  false,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := matchesServiceAccessLog(tc.entry, tc.slugs, tc.domains)
+			if got != tc.want {
+				t.Errorf("matchesServiceAccessLog(%+v, %v, %v) = %v, want %v", tc.entry, tc.slugs, tc.domains, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestServiceAccessLogs_FetchesFromAgentTraefikContainerOnMasterAndWorker(t *testing.T) {
+	tempDir := t.TempDir()
+	// Point local file path to a non-existent file so endpoint MUST fetch live logs from tako-traefik via agent
+	t.Setenv("TAKO_TRAEFIK_ACCESS_LOG", filepath.Join(tempDir, "missing.log"))
+
+	database, err := store.OpenDB(filepath.Join(tempDir, "agent-logs.db"))
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer database.Close()
+	if err := store.Migrate(database); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+
+	orch := orchestrator.New(database, events.NewBus(), "test-secret")
+	router := newTestRouter(t, database, orch)
+	ctx := context.Background()
+
+	_, _ = orch.Queries().CreateNode(ctx, db.CreateNodeParams{
+		ID:        "node-master-logs",
+		Name:      "tako-master-01",
+		IpAddress: "10.0.0.10",
+		Role:      "leader",
+		Status:    "online",
+	})
+	_, _ = orch.Queries().CreateNode(ctx, db.CreateNodeParams{
+		ID:        "node-worker-logs",
+		Name:      "tako-worker-01",
+		IpAddress: "10.0.0.11",
+		Role:      "worker",
+		Status:    "online",
+	})
+	proj, _ := orch.Queries().CreateProject(ctx, db.CreateProjectParams{
+		ID:          "proj-agent-logs",
+		Name:        "Agent Logs Project",
+		Slug:        "agent-logs-project",
+		Environment: "production",
+	})
+	masterSrv, _ := orch.Queries().CreateService(ctx, db.CreateServiceParams{
+		ID:        "srv-master-app",
+		ProjectID: proj.ID,
+		NodeID:    "node-master-logs",
+		Name:      "Master App",
+		Slug:      "master-app",
+		Status:    "healthy",
+		Ports:     "[8000]",
+	})
+	workerSrv, _ := orch.Queries().CreateService(ctx, db.CreateServiceParams{
+		ID:        "srv-worker-app",
+		ProjectID: proj.ID,
+		NodeID:    "node-worker-logs",
+		Name:      "Worker App",
+		Slug:      "worker-app",
+		Status:    "healthy",
+		Ports:     "[8000]",
+	})
+
+	startMockAgent := func(nodeID, logPayload string) func() {
+		ch := make(chan *takov1.MasterTask, 4)
+		sess := orch.RegisterAgentSession(nodeID, ch)
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			for task := range ch {
+				if req := task.GetContainerLogs(); req != nil {
+					if req.GetContainerId() == "tako-traefik" {
+						sess.HandleResult(&takov1.AgentTaskResult{
+							TaskId: task.GetTaskId(),
+							NodeId: nodeID,
+							Result: &takov1.AgentTaskResult_ContainerLogsResult{
+								ContainerLogsResult: &takov1.ContainerLogsResponse{
+									Logs: logPayload,
+								},
+							},
+						})
+					}
+				}
+			}
+		}()
+		return func() {
+			orch.UnregisterAgentSession(nodeID)
+			close(ch)
+			<-done
+		}
+	}
+
+	masterTraefikOutput := strings.Join([]string{
+		`2026-12-17T03:10:00.000000000Z {"level":"info","time":"2026-12-17T03:10:00Z","message":"Configuration loaded from file: /etc/traefik/traefik.yml"}`,
+		`2026-12-17T03:10:01.100000000Z {"StartUTC":"2026-12-17T03:10:01Z","ClientHost":"203.0.113.1","RequestMethod":"GET","RequestPath":"/ping","RequestProtocol":"HTTP/1.1","DownstreamStatus":200,"Duration":4200000,"RequestHost":"master-app-10-0-0-10.sslip.io","RouterName":"master-app-preview@file","ServiceName":"master-app@file"}`,
+		`2026-12-17T03:10:02.200000000Z {"StartUTC":"2026-12-17T03:10:02Z","ClientHost":"203.0.113.2","RequestMethod":"GET","RequestPath":"/other","RequestProtocol":"HTTP/1.1","DownstreamStatus":200,"Duration":1100000,"RequestHost":"other.example.com","RouterName":"unrelated-secure@file","ServiceName":"unrelated@file"}`,
+	}, "\n") + "\n"
+	cleanupMaster := startMockAgent("node-master-logs", masterTraefikOutput)
+	defer cleanupMaster()
+
+	workerTraefikOutput := strings.Join([]string{
+		`2026-12-17T03:11:00.000000000Z {"level":"info","time":"2026-12-17T03:11:00Z","message":"Starting Traefik"}`,
+		`2026-12-17T03:11:05.500000000Z {"StartUTC":"2026-12-17T03:11:05Z","ClientHost":"198.51.100.77","RequestMethod":"POST","RequestPath":"/v1/items","RequestProtocol":"HTTP/2.0","DownstreamStatus":201,"Duration":9500000,"RequestHost":"worker-app.example.com","RouterName":"worker-app-secure@file","ServiceName":"worker-app@file"}`,
+	}, "\n") + "\n"
+	cleanupWorker := startMockAgent("node-worker-logs", workerTraefikOutput)
+	defer cleanupWorker()
+
+	// 1. Master service receives filtered Traefik logs from master agent container logs
+	reqMaster := httptest.NewRequest(http.MethodGet, "/api/v1/services/"+masterSrv.ID+"/access-logs", nil)
+	wMaster := httptest.NewRecorder()
+	router.ServeHTTP(wMaster, reqMaster)
+	if wMaster.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK for master service access logs, got %d: %s", wMaster.Code, wMaster.Body.String())
+	}
+	var masterEntries []TraefikAccessLogEntry
+	if err := json.Unmarshal(wMaster.Body.Bytes(), &masterEntries); err != nil {
+		t.Fatalf("decode master entries failed: %v", err)
+	}
+	if len(masterEntries) != 1 || masterEntries[0].Path != "/ping" || masterEntries[0].StatusCode != 200 {
+		t.Fatalf("expected 1 matching master entry (/ping 200), got: %+v", masterEntries)
+	}
+
+	// 2. Worker service receives filtered Traefik logs from worker agent container logs
+	reqWorker := httptest.NewRequest(http.MethodGet, "/api/v1/services/"+workerSrv.ID+"/access-logs", nil)
+	wWorker := httptest.NewRecorder()
+	router.ServeHTTP(wWorker, reqWorker)
+	if wWorker.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK for worker service access logs, got %d: %s", wWorker.Code, wWorker.Body.String())
+	}
+	var workerEntries []TraefikAccessLogEntry
+	if err := json.Unmarshal(wWorker.Body.Bytes(), &workerEntries); err != nil {
+		t.Fatalf("decode worker entries failed: %v", err)
+	}
+	if len(workerEntries) != 1 || workerEntries[0].Method != "POST" || workerEntries[0].Path != "/v1/items" || workerEntries[0].StatusCode != 201 {
+		t.Fatalf("expected 1 matching worker entry (POST /v1/items 201), got: %+v", workerEntries)
+	}
+
+	// 3. Node access logs on worker node returns worker's logs without startup noise
+	reqNode := httptest.NewRequest(http.MethodGet, "/api/v1/nodes/node-worker-logs/traefik/access-logs", nil)
+	wNode := httptest.NewRecorder()
+	router.ServeHTTP(wNode, reqNode)
+	if wNode.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK for worker node access logs, got %d", wNode.Code)
+	}
+	var nodeEntries []TraefikAccessLogEntry
+	_ = json.Unmarshal(wNode.Body.Bytes(), &nodeEntries)
+	if len(nodeEntries) != 1 || nodeEntries[0].Path != "/v1/items" {
+		t.Fatalf("expected 1 access log on worker node, got: %+v", nodeEntries)
+	}
+}
+
+func TestEnsureTraefikAccessLogConfig_ReconcilesLegacyAndBufferedConfigs(t *testing.T) {
+	tempDir := t.TempDir()
+	database, err := store.OpenDB(filepath.Join(tempDir, "reconcile.db"))
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer database.Close()
+	if err := store.Migrate(database); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+
+	orch := orchestrator.New(database, events.NewBus(), "test-secret")
+	ctx := context.Background()
+
+	_, _ = orch.Queries().CreateNode(ctx, db.CreateNodeParams{
+		ID:        "node-leader-rec",
+		Name:      "tako-master-01",
+		IpAddress: "10.0.0.10",
+		Role:      "leader",
+		Status:    "online",
+	})
+
+	actionCh := make(chan string, 4)
+	taskCh := make(chan *takov1.MasterTask, 4)
+	sess := orch.RegisterAgentSession("node-leader-rec", taskCh)
+	defer orch.UnregisterAgentSession("node-leader-rec")
+	go func() {
+		for task := range taskCh {
+			if act := task.GetContainerAction(); act != nil {
+				actionCh <- act.GetContainerId() + ":" + act.GetAction()
+				sess.HandleResult(&takov1.AgentTaskResult{
+					TaskId: task.GetTaskId(),
+					NodeId: "node-leader-rec",
+					Result: &takov1.AgentTaskResult_ContainerActionResult{
+						ContainerActionResult: &takov1.ContainerActionResponse{Success: true, Message: "restarted"},
+					},
+				})
+			}
+		}
+	}()
+
+	// Case 1: Legacy traefik.yml without accessLog block
+	legacyPath := filepath.Join(tempDir, "traefik-legacy.yml")
+	legacyYAML := `global:
+  checkNewVersion: false
+api:
+  dashboard: false
+entryPoints:
+  web:
+    address: ":80"
+`
+	if err := os.WriteFile(legacyPath, []byte(legacyYAML), 0o644); err != nil {
+		t.Fatalf("write legacy traefik.yml failed: %v", err)
+	}
+
+	changed, err := EnsureTraefikAccessLogConfigAt(ctx, orch, legacyPath)
+	if err != nil {
+		t.Fatalf("EnsureTraefikAccessLogConfigAt failed: %v", err)
+	}
+	if !changed {
+		t.Fatalf("expected changed=true for legacy traefik.yml without accessLog")
+	}
+
+	updatedBytes, _ := os.ReadFile(legacyPath)
+	updated := string(updatedBytes)
+	if !strings.Contains(updated, "accessLog:") || !strings.Contains(updated, "format: json") {
+		t.Fatalf("expected accessLog format: json in reconciled traefik.yml, got:\n%s", updated)
+	}
+	if strings.Contains(updated, "bufferingSize") {
+		t.Fatalf("expected no bufferingSize in reconciled traefik.yml, got:\n%s", updated)
+	}
+	if !strings.Contains(updated, "entryPoints:") || !strings.Contains(updated, `address: ":80"`) {
+		t.Fatalf("expected existing entryPoints preserved, got:\n%s", updated)
+	}
+
+	select {
+	case gotAction := <-actionCh:
+		if gotAction != "tako-traefik:restart" {
+			t.Errorf("expected tako-traefik:restart action, got %q", gotAction)
+		}
+	default:
+		// Wait briefly for async/sync dispatch
+		t.Fatalf("expected tako-traefik:restart action to be dispatched to connected leader")
+	}
+
+	// Case 2: Re-running is idempotent (changed=false)
+	changedAgain, err := EnsureTraefikAccessLogConfigAt(ctx, orch, legacyPath)
+	if err != nil {
+		t.Fatalf("second EnsureTraefikAccessLogConfigAt failed: %v", err)
+	}
+	if changedAgain {
+		t.Fatalf("expected changed=false on already-reconciled traefik.yml")
+	}
+
+	// Case 3: Buffered traefik.yml with bufferingSize: 50 and default filePath -> strips both
+	bufferedPath := filepath.Join(tempDir, "traefik-buffered.yml")
+	bufferedYAML := `global:
+  checkNewVersion: false
+accessLog:
+  filePath: "/etc/tako/traefik/access.log"
+  format: json
+  bufferingSize: 50
+entryPoints:
+  web:
+    address: ":80"
+`
+	if err := os.WriteFile(bufferedPath, []byte(bufferedYAML), 0o644); err != nil {
+		t.Fatalf("write buffered traefik.yml failed: %v", err)
+	}
+	changedBuf, err := EnsureTraefikAccessLogConfigAt(ctx, orch, bufferedPath)
+	if err != nil || !changedBuf {
+		t.Fatalf("expected buffered traefik.yml to reconcile cleanly; changed=%v err=%v", changedBuf, err)
+	}
+	bufUpdatedBytes, _ := os.ReadFile(bufferedPath)
+	bufUpdated := string(bufUpdatedBytes)
+	if strings.Contains(bufUpdated, "bufferingSize") || strings.Contains(bufUpdated, "filePath") {
+		t.Fatalf("expected bufferingSize and default filePath removed, got:\n%s", bufUpdated)
+	}
+	if !strings.Contains(bufUpdated, "format: json") {
+		t.Fatalf("expected format: json retained, got:\n%s", bufUpdated)
 	}
 }
