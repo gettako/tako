@@ -150,7 +150,7 @@ confirm_uninstall() {
   [[ "$ASSUME_YES" == "1" || "$DRY_RUN" == "1" ]] && return 0
   local want="uninstall" answer=""
   [[ "$PURGE" == "1" ]] && want="delete all data"
-  if [[ ! -r /dev/tty ]]; then
+  if ! { : </dev/tty; } 2>/dev/null; then
     echo -e "${RED}[ERROR] No terminal to confirm on. Re-run with --yes to proceed non-interactively.${NC}" >&2
     return 1
   fi
