@@ -1,5 +1,5 @@
 -- name: ListAuditLogs :many
-SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT ? OFFSET ?;
+SELECT * FROM audit_logs ORDER BY timestamp DESC, rowid DESC, id DESC LIMIT ? OFFSET ?;
 
 -- name: CreateAuditLog :one
 INSERT INTO audit_logs (

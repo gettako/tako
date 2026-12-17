@@ -1,5 +1,5 @@
 -- name: ListDeploymentsByService :many
-SELECT * FROM deployments WHERE service_id = ? ORDER BY created_at DESC;
+SELECT * FROM deployments WHERE service_id = ? ORDER BY created_at DESC, rowid DESC, id DESC;
 
 -- name: ListRecentDeployments :many
 SELECT 
@@ -9,7 +9,7 @@ SELECT
     d.finished_at, d.created_at, d.url
 FROM deployments d
 LEFT JOIN services s ON d.service_id = s.id
-ORDER BY d.created_at DESC
+ORDER BY d.created_at DESC, d.rowid DESC, d.id DESC
 LIMIT ?;
 
 -- name: ListDeploymentsWithServiceByService :many
@@ -21,7 +21,7 @@ SELECT
 FROM deployments d
 LEFT JOIN services s ON d.service_id = s.id
 WHERE d.service_id = ?
-ORDER BY d.created_at DESC;
+ORDER BY d.created_at DESC, d.rowid DESC, d.id DESC;
 
 -- name: GetDeploymentByID :one
 SELECT * FROM deployments WHERE id = ? LIMIT 1;

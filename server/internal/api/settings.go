@@ -36,10 +36,70 @@ func isPublicIP(ipStr string) bool {
 	return !ip.IsLoopback() && !ip.IsPrivate() && !ip.IsLinkLocalUnicast() && !ip.IsLinkLocalMulticast() && !ip.IsUnspecified()
 }
 
-// resolveExpectedNodeIP selects the expected public IP for DNS verification from cluster nodes,
-// preferring the leader node's public IP and falling back to private IP only when no public IP is known.
+func isNonLoopbackIP(ipStr string) bool {
+	ip := net.ParseIP(strings.TrimSpace(ipStr))
+	if ip == nil {
+		return false
+	}
+	return !ip.IsLoopback() && !ip.IsUnspecified()
+}
+
+func isPrivateOrLoopbackIP(ipStr string) bool {
+	ip := net.ParseIP(strings.TrimSpace(ipStr))
+	if ip == nil {
+		return false
+	}
+	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified()
+}
+
+var (
+	dashedIPv4Regex = regexp.MustCompile(`(?:^|[.-])(\d{1,3})-(\d{1,3})-(\d{1,3})-(\d{1,3})$`)
+	dottedIPv4Regex = regexp.MustCompile(`(?:^|\.)(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$`)
+)
+
+// extractWildcardDNSIP extracts the IPv4 address embedded in an sslip.io or nip.io hostname.
+func extractWildcardDNSIP(domain string) string {
+	d := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(domain)), "*.")
+	base := ""
+	switch {
+	case strings.HasSuffix(d, ".sslip.io"):
+		base = strings.TrimSuffix(d, ".sslip.io")
+	case strings.HasSuffix(d, ".nip.io"):
+		base = strings.TrimSuffix(d, ".nip.io")
+	default:
+		return ""
+	}
+	if m := dashedIPv4Regex.FindStringSubmatch(base); len(m) == 5 {
+		cand := fmt.Sprintf("%s.%s.%s.%s", m[1], m[2], m[3], m[4])
+		if ip := net.ParseIP(cand); ip != nil && ip.To4() != nil {
+			return ip.String()
+		}
+	}
+	if m := dottedIPv4Regex.FindStringSubmatch(base); len(m) == 2 {
+		if ip := net.ParseIP(m[1]); ip != nil && ip.To4() != nil {
+			return ip.String()
+		}
+	}
+	return ""
+}
+
+func clusterNodesHavePublicIP(nodes []db.Node) bool {
+	for _, n := range nodes {
+		if isPublicIP(n.PublicIp) || isPublicIP(n.IpAddress) {
+			return true
+		}
+	}
+	return false
+}
+
+// resolveExpectedNodeIP selects the expected IP for DNS verification from cluster nodes:
+// 1. Online leader with a public IP
+// 2. Any online node with a public IP
+// 3. Offline leader or other node with a public IP
+// 4. Online leader / online node / any node with a non-loopback private IP
+// 5. Fallback to 127.0.0.1 only when no node has a non-loopback IP.
 func resolveExpectedNodeIP(nodes []db.Node) string {
-	pickFrom := func(candidates []db.Node) string {
+	pickPublic := func(candidates []db.Node) string {
 		for _, n := range candidates {
 			if pub := strings.TrimSpace(n.PublicIp); pub != "" && isPublicIP(pub) {
 				return pub
@@ -48,30 +108,45 @@ func resolveExpectedNodeIP(nodes []db.Node) string {
 				return priv
 			}
 		}
+		return ""
+	}
+	pickNonLoopback := func(candidates []db.Node) string {
 		for _, n := range candidates {
-			if pub := strings.TrimSpace(n.PublicIp); pub != "" {
+			if pub := strings.TrimSpace(n.PublicIp); pub != "" && isNonLoopbackIP(pub) {
 				return pub
 			}
 		}
 		for _, n := range candidates {
-			if priv := strings.TrimSpace(n.IpAddress); priv != "" {
+			if priv := strings.TrimSpace(n.IpAddress); priv != "" && isNonLoopbackIP(priv) {
 				return priv
 			}
 		}
 		return ""
 	}
 
-	var leaders []db.Node
+	var onlineLeaders, onlineNodes, offlineLeaders []db.Node
 	for _, n := range nodes {
-		if n.Role == "leader" {
-			leaders = append(leaders, n)
+		isOnline := strings.EqualFold(strings.TrimSpace(n.Status), "online")
+		isLeader := strings.EqualFold(strings.TrimSpace(n.Role), "leader")
+		if isOnline {
+			onlineNodes = append(onlineNodes, n)
+			if isLeader {
+				onlineLeaders = append(onlineLeaders, n)
+			}
+		} else if isLeader {
+			offlineLeaders = append(offlineLeaders, n)
 		}
 	}
-	if ip := pickFrom(leaders); ip != "" {
-		return ip
+
+	for _, group := range [][]db.Node{onlineLeaders, onlineNodes, offlineLeaders, nodes} {
+		if ip := pickPublic(group); ip != "" {
+			return ip
+		}
 	}
-	if ip := pickFrom(nodes); ip != "" {
-		return ip
+	for _, group := range [][]db.Node{onlineLeaders, onlineNodes, offlineLeaders, nodes} {
+		if ip := pickNonLoopback(group); ip != "" {
+			return ip
+		}
 	}
 	return "127.0.0.1"
 }
@@ -335,12 +410,14 @@ func handleVerifyDomain(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		// Resolve ExpectedIP if empty: prefer leader node's PublicIp, fallback to private IpAddress
+		nodes, _ := orch.Queries().ListNodes(r.Context())
+		clusterHasPublicIP := clusterNodesHavePublicIP(nodes)
+
+		// Resolve ExpectedIP if empty: prefer online leader's PublicIp, then online node PublicIp,
+		// falling back to non-loopback private IP before 127.0.0.1.
 		expectedIP := strings.TrimSpace(req.ExpectedIP)
 		if expectedIP == "" {
-			if nodes, err := orch.Queries().ListNodes(r.Context()); err == nil {
-				expectedIP = resolveExpectedNodeIP(nodes)
-			}
+			expectedIP = resolveExpectedNodeIP(nodes)
 		}
 		if expectedIP == "" {
 			expectedIP = "127.0.0.1"
@@ -354,13 +431,17 @@ func handleVerifyDomain(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		// DNS resolution check
 		var resolvedIPs []string
 		dnsVerified := false
+		isLocalDomain := lookupDomain == "localhost" || lookupDomain == "127.0.0.1" || strings.HasSuffix(lookupDomain, ".local")
+		disallowPrivateMatch := !isLocalDomain && (clusterHasPublicIP || isPublicIP(expectedIP))
 
-		if lookupDomain == "localhost" || lookupDomain == "127.0.0.1" || strings.HasSuffix(lookupDomain, ".local") {
+		if isLocalDomain {
 			resolvedIPs = []string{"127.0.0.1"}
 			dnsVerified = (expectedIP == "127.0.0.1" || expectedIP == "")
-		} else if strings.HasSuffix(lookupDomain, ".sslip.io") || strings.HasSuffix(lookupDomain, ".nip.io") {
-			resolvedIPs = []string{expectedIP}
-			dnsVerified = true
+		} else if embeddedIP := extractWildcardDNSIP(lookupDomain); embeddedIP != "" {
+			resolvedIPs = []string{embeddedIP}
+			if embeddedIP == expectedIP && !(disallowPrivateMatch && isPrivateOrLoopbackIP(embeddedIP)) {
+				dnsVerified = true
+			}
 		} else {
 			lookupCtx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 			defer cancel()
@@ -369,7 +450,7 @@ func handleVerifyDomain(orch *orchestrator.Orchestrator) http.HandlerFunc {
 				for _, ip := range ips {
 					ipStr := ip.String()
 					resolvedIPs = append(resolvedIPs, ipStr)
-					if ipStr == expectedIP {
+					if ipStr == expectedIP && !(disallowPrivateMatch && isPrivateOrLoopbackIP(ipStr)) {
 						dnsVerified = true
 					}
 				}

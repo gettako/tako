@@ -592,7 +592,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				SELECT id, service_id, commit_hash, commit_message, branch, author, status, url, steps, duration_ms, started_at, finished_at, created_at
 				FROM (
 					SELECT id, service_id, commit_hash, commit_message, branch, author, status, url, steps, duration_ms, started_at, finished_at, created_at,
-					       ROW_NUMBER() OVER (PARTITION BY service_id ORDER BY created_at DESC) as rn
+					       ROW_NUMBER() OVER (PARTITION BY service_id ORDER BY created_at DESC, rowid DESC, id DESC) as rn
 					FROM deployments
 				) WHERE rn = 1
 			`); err == nil {
@@ -628,7 +628,21 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				if envVars == nil {
 					envVars = []ServiceEnvVarResponse{}
 				}
-				sResp := mapServiceToResponse(s, domains, envVars)
+				var usage *ServiceUsageResponse
+				if (!hasNode || node.Status != "offline") && s.Status != "stopped" {
+					if pt, ok := orch.GetLatestServiceTelemetry(s.ID, s.Slug); ok {
+						usage = &ServiceUsageResponse{
+							CPUPercent:    pt.CPUPercent,
+							MemoryUsedMB:  pt.MemoryUsedMB,
+							MemoryLimitMB: pt.MemoryLimitMB,
+							NetworkRxKBps: pt.NetworkRxKBps,
+							NetworkTxKBps: pt.NetworkTxKBps,
+						}
+					}
+				}
+				sResp := mapServiceToResponse(s, domains, envVars, ServiceEnrichment{
+					Usage: usage,
+				})
 				sResp.ConnectionString = maskConnectionString(sResp.ConnectionString)
 				if nodeName != "" {
 					sResp.NodeName = nodeName
@@ -696,14 +710,6 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					MemoryLimitMB: pt.MemoryLimitMB,
 					NetworkRxKBps: pt.NetworkRxKBps,
 					NetworkTxKBps: pt.NetworkTxKBps,
-				}
-			} else if (srv.Status == "live" || srv.Status == "healthy") && node.Status != "offline" {
-				usage = &ServiceUsageResponse{
-					CPUPercent:    1.2,
-					MemoryUsedMB:  srv.MemoryLimitMb / 8,
-					MemoryLimitMB: srv.MemoryLimitMb,
-					NetworkRxKBps: 0.5,
-					NetworkTxKBps: 0.8,
 				}
 			}
 
