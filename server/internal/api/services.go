@@ -1719,6 +1719,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.Get("/{id}/backup", handleGetServiceBackup(orch))
 		r.With(RequireAdmin).Put("/{id}/backup", handleUpdateServiceBackup(orch))
 		r.With(RequireAdmin).Post("/{id}/backup", handleTriggerServiceBackup(orch))
+
+		// Per-service Volume Backups
+		registerServiceVolumeBackupRoutes(r, orch)
 	})
 }
 

@@ -356,6 +356,8 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 
 	// Delete in child-to-parent reverse dependency order to respect foreign key constraints
 	deleteTables := []string{
+		"service_volume_backups",
+		"service_volume_backup_configs",
 		"cron_job_runs",
 		"cron_jobs",
 		"deployments",
@@ -397,6 +399,8 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		"services",
 		"service_domains",
 		"service_env_vars",
+		"service_volume_backup_configs",
+		"service_volume_backups",
 		"cron_jobs",
 		"cron_job_runs",
 		"deployments",
@@ -1030,6 +1034,108 @@ func hmacSHA256Bytes(key []byte, data string) []byte {
 func sha256Hex(data []byte) string {
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:])
+}
+
+// escapeS3ObjectKey URI-encodes each path segment of an S3 object key while preserving '/'.
+func escapeS3ObjectKey(key string) string {
+	key = strings.TrimPrefix(strings.TrimSpace(key), "/")
+	if key == "" {
+		return ""
+	}
+	parts := strings.Split(key, "/")
+	for i, part := range parts {
+		parts[i] = url.PathEscape(part)
+	}
+	return strings.Join(parts, "/")
+}
+
+// generateS3PresignedURL creates an AWS SigV4 query-string presigned URL (PUT or GET)
+// compatible with AWS S3, Cloudflare R2, and MinIO.
+func generateS3PresignedURL(bucket *S3BucketConfig, method, objectKey string, expires time.Duration) (string, error) {
+	if bucket == nil || bucket.Endpoint == "" || bucket.Bucket == "" || bucket.AccessKeyID == "" || bucket.SecretAccessKey == "" {
+		return "", fmt.Errorf("incomplete S3 bucket configuration")
+	}
+	region := bucket.Region
+	if region == "" || region == "auto" {
+		region = "us-east-1"
+	}
+	expSec := int(expires.Seconds())
+	if expSec <= 0 {
+		expSec = 900
+	}
+	if expSec > 604800 {
+		expSec = 604800
+	}
+
+	endpoint := strings.TrimRight(bucket.Endpoint, "/")
+	escapedKey := escapeS3ObjectKey(objectKey)
+	rawURL := fmt.Sprintf("%s/%s/%s", endpoint, url.PathEscape(bucket.Bucket), escapedKey)
+	parsedURL, err := url.Parse(rawURL)
+	if err != nil {
+		return "", fmt.Errorf("parse presigned URL: %w", err)
+	}
+
+	now := time.Now().UTC()
+	amzDate := now.Format("20060102T150405Z")
+	dateStamp := now.Format("20060102")
+	credentialScope := fmt.Sprintf("%s/%s/s3/aws4_request", dateStamp, region)
+	credential := fmt.Sprintf("%s/%s", bucket.AccessKeyID, credentialScope)
+
+	// Canonical query parameters MUST be sorted by parameter name and RFC3986-encoded.
+	canonicalQuery := strings.Join([]string{
+		"X-Amz-Algorithm=AWS4-HMAC-SHA256",
+		"X-Amz-Credential=" + url.QueryEscape(credential),
+		"X-Amz-Date=" + amzDate,
+		fmt.Sprintf("X-Amz-Expires=%d", expSec),
+		"X-Amz-SignedHeaders=host",
+	}, "&")
+
+	canonicalURI := parsedURL.EscapedPath()
+	if canonicalURI == "" {
+		canonicalURI = "/"
+	}
+	canonicalHeaders := fmt.Sprintf("host:%s\n", parsedURL.Host)
+	canonicalRequest := fmt.Sprintf("%s\n%s\n%s\n%s\nhost\nUNSIGNED-PAYLOAD", method, canonicalURI, canonicalQuery, canonicalHeaders)
+	stringToSign := fmt.Sprintf("AWS4-HMAC-SHA256\n%s\n%s\n%s", amzDate, credentialScope, sha256Hex([]byte(canonicalRequest)))
+
+	kDate := hmacSHA256Bytes([]byte("AWS4"+bucket.SecretAccessKey), dateStamp)
+	kRegion := hmacSHA256Bytes(kDate, region)
+	kService := hmacSHA256Bytes(kRegion, "s3")
+	kSigning := hmacSHA256Bytes(kService, "aws4_request")
+	signature := hex.EncodeToString(hmacSHA256Bytes(kSigning, stringToSign))
+
+	return fmt.Sprintf("%s?%s&X-Amz-Signature=%s", rawURL, canonicalQuery, signature), nil
+}
+
+// deleteS3Object deletes a single object from the configured S3/R2 bucket.
+func deleteS3Object(ctx context.Context, bucket *S3BucketConfig, objectKey string) error {
+	if bucket == nil || strings.TrimSpace(objectKey) == "" {
+		return nil
+	}
+	endpoint := strings.TrimRight(bucket.Endpoint, "/")
+	reqURL := fmt.Sprintf("%s/%s/%s", endpoint, url.PathEscape(bucket.Bucket), escapeS3ObjectKey(objectKey))
+
+	reqCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodDelete, reqURL, nil)
+	if err != nil {
+		return err
+	}
+	signS3Request(req, bucket, sha256Hex(nil), "")
+
+	client := &http.Client{Timeout: 15 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 || resp.StatusCode == http.StatusNotFound {
+		return nil
+	}
+	bodyErr, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	return fmt.Errorf("s3 delete response %d: %s", resp.StatusCode, string(bodyErr))
 }
 
 func listAllSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) []ClusterBackupSnapshot {

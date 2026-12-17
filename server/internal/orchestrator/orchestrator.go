@@ -243,6 +243,11 @@ func (o *Orchestrator) DispatchContainerAction(ctx context.Context, nodeID, cont
 	return o.agents.DispatchContainerAction(ctx, nodeID, containerID, action)
 }
 
+// DispatchContainerActionWithResult dispatches an agent action with a custom timeout and returns its response message.
+func (o *Orchestrator) DispatchContainerActionWithResult(ctx context.Context, nodeID, containerID, action string, timeout time.Duration) (string, error) {
+	return o.agents.DispatchContainerActionWithResult(ctx, nodeID, containerID, action, timeout)
+}
+
 const enrollTokenTimeFormat = "2006-01-02 15:04:05.000000000"
 
 func hashEnrollToken(token string) string {

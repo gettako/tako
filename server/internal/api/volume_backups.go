@@ -1,0 +1,942 @@
+package api
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/store/db"
+	"github.com/go-chi/chi/v5"
+)
+
+const (
+	volumeBackupActionPrefix  = "volume-backup:"
+	volumeRestoreActionPrefix = "volume-restore:"
+	localVolumeBackupDir      = "/var/lib/tako/volume-backups"
+)
+
+// VolumeBackupConfigResponse describes a scheduled/configured per-service volume backup rule.
+type VolumeBackupConfigResponse struct {
+	ID                  string `json:"id"`
+	ServiceID           string `json:"serviceId"`
+	VolumeSource        string `json:"volumeSource"`
+	VolumeTarget        string `json:"volumeTarget"`
+	VolumeType          string `json:"volumeType"`
+	Enabled             bool   `json:"enabled"`
+	CronSchedule        string `json:"cronSchedule"`
+	RetentionCount      int    `json:"retentionCount"`
+	DestinationBucketID string `json:"destinationBucketId"`
+	Prefix              string `json:"prefix"`
+	LastBackupAt        string `json:"lastBackupAt"`
+	LastBackupStatus    string `json:"lastBackupStatus"`
+	CreatedAt           string `json:"createdAt"`
+	UpdatedAt           string `json:"updatedAt"`
+}
+
+// VolumeBackupResponse describes a single executed volume backup artifact and verification metadata.
+type VolumeBackupResponse struct {
+	ID                  string `json:"id"`
+	ServiceID           string `json:"serviceId"`
+	ConfigID            string `json:"configId"`
+	VolumeSource        string `json:"volumeSource"`
+	VolumeTarget        string `json:"volumeTarget"`
+	VolumeType          string `json:"volumeType"`
+	Filename            string `json:"filename"`
+	S3Key               string `json:"s3Key"`
+	DestinationBucketID string `json:"destinationBucketId"`
+	SizeBytes           int64  `json:"sizeBytes"`
+	Checksum            string `json:"checksum"`
+	Status              string `json:"status"`
+	StorageSource       string `json:"storageSource"`
+	ErrorMessage        string `json:"errorMessage,omitempty"`
+	CreatedAt           string `json:"createdAt"`
+	CompletedAt         string `json:"completedAt,omitempty"`
+}
+
+type volumeBackupConfigRequest struct {
+	VolumeSource        string `json:"volumeSource"`
+	VolumeTarget        string `json:"volumeTarget"`
+	VolumeType          string `json:"volumeType"`
+	Enabled             *bool  `json:"enabled"`
+	CronSchedule        string `json:"cronSchedule"`
+	RetentionCount      *int   `json:"retentionCount"`
+	DestinationBucketID string `json:"destinationBucketId"`
+	Prefix              string `json:"prefix"`
+}
+
+type triggerVolumeBackupRequest struct {
+	ConfigID            string `json:"configId,omitempty"`
+	VolumeSource        string `json:"volumeSource,omitempty"`
+	VolumeTarget        string `json:"volumeTarget,omitempty"`
+	VolumeType          string `json:"volumeType,omitempty"`
+	DestinationBucketID string `json:"destinationBucketId,omitempty"`
+	Prefix              string `json:"prefix,omitempty"`
+}
+
+var (
+	serverSafeVolNameRe = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
+
+	serverBlockedBindExact = map[string]bool{
+		"/":                    true,
+		"/var/run/docker.sock": true,
+		"/run/docker.sock":     true,
+	}
+	serverBlockedBindPrefixes = []string{
+		"/etc", "/proc", "/sys", "/dev", "/boot", "/root",
+		"/bin", "/sbin", "/usr", "/lib", "/lib64",
+	}
+)
+
+func validateVolumeBackupTargetAndSource(volumeType, source, target string) (string, string, string, error) {
+	vType := strings.ToLower(strings.TrimSpace(volumeType))
+	if vType == "" {
+		vType = "volume"
+	}
+	if vType != "volume" && vType != "bind" {
+		return "", "", "", fmt.Errorf("invalid volumeType %q: must be 'volume' or 'bind'", volumeType)
+	}
+
+	src := strings.TrimSpace(source)
+	if src == "" {
+		return "", "", "", fmt.Errorf("volumeSource is required")
+	}
+	if strings.Contains(src, "..") || strings.ContainsAny(src, ":\x00\n\r") {
+		return "", "", "", fmt.Errorf("invalid volumeSource %q: path traversal or invalid characters not allowed", source)
+	}
+
+	if vType == "volume" {
+		if !serverSafeVolNameRe.MatchString(src) {
+			return "", "", "", fmt.Errorf("invalid volumeSource %q for named volume", source)
+		}
+	} else {
+		if !strings.HasPrefix(src, "/") {
+			return "", "", "", fmt.Errorf("bind volumeSource %q must be an absolute path", source)
+		}
+		cleaned := filepath.Clean(src)
+		if serverBlockedBindExact[cleaned] {
+			return "", "", "", fmt.Errorf("bind volumeSource %q targets a protected system path", cleaned)
+		}
+		for _, pfx := range serverBlockedBindPrefixes {
+			if cleaned == pfx || strings.HasPrefix(cleaned, pfx+"/") {
+				return "", "", "", fmt.Errorf("bind volumeSource %q targets a protected system directory", cleaned)
+			}
+		}
+		src = cleaned
+	}
+
+	tgt := strings.TrimSpace(target)
+	if tgt != "" {
+		if !strings.HasPrefix(tgt, "/") || strings.Contains(tgt, "..") || strings.ContainsAny(tgt, ":\x00\n\r") {
+			return "", "", "", fmt.Errorf("invalid volumeTarget %q: must be an absolute path without '..'", target)
+		}
+	}
+	return vType, src, tgt, nil
+}
+
+func sanitizeS3Prefix(prefix string) string {
+	clean := strings.Trim(strings.ReplaceAll(strings.TrimSpace(prefix), "\\", "/"), "/")
+	if strings.Contains(clean, "..") {
+		return ""
+	}
+	return clean
+}
+
+func registerServiceVolumeBackupRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
+	r.Get("/{id}/volume-backups/configs", handleListVolumeBackupConfigs(orch))
+	r.With(RequireAdmin).Post("/{id}/volume-backups/configs", handleCreateVolumeBackupConfig(orch))
+	r.With(RequireAdmin).Put("/{id}/volume-backups/configs/{configId}", handleUpdateVolumeBackupConfig(orch))
+	r.With(RequireAdmin).Delete("/{id}/volume-backups/configs/{configId}", handleDeleteVolumeBackupConfig(orch))
+
+	r.Get("/{id}/volume-backups", handleListVolumeBackups(orch))
+	r.With(RequireAdmin).Post("/{id}/volume-backups/trigger", handleTriggerVolumeBackup(orch))
+	r.With(RequireAdmin).Post("/{id}/volume-backups/{backupId}/restore", handleRestoreVolumeBackup(orch))
+	r.With(RequireAdmin).Delete("/{id}/volume-backups/{backupId}", handleDeleteVolumeBackup(orch))
+}
+
+func scanVolumeBackupConfig(scanner interface{ Scan(...any) error }) (VolumeBackupConfigResponse, error) {
+	var c VolumeBackupConfigResponse
+	var enabled int64
+	var createdAt, updatedAt time.Time
+	err := scanner.Scan(
+		&c.ID, &c.ServiceID, &c.VolumeSource, &c.VolumeTarget, &c.VolumeType,
+		&enabled, &c.CronSchedule, &c.RetentionCount, &c.DestinationBucketID, &c.Prefix,
+		&c.LastBackupAt, &c.LastBackupStatus, &createdAt, &updatedAt,
+	)
+	if err != nil {
+		return c, err
+	}
+	c.Enabled = enabled != 0
+	c.CreatedAt = createdAt.UTC().Format(time.RFC3339)
+	c.UpdatedAt = updatedAt.UTC().Format(time.RFC3339)
+	return c, nil
+}
+
+func scanVolumeBackupRecord(scanner interface{ Scan(...any) error }) (VolumeBackupResponse, error) {
+	var b VolumeBackupResponse
+	var createdAt time.Time
+	err := scanner.Scan(
+		&b.ID, &b.ServiceID, &b.ConfigID, &b.VolumeSource, &b.VolumeTarget, &b.VolumeType,
+		&b.Filename, &b.S3Key, &b.DestinationBucketID, &b.SizeBytes, &b.Checksum,
+		&b.Status, &b.StorageSource, &b.ErrorMessage, &createdAt, &b.CompletedAt,
+	)
+	if err != nil {
+		return b, err
+	}
+	b.CreatedAt = createdAt.UTC().Format(time.RFC3339)
+	return b, nil
+}
+
+func handleListVolumeBackupConfigs(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		serviceID := chi.URLParam(r, "id")
+		if _, err := orch.Queries().GetServiceByID(r.Context(), serviceID); err != nil {
+			RespondError(w, http.StatusNotFound, "service not found")
+			return
+		}
+
+		rows, err := orch.DB().QueryContext(r.Context(), `
+			SELECT id, service_id, volume_source, volume_target, volume_type,
+			       enabled, cron_schedule, retention_count, destination_bucket_id, prefix,
+			       last_backup_at, last_backup_status, created_at, updated_at
+			FROM service_volume_backup_configs
+			WHERE service_id = ?
+			ORDER BY created_at DESC, rowid DESC`, serviceID)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		defer rows.Close()
+
+		items := make([]VolumeBackupConfigResponse, 0)
+		for rows.Next() {
+			c, scanErr := scanVolumeBackupConfig(rows)
+			if scanErr == nil {
+				items = append(items, c)
+			}
+		}
+		RespondJSON(w, http.StatusOK, items)
+	}
+}
+
+func handleCreateVolumeBackupConfig(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		serviceID := chi.URLParam(r, "id")
+		srv, err := orch.Queries().GetServiceByID(r.Context(), serviceID)
+		if err != nil {
+			RespondError(w, http.StatusNotFound, "service not found")
+			return
+		}
+
+		var req volumeBackupConfigRequest
+		if err := DecodeJSON(r, &req); err != nil {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+
+		vType, src, tgt, valErr := validateVolumeBackupTargetAndSource(req.VolumeType, req.VolumeSource, req.VolumeTarget)
+		if valErr != nil {
+			RespondError(w, http.StatusBadRequest, valErr.Error())
+			return
+		}
+		if tgt == "" {
+			tgt = "/data"
+		}
+
+		cronExpr := strings.TrimSpace(req.CronSchedule)
+		if cronExpr == "" {
+			cronExpr = "0 3 * * *"
+		}
+		if err := orchestrator.ValidateCron(cronExpr); err != nil {
+			RespondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+
+		retention := 7
+		if req.RetentionCount != nil {
+			retention = *req.RetentionCount
+		}
+		if retention < 1 || retention > 365 {
+			RespondError(w, http.StatusBadRequest, "retentionCount must be between 1 and 365")
+			return
+		}
+
+		enabledInt := int64(0)
+		if req.Enabled != nil && *req.Enabled {
+			enabledInt = 1
+		}
+
+		cfgID := "vbc-" + randomHexID(8)
+		prefix := sanitizeS3Prefix(req.Prefix)
+		bucketID := strings.TrimSpace(req.DestinationBucketID)
+
+		_, err = orch.DB().ExecContext(r.Context(), `
+			INSERT INTO service_volume_backup_configs (
+				id, service_id, volume_source, volume_target, volume_type,
+				enabled, cron_schedule, retention_count, destination_bucket_id, prefix
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			cfgID, serviceID, src, tgt, vType, enabledInt, cronExpr, retention, bucketID, prefix,
+		)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		row := orch.DB().QueryRowContext(r.Context(), `
+			SELECT id, service_id, volume_source, volume_target, volume_type,
+			       enabled, cron_schedule, retention_count, destination_bucket_id, prefix,
+			       last_backup_at, last_backup_status, created_at, updated_at
+			FROM service_volume_backup_configs WHERE id = ?`, cfgID)
+		created, err := scanVolumeBackupConfig(row)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			Action:     "create_volume_backup_config",
+			TargetType: "service",
+			TargetID:   srv.ID,
+			TargetName: srv.Name,
+			Metadata: map[string]any{
+				"configId":     cfgID,
+				"volumeSource": src,
+				"cronSchedule": cronExpr,
+			},
+		})
+
+		RespondJSON(w, http.StatusCreated, created)
+	}
+}
+
+func handleUpdateVolumeBackupConfig(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		serviceID := chi.URLParam(r, "id")
+		configID := chi.URLParam(r, "configId")
+
+		existingRow := orch.DB().QueryRowContext(r.Context(), `
+			SELECT id, service_id, volume_source, volume_target, volume_type,
+			       enabled, cron_schedule, retention_count, destination_bucket_id, prefix,
+			       last_backup_at, last_backup_status, created_at, updated_at
+			FROM service_volume_backup_configs WHERE id = ? AND service_id = ?`, configID, serviceID)
+		existing, err := scanVolumeBackupConfig(existingRow)
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				RespondError(w, http.StatusNotFound, "volume backup config not found")
+				return
+			}
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		var req volumeBackupConfigRequest
+		if err := DecodeJSON(r, &req); err != nil {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+
+		vType := existing.VolumeType
+		if strings.TrimSpace(req.VolumeType) != "" {
+			vType = req.VolumeType
+		}
+		src := existing.VolumeSource
+		if strings.TrimSpace(req.VolumeSource) != "" {
+			src = req.VolumeSource
+		}
+		tgt := existing.VolumeTarget
+		if strings.TrimSpace(req.VolumeTarget) != "" {
+			tgt = req.VolumeTarget
+		}
+		vType, src, tgt, valErr := validateVolumeBackupTargetAndSource(vType, src, tgt)
+		if valErr != nil {
+			RespondError(w, http.StatusBadRequest, valErr.Error())
+			return
+		}
+
+		cronExpr := existing.CronSchedule
+		if strings.TrimSpace(req.CronSchedule) != "" {
+			cronExpr = strings.TrimSpace(req.CronSchedule)
+			if err := orchestrator.ValidateCron(cronExpr); err != nil {
+				RespondError(w, http.StatusBadRequest, err.Error())
+				return
+			}
+		}
+
+		retention := existing.RetentionCount
+		if req.RetentionCount != nil {
+			retention = *req.RetentionCount
+			if retention < 1 || retention > 365 {
+				RespondError(w, http.StatusBadRequest, "retentionCount must be between 1 and 365")
+				return
+			}
+		}
+
+		enabledInt := int64(0)
+		if (req.Enabled != nil && *req.Enabled) || (req.Enabled == nil && existing.Enabled) {
+			enabledInt = 1
+		}
+
+		bucketID := existing.DestinationBucketID
+		if req.DestinationBucketID != "" {
+			bucketID = strings.TrimSpace(req.DestinationBucketID)
+		}
+		prefix := existing.Prefix
+		if req.Prefix != "" {
+			prefix = sanitizeS3Prefix(req.Prefix)
+		}
+
+		_, err = orch.DB().ExecContext(r.Context(), `
+			UPDATE service_volume_backup_configs
+			SET volume_source = ?, volume_target = ?, volume_type = ?,
+			    enabled = ?, cron_schedule = ?, retention_count = ?,
+			    destination_bucket_id = ?, prefix = ?, updated_at = CURRENT_TIMESTAMP
+			WHERE id = ? AND service_id = ?`,
+			src, tgt, vType, enabledInt, cronExpr, retention, bucketID, prefix, configID, serviceID,
+		)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		updatedRow := orch.DB().QueryRowContext(r.Context(), `
+			SELECT id, service_id, volume_source, volume_target, volume_type,
+			       enabled, cron_schedule, retention_count, destination_bucket_id, prefix,
+			       last_backup_at, last_backup_status, created_at, updated_at
+			FROM service_volume_backup_configs WHERE id = ? AND service_id = ?`, configID, serviceID)
+		updated, err := scanVolumeBackupConfig(updatedRow)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		RespondJSON(w, http.StatusOK, updated)
+	}
+}
+
+func handleDeleteVolumeBackupConfig(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		serviceID := chi.URLParam(r, "id")
+		configID := chi.URLParam(r, "configId")
+
+		res, err := orch.DB().ExecContext(r.Context(), "DELETE FROM service_volume_backup_configs WHERE id = ? AND service_id = ?", configID, serviceID)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if rows, _ := res.RowsAffected(); rows == 0 {
+			RespondError(w, http.StatusNotFound, "volume backup config not found")
+			return
+		}
+		RespondJSON(w, http.StatusOK, map[string]bool{"success": true})
+	}
+}
+
+func handleListVolumeBackups(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		serviceID := chi.URLParam(r, "id")
+		if _, err := orch.Queries().GetServiceByID(r.Context(), serviceID); err != nil {
+			RespondError(w, http.StatusNotFound, "service not found")
+			return
+		}
+
+		rows, err := orch.DB().QueryContext(r.Context(), `
+			SELECT id, service_id, config_id, volume_source, volume_target, volume_type,
+			       filename, s3_key, destination_bucket_id, size_bytes, checksum,
+			       status, storage_source, error_message, created_at, completed_at
+			FROM service_volume_backups
+			WHERE service_id = ?
+			ORDER BY created_at DESC, rowid DESC`, serviceID)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		defer rows.Close()
+
+		items := make([]VolumeBackupResponse, 0)
+		for rows.Next() {
+			b, scanErr := scanVolumeBackupRecord(rows)
+			if scanErr == nil {
+				items = append(items, b)
+			}
+		}
+		RespondJSON(w, http.StatusOK, items)
+	}
+}
+
+func handleTriggerVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		serviceID := chi.URLParam(r, "id")
+		srv, err := orch.Queries().GetServiceByID(r.Context(), serviceID)
+		if err != nil {
+			RespondError(w, http.StatusNotFound, "service not found")
+			return
+		}
+
+		var req triggerVolumeBackupRequest
+		_ = DecodeJSON(r, &req) // body is optional
+
+		var cfg *VolumeBackupConfigResponse
+		if strings.TrimSpace(req.ConfigID) != "" {
+			row := orch.DB().QueryRowContext(r.Context(), `
+				SELECT id, service_id, volume_source, volume_target, volume_type,
+				       enabled, cron_schedule, retention_count, destination_bucket_id, prefix,
+				       last_backup_at, last_backup_status, created_at, updated_at
+				FROM service_volume_backup_configs WHERE id = ? AND service_id = ?`, strings.TrimSpace(req.ConfigID), serviceID)
+			found, cfgErr := scanVolumeBackupConfig(row)
+			if cfgErr != nil {
+				if errors.Is(cfgErr, sql.ErrNoRows) {
+					RespondError(w, http.StatusNotFound, "volume backup config not found")
+					return
+				}
+				RespondError(w, http.StatusInternalServerError, cfgErr.Error())
+				return
+			}
+			cfg = &found
+		}
+
+		vType := strings.TrimSpace(req.VolumeType)
+		vSource := strings.TrimSpace(req.VolumeSource)
+		vTarget := strings.TrimSpace(req.VolumeTarget)
+		bucketID := strings.TrimSpace(req.DestinationBucketID)
+		prefix := sanitizeS3Prefix(req.Prefix)
+		retentionCount := 0
+		configID := ""
+
+		if cfg != nil {
+			configID = cfg.ID
+			retentionCount = cfg.RetentionCount
+			if vType == "" {
+				vType = cfg.VolumeType
+			}
+			if vSource == "" {
+				vSource = cfg.VolumeSource
+			}
+			if vTarget == "" {
+				vTarget = cfg.VolumeTarget
+			}
+			if bucketID == "" {
+				bucketID = cfg.DestinationBucketID
+			}
+			if prefix == "" {
+				prefix = cfg.Prefix
+			}
+		}
+
+		// Fall back to the service's first configured volume if still unspecified
+		if vSource == "" && srv.Volumes != "" {
+			var vols []orchestrator.ServiceVolume
+			if err := json.Unmarshal([]byte(srv.Volumes), &vols); err == nil && len(vols) > 0 {
+				vType = vols[0].Type
+				vSource = vols[0].Source
+				vTarget = vols[0].Target
+			}
+		}
+
+		vType, vSource, vTarget, valErr := validateVolumeBackupTargetAndSource(vType, vSource, vTarget)
+		if valErr != nil {
+			RespondError(w, http.StatusBadRequest, valErr.Error())
+			return
+		}
+
+		backup, execErr := executeServiceVolumeBackup(r.Context(), orch, srv, configID, vType, vSource, vTarget, bucketID, prefix, retentionCount)
+		if execErr != nil {
+			RespondJSON(w, http.StatusBadGateway, map[string]any{
+				"error":  execErr.Error(),
+				"backup": backup,
+			})
+			return
+		}
+		RespondJSON(w, http.StatusCreated, backup)
+	}
+}
+
+func executeServiceVolumeBackup(
+	ctx context.Context,
+	orch *orchestrator.Orchestrator,
+	srv db.Service,
+	configID, volumeType, volumeSource, volumeTarget, destBucketID, prefix string,
+	retentionCount int,
+) (VolumeBackupResponse, error) {
+	backupID := "vb-" + randomHexID(8)
+	now := time.Now().UTC()
+	filename := fmt.Sprintf("vol-%s-%s-%s.tar.gz", srv.Slug, now.Format("20060102-150405"), randomHexID(3))
+
+	var s3Key, presignedPutURL string
+	storageSource := "local"
+	usedBucketID := destBucketID
+	if bucket := selectTargetS3Bucket(ctx, orch, destBucketID); bucket != nil {
+		usedBucketID = bucket.ID
+		if prefix != "" {
+			s3Key = fmt.Sprintf("%s/%s/%s", prefix, srv.Slug, filename)
+		} else {
+			s3Key = fmt.Sprintf("volumes/%s/%s", srv.Slug, filename)
+		}
+		if u, err := generateS3PresignedURL(bucket, http.MethodPut, s3Key, 15*time.Minute); err == nil {
+			presignedPutURL = u
+			storageSource = "s3"
+		}
+	}
+
+	_, err := orch.DB().ExecContext(ctx, `
+		INSERT INTO service_volume_backups (
+			id, service_id, config_id, volume_source, volume_target, volume_type,
+			filename, s3_key, destination_bucket_id, status, storage_source
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', ?)`,
+		backupID, srv.ID, configID, volumeSource, volumeTarget, volumeType,
+		filename, s3Key, usedBucketID, storageSource,
+	)
+	if err != nil {
+		return VolumeBackupResponse{}, err
+	}
+
+	payloadBytes, _ := json.Marshal(map[string]any{
+		"backupId":        backupID,
+		"volumeType":      volumeType,
+		"volumeSource":    volumeSource,
+		"volumeTarget":    volumeTarget,
+		"filename":        filename,
+		"presignedPutUrl": presignedPutURL,
+		"localDir":        localVolumeBackupDir,
+	})
+
+	msg, dispatchErr := orch.DispatchContainerActionWithResult(ctx, srv.NodeID, "tako-app-"+srv.Slug, volumeBackupActionPrefix+string(payloadBytes), 5*time.Minute)
+	completedAt := time.Now().UTC().Format(time.RFC3339)
+
+	if dispatchErr != nil {
+		_, _ = orch.DB().ExecContext(ctx, `
+			UPDATE service_volume_backups
+			SET status = 'failed', error_message = ?, completed_at = ?
+			WHERE id = ?`, dispatchErr.Error(), completedAt, backupID)
+		if configID != "" {
+			_, _ = orch.DB().ExecContext(ctx, `
+				UPDATE service_volume_backup_configs
+				SET last_backup_at = ?, last_backup_status = 'failed', updated_at = CURRENT_TIMESTAMP
+				WHERE id = ?`, completedAt, configID)
+		}
+		rec, _ := loadVolumeBackupByID(ctx, orch, backupID, srv.ID)
+		return rec, dispatchErr
+	}
+
+	var agentRes struct {
+		SizeBytes     int64  `json:"sizeBytes"`
+		Checksum      string `json:"checksum"`
+		StorageSource string `json:"storageSource"`
+	}
+	_ = json.Unmarshal([]byte(msg), &agentRes)
+	if agentRes.StorageSource != "" {
+		storageSource = agentRes.StorageSource
+	}
+
+	_, _ = orch.DB().ExecContext(ctx, `
+		UPDATE service_volume_backups
+		SET size_bytes = ?, checksum = ?, status = 'completed', storage_source = ?, completed_at = ?
+		WHERE id = ?`, agentRes.SizeBytes, agentRes.Checksum, storageSource, completedAt, backupID)
+
+	if configID != "" {
+		_, _ = orch.DB().ExecContext(ctx, `
+			UPDATE service_volume_backup_configs
+			SET last_backup_at = ?, last_backup_status = 'completed', updated_at = CURRENT_TIMESTAMP
+			WHERE id = ?`, completedAt, configID)
+		if retentionCount > 0 {
+			pruneVolumeBackups(ctx, orch, srv.ID, configID, retentionCount)
+		}
+	}
+
+	_, _ = orch.RecordAudit(ctx, orchestrator.AuditLogInput{
+		Action:     "trigger_volume_backup",
+		TargetType: "service",
+		TargetID:   srv.ID,
+		TargetName: srv.Name,
+		Metadata: map[string]any{
+			"backupId":      backupID,
+			"volumeSource":  volumeSource,
+			"sizeBytes":     agentRes.SizeBytes,
+			"storageSource": storageSource,
+		},
+	})
+
+	rec, err := loadVolumeBackupByID(ctx, orch, backupID, srv.ID)
+	return rec, err
+}
+
+func loadVolumeBackupByID(ctx context.Context, orch *orchestrator.Orchestrator, backupID, serviceID string) (VolumeBackupResponse, error) {
+	row := orch.DB().QueryRowContext(ctx, `
+		SELECT id, service_id, config_id, volume_source, volume_target, volume_type,
+		       filename, s3_key, destination_bucket_id, size_bytes, checksum,
+		       status, storage_source, error_message, created_at, completed_at
+		FROM service_volume_backups
+		WHERE id = ? AND service_id = ?`, backupID, serviceID)
+	return scanVolumeBackupRecord(row)
+}
+
+func pruneVolumeBackups(ctx context.Context, orch *orchestrator.Orchestrator, serviceID, configID string, keep int) {
+	if keep <= 0 {
+		return
+	}
+	rows, err := orch.DB().QueryContext(ctx, `
+		SELECT id, service_id, config_id, volume_source, volume_target, volume_type,
+		       filename, s3_key, destination_bucket_id, size_bytes, checksum,
+		       status, storage_source, error_message, created_at, completed_at
+		FROM service_volume_backups
+		WHERE service_id = ? AND config_id = ? AND status = 'completed'
+		ORDER BY created_at DESC, rowid DESC`, serviceID, configID)
+	if err != nil {
+		return
+	}
+	var all []VolumeBackupResponse
+	for rows.Next() {
+		if b, scanErr := scanVolumeBackupRecord(rows); scanErr == nil {
+			all = append(all, b)
+		}
+	}
+	_ = rows.Close()
+
+	if len(all) <= keep {
+		return
+	}
+	for _, old := range all[keep:] {
+		deleteVolumeBackupArtifact(ctx, orch, old)
+		_, _ = orch.DB().ExecContext(ctx, "DELETE FROM service_volume_backups WHERE id = ?", old.ID)
+	}
+}
+
+func deleteVolumeBackupArtifact(ctx context.Context, orch *orchestrator.Orchestrator, b VolumeBackupResponse) {
+	if b.StorageSource == "s3" && b.S3Key != "" {
+		if bucket := selectTargetS3Bucket(ctx, orch, b.DestinationBucketID); bucket != nil {
+			_ = deleteS3Object(ctx, bucket, b.S3Key)
+		}
+		return
+	}
+	if b.Filename != "" && !strings.Contains(b.Filename, "..") && !strings.Contains(b.Filename, "/") {
+		_ = os.Remove(filepath.Join(localVolumeBackupDir, b.Filename))
+	}
+}
+
+func handleRestoreVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		serviceID := chi.URLParam(r, "id")
+		backupID := chi.URLParam(r, "backupId")
+
+		srv, err := orch.Queries().GetServiceByID(r.Context(), serviceID)
+		if err != nil {
+			RespondError(w, http.StatusNotFound, "service not found")
+			return
+		}
+
+		backup, err := loadVolumeBackupByID(r.Context(), orch, backupID, serviceID)
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				RespondError(w, http.StatusNotFound, "volume backup not found")
+				return
+			}
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if backup.Status != "completed" {
+			RespondError(w, http.StatusBadRequest, "only completed volume backups can be restored")
+			return
+		}
+
+		var presignedGetURL, localPath string
+		if backup.StorageSource == "s3" && backup.S3Key != "" {
+			bucket := selectTargetS3Bucket(r.Context(), orch, backup.DestinationBucketID)
+			if bucket == nil {
+				RespondError(w, http.StatusBadRequest, "configured S3 bucket for this backup is no longer available")
+				return
+			}
+			u, err := generateS3PresignedURL(bucket, http.MethodGet, backup.S3Key, 15*time.Minute)
+			if err != nil {
+				RespondError(w, http.StatusInternalServerError, "failed to presign S3 download URL: "+err.Error())
+				return
+			}
+			presignedGetURL = u
+		} else {
+			localPath = filepath.Join(localVolumeBackupDir, filepath.Base(backup.Filename))
+		}
+
+		containerTarget := "tako-app-" + srv.Slug
+
+		// 1. Stop running service container before writing to its volume
+		_ = orch.DispatchContainerAction(r.Context(), srv.NodeID, containerTarget, "stop")
+
+		// 2. Dispatch volume-restore with SHA-256 verification
+		restorePayload, _ := json.Marshal(map[string]any{
+			"backupId":         backup.ID,
+			"volumeType":       backup.VolumeType,
+			"volumeSource":     backup.VolumeSource,
+			"volumeTarget":     backup.VolumeTarget,
+			"filename":         backup.Filename,
+			"presignedGetUrl":  presignedGetURL,
+			"localPath":        localPath,
+			"expectedChecksum": backup.Checksum,
+		})
+		_, restoreErr := orch.DispatchContainerActionWithResult(r.Context(), srv.NodeID, containerTarget, volumeRestoreActionPrefix+string(restorePayload), 5*time.Minute)
+
+		// 3. Always attempt to restart service container even if restore returned an error
+		startCtx, startCancel := context.WithTimeout(context.Background(), 30*time.Second)
+		startErr := orch.DispatchContainerAction(startCtx, srv.NodeID, containerTarget, "start")
+		startCancel()
+
+		auditMeta := map[string]any{
+			"backupId":     backup.ID,
+			"volumeSource": backup.VolumeSource,
+			"checksum":     backup.Checksum,
+			"restored":     restoreErr == nil,
+		}
+		if restoreErr != nil {
+			auditMeta["error"] = restoreErr.Error()
+		}
+		if startErr != nil {
+			auditMeta["startError"] = startErr.Error()
+		}
+		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			Action:     "restore_volume_backup",
+			TargetType: "service",
+			TargetID:   srv.ID,
+			TargetName: srv.Name,
+			Metadata:   auditMeta,
+		})
+
+		if restoreErr != nil {
+			RespondError(w, http.StatusBadGateway, "volume restore failed: "+restoreErr.Error())
+			return
+		}
+
+		RespondJSON(w, http.StatusOK, map[string]any{
+			"restored": true,
+			"backupId": backup.ID,
+			"checksum": backup.Checksum,
+		})
+	}
+}
+
+func handleDeleteVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		serviceID := chi.URLParam(r, "id")
+		backupID := chi.URLParam(r, "backupId")
+
+		backup, err := loadVolumeBackupByID(r.Context(), orch, backupID, serviceID)
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				RespondError(w, http.StatusNotFound, "volume backup not found")
+				return
+			}
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		deleteVolumeBackupArtifact(r.Context(), orch, backup)
+		if _, err := orch.DB().ExecContext(r.Context(), "DELETE FROM service_volume_backups WHERE id = ? AND service_id = ?", backupID, serviceID); err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			Action:     "delete_volume_backup",
+			TargetType: "service",
+			TargetID:   serviceID,
+			TargetName: backup.Filename,
+			Metadata: map[string]any{
+				"backupId": backupID,
+			},
+		})
+
+		RespondJSON(w, http.StatusOK, map[string]bool{"success": true})
+	}
+}
+
+// matchesVolumeBackupCron checks whether a 5-field cron expression or @ alias matches nowUTC.
+func matchesVolumeBackupCron(expr string, nowUTC time.Time) bool {
+	sched := strings.TrimSpace(expr)
+	switch sched {
+	case "@hourly":
+		sched = "0 * * * *"
+	case "@daily", "@midnight":
+		sched = "0 0 * * *"
+	case "@weekly":
+		sched = "0 0 * * 0"
+	case "@monthly":
+		sched = "0 0 1 * *"
+	}
+	parts := strings.Fields(sched)
+	if len(parts) != 5 {
+		return false
+	}
+	return orchestrator.MatchCronPart(parts[0], nowUTC.Minute()) &&
+		orchestrator.MatchCronPart(parts[1], nowUTC.Hour()) &&
+		orchestrator.MatchCronPart(parts[2], nowUTC.Day()) &&
+		orchestrator.MatchCronPart(parts[3], int(nowUTC.Month())) &&
+		orchestrator.MatchCronPart(parts[4], int(nowUTC.Weekday()))
+}
+
+// StartVolumeBackupScheduler periodically checks enabled per-service volume backup schedules.
+func StartVolumeBackupScheduler(ctx context.Context, orch *orchestrator.Orchestrator, checkInterval time.Duration) {
+	if checkInterval <= 0 {
+		checkInterval = 1 * time.Minute
+	}
+	go func() {
+		ticker := time.NewTicker(checkInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-ticker.C:
+				checkAndRunScheduledVolumeBackups(ctx, orch, now.UTC())
+			}
+		}
+	}()
+}
+
+func checkAndRunScheduledVolumeBackups(ctx context.Context, orch *orchestrator.Orchestrator, nowUTC time.Time) {
+	rows, err := orch.DB().QueryContext(ctx, `
+		SELECT id, service_id, volume_source, volume_target, volume_type,
+		       enabled, cron_schedule, retention_count, destination_bucket_id, prefix,
+		       last_backup_at, last_backup_status, created_at, updated_at
+		FROM service_volume_backup_configs
+		WHERE enabled = 1`)
+	if err != nil {
+		return
+	}
+	var configs []VolumeBackupConfigResponse
+	for rows.Next() {
+		if c, scanErr := scanVolumeBackupConfig(rows); scanErr == nil {
+			configs = append(configs, c)
+		}
+	}
+	_ = rows.Close()
+
+	minuteBucket := nowUTC.Format("2006-01-02T15:04")
+	for _, cfg := range configs {
+		if !matchesVolumeBackupCron(cfg.CronSchedule, nowUTC) {
+			continue
+		}
+		if cfg.LastBackupAt != "" {
+			if lastT, err := time.Parse(time.RFC3339, cfg.LastBackupAt); err == nil {
+				if lastT.UTC().Format("2006-01-02T15:04") == minuteBucket {
+					continue
+				}
+			}
+		}
+		srv, err := orch.Queries().GetServiceByID(ctx, cfg.ServiceID)
+		if err != nil {
+			continue
+		}
+		go func(c VolumeBackupConfigResponse, s db.Service) {
+			runCtx, cancel := context.WithTimeout(context.Background(), 6*time.Minute)
+			defer cancel()
+			if _, err := executeServiceVolumeBackup(runCtx, orch, s, c.ID, c.VolumeType, c.VolumeSource, c.VolumeTarget, c.DestinationBucketID, c.Prefix, c.RetentionCount); err != nil {
+				log.Printf("[tako-volume-backups] scheduled backup failed for service %s (%s): %v", s.Name, c.VolumeSource, err)
+			}
+		}(cfg, srv)
+	}
+}

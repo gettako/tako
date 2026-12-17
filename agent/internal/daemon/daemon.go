@@ -628,6 +628,49 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
+		if strings.HasPrefix(action, docker.VolumeBackupActionPrefix) {
+			var payload docker.VolumeBackupPayload
+			rawPayload := strings.TrimPrefix(action, docker.VolumeBackupActionPrefix)
+			var actResp *takov1.ContainerActionResponse
+			if err := json.Unmarshal([]byte(rawPayload), &payload); err != nil {
+				actResp = &takov1.ContainerActionResponse{Success: false, Message: "invalid volume backup payload: " + err.Error()}
+			} else if res, err := docker.ExecuteVolumeBackup(ctx, d.dockerCli, payload); err != nil {
+				actResp = &takov1.ContainerActionResponse{Success: false, Message: err.Error()}
+			} else {
+				resBytes, _ := json.Marshal(res)
+				actResp = &takov1.ContainerActionResponse{Success: true, Message: string(resBytes)}
+			}
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: actResp,
+				},
+			})
+			return
+		}
+
+		if strings.HasPrefix(action, docker.VolumeRestoreActionPrefix) {
+			var payload docker.VolumeRestorePayload
+			rawPayload := strings.TrimPrefix(action, docker.VolumeRestoreActionPrefix)
+			var actResp *takov1.ContainerActionResponse
+			if err := json.Unmarshal([]byte(rawPayload), &payload); err != nil {
+				actResp = &takov1.ContainerActionResponse{Success: false, Message: "invalid volume restore payload: " + err.Error()}
+			} else if err := docker.ExecuteVolumeRestore(ctx, d.dockerCli, payload); err != nil {
+				actResp = &takov1.ContainerActionResponse{Success: false, Message: err.Error()}
+			} else {
+				actResp = &takov1.ContainerActionResponse{Success: true, Message: "volume restored successfully"}
+			}
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: actResp,
+				},
+			})
+			return
+		}
+
 		if strings.HasPrefix(action, SyncRoutesActionPrefix) {
 			dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
 			if dynamicDir == "" {
