@@ -56,6 +56,7 @@ export const DEPLOYMENT_STATUS_FILTER_OPTIONS: ReadonlyArray<{
   { value: DEPLOYMENT_STATUS.SUPERSEDED, label: "Superseded" },
   { value: DEPLOYMENT_STATUS.FAILED, label: "Failed" },
   { value: DEPLOYMENT_STATUS.ROLLED_BACK, label: "Rolled Back" },
+  { value: DEPLOYMENT_STATUS.SKIPPED, label: "Skipped" },
 ]
 
 export function normalizeDeploymentStatus(
@@ -75,6 +76,8 @@ export function normalizeDeploymentStatus(
       return DEPLOYMENT_STATUS.FAILED
     case DEPLOYMENT_STATUS.ROLLED_BACK:
       return DEPLOYMENT_STATUS.ROLLED_BACK
+    case DEPLOYMENT_STATUS.SKIPPED:
+      return DEPLOYMENT_STATUS.SKIPPED
     case "queued":
     case DEPLOYMENT_STATUS.BUILDING:
     case "deploying":
@@ -126,6 +129,16 @@ export function getDeploymentStatusMeta(
         badgeClass: "border-amber-500/40 bg-amber-500/10 text-amber-500",
         dotClass: "bg-amber-500",
         isRollbackEligible: true,
+      }
+    case DEPLOYMENT_STATUS.SKIPPED:
+      return {
+        status: DEPLOYMENT_STATUS.SKIPPED,
+        label: "Skipped",
+        tone: "neutral",
+        badgeClass:
+          "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+        dotClass: "bg-amber-500/80",
+        isRollbackEligible: false,
       }
     case DEPLOYMENT_STATUS.FAILED:
       return {

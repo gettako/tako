@@ -171,6 +171,9 @@ export interface ApiService {
   repository?: string
   branch?: string
   commitHash?: string
+  watchPaths?: string[]
+  triggerType?: "push" | "tag" | string
+  tagPattern?: string
   dockerfile?: string
   buildCommand?: string
   composeFile?: string

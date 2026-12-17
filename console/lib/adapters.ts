@@ -450,6 +450,11 @@ export function adaptService(service: ApiService): ProjectService {
     gitRepo: service.repository || "",
     gitBranch: service.branch || "",
     commitHash: service.commitHash || undefined,
+    watchPaths: Array.isArray(service.watchPaths)
+      ? service.watchPaths.filter((p) => typeof p === "string" && p.trim().length > 0)
+      : [],
+    triggerType: service.triggerType === "tag" ? "tag" : "push",
+    tagPattern: service.tagPattern || "",
     lastDeployment: service.lastDeployment
       ? adaptDeployment(service.lastDeployment)
       : emptyDeployment(service.id),
