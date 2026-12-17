@@ -93,14 +93,62 @@ h3 {
 }
 
 /* Sidebar group labels use the website's eyebrow style: mono, uppercase, wide tracking. */
-#sidebar h5,
-#sidebar [id^="sidebar-title"] {
+#sidebar .sidebar-title {
   font-family: var(--tako-mono);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--tako-text-3);
+}
+
+/* Mermaid diagrams: neutral paper and ink instead of the default yellow and lavender. */
+.mermaid .node rect,
+.mermaid .node polygon,
+.mermaid .node path,
+.mermaid .node circle,
+.mermaid .actor,
+.mermaid .labelBox {
+  fill: #fafafa !important;
+  stroke: var(--tako-line-strong) !important;
+}
+
+.mermaid .cluster rect {
+  fill: #f4f4f5 !important;
+  stroke: var(--tako-line) !important;
+}
+
+.mermaid .flowchart-link,
+.mermaid .messageLine0,
+.mermaid .messageLine1 {
+  stroke: var(--tako-text-3) !important;
+}
+
+.mermaid .edgeLabel,
+.mermaid .edgeLabel rect {
+  background-color: #ffffff !important;
+  fill: #ffffff !important;
+}
+
+.dark .mermaid .node rect,
+.dark .mermaid .node polygon,
+.dark .mermaid .node path,
+.dark .mermaid .node circle,
+.dark .mermaid .actor,
+.dark .mermaid .labelBox {
+  fill: var(--tako-ink-2) !important;
+  stroke: var(--tako-line-ink) !important;
+}
+
+.dark .mermaid .cluster rect {
+  fill: var(--tako-ink) !important;
+  stroke: var(--tako-line-ink) !important;
+}
+
+.dark .mermaid .edgeLabel,
+.dark .mermaid .edgeLabel rect {
+  background-color: var(--tako-ink) !important;
+  fill: var(--tako-ink) !important;
 }
 
 /* Cards: flat, bordered, coral border on hover. */
