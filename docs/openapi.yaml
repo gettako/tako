@@ -2077,10 +2077,35 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/auth/2fa/setup:
+    post:
+      summary: Initialize TOTP Two-Factor Authentication
+      description: Generates and stores an encrypted pending RFC 6238 TOTP secret and returns the Base32 secret and otpauth:// URI.
+      operationId: setup2FA
+      tags:
+      - Auth
+      responses:
+        '200':
+          description: Pending TOTP secret generated
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - secret
+                - otpauthUrl
+                properties:
+                  secret:
+                    type: string
+                  otpauthUrl:
+                    type: string
+                    example: otpauth://totp/Tako:admin@gettako.dev?secret=JBSWY3DPEHPK3PXP&issuer=Tako
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
   /api/v1/auth/2fa:
     put:
-      summary: Configure Two-Factor Authentication
-      description: Configures or toggles TOTP two-factor authentication for the administrator account.
+      summary: Enable or disable Two-Factor Authentication
+      description: Enables TOTP 2FA after verifying a 6-digit code against the pending secret, or disables 2FA after verifying a valid TOTP code or current password.
       operationId: update2FA
       tags:
       - Auth
@@ -2090,6 +2115,18 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+              - enabled
+              properties:
+                enabled:
+                  type: boolean
+                code:
+                  type: string
+                  description: 6-digit RFC 6238 TOTP code (required to enable; accepted to disable)
+                password:
+                  type: string
+                  format: password
+                  description: Current account password (accepted as alternative to TOTP code when disabling)
       responses:
         '200':
           description: Operation succeeded
@@ -3198,6 +3235,16 @@ components:
           type: string
           format: password
           example: supersecretmasterpassword
+        totpCode:
+          type:
+          - string
+          - 'null'
+          example: '123456'
+        code:
+          type:
+          - string
+          - 'null'
+          example: '123456'
         two_factor_code:
           type:
           - string
@@ -3205,11 +3252,18 @@ components:
           example: '123456'
     LoginResponse:
       type: object
-      required:
-      - user
       properties:
+        token:
+          type:
+          - string
+          - 'null'
         user:
           $ref: '#/components/schemas/AdminUser'
+        requiresTwoFactor:
+          type:
+          - boolean
+          - 'null'
+          example: false
         requires_2fa:
           type:
           - boolean
