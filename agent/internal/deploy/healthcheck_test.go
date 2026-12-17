@@ -97,3 +97,39 @@ func TestBuildContainerHealthConfig_AppUsesHTTP(t *testing.T) {
 		t.Fatalf("expected HTTP probe for app, got: %s", cmd)
 	}
 }
+
+func TestResolveHostBindIP_DatabasePrivateByDefault(t *testing.T) {
+	// Database with publishToHost=false -> binds privately to 127.0.0.1
+	ip, ok := resolveHostBindIP("postgres:16-alpine", map[string]string{"_TAKO_SERVICE_TYPE": "database"}, false)
+	if !ok || ip != "127.0.0.1" {
+		t.Fatalf("expected private 127.0.0.1 bind for DB by default, got ip=%q ok=%v", ip, ok)
+	}
+
+	// Database with explicit publishToHost=true -> binds 0.0.0.0
+	ipPub, okPub := resolveHostBindIP("postgres:16-alpine", map[string]string{"_TAKO_SERVICE_TYPE": "database"}, true)
+	if !okPub || ipPub != "0.0.0.0" {
+		t.Fatalf("expected 0.0.0.0 bind when publishToHost=true, got ip=%q ok=%v", ipPub, okPub)
+	}
+
+	// Regular web app with publishToHost=false -> does not bind host port
+	_, okApp := resolveHostBindIP("nginx:alpine", nil, false)
+	if okApp {
+		t.Fatalf("expected no host port bind for web app with publishToHost=false")
+	}
+
+	// Regular web app with publishToHost=true -> binds 0.0.0.0
+	ipApp, okAppPub := resolveHostBindIP("nginx:alpine", nil, true)
+	if !okAppPub || ipApp != "0.0.0.0" {
+		t.Fatalf("expected 0.0.0.0 bind for web app with publishToHost=true, got ip=%q ok=%v", ipApp, okAppPub)
+	}
+}
+
+func TestBuildDatabaseContainerCmd_RedisAuth(t *testing.T) {
+	cmd := buildDatabaseContainerCmd("redis:7-alpine", map[string]string{"REDIS_PASSWORD": "strong-secret-pw"})
+	if len(cmd) != 3 || cmd[0] != "redis-server" || cmd[1] != "--requirepass" || cmd[2] != "strong-secret-pw" {
+		t.Fatalf("unexpected redis cmd: %v", cmd)
+	}
+	if cmdNone := buildDatabaseContainerCmd("postgres:16-alpine", map[string]string{"POSTGRES_PASSWORD": "pw"}); cmdNone != nil {
+		t.Fatalf("expected nil cmd for postgres, got %v", cmdNone)
+	}
+}

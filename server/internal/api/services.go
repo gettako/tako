@@ -242,6 +242,33 @@ func extractAutoScaling(s db.Service) ServiceAutoScalingResponse {
 	}
 }
 
+// maskConnectionString redacts the password component of a database connection URI
+// (e.g. postgresql://user:secret@host/db -> postgresql://user:********@host/db).
+func maskConnectionString(raw string) string {
+	if raw == "" {
+		return ""
+	}
+	schemeEnd := strings.Index(raw, "://")
+	if schemeEnd == -1 {
+		return raw
+	}
+	rest := raw[schemeEnd+3:]
+	atIdx := strings.Index(rest, "@")
+	if atIdx == -1 {
+		return raw
+	}
+	// Ensure '@' appears before path/query delimiters
+	if slashIdx := strings.IndexAny(rest, "/?"); slashIdx != -1 && slashIdx < atIdx {
+		return raw
+	}
+	userInfo := rest[:atIdx]
+	colonIdx := strings.Index(userInfo, ":")
+	if colonIdx == -1 {
+		return raw
+	}
+	return raw[:schemeEnd+3] + userInfo[:colonIdx+1] + "********" + rest[atIdx:]
+}
+
 func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVarResponse, enrichments ...ServiceEnrichment) ServiceResponse {
 	var ports []int32
 	_ = json.Unmarshal([]byte(s.Ports), &ports)
@@ -495,7 +522,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					var isSecret int64
 					if err := rows.Scan(&id, &sID, &key, &val, &isSecret); err == nil {
 						maskedVal := val
-						if isSecret == 1 {
+						if isSecret == 1 || strings.Contains(strings.ToUpper(key), "PASSWORD") {
 							maskedVal = "••••••••"
 						}
 						envVarsByService[sID] = append(envVarsByService[sID], ServiceEnvVarResponse{
@@ -551,6 +578,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					envVars = []ServiceEnvVarResponse{}
 				}
 				sResp := mapServiceToResponse(s, domains, envVars)
+				sResp.ConnectionString = maskConnectionString(sResp.ConnectionString)
 				if nodeName != "" {
 					sResp.NodeName = nodeName
 				}
@@ -632,6 +660,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				DomainDetails: domainDetails,
 				Usage:         usage,
 			})
+			if u, ok := GetUserFromContext(r.Context()); !ok || u.Role != "admin" {
+				sResp.ConnectionString = maskConnectionString(sResp.ConnectionString)
+			}
 			if node.Name != "" {
 				sResp.NodeName = node.Name
 			}
