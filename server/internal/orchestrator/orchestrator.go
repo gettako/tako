@@ -239,6 +239,8 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 
 	// Process container-level real-time telemetry from agent
 	containersPayload := make([]map[string]any, 0, len(req.GetContainers()))
+	reportingIDs := make(map[string]bool)
+	reportingSlugs := make(map[string]bool)
 	if len(req.GetContainers()) > 0 {
 		o.telemetry.RecordContainerSamples(req.GetContainers())
 		for _, c := range req.GetContainers() {
@@ -248,6 +250,8 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 					slug = cands[len(cands)-1]
 				}
 			}
+			reportingIDs[c.GetServiceId()] = true
+			reportingSlugs[slug] = true
 			containersPayload = append(containersPayload, map[string]any{
 				"service_id":      c.GetServiceId(),
 				"service_slug":    slug,
@@ -260,6 +264,8 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 			})
 		}
 	}
+
+	o.recoverServicesWithLiveContainers(ctx, nodeID, reportingIDs, reportingSlugs)
 
 	o.bus.Publish(events.Event{
 		Type: events.EventNodeMetrics,
@@ -404,4 +410,39 @@ func formatUptime(seconds int64) string {
 		return fmt.Sprintf("%dm %ds", minutes, remSec)
 	}
 	return fmt.Sprintf("%ds", remSec)
+}
+
+// recoverServicesWithLiveContainers flips services back to healthy once their node is online again
+// and a running container for them is reporting telemetry. Services only become 'unhealthy' when
+// their host node went offline, so a live container is the evidence that the outage is over.
+func (o *Orchestrator) recoverServicesWithLiveContainers(ctx context.Context, nodeID string, ids, slugs map[string]bool) {
+	if len(ids) == 0 && len(slugs) == 0 {
+		return
+	}
+	rows, err := o.db.QueryContext(ctx, `SELECT id, project_id, name, slug FROM services WHERE node_id = ? AND status = 'unhealthy'`, nodeID)
+	if err != nil {
+		return
+	}
+	type svc struct{ id, projectID, name, slug string }
+	var recovered []svc
+	for rows.Next() {
+		var s svc
+		if rows.Scan(&s.id, &s.projectID, &s.name, &s.slug) == nil && (ids[s.id] || slugs[s.slug]) {
+			recovered = append(recovered, s)
+		}
+	}
+	_ = rows.Close()
+	for _, s := range recovered {
+		if err := o.queries.UpdateServiceStatus(ctx, db.UpdateServiceStatusParams{ID: s.id, Status: "healthy"}); err != nil {
+			continue
+		}
+		log.Printf("[orchestrator] service %s (%s) recovered: node %s is online and its container is running", s.name, s.id, nodeID)
+		o.bus.Publish(events.Event{
+			Type: events.EventServiceUpdated,
+			Payload: map[string]any{
+				"service_id": s.id, "project_id": s.projectID, "node_id": nodeID,
+				"name": s.name, "slug": s.slug, "status": "healthy",
+			},
+		})
+	}
 }

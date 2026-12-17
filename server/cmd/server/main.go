@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -74,7 +73,7 @@ func main() {
 	orch.SetPKI(authority)
 	log.Printf("[tako-server] agent CA fingerprint (sha256): %s", authority.Fingerprint())
 	if cfg.BootstrapDir != "" {
-		if err := writeBootstrap(context.Background(), cfg.BootstrapDir, orch, authority); err != nil {
+		if err := orch.WriteBootstrap(context.Background(), cfg.BootstrapDir); err != nil {
 			log.Fatalf("[tako-server] failed to write agent bootstrap files: %v", err)
 		}
 	}
@@ -164,20 +163,4 @@ func serverCertSANs(cfg *config.Config, masterIP string) []string {
 		}
 	}
 	return out
-}
-
-// writeBootstrap lets the master's own agent enroll without any plaintext path: the CA certificate
-// and a fresh single-use token bound to the master node are shared through a dedicated volume.
-func writeBootstrap(ctx context.Context, dir string, orch *orchestrator.Orchestrator, a *pki.Authority) error {
-	token, err := orch.IssueEnrollToken(ctx, 24*time.Hour, orch.MasterNodeID())
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(dir, "ca.crt"), a.CAPEM(), 0o644); err != nil {
-		return err
-	}
-	return os.WriteFile(filepath.Join(dir, "enroll-token"), []byte(token), 0o600)
 }

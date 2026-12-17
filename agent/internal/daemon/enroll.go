@@ -14,6 +14,8 @@ import (
 
 	"gettako.dev/tako/agent/internal/client"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 const renewCheckInterval = time.Hour
@@ -23,16 +25,47 @@ func hashToken(token string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// enrollToken returns the configured token, or the one a co-located master dropped in BootstrapDir.
-func (d *Daemon) enrollToken() (string, error) {
+// defaultBootstrapDir is where a co-located master drops its bootstrap files. The Traefik dynamic
+// directory is shared with the master in every install layout, including pre-mTLS ones whose
+// compose file knows nothing about a bootstrap volume.
+func defaultBootstrapDir() string {
+	dir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
+	if dir == "" {
+		dir = "/etc/tako/traefik/dynamic"
+	}
+	boot := filepath.Join(dir, ".tako-bootstrap")
+	if st, err := os.Stat(boot); err == nil && st.IsDir() {
+		return boot
+	}
+	return ""
+}
+
+// enrollTokens lists candidate tokens in priority order: the configured one, then the one a
+// co-located master dropped in BootstrapDir. An upgraded install may still carry a stale configured
+// token, so callers fall through to the next candidate when one is refused.
+func (d *Daemon) enrollTokens() []string {
+	var out []string
 	if d.cfg.EnrollToken != "" {
-		return d.cfg.EnrollToken, nil
+		out = append(out, d.cfg.EnrollToken)
 	}
-	if d.cfg.BootstrapDir == "" {
-		return "", nil
+	if d.cfg.BootstrapDir != "" {
+		if b, err := os.ReadFile(filepath.Join(d.cfg.BootstrapDir, "enroll-token")); err == nil {
+			if t := strings.TrimSpace(string(b)); t != "" && t != d.cfg.EnrollToken {
+				out = append(out, t)
+			}
+		}
 	}
-	b, err := os.ReadFile(filepath.Join(d.cfg.BootstrapDir, "enroll-token"))
-	return strings.TrimSpace(string(b)), err
+	return out
+}
+
+// hasUnspentToken reports whether a candidate token differs from the one the stored certificate came from.
+func (d *Daemon) hasUnspentToken() bool {
+	for _, t := range d.enrollTokens() {
+		if hashToken(t) != d.state.EnrolledWith {
+			return true
+		}
+	}
+	return false
 }
 
 // bootstrapFingerprint derives the CA fingerprint from the CA certificate shared by a co-located master.
@@ -67,9 +100,9 @@ func (d *Daemon) ensureCertificate(ctx context.Context) error {
 	if d.certUsable() {
 		return nil
 	}
-	token, err := d.enrollToken()
-	if token == "" {
-		return fmt.Errorf("no valid node certificate and no enrollment token (%v); generate a new install command in the console", err)
+	tokens := d.enrollTokens()
+	if len(tokens) == 0 {
+		return fmt.Errorf("no valid node certificate and no enrollment token; generate a new install command in the console")
 	}
 	fp := d.cfg.CAFingerprint
 	if fp == "" {
@@ -86,14 +119,23 @@ func (d *Daemon) ensureCertificate(ctx context.Context) error {
 		return err
 	}
 	log.Printf("[tako-agent] enrolling with master %s...", d.cfg.MasterURL)
-	resp, err := client.Enroll(ctx, client.Config{ServerAddr: d.cfg.MasterURL, CAFingerprint: fp}, &takov1.EnrollRequest{
-		Token:     token,
-		CsrPem:    csrPEM,
-		Name:      d.cfg.NodeName,
-		IpAddress: d.cfg.IPAddress,
-		PublicIp:  d.cfg.PublicIP,
-		Role:      d.cfg.Role,
-	})
+	var (
+		resp  *takov1.CertificateResponse
+		token string
+	)
+	for _, token = range tokens {
+		resp, err = client.Enroll(ctx, client.Config{ServerAddr: d.cfg.MasterURL, CAFingerprint: fp}, &takov1.EnrollRequest{
+			Token:     token,
+			CsrPem:    csrPEM,
+			Name:      d.cfg.NodeName,
+			IpAddress: d.cfg.IPAddress,
+			PublicIp:  d.cfg.PublicIP,
+			Role:      d.cfg.Role,
+		})
+		if status.Code(err) != codes.PermissionDenied {
+			break
+		}
+	}
 	if err != nil {
 		return fmt.Errorf("enrollment failed: %w", err)
 	}

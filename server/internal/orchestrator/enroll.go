@@ -8,6 +8,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -232,4 +234,24 @@ func nodeParams(nodeID, role string, req *takov1.EnrollRequest) db.CreateNodePar
 		Role: role, Status: "online", CpuTotalCores: 1, MemoryTotalMb: 1024, DiskTotalGb: 10,
 		DockerVersion: "unknown", Os: "Linux",
 	}
+}
+
+// WriteBootstrap lets the master's co-located agent enroll with no manual step, including on
+// upgrades from pre-mTLS installs: it drops the CA certificate and a fresh single-use token bound
+// to the master node into dir, which the agent reads on startup.
+func (o *Orchestrator) WriteBootstrap(ctx context.Context, dir string) error {
+	if o.pki == nil {
+		return errors.New("certificate authority not ready")
+	}
+	token, err := o.IssueEnrollToken(ctx, 24*time.Hour, o.MasterNodeID())
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "ca.crt"), o.pki.CAPEM(), 0o644); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "enroll-token"), []byte(token), 0o600)
 }

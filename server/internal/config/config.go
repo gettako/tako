@@ -3,6 +3,7 @@ package config
 
 import (
 	"os"
+	"path/filepath"
 )
 
 // Config represents runtime configurations for HTTP/gRPC ports, database paths,
@@ -54,6 +55,19 @@ const (
 	DefaultAdminPassword = "admin123456"
 )
 
+// DefaultTraefikDynamicDir is mounted into both the server and the master's agent in every install
+// layout (including pre-mTLS ones), so it is the one place an upgraded install can hand the agent its bootstrap files.
+const DefaultTraefikDynamicDir = "/etc/tako/traefik/dynamic"
+
+// defaultBootstrapDir returns a hidden bootstrap folder inside the shared Traefik dynamic directory
+// when that directory exists, otherwise "" (bootstrap disabled).
+func defaultBootstrapDir(dynamicDir string) string {
+	if st, err := os.Stat(dynamicDir); err == nil && st.IsDir() {
+		return filepath.Join(dynamicDir, ".tako-bootstrap")
+	}
+	return ""
+}
+
 // Load reads all Tako server configurations from environment variables.
 func Load() *Config {
 	return &Config{
@@ -65,7 +79,7 @@ func Load() *Config {
 		AdminPassword:  getEnvAny([]string{"TAKO_INITIAL_ADMIN_PASSWORD", "TAKO_ADMIN_PASSWORD"}, DefaultAdminPassword),
 		NodeName:       getEnvAny([]string{"TAKO_NODE_NAME", "TAKO_NODE_ID"}, "tako-master-01"),
 		GRPCSANs:       os.Getenv("TAKO_GRPC_SANS"),
-		BootstrapDir:   os.Getenv("TAKO_BOOTSTRAP_DIR"),
+		BootstrapDir:   getEnv("TAKO_BOOTSTRAP_DIR", defaultBootstrapDir(DefaultTraefikDynamicDir)),
 		TrustedProxies: os.Getenv("TAKO_TRUSTED_PROXIES"),
 	}
 }
