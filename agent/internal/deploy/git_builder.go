@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,6 +20,19 @@ import (
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/registry"
 )
+
+// redactCredentials hides the password embedded in repoURL (a GitHub installation token)
+// wherever it appears in s, so it never reaches deployment logs.
+func redactCredentials(s, repoURL string) string {
+	u, err := url.Parse(repoURL)
+	if err != nil || u.User == nil {
+		return s
+	}
+	if pw, ok := u.User.Password(); ok && pw != "" {
+		return strings.ReplaceAll(s, pw, "***")
+	}
+	return s
+}
 
 // normalizeRepoURL expands shorthand repository references (e.g. "owner/repo",
 // "github.com/owner/repo", "gitlab.com/group/repo") into cloneable HTTPS URLs
@@ -108,7 +122,7 @@ func (e *Executor) handleGitBuild(
 		dockerfileName = "Dockerfile"
 	}
 
-	sendLog("Clone", fmt.Sprintf("Cloning repository %s (branch: %s)...", repoURL, branch), false)
+	sendLog("Clone", fmt.Sprintf("Cloning repository %s (branch: %s)...", redactCredentials(repoURL, repoURL), branch), false)
 
 	tmpDir, err := os.MkdirTemp("", "tako-repo-*")
 	if err != nil {
@@ -128,12 +142,12 @@ func (e *Executor) handleGitBuild(
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		outStr := strings.TrimSpace(string(out))
+		outStr := redactCredentials(strings.TrimSpace(string(out)), repoURL)
 		sendLog("Clone", fmt.Sprintf("Git clone failed: %s (%v)", outStr, err), true)
 		return "", fmt.Errorf("git clone failed: %s (%w)", outStr, err)
 	}
 
-	sendLog("Clone", fmt.Sprintf("Successfully cloned %s", repoURL), false)
+	sendLog("Clone", fmt.Sprintf("Successfully cloned %s", redactCredentials(repoURL, repoURL)), false)
 
 	if commitHash != "" {
 		checkoutCmd := exec.CommandContext(ctx, "git", "-C", tmpDir, "checkout", commitHash)

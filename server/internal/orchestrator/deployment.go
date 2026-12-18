@@ -1453,7 +1453,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			DeploymentId:  depID,
 			ServiceId:     srv.ID,
 			ServiceName:   srv.Slug,
-			Repository:    srv.Repository,
+			Repository:    o.AuthenticatedCloneURL(bgCtx, srv.Repository),
 			Branch:        srv.Branch,
 			CommitHash:    srv.CommitHash,
 			Dockerfile:    srv.Dockerfile,
