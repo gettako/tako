@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
@@ -15,10 +16,11 @@ func TestFeature_UserSessionLifecycle(t *testing.T) {
 	orch, _, cleanup := setupTestOrchestrator(t)
 	defer cleanup()
 
-	testUser := db.User{
-		ID:    "usr-admin-1",
-		Role:  "admin",
-		Email: "admin@gettako.dev",
+	testUser, err := orch.Queries().CreateUser(context.Background(), db.CreateUserParams{
+		ID: "usr-admin-1", Email: "admin1@gettako.dev", PasswordHash: "unused", Name: "Admin", Role: "admin",
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	token := "session-token-secret-xyz"
@@ -158,23 +160,38 @@ func TestFeature_NodeRegistrationAndHeartbeatState(t *testing.T) {
 }
 
 func TestFeature_SessionStorePruning(t *testing.T) {
-	store := orchestrator.NewSessionStore()
-	user := db.User{ID: "usr-1", Role: "admin"}
+	database, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	if err := store.Migrate(database); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SeedDefaultAdmin(context.Background(), database, "admin@gettako.dev", "secret123"); err != nil {
+		t.Fatal(err)
+	}
+	admin, err := db.New(database).GetUserByEmail(context.Background(), "admin@gettako.dev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessions := orchestrator.NewSessionStore(database)
+	user := admin
 
 	// Register a session
-	sess := store.Register("token-valid", user)
+	sess := sessions.Register("token-valid", user)
 	if sess.Token != "token-valid" {
 		t.Fatalf("expected token-valid, got %s", sess.Token)
 	}
 
 	// Active session returns true
-	_, ok := store.Get("token-valid")
+	_, ok := sessions.Get("token-valid")
 	if !ok {
 		t.Fatalf("expected valid session to be found")
 	}
 
 	// Pruning unexpired session returns 0
-	pruned := store.PruneExpired()
+	pruned := sessions.PruneExpired()
 	if pruned != 0 {
 		t.Errorf("expected 0 pruned, got %d", pruned)
 	}
