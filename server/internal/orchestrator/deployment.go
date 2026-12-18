@@ -544,8 +544,11 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		}
 	}
 
-	// Ensure the node exists to avoid foreign key errors
+	// A node that is not registered is an error, except the implicit control node of a fresh install.
 	if _, err := o.queries.GetNodeByID(ctx, p.NodeID); err != nil {
+		if p.NodeID != "node-control" {
+			return nil, fmt.Errorf("%w: %s", ErrNodeNotFound, p.NodeID)
+		}
 		_, _ = o.queries.CreateNode(ctx, db.CreateNodeParams{
 			ID:        p.NodeID,
 			Name:      p.NodeID,
@@ -1018,7 +1021,7 @@ func (o *Orchestrator) triggerDeploy(ctx context.Context, serviceID, branch, com
 	targetCommit := commitHash
 	if targetCommit != "" {
 		srv.CommitHash = targetCommit
-		_, _ = o.db.ExecContext(ctx, "UPDATE services SET commit_hash = ?, branch = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", targetCommit, targetBranch, srv.ID)
+		_, _ = o.db.ExecContext(ctx, "UPDATE services SET commit_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", targetCommit, srv.ID)
 	} else if srv.Repository != "" {
 		// When deploying a Git repo without a pinned commit, leave targetCommit empty
 		// so agent git clone pulls the latest HEAD of targetBranch instead of reusing old image cache!
@@ -1076,7 +1079,7 @@ func (o *Orchestrator) triggerDeploy(ctx context.Context, serviceID, branch, com
 
 	// Run deployment pipeline asynchronously with updated service object
 	srv.CommitHash = targetCommit
-	srv.Branch = targetBranch
+	srv.Branch = targetBranch // this deploy only; the service keeps its configured branch
 	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ?, trigger = 'manual' WHERE id = ?", marshalDeploymentConfigSnapshot(srv), depID)
 	o.startPipeline(srv, depID, previewDomain, previewURL, onStart)
 
@@ -1526,9 +1529,8 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 					// Only one deployment serves traffic; older live ones stay as rollback targets.
 					_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET status = 'superseded' WHERE service_id = ? AND id != ? AND status = 'live'", srv.ID, depID)
 					if curDep.CommitHash != "" {
-						_, _ = o.db.ExecContext(bgCtx, "UPDATE services SET commit_hash = ?, branch = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", curDep.CommitHash, curDep.Branch, srv.ID)
+						_, _ = o.db.ExecContext(bgCtx, "UPDATE services SET commit_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", curDep.CommitHash, srv.ID)
 						srv.CommitHash = curDep.CommitHash
-						srv.Branch = curDep.Branch
 					}
 					// Refresh config snapshot upon reaching live so commit/branch resolved during clone are recorded.
 					_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET config_snapshot = ? WHERE id = ?", marshalDeploymentConfigSnapshot(srv), depID)
@@ -1741,6 +1743,9 @@ func (o *Orchestrator) GetDeployment(ctx context.Context, depID string) (db.Depl
 }
 
 // ErrInvalidRollbackTarget indicates a deployment cannot be used as a rollback target (e.g. failed).
+// ErrNodeNotFound means a service was asked to run on a node that is not registered.
+var ErrNodeNotFound = errors.New("node not found")
+
 var ErrInvalidRollbackTarget = errors.New("cannot rollback to a failed deployment")
 
 // ErrDeploymentNotCancellable indicates a deployment is already in a terminal state and cannot be cancelled.
@@ -1929,11 +1934,9 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 
 	// Update service's active revision and restored runtime config in DB
 	srv.CommitHash = targetDep.CommitHash
-	srv.Branch = targetDep.Branch
 	_, _ = o.db.ExecContext(ctx, `
 		UPDATE services SET
 			commit_hash = ?,
-			branch = ?,
 			image = ?,
 			ports = ?,
 			health_check_path = ?,
@@ -1945,7 +1948,6 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 			updated_at = CURRENT_TIMESTAMP
 		WHERE id = ?`,
 		srv.CommitHash,
-		srv.Branch,
 		srv.Image,
 		srv.Ports,
 		srv.HealthCheckPath,
