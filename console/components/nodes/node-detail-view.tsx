@@ -561,12 +561,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       </div>
 
       {/* Tabs Toolbar */}
-      <div className="flex items-center gap-1 border-b border-border">
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-border">
         <button
           type="button"
           onClick={() => setActiveTab(NODE_DETAIL_TAB.METRICS)}
           className={cn(
-            "relative flex items-center gap-2 px-4 py-2.5 text-xs font-medium transition-colors",
+            "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
             activeTab === NODE_DETAIL_TAB.METRICS
               ? "font-semibold text-foreground"
               : "text-muted-foreground hover:text-foreground"
@@ -587,7 +587,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           type="button"
           onClick={() => setActiveTab(NODE_DETAIL_TAB.CONTAINERS)}
           className={cn(
-            "relative flex items-center gap-2 px-4 py-2.5 text-xs font-medium transition-colors",
+            "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
             activeTab === NODE_DETAIL_TAB.CONTAINERS
               ? "font-semibold text-foreground"
               : "text-muted-foreground hover:text-foreground"
@@ -611,7 +611,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           type="button"
           onClick={() => setActiveTab(NODE_DETAIL_TAB.TELEMETRY)}
           className={cn(
-            "relative flex items-center gap-2 px-4 py-2.5 text-xs font-medium transition-colors",
+            "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
             activeTab === NODE_DETAIL_TAB.TELEMETRY
               ? "font-semibold text-foreground"
               : "text-muted-foreground hover:text-foreground"
@@ -632,7 +632,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           type="button"
           onClick={() => setActiveTab(NODE_DETAIL_TAB.TRAEFIK)}
           className={cn(
-            "relative flex items-center gap-2 px-4 py-2.5 text-xs font-medium transition-colors",
+            "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
             activeTab === NODE_DETAIL_TAB.TRAEFIK
               ? "font-semibold text-foreground"
               : "text-muted-foreground hover:text-foreground"

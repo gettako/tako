@@ -334,7 +334,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
           />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3">
           <span className="font-mono text-xs text-muted-foreground">
             Showing {filteredServices.length} of {projectServices.length}{" "}
             {projectServices.length === 1 ? "service" : "services"}

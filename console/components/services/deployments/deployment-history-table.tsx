@@ -102,7 +102,7 @@ export function DeploymentHistoryTable({
         {/* Quick Filter Search & Actions */}
         <div className="flex flex-wrap items-center gap-2">
           <fieldset
-            className="flex flex-wrap items-center rounded-md border border-border bg-background p-0.5 font-mono text-[11px]"
+            className="order-3 flex min-w-0 max-w-full basis-full items-center overflow-x-auto rounded-md border border-border bg-background p-0.5 font-mono text-[11px] [scrollbar-width:none] sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
             aria-label="Filter deployments by status"
           >
             {DEPLOYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
@@ -112,7 +112,7 @@ export function DeploymentHistoryTable({
                 onClick={() => setStatusFilter(opt.value)}
                 aria-pressed={statusFilter === opt.value}
                 className={cn(
-                  "rounded px-2 py-1 transition-colors",
+                  "shrink-0 rounded px-2 py-1 whitespace-nowrap transition-colors",
                   statusFilter === opt.value
                     ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -130,7 +130,7 @@ export function DeploymentHistoryTable({
               size="sm"
               onClick={onRefresh}
               disabled={isLoading}
-              className="h-8 gap-1.5 px-2.5 font-mono text-xs text-muted-foreground hover:text-foreground"
+              className="order-2 h-8 gap-1.5 px-2.5 font-mono text-xs text-muted-foreground hover:text-foreground"
               title="Refresh deployments"
             >
               <RotateCcw
@@ -143,7 +143,7 @@ export function DeploymentHistoryTable({
             </Button>
           )}
 
-          <div className="relative flex items-center">
+          <div className="relative order-1 flex min-w-0 flex-1 items-center sm:flex-none">
             <Search className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
             <Input
               type="search"

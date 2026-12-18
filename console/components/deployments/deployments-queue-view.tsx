@@ -158,7 +158,7 @@ export function DeploymentsQueueView() {
           size="sm"
           onClick={handleRefresh}
           disabled={isLoadingQueue || isLoadingRecent}
-          className="gap-1.5 text-xs"
+          className="gap-1.5 self-start text-xs sm:self-auto"
         >
           <RefreshCw
             className={cn(
@@ -171,13 +171,13 @@ export function DeploymentsQueueView() {
       </div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <div className="rounded-lg border border-border bg-card p-3 shadow-xs sm:p-4">
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Active Builds</span>
             <Loader2
               className={cn(
-                "size-4 text-primary",
+                "hidden size-4 text-primary sm:block",
                 activeBuilding.length > 0 && "animate-spin"
               )}
             />
@@ -185,33 +185,33 @@ export function DeploymentsQueueView() {
           <div className="mt-2 font-mono text-2xl font-bold text-foreground">
             {activeBuilding.length}
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 hidden text-[11px] sm:block text-muted-foreground">
             Currently building or deploying on cluster nodes
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-3 shadow-xs sm:p-4">
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Queued</span>
-            <Clock className="size-4 text-amber-500" />
+            <Clock className="hidden size-4 text-amber-500 sm:block" />
           </div>
           <div className="mt-2 font-mono text-2xl font-bold text-foreground">
             {queuedItems.length}
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 hidden text-[11px] sm:block text-muted-foreground">
             Waiting for a build slot on target nodes
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="rounded-lg border border-border bg-card p-3 shadow-xs sm:p-4">
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Recent Releases</span>
-            <Layers className="size-4 text-emerald-500" />
+            <Layers className="hidden size-4 text-emerald-500 sm:block" />
           </div>
           <div className="mt-2 font-mono text-2xl font-bold text-foreground">
             {recent.length}
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 hidden text-[11px] sm:block text-muted-foreground">
             Latest 50 deployments across all projects
           </p>
         </div>
@@ -395,7 +395,7 @@ export function DeploymentsQueueView() {
           <div className="flex flex-wrap items-center gap-2">
             <fieldset
               aria-label="Filter recent deployments by status"
-              className="flex flex-wrap items-center rounded-md border border-border bg-background p-0.5 font-mono text-[11px]"
+              className="order-2 flex min-w-0 max-w-full basis-full items-center overflow-x-auto rounded-md border border-border bg-background p-0.5 font-mono text-[11px] [scrollbar-width:none] sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
             >
               {DEPLOYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
                 <button
@@ -404,7 +404,7 @@ export function DeploymentsQueueView() {
                   onClick={() => setStatusFilter(opt.value)}
                   aria-pressed={statusFilter === opt.value}
                   className={cn(
-                    "rounded px-2 py-1 transition-colors",
+                    "shrink-0 rounded px-2 py-1 whitespace-nowrap transition-colors",
                     statusFilter === opt.value
                       ? "bg-muted font-semibold text-foreground"
                       : "text-muted-foreground hover:text-foreground"
@@ -415,13 +415,13 @@ export function DeploymentsQueueView() {
               ))}
             </fieldset>
 
-            <div className="relative flex items-center">
+            <div className="relative order-1 flex min-w-0 flex-1 items-center sm:flex-none">
               <Search className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search service, commit..."
-                className="h-8 w-48 pl-8 text-xs"
+                className="h-8 w-full pl-8 text-xs sm:w-48"
               />
             </div>
           </div>
