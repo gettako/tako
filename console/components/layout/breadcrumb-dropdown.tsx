@@ -13,6 +13,7 @@ interface BreadcrumbDropdownProps {
   href: Route
   isCurrent: boolean
   items: BreadcrumbDropdownItem[]
+  className?: string
 }
 
 export function BreadcrumbDropdown({
@@ -20,6 +21,7 @@ export function BreadcrumbDropdown({
   href,
   isCurrent,
   items,
+  className,
 }: BreadcrumbDropdownProps) {
   const [isOpen, setIsOpen] = React.useState(false)
   const containerRef = React.useRef<HTMLDivElement>(null)
@@ -52,7 +54,10 @@ export function BreadcrumbDropdown({
   }, [isOpen])
 
   return (
-    <div ref={containerRef} className="relative inline-flex items-center">
+    <div
+      ref={containerRef}
+      className={cn("relative inline-flex min-w-0 items-center", className)}
+    >
       {isCurrent ? (
         <button
           type="button"

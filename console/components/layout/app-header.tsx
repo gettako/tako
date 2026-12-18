@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { openCommandPalette } from "@/hooks/use-command-palette"
 import type { BreadcrumbItem } from "@/lib/breadcrumbs"
+import { cn } from "@/lib/utils"
 
 interface AppHeaderProps {
   breadcrumbs: BreadcrumbItem[]
@@ -24,7 +25,7 @@ export function AppHeader({
 }: AppHeaderProps) {
   return (
     <header className="z-20 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4 sm:px-6">
-      <div className="flex items-center gap-2.5">
+      <div className="flex min-w-0 items-center gap-2.5">
         {/* Desktop sidebar expand / collapse trigger */}
         <Button
           type="button"
@@ -44,7 +45,7 @@ export function AppHeader({
 
         <nav
           aria-label="Breadcrumbs"
-          className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground"
+          className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-muted-foreground"
         >
           <Link
             href="/dashboard"
@@ -54,22 +55,30 @@ export function AppHeader({
           </Link>
           {breadcrumbs.map((crumb) => (
             <React.Fragment key={crumb.href}>
-              <span className="shrink-0 text-muted-foreground/60">/</span>
+              <span
+                className={cn(
+                  "shrink-0 text-muted-foreground/60",
+                  !crumb.isCurrent && "max-sm:hidden"
+                )}
+              >
+                /
+              </span>
               {crumb.dropdownItems && crumb.dropdownItems.length > 0 ? (
                 <BreadcrumbDropdown
+                  className={cn(!crumb.isCurrent && "max-sm:hidden")}
                   label={crumb.label}
                   href={crumb.href}
                   isCurrent={crumb.isCurrent}
                   items={crumb.dropdownItems}
                 />
               ) : crumb.isCurrent ? (
-                <span className="max-w-[180px] truncate font-medium text-foreground sm:max-w-[240px]">
+                <span className="min-w-0 truncate font-medium text-foreground sm:max-w-[240px]">
                   {crumb.label}
                 </span>
               ) : (
                 <Link
                   href={crumb.href}
-                  className="max-w-[130px] shrink-0 truncate transition-colors hover:text-foreground hover:underline"
+                  className="max-w-[130px] shrink-0 truncate transition-colors hover:text-foreground hover:underline max-sm:hidden"
                 >
                   {crumb.label}
                 </Link>
@@ -79,7 +88,7 @@ export function AppHeader({
         </nav>
       </div>
 
-      <div className="flex items-center gap-2.5 sm:gap-3">
+      <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
         <Button
           type="button"
           variant="outline"
