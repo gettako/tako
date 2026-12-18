@@ -66,12 +66,9 @@ test.describe("Container Image service creation (#5)", () => {
       .getByPlaceholder("vaultwarden/server:latest")
       .fill("vaultwarden/server:latest")
     await dialog.getByPlaceholder("e.g. auth-gateway").fill("vaultwarden")
-    await dialog.getByRole("button", { name: /Next: Node & Specs/i }).click()
-
     await dialog
       .getByPlaceholder("app.example.com, vault.example.com")
       .fill("vault.example.com")
-    await dialog.getByRole("button", { name: /Next: Environment/i }).click()
 
     await Promise.all([
       page.waitForResponse(

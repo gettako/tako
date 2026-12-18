@@ -268,14 +268,6 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
       .getByPlaceholder("https://github.com/owner/repository")
       .fill("https://github.com/supianidz/tako-demo-verify")
     await page.getByPlaceholder("e.g. auth-gateway").fill("demo-verify")
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: /Next: Node & Specs/i })
-      .click()
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: /Next: Environment/i })
-      .click()
     await Promise.all([
       page.waitForResponse(
         (res) =>
