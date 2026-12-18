@@ -576,10 +576,19 @@ func (c *Client) UpdateAgent(ctx context.Context) error {
 	return c.RunHostHelper(ctx, "tako-agent-updater", cmd)
 }
 
+// TraefikImage is the pinned ingress image. Bump it deliberately per Tako release, in step with
+// deploy/compose.*.yml and install.sh (TestTraefikPinMatchesDeployFiles enforces that).
+const TraefikImage = "traefik:v3.8.3"
+
+// traefikUpdateCmd rewrites the image line of an existing node's compose file to the pinned tag
+// first, because nodes installed before the pin still say traefik:latest and would otherwise pull it.
+func traefikUpdateCmd() string {
+	return fmt.Sprintf(`sync; chroot /host sh -c 'cd /opt/tako && (sed -i "s#image: traefik:.*#image: %[1]s#" docker-compose.yml || true) && (docker compose pull traefik 2>/dev/null || docker pull %[1]s 2>/dev/null || true) && (docker compose up -d traefik 2>/dev/null || docker restart tako-traefik || true)' 2>/dev/null || (docker pull %[1]s 2>/dev/null && docker restart tako-traefik 2>/dev/null || true)`, TraefikImage)
+}
+
 // UpdateTraefik initiates update of the Traefik ingress container while preserving certificates and dynamic routes.
 func (c *Client) UpdateTraefik(ctx context.Context) error {
-	cmd := `sync; chroot /host sh -c 'cd /opt/tako && (docker compose pull traefik 2>/dev/null || docker pull traefik:latest 2>/dev/null || true) && (docker compose up -d traefik 2>/dev/null || docker restart tako-traefik || true)' 2>/dev/null || (docker pull traefik:latest 2>/dev/null && docker restart tako-traefik 2>/dev/null || true)`
-	return c.RunHostHelper(ctx, "tako-traefik-updater", cmd)
+	return c.RunHostHelper(ctx, "tako-traefik-updater", traefikUpdateCmd())
 }
 
 // UninstallNode removes this machine's Tako stack by running the installer's --uninstall from a
