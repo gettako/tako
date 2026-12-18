@@ -96,7 +96,6 @@ describe("Cluster Stats & Telemetry Calculations", () => {
       status: "online",
       ipAddress: "192.168.1.10",
       location: { code: "SG", name: "Singapore", flag: "/flags/sg.svg" },
-      grpcLatencyMs: 4,
       dockerVersion: "26.1",
       os: "linux",
       agentConnected: true,
@@ -118,7 +117,6 @@ describe("Cluster Stats & Telemetry Calculations", () => {
       status: "online",
       ipAddress: "192.168.1.11",
       location: { code: "US", name: "United States", flag: "/flags/us.svg" },
-      grpcLatencyMs: 12,
       dockerVersion: "26.1",
       os: "linux",
       agentConnected: true,
@@ -140,7 +138,6 @@ describe("Cluster Stats & Telemetry Calculations", () => {
       status: "offline",
       ipAddress: "192.168.1.12",
       location: { code: "DE", name: "Germany", flag: "/flags/de.svg" },
-      grpcLatencyMs: 0,
       dockerVersion: "26.1",
       os: "linux",
       agentConnected: false,
@@ -173,13 +170,6 @@ describe("Cluster Stats & Telemetry Calculations", () => {
         onlineNodes.length
     )
     expect(avgMem).toBe(55)
-
-    // Average latency: (4 + 12) / 2 = 8ms
-    const avgLatency = Math.round(
-      onlineNodes.reduce((acc, n) => acc + n.grpcLatencyMs, 0) /
-        onlineNodes.length
-    )
-    expect(avgLatency).toBe(8)
   })
 
   it("preserves precise decimal MB for network throughput in adaptService", () => {

@@ -74,7 +74,7 @@ export function NodePicker({
               <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 font-mono text-[10px]">
                 <span>CPU {node.cpuPercent}%</span>
                 <span>RAM {node.memoryPercent}%</span>
-                <span className="text-emerald-500">{node.grpcLatencyMs}ms</span>
+                <span>{node.lastHeartbeat}</span>
               </div>
             </button>
           )

@@ -24,14 +24,7 @@ import {
   SearchableSelect,
   SelectOption,
 } from "@/components/ui/searchable-select"
-import {
-  getNodeGeo,
-  getClientGeoPoint,
-  getClientOriginMeta,
-  isInternalTraffic,
-  NodeGeo,
-  type ClientOriginMeta,
-} from "@/lib/node-geo"
+import { getNodeGeo, isInternalTraffic, NodeGeo } from "@/lib/node-geo"
 import { buildNodeSelectOptions } from "@/lib/node-select-options"
 import {
   ClusterNode,
@@ -51,11 +44,8 @@ export interface LiveTopologyMapProps {
   onMobileViewChange?: (view: "split" | "map" | "log") => void
   onlineNodes?: number
   totalNodes?: number
-  offlineNodes?: number
-  avgLatency?: number
   fullscreenHref?: Route | string
   trafficEvents?: HttpTrafficEvent[]
-  activeTrafficTab?: "http" | "system"
 }
 
 export function LiveTopologyMap({
@@ -67,11 +57,8 @@ export function LiveTopologyMap({
   onMobileViewChange,
   onlineNodes,
   totalNodes,
-  offlineNodes: _offlineNodes = 0,
-  avgLatency = 0,
   fullscreenHref,
   trafficEvents,
-  activeTrafficTab: _activeTrafficTab,
 }: LiveTopologyMapProps) {
   const map = React.useMemo(
     () => new DottedMap({ height: 100, grid: "diagonal" }),
@@ -122,31 +109,21 @@ export function LiveTopologyMap({
     return getNodeGeo(masterNode)
   }, [masterNode])
 
-  // Nodes with their Geo info
-  const nodeGeoList = React.useMemo(() => {
-    return nodes.map((node) => ({
-      node,
-      geo: getNodeGeo(node),
-    }))
-  }, [nodes])
+  // Only nodes with coordinates are pinned. The rest are listed beside the map.
+  const nodeGeoList = React.useMemo(
+    () =>
+      nodes.flatMap((node) => {
+        const geo = getNodeGeo(node)
+        return geo ? [{ node, geo }] : []
+      }),
+    [nodes]
+  )
+  const unplacedNodes = React.useMemo(
+    () => nodes.filter((node) => !getNodeGeo(node)),
+    [nodes]
+  )
 
-  // Ephemeral HTTP Request Traffic Beams & Arrival Ripples
-  const [activeBeams, setActiveBeams] = React.useState<
-    {
-      id: string
-      pathD: string
-      color: string
-      filterId: string
-      targetNodeId: string
-      targetX: number
-      targetY: number
-      statusCode: number
-      sourceX: number
-      sourceY: number
-      originMeta?: ClientOriginMeta
-    }[]
-  >([])
-
+  // Arrival ripples on the node that served a real request
   const [activeRipples, setActiveRipples] = React.useState<
     {
       id: string
@@ -179,7 +156,7 @@ export function LiveTopologyMap({
         if (recentHits.length > 0) {
           nextRps[node.id] = Math.max(
             1,
-            Math.round((recentHits.length / (windowMs / 1000)) * 1.5)
+            Math.round(recentHits.length / (windowMs / 1000))
           )
         } else {
           nextRps[node.id] = 0
@@ -202,80 +179,10 @@ export function LiveTopologyMap({
     }
   }, [])
 
-  // Top Traffic Origin Distribution (Live)
-  const topOrigins = React.useMemo(() => {
-    const validEvents = (trafficEvents || []).filter(
-      (ev) => ev.clientIp && !isInternalTraffic(ev.clientIp, ev.path)
-    )
-
-    const counts: Record<
-      string,
-      { code: string; country: string; flag: string; count: number }
-    > = {}
-    let total = 0
-
-    for (const ev of validEvents) {
-      const meta = getClientOriginMeta(ev.clientIp)
-      if (!counts[meta.code]) {
-        counts[meta.code] = {
-          code: meta.code,
-          country: meta.country,
-          flag: meta.flag,
-          count: 0,
-        }
-      }
-      counts[meta.code].count += 1
-      total += 1
-    }
-
-    if (total === 0) {
-      return [
-        {
-          code: "NL",
-          country: "Netherlands",
-          flag: "/images/flags/NL.png",
-          percentage: 40,
-        },
-        {
-          code: "ID",
-          country: "Indonesia",
-          flag: "/images/flags/ID.png",
-          percentage: 30,
-        },
-        {
-          code: "DE",
-          country: "Germany",
-          flag: "/images/flags/DE.png",
-          percentage: 20,
-        },
-        {
-          code: "SG",
-          country: "Singapore",
-          flag: "/images/flags/SG.png",
-          percentage: 10,
-        },
-      ]
-    }
-
-    return Object.values(counts)
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 4)
-      .map((item) => ({
-        ...item,
-        percentage: Math.round((item.count / total) * 100),
-      }))
-  }, [trafficEvents])
-
-  // Process live incoming HTTP traffic events
+  // A real request pulses on the node that served it. The client country is
+  // not known here, so there is no origin and no beam.
   React.useEffect(() => {
-    if (
-      !isStreaming ||
-      !trafficEvents ||
-      trafficEvents.length === 0 ||
-      nodeGeoList.length === 0
-    ) {
-      return
-    }
+    if (!isStreaming || !trafficEvents || nodeGeoList.length === 0) return
 
     const newEvents = trafficEvents.filter(
       (ev) => !processedTrafficIds.current.has(ev.id)
@@ -283,184 +190,48 @@ export function LiveTopologyMap({
     if (newEvents.length === 0) return
 
     // Cap to latest 4 events at a time so animations stay crisp and lightweight
-    const slice = newEvents.slice(-4)
-    for (const ev of slice) {
+    for (const ev of newEvents.slice(-4)) {
       processedTrafficIds.current.add(ev.id)
       if (processedTrafficIds.current.size > 200) {
         const arr = Array.from(processedTrafficIds.current)
         processedTrafficIds.current = new Set(arr.slice(arr.length - 100))
       }
 
-      // Ignore internal node-to-node / healthcheck traffic from map beam visualization
+      // Ignore internal node-to-node / healthcheck traffic
       if (isInternalTraffic(ev.clientIp, ev.path)) continue
 
-      const targetItem =
-        nodeGeoList.find((n) => n.node.id === ev.nodeId) ||
-        nodeGeoList[Math.floor(Math.random() * nodeGeoList.length)]
+      const targetItem = nodeGeoList.find((n) => n.node.id === ev.nodeId)
       if (!targetItem) continue
 
-      const originMeta = ev.clientIp
-        ? getClientOriginMeta(ev.clientIp)
-        : undefined
-
-      const sourcePt =
-        ev.sourcePoint ||
-        (originMeta
-          ? { x: originMeta.pinX, y: originMeta.pinY }
-          : masterGeo
-            ? { x: masterGeo.pinX, y: masterGeo.pinY }
-            : { x: 30, y: 30 })
-
-      const targetPt = { x: targetItem.geo.pinX, y: targetItem.geo.pinY }
-      const pathD = createCurvedPath(sourcePt, targetPt)
-
       let color = "#10b981"
-      let filterId = "pulse-glow-green"
-      if (ev.statusCode >= 500) {
-        color = "#ef4444"
-        filterId = "pulse-glow-red"
-      } else if (ev.statusCode >= 400) {
-        color = "#f59e0b"
-        filterId = "pulse-glow-amber"
-      } else if (ev.statusCode >= 300) {
-        color = "#38bdf8"
-        filterId = "pulse-glow-blue"
-      }
+      if (ev.statusCode >= 500) color = "#ef4444"
+      else if (ev.statusCode >= 400) color = "#f59e0b"
+      else if (ev.statusCode >= 300) color = "#38bdf8"
 
-      // Track hit timestamp for node RPS
-      const now = Date.now()
       if (!nodeHitsRef.current[targetItem.node.id]) {
         nodeHitsRef.current[targetItem.node.id] = []
       }
-      nodeHitsRef.current[targetItem.node.id].push(now)
+      nodeHitsRef.current[targetItem.node.id].push(Date.now())
 
-      const beamId = `beam-${ev.id}-${Date.now()}`
-      const newBeam = {
-        id: beamId,
-        pathD,
-        color,
-        filterId,
-        targetNodeId: targetItem.node.id,
-        targetX: targetPt.x,
-        targetY: targetPt.y,
-        statusCode: ev.statusCode,
-        sourceX: sourcePt.x,
-        sourceY: sourcePt.y,
-        originMeta,
-      }
-
-      setActiveBeams((prev) => [...prev.slice(-12), newBeam])
-
-      // At 900ms (arrival): remove beam, create ripple on target node
-      const arrivalTimer = setTimeout(() => {
-        setActiveBeams((prev) => prev.filter((b) => b.id !== beamId))
-
-        const rippleId = `ripple-${beamId}`
-        const newRipple = {
+      const rippleId = `ripple-${ev.id}`
+      setActiveRipples((prev) => [
+        ...prev.slice(-8),
+        {
           id: rippleId,
-          x: targetPt.x,
-          y: targetPt.y,
+          x: targetItem.geo.pinX,
+          y: targetItem.geo.pinY,
           color,
           nodeId: targetItem.node.id,
           statusCode: ev.statusCode,
-        }
-        setActiveRipples((prev) => [...prev.slice(-8), newRipple])
+        },
+      ])
 
-        const endTimer = setTimeout(() => {
-          setActiveRipples((prev) => prev.filter((r) => r.id !== rippleId))
-        }, 600)
-        activeTimers.current.push(endTimer)
-      }, 900)
-
-      activeTimers.current.push(arrivalTimer)
+      const endTimer = setTimeout(() => {
+        setActiveRipples((prev) => prev.filter((r) => r.id !== rippleId))
+      }, 700)
+      activeTimers.current.push(endTimer)
     }
-  }, [trafficEvents, isStreaming, nodeGeoList, masterGeo])
-
-  // Periodic ambient HTTP packet simulation when no explicit events are passed
-  React.useEffect(() => {
-    if (
-      !isStreaming ||
-      (trafficEvents && trafficEvents.length > 0) ||
-      nodeGeoList.length === 0
-    ) {
-      return
-    }
-
-    const interval = setInterval(() => {
-      const targetItem =
-        nodeGeoList[Math.floor(Math.random() * nodeGeoList.length)]
-      if (!targetItem || targetItem.node.status === NODE_STATUS.OFFLINE) return
-
-      const randomIps = [
-        "82.165.197.1", // DE Frankfurt
-        "145.220.1.10", // NL Amsterdam
-        "182.253.14.92", // ID Jakarta
-        "13.250.12.88", // SG Singapore
-        "49.207.18.2", // IN Mumbai
-        "139.130.4.5", // AU Sydney
-        "84.115.22.10", // GB London
-      ]
-      const clientIp = randomIps[Math.floor(Math.random() * randomIps.length)]
-      const originMeta = getClientOriginMeta(clientIp)
-      const clientPt = { x: originMeta.pinX, y: originMeta.pinY }
-      const targetPt = { x: targetItem.geo.pinX, y: targetItem.geo.pinY }
-      const pathD = createCurvedPath(clientPt, targetPt)
-
-      const statusChoices = [200, 200, 200, 204, 304, 404, 502]
-      const statusCode =
-        statusChoices[Math.floor(Math.random() * statusChoices.length)]
-      let color = "#10b981"
-      let filterId = "pulse-glow-green"
-      if (statusCode >= 500) {
-        color = "#ef4444"
-        filterId = "pulse-glow-red"
-      } else if (statusCode >= 400) {
-        color = "#f59e0b"
-        filterId = "pulse-glow-amber"
-      }
-
-      const beamId = `beam-ambient-${Date.now()}`
-      const newBeam = {
-        id: beamId,
-        pathD,
-        color,
-        filterId,
-        targetNodeId: targetItem.node.id,
-        targetX: targetPt.x,
-        targetY: targetPt.y,
-        sourceX: clientPt.x,
-        sourceY: clientPt.y,
-        originMeta,
-        statusCode,
-      }
-
-      setActiveBeams((prev) => [...prev.slice(-10), newBeam])
-
-      const arrivalTimer = setTimeout(() => {
-        setActiveBeams((prev) => prev.filter((b) => b.id !== beamId))
-
-        const rippleId = `ripple-${beamId}`
-        const newRipple = {
-          id: rippleId,
-          x: targetPt.x,
-          y: targetPt.y,
-          color,
-          nodeId: targetItem.node.id,
-          statusCode,
-        }
-        setActiveRipples((prev) => [...prev.slice(-6), newRipple])
-
-        const endTimer = setTimeout(() => {
-          setActiveRipples((prev) => prev.filter((r) => r.id !== rippleId))
-        }, 600)
-        activeTimers.current.push(endTimer)
-      }, 900)
-
-      activeTimers.current.push(arrivalTimer)
-    }, 2800)
-
-    return () => clearInterval(interval)
-  }, [isStreaming, trafficEvents, nodeGeoList])
+  }, [trafficEvents, isStreaming, nodeGeoList])
 
   // Searchable select options for quick node jumping
   const mapNodeOptions: SelectOption[] = React.useMemo(
@@ -673,12 +444,6 @@ export function LiveTopologyMap({
               ? `${onlineNodes}/${totalNodes}`
               : "LIVE"}
           </span>
-          {typeof avgLatency === "number" && (
-            <>
-              <span className="text-muted-foreground">•</span>
-              <span className="text-foreground">{avgLatency}ms</span>
-            </>
-          )}
         </div>
 
         {/* Desktop Status Pill (sm+) */}
@@ -692,12 +457,16 @@ export function LiveTopologyMap({
             />
           </span>
           <span className="font-mono font-medium text-foreground">
-            {isStreaming ? "gRPC AGENT STREAM ONLINE" : "STREAM PAUSED"}
+            {isStreaming ? "LIVE" : "PAUSED"}
           </span>
-          <span className="font-mono text-muted-foreground">•</span>
-          <span className="font-mono text-[11px] text-muted-foreground">
-            mTLS :50051
-          </span>
+          {typeof onlineNodes === "number" && (
+            <>
+              <span className="font-mono text-muted-foreground">•</span>
+              <span className="font-mono text-[11px] text-muted-foreground">
+                {onlineNodes}/{totalNodes} nodes online
+              </span>
+            </>
+          )}
         </div>
 
         <div className="hidden items-center gap-2 rounded-md border border-border/80 bg-background/90 px-2.5 py-1 text-xs shadow-xs backdrop-blur-md sm:flex">
@@ -822,7 +591,7 @@ export function LiveTopologyMap({
           />
 
           {/* SVG Connection Arcs and Pulses */}
-          {masterGeo && (
+          {nodeGeoList.length > 0 && (
             <svg
               viewBox="0 0 198 100"
               className="pointer-events-none absolute inset-0 h-full w-full select-none"
@@ -841,60 +610,18 @@ export function LiveTopologyMap({
                     <feMergeNode in="SourceGraphic" />
                   </feMerge>
                 </filter>
-                <filter
-                  id="pulse-glow-red"
-                  x="-50%"
-                  y="-50%"
-                  width="200%"
-                  height="200%"
-                >
-                  <feGaussianBlur stdDeviation="0.5" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-                <filter
-                  id="pulse-glow-amber"
-                  x="-50%"
-                  y="-50%"
-                  width="200%"
-                  height="200%"
-                >
-                  <feGaussianBlur stdDeviation="0.45" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-                <filter
-                  id="pulse-glow-blue"
-                  x="-50%"
-                  y="-50%"
-                  width="200%"
-                  height="200%"
-                >
-                  <feGaussianBlur stdDeviation="0.4" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
               </defs>
 
               {nodeGeoList.map(({ node, geo }, idx) => {
                 // If it is the master node, do not draw connection to itself
-                if (node.id === masterNode?.id) return null
+                if (!masterGeo || node.id === masterNode?.id) return null
 
                 const isDead = node.status === NODE_STATUS.OFFLINE
                 const startPoint = { x: geo.pinX, y: geo.pinY }
                 const endPoint = { x: masterGeo.pinX, y: masterGeo.pinY }
                 const pathD = createCurvedPath(startPoint, endPoint)
                 const strokeColor = isDead ? "#ef4444" : "#10b981"
-                const flowDur = Math.max(
-                  3.5,
-                  (node.grpcLatencyMs || 25) * 0.08 + 2.5
-                )
+                const flowDur = 4
 
                 return (
                   <g key={`link-${node.id}`}>
@@ -953,81 +680,28 @@ export function LiveTopologyMap({
               })}
 
               {/* Master Hub Central Beacon Pulse */}
-              {(() => {
-                const pt = { x: masterGeo.pinX, y: masterGeo.pinY }
-                return (
-                  <g key="master-hub-beacon">
-                    <circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r="1.1"
-                      fill="#10b981"
-                      opacity="0.3"
-                    >
-                      <animate
-                        attributeName="opacity"
-                        values="0.55;0.1;0.55"
-                        dur="2.4s"
-                        repeatCount="indefinite"
-                      />
-                    </circle>
-                  </g>
-                )
-              })()}
-              {/* Ephemeral HTTP Traffic Beams (1x bergerak lalu putus) */}
-              {activeBeams.map((beam) => (
-                <g key={beam.id}>
-                  {/* Subtle launch pulse dot at client origin */}
-                  <motion.circle
-                    cx={beam.sourceX}
-                    cy={beam.sourceY}
-                    r={0.9}
-                    fill={beam.color}
-                    initial={{ scale: 0.6, opacity: 0.9 }}
-                    animate={{ scale: [0.6, 1.8, 0], opacity: [0.9, 0.4, 0] }}
-                    transition={{ duration: 0.75, ease: "easeOut" }}
-                  />
-
-                  {/* Subtle trajectory arc trail */}
-                  <motion.path
-                    d={beam.pathD}
-                    fill="none"
-                    stroke={beam.color}
-                    strokeWidth={0.34}
-                    strokeDasharray="2 2"
-                    initial={{ pathLength: 0, opacity: 0 }}
-                    animate={{
-                      pathLength: [0, 1],
-                      opacity: [0, 0.75, 0],
-                    }}
-                    transition={{
-                      duration: 1.05,
-                      times: [0, 0.4, 1],
-                      ease: "easeInOut",
-                    }}
-                  />
-                  {/* Glowing photon beam traveling along the curve */}
-                  <motion.path
-                    d={beam.pathD}
-                    fill="none"
-                    stroke={beam.color}
-                    strokeWidth={0.7}
-                    strokeLinecap="round"
-                    filter={`url(#${beam.filterId})`}
-                    initial={{ pathOffset: 0, pathLength: 0.15, opacity: 0 }}
-                    animate={{
-                      pathOffset: [0, 0.85],
-                      opacity: [0, 1, 1, 0],
-                    }}
-                    transition={{
-                      duration: 0.95,
-                      times: [0, 0.1, 0.85, 1],
-                      ease: "easeInOut",
-                    }}
-                  />
-                </g>
-              ))}
-
+              {masterGeo &&
+                (() => {
+                  const pt = { x: masterGeo.pinX, y: masterGeo.pinY }
+                  return (
+                    <g key="master-hub-beacon">
+                      <circle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r="1.1"
+                        fill="#10b981"
+                        opacity="0.3"
+                      >
+                        <animate
+                          attributeName="opacity"
+                          values="0.55;0.1;0.55"
+                          dur="2.4s"
+                          repeatCount="indefinite"
+                        />
+                      </circle>
+                    </g>
+                  )
+                })()}
               {/* Ephemeral HTTP Arrival Ripples on Destination Node */}
               {activeRipples.map((ripple) => (
                 <g key={ripple.id}>
@@ -1045,65 +719,6 @@ export function LiveTopologyMap({
               ))}
             </svg>
           )}
-
-          {/* Ephemeral Client Origin Badges Overlaid Directly on Map Coordinates */}
-          {(() => {
-            const seenOrigins = new Set<string>()
-            const latestPerOrigin: typeof activeBeams = []
-            for (let i = activeBeams.length - 1; i >= 0; i--) {
-              const b = activeBeams[i]
-              if (!b.originMeta) continue
-              const key = `${b.originMeta.code}-${b.originMeta.city}`
-              if (!seenOrigins.has(key)) {
-                seenOrigins.add(key)
-                latestPerOrigin.push(b)
-              }
-            }
-            return latestPerOrigin.map((beam) => {
-              if (!beam.originMeta) return null
-              const percentX = (beam.sourceX / 198) * 100
-              const percentY = beam.sourceY
-
-              return (
-                <motion.div
-                  key={`origin-badge-${beam.id}`}
-                  initial={{ opacity: 0, scale: 0.85, y: 3 }}
-                  animate={{
-                    opacity: [0, 1, 1, 0],
-                    scale: [0.85, 1, 1, 0.9],
-                    y: [3, 0, 0, -3],
-                  }}
-                  transition={{
-                    duration: 1.05,
-                    times: [0, 0.15, 0.75, 1],
-                    ease: "easeOut",
-                  }}
-                  style={{
-                    left: `${percentX}%`,
-                    top: `${percentY}%`,
-                  }}
-                  className="pointer-events-none absolute z-25 -translate-x-1/2 -translate-y-full pb-1 whitespace-nowrap select-none"
-                >
-                  <span
-                    style={{
-                      transform: `scale(${Math.min(1.15, Math.max(0.75, 1 / (zoom * 0.85)))})`,
-                      transformOrigin: "center bottom",
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-background/90 px-2 py-0.5 font-mono text-[9.5px] font-medium text-foreground shadow-2xs backdrop-blur-xs transition-all sm:text-[10.5px]"
-                  >
-                    <Flag
-                      src={beam.originMeta.flag}
-                      alt={`${beam.originMeta.country} flag`}
-                      width={14}
-                      height={10}
-                      className="h-2.5 w-3.5 shrink-0 rounded-[2px] object-cover"
-                    />
-                    <span>{beam.originMeta.city}</span>
-                  </span>
-                </motion.div>
-              )
-            })
-          })()}
 
           {/* Node Badges Overlaid Directly on Map Coordinates */}
           {nodeGeoList.map(({ node, geo }) => {
@@ -1245,7 +860,7 @@ export function LiveTopologyMap({
                           isDead ? "text-red-400" : "text-emerald-500"
                         )}
                       >
-                        {isDead ? "DEAD" : `${node.grpcLatencyMs}ms`}
+                        {isDead ? "OFFLINE" : "ONLINE"}
                       </span>
                     )}
                   </span>
@@ -1329,7 +944,7 @@ export function LiveTopologyMap({
                     {isDead && (
                       <div className="mt-2 flex items-center gap-1.5 rounded border border-red-500/30 bg-red-500/10 px-2 py-1 font-mono text-[10px] text-red-600 dark:text-red-300">
                         <AlertTriangle className="size-3 shrink-0 text-red-500" />
-                        <span>Connection dropped • Failover active</span>
+                        <span>Connection dropped</span>
                       </div>
                     )}
 
@@ -1337,7 +952,7 @@ export function LiveTopologyMap({
                     <div className="mt-2.5 grid grid-cols-2 gap-1.5 font-mono text-[11px]">
                       <div className="rounded border border-border/60 bg-muted/30 p-1.5">
                         <span className="text-[9.5px] text-muted-foreground">
-                          gRPC Latency
+                          Last heartbeat
                         </span>
                         <div
                           className={cn(
@@ -1347,7 +962,7 @@ export function LiveTopologyMap({
                               : "text-foreground"
                           )}
                         >
-                          {isDead ? "TIMEOUT" : `${node.grpcLatencyMs} ms`}
+                          {node.lastHeartbeat}
                         </div>
                       </div>
 
@@ -1464,33 +1079,29 @@ export function LiveTopologyMap({
         </button>
       </div>
 
-      {/* Mini Top Origins Distribution (Bottom Left) */}
-      {topOrigins.length > 0 && (
-        <div className="absolute bottom-2 left-2 z-40 hidden items-center gap-2 rounded-lg border border-border/80 bg-background/90 px-2.5 py-1.5 font-mono text-[10.5px] shadow-md backdrop-blur-md sm:flex">
-          <div className="flex items-center gap-1 border-r border-border/70 pr-2 text-[9px] font-semibold tracking-wider text-muted-foreground uppercase">
-            <span>Origins</span>
+      {/* Nodes that have no position on the map yet */}
+      {unplacedNodes.length > 0 && (
+        <div className="absolute bottom-2 left-2 z-40 max-w-[60%] rounded-lg border border-border/80 bg-background/90 px-2.5 py-1.5 font-mono text-[10.5px] shadow-md backdrop-blur-md sm:bottom-3 sm:left-4 sm:max-w-sm">
+          <div className="text-[9px] font-semibold tracking-wider text-muted-foreground uppercase">
+            Not on the map ({unplacedNodes.length})
           </div>
-          <div className="flex items-center gap-2.5">
-            {topOrigins.map((origin) => (
-              <div
-                key={origin.code}
-                className="flex items-center gap-1"
-                title={`${origin.country}: ${origin.percentage}% of traffic`}
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+            {unplacedNodes.map((node) => (
+              <Link
+                key={node.id}
+                href={`/nodes/${node.id}`}
+                className="inline-flex items-center gap-1.5 text-foreground hover:underline"
               >
-                <Flag
-                  src={origin.flag}
-                  alt={`${origin.country} flag`}
-                  width={13}
-                  height={9}
-                  className="h-2.5 w-3.5 shrink-0 rounded-[2px] object-cover"
+                <span
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-full",
+                    node.status === NODE_STATUS.OFFLINE
+                      ? "bg-red-500"
+                      : "bg-emerald-500"
+                  )}
                 />
-                <span className="font-medium text-foreground">
-                  {origin.code}
-                </span>
-                <span className="text-[9.5px] text-muted-foreground">
-                  {origin.percentage}%
-                </span>
-              </div>
+                <span className="truncate">{node.name}</span>
+              </Link>
             ))}
           </div>
         </div>
@@ -1578,9 +1189,7 @@ export function LiveTopologyMap({
             {selectedNode.status === NODE_STATUS.OFFLINE && (
               <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-2 font-mono text-xs text-red-600 dark:text-red-300">
                 <AlertTriangle className="size-4 shrink-0 text-red-500" />
-                <span>
-                  Connection dropped. Failover cluster re-route active.
-                </span>
+                <span>Connection dropped.</span>
               </div>
             )}
 
@@ -1588,12 +1197,10 @@ export function LiveTopologyMap({
             <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-xs">
               <div className="rounded-lg border border-border/70 bg-muted/30 p-2.5">
                 <span className="text-[10px] text-muted-foreground">
-                  gRPC Latency
+                  Last heartbeat
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
-                  {selectedNode.status === NODE_STATUS.OFFLINE
-                    ? "TIMEOUT"
-                    : `${selectedNode.grpcLatencyMs} ms`}
+                  {selectedNode.lastHeartbeat}
                 </div>
               </div>
               <div className="rounded-lg border border-border/70 bg-muted/30 p-2.5">

@@ -27,8 +27,6 @@ export interface ClusterNode {
     lat?: number
     lng?: number
   }
-  grpcLatencyMs: number
-  grpcVersion?: string
   agentVersion?: string
   agentBuild?: "current" | "behind" | "ahead" | "differs" | "unknown"
   dockerVersion: string

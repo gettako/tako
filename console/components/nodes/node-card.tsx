@@ -159,7 +159,7 @@ export function NodeCard({
             className="flex shrink-0 items-center gap-1.5 text-muted-foreground"
             title={
               node.agentConnected
-                ? `Agent connected (${node.agentVersion || "build not reported"})${node.grpcLatencyMs ? ` • ${node.grpcLatencyMs}ms latency` : ""}`
+                ? `Agent connected (${node.agentVersion || "build not reported"})`
                 : `Agent disconnected (${node.lastHeartbeat || "never"})`
             }
           >

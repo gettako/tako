@@ -9,8 +9,7 @@ import type {
   ApiUser,
   ApiRegistry,
 } from "@/lib/api"
-import { getGeoIpSync, isPrivateIp, resolveGeoIp } from "@/lib/geoip"
-import { calculateGeoDistanceKm } from "@/lib/node-geo"
+import { isPrivateIp } from "@/lib/ip"
 import { fromApiPortMappings } from "@/lib/ports"
 import { normalizeDeploymentStatus } from "@/lib/status"
 import { normalizeServiceVolumes } from "@/lib/volumes"
@@ -146,35 +145,20 @@ export function adaptNode(node: ApiNode): ClusterNode {
     diskTotalGb > 0 ? Math.min(100, (diskUsedGb / diskTotalGb) * 100) : 0
 
   const targetIp = (node.publicIp || node.ipAddress || "").trim()
-  const geo = getGeoIpSync(targetIp)
-
-  if (!geo && !isPrivateIp(targetIp)) {
-    void resolveGeoIp(targetIp)
-  }
-
-  const location = geo
+  // No lookup service is used: a node has no map position until the user
+  // places it. Private addresses are labelled as the local network.
+  const location = isPrivateIp(targetIp)
     ? {
-        code: geo.code,
-        name: geo.city && geo.city.trim() !== "" ? geo.city : geo.country,
-        flag: geo.flag,
-        city: geo.city,
-        country: geo.country,
-        lat: geo.lat,
-        lng: geo.lng,
+        code: "LOCAL",
+        name: "Local Network",
+        flag: "/images/flags/UN.png",
+        country: "Local Network",
       }
-    : isPrivateIp(targetIp)
-      ? {
-          code: "LOCAL",
-          name: "Local Network",
-          flag: "/images/flags/UN.png",
-          country: "Local Network",
-        }
-      : {
-          code: "GLOBAL",
-          name: node.name || "Edge Host",
-          flag: "/images/flags/UN.png",
-          country: "Global",
-        }
+    : {
+        code: "UNKNOWN",
+        name: "Location not set",
+        flag: "/images/flags/UN.png",
+      }
 
   return {
     id: node.id,
@@ -207,31 +191,6 @@ export function adaptNode(node: ApiNode): ClusterNode {
     lastHeartbeat: formatRelativeTime(node.lastHeartbeat),
     lastHeartbeatAt: node.lastHeartbeat,
     location,
-    grpcLatencyMs:
-      node.role === "leader" ||
-      node.role === NODE_ROLE.MASTER ||
-      isPrivateIp(targetIp)
-        ? 2
-        : typeof location.lat === "number" && typeof location.lng === "number"
-          ? calculateGeoDistanceKm(
-              location.lat,
-              location.lng,
-              1.3521,
-              103.8198
-            ) < 50
-            ? 3
-            : Math.round(
-                12 +
-                  calculateGeoDistanceKm(
-                    location.lat,
-                    location.lng,
-                    1.3521,
-                    103.8198
-                  ) *
-                    0.0162
-              )
-          : 15,
-    grpcVersion: "1.62.0",
   }
 }
 

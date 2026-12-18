@@ -353,7 +353,7 @@ export function ServiceDetailView({
               <span className="hidden sm:inline">•</span>
               <span className="flex items-center gap-1 text-emerald-500">
                 <Radio className="size-3" />
-                <span>gRPC: {targetNode?.grpcLatencyMs ?? 4}ms latency</span>
+                <span>Heartbeat: {targetNode?.lastHeartbeat || "unknown"}</span>
               </span>
               <span className="hidden sm:inline">•</span>
               <span className="flex items-center gap-1">

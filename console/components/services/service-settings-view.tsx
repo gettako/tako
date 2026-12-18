@@ -83,7 +83,7 @@ import {
   NO_INGRESS_REASON,
 } from "@/lib/ingress"
 import { EDGE_ENTRYPOINTS, getEdgeEntryPoint } from "@/lib/edge"
-import { isPrivateIp } from "@/lib/geoip"
+import { isPrivateIp } from "@/lib/ip"
 import { isValidHostname } from "@/lib/validation"
 import { validatePortMapping } from "@/lib/ports"
 import { normalizeServiceVolumes, validateServiceVolume } from "@/lib/volumes"

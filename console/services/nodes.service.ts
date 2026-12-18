@@ -92,16 +92,6 @@ export async function generateEnrollToken(): Promise<{
   return { token: data.token, caFingerprint: data.ca_fingerprint }
 }
 
-export async function pingNode(id: string): Promise<number | null> {
-  const t0 = performance.now()
-  try {
-    await apiGet(`/nodes/${id}`)
-    return Math.max(1, Math.round(performance.now() - t0))
-  } catch {
-    return null
-  }
-}
-
 /** Updates one node to the head of main through the checked update; progress is at /system/ota. */
 export async function restartNodeAgent(id: string): Promise<void> {
   await startOta([id])

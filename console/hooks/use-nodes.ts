@@ -7,7 +7,6 @@ import {
   getNode,
   getNodeMetrics,
   getNodes,
-  pingNode,
   pruneNodeDisk,
   restartNodeAgent,
   updateNode,
@@ -93,12 +92,6 @@ export function useDeleteNode() {
 export function useGenerateEnrollToken() {
   return useMutation({
     mutationFn: () => generateEnrollToken(),
-  })
-}
-
-export function usePingNode() {
-  return useMutation({
-    mutationFn: (id: string) => pingNode(id),
   })
 }
 

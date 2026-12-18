@@ -663,8 +663,8 @@ export function ServiceOverviewTab({
                 gRPC Bi-directional Heartbeat Ping
               </span>
               <span className="text-muted-foreground">
-                (latency: {targetNode?.grpcLatencyMs ?? 4}ms to{" "}
-                {targetNode?.name})
+                (last heartbeat from {targetNode?.name}:{" "}
+                {targetNode?.lastHeartbeat || "unknown"})
               </span>
             </div>
             <span className="text-[11px] text-muted-foreground">

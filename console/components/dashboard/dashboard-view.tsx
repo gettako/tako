@@ -100,17 +100,6 @@ export function DashboardView() {
             onlineNodes.length
         )
       : 0
-  const avgLatency =
-    onlineNodes.length > 0
-      ? Math.max(
-          1,
-          Math.round(
-            onlineNodes.reduce((acc, n) => acc + (n.grpcLatencyMs || 0), 0) /
-              onlineNodes.length
-          )
-        )
-      : null
-
   // Stable fleet order: master always first, the rest alphabetically by
   // name — never by status or load, which change on every poll and would
   // make the list reorder itself under the person's cursor. See
@@ -340,11 +329,11 @@ export function DashboardView() {
           </div>
         </div>
 
-        {/* Ingress & gRPC Stream */}
+        {/* Node health */}
         <div className="flex flex-col justify-between rounded-lg border border-border bg-card p-4 shadow-xs transition-colors hover:border-border/80">
           <div>
             <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-              <span>gRPC & Ingress</span>
+              <span>Nodes online</span>
               <Radio
                 className={cn(
                   "size-4",
@@ -356,7 +345,7 @@ export function DashboardView() {
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="font-mono text-2xl font-bold text-foreground">
-                {avgLatency !== null ? `${avgLatency}ms` : "Offline"}
+                {onlineNodes.length}/{nodes.length}
               </span>
               <span
                 className={cn(
@@ -366,12 +355,12 @@ export function DashboardView() {
                     : "text-muted-foreground"
                 )}
               >
-                {onlineNodes.length > 0 ? "Stream live" : "No nodes"}
+                {onlineNodes.length > 0 ? "Agents connected" : "No nodes"}
               </span>
             </div>
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-border/50 pt-2.5 font-mono text-[11px] text-muted-foreground">
-            <span>HTTP telemetry active</span>
+            <span>Ingress access log</span>
             <Link
               href="/live"
               className="inline-flex shrink-0 items-center gap-1 font-medium text-emerald-500 hover:underline"

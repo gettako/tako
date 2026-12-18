@@ -5,7 +5,6 @@ import type { Route } from "next"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import {
-  Activity,
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
@@ -19,14 +18,13 @@ import {
   Zap,
 } from "lucide-react"
 
-import { LiveTelemetryLog } from "@/components/live/live-telemetry-log"
+import { LiveAccessLog } from "@/components/live/live-access-log"
 import { LiveTopologyMap } from "@/components/live/live-topology-map"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { TakoLogo } from "@/components/ui/tako-logo"
 import { usePlatformData } from "@/context/platform-data-context"
-import { calculateRealisticLatency } from "@/lib/node-geo"
-import { isPrivateIp } from "@/lib/geoip"
+import { p95DurationMs, requestsPerSecond } from "@/lib/access-log-stream"
 import { cn } from "@/lib/utils"
 import {
   NODE_ROLE,
@@ -38,9 +36,7 @@ import {
 export function LiveTrafficView() {
   const searchParams = useSearchParams()
   const fromParam = searchParams?.get("from")
-  const backHref = (
-    fromParam === "nodes" ? "/nodes" : "/monitor?tab=topology"
-  ) as Route
+  const backHref = (fromParam === "nodes" ? "/nodes" : "/monitor") as Route
   const backLabel = fromParam === "nodes" ? "Nodes" : "Monitor"
 
   const { nodes, services } = usePlatformData()
@@ -55,31 +51,31 @@ export function LiveTrafficView() {
   const [trafficEvents, setTrafficEvents] = React.useState<HttpTrafficEvent[]>(
     []
   )
-  const [activeTrafficTab, setActiveTrafficTab] = React.useState<
-    "http" | "system"
-  >("http")
+  const [recentRequests, setRecentRequests] = React.useState<
+    HttpTrafficEvent[]
+  >([])
+  const [now, setNow] = React.useState(() => Date.now())
   const [isNocMode, setIsNocMode] = React.useState<boolean>(false)
 
   const handleTrafficEvent = React.useCallback((event: HttpTrafficEvent) => {
     setTrafficEvents((prev) => [...prev.slice(-15), event])
   }, [])
 
-  const p95Latency = React.useMemo(() => {
-    if (trafficEvents.length === 0) return 0
-    const sorted = [...trafficEvents]
-      .map((e) => e.durationMs)
-      .sort((a, b) => a - b)
-    const p95Index = Math.min(
-      sorted.length - 1,
-      Math.floor(sorted.length * 0.95)
-    )
-    return Math.round(sorted[p95Index] * 10) / 10
-  }, [trafficEvents])
+  // The window slides with the clock, so the figures fall back to "no
+  // traffic" once requests age out.
+  React.useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 5000)
+    return () => clearInterval(timer)
+  }, [])
 
-  const liveThroughputRps = React.useMemo(() => {
-    if (trafficEvents.length === 0) return 0
-    return Math.min(48, Math.max(1, Math.round(trafficEvents.length * 1.2)))
-  }, [trafficEvents])
+  const p95Latency = React.useMemo(
+    () => p95DurationMs(recentRequests, now),
+    [recentRequests, now]
+  )
+  const liveThroughputRps = React.useMemo(
+    () => requestsPerSecond(recentRequests, now),
+    [recentRequests, now]
+  )
 
   // Resizable log telemetry height (default 240px on mobile, adjustable via drag)
   const [logHeight, setLogHeight] = React.useState<number>(240)
@@ -134,65 +130,14 @@ export function LiveTrafficView() {
     })
   }
 
-  // Periodic micro-jitter for live roundtrip telemetry while stream is active
-  const [latencyJitter, setLatencyJitter] = React.useState<
-    Record<string, number>
-  >({})
-
-  React.useEffect(() => {
-    if (!isStreaming || nodes.length === 0) return
-
-    const interval = setInterval(() => {
-      setLatencyJitter(() => {
-        const next: Record<string, number> = {}
-        for (const n of nodes) {
-          if (n.status === NODE_STATUS.ONLINE) {
-            const isLocal =
-              n.role === NODE_ROLE.MASTER ||
-              n.ipAddress === "127.0.0.1" ||
-              n.ipAddress === "localhost" ||
-              isPrivateIp(n.ipAddress)
-            const maxJitter = isLocal ? 1 : 3
-            next[n.id] =
-              Math.floor(Math.random() * (maxJitter * 2 + 1)) - maxJitter
-          }
-        }
-        return next
-      })
-    }, 2800)
-
-    return () => clearInterval(interval)
-  }, [isStreaming, nodes])
-
-  // Resolve realistic distance-based latency for all nodes with live jitter
-  const liveNodes = React.useMemo(() => {
-    const master = nodes.find((n) => n.role === NODE_ROLE.MASTER) || nodes[0]
-    return nodes.map((node) => {
-      const jitter = latencyJitter[node.id] || 0
-      const realisticLatency = calculateRealisticLatency(node, master, jitter)
-      return {
-        ...node,
-        grpcLatencyMs: realisticLatency,
-      }
-    })
-  }, [nodes, latencyJitter])
-
   // Compute cluster health stats from live nodes
-  const totalNodes = liveNodes.length
-  const onlineNodes = liveNodes.filter(
+  const totalNodes = nodes.length
+  const onlineNodes = nodes.filter(
     (n) => n.status === NODE_STATUS.ONLINE
   ).length
-  const offlineNodes = liveNodes.filter(
+  const offlineNodes = nodes.filter(
     (n) => n.status === NODE_STATUS.OFFLINE
   ).length
-  const avgLatency =
-    onlineNodes > 0
-      ? Math.round(
-          liveNodes
-            .filter((n) => n.status === NODE_STATUS.ONLINE)
-            .reduce((acc, n) => acc + (n.grpcLatencyMs || 0), 0) / onlineNodes
-        )
-      : 0
   const runningServicesCount = services.filter(
     (s) => s.status === SERVICE_STATUS.RUNNING
   ).length
@@ -236,19 +181,19 @@ export function LiveTrafficView() {
             <div className="flex flex-col">
               <div className="flex items-center gap-1">
                 <span className="text-[11px] font-bold tracking-tight text-foreground uppercase sm:text-xs">
-                  Topology
+                  Live
                 </span>
                 <span className="flex size-1.5 animate-pulse rounded-full bg-emerald-500" />
               </div>
-              <span className="hidden font-mono text-[9.5px] text-muted-foreground md:inline">
-                Node Distribution & Telemetry Stream
+              <span className="hidden font-mono text-[9.5px] text-muted-foreground xl:inline">
+                Nodes and ingress traffic
               </span>
             </div>
           </div>
         </div>
 
         {/* Center: Cluster Telemetry Badges (Desktop) */}
-        <div className="hidden items-center gap-2 font-mono text-xs lg:flex">
+        <div className="hidden items-center gap-2 font-mono text-xs whitespace-nowrap lg:flex">
           {/* Nodes Online Ratio */}
           <div
             className={cn(
@@ -269,21 +214,17 @@ export function LiveTrafficView() {
             </span>
           </div>
 
-          {/* Average Latency */}
-          <div className="flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/30 px-2.5 py-1 text-xs">
-            <Activity className="size-3 text-primary" />
-            <span className="text-muted-foreground">Avg Latency:</span>
-            <span className="font-semibold text-foreground">
-              {avgLatency} ms
-            </span>
-          </div>
-
           {/* P95 Latency */}
           <div className="flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/30 px-2.5 py-1 text-xs">
             <Gauge className="size-3 text-emerald-500" />
-            <span className="text-muted-foreground">P95 Latency:</span>
+            <span
+              className="text-muted-foreground"
+              title="95th percentile response time over the last 60 seconds"
+            >
+              P95:
+            </span>
             <span className="font-semibold text-foreground">
-              {p95Latency} ms
+              {p95Latency === null ? "—" : `${p95Latency} ms`}
             </span>
           </div>
 
@@ -292,7 +233,7 @@ export function LiveTrafficView() {
             <Zap className="size-3 text-amber-500" />
             <span className="text-muted-foreground">Throughput:</span>
             <span className="font-semibold text-foreground">
-              {liveThroughputRps} req/s
+              {liveThroughputRps === null ? "—" : `${liveThroughputRps} req/s`}
             </span>
           </div>
 
@@ -391,7 +332,7 @@ export function LiveTrafficView() {
           )}
         >
           <LiveTopologyMap
-            nodes={liveNodes}
+            nodes={nodes}
             selectedNodeId={selectedNodeId}
             onSelectNode={setSelectedNodeId}
             isStreaming={isStreaming}
@@ -399,10 +340,8 @@ export function LiveTrafficView() {
             onMobileViewChange={setMobileView}
             onlineNodes={onlineNodes}
             totalNodes={totalNodes}
-            offlineNodes={offlineNodes}
-            avgLatency={avgLatency}
+
             trafficEvents={trafficEvents}
-            activeTrafficTab={activeTrafficTab}
           />
         </div>
 
@@ -444,8 +383,8 @@ export function LiveTrafficView() {
                   : "shrink-0 overflow-hidden"
             )}
           >
-            <LiveTelemetryLog
-              nodes={liveNodes}
+            <LiveAccessLog
+              nodes={nodes}
               isStreaming={isStreaming}
               onToggleStreaming={() => setIsStreaming((prev) => !prev)}
               selectedNodeId={selectedNodeId}
@@ -453,8 +392,7 @@ export function LiveTrafficView() {
               mobileView={mobileView}
               onMobileViewChange={setMobileView}
               onTrafficEvent={handleTrafficEvent}
-              activeTab={activeTrafficTab}
-              onActiveTabChange={setActiveTrafficTab}
+              onEventsChange={setRecentRequests}
             />
           </div>
         )}

@@ -1,14 +1,12 @@
 import { describe, expect, it } from "bun:test"
 import {
   calculateGeoDistanceKm,
-  calculateRealisticLatency,
-  getClientGeoPoint,
-  getClientOriginMeta,
+  getNodeGeo,
   isInternalTraffic,
 } from "@/lib/node-geo"
 import { ClusterNode } from "@/types/platform"
 
-describe("Live Topology & Network Latency Telemetry", () => {
+describe("Live topology geometry and traffic filtering", () => {
   const masterNode: ClusterNode = {
     id: "tako-master-01",
     name: "tako-master-01",
@@ -33,7 +31,6 @@ describe("Live Topology & Network Latency Telemetry", () => {
     servicesCount: 0,
     uptime: "19d",
     lastHeartbeat: "Just now",
-    grpcLatencyMs: 2,
     dockerVersion: "29.8.2",
     agentVersion: "v1.0.0",
     agentConnected: true,
@@ -64,7 +61,6 @@ describe("Live Topology & Network Latency Telemetry", () => {
     servicesCount: 0,
     uptime: "13h",
     lastHeartbeat: "Just now",
-    grpcLatencyMs: 181,
     dockerVersion: "29.9.2",
     agentVersion: "v1.0.0",
     agentConnected: true,
@@ -84,66 +80,18 @@ describe("Live Topology & Network Latency Telemetry", () => {
     expect(distanceKm).toBeLessThan(11000)
   })
 
-  it("calculates realistic RTT latency between Lauterbourg and Singapore instead of impossible 4ms", () => {
-    const latency = calculateRealisticLatency(workerLauterbourg, masterNode)
+  it("pins a node only where it has coordinates", () => {
+    const placed = getNodeGeo(masterNode)
+    expect(placed).not.toBeNull()
+    expect(placed!.lat).toBe(1.3521)
+    expect(placed!.percentX).toBeGreaterThan(0)
 
-    // Lauterbourg to Singapore fiber roundtrip is physically >140ms and typically ~170-195ms
-    expect(latency).toBeGreaterThanOrEqual(160)
-    expect(latency).toBeLessThanOrEqual(210)
-    expect(latency).not.toBe(4) // Verifies bug fix
-  })
-
-  it("calculates low loopback latency for master node communicating with itself", () => {
-    const latency = calculateRealisticLatency(masterNode, masterNode)
-    expect(latency).toBeLessThanOrEqual(4)
-    expect(latency).toBeGreaterThanOrEqual(1)
-  })
-
-  it("handles offline nodes by returning 0 latency", () => {
-    const offlineWorker: ClusterNode = {
+    // No guess from the IP address or the country code.
+    const unplaced: ClusterNode = {
       ...workerLauterbourg,
-      status: "offline",
+      location: { code: "FR", name: "France", flag: "/images/flags/FR.png" },
     }
-    const latency = calculateRealisticLatency(offlineWorker, masterNode)
-    expect(latency).toBe(0)
-  })
-
-  it("applies dynamic jitter to live latency measurements", () => {
-    const base = calculateRealisticLatency(workerLauterbourg, masterNode, 0)
-    const jitteredPlus = calculateRealisticLatency(
-      workerLauterbourg,
-      masterNode,
-      3
-    )
-    const jitteredMinus = calculateRealisticLatency(
-      workerLauterbourg,
-      masterNode,
-      -3
-    )
-
-    expect(jitteredPlus).toBe(base + 3)
-    expect(jitteredMinus).toBe(base - 3)
-  })
-
-  it("projects client IP to valid map coordinates with getClientGeoPoint", () => {
-    const pt1 = getClientGeoPoint("182.253.14.92")
-    const pt2 = getClientGeoPoint("198.51.100.42")
-
-    // Map bounds: width 198, height 100
-    expect(pt1.x).toBeGreaterThanOrEqual(0)
-    expect(pt1.x).toBeLessThanOrEqual(198)
-    expect(pt1.y).toBeGreaterThanOrEqual(0)
-    expect(pt1.y).toBeLessThanOrEqual(100)
-
-    expect(pt2.x).toBeGreaterThanOrEqual(0)
-    expect(pt2.x).toBeLessThanOrEqual(198)
-    expect(pt2.y).toBeGreaterThanOrEqual(0)
-    expect(pt2.y).toBeLessThanOrEqual(100)
-
-    // Deterministic: same IP yields identical coordinates
-    const pt1Repeat = getClientGeoPoint("182.253.14.92")
-    expect(pt1Repeat.x).toBe(pt1.x)
-    expect(pt1Repeat.y).toBe(pt1.y)
+    expect(getNodeGeo(unplaced)).toBeNull()
   })
 
   it("identifies internal / healthcheck traffic accurately", () => {
@@ -162,20 +110,5 @@ describe("Live Topology & Network Latency Telemetry", () => {
     // Real external customer traffic
     expect(isInternalTraffic("145.220.1.10", "/dashboard")).toBe(false)
     expect(isInternalTraffic("82.165.197.1", "/api/v1/deployments")).toBe(false)
-  })
-
-  it("resolves client origin metadata with country, city, flag and coordinates", () => {
-    const metaNl = getClientOriginMeta("145.220.1.10")
-    expect(metaNl.code).toBe("NL")
-    expect(metaNl.city).toBe("Amsterdam")
-    expect(metaNl.country).toBe("Netherlands")
-    expect(metaNl.flag).toContain("NL.png")
-    expect(metaNl.pinX).toBeGreaterThan(0)
-    expect(metaNl.pinY).toBeGreaterThan(0)
-
-    const metaId = getClientOriginMeta("182.253.14.92")
-    expect(metaId.code).toBe("ID")
-    expect(metaId.city).toBe("Jakarta")
-    expect(metaId.flag).toContain("ID.png")
   })
 })
