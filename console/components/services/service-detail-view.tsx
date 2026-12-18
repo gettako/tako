@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useScrollActiveTab } from "@/hooks/use-scroll-active-tab"
 import Link from "next/link"
 import {
   AlertTriangle,
@@ -139,6 +140,8 @@ export function ServiceDetailView({
       document.removeEventListener("keydown", handleKeyDown)
     }
   }, [isDeployMenuOpen])
+
+  const tabBarRef = useScrollActiveTab<HTMLDivElement>(activeTab)
 
   // Derive active tab to prevent invalid config tab state on Dockerfile services
   const currentTab =
@@ -302,7 +305,7 @@ export function ServiceDetailView({
               </span>
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs text-muted-foreground">
               {targetNode && (
                 <div className="flex items-center gap-1.5 font-medium text-foreground">
                   <Flag
@@ -347,12 +350,12 @@ export function ServiceDetailView({
                   )}
                 </div>
               )}
-              <span>•</span>
+              <span className="hidden sm:inline">•</span>
               <span className="flex items-center gap-1 text-emerald-500">
                 <Radio className="size-3" />
                 <span>gRPC: {targetNode?.grpcLatencyMs ?? 4}ms latency</span>
               </span>
-              <span>•</span>
+              <span className="hidden sm:inline">•</span>
               <span className="flex items-center gap-1">
                 <Clock className="size-3" />
                 <span>Uptime: {targetNode?.uptime || "14d 06h"}</span>
@@ -362,7 +365,7 @@ export function ServiceDetailView({
         </div>
 
         {/* Global Operational Action Buttons (Always Present, Terminal Button Removed) */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <Button
             type="button"
             variant="outline"
@@ -398,19 +401,22 @@ export function ServiceDetailView({
               variant="destructive"
               size="md"
               onClick={() => cancelDeploy(service.id)}
-              className="gap-1.5 text-xs shadow-xs"
+              className="order-first col-span-2 gap-1.5 text-xs shadow-xs sm:order-none"
             >
               <Ban className="size-3.5" />
               <span>Cancel Deployment</span>
             </Button>
           ) : (
-            <div className="relative inline-flex" ref={deployMenuRef}>
+            <div
+              className="relative order-first col-span-2 flex sm:order-none sm:inline-flex"
+              ref={deployMenuRef}
+            >
               <Button
                 type="button"
                 size="md"
                 disabled={isDeploying || isStartingDeploy}
                 onClick={() => void handleTriggerDeploy()}
-                className="gap-1.5 rounded-r-none text-xs"
+                className="flex-1 gap-1.5 rounded-r-none text-xs sm:flex-none"
               >
                 {isStartingDeploy ? (
                   <Loader2 className="size-3 animate-spin" />
@@ -476,7 +482,10 @@ export function ServiceDetailView({
       </div>
 
       {/* Main Tabs Navigation Bar */}
-      <div className="flex overflow-x-auto border-b border-border text-xs">
+      <div
+        ref={tabBarRef}
+        className="flex overflow-x-auto border-b border-border text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {/* Tab 1: Overview */}
         <button
           type="button"

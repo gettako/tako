@@ -2,6 +2,7 @@
 
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import * as React from "react"
+import { useScrollActiveTab } from "@/hooks/use-scroll-active-tab"
 import Link from "next/link"
 import type { Route } from "next"
 import {
@@ -99,6 +100,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const actorName = currentUser.email || currentUser.name || "admin@gettako.dev"
 
   const [activeTab, setActiveTab] = React.useState<TabType>("metrics")
+  const tabBarRef = useScrollActiveTab<HTMLDivElement>(activeTab)
   const [copiedIp, setCopiedIp] = React.useState(false)
   const [isPinging, setIsPinging] = React.useState(false)
   const [currentPing, setCurrentPing] = React.useState<number | null>(
@@ -561,7 +563,10 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       </div>
 
       {/* Tabs Toolbar */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-border">
+      <div
+        ref={tabBarRef}
+        className="flex items-center gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         <button
           type="button"
           onClick={() => setActiveTab(NODE_DETAIL_TAB.METRICS)}

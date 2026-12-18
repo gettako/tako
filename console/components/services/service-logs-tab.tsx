@@ -213,7 +213,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-          <div className="w-40 sm:w-56">
+          <div className="w-full sm:w-56">
             <SearchableSelect
               options={containerOptions}
               value={containerFilter}
@@ -224,14 +224,14 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             />
           </div>
 
-          <div className="flex items-center rounded-md border border-border/70 bg-background/80 p-0.5">
+          <div className="flex w-full items-center rounded-md border border-border/70 bg-background/80 p-0.5 sm:w-auto">
             {["all", "error", "warn", "info"].map((level) => (
               <button
                 key={level}
                 type="button"
                 onClick={() => setLevelFilter(level)}
                 className={cn(
-                  "rounded px-2 py-0.5 text-[11px] font-medium uppercase transition-colors",
+                  "flex-1 rounded px-2 py-0.5 text-[11px] font-medium uppercase transition-colors sm:flex-none",
                   levelFilter === level
                     ? level === "error"
                       ? "bg-red-500 font-bold text-white"
@@ -246,14 +246,14 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             ))}
           </div>
 
-          <div className="relative flex items-center">
+          <div className="relative flex min-w-24 flex-1 items-center sm:flex-none">
             <Search className="pointer-events-none absolute left-2 size-3 text-muted-foreground" />
             <Input
               type="text"
               placeholder="Search logs..."
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="h-7 w-32 rounded border-border/70 bg-background/80 pr-6 pl-6.5 font-mono text-[11px] text-foreground shadow-2xs placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:w-44"
+              className="h-7 w-full rounded border-border/70 bg-background/80 pr-6 pl-6.5 font-mono text-[11px] text-foreground shadow-2xs placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:w-44"
             />
             {searchQuery && (
               <button

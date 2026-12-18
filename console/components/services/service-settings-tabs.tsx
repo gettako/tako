@@ -15,6 +15,7 @@ import {
   Settings,
 } from "lucide-react"
 
+import { useScrollActiveTab } from "@/hooks/use-scroll-active-tab"
 import { cn } from "@/lib/utils"
 import { motion } from "motion/react"
 
@@ -106,6 +107,7 @@ export function ServiceSettingsTabs({
   isCollapsed = false,
   onToggleCollapse,
 }: ServiceSettingsTabsProps) {
+  const chipsRef = useScrollActiveTab<HTMLDivElement>(activeSection)
   return (
     <aside
       className={cn(
@@ -113,7 +115,10 @@ export function ServiceSettingsTabs({
         isCollapsed ? "lg:w-[68px]" : "lg:w-64"
       )}
     >
-      <div className="flex scrollbar-none gap-1.5 overflow-x-auto pb-2 lg:hidden">
+      <div
+        ref={chipsRef}
+        className="flex scrollbar-none gap-1.5 overflow-x-auto pb-2 lg:hidden"
+      >
         {SERVICE_SETTINGS_TABS.map((tab) => {
           const Icon = tab.icon
           const isActive = activeSection === tab.id
