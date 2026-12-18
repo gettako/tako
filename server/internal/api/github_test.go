@@ -41,7 +41,7 @@ func TestGitHubAppAPI(t *testing.T) {
 		if manifest.URL != "https://tako.example.com" {
 			t.Errorf("expected url https://tako.example.com, got %s", manifest.URL)
 		}
-		if manifest.HookAttributes.URL != "https://tako.example.com/api/webhooks/github" {
+		if manifest.HookAttributes.URL != "https://tako.example.com/api/v1/webhooks/github" {
 			t.Errorf("expected webhook url, got %s", manifest.HookAttributes.URL)
 		}
 		if bytes.Contains(rec.Body.Bytes(), []byte(`"slug"`)) {
