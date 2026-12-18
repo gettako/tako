@@ -41,6 +41,9 @@ func TestOOMKillIsRecordedOnce(t *testing.T) {
 	if s.Kills != 2 {
 		t.Fatalf("want 2 kills (one duplicate ignored), got %d", s.Kills)
 	}
+	if want := time.Unix(now+5, 0).UTC(); !s.Last.Equal(want) {
+		t.Fatalf("last kill = %v, want %v", s.Last, want)
+	}
 	if len(orch.OOMSummaries(ctx)) != 1 {
 		t.Fatalf("a container with no service must not be recorded: %v", orch.OOMSummaries(ctx))
 	}
