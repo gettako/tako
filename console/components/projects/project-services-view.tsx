@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { PageHeader } from "@/components/layout/page-header"
 import { ArrowLeft, FolderGit2, Layers, Search, Trash2 } from "lucide-react"
 
 import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog"
@@ -9,7 +10,6 @@ import { CreateServiceDialog } from "@/components/services/create-service-dialog
 import { CreateServiceDropdown } from "@/components/services/create-service-dropdown"
 import { ServiceCard } from "@/components/services/service-card"
 import { ServiceTable } from "@/components/services/service-table"
-import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Input } from "@/components/ui/input"
 import { ViewModeToggle } from "@/components/ui/view-mode-toggle"
@@ -132,57 +132,45 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              {project.name}
-            </h1>
-            <span
-              className={cn(
-                "rounded-sm border px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider uppercase",
-                envStyles
-              )}
-            >
-              {project.environment}
-            </span>
-          </div>
-
-          <p className="mt-1 max-w-xl text-xs text-muted-foreground">
-            {project.description}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <Button
-            size="md"
-            variant="outline"
-            onClick={() => setDeleteDialogOpen(true)}
+      <PageHeader
+        title={project.name}
+        description={project.description}
+        badge={
+          <span
             className={cn(
-              "gap-1.5 text-xs transition-colors",
+              "rounded-sm border px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider uppercase",
+              envStyles
+            )}
+          >
+            {project.environment}
+          </span>
+        }
+        secondary={[
+          {
+            label: "Delete Project",
+            icon: Trash2,
+            onClick: () => setDeleteDialogOpen(true),
+            title:
+              projectServices.length > 0
+                ? "Cannot delete project with active services"
+                : "Delete project",
+            className: cn(
+              "transition-colors",
               projectServices.length > 0
                 ? "text-muted-foreground/70 hover:text-amber-500"
                 : "text-destructive hover:bg-destructive/10 hover:text-destructive"
-            )}
-            title={
-              projectServices.length > 0
-                ? "Cannot delete project with active services"
-                : "Delete project"
-            }
-          >
-            <Trash2 className="size-3.5" />
-            <span>Delete Project</span>
-          </Button>
-
+            ),
+          },
+        ]}
+        primarySlot={
           <CreateServiceDropdown
             onSelectType={(type) => {
               setCreateServiceType(type)
               setCreateServiceOpen(true)
             }}
           />
-        </div>
-      </div>
+        }
+      />
 
       {/* Compact Workload Health & Stats Strip */}
       {projectServices.length > 0 && (
