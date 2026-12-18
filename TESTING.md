@@ -5,7 +5,8 @@ worker). Each entry records what was exercised against running servers, not
 just unit tests. Update the date and result when an area is retested; a pass
 older than the code it covered is a claim, not evidence.
 
-Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet
+Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
+🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+73097d7`, Traefik v3.8.3.
 
@@ -177,3 +178,64 @@ Last full pass: 2026-12-18, cluster on `dev+73097d7`, Traefik v3.8.3.
 - ✅ No hardcoded status anywhere it was checked: version identity,
   ingress badge, and update availability all come from real state; the
   cards that did not were removed (#50)
+
+
+## Still to test
+
+Automatable, just not done yet:
+
+- ⬜ Pull and deploy an image from a private registry with stored
+  credentials, including a wrong-credential failure that reports honestly
+- ⬜ Automatic rollback when a new deployment fails its health check,
+  without looping on the broken config
+- ⬜ Replicas > 1: traffic spread across replicas, one replica killed,
+  service stays up; scale back down
+- ⬜ Autoscaling reacting to CPU or memory pressure, and scaling back
+- ⬜ Watch-path filtering against a real webhook push: a push touching
+  only unwatched paths must not deploy
+- ⬜ Full `--no-traefik` → `--enable-traefik` cutover on a live host,
+  including the downtime window and certificate issuance
+- ⬜ Uninstall and unenroll a worker on a disposable host; master shows
+  the node gone and its routes removed
+- ⬜ Node goes offline mid-deployment and comes back; deployment state
+  reconciles honestly
+- ⬜ Disk full on a node during a build: failure is reported, other
+  services keep running
+- ⬜ Scheduled backup actually firing on its schedule and retention
+  pruning old snapshots
+- ⬜ Certificate renewal near expiry, and recovery when ACME fails
+- ⬜ WebSocket application behind a Tako domain, long-lived connection
+- ⬜ Large file upload through the ingress
+- ⬜ Monorepo service built from a subdirectory; git submodules in the
+  cloned repository
+- ⬜ Maintenance mode on a service with a live domain
+- ⬜ Path-based routing and strip-prefix on a domain
+- ⬜ Session revocation: log out other sessions and confirm they die
+- ⬜ Password change and its effect on existing sessions
+- ⬜ Invite flow end to end for a second human account, including expiry
+- ⬜ Notification delivery to a real Discord and Telegram webhook on
+  deploy success and failure
+- ⬜ ARM64 node joining the cluster and running a service
+- ⬜ IPv6-only or dual-stack host behaviour
+- ⬜ Build cache reuse across deploys and cache invalidation on
+  dependency changes
+- ⬜ Concurrent deploys to the same service queue instead of colliding
+- ⬜ Env change without redeploy is refused or clearly marked pending
+
+Needs a human (🙋 maintainer manual test):
+
+- 🙋 Passkey registration and login with a real authenticator
+  (phone or security key), including removing a passkey
+- 🙋 TOTP two-factor enrolment with a real authenticator app, login with
+  a live code, and recovery when the code is wrong
+- 🙋 Mobile console on a real phone: bottom tab bar, dialogs, terminal,
+  and forms at phone width
+- 🙋 Fresh GitHub App creation from scratch in a browser, confirming the
+  webhook registers at the served URL and auto-deploy fires without any
+  manual correction (#81 retest)
+- 🙋 Login session surviving a server restart and an OTA update in a
+  real browser (#78 retest)
+- 🙋 Domain pointing from a registrar the maintainer controls, DNS
+  verification state turning green honestly
+- 🙋 Install on a brand-new VPS from the public instructions only,
+  following them literally as a new user would
