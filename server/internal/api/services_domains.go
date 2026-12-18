@@ -33,6 +33,7 @@ func handleListServiceDomains(orch *orchestrator.Orchestrator) http.HandlerFunc 
 				Primary:       d.IsPrimary != 0,
 				Port:          d.Port,
 				Path:          d.Path,
+				InternalPath:  d.InternalPath,
 				TargetService: d.TargetService,
 				CreatedAt:     d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 			})
@@ -89,11 +90,10 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			RespondError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		if req.Path == "" {
-			req.Path = "/"
-		}
-		if req.InternalPath == "" {
-			req.InternalPath = "/"
+		req.Path, req.InternalPath, err = normalizeDomainPaths(req.Path, req.InternalPath)
+		if err != nil {
+			RespondError(w, http.StatusBadRequest, err.Error())
+			return
 		}
 		sslVal := int64(1)
 		if req.SSL != nil && !*req.SSL {
@@ -116,6 +116,7 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			IsPrimary:       isPrimary,
 			Port:            req.Port,
 			Path:            req.Path,
+			InternalPath:    req.InternalPath,
 			CertificateType: "letsencrypt",
 			TargetService:   target,
 		})
@@ -158,8 +159,8 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			Primary:       created.IsPrimary != 0,
 			Port:          created.Port,
 			Path:          created.Path,
+			InternalPath:  created.InternalPath,
 			TargetService: created.TargetService,
-			InternalPath:  req.InternalPath,
 			CreatedAt:     created.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 		})
 	}
@@ -222,4 +223,31 @@ func handleSetServiceDomainPrimary(orch *orchestrator.Orchestrator) http.Handler
 
 		RespondJSON(w, http.StatusOK, map[string]bool{"success": true})
 	}
+}
+
+// normalizeDomainPaths validates a domain's routed path prefix and the path the service sees in
+// its place. Both default to "/"; trailing slashes are dropped.
+func normalizeDomainPaths(path, internalPath string) (string, string, error) {
+	norm := func(label, p string) (string, error) {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			return "/", nil
+		}
+		if !strings.HasPrefix(p, "/") || strings.ContainsAny(p, "`\"? #") {
+			return "", fmt.Errorf("invalid %s: must start with / and contain no spaces, quotes, ? or #", label)
+		}
+		if p = strings.TrimRight(p, "/"); p == "" {
+			return "/", nil
+		}
+		return p, nil
+	}
+	path, err := norm("path", path)
+	if err != nil {
+		return "", "", err
+	}
+	internalPath, err = norm("internalPath", internalPath)
+	if err != nil {
+		return "", "", err
+	}
+	return path, internalPath, nil
 }

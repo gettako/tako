@@ -130,10 +130,10 @@ func (q *Queries) CreateService(ctx context.Context, arg CreateServiceParams) (S
 
 const createServiceDomain = `-- name: CreateServiceDomain :one
 INSERT INTO service_domains (
-    id, service_id, domain, ssl, is_primary, port, path, certificate_type, target_service
+    id, service_id, domain, ssl, is_primary, port, path, certificate_type, target_service, internal_path
 ) VALUES (
-    ?, ?, ?, ?, ?, ?, ?, ?, ?
-) RETURNING id, service_id, domain, ssl, is_primary, port, path, certificate_type, created_at, target_service
+    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+) RETURNING id, service_id, domain, ssl, is_primary, port, path, certificate_type, created_at, target_service, internal_path
 `
 
 type CreateServiceDomainParams struct {
@@ -146,6 +146,7 @@ type CreateServiceDomainParams struct {
 	Path            string `json:"path"`
 	CertificateType string `json:"certificate_type"`
 	TargetService   string `json:"target_service"`
+	InternalPath    string `json:"internal_path"`
 }
 
 func (q *Queries) CreateServiceDomain(ctx context.Context, arg CreateServiceDomainParams) (ServiceDomain, error) {
@@ -159,6 +160,7 @@ func (q *Queries) CreateServiceDomain(ctx context.Context, arg CreateServiceDoma
 		arg.Path,
 		arg.CertificateType,
 		arg.TargetService,
+		arg.InternalPath,
 	)
 	var i ServiceDomain
 	err := row.Scan(
@@ -172,6 +174,7 @@ func (q *Queries) CreateServiceDomain(ctx context.Context, arg CreateServiceDoma
 		&i.CertificateType,
 		&i.CreatedAt,
 		&i.TargetService,
+		&i.InternalPath,
 	)
 	return i, err
 }
@@ -375,7 +378,7 @@ func (q *Queries) ListAllServices(ctx context.Context) ([]Service, error) {
 }
 
 const listServiceDomains = `-- name: ListServiceDomains :many
-SELECT id, service_id, domain, ssl, is_primary, port, path, certificate_type, created_at, target_service FROM service_domains WHERE service_id = ?
+SELECT id, service_id, domain, ssl, is_primary, port, path, certificate_type, created_at, target_service, internal_path FROM service_domains WHERE service_id = ?
 `
 
 func (q *Queries) ListServiceDomains(ctx context.Context, serviceID string) ([]ServiceDomain, error) {
@@ -398,6 +401,7 @@ func (q *Queries) ListServiceDomains(ctx context.Context, serviceID string) ([]S
 			&i.CertificateType,
 			&i.CreatedAt,
 			&i.TargetService,
+			&i.InternalPath,
 		); err != nil {
 			return nil, err
 		}

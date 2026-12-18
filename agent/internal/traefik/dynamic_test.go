@@ -134,3 +134,97 @@ func TestWriteDynamicConfig_MaintenanceModeStopsTrafficWith503(t *testing.T) {
 		t.Fatalf("expected restored backend URL in Traefik config, got:\n%s", sNormal)
 	}
 }
+
+func TestWriteDynamicConfig_PathRoutes(t *testing.T) {
+	dir := t.TempDir()
+	err := traefik.WriteDynamicConfig(dir, traefik.RouteConfig{
+		ServiceName: "svc",
+		ConfigName:  "svc",
+		Domains:     []string{"app-1-2-3-4.sslip.io"},
+		PathRoutes: []traefik.PathRoute{
+			{Domain: "app-1-2-3-4.sslip.io", Path: "/api/", InternalPath: "/"},
+			{Domain: "app-1-2-3-4.sslip.io", Path: "/v2", InternalPath: "/v1"},
+			{Domain: "app-1-2-3-4.sslip.io", Path: "/same", InternalPath: "/same"},
+		},
+		TargetPort: 8080,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(dir, "svc.yml"))
+	out := string(raw)
+	for _, want := range []string{
+		"Host(`app-1-2-3-4.sslip.io`) && PathPrefix(`/api`)",
+		"stripPrefix:",
+		`- "/api"`,
+		"replacePathRegex:",
+		`replacement: "/v1$1"`,
+		"svc-path2:",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("config missing %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "svc-path2-mw") || strings.Count(out, "stripPrefix:") != 1 {
+		t.Errorf("same path must not get a rewrite middleware:\n%s", out)
+	}
+}
+
+func TestWriteDynamicConfig_PathRoutesOnlyHost(t *testing.T) {
+	dir := t.TempDir()
+	err := traefik.WriteDynamicConfig(dir, traefik.RouteConfig{
+		ServiceName: "svc",
+		EnableTLS:   true,
+		PathRoutes:  []traefik.PathRoute{{Domain: "example.com", Path: "/api", InternalPath: "/", EnableTLS: true}},
+		TargetPort:  8080,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(dir, "svc.yml"))
+	out := string(raw)
+	for _, want := range []string{"svc-path0-secure:", "svc-path0-web:", "svc-redirect-ssl:", "websecure"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("config missing %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "Host(`example.com`)\"") {
+		t.Errorf("path-only domain must not get a host catch-all:\n%s", out)
+	}
+}
+
+func TestSyncServerHosts_DropsAndRestoresDeadReplica(t *testing.T) {
+	dir := t.TempDir()
+	hosts := []string{"tako-app-svc-r0", "tako-app-svc-r1", "tako-app-svc-r2"}
+	if err := traefik.WriteDynamicConfig(dir, traefik.RouteConfig{
+		ServiceName: "svc", Domains: []string{"a.sslip.io"}, TargetPort: 8080,
+		ContainerName: hosts[0], ContainerNames: hosts,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	read := func() string { b, _ := os.ReadFile(filepath.Join(dir, "svc.yml")); return string(b) }
+
+	wrote, err := traefik.SyncServerHosts(dir, "svc", hosts, func(h string) bool { return h != "tako-app-svc-r1" })
+	if err != nil || !wrote {
+		t.Fatalf("expected a write, got wrote=%v err=%v", wrote, err)
+	}
+	if out := read(); strings.Contains(out, "svc-r1:8080") || !strings.Contains(out, "svc-r0:8080") || !strings.Contains(out, "svc-r2:8080") {
+		t.Fatalf("dead replica should be dropped:\n%s", out)
+	}
+
+	if wrote, _ = traefik.SyncServerHosts(dir, "svc", hosts, func(string) bool { return true }); !wrote {
+		t.Fatal("restarted replica should be added back")
+	}
+	if !strings.Contains(read(), "svc-r1:8080") {
+		t.Fatalf("replica not restored:\n%s", read())
+	}
+
+	// A different deployment's replicas, or every replica down, must not touch the file.
+	if wrote, _ = traefik.SyncServerHosts(dir, "svc", []string{"other-r0"}, func(string) bool { return false }); wrote {
+		t.Fatal("unrelated deployment must not rewrite the config")
+	}
+	before := read()
+	if wrote, _ = traefik.SyncServerHosts(dir, "svc", hosts, func(string) bool { return false }); wrote || read() != before {
+		t.Fatal("all replicas down must leave the config unchanged")
+	}
+}

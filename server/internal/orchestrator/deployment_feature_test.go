@@ -662,3 +662,53 @@ func TestAutoRollback_RestoresKnownGoodConfigAndStopsOnRollbackFailure(t *testin
 		t.Fatalf("expected failed rollback deployment to stay 'failed', got %q", rbDep.Status)
 	}
 }
+
+func TestRollback_RestoresEnvFromTargetSnapshot(t *testing.T) {
+	orch, _, cleanup := setupTestOrchestrator(t)
+	defer cleanup()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{NodeId: "worker-env-rb", Name: "Env RB", Role: "worker"})
+	taskChan := make(chan *takov1.MasterTask, 10)
+	orch.RegisterAgentSession("worker-env-rb", taskChan)
+	defer orch.UnregisterAgentSession("worker-env-rb")
+
+	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{
+		ProjectID: "proj-env-rb",
+		NodeID:    "worker-env-rb",
+		Name:      "Env RB",
+		Slug:      "env-rb",
+		Type:      "app",
+	})
+	if err != nil {
+		t.Fatalf("CreateService failed: %v", err)
+	}
+
+	snap := `{"commitHash":"good","env":[{"key":"MARKER","value":"v2"},{"key":"HEALTH","value":"ok"}]}`
+	_, err = orch.DB().ExecContext(ctx, `
+		INSERT INTO deployments (id, service_id, commit_hash, commit_message, branch, author, status, steps, logs, config_snapshot)
+		VALUES ('dep-good', ?, 'good', 'good', 'main', 'admin', 'superseded', '[]', '', ?)`, srv.ID, snap)
+	if err != nil {
+		t.Fatalf("seed deployment: %v", err)
+	}
+	// Current (broken) env that the failed deployment ran with.
+	_ = orch.Queries().DeleteServiceEnvVars(ctx, srv.ID)
+	for _, kv := range [][2]string{{"MARKER", "bad"}, {"HEALTH", "fail"}, {"EXTRA", "x"}} {
+		_, _ = orch.Queries().CreateServiceEnvVar(ctx, db.CreateServiceEnvVarParams{ID: "env-" + kv[0], ServiceID: srv.ID, Key: kv[0], Value: kv[1]})
+	}
+
+	if _, err := orch.RollbackDeployment(ctx, "dep-good"); err != nil {
+		t.Fatalf("RollbackDeployment failed: %v", err)
+	}
+
+	envDB, _ := orch.Queries().ListServiceEnvVars(ctx, srv.ID)
+	got := map[string]string{}
+	for _, ev := range envDB {
+		got[ev.Key] = ev.Value
+	}
+	if len(got) != 2 || got["MARKER"] != "v2" || got["HEALTH"] != "ok" {
+		t.Fatalf("expected env restored to snapshot, got %v", got)
+	}
+}
