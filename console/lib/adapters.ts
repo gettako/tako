@@ -151,23 +151,25 @@ export function adaptNode(node: ApiNode): ClusterNode {
   const location = placed
     ? {
         code: "CUSTOM",
-        name: placed.city || "Custom location",
+        name: node.label || placed.city || "Custom location",
         flag: "/images/flags/UN.png",
-        city: placed.city || undefined,
+        city: node.label || placed.city || undefined,
         lat: placed.latitude,
         lng: placed.longitude,
       }
     : isPrivateIp(targetIp)
       ? {
           code: "LOCAL",
-          name: "Local Network",
+          name: node.label || "Local Network",
           flag: "/images/flags/UN.png",
           country: "Local Network",
+          city: node.label || undefined,
         }
       : {
           code: "UNKNOWN",
-          name: "Location not set",
+          name: node.label || "Location not set",
           flag: "/images/flags/UN.png",
+          city: node.label || undefined,
         }
 
   return {

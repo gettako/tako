@@ -261,7 +261,7 @@ paths:
     put:
       summary: Place node on the map
       description: |-
-        Sets where the node appears on the world map in the console. Nothing is derived from the node's IP address: a node has no position until one is set. Admin only.
+        Sets where the node appears on the world map in the console. Nothing is derived from the node's IP address: a node has no position until one is set. Send only `city` to change the label without touching the position. Admin only.
       operationId: setNodeLocation
       tags:
       - Nodes
@@ -4166,6 +4166,9 @@ components:
           location:
             $ref: '#/components/schemas/NodeLocation'
             description: Present once the node has been placed on the map
+          label:
+            type: string
+            description: Label shown for the node on the map. Can be set without a position.
           services:
             type: array
             items:
@@ -4193,9 +4196,7 @@ components:
           example: Palangka Raya
     SetNodeLocationRequest:
       type: object
-      required:
-      - latitude
-      - longitude
+      description: Latitude and longitude are sent together, or both left out to change only the label.
       properties:
         latitude:
           type: number
@@ -4208,7 +4209,7 @@ components:
         city:
           type: string
           maxLength: 80
-          description: Optional label shown next to the pin
+          description: Label shown for the node on the map. Optional.
     PruneResult:
       type: object
       required:
