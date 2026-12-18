@@ -30,12 +30,6 @@ jobs:
           cache: 'npm'
           cache-dependency-path: '**/package.json'
 
-      - name: Ensure OpenAPI spec is synced
-        run: |
-          if [ -f "api/openapi.yaml" ]; then
-            cp -f api/openapi.yaml docs/openapi.yaml
-          fi
-
       - name: Install Mintlify CLI
         run: npm install -g mintlify
 
