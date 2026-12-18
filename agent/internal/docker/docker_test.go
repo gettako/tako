@@ -328,3 +328,21 @@ func TestResolveContainer_AllowsTakoSystemContainers(t *testing.T) {
 		t.Fatalf("expected restart call against /containers/tako-traefik/restart, got %v", *actions)
 	}
 }
+
+func TestComposeServiceContainers(t *testing.T) {
+	mk := func(name, project, service string) types.Container {
+		return types.Container{Names: []string{"/" + name}, Labels: map[string]string{"com.docker.compose.project": project, "com.docker.compose.service": service}}
+	}
+	all := []types.Container{
+		mk("tako-app-s-app-1", "tako-app-s", "app"),
+		mk("tako-app-s-pgbouncer-1", "tako-app-s", "pgbouncer"),
+		mk("tako-app-other-app-1", "tako-app-other", "app"),
+	}
+	got := ComposeServiceContainers(all, "tako-app-s", "app")
+	if len(got) != 1 || got[0] != "tako-app-s-app-1" {
+		t.Fatalf("got %v", got)
+	}
+	if got := ComposeServiceContainers(all, "tako-app-s", "ghost"); len(got) != 0 {
+		t.Fatalf("got %v", got)
+	}
+}

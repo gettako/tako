@@ -1,0 +1,155 @@
+package orchestrator
+
+import (
+	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+
+	"gettako.dev/tako/internal/store/db"
+	"gopkg.in/yaml.v3"
+)
+
+// ComposeRoute routes domains to one port of one Compose service. It is the unit sent to the
+// agent (sync-routes "routes" and the _TAKO_DOMAIN_ROUTES deploy variable).
+type ComposeRoute struct {
+	TargetService string   `json:"targetService,omitempty"`
+	TargetPort    int      `json:"targetPort"`
+	Domains       []string `json:"domains"`
+	EnableTLS     bool     `json:"enableTls"`
+}
+
+// ComposeServicePorts returns each service of a compose file with the container ports it declares
+// through expose/ports. Ports are only a hint for the UI; any port can be routed.
+func ComposeServicePorts(raw string) (map[string][]int, error) {
+	var doc struct {
+		Services map[string]struct {
+			Expose []any `yaml:"expose"`
+			Ports  []any `yaml:"ports"`
+		} `yaml:"services"`
+	}
+	if err := yaml.Unmarshal([]byte(raw), &doc); err != nil {
+		return nil, fmt.Errorf("invalid composeFile YAML: %w", err)
+	}
+	out := make(map[string][]int, len(doc.Services))
+	for name, svc := range doc.Services {
+		seen := map[int]bool{}
+		ports := []int{}
+		add := func(p int) {
+			if p > 0 && p <= 65535 && !seen[p] {
+				seen[p] = true
+				ports = append(ports, p)
+			}
+		}
+		for _, e := range svc.Expose {
+			add(parseComposePort(fmt.Sprint(e)))
+		}
+		for _, p := range svc.Ports {
+			if m, ok := p.(map[string]any); ok {
+				add(parseComposePort(fmt.Sprint(m["target"])))
+				continue
+			}
+			add(parseComposePort(fmt.Sprint(p)))
+		}
+		sort.Ints(ports)
+		out[name] = ports
+	}
+	return out, nil
+}
+
+// parseComposePort extracts the container port of "8080:80/tcp", "80" or "127.0.0.1:8080:80".
+func parseComposePort(s string) int {
+	s = strings.TrimSpace(s)
+	if i := strings.Index(s, "/"); i >= 0 {
+		s = s[:i]
+	}
+	if i := strings.LastIndex(s, ":"); i >= 0 {
+		s = s[i+1:]
+	}
+	n, _ := strconv.Atoi(s)
+	return n
+}
+
+// ResolveDomainTarget validates the compose service a domain should route to. Compose services
+// need a target (a single-service stack defaults to it); other services must not have one.
+func ResolveDomainTarget(srv db.Service, target string) (string, error) {
+	target = strings.TrimSpace(target)
+	if strings.TrimSpace(srv.ComposeFile) == "" {
+		if target != "" {
+			return "", fmt.Errorf("targetService only applies to Docker Compose services")
+		}
+		return "", nil
+	}
+	svcs, err := ComposeServicePorts(srv.ComposeFile)
+	if err != nil {
+		return "", err
+	}
+	names := make([]string, 0, len(svcs))
+	for n := range svcs {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	if target == "" && len(names) == 1 {
+		return names[0], nil
+	}
+	if target == "" {
+		return "", fmt.Errorf("targetService is required for a Compose service; choose one of: %s", strings.Join(names, ", "))
+	}
+	if _, ok := svcs[target]; !ok {
+		return "", fmt.Errorf("compose service %q not found; available: %s", target, strings.Join(names, ", "))
+	}
+	return target, nil
+}
+
+// BuildComposeRoutes groups a Compose service's domains by target service and port. extra domains
+// (the sslip.io preview/canonical hostnames) follow the primary domain. It returns nil for
+// non-Compose services, which keep the single-target legacy payload.
+func BuildComposeRoutes(srv db.Service, doms []db.ServiceDomain, extra []string) ([]ComposeRoute, error) {
+	if strings.TrimSpace(srv.ComposeFile) == "" {
+		return nil, nil
+	}
+	svcs, err := ComposeServicePorts(srv.ComposeFile)
+	if err != nil {
+		return nil, err
+	}
+	var routes []ComposeRoute
+	index := map[string]int{}
+	primary := -1
+	for _, d := range doms {
+		host := strings.TrimSpace(d.Domain)
+		if host == "" {
+			continue
+		}
+		if d.TargetService != "" {
+			if _, ok := svcs[d.TargetService]; !ok {
+				return nil, fmt.Errorf("domain %s targets compose service %q which is not in the compose file", host, d.TargetService)
+			}
+		}
+		port := int(d.Port)
+		if port <= 0 {
+			port = 80
+		}
+		key := fmt.Sprintf("%s:%d", d.TargetService, port)
+		i, ok := index[key]
+		if !ok {
+			i = len(routes)
+			index[key] = i
+			routes = append(routes, ComposeRoute{TargetService: d.TargetService, TargetPort: port})
+		}
+		routes[i].Domains = append(routes[i].Domains, host)
+		if d.Ssl != 0 && !strings.HasSuffix(host, ".sslip.io") && !strings.HasSuffix(host, ".nip.io") {
+			routes[i].EnableTLS = true
+		}
+		if d.IsPrimary != 0 || primary < 0 {
+			primary = i
+		}
+	}
+	if len(extra) > 0 {
+		if primary < 0 {
+			routes = append(routes, ComposeRoute{TargetPort: 80})
+			primary = 0
+		}
+		routes[primary].Domains = append(routes[primary].Domains, extra...)
+	}
+	return routes, nil
+}

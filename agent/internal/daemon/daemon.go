@@ -954,6 +954,8 @@ type routeSyncPayload struct {
 	EnableTLS       bool     `json:"enableTls"`
 	MaintenanceMode bool     `json:"maintenanceMode,omitempty"`
 	HealthCheckPath string   `json:"healthCheckPath,omitempty"`
+	// Routes is set for Compose services and replaces Domains/TargetPort.
+	Routes []traefik.ComposeRoute `json:"routes,omitempty"`
 }
 
 // ApplyRouteSyncAction decodes a sync-routes action payload and writes or removes the
@@ -972,7 +974,7 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 		return fmt.Errorf("sync-routes requires a serviceName")
 	}
 
-	if len(payload.Domains) == 0 {
+	if len(payload.Domains) == 0 && len(payload.Routes) == 0 {
 		return traefik.RemoveDynamicConfig(dynamicDir, serviceName)
 	}
 
@@ -1000,6 +1002,20 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 				containerHosts = []string{containerHost}
 			}
 		}
+	}
+
+	if len(payload.Routes) > 0 {
+		project := deploy.ComposeProjectName(serviceName)
+		resolve := func(service string) []string {
+			if service == "" {
+				return containerHosts
+			}
+			if dockerCli == nil {
+				return nil
+			}
+			return dockerCli.ResolveComposeService(ctx, project, service)
+		}
+		return traefik.WriteComposeRoutes(dynamicDir, serviceName, containerHost, payload.Routes, payload.MaintenanceMode, resolve)
 	}
 
 	cfg := traefik.RouteConfig{

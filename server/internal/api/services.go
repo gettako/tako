@@ -9,6 +9,7 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"sort"
 	"strings"
 	"time"
 
@@ -141,8 +142,31 @@ type ServiceDomainResponse struct {
 	Port            int64  `json:"port"`
 	Path            string `json:"path"`
 	InternalPath    string `json:"internalPath,omitempty"`
+	TargetService   string `json:"targetService,omitempty"`
 	CertificateType string `json:"certificateType"`
 	CreatedAt       string `json:"createdAt"`
+}
+
+// ComposeServiceResponse is one service of a Compose stack that a domain can target.
+type ComposeServiceResponse struct {
+	Name  string `json:"name"`
+	Ports []int  `json:"ports"`
+}
+
+func composeServiceResponses(composeFile string) []ComposeServiceResponse {
+	if strings.TrimSpace(composeFile) == "" {
+		return nil
+	}
+	svcs, err := orchestrator.ComposeServicePorts(composeFile)
+	if err != nil {
+		return nil
+	}
+	out := make([]ComposeServiceResponse, 0, len(svcs))
+	for name, ports := range svcs {
+		out = append(out, ComposeServiceResponse{Name: name, Ports: ports})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
 }
 
 // ServiceEnvVarResponse represents a service environment variable or secret.
@@ -171,6 +195,7 @@ type ServiceResponse struct {
 	Dockerfile              string                      `json:"dockerfile,omitempty"`
 	BuildCommand            string                      `json:"buildCommand,omitempty"`
 	ComposeFile             string                      `json:"composeFile,omitempty"`
+	ComposeServices         []ComposeServiceResponse    `json:"composeServices,omitempty"`
 	Image                   string                      `json:"image,omitempty"`
 	DatabaseType            string                      `json:"databaseType,omitempty"`
 	DatabaseVersion         string                      `json:"databaseVersion,omitempty"`
@@ -355,6 +380,7 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		Dockerfile:          s.Dockerfile,
 		BuildCommand:        s.BuildCommand,
 		ComposeFile:         s.ComposeFile,
+		ComposeServices:     composeServiceResponses(s.ComposeFile),
 		Image:               s.Image,
 		DatabaseType:        s.DatabaseType,
 		DatabaseVersion:     s.DatabaseVersion,
@@ -718,6 +744,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					Primary:         d.IsPrimary != 0,
 					Port:            d.Port,
 					Path:            d.Path,
+					TargetService:   d.TargetService,
 					CertificateType: d.CertificateType,
 					CreatedAt:       d.CreatedAt.Format(time.RFC3339),
 				})
@@ -860,6 +887,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					InternalPath string `json:"internalPath"`
 					SSL          *bool  `json:"ssl"`
 					IsPrimary    bool   `json:"isPrimary"`
+					TargetService string `json:"targetService"`
 				} `json:"domains"`
 			}
 			if err := DecodeJSON(r, &req); err != nil {
@@ -931,6 +959,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					}
 					if d.Port < 0 || d.Port > 65535 {
 						RespondError(w, http.StatusBadRequest, "invalid port: must be between 1 and 65535")
+						return
+					}
+					if _, err := orchestrator.ResolveDomainTarget(srv, d.TargetService); err != nil {
+						RespondError(w, http.StatusBadRequest, err.Error())
 						return
 					}
 				}
@@ -1128,6 +1160,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					if port <= 0 {
 						port = 80
 					}
+					target, _ := orchestrator.ResolveDomainTarget(srv, d.TargetService)
 					path := d.Path
 					if path == "" {
 						path = "/"
@@ -1149,6 +1182,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						Port:            port,
 						Path:            path,
 						CertificateType: "letsencrypt",
+						TargetService:   target,
 					})
 				}
 				if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
@@ -1168,6 +1202,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					Primary:         d.IsPrimary != 0,
 					Port:            d.Port,
 					Path:            d.Path,
+					TargetService:   d.TargetService,
 					CertificateType: d.CertificateType,
 					CreatedAt:       d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 				}

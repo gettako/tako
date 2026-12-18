@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+	"github.com/docker/docker/api/types"
 )
 
 func TestExecutorComposeDeployAndLifecycleActions(t *testing.T) {
@@ -210,5 +211,43 @@ func TestAgentDockerfileIncludesDockerComposePlugin(t *testing.T) {
 	content := string(raw)
 	if !strings.Contains(content, "docker-cli-compose") {
 		t.Fatalf("expected agent/Dockerfile to install docker-cli-compose, got:\n%s", content)
+	}
+}
+
+func TestExecutorComposeDeployRoutesDomainsToTargetServices(t *testing.T) {
+	t.Setenv("TAKO_COMPOSE_DIR", t.TempDir())
+	dynDir := t.TempDir()
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", dynDir)
+
+	lbl := func(svc string) map[string]string {
+		return map[string]string{"com.docker.compose.project": "tako-app-stack", "com.docker.compose.service": svc}
+	}
+	eng := &fakeDockerEngine{containers: []types.Container{
+		{Names: []string{"/tako-app-stack-app-1"}, Labels: lbl("app")},
+		{Names: []string{"/tako-app-stack-pgbouncer-1"}, Labels: lbl("pgbouncer")},
+	}}
+	exec := &Executor{
+		dockerCli:     eng,
+		composeRunner: func(context.Context, string, []string, func(string)) error { return nil },
+	}
+	req := func(routes string) *takov1.DeployRequest {
+		return &takov1.DeployRequest{
+			DeploymentId: "dep-r", ServiceId: "srv-r", ServiceName: "stack", Domains: []string{"a.example.com"},
+			EnvVars: map[string]string{"_TAKO_COMPOSE_FILE": "services:\n  app:\n    image: x\n", "_TAKO_DOMAIN_ROUTES": routes},
+		}
+	}
+
+	good := `[{"targetService":"app","targetPort":3000,"domains":["siakad.example.com"],"enableTls":true}]`
+	if err := exec.ExecuteDeployWithCallback(context.Background(), req(good), nil); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := os.ReadFile(filepath.Join(dynDir, "stack-app-3000.yml"))
+	if err != nil || !strings.Contains(string(cfg), "http://tako-app-stack-app-1:3000") {
+		t.Fatalf("route must point at the app container, not pgbouncer: err=%v\n%s", err, cfg)
+	}
+
+	bad := `[{"targetService":"ghost","targetPort":3000,"domains":["x.example.com"]}]`
+	if err := exec.ExecuteDeployWithCallback(context.Background(), req(bad), nil); err == nil || !strings.Contains(err.Error(), "ghost") {
+		t.Fatalf("missing target must fail the deploy explicitly, got %v", err)
 	}
 }

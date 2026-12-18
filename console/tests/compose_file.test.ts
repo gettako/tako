@@ -108,3 +108,43 @@ describe("composeFile persistence and adaptation (#4)", () => {
     expect(adapted.composeContent).toBe(VALID_COMPOSE)
   })
 })
+
+describe("compose domain targets (#41)", () => {
+  it("exposes compose services as domain targets and keeps each domain's target service", () => {
+    const service = adaptService({
+      id: "srv-1",
+      projectId: "proj-1",
+      nodeId: "node-1",
+      name: "Stack",
+      slug: "stack",
+      type: "compose",
+      status: "healthy",
+      composeFile: VALID_COMPOSE,
+      composeServices: [
+        { name: "app", ports: [3000] },
+        { name: "worker", ports: [] },
+      ],
+      domainDetails: [
+        {
+          id: "dom-1",
+          domain: "spmb.example.com",
+          ssl: true,
+          primary: true,
+          port: 4000,
+          path: "/",
+          targetService: "worker",
+          certificateType: "letsencrypt",
+          createdAt: "2026-12-18T00:00:00Z",
+        },
+      ],
+    } as unknown as Parameters<typeof adaptService>[0])
+
+    expect(service.containers?.map((c) => c.name)).toEqual(["app", "worker"])
+    expect(service.containers?.[0].ports).toEqual([
+      { port: 3000, protocol: "tcp" },
+    ])
+    expect(service.domains?.[0].targetService).toBe("worker")
+    expect(service.domains?.[0].targetContainer).toBe("worker")
+    expect(service.domains?.[0].targetPort).toBe(4000)
+  })
+})

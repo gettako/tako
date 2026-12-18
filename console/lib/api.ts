@@ -115,6 +115,7 @@ export interface ApiDomain {
   port: number
   path: string
   internalPath?: string
+  targetService?: string
   certificateType: string
   createdAt: string
 }
@@ -183,6 +184,7 @@ export interface ApiService {
   dockerfile?: string
   buildCommand?: string
   composeFile?: string
+  composeServices?: { name: string; ports: number[] }[]
   image?: string
   databaseType?: string
   databaseVersion?: string

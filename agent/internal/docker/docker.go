@@ -143,6 +143,27 @@ func (c *Client) ResolveContainer(ctx context.Context, containerName string) str
 	return "tako-app-" + clean
 }
 
+// ResolveComposeService returns the names of running containers of one service of a Compose
+// project, found through the labels Docker Compose sets on them.
+func (c *Client) ResolveComposeService(ctx context.Context, project, service string) []string {
+	all, err := c.ListContainers(ctx, false)
+	if err != nil {
+		return nil
+	}
+	return ComposeServiceContainers(all, project, service)
+}
+
+// ComposeServiceContainers filters containers down to one service of a Compose project.
+func ComposeServiceContainers(all []types.Container, project, service string) []string {
+	var names []string
+	for _, cont := range all {
+		if cont.Labels["com.docker.compose.project"] == project && cont.Labels["com.docker.compose.service"] == service && len(cont.Names) > 0 {
+			names = append(names, strings.TrimPrefix(cont.Names[0], "/"))
+		}
+	}
+	return names
+}
+
 // ResolveAllContainers returns all Tako-managed container names/IDs matching the given identifier
 // or service slug, prioritizing running containers and sorting by newest created timestamp first.
 // Foreign containers that happen to share the bare slug are never matched.

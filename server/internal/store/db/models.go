@@ -205,6 +205,7 @@ type ServiceDomain struct {
 	Path            string    `json:"path"`
 	CertificateType string    `json:"certificate_type"`
 	CreatedAt       time.Time `json:"created_at"`
+	TargetService   string    `json:"target_service"`
 }
 
 type ServiceEnvVar struct {

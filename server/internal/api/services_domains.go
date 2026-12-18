@@ -27,6 +27,7 @@ func handleListServiceDomains(orch *orchestrator.Orchestrator) http.HandlerFunc 
 				Primary:         d.IsPrimary != 0,
 				Port:            d.Port,
 				Path:            d.Path,
+				TargetService:   d.TargetService,
 				CertificateType: d.CertificateType,
 				CreatedAt:       d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 			})
@@ -50,6 +51,7 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			Port            int64  `json:"port"`
 			Path            string `json:"path"`
 			InternalPath    string `json:"internalPath"`
+			TargetService   string `json:"targetService"`
 			SSL             *bool  `json:"ssl"`
 			Primary         bool   `json:"primary"`
 			CertificateType string `json:"certificateType"`
@@ -74,6 +76,11 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 		}
 		if req.Port == 0 {
 			req.Port = 80
+		}
+		target, err := orchestrator.ResolveDomainTarget(srv, req.TargetService)
+		if err != nil {
+			RespondError(w, http.StatusBadRequest, err.Error())
+			return
 		}
 		if req.Path == "" {
 			req.Path = "/"
@@ -107,6 +114,7 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			Port:            req.Port,
 			Path:            req.Path,
 			CertificateType: certType,
+			TargetService:   target,
 		})
 		if err != nil {
 			if isSQLiteUniqueErr(err) {
@@ -139,6 +147,7 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			Primary:         created.IsPrimary != 0,
 			Port:            created.Port,
 			Path:            created.Path,
+			TargetService:   created.TargetService,
 			InternalPath:    req.InternalPath,
 			CertificateType: created.CertificateType,
 			CreatedAt:       created.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
