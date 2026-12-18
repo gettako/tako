@@ -1400,6 +1400,78 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/move-preview:
+    get:
+      summary: Preview moving a service to another project
+      description: Lists which shared project variables the service would gain, lose or receive with a different value after the move. Only keys are returned.
+      operationId: previewMoveService
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: projectId
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Shared variable changes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoveServicePreview'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: The target project already has a service with the same slug
+  /api/v1/services/{id}/move:
+    post:
+      summary: Move a service to another project
+      description: Changes only the project the service belongs to. The container is not restarted, and domains, volumes and deployment history are untouched. The target project's shared variables apply from the next deploy. Admin only.
+      operationId: moveService
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - projectId
+              properties:
+                projectId:
+                  type: string
+      responses:
+        '200':
+          description: The moved service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Service'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: The target project already has a service with the same slug
   /api/v1/services/{id}/health-check/test:
     post:
       summary: Test service health check endpoint
@@ -3300,6 +3372,25 @@ components:
           schema:
             $ref: '#/components/schemas/SuccessResponse'
   schemas:
+    MoveServicePreview:
+      type: object
+      properties:
+        fromProjectId:
+          type: string
+        toProjectId:
+          type: string
+        gained:
+          type: array
+          items:
+            type: string
+        lost:
+          type: array
+          items:
+            type: string
+        changed:
+          type: array
+          items:
+            type: string
     CronJob:
       type: object
       required:

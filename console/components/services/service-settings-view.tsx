@@ -47,6 +47,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { MoveServiceDialog } from "@/components/services/move-service-dialog"
 import { useUpdateServiceEnvVars } from "@/hooks/use-env"
 import {
   formatRawEnv,
@@ -432,6 +433,7 @@ export function ServiceSettingsView({
 
   // Delete dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
+  const [moveDialogOpen, setMoveDialogOpen] = React.useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = React.useState("")
 
   const triggerFeedback = (section: string) => {
@@ -2553,6 +2555,27 @@ export function ServiceSettingsView({
                 <div className="flex flex-col gap-3 rounded border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="text-xs font-bold text-foreground">
+                      Move to another project
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      Changes the project grouping only. No redeploy and no
+                      downtime.
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setMoveDialogOpen(true)}
+                    className="text-xs"
+                  >
+                    Move service
+                  </Button>
+                </div>
+
+                <div className="flex flex-col gap-3 rounded border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <div className="text-xs font-bold text-foreground">
                       Force Recreate Container
                     </div>
                     <div className="text-[11px] text-muted-foreground">
@@ -2912,6 +2935,18 @@ export function ServiceSettingsView({
           </form>
         </DialogContent>
       </Dialog>
+
+      <MoveServiceDialog
+        service={service}
+        open={moveDialogOpen}
+        onOpenChange={setMoveDialogOpen}
+        // The address carries the project, so follow the service there.
+        onMoved={(projectId) =>
+          window.location.assign(
+            `/projects/${projectId}/services/${service.id}`
+          )
+        }
+      />
 
       {/* Delete Service Confirmation Modal */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

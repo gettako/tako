@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Move a service to another project.** *Service settings, Danger Zone, Move service.* Only the grouping changes: the container is not restarted, and domains, volumes and deployment history stay. The dialog lists the shared variables the service gains, loses or receives with a different value on its next deploy (names only). Admin only, audited as `move_service`. The API is `POST /api/v1/services/{id}/move` with a `GET .../move-preview` for the variable changes. A move is refused when the target project already has a service with the same slug.
 - **Place a node on the map.** A node has no position until you give it one. Click **Place** next to a node listed under "Not on the map" on **Live** and click the map, drag a pin to move it, or type latitude, longitude and an optional city on the node page (**Map location**). *Remove from map* takes it off again. Admin only. The API is `PUT` and `DELETE /api/v1/nodes/{id}/location`, and the node response carries a `location` once one is set. Nothing is derived from the node's IP address.
 
 ### Changed

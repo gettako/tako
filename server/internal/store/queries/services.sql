@@ -31,6 +31,12 @@ UPDATE services SET
     updated_at = CURRENT_TIMESTAMP
 WHERE id = ?;
 
+-- name: MoveService :exec
+UPDATE services SET
+    project_id = ?,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = ?;
+
 -- name: DeleteService :exec
 DELETE FROM services WHERE id = ?;
 

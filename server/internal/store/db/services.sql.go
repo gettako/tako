@@ -693,6 +693,23 @@ func (q *Queries) MarkServicesUnhealthyForOfflineNodes(ctx context.Context) ([]M
 	return items, nil
 }
 
+const moveService = `-- name: MoveService :exec
+UPDATE services SET
+    project_id = ?,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = ?
+`
+
+type MoveServiceParams struct {
+	ProjectID string `json:"project_id"`
+	ID        string `json:"id"`
+}
+
+func (q *Queries) MoveService(ctx context.Context, arg MoveServiceParams) error {
+	_, err := q.db.ExecContext(ctx, moveService, arg.ProjectID, arg.ID)
+	return err
+}
+
 const updateServiceStatus = `-- name: UpdateServiceStatus :exec
 UPDATE services SET
     status = ?,
