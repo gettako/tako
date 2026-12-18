@@ -124,6 +124,26 @@ func TestComposeDomains_TargetServicePerDomain(t *testing.T) {
 		t.Fatalf("list lacks targetService: %s", rec.Body.String())
 	}
 
+	// The services list carries the same details, so the console does not guess ports and targets.
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/services", nil))
+	var listed []ServiceResponse
+	_ = json.NewDecoder(rec.Body).Decode(&listed)
+	found := false
+	for _, sv := range listed {
+		if sv.ID != srv.ID {
+			continue
+		}
+		for _, d := range sv.DomainDetails {
+			if d.Domain == "spmb.example.com" && d.TargetService == "worker" && d.Port == 4000 {
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("services list must include domainDetails with target and port: %s", rec.Body.String())
+	}
+
 	// A non-Compose service rejects a target and keeps its single-target payload.
 	plain, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{
 		ProjectID: "proj-cd", NodeID: "node-cd", Name: "Plain", Slug: "plain", Type: "app", Image: "nginx", Ports: []int32{80},

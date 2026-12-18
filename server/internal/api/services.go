@@ -614,11 +614,24 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			domainsByService := make(map[string][]string)
-			if rows, err := orch.DB().QueryContext(r.Context(), "SELECT service_id, domain FROM service_domains"); err == nil {
+			domainDetailsByService := make(map[string][]ServiceDomainResponse)
+			if rows, err := orch.DB().QueryContext(r.Context(), "SELECT service_id, id, domain, ssl, is_primary, port, path, target_service, certificate_type, created_at FROM service_domains"); err == nil {
 				for rows.Next() {
-					var sID, d string
-					if err := rows.Scan(&sID, &d); err == nil {
-						domainsByService[sID] = append(domainsByService[sID], d)
+					var sID string
+					var d db.ServiceDomain
+					if err := rows.Scan(&sID, &d.ID, &d.Domain, &d.Ssl, &d.IsPrimary, &d.Port, &d.Path, &d.TargetService, &d.CertificateType, &d.CreatedAt); err == nil {
+						domainsByService[sID] = append(domainsByService[sID], d.Domain)
+						domainDetailsByService[sID] = append(domainDetailsByService[sID], ServiceDomainResponse{
+							ID:              d.ID,
+							Domain:          d.Domain,
+							SSL:             d.Ssl != 0,
+							Primary:         d.IsPrimary != 0,
+							Port:            d.Port,
+							Path:            d.Path,
+							TargetService:   d.TargetService,
+							CertificateType: d.CertificateType,
+							CreatedAt:       d.CreatedAt.Format(time.RFC3339),
+						})
 					}
 				}
 				_ = rows.Close()
@@ -699,7 +712,8 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					}
 				}
 				sResp := mapServiceToResponse(s, domains, envVars, ServiceEnrichment{
-					Usage: usage,
+					Usage:         usage,
+					DomainDetails: domainDetailsByService[s.ID],
 				})
 				sResp.ConnectionString = maskConnectionString(sResp.ConnectionString)
 				if nodeName != "" {
