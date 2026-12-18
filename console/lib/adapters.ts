@@ -582,6 +582,8 @@ export function adaptService(service: ApiService): ProjectService {
       : [],
     triggerType: service.triggerType === "tag" ? "tag" : "push",
     tagPattern: service.tagPattern || "",
+    oomKills: service.oomKills || undefined,
+    lastOomAt: service.lastOomAt || undefined,
     lastDeployment: service.lastDeployment
       ? adaptDeployment(service.lastDeployment)
       : emptyDeployment(service.id),

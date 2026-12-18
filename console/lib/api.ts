@@ -204,6 +204,9 @@ export interface ApiService {
   replicas: number
   limits: ApiServiceLimits
   usage?: ApiServiceUsage
+  /** Times the kernel killed the service for exceeding its memory limit in the last 24 hours. */
+  oomKills?: number
+  lastOomAt?: string
   autoScaling?: ApiServiceAutoScaling
   envVars?: ApiServiceEnvVar[]
   volumes?: ApiServiceVolume[]

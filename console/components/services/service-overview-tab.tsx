@@ -8,6 +8,7 @@ import {
   Copy,
   Cpu,
   Database,
+  AlertTriangle,
   ExternalLink,
   Eye,
   EyeOff,
@@ -33,6 +34,7 @@ import {
 import { ClusterNode, NODE_STATUS, Project, ProjectService } from "@/types/platform"
 import { copyToClipboard } from "@/lib/clipboard"
 import {
+  formatRelativeTime,
   formatCommitHash,
   formatHostExposureLabel,
   isMaskedConnectionString,
@@ -314,6 +316,16 @@ export function ServiceOverviewTab({
             <span>Reserved: {specs.memoryReservationMb} MB</span>
             <span>Max: {effectiveMemoryLimitMb || specs.memoryLimitMb} MB</span>
           </div>
+          {service.oomKills ? (
+            <p className="mt-2 flex items-start gap-1.5 text-[11px] text-destructive">
+              <AlertTriangle className="mt-0.5 size-3 shrink-0" />
+              <span>
+                Killed {service.oomKills}× for exceeding its memory limit in the
+                last 24 hours, last {formatRelativeTime(service.lastOomAt)}.
+                Raise the limit in Settings or find the leak.
+              </span>
+            </p>
+          ) : null}
         </div>
 
         {/* Network Ingress */}

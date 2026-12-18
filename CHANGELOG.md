@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `POST /api/v1/nodes/{id}/update` and the `all`, `agents`, `control-plane`, `server` and `console` targets of `POST /api/v1/system/update`, together with the agent's `update-agent` and `update-control-plane` actions. They restarted services with no checks and no way back. Use `POST /api/v1/system/ota` (optionally with `nodeIds`); `system/update` now only accepts `traefik`. A node that still runs a version from before the checked update cannot start it; update it once with the manual command in the upgrading guide.
 
 ### Fixed
+- A service killed by the kernel for exceeding its memory limit is now visible: the agent reports each OOM kill, Tako records it as a `service_oom_killed` audit entry, the service API returns `oomKills` and `lastOomAt` (last 24 hours), and the service overview shows a warning with what to do. Docker restarts the container, so the status stayed healthy before and nothing said why the app kept dying.
+- Service metrics no longer freeze on the last sample when a container is gone: the agent drops it from its telemetry, and the server stops serving a sample older than 90 seconds as current. The agent's Docker event watcher also resubscribes after a stream error instead of stopping.
 - Deploying a tag no longer rewrites the service's branch: the tag is recorded on the deployment and the service keeps the branch it was configured with, also after a rollback or a reconciled deploy.
 - Creating a service on a node that is not registered is refused instead of inventing a node for it.
 - The raw `.env` editor accepts lines that start with `export `.
