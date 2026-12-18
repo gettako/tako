@@ -486,6 +486,9 @@ func TestServiceExecAndLogsWithAgentSession(t *testing.T) {
 		Tags:        "[]",
 	})
 
+	if _, err := orch.Queries().CreateNode(ctx, db.CreateNodeParams{ID: "node-worker-agent", Name: "node-worker-agent", Role: "worker", IpAddress: "10.0.0.9", Status: "online"}); err != nil {
+		t.Fatal(err)
+	}
 	srv, _ := orch.CreateService(ctx, orchestrator.CreateServiceParams{
 		ProjectID: "prj-test-exec",
 		NodeID:    "node-worker-agent",

@@ -409,6 +409,9 @@ func TestAutoRollbackAndScalingCustomCriteria(t *testing.T) {
 	router, orch := setupTestRouter(t)
 	ctx := context.Background()
 
+	if _, err := orch.Queries().CreateNode(ctx, db.CreateNodeParams{ID: "node-01", Name: "node-01", Role: "worker", IpAddress: "10.0.0.9", Status: "online"}); err != nil {
+		t.Fatal(err)
+	}
 	srv, err := orch.CreateService(ctx, CreateServiceParamsTest(orch, "criteria-srv", "node-01"))
 	if err != nil {
 		t.Fatalf("failed to create service: %v", err)

@@ -376,6 +376,9 @@ func TestFeature_DeploymentFailsImmediatelyWhenNoAgentConnected(t *testing.T) {
 	defer cancel()
 
 	// 1. Create a service without registering an active agent session
+	if _, err := orch.Queries().CreateNode(ctx, db.CreateNodeParams{ID: "unconnected-node", Name: "unconnected-node", Role: "worker", IpAddress: "10.0.0.9", Status: "online"}); err != nil {
+		t.Fatal(err)
+	}
 	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{
 		ProjectID: "proj-unconnected",
 		NodeID:    "unconnected-node",
