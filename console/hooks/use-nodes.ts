@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
+  clearNodeLocation,
   deleteNode,
   generateEnrollToken,
   getNode,
@@ -9,9 +10,11 @@ import {
   getNodes,
   pruneNodeDisk,
   restartNodeAgent,
+  setNodeLocation,
   updateNode,
   upgradeNodeTraefik,
 } from "@/services/nodes.service"
+import type { NodeLocationInput } from "@/services/nodes.service"
 import type { NodeRemovalOptions } from "@/lib/node-removal"
 import type { ClusterNode } from "@/types/platform"
 
@@ -124,6 +127,27 @@ export function useUpgradeNodeTraefik() {
     mutationFn: (id: string) => upgradeNodeTraefik(id),
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: nodeKeys.detail(id) })
+    },
+  })
+}
+
+export function useSetNodeLocation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...location }: NodeLocationInput & { id: string }) =>
+      setNodeLocation(id, location),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: nodeKeys.all })
+    },
+  })
+}
+
+export function useClearNodeLocation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => clearNodeLocation(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: nodeKeys.all })
     },
   })
 }

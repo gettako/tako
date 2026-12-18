@@ -1,4 +1,5 @@
 import DottedMap from "dotted-map"
+import proj4 from "proj4"
 import type { ClusterNode } from "@/types/platform"
 
 export interface NodeGeo {
@@ -17,6 +18,36 @@ export interface NodeGeo {
 const dottedMapProjection = new DottedMap({ height: 100, grid: "diagonal" })
 const MAP_WIDTH = 198
 const MAP_HEIGHT = 100
+
+// DottedMap draws a Web Mercator style map over fixed bounds. These are the
+// values its own getPin uses, read back here to turn a point on the map into a
+// latitude and longitude.
+const mapBounds = dottedMapProjection as unknown as {
+  X_MIN: number
+  X_RANGE: number
+  Y_MAX: number
+  Y_RANGE: number
+  width: number
+  height: number
+}
+const MERCATOR = "+proj=merc +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m"
+
+/**
+ * Inverse of projectCoordinatesToPercent for a point the user pointed at.
+ * Takes percentages of the map's width and height (0 to 100).
+ */
+export function percentToLatLng(percentX: number, percentY: number) {
+  const x = (percentX / 100) * MAP_WIDTH
+  const y = (percentY / 100) * MAP_HEIGHT
+  const [lng, lat] = proj4(MERCATOR, "WGS84", [
+    (x * mapBounds.X_RANGE) / mapBounds.width + mapBounds.X_MIN,
+    mapBounds.Y_MAX - (y * mapBounds.Y_RANGE) / mapBounds.height,
+  ])
+  return {
+    lat: Math.max(-90, Math.min(90, lat)),
+    lng: Math.max(-180, Math.min(180, lng)),
+  }
+}
 
 export function projectCoordinatesToPercent(lat: number, lng: number) {
   const pin = dottedMapProjection.getPin({ lat, lng })

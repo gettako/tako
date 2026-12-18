@@ -4,7 +4,14 @@ import {
   nodeRemovalQuery,
   type NodeRemovalOptions,
 } from "@/lib/node-removal"
-import { apiDelete, apiGet, apiPatch, apiPost, type ApiNode } from "@/lib/api"
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  apiPut,
+  type ApiNode,
+} from "@/lib/api"
 import { adaptNode, sortNodes } from "@/lib/adapters"
 import { startOta } from "@/services/settings.service"
 import type { ClusterNode } from "@/types/platform"
@@ -153,4 +160,25 @@ export async function getNodeMetrics(
       swapPercent,
     }
   })
+}
+
+export interface NodeLocationInput {
+  latitude: number
+  longitude: number
+  city?: string
+}
+
+/** Places a node on the map. Admin only. */
+export async function setNodeLocation(
+  id: string,
+  location: NodeLocationInput
+): Promise<ClusterNode> {
+  const updated = await apiPut<ApiNode>(`/nodes/${id}/location`, location)
+  return adaptNode(updated)
+}
+
+/** Takes a node off the map. Admin only. */
+export async function clearNodeLocation(id: string): Promise<ClusterNode> {
+  const updated = await apiDelete<ApiNode>(`/nodes/${id}/location`)
+  return adaptNode(updated)
 }
