@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Updating an agent, Traefik or the platform is refused while deployments are queued, building or deploying, and lists them; the console asks whether to update anyway (`force`). A stopping agent now waits up to five minutes (`TAKO_SHUTDOWN_GRACE`) for running deployments to finish; the agent service sets `stop_grace_period: 6m`.
 - Workers can join with `--no-traefik` when ports 80/443 belong to another platform. The node enrolls and deploys normally, the console marks it "No ingress", and `install.sh --enable-traefik` adds Traefik later without enrolling again. Nodes report their ingress state (active, disabled, degraded) with every heartbeat.
 
 ### Fixed

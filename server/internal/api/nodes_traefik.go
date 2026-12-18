@@ -260,6 +260,10 @@ func handleUpgradeNodeTraefik(orch *orchestrator.Orchestrator) http.HandlerFunc 
 			return
 		}
 
+		if refuseUpdateWhileDeploying(w, r, orch, []string{id}, forceRequested(r)) {
+			return
+		}
+
 		clientIP := extractRequestIP(r)
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "upgrade_node_traefik",

@@ -290,6 +290,12 @@ paths:
         required: true
         schema:
           type: string
+      - name: force
+        in: query
+        required: false
+        description: Update even while deployments are running on the node.
+        schema:
+          type: boolean
       responses:
         '200':
           description: Operation succeeded
@@ -297,6 +303,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: Deployments are still running (code deployments_in_progress). The body lists them in activeDeployments. Repeat with force=true to update anyway.
   /api/v1/nodes/{id}/traefik:
     get:
       summary: Get node Traefik configuration
@@ -387,6 +395,12 @@ paths:
         required: true
         schema:
           type: string
+      - name: force
+        in: query
+        required: false
+        description: Update even while deployments are running on the node.
+        schema:
+          type: boolean
       responses:
         '200':
           description: Operation succeeded
@@ -394,6 +408,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: Deployments are still running (code deployments_in_progress). The body lists them in activeDeployments. Repeat with force=true to update anyway.
   /api/v1/nodes/{id}/traefik/files:
     get:
       summary: List Traefik configuration files on node
@@ -2872,9 +2888,14 @@ paths:
                 target:
                   type: string
                   example: all
+                force:
+                  type: boolean
+                  description: Update even while deployments are running.
       responses:
         '200':
           description: Update process initiated
+        '409':
+          description: Deployments are still running (code deployments_in_progress). Repeat with force true to update anyway.
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/metrics:

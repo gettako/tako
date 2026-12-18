@@ -22,11 +22,13 @@ export const API_BASE = "/api/v1" as const
 
 export class ApiError extends Error {
   status: number
+  code?: string
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message)
     this.name = "ApiError"
     this.status = status
+    this.code = code
   }
 }
 
@@ -401,6 +403,7 @@ export interface ApiAccessLog {
 export interface ApiErrorBody {
   error?: string
   message?: string
+  code?: string
 }
 
 function errorMessage(status: number, body: unknown): string {
@@ -470,7 +473,11 @@ export async function apiRequest<T>(
     } catch {
       body = null
     }
-    throw new ApiError(errorMessage(response.status, body), response.status)
+    const code =
+      body && typeof body === "object"
+        ? (body as ApiErrorBody).code
+        : undefined
+    throw new ApiError(errorMessage(response.status, body), response.status, code)
   }
 
   if (response.status === 204) {

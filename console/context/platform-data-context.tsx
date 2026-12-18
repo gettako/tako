@@ -2017,7 +2017,7 @@ export function PlatformDataProvider({
 
   const updateSystem = React.useCallback(
     async (target: string) => {
-      await apiPost("/system/update", { target })
+      await serviceUpdateSystem(target)
       await Promise.allSettled([
         refreshSnapshots(),
         refreshSystemVersion(),

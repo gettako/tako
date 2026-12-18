@@ -29,6 +29,8 @@ type SystemVersionResponse struct {
 // SystemUpdateRequest parameters specifying which components (server, console, agents) to update.
 type SystemUpdateRequest struct {
 	Target string `json:"target"` // "all", "console", "server", "agents"
+	// Force updates even while deployments are running.
+	Force bool `json:"force,omitempty"`
 }
 
 // SystemUpdateResponse reports status and components updated during 1-click upgrade.
@@ -161,6 +163,25 @@ func registerSystemRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			_ = json.NewDecoder(r.Body).Decode(&req)
 			if req.Target == "" {
 				req.Target = "all"
+			}
+
+			// Updating the agents only restarts worker agents; every other target can restart the
+			// control plane or an ingress, which affects deployments on any node.
+			var drainNodes []string
+			if req.Target == "agents" {
+				if nodes, err := orch.Queries().ListNodes(r.Context()); err == nil {
+					for _, n := range nodes {
+						if n.Role != "master" && n.Role != "leader" {
+							drainNodes = append(drainNodes, n.ID)
+						}
+					}
+				}
+				if len(drainNodes) == 0 {
+					drainNodes = []string{""}
+				}
+			}
+			if refuseUpdateWhileDeploying(w, r, orch, drainNodes, req.Force || forceRequested(r)) {
+				return
 			}
 
 			// 0. Automatic safety point-in-time snapshot of SQLite database before executing updates

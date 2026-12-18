@@ -64,3 +64,42 @@ func TestActiveDeploymentIDs(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 }
+
+func TestWaitForDeploysReturnsWhenDrained(t *testing.T) {
+	d := &Daemon{}
+	_, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	d.registerActiveDeploy("dep-1", cancel)
+	go func() {
+		time.Sleep(300 * time.Millisecond)
+		d.unregisterActiveDeploy("dep-1")
+	}()
+	start := time.Now()
+	d.waitForDeploys(5 * time.Second)
+	if elapsed := time.Since(start); elapsed < 250*time.Millisecond || elapsed > 3*time.Second {
+		t.Fatalf("expected to wait for the deploy to finish, waited %v", elapsed)
+	}
+}
+
+func TestWaitForDeploysGivesUpAfterGrace(t *testing.T) {
+	d := &Daemon{}
+	_, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	d.registerActiveDeploy("dep-stuck", cancel)
+	start := time.Now()
+	d.waitForDeploys(400 * time.Millisecond)
+	if elapsed := time.Since(start); elapsed < 350*time.Millisecond || elapsed > 2*time.Second {
+		t.Fatalf("expected to stop waiting after the grace period, waited %v", elapsed)
+	}
+}
+
+func TestShutdownGraceFromEnv(t *testing.T) {
+	t.Setenv("TAKO_SHUTDOWN_GRACE", "90s")
+	if got := shutdownGrace(); got != 90*time.Second {
+		t.Fatalf("got %v", got)
+	}
+	t.Setenv("TAKO_SHUTDOWN_GRACE", "garbage")
+	if got := shutdownGrace(); got != defaultShutdownGrace {
+		t.Fatalf("got %v", got)
+	}
+}

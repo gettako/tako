@@ -1,3 +1,4 @@
+import { withDeployDrain } from "@/lib/drain"
 import {
   apiDelete,
   apiGet,
@@ -234,7 +235,9 @@ export async function checkSystemVersion(): Promise<ApiSystemVersion> {
 }
 
 export async function updateSystem(target: string): Promise<void> {
-  await apiPost("/system/update", { target })
+  await withDeployDrain((force) =>
+    apiPost("/system/update", { target, force })
+  )
 }
 
 export async function testS3Bucket(
