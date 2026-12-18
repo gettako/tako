@@ -994,6 +994,12 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: The service's node has no ingress (installed with `--no-traefik`), so Tako cannot route a domain on it. The body carries `code` set to `no_ingress`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/services/{id}/domains/{domainId}:
     delete:
       summary: Remove custom domain

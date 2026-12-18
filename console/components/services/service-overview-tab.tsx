@@ -40,6 +40,7 @@ import {
 import { useServiceMetrics } from "@/hooks/use-services"
 import { getService } from "@/services/services.service"
 import { cn } from "@/lib/utils"
+import { domainsNotRouted } from "@/lib/ingress"
 
 interface ServiceOverviewTabProps {
   service: ProjectService
@@ -400,6 +401,7 @@ export function ServiceOverviewTab({
               const entryPoint = domainEntryPoint(dom)
               const targetContainer = resolveDomainContainer(service, dom)
               const url = domainUrl(dom)
+              const notRouted = domainsNotRouted(targetNode)
 
               return (
                 <div
@@ -419,28 +421,32 @@ export function ServiceOverviewTab({
                       <span
                         className={cn(
                           "rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase",
-                          secure
-                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                            : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                          notRouted
+                            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                            : secure
+                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                              : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
                         )}
                       >
-                        {secure ? "HTTPS" : "HTTP"}
+                        {notRouted ? "Not routed" : secure ? "HTTPS" : "HTTP"}
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
-                      <span
-                        className={cn(
-                          "flex items-center gap-1",
-                          secure ? "text-emerald-500" : "text-amber-500"
-                        )}
-                      >
-                        {secure ? (
-                          <ShieldCheck className="size-3" />
-                        ) : (
-                          <ShieldOff className="size-3" />
-                        )}
-                        <span>{secure ? "TLS active" : "TLS disabled"}</span>
-                      </span>
+                      {!notRouted && (
+                        <span
+                          className={cn(
+                            "flex items-center gap-1",
+                            secure ? "text-emerald-500" : "text-amber-500"
+                          )}
+                        >
+                          {secure ? (
+                            <ShieldCheck className="size-3" />
+                          ) : (
+                            <ShieldOff className="size-3" />
+                          )}
+                          <span>{secure ? "TLS active" : "TLS disabled"}</span>
+                        </span>
+                      )}
                       <span>Path: {path}</span>
                       <span>→ {internalPath}</span>
                       <span>Entry: {entryPoint}</span>
@@ -474,15 +480,17 @@ export function ServiceOverviewTab({
                         <Copy className="size-3.5 text-muted-foreground" />
                       )}
                     </Button>
-                    <a
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                      title="Open endpoint in new tab"
-                    >
-                      <ExternalLink className="size-3.5" />
-                    </a>
+                    {!notRouted && (
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        title="Open endpoint in new tab"
+                      >
+                        <ExternalLink className="size-3.5" />
+                      </a>
+                    )}
                   </div>
                 </div>
               )
