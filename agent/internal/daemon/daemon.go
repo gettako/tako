@@ -727,6 +727,18 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
+		if action == "ota-status" {
+			msg, _ := os.ReadFile(d.otaStatusPath())
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: true, Message: strings.TrimSpace(string(msg))},
+				},
+			})
+			return
+		}
+
 		if action == "ota-update" {
 			ok, msg := d.scheduleOTAUpdate(containerID)
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
@@ -1002,6 +1014,11 @@ func (d *Daemon) executeAgentUpdate() {
 	}
 }
 
+// otaStatusPath is where the node's updater leaves its verdict; the host path is /opt/tako/data/agent.
+func (d *Daemon) otaStatusPath() string {
+	return filepath.Join(filepath.Dir(d.cfg.StateFile), "ota-status.json")
+}
+
 // otaPreflight says whether this node can take an update, and why not when it cannot.
 func (d *Daemon) otaPreflight(ctx context.Context) (bool, string) {
 	if d.dockerCli == nil {
@@ -1023,6 +1040,7 @@ func (d *Daemon) scheduleOTAUpdate(commit string) (bool, string) {
 	if d.dockerCli == nil {
 		return false, "docker is not available on this node"
 	}
+	_ = os.Remove(d.otaStatusPath()) // a verdict left by an earlier run must not pass for this one
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	if err := d.dockerCli.OTAUpdate(ctx, commit, d.cfg.Role == "leader"); err != nil {

@@ -35,7 +35,7 @@ In the console open **Settings → Update Platform** and keep **Whole cluster** 
 
 Before anything starts, every selected node is checked: the git checkout and `origin` are reachable, Docker and Compose answer, the build cache can be read, and there is about 3 GB free for the build. If any node fails, nothing is touched and the dialog names the node and the reason.
 
-If a node fails a check, Tako puts that node's previous containers and source back and stops; the nodes after it are not touched and the dialog says what failed. A node that is offline is skipped and listed. A rollback restores containers, not the database: the snapshot id is shown for that case.
+If a node fails a check, Tako puts that node's previous containers and source back and stops; the nodes after it are not touched and the dialog says what failed and shows the last lines of that node's updater log, so you do not need a shell on the node to see why. A node that is offline is skipped and listed. A rollback restores containers, not the database: the snapshot id is shown for that case.
 
 To try it on one node first, tick it under **Only these nodes**; the rest of the cluster is left alone. Nodes still on a version from before this feature cannot start it themselves: update them once with the **Control Plane** or **Edge Agents** scope, which pulls `main` for you, and from then on **Whole cluster** does it.
 

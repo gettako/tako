@@ -16,8 +16,8 @@ const otaTarget = "bbbbbbb1234567890"
 type fakeHost struct {
 	mu        sync.Mutex
 	nodes     []otaNodeInfo
-	dispatch  []string // "node:action"
-	rejectNew map[string]bool
+	dispatch  []string                         // "node:action"
+	status    map[string]string                // node -> the verdict its updater left
 	preflight map[string]string                // node -> why its preflight fails
 	onUpdate  func(h *fakeHost, nodeID string) // what a node does once told to update
 }
@@ -28,23 +28,25 @@ func (h *fakeHost) Nodes(context.Context) ([]otaNodeInfo, error) {
 	return append([]otaNodeInfo(nil), h.nodes...), nil
 }
 
-func (h *fakeHost) Dispatch(_ context.Context, id, _, action string) error {
+func (h *fakeHost) Dispatch(_ context.Context, id, _, action string) (string, error) {
 	h.mu.Lock()
 	h.dispatch = append(h.dispatch, id+":"+action)
 	h.mu.Unlock()
-	if action == "ota-preflight" {
+	switch action {
+	case "ota-preflight":
 		if why := h.preflight[id]; why != "" {
-			return errors.New(why)
+			return "", errors.New(why)
 		}
-		return nil
-	}
-	if action == "ota-update" && h.rejectNew[id] {
-		return errors.New("unknown action")
+		return "", nil
+	case "ota-status":
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		return h.status[id], nil
 	}
 	if h.onUpdate != nil {
 		h.onUpdate(h, id)
 	}
-	return nil
+	return "", nil
 }
 
 func (h *fakeHost) setCommit(id, commit string) {
@@ -133,7 +135,7 @@ func TestOTAStopsAtTheFirstNodeThatDoesNotComeBack(t *testing.T) {
 		t.Fatalf("nodes after the failure must be left alone: %+v", r.Nodes)
 	}
 	for _, d := range h.dispatch {
-		if d != "w1:ota-update" {
+		if d != "w1:ota-update" && d != "w1:ota-status" { // reading its verdict is not touching it
 			t.Fatalf("nothing but the failing node may be touched: %v", h.dispatch)
 		}
 	}
@@ -155,17 +157,44 @@ func TestOTAReportsAMasterRollback(t *testing.T) {
 	}
 }
 
-func TestOTAFallsBackToTheLegacyUpdateForAnOldAgent(t *testing.T) {
+// A worker that rolled itself back is reported at once, with the updater's log, not after the timeout.
+func TestOTACarriesTheUpdaterLogOfAWorkerThatRolledBack(t *testing.T) {
 	h := newHost()
-	h.rejectNew = map[string]bool{"w1": true}
-	h.onUpdate = func(h *fakeHost, id string) { h.setCommit(id, otaTarget) }
-	r := runOTA(t, h, "")
-	if nodeState(r, "w1") != otaSucceeded {
+	h.status = map[string]string{"w1": `{"target":"` + otaTarget + `","state":"rolled_back","message":"agent did not become healthy","log":"build ok\nrecreating agent"}`}
+	h.onUpdate = func(h *fakeHost, id string) {}
+	c := newOTACoordinator(h, "")
+	c.poll, c.nodeWindow = time.Millisecond, time.Minute
+	if _, err := c.Start(context.Background(), otaTarget, "", "aaaaaaa1", []string{"w1"}); err != nil {
+		t.Fatal(err)
+	}
+	r := waitRun(t, c)
+	n := r.Nodes[0]
+	if r.State != "failed" || n.State != otaRolledBack || n.Log != "build ok\nrecreating agent" || n.Message != "agent did not become healthy" {
 		t.Fatalf("%+v", r)
 	}
-	if h.dispatch[1] != "w1:update-agent" {
-		t.Fatalf("%v", h.dispatch)
+}
+
+// A start the agent refuses fails the node; there is no older update path to fall back on.
+func TestOTAFailsWhenTheAgentCannotStartTheUpdate(t *testing.T) {
+	h := newHost()
+	h.preflight = nil
+	c := newOTACoordinator(&refusingHost{h}, "")
+	if _, err := c.Start(context.Background(), otaTarget, "", "aaaaaaa1", []string{"w1"}); err != nil {
+		t.Fatal(err)
 	}
+	r := waitRun(t, c)
+	if r.State != "failed" || r.Nodes[0].State != otaFailed {
+		t.Fatalf("%+v", r)
+	}
+}
+
+type refusingHost struct{ *fakeHost }
+
+func (r *refusingHost) Dispatch(ctx context.Context, id, c, action string) (string, error) {
+	if action == "ota-update" {
+		return "", errors.New("unknown action")
+	}
+	return r.fakeHost.Dispatch(ctx, id, c, action)
 }
 
 func TestOTASkipsOfflineWorkersAndRefusesWithoutMaster(t *testing.T) {

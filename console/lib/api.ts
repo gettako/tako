@@ -370,6 +370,8 @@ export interface ApiOtaNode {
   from?: string
   state: ApiOtaNodeState
   message?: string
+  /** The node updater's last log lines, set when the node failed or rolled back. */
+  log?: string
 }
 
 /** An ordered cluster update: workers one at a time, the master last. */

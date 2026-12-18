@@ -131,6 +131,10 @@ func TestOTAScriptRollsBackWhenAServiceIsUnhealthy(t *testing.T) {
 	if exit != 1 || st["state"] != "rolled_back" || !strings.Contains(st["message"], "console") {
 		t.Fatalf("exit %d %v\n%s", exit, st, calls)
 	}
+	// The verdict carries the updater's own log, so the console can show why without a shell.
+	if !strings.Contains(st["log"], "recreating console") || !strings.Contains(st["log"], "rolling_back") {
+		t.Fatalf("a rollback must carry the log tail: %q", st["log"])
+	}
 	if !strings.Contains(calls, "git reset oldoldold") || !strings.Contains(calls, "tag tako-server:rollback tako-server:local") {
 		t.Fatalf("rollback must restore the checkout and the previous images:\n%s", calls)
 	}
