@@ -35,9 +35,8 @@ func (c otaCluster) Nodes(ctx context.Context) ([]otaNodeInfo, error) {
 	return out, nil
 }
 
-func (c otaCluster) Dispatch(ctx context.Context, nodeID, containerID, action string) error {
-	_, err := c.orch.DispatchContainerActionWithResult(ctx, nodeID, containerID, action, 60*time.Second)
-	return err
+func (c otaCluster) Dispatch(ctx context.Context, nodeID, containerID, action string) (string, error) {
+	return c.orch.DispatchContainerActionWithResult(ctx, nodeID, containerID, action, 60*time.Second)
 }
 
 // otaDataDir is where a run is kept so the restarted server can pick it up; empty when the server

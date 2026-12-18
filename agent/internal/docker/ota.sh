@@ -22,8 +22,13 @@ mkdir -p "$DIR/update" "$(dirname "$STATUS")"
 
 status() { # state message
 	msg=$(printf '%s' "$2" | tr -d '"\\' | tr '\n' ' ' | cut -c1-300)
-	printf '{"target":"%s","from":"%s","state":"%s","message":"%s","time":"%s"}\n' \
-		"$TARGET" "$PREV" "$1" "$msg" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$STATUS.tmp" && mv "$STATUS.tmp" "$STATUS"
+	# A run that ended badly carries the tail of the updater log, so nobody needs a shell to learn why.
+	tail=""
+	case $1 in
+	failed | rolled_back) tail=$(tail -n 15 "$LOG" 2>/dev/null | tr -d '"\\\r' | tr '\t' ' ' | cut -c1-200 | sed ':a;N;$!ba;s/\n/\\n/g' | cut -c1-2500) ;;
+	esac
+	printf '{"target":"%s","from":"%s","state":"%s","message":"%s","log":"%s","time":"%s"}\n' \
+		"$TARGET" "$PREV" "$1" "$msg" "$tail" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$STATUS.tmp" && mv "$STATUS.tmp" "$STATUS"
 	echo "$(date -u +%H:%M:%S) $1: $2" >>"$LOG"
 }
 

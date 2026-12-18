@@ -23,7 +23,7 @@ func OTAStatusFile(master bool) string {
 	if master {
 		return "/opt/tako/data/sqlite/ota-status.json"
 	}
-	return "/opt/tako/update/status.json"
+	return "/opt/tako/data/agent/ota-status.json" // the agent reads it back through its /data mount
 }
 
 // otaCommand builds the helper's shell command: it drops the script on the host and runs it there,
