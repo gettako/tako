@@ -203,6 +203,9 @@ func TestClusterBackupsFeature(t *testing.T) {
 
 	// 6. Restore with invalid or empty ID
 	t.Run("Restore_Validation_Errors", func(t *testing.T) {
+		// A restore replaces the users, and with them every login: sign in again.
+		orch.RegisterUserSession("test-admin-token-usr_admin", db.User{ID: "usr_admin", Role: "admin"})
+
 		// Empty body
 		reqEmpty := httptest.NewRequest(http.MethodPost, "/api/v1/backups/restore", bytes.NewReader([]byte("{}")))
 		reqEmpty.Header.Set("Content-Type", "application/json")
