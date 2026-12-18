@@ -24,7 +24,13 @@ import {
   SearchableSelect,
   SelectOption,
 } from "@/components/ui/searchable-select"
-import { getNodeGeo, isInternalTraffic, NodeGeo } from "@/lib/node-geo"
+import {
+  getNodeGeo,
+  isInternalTraffic,
+  NodeGeo,
+  percentToLatLng,
+} from "@/lib/node-geo"
+import { roundCoordinate } from "@/lib/node-location"
 import { buildNodeSelectOptions } from "@/lib/node-select-options"
 import {
   ClusterNode,
@@ -46,6 +52,14 @@ export interface LiveTopologyMapProps {
   totalNodes?: number
   fullscreenHref?: Route | string
   trafficEvents?: HttpTrafficEvent[]
+  /**
+   * When given, pins can be dragged and unplaced nodes can be placed by
+   * clicking the map. Called with the position the user chose.
+   */
+  onPlaceNode?: (
+    id: string,
+    position: { latitude: number; longitude: number }
+  ) => void | Promise<void>
 }
 
 export function LiveTopologyMap({
@@ -59,6 +73,7 @@ export function LiveTopologyMap({
   totalNodes,
   fullscreenHref,
   trafficEvents,
+  onPlaceNode,
 }: LiveTopologyMapProps) {
   const map = React.useMemo(
     () => new DottedMap({ height: 100, grid: "diagonal" }),
@@ -122,6 +137,103 @@ export function LiveTopologyMap({
     () => nodes.filter((node) => !getNodeGeo(node)),
     [nodes]
   )
+
+  // Placing a node: drag a pin, or pick an unplaced node and click the map.
+  const mapRef = React.useRef<HTMLDivElement>(null)
+  const [placingNodeId, setPlacingNodeId] = React.useState<string | null>(null)
+  const [dragPin, setDragPin] = React.useState<{
+    id: string
+    percentX: number
+    percentY: number
+  } | null>(null)
+  const [placeError, setPlaceError] = React.useState<string | null>(null)
+  const pinDragRef = React.useRef<{ moved: boolean } | null>(null)
+  const panMovedRef = React.useRef(false)
+  const suppressClickRef = React.useRef(false)
+
+  const pointToPercent = React.useCallback(
+    (clientX: number, clientY: number) => {
+      const rect = mapRef.current?.getBoundingClientRect()
+      if (!rect || rect.width === 0 || rect.height === 0) return null
+      return {
+        percentX: Math.max(
+          0,
+          Math.min(100, ((clientX - rect.left) / rect.width) * 100)
+        ),
+        percentY: Math.max(
+          0,
+          Math.min(100, ((clientY - rect.top) / rect.height) * 100)
+        ),
+      }
+    },
+    []
+  )
+
+  const commitPlacement = React.useCallback(
+    async (id: string, percentX: number, percentY: number) => {
+      if (!onPlaceNode) return
+      const { lat, lng } = percentToLatLng(percentX, percentY)
+      setPlaceError(null)
+      try {
+        await onPlaceNode(id, {
+          latitude: roundCoordinate(lat),
+          longitude: roundCoordinate(lng),
+        })
+      } catch (err) {
+        setPlaceError(err instanceof Error ? err.message : "Could not save")
+      }
+    },
+    [onPlaceNode]
+  )
+
+  const startPinDrag = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    id: string
+  ) => {
+    if (!onPlaceNode) return
+    e.stopPropagation()
+    const target = e.currentTarget
+    target.setPointerCapture(e.pointerId)
+    pinDragRef.current = { moved: false }
+    const startX = e.clientX
+    const startY = e.clientY
+
+    const onMove = (ev: PointerEvent) => {
+      if (
+        !pinDragRef.current?.moved &&
+        Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4
+      ) {
+        return
+      }
+      if (pinDragRef.current) pinDragRef.current.moved = true
+      const pt = pointToPercent(ev.clientX, ev.clientY)
+      if (pt) setDragPin({ id, ...pt })
+    }
+    const onUp = (ev: PointerEvent) => {
+      target.removeEventListener("pointermove", onMove)
+      target.removeEventListener("pointerup", onUp)
+      target.removeEventListener("pointercancel", onUp)
+      const moved = pinDragRef.current?.moved
+      pinDragRef.current = null
+      if (!moved) return
+      suppressClickRef.current = true
+      const pt = pointToPercent(ev.clientX, ev.clientY)
+      setDragPin(null)
+      if (pt) void commitPlacement(id, pt.percentX, pt.percentY)
+    }
+    target.addEventListener("pointermove", onMove)
+    target.addEventListener("pointerup", onUp)
+    target.addEventListener("pointercancel", onUp)
+  }
+
+  React.useEffect(() => {
+    if (!placingNodeId) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPlacingNodeId(null)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [placingNodeId])
 
   // Arrival ripples on the node that served a real request
   const [activeRipples, setActiveRipples] = React.useState<
@@ -325,7 +437,7 @@ export function LiveTopologyMap({
       setZoom(targetZoom)
       setPan({ x: Math.round(offsetX), y: Math.round(offsetY) })
     },
-    [nodeCentroid, nodeGeoList.length]
+    [nodeCentroid, nodeGeoList.length, setZoom, setPan]
   )
 
   // Auto-center on nodes on initial mobile mount
@@ -361,6 +473,7 @@ export function LiveTopologyMap({
     }
 
     activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    panMovedRef.current = false
     try {
       e.currentTarget.setPointerCapture(e.pointerId)
     } catch {}
@@ -394,6 +507,7 @@ export function LiveTopologyMap({
     if (activePointers.current.size === 1) {
       const deltaX = e.clientX - dragStartRef.current.startX
       const deltaY = e.clientY - dragStartRef.current.startY
+      if (Math.hypot(deltaX, deltaY) > 4) panMovedRef.current = true
       setPan({
         x: Math.round(dragStartRef.current.panX + deltaX),
         y: Math.round(dragStartRef.current.panY + deltaY),
@@ -420,6 +534,20 @@ export function LiveTopologyMap({
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     activePointers.current.delete(e.pointerId)
+    // A tap that did not pan the map places the node being placed.
+    if (
+      e.type === "pointerup" &&
+      placingNodeId &&
+      !panMovedRef.current &&
+      activePointers.current.size === 0
+    ) {
+      const pt = pointToPercent(e.clientX, e.clientY)
+      if (pt) {
+        const id = placingNodeId
+        setPlacingNodeId(null)
+        void commitPlacement(id, pt.percentX, pt.percentY)
+      }
+    }
     if (activePointers.current.size === 0) {
       setIsDragging(false)
     }
@@ -556,10 +684,15 @@ export function LiveTopologyMap({
         onPointerCancel={handlePointerUp}
         className={cn(
           "relative flex flex-1 touch-none items-center justify-center overflow-hidden p-2 select-none sm:p-4",
-          isDragging ? "cursor-grabbing" : "cursor-grab"
+          placingNodeId
+            ? "cursor-crosshair"
+            : isDragging
+              ? "cursor-grabbing"
+              : "cursor-grab"
         )}
       >
         <div
+          ref={mapRef}
           style={{
             transform: `translate3d(${pan.x}px, ${pan.y}px, 0px) scale(${zoom})`,
             transformOrigin: "center center",
@@ -722,6 +855,10 @@ export function LiveTopologyMap({
 
           {/* Node Badges Overlaid Directly on Map Coordinates */}
           {nodeGeoList.map(({ node, geo }) => {
+            const pos =
+              dragPin?.id === node.id
+                ? { percentX: dragPin.percentX, percentY: dragPin.percentY }
+                : geo
             const isMaster = node.id === masterNode?.id
             const isDead = node.status === NODE_STATUS.OFFLINE
             const isSelected = selectedNodeId === node.id
@@ -747,8 +884,8 @@ export function LiveTopologyMap({
                 onMouseEnter={() => setHoveredNodeId(node.id)}
                 onMouseLeave={() => setHoveredNodeId(null)}
                 style={{
-                  left: `${geo.percentX}%`,
-                  top: `${geo.percentY}%`,
+                  left: `${pos.percentX}%`,
+                  top: `${pos.percentY}%`,
                 }}
                 className={cn(
                   "pointer-events-none absolute",
@@ -758,9 +895,20 @@ export function LiveTopologyMap({
                 {/* Node Beacon Dot: Touch-friendly 44px tap target */}
                 <button
                   type="button"
-                  onClick={() => onSelectNode(isSelected ? null : node.id)}
+                  onClick={() => {
+                    if (suppressClickRef.current) {
+                      suppressClickRef.current = false
+                      return
+                    }
+                    onSelectNode(isSelected ? null : node.id)
+                  }}
+                  onPointerDown={(e) => startPinDrag(e, node.id)}
                   aria-label={`Node ${node.name} in ${geo.city}`}
-                  className="group pointer-events-auto absolute flex size-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center focus:outline-hidden sm:size-8"
+                  title={onPlaceNode ? "Drag to move this node" : undefined}
+                  className={cn(
+                    "group pointer-events-auto absolute flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center focus:outline-hidden sm:size-8",
+                    onPlaceNode ? "cursor-grab touch-none" : "cursor-pointer"
+                  )}
                 >
                   {/* Live Node RPS Badge */}
                   {(nodeRps[node.id] || 0) > 0 && !isDead && (
@@ -1086,12 +1234,8 @@ export function LiveTopologyMap({
             Not on the map ({unplacedNodes.length})
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-            {unplacedNodes.map((node) => (
-              <Link
-                key={node.id}
-                href={`/nodes/${node.id}`}
-                className="inline-flex items-center gap-1.5 text-foreground hover:underline"
-              >
+            {unplacedNodes.map((node) => {
+              const dot = (
                 <span
                   className={cn(
                     "size-1.5 shrink-0 rounded-full",
@@ -1100,10 +1244,68 @@ export function LiveTopologyMap({
                       : "bg-emerald-500"
                   )}
                 />
-                <span className="truncate">{node.name}</span>
-              </Link>
-            ))}
+              )
+              return onPlaceNode ? (
+                <button
+                  key={node.id}
+                  type="button"
+                  onClick={() =>
+                    setPlacingNodeId((cur) =>
+                      cur === node.id ? null : node.id
+                    )
+                  }
+                  aria-pressed={placingNodeId === node.id}
+                  className={cn(
+                    "inline-flex min-h-6 items-center gap-1.5 hover:underline",
+                    placingNodeId === node.id
+                      ? "font-semibold text-primary"
+                      : "text-foreground"
+                  )}
+                  title="Place this node on the map"
+                >
+                  {dot}
+                  <span className="truncate">{node.name}</span>
+                  <span className="text-muted-foreground">Place</span>
+                </button>
+              ) : (
+                <Link
+                  key={node.id}
+                  href={`/nodes/${node.id}`}
+                  className="inline-flex items-center gap-1.5 text-foreground hover:underline"
+                >
+                  {dot}
+                  <span className="truncate">{node.name}</span>
+                </Link>
+              )
+            })}
           </div>
+        </div>
+      )}
+
+      {(placingNodeId || placeError) && (
+        <div
+          role={placeError ? "alert" : "status"}
+          className="absolute top-14 left-1/2 z-40 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-md border border-border/80 bg-background/95 px-3 py-1.5 font-mono text-[11px] shadow-md backdrop-blur-md sm:top-16"
+        >
+          {placeError ? (
+            <span className="text-destructive">{placeError}</span>
+          ) : (
+            <>
+              <span>
+                Click the map to place{" "}
+                <strong>
+                  {nodes.find((n) => n.id === placingNodeId)?.name}
+                </strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setPlacingNodeId(null)}
+                className="text-muted-foreground underline"
+              >
+                Cancel
+              </button>
+            </>
+          )}
         </div>
       )}
 

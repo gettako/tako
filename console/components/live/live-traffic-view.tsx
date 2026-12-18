@@ -24,12 +24,14 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { TakoLogo } from "@/components/ui/tako-logo"
 import { usePlatformData } from "@/context/platform-data-context"
+import { useSetNodeLocation } from "@/hooks/use-nodes"
 import { p95DurationMs, requestsPerSecond } from "@/lib/access-log-stream"
 import { cn } from "@/lib/utils"
 import {
   NODE_ROLE,
   NODE_STATUS,
   SERVICE_STATUS,
+  USER_ROLE,
   type HttpTrafficEvent,
 } from "@/types/platform"
 
@@ -39,7 +41,10 @@ export function LiveTrafficView() {
   const backHref = (fromParam === "nodes" ? "/nodes" : "/monitor") as Route
   const backLabel = fromParam === "nodes" ? "Nodes" : "Monitor"
 
-  const { nodes, services } = usePlatformData()
+  const { nodes, services, currentUser, refresh } = usePlatformData()
+  const setNodeLocation = useSetNodeLocation()
+  const canPlaceNodes =
+    currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
   const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>(
     null
   )
@@ -342,6 +347,18 @@ export function LiveTrafficView() {
             totalNodes={totalNodes}
 
             trafficEvents={trafficEvents}
+            onPlaceNode={
+              canPlaceNodes
+                ? async (id, position) => {
+                    await setNodeLocation.mutateAsync({
+                      id,
+                      city: nodes.find((n) => n.id === id)?.location.city,
+                      ...position,
+                    })
+                    await refresh()
+                  }
+                : undefined
+            }
           />
         </div>
 

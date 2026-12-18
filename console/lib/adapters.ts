@@ -145,20 +145,30 @@ export function adaptNode(node: ApiNode): ClusterNode {
     diskTotalGb > 0 ? Math.min(100, (diskUsedGb / diskTotalGb) * 100) : 0
 
   const targetIp = (node.publicIp || node.ipAddress || "").trim()
-  // No lookup service is used: a node has no map position until the user
-  // places it. Private addresses are labelled as the local network.
-  const location = isPrivateIp(targetIp)
+  // The position is only what the user set. Nothing is looked up or guessed
+  // from the IP address; private addresses are labelled as the local network.
+  const placed = node.location
+  const location = placed
     ? {
-        code: "LOCAL",
-        name: "Local Network",
+        code: "CUSTOM",
+        name: placed.city || "Custom location",
         flag: "/images/flags/UN.png",
-        country: "Local Network",
+        city: placed.city || undefined,
+        lat: placed.latitude,
+        lng: placed.longitude,
       }
-    : {
-        code: "UNKNOWN",
-        name: "Location not set",
-        flag: "/images/flags/UN.png",
-      }
+    : isPrivateIp(targetIp)
+      ? {
+          code: "LOCAL",
+          name: "Local Network",
+          flag: "/images/flags/UN.png",
+          country: "Local Network",
+        }
+      : {
+          code: "UNKNOWN",
+          name: "Location not set",
+          flag: "/images/flags/UN.png",
+        }
 
   return {
     id: node.id,

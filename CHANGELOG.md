@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Place a node on the map.** A node has no position until you give it one. Click **Place** next to a node listed under "Not on the map" on **Live** and click the map, drag a pin to move it, or type latitude, longitude and an optional city on the node page (**Map location**). *Remove from map* takes it off again. Admin only. The API is `PUT` and `DELETE /api/v1/nodes/{id}/location`, and the node response carries a `location` once one is set. Nothing is derived from the node's IP address.
+
 ### Changed
 - **Create Service is one form.** The three-step wizard is gone. The deploy type (Application, Container Image, Compose) is a segmented control under the title, and one scrolling form holds Source, Service and a folded Advanced section (node, CPU and RAM, ports, restart policy, volumes, environment). Advanced shows a one-line summary and opens itself, scrolling to the field, when a check inside it fails. Deploy is always in the footer. Selected cards and toggles keep a 1px border and change its color.
 - The sidebar no longer shows the "Edge Orchestrator" line under the logo, and the platform update dialog is wider.

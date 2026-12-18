@@ -66,6 +66,8 @@ export interface ApiNode {
   kernelVersion?: string
   uptime: string
   lastHeartbeat?: string
+  /** Where the user placed the node on the map. Absent until then. */
+  location?: { latitude: number; longitude: number; city?: string }
 }
 
 export interface ApiProject {

@@ -32,6 +32,7 @@ import { motion } from "motion/react"
 import { Flag } from "@/components/ui/flag"
 import { EmptyState } from "@/components/ui/empty-state"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
+import { NodeLocationCard } from "@/components/nodes/node-location-card"
 import { NodeMetricsCharts } from "@/components/nodes/node-metrics-charts"
 import { NodeTraefikConfigView } from "@/components/nodes/node-traefik-config-view"
 import {
@@ -516,6 +517,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         </div>
       </div>
 
+      <NodeLocationCard node={node} />
+
       {/* Tabs Toolbar */}
       <div
         ref={tabBarRef}
@@ -584,7 +587,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             />
           )}
           <Radio className="size-3.5" />
-          <span>gRPC Stream Log</span>
+          <span>Agent Report</span>
         </button>
 
         <button
