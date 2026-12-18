@@ -78,6 +78,16 @@ export function formatDateTime(value?: string | null): string {
   })
 }
 
+// Per-node values are already rounded to 1 decimal; summing them re-introduces
+// float noise (e.g. 30.799999999999997), so round the fleet total the same way.
+export function sumTotalMemoryGb(
+  nodes: ReadonlyArray<Pick<ClusterNode, "totalMemoryGb">>
+): number {
+  return (
+    Math.round(nodes.reduce((acc, n) => acc + n.totalMemoryGb, 0) * 10) / 10
+  )
+}
+
 export function formatCommitHash(hash?: string | null, length = 7): string {
   if (!hash) return "untracked"
   const clean = hash.trim()

@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test"
 import {
   adaptService,
   applyContainerTelemetryToServices,
+  sumTotalMemoryGb,
 } from "@/lib/adapters"
 import { resolveClusterDnsTargetIp } from "@/lib/domain"
 import { formatPortMappingDisplay } from "@/lib/ports"
@@ -206,5 +207,25 @@ describe("Issue #29 Wave B fixes", () => {
     expect(updated[2].metrics.memoryMb).toBe(8)
     expect(updated[2].metrics.cpuPercent).toBe(0.4)
     expect(updated[2].metrics.memoryLimitMb).toBe(512)
+  })
+})
+
+describe("Fleet memory total formatting (#43)", () => {
+  test("sumTotalMemoryGb rounds float sums to one decimal", () => {
+    // 23.4 + 7.4 style per-node values accumulate float noise.
+    expect(
+      sumTotalMemoryGb([
+        { totalMemoryGb: 23.4 },
+        { totalMemoryGb: 7.4 },
+      ])
+    ).toBe(30.8)
+    expect(
+      sumTotalMemoryGb([
+        { totalMemoryGb: 0.1 },
+        { totalMemoryGb: 0.2 },
+        { totalMemoryGb: 30.5 },
+      ])
+    ).toBe(30.8)
+    expect(sumTotalMemoryGb([])).toBe(0)
   })
 })
