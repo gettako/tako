@@ -13,13 +13,7 @@ TAKO has no tagged releases yet. Updates pull the latest `main`, so take a [snap
 
 ## Update from the console
 
-Open **Settings → Overview** and choose **Update Platform**. You can update everything or one part:
-
-| Target | What it updates |
-| :--- | :--- |
-| Control plane | `tako-server`, `tako-console` and the master's `tako-agent`. The console is briefly unavailable. |
-| Agents | The `tako-agent` on workers. |
-| Traefik | The ingress container, keeping certificates and routes. |
+Open **Settings → Overview** and choose **Update Platform**. **Whole cluster** updates Tako itself, with the checks described below; **Traefik ingress** restarts the ingress container on every node, keeping certificates and routes. A single node can also be updated from its card in **Nodes**.
 
 Running application containers keep serving while the control plane restarts.
 
@@ -37,9 +31,7 @@ Before anything starts, every selected node is checked: the git checkout and `or
 
 If a node fails a check, Tako puts that node's previous containers and source back and stops; the nodes after it are not touched and the dialog says what failed and shows the last lines of that node's updater log, so you do not need a shell on the node to see why. A node that is offline is skipped and listed. A rollback restores containers, not the database: the snapshot id is shown for that case.
 
-To try it on one node first, tick it under **Only these nodes**; the rest of the cluster is left alone. Nodes still on a version from before this feature cannot start it themselves: update them once with the **Control Plane** or **Edge Agents** scope, which pulls `main` for you, and from then on **Whole cluster** does it.
-
-Agents older than this feature cannot run the checked update; Tako falls back to the plain update for them and judges the result by the build they report afterwards.
+To try it on one node first, tick it under **Only these nodes**, or press the update button on its card in **Nodes**; the rest of the cluster is left alone. A node that shows **behind master** has a button for exactly that.
 
 ## Update from the machine
 

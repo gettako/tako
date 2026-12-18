@@ -6,6 +6,7 @@ import {
 } from "@/lib/node-removal"
 import { apiDelete, apiGet, apiPatch, apiPost, type ApiNode } from "@/lib/api"
 import { adaptNode, sortNodes } from "@/lib/adapters"
+import { startOta } from "@/services/settings.service"
 import type { ClusterNode } from "@/types/platform"
 
 export interface RawNodeMetric {
@@ -101,19 +102,9 @@ export async function pingNode(id: string): Promise<number | null> {
   }
 }
 
+/** Updates one node to the head of main through the checked update; progress is at /system/ota. */
 export async function restartNodeAgent(id: string): Promise<void> {
-  await updateNodeAgent(id)
-}
-
-export async function updateNodeAgent(
-  id: string
-): Promise<{ success: boolean; message: string }> {
-  return withDeployDrain((force) =>
-    apiPost<{ success: boolean; message: string }>(
-      `/nodes/${id}/update${force ? "?force=true" : ""}`,
-      {}
-    )
-  )
+  await startOta([id])
 }
 
 export async function upgradeNodeTraefik(

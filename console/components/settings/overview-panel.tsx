@@ -72,7 +72,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const [otaError, setOtaError] = React.useState("")
   const [otaNodeIds, setOtaNodeIds] = React.useState<string[]>([])
   const [updateTarget, setUpdateTarget] = React.useState<
-    "all" | "control-plane" | "agents" | "traefik"
+    "all" | "traefik"
   >("all")
 
   // Real Computed Cluster Metrics
@@ -589,8 +589,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { id: "all" as const, label: "Whole cluster", desc: "One node at a time, checked" },
-                  { id: "control-plane" as const, label: "Control Plane", desc: "Console, Server, Traefik" },
-                  { id: "agents" as const, label: "Edge Agents", desc: "Worker node daemons" },
                   { id: "traefik" as const, label: "Traefik Ingress", desc: "Cluster reverse proxies" },
                 ].map((item) => (
                   <button
@@ -622,7 +620,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 <span>Snapshot first, checked per node</span>
               </div>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                A database snapshot is taken before anything restarts. The whole-cluster update builds the new version while everything keeps running, then restarts workers one at a time and the master last. A node that does not come back on the new build is restored to its previous containers and the update stops there. Other scopes restart their components without these checks.
+                A database snapshot is taken before anything restarts. The whole-cluster update builds the new version while everything keeps running, then restarts workers one at a time and the master last. A node that does not come back on the new build is restored to its previous containers and the update stops there. Traefik is restarted without these checks.
               </p>
             </div>
 

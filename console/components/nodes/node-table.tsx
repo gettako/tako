@@ -11,7 +11,6 @@ import { OsIcon } from "@/components/ui/os-icon"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import { NodeRoleBadge } from "@/components/nodes/node-role-badge"
 import { NODE_ROLE, NODE_STATUS, type ClusterNode } from "@/types/platform"
-import { useUpdateNodeAgent } from "@/hooks/use-nodes"
 import { copyToClipboard } from "@/lib/clipboard"
 import { formatNodeLocation } from "@/lib/adapters"
 import { activeStatusDotClass } from "@/lib/status"
@@ -20,13 +19,21 @@ import { cn } from "@/lib/utils"
 interface NodeTableProps {
   nodes: ClusterNode[]
   onDelete?: (node: ClusterNode) => void
+  onUpdate?: (node: ClusterNode) => Promise<void>
+  /** Nodes whose update is running. */
+  updatingIds?: string[]
 }
 
-export function NodeTable({ nodes, onDelete }: NodeTableProps) {
+export function NodeTable({
+  nodes,
+  onDelete,
+  onUpdate,
+  updatingIds = [],
+}: NodeTableProps) {
   const [copiedId, setCopiedId] = React.useState<string | null>(null)
   const [updatingNodeId, setUpdatingNodeId] = React.useState<string | null>(null)
   const [updatedSuccessId, setUpdatedSuccessId] = React.useState<string | null>(null)
-  const updateAgentMutation = useUpdateNodeAgent()
+  const isBusy = (id: string) => updatingNodeId === id || updatingIds.includes(id)
 
   const handleCopyIp = async (id: string, ip: string, e?: React.MouseEvent) => {
     e?.stopPropagation()
@@ -42,7 +49,7 @@ export function NodeTable({ nodes, onDelete }: NodeTableProps) {
     e?.preventDefault()
     setUpdatingNodeId(node.id)
     try {
-      await updateAgentMutation.mutateAsync(node.id)
+      await onUpdate?.(node)
       setUpdatedSuccessId(node.id)
       setTimeout(() => setUpdatedSuccessId(null), 3000)
     } finally {
@@ -178,7 +185,14 @@ export function NodeTable({ nodes, onDelete }: NodeTableProps) {
                         {node.agentVersion || "unknown build"}
                       </span>
                       {node.agentConnected && (
-                        <AgentBuildBadge build={node.agentBuild} />
+                        <AgentBuildBadge
+                          build={node.agentBuild}
+                          onUpdate={
+                            onUpdate && !isBusy(node.id)
+                              ? () => void handleUpdateAgent(node)
+                              : undefined
+                          }
+                        />
                       )}
                       {!node.agentConnected && (
                         <span className="text-[11px] text-muted-foreground">
@@ -186,24 +200,24 @@ export function NodeTable({ nodes, onDelete }: NodeTableProps) {
                         </span>
                       )}
                     </div>
-                    {node.agentConnected && (
+                    {node.agentConnected && onUpdate && (
                       <Button
                         type="button"
                         size="icon-xs"
                         variant="ghost"
-                        disabled={updatingNodeId === node.id}
+                        disabled={isBusy(node.id)}
                         onClick={(e) => handleUpdateAgent(node, e)}
                         className="size-5 text-muted-foreground transition-colors hover:text-primary"
                         title={
-                          updatingNodeId === node.id
-                            ? "Dispatching agent update..."
+                          isBusy(node.id)
+                            ? "Updating this node..."
                             : updatedSuccessId === node.id
-                              ? "Update signal sent!"
-                              : "Update Agent to latest version"
+                              ? "Update started"
+                              : "Update this node to the latest version"
                         }
-                        aria-label="Update Agent"
+                        aria-label="Update node"
                       >
-                        {updatingNodeId === node.id ? (
+                        {isBusy(node.id) ? (
                           <Loader2 className="size-3 animate-spin text-primary" />
                         ) : updatedSuccessId === node.id ? (
                           <Check className="size-3 text-emerald-500" />
@@ -266,23 +280,23 @@ export function NodeTable({ nodes, onDelete }: NodeTableProps) {
 
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1.5">
-                    {node.agentConnected && (
+                    {node.agentConnected && onUpdate && (
                       <Button
                         type="button"
                         size="icon-xs"
                         variant="ghost"
-                        disabled={updatingNodeId === node.id}
+                        disabled={isBusy(node.id)}
                         onClick={(e) => handleUpdateAgent(node, e)}
                         className="size-7 text-muted-foreground hover:bg-primary/10 hover:text-primary"
                         title={
-                          updatingNodeId === node.id
-                            ? "Updating Agent..."
+                          isBusy(node.id)
+                            ? "Updating this node..."
                             : updatedSuccessId === node.id
-                              ? "Agent update dispatched"
-                              : "Update Agent to latest version"
+                              ? "Update started"
+                              : "Update this node to the latest version"
                         }
                       >
-                        {updatingNodeId === node.id ? (
+                        {isBusy(node.id) ? (
                           <Loader2 className="size-3.5 animate-spin text-primary" />
                         ) : updatedSuccessId === node.id ? (
                           <Check className="size-3.5 text-emerald-500" />

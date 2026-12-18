@@ -23,7 +23,6 @@ import { DockerIcon, OsIcon } from "@/components/ui/os-icon"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import { NodeRoleBadge } from "@/components/nodes/node-role-badge"
 import { NODE_ROLE, NODE_STATUS, type ClusterNode } from "@/types/platform"
-import { useUpdateNodeAgent } from "@/hooks/use-nodes"
 import { copyToClipboard } from "@/lib/clipboard"
 import { formatNodeLocation } from "@/lib/adapters"
 import { statusDotClass } from "@/lib/status"
@@ -32,13 +31,15 @@ import { cn } from "@/lib/utils"
 interface NodeCardProps {
   node: ClusterNode
   onDelete?: (node: ClusterNode) => void
+  onUpdate?: (node: ClusterNode) => Promise<void>
+  /** An update of this node is running. */
+  updating?: boolean
 }
 
-export function NodeCard({ node, onDelete }: NodeCardProps) {
+export function NodeCard({ node, onDelete, onUpdate, updating }: NodeCardProps) {
   const [copied, setCopied] = React.useState(false)
   const [isUpdating, setIsUpdating] = React.useState(false)
   const [updateSuccess, setUpdateSuccess] = React.useState(false)
-  const updateAgentMutation = useUpdateNodeAgent()
 
   const handleCopyIp = async (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -49,12 +50,12 @@ export function NodeCard({ node, onDelete }: NodeCardProps) {
     }
   }
 
-  const handleUpdateAgent = async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    e.preventDefault()
+  const handleUpdateNode = async (e?: React.MouseEvent) => {
+    e?.stopPropagation()
+    e?.preventDefault()
     setIsUpdating(true)
     try {
-      await updateAgentMutation.mutateAsync(node.id)
+      await onUpdate?.(node)
       setUpdateSuccess(true)
       setTimeout(() => setUpdateSuccess(false), 3000)
     } finally {
@@ -168,25 +169,32 @@ export function NodeCard({ node, onDelete }: NodeCardProps) {
                 ? node.agentVersion || "unknown build"
                 : node.lastHeartbeat || "offline"}
             </span>
-            {node.agentConnected && <AgentBuildBadge build={node.agentBuild} />}
             {node.agentConnected && (
+              <AgentBuildBadge
+                build={node.agentBuild}
+                onUpdate={
+                  onUpdate && !updating ? () => void handleUpdateNode() : undefined
+                }
+              />
+            )}
+            {node.agentConnected && onUpdate && (
               <Button
                 type="button"
                 size="icon-xs"
                 variant="ghost"
-                disabled={isUpdating}
-                onClick={handleUpdateAgent}
+                disabled={isUpdating || updating}
+                onClick={handleUpdateNode}
                 className="relative z-10 size-5 text-muted-foreground transition-colors hover:text-primary"
                 title={
-                  isUpdating
-                    ? "Dispatching agent update..."
+                  isUpdating || updating
+                    ? "Updating this node..."
                     : updateSuccess
-                      ? "Update signal sent!"
-                      : "Update Agent to latest version"
+                      ? "Update started"
+                      : "Update this node to the latest version"
                 }
-                aria-label="Update Agent"
+                aria-label="Update node"
               >
-                {isUpdating ? (
+                {isUpdating || updating ? (
                   <Loader2 className="size-2.5 animate-spin text-primary" />
                 ) : updateSuccess ? (
                   <Check className="size-2.5 text-emerald-500" />
