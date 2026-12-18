@@ -1270,78 +1270,6 @@ export function ServiceSettingsView({
                 </div>
               </div>
 
-              {/* DNS Setup Guide */}
-              <div className="rounded border border-border/80 bg-card p-4">
-                <span className="text-xs font-semibold text-foreground">
-                  DNS Configuration Instructions
-                </span>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Point your domain registrar DNS records to the Tako edge
-                  cluster IP or CNAME target.
-                </p>
-
-                <div className="mt-3 overflow-x-auto">
-                  <table className="w-full text-left font-mono text-xs">
-                    <thead>
-                      <tr className="border-b border-border text-muted-foreground">
-                        <th className="pb-2 font-medium">Type</th>
-                        <th className="pb-2 font-medium">Name</th>
-                        <th className="pb-2 font-medium">Target Value</th>
-                        <th className="pb-2 font-medium">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/60">
-                      <tr>
-                        <td className="py-2 font-bold text-foreground">
-                          CNAME
-                        </td>
-                        <td className="py-2 text-foreground">@ / subdomain</td>
-                        <td className="py-2 font-bold text-primary">
-                          edge.gettako.dev
-                        </td>
-                        <td className="py-2 font-semibold text-emerald-500">
-                          Active
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-2 font-bold text-foreground">A</td>
-                        <td className="py-2 text-foreground">@</td>
-                        <td className="py-2 text-foreground">
-                          {targetNode?.publicIp ||
-                            targetNode?.ipAddress ||
-                            "Pending node IP"}
-                        </td>
-                        <td className="py-2 font-semibold">
-                          {(() => {
-                            const ip =
-                              targetNode?.publicIp || targetNode?.ipAddress || ""
-                            if (!ip) {
-                              return (
-                                <span className="text-muted-foreground">
-                                  Pending DNS
-                                </span>
-                              )
-                            }
-                            if (isPrivateIp(ip)) {
-                              return (
-                                <span className="text-amber-500">
-                                  Private IP
-                                </span>
-                              )
-                            }
-                            return (
-                              <span className="text-emerald-500">
-                                Ready for DNS
-                              </span>
-                            )
-                          })()}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
               {/* Edge Proxy Options */}
               <div className="space-y-3 pt-2">
                 <span className="text-xs font-semibold text-foreground">
@@ -2682,6 +2610,23 @@ export function ServiceSettingsView({
                 <FieldError id="new-domain-name-error" className="text-[11px]">
                   {domainErrors.domain}
                 </FieldError>
+                {(() => {
+                  const ip = targetNode?.publicIp || targetNode?.ipAddress || ""
+                  const name = newDomainInput.trim() || "this domain"
+                  return ip && !isPrivateIp(ip) ? (
+                    <p className="text-[11px] text-muted-foreground">
+                      Point an A record for{" "}
+                      <code className="font-mono text-foreground">{name}</code>{" "}
+                      at{" "}
+                      <code className="font-mono text-foreground">{ip}</code>.
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-muted-foreground">
+                      This node has no public IP, so a public DNS record cannot
+                      point at it.
+                    </p>
+                  )
+                })()}
               </Field>
               <Field
                 data-invalid={Boolean(domainErrors.path)}
