@@ -146,6 +146,7 @@ export function LiveTopologyMap({
   // Placing a node: drag a pin, or pick an unplaced node and click the map.
   const mapRef = React.useRef<HTMLDivElement>(null)
   const [placingNodeId, setPlacingNodeId] = React.useState<string | null>(null)
+  const [unplacedOpen, setUnplacedOpen] = React.useState(false)
   const [dragPin, setDragPin] = React.useState<{
     id: string
     percentX: number
@@ -613,37 +614,28 @@ export function LiveTopologyMap({
           </span>
         </div>
 
-        {/* Desktop Status Pill (sm+) */}
-        <div className="hidden items-center gap-2 rounded-md border border-border/80 bg-background/90 px-2.5 py-1 text-xs shadow-xs backdrop-blur-md sm:flex">
-          <span className="flex size-2">
-            <span
-              className={cn(
-                "size-2 rounded-full",
-                isStreaming ? "animate-pulse bg-emerald-500" : "bg-amber-500"
-              )}
-            />
-          </span>
+        {/* Desktop status pill (sm+): state, node count and master in one line */}
+        <div
+          className="hidden items-center gap-2 rounded-md border border-border/80 bg-background/90 px-2.5 py-1 text-xs shadow-xs backdrop-blur-md sm:flex"
+          title="Green dot: node online. Red dot: node offline."
+        >
+          <span
+            className={cn(
+              "size-2 rounded-full",
+              isStreaming ? "animate-pulse bg-emerald-500" : "bg-amber-500"
+            )}
+          />
           <span className="font-mono font-medium text-foreground">
             {isStreaming ? "LIVE" : "PAUSED"}
           </span>
           {typeof onlineNodes === "number" && (
-            <>
-              <span className="font-mono text-muted-foreground">•</span>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                {onlineNodes}/{totalNodes} nodes online
-              </span>
-            </>
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {onlineNodes}/{totalNodes} online
+            </span>
           )}
-        </div>
-
-        <div className="hidden items-center gap-2 rounded-md border border-border/80 bg-background/90 px-2.5 py-1 text-xs shadow-xs backdrop-blur-md sm:flex">
-          <span className="font-mono text-muted-foreground">Master Hub:</span>
-          <span className="font-mono font-semibold text-foreground">
-            {masterNode ? masterNode.name : "None"}
-          </span>
           {masterNode && (
-            <span className="font-mono text-[11px] text-emerald-500">
-              ({masterNode.ipAddress})
+            <span className="hidden font-mono text-[11px] text-muted-foreground lg:inline">
+              Master {masterNode.name}
             </span>
           )}
         </div>
@@ -683,18 +675,6 @@ export function LiveTopologyMap({
             ))}
           </div>
         )}
-
-        {/* Map Legend (Desktop) */}
-        <div className="hidden items-center gap-3 rounded-md border border-border/80 bg-background/90 px-3 py-1 font-mono text-[11px] shadow-xs backdrop-blur-md md:flex">
-          <div className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]" />
-            <span className="text-muted-foreground">Healthy Node</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]" />
-            <span className="font-medium text-red-400">Dead / Outage</span>
-          </div>
-        </div>
 
         {/* Direct Fullscreen Wallboard Link */}
         {fullscreenHref && (
@@ -1024,57 +1004,59 @@ export function LiveTopologyMap({
                   />
                 </button>
 
-                {/* Micro-label: Positioned cleanly beside the dot with zoom counter-scaling */}
-                <button
-                  type="button"
-                  onClick={() => onSelectNode(isSelected ? null : node.id)}
-                  aria-label={`Select node ${node.name}`}
-                  className={cn(
-                    "pointer-events-auto absolute top-0 -translate-y-1/2 cursor-pointer whitespace-nowrap focus:outline-hidden",
-                    placeLabelLeft
-                      ? "-left-2 -translate-x-full sm:-left-3.5"
-                      : "left-2 sm:left-3.5"
-                  )}
-                >
-                  <span
-                    style={{
-                      transform: `scale(${Math.min(1.15, Math.max(0.75, 1 / (zoom * 0.85)))})`,
-                      transformOrigin: placeLabelLeft
-                        ? "right center"
-                        : "left center",
-                    }}
+                {/* Micro-label beside the dot. Shown on hover, selection, or when the node is down, so a quiet map stays quiet. */}
+                {(showCard || isDead) && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectNode(isSelected ? null : node.id)}
+                    aria-label={`Select node ${node.name}`}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[9.5px] font-medium shadow-2xs backdrop-blur-xs transition-all sm:text-[10.5px]",
-                      isSelected
-                        ? "border-primary bg-card font-semibold text-foreground shadow-sm ring-2 ring-primary/40"
-                        : isDead
-                          ? "border-red-500/80 bg-red-950/90 text-red-200"
-                          : "border-border/80 bg-background/90 text-foreground hover:border-foreground/40"
+                      "pointer-events-auto absolute top-0 -translate-y-1/2 cursor-pointer whitespace-nowrap focus:outline-hidden",
+                      placeLabelLeft
+                        ? "-left-2 -translate-x-full sm:-left-3.5"
+                        : "left-2 sm:left-3.5"
                     )}
                   >
                     <span
+                      style={{
+                        transform: `scale(${Math.min(1.15, Math.max(0.75, 1 / (zoom * 0.85)))})`,
+                        transformOrigin: placeLabelLeft
+                          ? "right center"
+                          : "left center",
+                      }}
                       className={cn(
-                        "size-1.5 shrink-0 rounded-full",
-                        isDead ? "bg-red-500" : "animate-pulse bg-emerald-500"
+                        "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[9.5px] font-medium shadow-2xs backdrop-blur-xs transition-all sm:text-[10.5px]",
+                        isSelected
+                          ? "border-primary bg-card font-semibold text-foreground shadow-sm ring-2 ring-primary/40"
+                          : isDead
+                            ? "border-red-500/80 bg-red-950/90 text-red-200"
+                            : "border-border/80 bg-background/90 text-foreground hover:border-foreground/40"
                       )}
-                    />
-                    <span>{geo.city}</span>
-                    {isMaster ? (
-                      <span className="py-0.2 rounded bg-primary/20 px-1 font-mono text-[9px] font-bold text-primary">
-                        MASTER
-                      </span>
-                    ) : (
+                    >
                       <span
                         className={cn(
-                          "font-semibold",
-                          isDead ? "text-red-400" : "text-emerald-500"
+                          "size-1.5 shrink-0 rounded-full",
+                          isDead ? "bg-red-500" : "animate-pulse bg-emerald-500"
                         )}
-                      >
-                        {isDead ? "OFFLINE" : "ONLINE"}
-                      </span>
-                    )}
-                  </span>
-                </button>
+                      />
+                      <span>{geo.city}</span>
+                      {isMaster ? (
+                        <span className="py-0.2 rounded bg-primary/20 px-1 font-mono text-[9px] font-bold text-primary">
+                          MASTER
+                        </span>
+                      ) : (
+                        <span
+                          className={cn(
+                            "font-semibold",
+                            isDead ? "text-red-400" : "text-emerald-500"
+                          )}
+                        >
+                          {isDead ? "OFFLINE" : "ONLINE"}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                )}
 
                 {/* Inspection Card: Anchored popup on desktop only */}
                 {showCard && (
@@ -1290,63 +1272,74 @@ export function LiveTopologyMap({
       </div>
 
       {attribution && (
-        <div className="pointer-events-none absolute right-2 bottom-2 z-30 font-mono text-[9px] text-muted-foreground/80 sm:right-4">
+        <div className="pointer-events-none absolute bottom-14 left-1/2 z-30 -translate-x-1/2 font-mono text-[9px] whitespace-nowrap text-muted-foreground/80 sm:bottom-1.5">
           {attribution}
         </div>
       )}
 
       {/* Nodes that have no position on the map yet */}
       {unplacedNodes.length > 0 && (
-        <div className="absolute bottom-2 left-2 z-40 max-w-[60%] rounded-lg border border-border/80 bg-background/90 px-2.5 py-1.5 font-mono text-[10.5px] shadow-md backdrop-blur-md sm:bottom-3 sm:left-4 sm:max-w-sm">
-          <div className="text-[9px] font-semibold tracking-wider text-muted-foreground uppercase">
-            Not on the map ({unplacedNodes.length})
-          </div>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-            {unplacedNodes.map((node) => {
-              const dot = (
-                <span
-                  className={cn(
-                    "size-1.5 shrink-0 rounded-full",
-                    node.status === NODE_STATUS.OFFLINE
-                      ? "bg-red-500"
-                      : "bg-emerald-500"
-                  )}
-                />
-              )
-              return onPlaceNode ? (
-                <button
-                  key={node.id}
-                  type="button"
-                  onClick={() =>
-                    setPlacingNodeId((cur) =>
-                      cur === node.id ? null : node.id
-                    )
-                  }
-                  aria-pressed={placingNodeId === node.id}
-                  className={cn(
-                    "inline-flex min-h-6 items-center gap-1.5 hover:underline",
-                    placingNodeId === node.id
-                      ? "font-semibold text-primary"
-                      : "text-foreground"
-                  )}
-                  title="Place this node on the map"
-                >
-                  {dot}
-                  <span className="truncate">{node.name}</span>
-                  <span className="text-muted-foreground">Place</span>
-                </button>
-              ) : (
-                <Link
-                  key={node.id}
-                  href={`/nodes/${node.id}`}
-                  className="inline-flex items-center gap-1.5 text-foreground hover:underline"
-                >
-                  {dot}
-                  <span className="truncate">{node.name}</span>
-                </Link>
-              )
-            })}
-          </div>
+        <div className="absolute bottom-2 left-2 z-40 max-w-[60%] rounded-lg border border-border/80 bg-background/90 font-mono text-[10.5px] shadow-md backdrop-blur-md sm:bottom-3 sm:left-4 sm:max-w-sm">
+          <button
+            type="button"
+            onClick={() => setUnplacedOpen((open) => !open)}
+            aria-expanded={unplacedOpen || placingNodeId !== null}
+            className="flex min-h-7 w-full items-center gap-1.5 px-2.5 py-1 text-left"
+          >
+            <span className="size-1.5 shrink-0 rounded-full bg-amber-500" />
+            <span>
+              {unplacedNodes.length}{" "}
+              {unplacedNodes.length === 1 ? "node" : "nodes"} not on the map
+            </span>
+          </button>
+          {(unplacedOpen || placingNodeId !== null) && (
+            <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border/60 px-2.5 py-1.5">
+              {unplacedNodes.map((node) => {
+                const dot = (
+                  <span
+                    className={cn(
+                      "size-1.5 shrink-0 rounded-full",
+                      node.status === NODE_STATUS.OFFLINE
+                        ? "bg-red-500"
+                        : "bg-emerald-500"
+                    )}
+                  />
+                )
+                return onPlaceNode ? (
+                  <button
+                    key={node.id}
+                    type="button"
+                    onClick={() =>
+                      setPlacingNodeId((cur) =>
+                        cur === node.id ? null : node.id
+                      )
+                    }
+                    aria-pressed={placingNodeId === node.id}
+                    className={cn(
+                      "inline-flex min-h-6 items-center gap-1.5 hover:underline",
+                      placingNodeId === node.id
+                        ? "font-semibold text-primary"
+                        : "text-foreground"
+                    )}
+                    title="Place this node on the map"
+                  >
+                    {dot}
+                    <span className="truncate">{node.name}</span>
+                    <span className="text-muted-foreground">Place</span>
+                  </button>
+                ) : (
+                  <Link
+                    key={node.id}
+                    href={`/nodes/${node.id}`}
+                    className="inline-flex items-center gap-1.5 text-foreground hover:underline"
+                  >
+                    {dot}
+                    <span className="truncate">{node.name}</span>
+                  </Link>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
 

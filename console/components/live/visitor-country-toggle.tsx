@@ -59,7 +59,7 @@ export function VisitorCountryToggle() {
       }
     >
       <Globe className="size-3.5" />
-      <span className="hidden md:inline">Visitor countries</span>
+      <span className="hidden xl:inline">Visitor countries</span>
     </Button>
   )
 }

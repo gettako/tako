@@ -1,0 +1,56 @@
+import { expect, test } from "@playwright/test"
+
+import { mockApi } from "./fixtures/mock-api"
+
+test.describe("Live layout", () => {
+  test("the access log is a side panel on wide screens that can be hidden and stays hidden", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await mockApi(page, { authenticated: true })
+    await page.goto("/live")
+
+    const log = page.getByText("Traefik access log")
+    await expect(log).toBeVisible()
+    const map = page.getByRole("button", { name: "Zoom In" })
+    const logBox = (await log.boundingBox())!
+    const mapBox = (await map.boundingBox())!
+    // Beside the map, not under it.
+    expect(logBox.x).toBeGreaterThan(mapBox.x)
+
+    await page.getByRole("button", { name: "Hide the access log" }).click()
+    await expect(log).toBeHidden()
+
+    await page.reload()
+    await expect(
+      page.getByRole("button", { name: "Show the access log" })
+    ).toBeVisible()
+    await expect(page.getByText("Traefik access log")).toBeHidden()
+
+    await page.getByRole("button", { name: "Show the access log" }).click()
+    await expect(page.getByText("Traefik access log")).toBeVisible()
+  })
+
+  test("a node without a position is one collapsed chip that opens on click", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await mockApi(page, { authenticated: true })
+    await page.goto("/live")
+
+    const chip = page.getByRole("button", { name: /1 node not on the map/ })
+    await expect(chip).toHaveAttribute("aria-expanded", "false")
+    await expect(page.getByRole("button", { name: /Place/ })).toHaveCount(0)
+    await chip.click()
+    await expect(page.getByRole("button", { name: /Place/ })).toBeVisible()
+  })
+
+  test("a phone opens on the map", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await mockApi(page, { authenticated: true })
+    await page.goto("/live")
+    await expect(page.getByText("Traefik access log")).toBeHidden()
+    await page.getByRole("button", { name: "log", exact: true }).click()
+    await expect(page.getByText("Traefik access log")).toBeVisible()
+  })
+})

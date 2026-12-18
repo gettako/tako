@@ -87,7 +87,7 @@ test.describe("Node map location", () => {
     const sent = await serveNode(page)
 
     await page.goto("/live")
-    await expect(page.getByText("Not on the map (1)")).toBeVisible()
+    await page.getByRole("button", { name: /1 node not on the map/ }).click()
 
     await page.getByRole("button", { name: /Place/ }).click()
     await expect(page.getByText("Click the map to place")).toBeVisible()
@@ -106,7 +106,7 @@ test.describe("Node map location", () => {
     expect(placed.longitude).toBeGreaterThan(95)
     expect(placed.longitude).toBeLessThan(135)
 
-    await expect(page.getByText("Not on the map")).toHaveCount(0)
+    await expect(page.getByText("not on the map")).toHaveCount(0)
     await expect(
       page.getByRole("button", { name: /Node tako-master/ })
     ).toBeVisible()
