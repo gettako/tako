@@ -40,14 +40,9 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
         >
           <TakoLogo className="size-7 shrink-0" />
           {!isCollapsed && (
-            <div className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-bold tracking-tight text-foreground">
-                {siteConfig.name}
-              </span>
-              <span className="truncate font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
-                Edge Orchestrator
-              </span>
-            </div>
+            <span className="truncate text-sm font-bold tracking-tight text-foreground">
+              {siteConfig.name}
+            </span>
           )}
         </Link>
       </div>
