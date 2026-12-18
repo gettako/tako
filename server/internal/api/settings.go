@@ -594,17 +594,17 @@ var sensitiveSettingKeys = map[string]bool{
 // encryptedAtRestExtraKeys lists credential fields encrypted in SQLite at rest in addition to
 // sensitiveSettingKeys (for example S3 access key IDs and outbound notification webhook URLs).
 var encryptedAtRestExtraKeys = map[string]bool{
-	"accesskeyid":     true,
-	"access_key_id":   true,
-	"accesskey":       true,
-	"access_key":      true,
-	"webhookurl":      true,
-	"webhook_url":     true,
-	"discordwebhook":  true,
-	"discord_webhook": true,
-	"slackwebhook":    true,
-	"slack_webhook":   true,
-	"slackwebhookurl": true,
+	"accesskeyid":       true,
+	"access_key_id":     true,
+	"accesskey":         true,
+	"access_key":        true,
+	"webhookurl":        true,
+	"webhook_url":       true,
+	"discordwebhook":    true,
+	"discord_webhook":   true,
+	"slackwebhook":      true,
+	"slack_webhook":     true,
+	"slackwebhookurl":   true,
 	"slack_webhook_url": true,
 }
 

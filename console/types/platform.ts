@@ -545,7 +545,14 @@ export interface ServiceBackupConfig {
   enabled: boolean
   cronSchedule: string
   targetContainer: string
-  databaseType: "postgres" | "mysql" | "mariadb" | "redis" | "mongodb" | "none" | "auto"
+  databaseType:
+    | "postgres"
+    | "mysql"
+    | "mariadb"
+    | "redis"
+    | "mongodb"
+    | "none"
+    | "auto"
   databaseName?: string
   databaseUser?: string
   retentionDays: number

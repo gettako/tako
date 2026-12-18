@@ -156,7 +156,9 @@ export function PageHeader({
                       className="gap-2 text-xs"
                     >
                       {Icon && (
-                        <Icon className={cn("size-3.5", action.iconClassName)} />
+                        <Icon
+                          className={cn("size-3.5", action.iconClassName)}
+                        />
                       )}
                       <span>{action.label}</span>
                     </DropdownMenuItem>

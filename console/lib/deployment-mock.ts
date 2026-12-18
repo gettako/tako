@@ -207,7 +207,10 @@ export function generateStepsForDeployment(
         }
       }
       // If clone step omitted in direct image deploy
-      if (canonical.name === "Clone" && dep.status !== DEPLOYMENT_STATUS.FAILED) {
+      if (
+        canonical.name === "Clone" &&
+        dep.status !== DEPLOYMENT_STATUS.FAILED
+      ) {
         return {
           name: canonical.name,
           status: DEPLOYMENT_STEP_STATUS.SKIPPED,

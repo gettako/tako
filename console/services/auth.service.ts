@@ -12,7 +12,13 @@ import {
   type ApiTwoFactorSetupResponse,
 } from "@/lib/api"
 import { persistSetting } from "@/services/settings.service"
-import { USER_ROLE, type CurrentUserProfile, type UserPasskey, type UserRole, type UserSession } from "@/types/platform"
+import {
+  USER_ROLE,
+  type CurrentUserProfile,
+  type UserPasskey,
+  type UserRole,
+  type UserSession,
+} from "@/types/platform"
 
 export const DEFAULT_USER: CurrentUserProfile = {
   id: "",
@@ -73,14 +79,18 @@ export async function loadProfileExtra(): Promise<Record<string, unknown>> {
 }
 
 export async function getCurrentUser(): Promise<CurrentUserProfile> {
-  const data = await apiGet<{ authenticated: boolean; user: ApiCurrentUser }>("/auth/me")
+  const data = await apiGet<{ authenticated: boolean; user: ApiCurrentUser }>(
+    "/auth/me"
+  )
   const extra = await loadProfileExtra()
   return mapCurrentUser(data.user, {
     handle: (extra.handle as string) || undefined,
     title: (extra.title as string) || undefined,
     bio: (extra.bio as string) || undefined,
     timezone: (extra.timezone as string) || undefined,
-    defaultLanding: (extra.defaultLanding as CurrentUserProfile["defaultLanding"]) || undefined,
+    defaultLanding:
+      (extra.defaultLanding as CurrentUserProfile["defaultLanding"]) ||
+      undefined,
     gpgKeyId: (extra.gpgKeyId as string) || undefined,
   })
 }

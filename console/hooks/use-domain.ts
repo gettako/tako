@@ -128,4 +128,3 @@ export function useUpgradeNodeTraefik(nodeId: string) {
     mutationFn: () => upgradeNodeTraefik(nodeId),
   })
 }
-

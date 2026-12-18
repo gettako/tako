@@ -31,7 +31,12 @@ import {
   domainUrl,
   normalizePath,
 } from "@/lib/domain"
-import { ClusterNode, NODE_STATUS, Project, ProjectService } from "@/types/platform"
+import {
+  ClusterNode,
+  NODE_STATUS,
+  Project,
+  ProjectService,
+} from "@/types/platform"
 import { copyToClipboard } from "@/lib/clipboard"
 import {
   formatRelativeTime,
@@ -168,7 +173,7 @@ export function ServiceOverviewTab({
           100,
           Math.round((effectiveMemoryMb / effectiveMemoryLimitMb) * 100)
         )
-      : latestSample?.memoryPercent ?? 0
+      : (latestSample?.memoryPercent ?? 0)
 
   return (
     <div className="space-y-6">
@@ -244,7 +249,9 @@ export function ServiceOverviewTab({
                   ) : (
                     <Copy className="size-3" />
                   )}
-                  <span>{copiedDomain === "conn-string" ? "Copied" : "Copy"}</span>
+                  <span>
+                    {copiedDomain === "conn-string" ? "Copied" : "Copy"}
+                  </span>
                 </Button>
               </div>
             </div>
@@ -276,9 +283,7 @@ export function ServiceOverviewTab({
             <div
               className={cn(
                 "h-full transition-all duration-500",
-                effectiveCpuPercent > 80
-                  ? "bg-destructive"
-                  : "bg-primary"
+                effectiveCpuPercent > 80 ? "bg-destructive" : "bg-primary"
               )}
               style={{ width: `${Math.min(100, effectiveCpuPercent)}%` }}
             />

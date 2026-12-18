@@ -554,7 +554,10 @@ export function ServiceVolumeBackupsTab({
                 </tr>
               ) : (
                 backups.map((b) => (
-                  <tr key={b.id} className="transition-colors hover:bg-muted/20">
+                  <tr
+                    key={b.id}
+                    className="transition-colors hover:bg-muted/20"
+                  >
                     <td className="px-4 py-3">
                       <div className="font-semibold text-foreground">
                         {b.filename}

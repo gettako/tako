@@ -66,9 +66,9 @@ describe("Deployment cancellation & global queue (#31)", () => {
   })
 
   test("formatCancelDeploymentError handles 404 and 409 cleanly", () => {
-    expect(formatCancelDeploymentError(new ApiError("not found", 404))).toContain(
-      "not found"
-    )
+    expect(
+      formatCancelDeploymentError(new ApiError("not found", 404))
+    ).toContain("not found")
     expect(
       formatCancelDeploymentError(new ApiError("already finished", 409))
     ).toContain("already finished")
@@ -78,7 +78,10 @@ describe("Deployment cancellation & global queue (#31)", () => {
     const originalFetch = globalThis.fetch
     const calls: { method: string; url: string }[] = []
 
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    globalThis.fetch = (async (
+      input: RequestInfo | URL,
+      init?: RequestInit
+    ) => {
       const url = String(input)
       const method = init?.method || "GET"
       calls.push({ method, url })
@@ -155,7 +158,8 @@ describe("Deployment cancellation & global queue (#31)", () => {
       expect(cancelled.status).toBe(DEPLOYMENT_STATUS.CANCELLED)
       expect(
         calls.some(
-          (c) => c.method === "POST" && c.url.includes("/deployments/dep-q1/cancel")
+          (c) =>
+            c.method === "POST" && c.url.includes("/deployments/dep-q1/cancel")
         )
       ).toBe(true)
     } finally {

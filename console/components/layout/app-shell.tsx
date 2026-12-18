@@ -31,7 +31,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const navBadges: Record<string, string | undefined> = {
     "/projects": projects.length > 0 ? `${projects.length}` : undefined,
-    "/deployments": activeQueue.length > 0 ? `${activeQueue.length}` : undefined,
+    "/deployments":
+      activeQueue.length > 0 ? `${activeQueue.length}` : undefined,
     "/nodes": nodes.length > 0 ? `${nodes.length}` : undefined,
   }
 

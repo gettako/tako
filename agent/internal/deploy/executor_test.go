@@ -201,4 +201,3 @@ func TestExecuteDeploy_WithPrivateRegistryAuth(t *testing.T) {
 		t.Errorf("expected Push/Load image step in deployment logs")
 	}
 }
-

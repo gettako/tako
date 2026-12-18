@@ -168,7 +168,9 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
     if (rawMetrics && rawMetrics.length > 0) {
       const mapped: NodeMetricPoint[] = rawMetrics.map((p) => {
         const d = new Date(p.time)
-        const timeStr = !isNaN(d.getTime()) ? d.toTimeString().slice(0, 5) : p.time
+        const timeStr = !isNaN(d.getTime())
+          ? d.toTimeString().slice(0, 5)
+          : p.time
         const ramGb = Number((p.memoryUsedMb / 1024).toFixed(1))
         return {
           time: timeStr,
@@ -177,8 +179,14 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
           ramPercent: p.memoryPercent,
           rxMb: Math.max(0, Math.round((p.networkRxKbps / 1024) * 10) / 10),
           txMb: Math.max(0, Math.round((p.networkTxKbps / 1024) * 10) / 10),
-          diskReadMb: Math.max(0, Math.round((p.diskReadKbps / 1024) * 10) / 10),
-          diskWriteMb: Math.max(0, Math.round((p.diskWriteKbps / 1024) * 10) / 10),
+          diskReadMb: Math.max(
+            0,
+            Math.round((p.diskReadKbps / 1024) * 10) / 10
+          ),
+          diskWriteMb: Math.max(
+            0,
+            Math.round((p.diskWriteKbps / 1024) * 10) / 10
+          ),
           diskPercent: p.diskPercent,
           swapUsedMb: 0,
           swapTotalMb: 0,
@@ -544,7 +552,11 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 {activePoint?.ramPercent ?? node.memoryPercent}%
               </span>{" "}
               • Free:{" "}
-              {Math.max(0, node.totalMemoryGb - (activePoint?.ramGb ?? 0)).toFixed(1)} GB
+              {Math.max(
+                0,
+                node.totalMemoryGb - (activePoint?.ramGb ?? 0)
+              ).toFixed(1)}{" "}
+              GB
             </span>
           </div>
 

@@ -1,10 +1,7 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import {
-  createAuditLog,
-  getAuditLogs,
-} from "@/services/audit.service"
+import { createAuditLog, getAuditLogs } from "@/services/audit.service"
 import type { AuditLogEntry } from "@/types/platform"
 
 export const auditKeys = {
@@ -31,4 +28,3 @@ export function useCreateAuditLog() {
     },
   })
 }
-

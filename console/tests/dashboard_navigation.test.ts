@@ -4,7 +4,9 @@ import { navigationGroups } from "@/config/navigation"
 describe("Dashboard Navigation & Monitoring Targets", () => {
   test("navigation items include monitor and live traffic routes", () => {
     const platformGroup = navigationGroups.find((g) => g.title === "Platform")
-    const infraGroup = navigationGroups.find((g) => g.title === "Infrastructure")
+    const infraGroup = navigationGroups.find(
+      (g) => g.title === "Infrastructure"
+    )
 
     expect(platformGroup).toBeDefined()
     expect(infraGroup).toBeDefined()
@@ -19,7 +21,8 @@ describe("Dashboard Navigation & Monitoring Targets", () => {
   })
 
   test("dashboard view exports valid component function", async () => {
-    const { DashboardView } = await import("@/components/dashboard/dashboard-view")
+    const { DashboardView } =
+      await import("@/components/dashboard/dashboard-view")
     expect(typeof DashboardView).toBe("function")
   })
 })

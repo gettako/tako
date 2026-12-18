@@ -99,8 +99,9 @@ export function CreateProjectDialog({
   const [name, setName] = React.useState("")
   const [slug, setSlug] = React.useState("")
   const [description, setDescription] = React.useState("")
-  const [environment, setEnvironment] =
-    React.useState<ProjectEnvironment>(PROJECT_ENVIRONMENT.PRODUCTION)
+  const [environment, setEnvironment] = React.useState<ProjectEnvironment>(
+    PROJECT_ENVIRONMENT.PRODUCTION
+  )
   const [selectedNode, setSelectedNode] = React.useState(
     nodes[0]?.id || "node-master-sg"
   )

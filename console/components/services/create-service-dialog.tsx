@@ -47,10 +47,7 @@ import {
 } from "@/lib/git"
 import { blocksNewDomains, NO_INGRESS_REASON } from "@/lib/ingress"
 import { validatePortMapping } from "@/lib/ports"
-import {
-  normalizeServiceVolumes,
-  validateServiceVolume,
-} from "@/lib/volumes"
+import { normalizeServiceVolumes, validateServiceVolume } from "@/lib/volumes"
 import {
   NODE_ROLE,
   SERVICE_TYPE,
@@ -669,7 +666,9 @@ function CreateServiceContent({
               : SAMPLE_COMPOSE
             : "",
         ports: parsedPorts,
-        ...(validExtraPorts.length > 0 ? { portMappings: validExtraPorts } : {}),
+        ...(validExtraPorts.length > 0
+          ? { portMappings: validExtraPorts }
+          : {}),
         domains: parsedDomains,
         environmentVars: envVarsRecord,
         ...(cleanVolumes.length > 0 ? { volumes: cleanVolumes } : {}),
@@ -950,7 +949,9 @@ function CreateServiceContent({
                       }}
                       aria-invalid={Boolean(errors.dockerImage)}
                       aria-describedby={
-                        errors.dockerImage ? "service-docker-image-error" : undefined
+                        errors.dockerImage
+                          ? "service-docker-image-error"
+                          : undefined
                       }
                       className="pl-8 font-mono text-xs"
                     />
@@ -969,301 +970,313 @@ function CreateServiceContent({
               </div>
             ) : (
               <>
-            {/* Source Method Selection Tabs */}
-            <div>
-              <FieldLabel className="mb-2 block text-xs font-medium text-foreground">
-                Source Method
-              </FieldLabel>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <button
-                  type="button"
-                  aria-label="Deploy from GitHub Account"
-                  onClick={() => setSourceMode("github")}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-md border p-3 text-left transition-all",
-                    sourceMode === "github"
-                      ? "border-primary bg-primary/5 text-foreground ring-1 ring-primary"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted/40"
-                  )}
-                >
-                  <svg
-                    className="size-4 shrink-0 fill-current text-foreground"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
-                  </svg>
-                  <div>
-                    <div className="text-xs font-semibold text-foreground">
-                      GitHub Account
-                    </div>
-                    <div className="text-[10px] text-muted-foreground">
-                      Connected organization / user
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  aria-label="Deploy from Public Git URL"
-                  onClick={() => setSourceMode("public_url")}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-md border p-3 text-left transition-all",
-                    sourceMode === "public_url"
-                      ? "border-primary bg-primary/5 text-foreground ring-1 ring-primary"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted/40"
-                  )}
-                >
-                  <Globe className="size-4 shrink-0 text-primary" />
-                  <div>
-                    <div className="text-xs font-semibold text-foreground">
-                      Public Git URL
-                    </div>
-                    <div className="text-[10px] text-muted-foreground">
-                      Direct public git repository
-                    </div>
-                  </div>
-                </button>
-
-                {type === SERVICE_TYPE.COMPOSE && (
-                  <button
-                    type="button"
-                    aria-label="Deploy from Stack Template"
-                    onClick={() => setSourceMode("template")}
-                    className={cn(
-                      "flex items-center gap-2.5 rounded-md border p-3 text-left transition-all",
-                      sourceMode === "template"
-                        ? "border-emerald-500 bg-emerald-500/5 text-foreground ring-1 ring-emerald-500"
-                        : "border-border bg-card text-muted-foreground hover:bg-muted/40"
-                    )}
-                  >
-                    <Layers className="size-4 shrink-0 text-emerald-500" />
-                    <div>
-                      <div className="text-xs font-semibold text-foreground">
-                        Stack Template
-                      </div>
-                      <div className="text-[10px] text-muted-foreground">
-                        Preconfigured compose stack
-                      </div>
-                    </div>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Source Option: GitHub Account & Repo */}
-            {sourceMode === "github" && (
-              <div className="space-y-4 rounded-md border border-border bg-muted/20 p-4">
-                {githubAccounts.length === 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    No GitHub repositories are connected yet.{" "}
-                    <Link
-                      href="/settings?tab=git"
-                      className="font-medium text-primary underline-offset-2 hover:underline"
-                    >
-                      Connect the GitHub App
-                    </Link>{" "}
-                    or use a public Git URL.
-                  </p>
-                )}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field data-invalid={Boolean(errors.selectedAccount)}>
-                    <FieldLabel className="text-xs">
-                      GitHub Account / Username
-                    </FieldLabel>
-                    <SearchableSelect
-                      value={selectedAccount}
-                      onChange={handleAccountChange}
-                      options={accountOptions}
-                      placeholder="Select GitHub account..."
-                      searchPlaceholder="Search accounts..."
-                    />
-                    <FieldError
-                      id="service-account-error"
-                      className="text-[11px]"
-                    >
-                      {errors.selectedAccount}
-                    </FieldError>
-                  </Field>
-
-                  <Field data-invalid={Boolean(errors.selectedRepo)}>
-                    <FieldLabel className="text-xs">Repository</FieldLabel>
-                    <SearchableSelect
-                      value={selectedRepo}
-                      onChange={handleRepoChange}
-                      options={repoOptions}
-                      placeholder="Select repository..."
-                      searchPlaceholder="Search repository..."
-                    />
-                    <FieldError id="service-repo-error" className="text-[11px]">
-                      {errors.selectedRepo}
-                    </FieldError>
-                  </Field>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field data-invalid={Boolean(errors.gitBranch)}>
-                    <FieldLabel className="text-xs">Git Branch</FieldLabel>
-                    <GitBranchField
-                      value={gitBranch}
-                      onChange={(value) => {
-                        setGitBranch(value)
-                        clearError("gitBranch")
-                      }}
-                    />
-                    <FieldError
-                      id="service-branch-error"
-                      className="text-[11px]"
-                    >
-                      {errors.gitBranch}
-                    </FieldError>
-                  </Field>
-
-                  <Field data-invalid={Boolean(errors.rootDirectory)}>
-                    <FieldLabel className="text-xs">
-                      Root Directory / Build Path
-                    </FieldLabel>
-                    <Input
-                      placeholder="/"
-                      value={rootDirectory}
-                      onChange={(e) => {
-                        setRootDirectory(e.target.value)
-                        clearError("rootDirectory")
-                      }}
-                      aria-invalid={Boolean(errors.rootDirectory)}
-                      aria-describedby={
-                        errors.rootDirectory ? "service-root-error" : undefined
-                      }
-                      className="font-mono text-xs"
-                    />
-                    <FieldError id="service-root-error" className="text-[11px]">
-                      {errors.rootDirectory}
-                    </FieldError>
-                  </Field>
-                </div>
-              </div>
-            )}
-
-            {/* Source Option: Public Git URL */}
-            {sourceMode === "public_url" && (
-              <div className="space-y-4 rounded-md border border-border bg-muted/20 p-4">
-                <Field data-invalid={Boolean(errors.publicGitUrl)}>
-                  <FieldLabel className="text-xs">Public GitHub URL</FieldLabel>
-                  <div className="relative">
-                    <Globe className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
-                    <Input
-                      required
-                      placeholder="https://github.com/owner/repository"
-                      value={publicGitUrl}
-                      onChange={(e) => handlePublicUrlChange(e.target.value)}
-                      aria-invalid={Boolean(errors.publicGitUrl)}
-                      aria-describedby={
-                        errors.publicGitUrl
-                          ? "service-git-url-error"
-                          : undefined
-                      }
-                      className="pl-8 font-mono text-xs"
-                    />
-                  </div>
-                  <FieldError
-                    id="service-git-url-error"
-                    className="text-[11px]"
-                  >
-                    {errors.publicGitUrl}
-                  </FieldError>
-                  <span className="text-[11px] text-muted-foreground">
-                    Enter any publicly accessible Git repository URL.
-                  </span>
-                </Field>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field data-invalid={Boolean(errors.gitBranch)}>
-                    <FieldLabel className="text-xs">
-                      Branch / Tag / Ref
-                    </FieldLabel>
-                    <GitBranchField
-                      value={gitBranch}
-                      onChange={(value) => {
-                        setGitBranch(value)
-                        clearError("gitBranch")
-                      }}
-                    />
-                    <FieldError
-                      id="service-public-branch-error"
-                      className="text-[11px]"
-                    >
-                      {errors.gitBranch}
-                    </FieldError>
-                  </Field>
-
-                  <Field data-invalid={Boolean(errors.rootDirectory)}>
-                    <FieldLabel className="text-xs">
-                      Build Context Subdirectory
-                    </FieldLabel>
-                    <Input
-                      placeholder="/"
-                      value={rootDirectory}
-                      onChange={(e) => {
-                        setRootDirectory(e.target.value)
-                        clearError("rootDirectory")
-                      }}
-                      aria-invalid={Boolean(errors.rootDirectory)}
-                      aria-describedby={
-                        errors.rootDirectory
-                          ? "service-public-root-error"
-                          : undefined
-                      }
-                      className="font-mono text-xs"
-                    />
-                    <FieldError
-                      id="service-public-root-error"
-                      className="text-[11px]"
-                    >
-                      {errors.rootDirectory}
-                    </FieldError>
-                  </Field>
-                </div>
-              </div>
-            )}
-
-            {/* Source Option: Compose Template (For Compose mode) */}
-            {sourceMode === "template" && type === SERVICE_TYPE.COMPOSE && (
-              <div className="space-y-4 rounded-md border border-border bg-muted/20 p-4">
+                {/* Source Method Selection Tabs */}
                 <div>
-                  <FieldLabel className="mb-2 block text-xs">
-                    Select Compose Stack Template
+                  <FieldLabel className="mb-2 block text-xs font-medium text-foreground">
+                    Source Method
                   </FieldLabel>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                    {COMPOSE_TEMPLATES.map((tmpl) => (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <button
+                      type="button"
+                      aria-label="Deploy from GitHub Account"
+                      onClick={() => setSourceMode("github")}
+                      className={cn(
+                        "flex items-center gap-2.5 rounded-md border p-3 text-left transition-all",
+                        sourceMode === "github"
+                          ? "border-primary bg-primary/5 text-foreground ring-1 ring-primary"
+                          : "border-border bg-card text-muted-foreground hover:bg-muted/40"
+                      )}
+                    >
+                      <svg
+                        className="size-4 shrink-0 fill-current text-foreground"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
+                      </svg>
+                      <div>
+                        <div className="text-xs font-semibold text-foreground">
+                          GitHub Account
+                        </div>
+                        <div className="text-[10px] text-muted-foreground">
+                          Connected organization / user
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-label="Deploy from Public Git URL"
+                      onClick={() => setSourceMode("public_url")}
+                      className={cn(
+                        "flex items-center gap-2.5 rounded-md border p-3 text-left transition-all",
+                        sourceMode === "public_url"
+                          ? "border-primary bg-primary/5 text-foreground ring-1 ring-primary"
+                          : "border-border bg-card text-muted-foreground hover:bg-muted/40"
+                      )}
+                    >
+                      <Globe className="size-4 shrink-0 text-primary" />
+                      <div>
+                        <div className="text-xs font-semibold text-foreground">
+                          Public Git URL
+                        </div>
+                        <div className="text-[10px] text-muted-foreground">
+                          Direct public git repository
+                        </div>
+                      </div>
+                    </button>
+
+                    {type === SERVICE_TYPE.COMPOSE && (
                       <button
-                        key={tmpl.id}
                         type="button"
-                        onClick={() => handleTemplateChange(tmpl.id)}
+                        aria-label="Deploy from Stack Template"
+                        onClick={() => setSourceMode("template")}
                         className={cn(
-                          "rounded-sm border p-2.5 text-left transition-all",
-                          selectedComposeTemplate === tmpl.id
-                            ? "border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500"
-                            : "border-border bg-card hover:bg-muted/40"
+                          "flex items-center gap-2.5 rounded-md border p-3 text-left transition-all",
+                          sourceMode === "template"
+                            ? "border-emerald-500 bg-emerald-500/5 text-foreground ring-1 ring-emerald-500"
+                            : "border-border bg-card text-muted-foreground hover:bg-muted/40"
                         )}
                       >
-                        <div className="text-xs font-semibold text-foreground">
-                          {tmpl.title}
-                        </div>
-                        <div className="mt-1 line-clamp-2 text-[10px] text-muted-foreground">
-                          {tmpl.description}
+                        <Layers className="size-4 shrink-0 text-emerald-500" />
+                        <div>
+                          <div className="text-xs font-semibold text-foreground">
+                            Stack Template
+                          </div>
+                          <div className="text-[10px] text-muted-foreground">
+                            Preconfigured compose stack
+                          </div>
                         </div>
                       </button>
-                    ))}
+                    )}
                   </div>
-                  <FieldError
-                    id="service-template-error"
-                    className="text-[11px]"
-                  >
-                    {errors.selectedComposeTemplate}
-                  </FieldError>
                 </div>
-              </div>
-            )}
+
+                {/* Source Option: GitHub Account & Repo */}
+                {sourceMode === "github" && (
+                  <div className="space-y-4 rounded-md border border-border bg-muted/20 p-4">
+                    {githubAccounts.length === 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        No GitHub repositories are connected yet.{" "}
+                        <Link
+                          href="/settings?tab=git"
+                          className="font-medium text-primary underline-offset-2 hover:underline"
+                        >
+                          Connect the GitHub App
+                        </Link>{" "}
+                        or use a public Git URL.
+                      </p>
+                    )}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <Field data-invalid={Boolean(errors.selectedAccount)}>
+                        <FieldLabel className="text-xs">
+                          GitHub Account / Username
+                        </FieldLabel>
+                        <SearchableSelect
+                          value={selectedAccount}
+                          onChange={handleAccountChange}
+                          options={accountOptions}
+                          placeholder="Select GitHub account..."
+                          searchPlaceholder="Search accounts..."
+                        />
+                        <FieldError
+                          id="service-account-error"
+                          className="text-[11px]"
+                        >
+                          {errors.selectedAccount}
+                        </FieldError>
+                      </Field>
+
+                      <Field data-invalid={Boolean(errors.selectedRepo)}>
+                        <FieldLabel className="text-xs">Repository</FieldLabel>
+                        <SearchableSelect
+                          value={selectedRepo}
+                          onChange={handleRepoChange}
+                          options={repoOptions}
+                          placeholder="Select repository..."
+                          searchPlaceholder="Search repository..."
+                        />
+                        <FieldError
+                          id="service-repo-error"
+                          className="text-[11px]"
+                        >
+                          {errors.selectedRepo}
+                        </FieldError>
+                      </Field>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <Field data-invalid={Boolean(errors.gitBranch)}>
+                        <FieldLabel className="text-xs">Git Branch</FieldLabel>
+                        <GitBranchField
+                          value={gitBranch}
+                          onChange={(value) => {
+                            setGitBranch(value)
+                            clearError("gitBranch")
+                          }}
+                        />
+                        <FieldError
+                          id="service-branch-error"
+                          className="text-[11px]"
+                        >
+                          {errors.gitBranch}
+                        </FieldError>
+                      </Field>
+
+                      <Field data-invalid={Boolean(errors.rootDirectory)}>
+                        <FieldLabel className="text-xs">
+                          Root Directory / Build Path
+                        </FieldLabel>
+                        <Input
+                          placeholder="/"
+                          value={rootDirectory}
+                          onChange={(e) => {
+                            setRootDirectory(e.target.value)
+                            clearError("rootDirectory")
+                          }}
+                          aria-invalid={Boolean(errors.rootDirectory)}
+                          aria-describedby={
+                            errors.rootDirectory
+                              ? "service-root-error"
+                              : undefined
+                          }
+                          className="font-mono text-xs"
+                        />
+                        <FieldError
+                          id="service-root-error"
+                          className="text-[11px]"
+                        >
+                          {errors.rootDirectory}
+                        </FieldError>
+                      </Field>
+                    </div>
+                  </div>
+                )}
+
+                {/* Source Option: Public Git URL */}
+                {sourceMode === "public_url" && (
+                  <div className="space-y-4 rounded-md border border-border bg-muted/20 p-4">
+                    <Field data-invalid={Boolean(errors.publicGitUrl)}>
+                      <FieldLabel className="text-xs">
+                        Public GitHub URL
+                      </FieldLabel>
+                      <div className="relative">
+                        <Globe className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
+                        <Input
+                          required
+                          placeholder="https://github.com/owner/repository"
+                          value={publicGitUrl}
+                          onChange={(e) =>
+                            handlePublicUrlChange(e.target.value)
+                          }
+                          aria-invalid={Boolean(errors.publicGitUrl)}
+                          aria-describedby={
+                            errors.publicGitUrl
+                              ? "service-git-url-error"
+                              : undefined
+                          }
+                          className="pl-8 font-mono text-xs"
+                        />
+                      </div>
+                      <FieldError
+                        id="service-git-url-error"
+                        className="text-[11px]"
+                      >
+                        {errors.publicGitUrl}
+                      </FieldError>
+                      <span className="text-[11px] text-muted-foreground">
+                        Enter any publicly accessible Git repository URL.
+                      </span>
+                    </Field>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <Field data-invalid={Boolean(errors.gitBranch)}>
+                        <FieldLabel className="text-xs">
+                          Branch / Tag / Ref
+                        </FieldLabel>
+                        <GitBranchField
+                          value={gitBranch}
+                          onChange={(value) => {
+                            setGitBranch(value)
+                            clearError("gitBranch")
+                          }}
+                        />
+                        <FieldError
+                          id="service-public-branch-error"
+                          className="text-[11px]"
+                        >
+                          {errors.gitBranch}
+                        </FieldError>
+                      </Field>
+
+                      <Field data-invalid={Boolean(errors.rootDirectory)}>
+                        <FieldLabel className="text-xs">
+                          Build Context Subdirectory
+                        </FieldLabel>
+                        <Input
+                          placeholder="/"
+                          value={rootDirectory}
+                          onChange={(e) => {
+                            setRootDirectory(e.target.value)
+                            clearError("rootDirectory")
+                          }}
+                          aria-invalid={Boolean(errors.rootDirectory)}
+                          aria-describedby={
+                            errors.rootDirectory
+                              ? "service-public-root-error"
+                              : undefined
+                          }
+                          className="font-mono text-xs"
+                        />
+                        <FieldError
+                          id="service-public-root-error"
+                          className="text-[11px]"
+                        >
+                          {errors.rootDirectory}
+                        </FieldError>
+                      </Field>
+                    </div>
+                  </div>
+                )}
+
+                {/* Source Option: Compose Template (For Compose mode) */}
+                {sourceMode === "template" && type === SERVICE_TYPE.COMPOSE && (
+                  <div className="space-y-4 rounded-md border border-border bg-muted/20 p-4">
+                    <div>
+                      <FieldLabel className="mb-2 block text-xs">
+                        Select Compose Stack Template
+                      </FieldLabel>
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                        {COMPOSE_TEMPLATES.map((tmpl) => (
+                          <button
+                            key={tmpl.id}
+                            type="button"
+                            onClick={() => handleTemplateChange(tmpl.id)}
+                            className={cn(
+                              "rounded-sm border p-2.5 text-left transition-all",
+                              selectedComposeTemplate === tmpl.id
+                                ? "border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500"
+                                : "border-border bg-card hover:bg-muted/40"
+                            )}
+                          >
+                            <div className="text-xs font-semibold text-foreground">
+                              {tmpl.title}
+                            </div>
+                            <div className="mt-1 line-clamp-2 text-[10px] text-muted-foreground">
+                              {tmpl.description}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                      <FieldError
+                        id="service-template-error"
+                        className="text-[11px]"
+                      >
+                        {errors.selectedComposeTemplate}
+                      </FieldError>
+                    </div>
+                  </div>
+                )}
               </>
             )}
 
@@ -1748,7 +1761,12 @@ function CreateServiceContent({
                       setPortMappingError(null)
                       setExtraPortMappings((prev) => [
                         ...prev,
-                        { host: 53, container: 53, protocol: "udp", hostIp: "" },
+                        {
+                          host: 53,
+                          container: 53,
+                          protocol: "udp",
+                          hostIp: "",
+                        },
                       ])
                     }}
                     className="h-7 gap-1 px-2.5 text-xs font-medium"
@@ -2010,7 +2028,12 @@ function CreateServiceContent({
                     setVolumeError(null)
                     setVolumes((prev) => [
                       ...prev,
-                      { type: "volume", source: "", target: "", readOnly: false },
+                      {
+                        type: "volume",
+                        source: "",
+                        target: "",
+                        readOnly: false,
+                      },
                     ])
                   }}
                   className="h-7 gap-1 px-2.5 text-xs font-medium"

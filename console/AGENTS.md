@@ -81,7 +81,9 @@ Always use `bun` as the package manager and test runner. Verify your changes bef
 - **Preserve Comments:** Maintain existing relevant comments and avoid injecting unnecessary AI commentary.
 
 <!-- antislop:start -->
+
 ## antislop
+
 The installed skills live in `../.agents/skills/`; the rules for using them are in `../AGENTS.md` ("antislop"). Read them from there for UI, copy, mobile layout and code comment work in this folder.
 <!-- antislop:end -->
 

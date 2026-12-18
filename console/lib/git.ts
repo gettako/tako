@@ -39,7 +39,9 @@ export function normalizeRepositoryUrl(raw: string): string {
 
   if (HOST_SHORTHAND_RE.test(trimmed)) {
     const cleaned = trimmed.replace(/\/+$/, "")
-    return cleaned.endsWith(".git") ? `https://${cleaned}` : `https://${cleaned}.git`
+    return cleaned.endsWith(".git")
+      ? `https://${cleaned}`
+      : `https://${cleaned}.git`
   }
 
   if (BARE_OWNER_REPO_RE.test(trimmed)) {

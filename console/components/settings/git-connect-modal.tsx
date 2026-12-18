@@ -100,7 +100,9 @@ export function GitConnectModal({
   const [appName, setAppName] = React.useState(
     () => `tako-${Math.floor(10000 + Math.random() * 90000)}`
   )
-  const [accountType, setAccountType] = React.useState<"org" | "personal">("org")
+  const [accountType, setAccountType] = React.useState<"org" | "personal">(
+    "org"
+  )
   const [targetOrg, setTargetOrg] = React.useState("gettako")
 
   // PAT Form state
@@ -199,7 +201,11 @@ export function GitConnectModal({
           </button>
         </div>
 
-        <form onSubmit={handleConnectSubmit} noValidate className="space-y-4 pt-2">
+        <form
+          onSubmit={handleConnectSubmit}
+          noValidate
+          className="space-y-4 pt-2"
+        >
           {connectTab === "app" ? (
             <FieldGroup className="gap-3">
               <Field data-invalid={Boolean(errors.appName)}>
@@ -298,7 +304,8 @@ export function GitConnectModal({
                   </FieldError>
                   <p className="mt-1 text-[11px] text-muted-foreground">
                     The App will be registered in your organization settings
-                    (github.com/organizations/{targetOrg || "org"}/settings/apps/new).
+                    (github.com/organizations/{targetOrg || "org"}
+                    /settings/apps/new).
                   </p>
                 </Field>
               ) : (
@@ -345,8 +352,8 @@ export function GitConnectModal({
                   <span>Launch GitHub 1-Click App Registration</span>
                 </Button>
                 <p className="mt-1.5 text-center text-[10px] text-muted-foreground">
-                  Redirects to GitHub to register the app with pre-filled
-                  scopes and returns here automatically.
+                  Redirects to GitHub to register the app with pre-filled scopes
+                  and returns here automatically.
                 </p>
               </div>
             </FieldGroup>
@@ -460,4 +467,3 @@ export function GitConnectModal({
     </Dialog>
   )
 }
-

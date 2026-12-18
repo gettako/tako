@@ -3,7 +3,9 @@ import type { ClusterNode } from "@/types/platform"
 /** What Tako can say about routing on a node. A node that has not reported yet is "unknown", never "none". */
 export type NodeRouting = "routed" | "none" | "down" | "unknown"
 
-export function nodeRouting(node?: Pick<ClusterNode, "ingressStatus">): NodeRouting {
+export function nodeRouting(
+  node?: Pick<ClusterNode, "ingressStatus">
+): NodeRouting {
   switch (node?.ingressStatus) {
     case "active":
       return "routed"
@@ -17,12 +19,16 @@ export function nodeRouting(node?: Pick<ClusterNode, "ingressStatus">): NodeRout
 }
 
 /** True when domains on this node can never be served, so adding one is refused. */
-export function blocksNewDomains(node?: Pick<ClusterNode, "ingressStatus">): boolean {
+export function blocksNewDomains(
+  node?: Pick<ClusterNode, "ingressStatus">
+): boolean {
   return nodeRouting(node) === "none"
 }
 
 /** True when existing domains on this node are not being served right now. */
-export function domainsNotRouted(node?: Pick<ClusterNode, "ingressStatus">): boolean {
+export function domainsNotRouted(
+  node?: Pick<ClusterNode, "ingressStatus">
+): boolean {
   const r = nodeRouting(node)
   return r === "none" || r === "down"
 }

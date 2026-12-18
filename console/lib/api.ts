@@ -517,10 +517,12 @@ export async function apiRequest<T>(
       body = null
     }
     const code =
-      body && typeof body === "object"
-        ? (body as ApiErrorBody).code
-        : undefined
-    throw new ApiError(errorMessage(response.status, body), response.status, code)
+      body && typeof body === "object" ? (body as ApiErrorBody).code : undefined
+    throw new ApiError(
+      errorMessage(response.status, body),
+      response.status,
+      code
+    )
   }
 
   if (response.status === 204) {

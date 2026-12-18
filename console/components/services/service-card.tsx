@@ -135,9 +135,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
               className="inline-flex items-center gap-1 rounded bg-muted/60 px-1.5 py-0.5 text-[11px] font-medium text-foreground"
               title={allPortsTooltip}
             >
-              <span>
-                {formatPortMappingDisplay(primaryPort)}
-              </span>
+              <span>{formatPortMappingDisplay(primaryPort)}</span>
               {extraPortsCount > 0 && (
                 <span className="text-[10px] text-muted-foreground">
                   +{extraPortsCount}

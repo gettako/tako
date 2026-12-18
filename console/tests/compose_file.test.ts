@@ -19,34 +19,40 @@ const VALID_COMPOSE = `services:
 
 describe("composeFile persistence and adaptation (#4)", () => {
   it("sends composeFile on createService and updateService and maps ServiceResponse.composeFile", async () => {
-    const captured: Array<{ method: string; body: Record<string, unknown> }> = []
+    const captured: Array<{ method: string; body: Record<string, unknown> }> =
+      []
 
-    globalThis.fetch = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const parsed = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>
-      captured.push({ method: init?.method || "GET", body: parsed })
-      return new Response(
-        JSON.stringify({
-          id: "srv-compose-1",
-          projectId: "proj-1",
-          nodeId: "node-1",
-          name: "stack-app",
-          slug: "stack-app",
-          type: "docker-compose",
-          status: "stopped",
-          composeFile: parsed.composeFile || "",
-          ports: [8080],
-          domains: [],
-          publishToHost: false,
-          autoRollbackEnabled: true,
-          replicas: 1,
-          limits: { cpuCores: 1, memoryMb: 512, swapMb: 0 },
-          maintenanceMode: false,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        }),
-        { status: 200, headers: { "content-type": "application/json" } }
-      )
-    }) as unknown as typeof fetch
+    globalThis.fetch = mock(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const parsed = JSON.parse(String(init?.body || "{}")) as Record<
+          string,
+          unknown
+        >
+        captured.push({ method: init?.method || "GET", body: parsed })
+        return new Response(
+          JSON.stringify({
+            id: "srv-compose-1",
+            projectId: "proj-1",
+            nodeId: "node-1",
+            name: "stack-app",
+            slug: "stack-app",
+            type: "docker-compose",
+            status: "stopped",
+            composeFile: parsed.composeFile || "",
+            ports: [8080],
+            domains: [],
+            publishToHost: false,
+            autoRollbackEnabled: true,
+            replicas: 1,
+            limits: { cpuCores: 1, memoryMb: 512, swapMb: 0 },
+            maintenanceMode: false,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        )
+      }
+    ) as unknown as typeof fetch
 
     const created = await createService({
       projectId: "proj-1",

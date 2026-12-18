@@ -28,22 +28,8 @@ export function TakoLogo({ className, title, ...props }: TakoLogoProps) {
         strokeLinejoin="miter"
       />
       <line x1="50" y1="50" x2="50" y2="6" stroke="#ff552e" strokeWidth="5" />
-      <line
-        x1="50"
-        y1="50"
-        x2="90"
-        y2="72"
-        stroke="#ff552e"
-        strokeWidth="5"
-      />
-      <line
-        x1="50"
-        y1="50"
-        x2="10"
-        y2="72"
-        stroke="#ff552e"
-        strokeWidth="5"
-      />
+      <line x1="50" y1="50" x2="90" y2="72" stroke="#ff552e" strokeWidth="5" />
+      <line x1="50" y1="50" x2="10" y2="72" stroke="#ff552e" strokeWidth="5" />
       <circle cx="50" cy="6" r="6" fill="#ff552e" />
       <circle cx="90" cy="72" r="6" fill="#10b981" />
       <circle cx="10" cy="72" r="6" fill="#ff552e" />

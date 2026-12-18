@@ -32,9 +32,7 @@ test.describe("Persistent volumes and bind mounts (#2)", () => {
       }
     )
 
-    await page.goto(
-      `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`
-    )
+    await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
     await page.getByRole("button", { name: "Service Settings" }).click()
     await page
       .getByRole("button", { name: /Storage & Volumes/i })
@@ -67,7 +65,12 @@ test.describe("Persistent volumes and bind mounts (#2)", () => {
     ).toBeVisible()
 
     expect(patchedBody.volumes).toEqual([
-      { type: "volume", source: "vault_data", target: "/data", readOnly: false },
+      {
+        type: "volume",
+        source: "vault_data",
+        target: "/data",
+        readOnly: false,
+      },
       {
         type: "bind",
         source: "/etc/localtime",

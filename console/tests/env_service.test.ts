@@ -35,18 +35,25 @@ describe("updateServiceEnvVars contract", () => {
     let capturedMethod = ""
     let capturedBody = ""
 
-    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
-      capturedUrl = String(input)
-      capturedMethod = init?.method || "GET"
-      capturedBody = String(init?.body || "")
-      return new Response(
-        JSON.stringify([
-          { id: "env-1", key: "APP_ENV", value: "production", isSecret: false },
-          { id: "env-2", key: "API_TOKEN", value: "tok", isSecret: true },
-        ]),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      )
-    }) as unknown as typeof fetch
+    globalThis.fetch = mock(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        capturedUrl = String(input)
+        capturedMethod = init?.method || "GET"
+        capturedBody = String(init?.body || "")
+        return new Response(
+          JSON.stringify([
+            {
+              id: "env-1",
+              key: "APP_ENV",
+              value: "production",
+              isSecret: false,
+            },
+            { id: "env-2", key: "API_TOKEN", value: "tok", isSecret: true },
+          ]),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      }
+    ) as unknown as typeof fetch
 
     const result = await updateServiceEnvVars("srv-123", [
       { key: "APP_ENV", value: "production" },
@@ -107,7 +114,7 @@ describe("parseRawEnv", () => {
   })
 
   it("strips matching single or double quotes around the value", () => {
-    expect(parseRawEnv('FOO="bar"\nBAZ=\'qux\'')).toEqual([
+    expect(parseRawEnv("FOO=\"bar\"\nBAZ='qux'")).toEqual([
       { key: "FOO", value: "bar", isSecret: false },
       { key: "BAZ", value: "qux", isSecret: false },
     ])
@@ -166,7 +173,9 @@ describe("formatRawEnv", () => {
       { key: "B", value: "two" },
     ]
     const parsed = parseRawEnv(formatRawEnv(original))
-    expect(parsed.map((p) => ({ key: p.key, value: p.value }))).toEqual(original)
+    expect(parsed.map((p) => ({ key: p.key, value: p.value }))).toEqual(
+      original
+    )
   })
 })
 

@@ -349,7 +349,7 @@ export function GitPanel() {
 
       {/* Reminder banner if app is connected but 0 repos synced */}
       {hasConnectedProviders && syncedRepos.length === 0 && (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-600 dark:text-amber-400">
+        <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-600 sm:flex-row sm:items-center dark:text-amber-400">
           <div className="flex items-center gap-2">
             <ShieldAlert className="size-4 shrink-0" />
             <span>

@@ -211,14 +211,14 @@ func TestExecuteDeploy_FakeDockerFullLifecycleAndPortFallback(t *testing.T) {
 		MemoryLimitMb: 512,
 		Domains:       []string{"deadbeef-web-api.10.0.0.1.sslip.io", "api.example.com"},
 		EnvVars: map[string]string{
-			"_TAKO_REGISTRY_AUTH":           "dXNlcjpwYXNz",
-			"APP_ENV":                       "prod",
-			"TAKO_HEALTHCHECK_PATH":         "/health",
-			"TAKO_HEALTHCHECK_INTERVAL":     "10",
-			"TAKO_HEALTHCHECK_TIMEOUT":      "3",
-			"TAKO_HEALTHCHECK_RETRIES":      "2",
+			"_TAKO_REGISTRY_AUTH":            "dXNlcjpwYXNz",
+			"APP_ENV":                        "prod",
+			"TAKO_HEALTHCHECK_PATH":          "/health",
+			"TAKO_HEALTHCHECK_INTERVAL":      "10",
+			"TAKO_HEALTHCHECK_TIMEOUT":       "3",
+			"TAKO_HEALTHCHECK_RETRIES":       "2",
 			"TAKO_HEALTHCHECK_INITIAL_DELAY": "1",
-			"TAKO_HEALTHCHECK_PORT":         "8080",
+			"TAKO_HEALTHCHECK_PORT":          "8080",
 		},
 	}
 

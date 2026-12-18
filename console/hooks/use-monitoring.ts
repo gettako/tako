@@ -33,4 +33,3 @@ export function useAccessLogs(
     refetchInterval: () => (polling ? 10000 : false),
   })
 }
-

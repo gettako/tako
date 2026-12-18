@@ -53,7 +53,8 @@ export async function getAccessLogs(
   const query = new URLSearchParams()
   if (opts.limit) query.set("limit", String(opts.limit))
   if (opts.nodeId && opts.nodeId !== "all") query.set("nodeId", opts.nodeId)
-  if (opts.serviceId && opts.serviceId !== "all") query.set("serviceId", opts.serviceId)
+  if (opts.serviceId && opts.serviceId !== "all")
+    query.set("serviceId", opts.serviceId)
   if (opts.status && opts.status !== "all") query.set("status", opts.status)
   if (opts.method && opts.method !== "all") query.set("method", opts.method)
   if (opts.search) query.set("search", opts.search)
@@ -67,7 +68,9 @@ export async function getAccessLogs(
       return await apiGet<ApiAccessLog[]>(`/traefik/access-logs${queryString}`)
     } catch {
       try {
-        return await apiGet<ApiAccessLog[]>(`/monitor/access-logs${queryString}`)
+        return await apiGet<ApiAccessLog[]>(
+          `/monitor/access-logs${queryString}`
+        )
       } catch {
         return []
       }
@@ -78,4 +81,3 @@ export async function getAccessLogs(
 export function subscribeLiveEvents(handlers: SseHandlers) {
   return subscribeSse("/events", handlers)
 }
-

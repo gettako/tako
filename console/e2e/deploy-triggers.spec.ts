@@ -15,24 +15,27 @@ test.describe("Watch paths, tag triggers, and skipped deployments (#30)", () => 
 
     let capturedPatch: Record<string, unknown> = {}
 
-    await page.route(`**/api/v1/services/${MOCK_SERVICE.id}`, async (route, req) => {
-      if (req.method() === "PATCH") {
-        capturedPatch = req.postDataJSON() as Record<string, unknown>
+    await page.route(
+      `**/api/v1/services/${MOCK_SERVICE.id}`,
+      async (route, req) => {
+        if (req.method() === "PATCH") {
+          capturedPatch = req.postDataJSON() as Record<string, unknown>
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              ...MOCK_SERVICE,
+              ...capturedPatch,
+            }),
+          })
+        }
         return route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify({
-            ...MOCK_SERVICE,
-            ...capturedPatch,
-          }),
+          body: JSON.stringify(MOCK_SERVICE),
         })
       }
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(MOCK_SERVICE),
-      })
-    })
+    )
     await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, (route) =>
       route.fulfill({
         status: 200,
@@ -44,9 +47,7 @@ test.describe("Watch paths, tag triggers, and skipped deployments (#30)", () => 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
     await page.getByRole("button", { name: /^Service Settings$/i }).click()
 
-    await page
-      .getByLabel(/Watch Paths/i)
-      .fill("apps/web/**, packages/ui/**")
+    await page.getByLabel(/Watch Paths/i).fill("apps/web/**, packages/ui/**")
 
     await Promise.all([
       page.waitForResponse(
@@ -82,25 +83,27 @@ test.describe("Watch paths, tag triggers, and skipped deployments (#30)", () => 
   }) => {
     await mockApi(page, { authenticated: true })
 
-    await page.route(`**/api/v1/deployments?serviceId=${MOCK_SERVICE.id}**`, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify([
-          {
-            id: "dep-skipped-1",
-            serviceId: MOCK_SERVICE.id,
-            status: "skipped",
-            commitHash: "abc1234",
-            commitMessage: "docs: update README only",
-            branch: "main",
-            author: "dev@gettako.dev",
-            durationMs: 0,
-            startedAt: new Date().toISOString(),
-            steps: [],
-          },
-        ]),
-      })
+    await page.route(
+      `**/api/v1/deployments?serviceId=${MOCK_SERVICE.id}**`,
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify([
+            {
+              id: "dep-skipped-1",
+              serviceId: MOCK_SERVICE.id,
+              status: "skipped",
+              commitHash: "abc1234",
+              commitMessage: "docs: update README only",
+              branch: "main",
+              author: "dev@gettako.dev",
+              durationMs: 0,
+              startedAt: new Date().toISOString(),
+              steps: [],
+            },
+          ]),
+        })
     )
 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)

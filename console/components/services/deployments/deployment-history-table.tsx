@@ -102,7 +102,7 @@ export function DeploymentHistoryTable({
         {/* Quick Filter Search & Actions */}
         <div className="flex flex-wrap items-center gap-2">
           <fieldset
-            className="order-3 flex min-w-0 max-w-full basis-full items-center overflow-x-auto rounded-md border border-border bg-background p-0.5 font-mono text-[11px] [scrollbar-width:none] sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
+            className="order-3 flex max-w-full min-w-0 basis-full [scrollbar-width:none] items-center overflow-x-auto rounded-md border border-border bg-background p-0.5 font-mono text-[11px] sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
             aria-label="Filter deployments by status"
           >
             {DEPLOYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
@@ -228,7 +228,9 @@ export function DeploymentHistoryTable({
                   isRunning ? DEPLOYMENT_STATUS.BUILDING : dep.status
                 )
                 const rollbackAllowed = canRollbackDeployment(dep, {
-                  activeDeploymentId: isCurrentActive ? dep.id : activeDeploymentId,
+                  activeDeploymentId: isCurrentActive
+                    ? dep.id
+                    : activeDeploymentId,
                   isDeploying,
                 })
 

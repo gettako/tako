@@ -13,34 +13,39 @@ afterEach(() => {
 describe("pre-built Docker image service mode (#5)", () => {
   it("sends image reference without requiring repository or dockerfile", async () => {
     let capturedBody: Record<string, unknown> = {}
-    globalThis.fetch = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      capturedBody = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>
-      return new Response(
-        JSON.stringify({
-          id: "srv-img-1",
-          projectId: "proj-1",
-          nodeId: "node-1",
-          name: "vaultwarden",
-          slug: "vaultwarden",
-          type: "image",
-          status: "stopped",
-          repository: "",
-          branch: "",
-          dockerfile: "",
-          image: "vaultwarden/server:latest",
-          ports: [80],
-          domains: ["vault.example.com"],
-          publishToHost: false,
-          autoRollbackEnabled: true,
-          replicas: 1,
-          limits: { cpuCores: 1, memoryMb: 512, swapMb: 512 },
-          maintenanceMode: false,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        }),
-        { status: 201, headers: { "content-type": "application/json" } }
-      )
-    }) as unknown as typeof fetch
+    globalThis.fetch = mock(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        capturedBody = JSON.parse(String(init?.body || "{}")) as Record<
+          string,
+          unknown
+        >
+        return new Response(
+          JSON.stringify({
+            id: "srv-img-1",
+            projectId: "proj-1",
+            nodeId: "node-1",
+            name: "vaultwarden",
+            slug: "vaultwarden",
+            type: "image",
+            status: "stopped",
+            repository: "",
+            branch: "",
+            dockerfile: "",
+            image: "vaultwarden/server:latest",
+            ports: [80],
+            domains: ["vault.example.com"],
+            publishToHost: false,
+            autoRollbackEnabled: true,
+            replicas: 1,
+            limits: { cpuCores: 1, memoryMb: 512, swapMb: 512 },
+            maintenanceMode: false,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }),
+          { status: 201, headers: { "content-type": "application/json" } }
+        )
+      }
+    ) as unknown as typeof fetch
 
     const created = await createService({
       projectId: "proj-1",

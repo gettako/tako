@@ -546,8 +546,8 @@ export function DashboardView() {
                   href="/nodes"
                   className="font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
                 >
-                  +{nodes.length - FLEET_PREVIEW_COUNT} more edge nodes in
-                  fleet →
+                  +{nodes.length - FLEET_PREVIEW_COUNT} more edge nodes in fleet
+                  →
                 </Link>
               </div>
             )}
@@ -576,7 +576,10 @@ export function DashboardView() {
                 const isSuccess = entry.status === "success"
                 const isLast = index === recentLogs.length - 1
                 return (
-                  <div key={entry.id} className="grid grid-cols-[14px_1fr] gap-3">
+                  <div
+                    key={entry.id}
+                    className="grid grid-cols-[14px_1fr] gap-3"
+                  >
                     <div className="flex flex-col items-center">
                       <span
                         className={cn(

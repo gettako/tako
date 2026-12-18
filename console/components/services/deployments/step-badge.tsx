@@ -93,7 +93,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
                 className={cn(
                   "relative flex h-7 w-full items-center justify-end gap-1.5 overflow-hidden rounded-md border border-primary/15 bg-primary/5 px-2 text-right transition-all outline-none select-none focus-visible:ring-1 focus-visible:ring-primary sm:h-8",
                   step.status === DEPLOYMENT_STEP_STATUS.PENDING ||
-                  step.status === DEPLOYMENT_STEP_STATUS.SKIPPED
+                    step.status === DEPLOYMENT_STEP_STATUS.SKIPPED
                     ? "cursor-default border-primary/10 bg-primary/[0.02] opacity-60"
                     : "cursor-pointer hover:border-primary/30 hover:bg-primary/10",
                   step.status === DEPLOYMENT_STEP_STATUS.RUNNING &&

@@ -134,9 +134,7 @@ export async function getDomainConfig(): Promise<ClusterDomainConfig> {
     sslStatus:
       (domain.sslStatus as ClusterDomainConfig["sslStatus"]) || "pending_dns",
     sslIssuer: domain.sslIssuer ? String(domain.sslIssuer) : undefined,
-    sslExpiresAt: domain.sslExpiresAt
-      ? String(domain.sslExpiresAt)
-      : undefined,
+    sslExpiresAt: domain.sslExpiresAt ? String(domain.sslExpiresAt) : undefined,
     dnsVerified: Boolean(domain.dnsVerified),
   }
 }
@@ -158,7 +156,8 @@ export async function verifyDomain(
     )
     return {
       ok: res.ok ?? true,
-      message: res.message || `DNS A-Record verified successfully for ${domain}`,
+      message:
+        res.message || `DNS A-Record verified successfully for ${domain}`,
     }
   } catch (err) {
     return {
@@ -172,7 +171,9 @@ export async function verifyDomain(
 }
 
 export async function reloadTraefik(nodeId?: string): Promise<{ ok: boolean }> {
-  const endpoint = nodeId ? `/nodes/${nodeId}/traefik/reload` : "/traefik/reload"
+  const endpoint = nodeId
+    ? `/nodes/${nodeId}/traefik/reload`
+    : "/traefik/reload"
   return apiPost<{ ok: boolean }>(endpoint, {})
 }
 

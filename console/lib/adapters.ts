@@ -213,7 +213,12 @@ export function adaptNode(node: ApiNode): ClusterNode {
       isPrivateIp(targetIp)
         ? 2
         : typeof location.lat === "number" && typeof location.lng === "number"
-          ? calculateGeoDistanceKm(location.lat, location.lng, 1.3521, 103.8198) < 50
+          ? calculateGeoDistanceKm(
+              location.lat,
+              location.lng,
+              1.3521,
+              103.8198
+            ) < 50
             ? 3
             : Math.round(
                 12 +
@@ -312,7 +317,11 @@ export function applyContainerTelemetryToServices(
   services: ProjectService[],
   containers: unknown
 ): ProjectService[] {
-  if (!Array.isArray(containers) || containers.length === 0 || services.length === 0) {
+  if (
+    !Array.isArray(containers) ||
+    containers.length === 0 ||
+    services.length === 0
+  ) {
     return services
   }
 
@@ -461,7 +470,8 @@ export function adaptDeployment(deployment: ApiDeployment): DeploymentRecord {
     nodeId: d.nodeId ?? d.node_id ?? undefined,
     nodeName: d.nodeName ?? d.node_name ?? undefined,
     status: normalizeDeploymentStatus(d.status),
-    rawStatus: typeof d.status === "string" ? d.status.toLowerCase() : undefined,
+    rawStatus:
+      typeof d.status === "string" ? d.status.toLowerCase() : undefined,
     triggerBy: d.author || "system",
     commitHash,
     duration: formatDuration(durationMs),
@@ -578,7 +588,9 @@ export function adaptService(service: ApiService): ProjectService {
     gitBranch: service.branch || "",
     commitHash: service.commitHash || undefined,
     watchPaths: Array.isArray(service.watchPaths)
-      ? service.watchPaths.filter((p) => typeof p === "string" && p.trim().length > 0)
+      ? service.watchPaths.filter(
+          (p) => typeof p === "string" && p.trim().length > 0
+        )
       : [],
     triggerType: service.triggerType === "tag" ? "tag" : "push",
     tagPattern: service.tagPattern || "",

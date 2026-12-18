@@ -565,7 +565,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       {/* Tabs Toolbar */}
       <div
         ref={tabBarRef}
-        className="flex items-center gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex [scrollbar-width:none] items-center gap-1 overflow-x-auto border-b border-border [&::-webkit-scrollbar]:hidden"
       >
         <button
           type="button"

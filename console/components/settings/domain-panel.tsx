@@ -69,16 +69,19 @@ export function DomainPanel() {
   const verifyDomainMutation = useVerifyDomain()
   const reloadTraefikMutation = useReloadTraefik()
 
-  const fallbackDomainConfig = React.useMemo(() => ({
-    domain: "cluster.gettako.dev",
-    sslActive: true,
-    sslAutoRenew: true,
-    dnsProvider: "http01" as const,
-    cloudflareApiToken: "",
-    customDnsIp: "",
-    sslStatus: "pending_dns" as const,
-    dnsVerified: false,
-  }), [])
+  const fallbackDomainConfig = React.useMemo(
+    () => ({
+      domain: "cluster.gettako.dev",
+      sslActive: true,
+      sslAutoRenew: true,
+      dnsProvider: "http01" as const,
+      cloudflareApiToken: "",
+      customDnsIp: "",
+      sslStatus: "pending_dns" as const,
+      dnsVerified: false,
+    }),
+    []
+  )
 
   const domainConfig = initialDomainConfig ?? fallbackDomainConfig
 

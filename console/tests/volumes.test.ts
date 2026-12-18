@@ -96,7 +96,12 @@ describe("persistent volume & bind mount validation (#2)", () => {
       limits: { cpuCores: 1, memoryMb: 512, swapMb: 0 },
       volumes: [
         { type: "volume", source: "vw_data", target: "/data", readOnly: false },
-        { type: "bind", source: "/etc/localtime", target: "/etc/localtime", readOnly: true },
+        {
+          type: "bind",
+          source: "/etc/localtime",
+          target: "/etc/localtime",
+          readOnly: true,
+        },
       ],
       maintenanceMode: false,
       createdAt: new Date().toISOString(),
@@ -115,34 +120,40 @@ describe("persistent volume & bind mount validation (#2)", () => {
   })
 
   it("sends volumes in createService POST and updateService PATCH payloads", async () => {
-    const captured: Array<{ method: string; body: Record<string, unknown> }> = []
-    globalThis.fetch = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const parsed = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>
-      captured.push({ method: init?.method || "GET", body: parsed })
-      return new Response(
-        JSON.stringify({
-          id: "srv-vol",
-          projectId: "proj-1",
-          nodeId: "node-1",
-          name: "vault",
-          slug: "vault",
-          type: "image",
-          status: "stopped",
-          image: "vaultwarden/server:latest",
-          ports: [80],
-          domains: [],
-          publishToHost: false,
-          autoRollbackEnabled: true,
-          replicas: 1,
-          limits: { cpuCores: 1, memoryMb: 512, swapMb: 0 },
-          volumes: parsed.volumes || [],
-          maintenanceMode: false,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        }),
-        { status: 200, headers: { "content-type": "application/json" } }
-      )
-    }) as unknown as typeof fetch
+    const captured: Array<{ method: string; body: Record<string, unknown> }> =
+      []
+    globalThis.fetch = mock(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const parsed = JSON.parse(String(init?.body || "{}")) as Record<
+          string,
+          unknown
+        >
+        captured.push({ method: init?.method || "GET", body: parsed })
+        return new Response(
+          JSON.stringify({
+            id: "srv-vol",
+            projectId: "proj-1",
+            nodeId: "node-1",
+            name: "vault",
+            slug: "vault",
+            type: "image",
+            status: "stopped",
+            image: "vaultwarden/server:latest",
+            ports: [80],
+            domains: [],
+            publishToHost: false,
+            autoRollbackEnabled: true,
+            replicas: 1,
+            limits: { cpuCores: 1, memoryMb: 512, swapMb: 0 },
+            volumes: parsed.volumes || [],
+            maintenanceMode: false,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        )
+      }
+    ) as unknown as typeof fetch
 
     await createService({
       projectId: "proj-1",
@@ -169,7 +180,12 @@ describe("persistent volume & bind mount validation (#2)", () => {
     await updateService("srv-vol", {
       volumes: [
         { type: "volume", source: "vw_data", target: "/data", readOnly: false },
-        { type: "bind", source: "/opt/config", target: "/config", readOnly: true },
+        {
+          type: "bind",
+          source: "/opt/config",
+          target: "/config",
+          readOnly: true,
+        },
       ],
     })
 
@@ -180,7 +196,12 @@ describe("persistent volume & bind mount validation (#2)", () => {
     expect(captured[1].method).toBe("PATCH")
     expect(captured[1].body.volumes).toEqual([
       { type: "volume", source: "vw_data", target: "/data", readOnly: false },
-      { type: "bind", source: "/opt/config", target: "/config", readOnly: true },
+      {
+        type: "bind",
+        source: "/opt/config",
+        target: "/config",
+        readOnly: true,
+      },
     ])
   })
 })

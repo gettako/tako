@@ -38,7 +38,9 @@ import {
 export function LiveTrafficView() {
   const searchParams = useSearchParams()
   const fromParam = searchParams?.get("from")
-  const backHref = (fromParam === "nodes" ? "/nodes" : "/monitor?tab=topology") as Route
+  const backHref = (
+    fromParam === "nodes" ? "/nodes" : "/monitor?tab=topology"
+  ) as Route
   const backLabel = fromParam === "nodes" ? "Nodes" : "Monitor"
 
   const { nodes, services } = usePlatformData()
@@ -50,7 +52,9 @@ export function LiveTrafficView() {
   const [mobileView, setMobileView] = React.useState<"split" | "map" | "log">(
     "split"
   )
-  const [trafficEvents, setTrafficEvents] = React.useState<HttpTrafficEvent[]>([])
+  const [trafficEvents, setTrafficEvents] = React.useState<HttpTrafficEvent[]>(
+    []
+  )
   const [activeTrafficTab, setActiveTrafficTab] = React.useState<
     "http" | "system"
   >("http")
@@ -314,7 +318,7 @@ export function LiveTrafficView() {
             className={cn(
               "h-8 gap-1 px-2 text-xs font-medium sm:px-2.5",
               isNocMode
-                ? "border-primary/50 bg-primary/10 text-primary font-semibold"
+                ? "border-primary/50 bg-primary/10 font-semibold text-primary"
                 : "text-foreground hover:bg-muted"
             )}
             title={
@@ -408,7 +412,7 @@ export function LiveTrafficView() {
             onPointerDown={handleSplitterPointerDown}
             onDoubleClick={handleSplitterDoubleClick}
             className={cn(
-              "group relative z-30 flex h-3.5 w-full shrink-0 cursor-row-resize items-center justify-center select-none touch-none py-0.5",
+              "group relative z-30 flex h-3.5 w-full shrink-0 cursor-row-resize touch-none items-center justify-center py-0.5 select-none",
               isDraggingSplitter && "cursor-row-resize"
             )}
             title="Drag to resize telemetry log height (double click to snap)"
@@ -430,9 +434,7 @@ export function LiveTrafficView() {
         {!isNocMode && (
           <div
             style={
-              mobileView === "split"
-                ? { height: `${logHeight}px` }
-                : undefined
+              mobileView === "split" ? { height: `${logHeight}px` } : undefined
             }
             className={cn(
               mobileView === "map"

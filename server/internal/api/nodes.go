@@ -208,7 +208,6 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		// POST /api/v1/nodes/{id}/reboot
 		r.With(RequireAdmin).Post("/{id}/reboot", handleRebootNode(orch))
 
-
 		// DELETE /api/v1/nodes/{id}
 		r.With(RequireAdmin).Delete("/{id}", func(w http.ResponseWriter, r *http.Request) {
 			id := chi.URLParam(r, "id")

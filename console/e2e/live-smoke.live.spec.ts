@@ -33,7 +33,9 @@ test.describe("Live full-stack console verification (opt-in)", () => {
     await page.getByRole("button", { name: /^login$/i }).click()
 
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 })
-    await expect(page.getByRole("link", { name: "Projects" }).first()).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: "Projects" }).first()
+    ).toBeVisible()
     // Clear expected pre-auth 401 probe from /login before asserting post-login console health
     consoleErrors.length = 0
 

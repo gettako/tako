@@ -59,7 +59,10 @@ describe("Per-service volume backups (#33)", () => {
       createdAt: "2026-01-01T03:00:00Z",
     }
 
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    globalThis.fetch = (async (
+      input: RequestInfo | URL,
+      init?: RequestInit
+    ) => {
       const url = String(input)
       const method = init?.method || "GET"
       calls.push({ method, url })
@@ -70,7 +73,10 @@ describe("Per-service volume backups (#33)", () => {
           headers: { "Content-Type": "application/json" },
         })
       }
-      if (url.includes("/volume-backups/configs") && (method === "POST" || method === "PUT")) {
+      if (
+        url.includes("/volume-backups/configs") &&
+        (method === "POST" || method === "PUT")
+      ) {
         return new Response(JSON.stringify(sampleConfig), {
           status: 200,
           headers: { "Content-Type": "application/json" },
@@ -129,7 +135,9 @@ describe("Per-service volume backups (#33)", () => {
       await restoreVolumeBackup("svc-1", "bak-1")
       await deleteVolumeBackup("svc-1", "bak-1")
 
-      expect(calls.map((c) => `${c.method} ${c.url.replace(/^.*\/api\/v1/, "")}`)).toEqual([
+      expect(
+        calls.map((c) => `${c.method} ${c.url.replace(/^.*\/api\/v1/, "")}`)
+      ).toEqual([
         "GET /services/svc-1/volume-backups/configs",
         "POST /services/svc-1/volume-backups/configs",
         "PUT /services/svc-1/volume-backups/configs/cfg-1",

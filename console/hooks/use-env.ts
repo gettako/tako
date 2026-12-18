@@ -43,4 +43,3 @@ export function useUpdateServiceEnvVars(serviceId: string) {
     },
   })
 }
-

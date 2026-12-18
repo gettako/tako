@@ -36,7 +36,12 @@ interface NodeCardProps {
   updating?: boolean
 }
 
-export function NodeCard({ node, onDelete, onUpdate, updating }: NodeCardProps) {
+export function NodeCard({
+  node,
+  onDelete,
+  onUpdate,
+  updating,
+}: NodeCardProps) {
   const [copied, setCopied] = React.useState(false)
   const [isUpdating, setIsUpdating] = React.useState(false)
   const [updateSuccess, setUpdateSuccess] = React.useState(false)
@@ -173,7 +178,9 @@ export function NodeCard({ node, onDelete, onUpdate, updating }: NodeCardProps) 
               <AgentBuildBadge
                 build={node.agentBuild}
                 onUpdate={
-                  onUpdate && !updating ? () => void handleUpdateNode() : undefined
+                  onUpdate && !updating
+                    ? () => void handleUpdateNode()
+                    : undefined
                 }
               />
             )}

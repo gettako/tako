@@ -71,9 +71,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const [otaReconnecting, setOtaReconnecting] = React.useState(false)
   const [otaError, setOtaError] = React.useState("")
   const [otaNodeIds, setOtaNodeIds] = React.useState<string[]>([])
-  const [updateTarget, setUpdateTarget] = React.useState<
-    "all" | "traefik"
-  >("all")
+  const [updateTarget, setUpdateTarget] = React.useState<"all" | "traefik">(
+    "all"
+  )
 
   // Real Computed Cluster Metrics
   const onlineNodes = nodes.filter((n) => n.status === NODE_STATUS.ONLINE)
@@ -129,7 +129,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       }
     }
     void poll()
-    const timer = followingOta ? setInterval(() => void poll(), 3000) : undefined
+    const timer = followingOta
+      ? setInterval(() => void poll(), 3000)
+      : undefined
     return () => {
       cancelled = true
       if (timer) clearInterval(timer)
@@ -143,7 +145,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       setOtaRun(await startOta(otaNodeIds))
     } catch (error) {
       setOtaError(
-        error instanceof ApiError ? error.message : "Could not start the update."
+        error instanceof ApiError
+          ? error.message
+          : "Could not start the update."
       )
     } finally {
       setIsUpdating(false)
@@ -427,8 +431,11 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           <div className="flex items-center gap-2.5 text-xs">
             <Info className="size-4 shrink-0 text-amber-500" />
             <span className="text-foreground">
-              <strong>{attentionItems.length} subsystem
-              {attentionItems.length > 1 ? "s" : ""}</strong> need
+              <strong>
+                {attentionItems.length} subsystem
+                {attentionItems.length > 1 ? "s" : ""}
+              </strong>{" "}
+              need
               {attentionItems.length > 1 ? "" : "s"} attention before the
               cluster is fully configured.
             </span>
@@ -576,7 +583,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   TARGET VERSION
                 </span>
                 <span className="font-mono font-semibold text-primary">
-                  {systemVersion?.latestVersion || systemVersion?.currentVersion || "unknown"}
+                  {systemVersion?.latestVersion ||
+                    systemVersion?.currentVersion ||
+                    "unknown"}
                 </span>
               </div>
             </div>
@@ -588,8 +597,16 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { id: "all" as const, label: "Whole cluster", desc: "One node at a time, checked" },
-                  { id: "traefik" as const, label: "Traefik Ingress", desc: "Cluster reverse proxies" },
+                  {
+                    id: "all" as const,
+                    label: "Whole cluster",
+                    desc: "One node at a time, checked",
+                  },
+                  {
+                    id: "traefik" as const,
+                    label: "Traefik Ingress",
+                    desc: "Cluster reverse proxies",
+                  },
                 ].map((item) => (
                   <button
                     key={item.id}
@@ -603,7 +620,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                         : "border-border bg-muted/20 text-muted-foreground hover:bg-muted/40"
                     )}
                   >
-                    <span className="font-semibold text-[11px] text-foreground">
+                    <span className="text-[11px] font-semibold text-foreground">
                       {item.label}
                     </span>
                     <span className="text-[10px] text-muted-foreground">
@@ -620,14 +637,21 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 <span>Snapshot first, checked per node</span>
               </div>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                A database snapshot is taken before anything restarts. The whole-cluster update builds the new version while everything keeps running, then restarts workers one at a time and the master last. A node that does not come back on the new build is restored to its previous containers and the update stops there. Traefik is restarted without these checks.
+                A database snapshot is taken before anything restarts. The
+                whole-cluster update builds the new version while everything
+                keeps running, then restarts workers one at a time and the
+                master last. A node that does not come back on the new build is
+                restored to its previous containers and the update stops there.
+                Traefik is restarted without these checks.
               </p>
             </div>
 
             {updateTarget === "all" && systemVersion?.incoming?.length ? (
               <div className="space-y-1.5">
                 <span className="text-[11px] font-medium text-foreground">
-                  Coming in ({systemVersion.commitsBehind ?? systemVersion.incoming.length})
+                  Coming in (
+                  {systemVersion.commitsBehind ?? systemVersion.incoming.length}
+                  )
                 </span>
                 <ul className="max-h-32 space-y-1 overflow-y-auto rounded-md border border-border bg-muted/20 p-2">
                   {systemVersion.incoming.map((c) => (
@@ -697,7 +721,10 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             {updateDone && (
               <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-500">
                 <CheckCircle2 className="size-4 shrink-0" />
-                <span>Update dispatched successfully! Control plane and nodes are reloading.</span>
+                <span>
+                  Update dispatched successfully! Control plane and nodes are
+                  reloading.
+                </span>
               </div>
             )}
           </div>
@@ -717,7 +744,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               type="button"
               size="sm"
               disabled={
-                isUpdating || updateDone || (updateTarget === "all" && isOtaRunning(otaRun))
+                isUpdating ||
+                updateDone ||
+                (updateTarget === "all" && isOtaRunning(otaRun))
               }
               onClick={handleStartUpdate}
               className="gap-1.5 text-xs"

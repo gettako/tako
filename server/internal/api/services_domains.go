@@ -26,15 +26,15 @@ func handleListServiceDomains(orch *orchestrator.Orchestrator) http.HandlerFunc 
 		res := make([]ServiceDomainResponse, 0, len(domainsDB))
 		for _, d := range domainsDB {
 			res = append(res, ServiceDomainResponse{
-				Ingress:         ingress,
-				ID:              d.ID,
-				Domain:          d.Domain,
-				SSL:             d.Ssl != 0,
-				Primary:         d.IsPrimary != 0,
-				Port:            d.Port,
-				Path:            d.Path,
-				TargetService:   d.TargetService,
-				CreatedAt:       d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+				Ingress:       ingress,
+				ID:            d.ID,
+				Domain:        d.Domain,
+				SSL:           d.Ssl != 0,
+				Primary:       d.IsPrimary != 0,
+				Port:          d.Port,
+				Path:          d.Path,
+				TargetService: d.TargetService,
+				CreatedAt:     d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 			})
 		}
 		RespondJSON(w, http.StatusOK, res)
@@ -55,13 +55,13 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 		}
 
 		var req struct {
-			Domain          string `json:"domain"`
-			Port            int64  `json:"port"`
-			Path            string `json:"path"`
-			InternalPath    string `json:"internalPath"`
-			TargetService   string `json:"targetService"`
-			SSL             *bool  `json:"ssl"`
-			Primary         bool   `json:"primary"`
+			Domain        string `json:"domain"`
+			Port          int64  `json:"port"`
+			Path          string `json:"path"`
+			InternalPath  string `json:"internalPath"`
+			TargetService string `json:"targetService"`
+			SSL           *bool  `json:"ssl"`
+			Primary       bool   `json:"primary"`
 		}
 		if err := DecodeJSON(r, &req); err != nil {
 			RespondError(w, http.StatusBadRequest, "invalid request body")
@@ -150,17 +150,17 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 		}
 
 		RespondJSON(w, http.StatusCreated, ServiceDomainResponse{
-			Ingress:         ingress,
-			Warning:         warning,
-			ID:              created.ID,
-			Domain:          created.Domain,
-			SSL:             created.Ssl != 0,
-			Primary:         created.IsPrimary != 0,
-			Port:            created.Port,
-			Path:            created.Path,
-			TargetService:   created.TargetService,
-			InternalPath:    req.InternalPath,
-			CreatedAt:       created.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+			Ingress:       ingress,
+			Warning:       warning,
+			ID:            created.ID,
+			Domain:        created.Domain,
+			SSL:           created.Ssl != 0,
+			Primary:       created.IsPrimary != 0,
+			Port:          created.Port,
+			Path:          created.Path,
+			TargetService: created.TargetService,
+			InternalPath:  req.InternalPath,
+			CreatedAt:     created.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 		})
 	}
 }

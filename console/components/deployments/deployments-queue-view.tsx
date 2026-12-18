@@ -170,7 +170,7 @@ export function DeploymentsQueueView() {
           <div className="mt-2 font-mono text-2xl font-bold text-foreground">
             {activeBuilding.length}
           </div>
-          <p className="mt-1 hidden text-[11px] sm:block text-muted-foreground">
+          <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
             Currently building or deploying on cluster nodes
           </p>
         </div>
@@ -183,7 +183,7 @@ export function DeploymentsQueueView() {
           <div className="mt-2 font-mono text-2xl font-bold text-foreground">
             {queuedItems.length}
           </div>
-          <p className="mt-1 hidden text-[11px] sm:block text-muted-foreground">
+          <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
             Waiting for a build slot on target nodes
           </p>
         </div>
@@ -196,7 +196,7 @@ export function DeploymentsQueueView() {
           <div className="mt-2 font-mono text-2xl font-bold text-foreground">
             {recent.length}
           </div>
-          <p className="mt-1 hidden text-[11px] sm:block text-muted-foreground">
+          <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
             Latest 50 deployments across all projects
           </p>
         </div>
@@ -353,7 +353,9 @@ export function DeploymentsQueueView() {
                           ) : (
                             <Ban className="size-3" />
                           )}
-                          <span>{isQueued ? "Cancel Queue" : "Kill Build"}</span>
+                          <span>
+                            {isQueued ? "Cancel Queue" : "Kill Build"}
+                          </span>
                         </Button>
                       </td>
                     </tr>
@@ -380,7 +382,7 @@ export function DeploymentsQueueView() {
           <div className="flex flex-wrap items-center gap-2">
             <fieldset
               aria-label="Filter recent deployments by status"
-              className="order-2 flex min-w-0 max-w-full basis-full items-center overflow-x-auto rounded-md border border-border bg-background p-0.5 font-mono text-[11px] [scrollbar-width:none] sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
+              className="order-2 flex max-w-full min-w-0 basis-full [scrollbar-width:none] items-center overflow-x-auto rounded-md border border-border bg-background p-0.5 font-mono text-[11px] sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
             >
               {DEPLOYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
                 <button

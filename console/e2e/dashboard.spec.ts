@@ -13,14 +13,18 @@ test.describe("Authenticated dashboard", () => {
     await expect(page.getByText(MOCK_NODE.name).first()).toBeVisible()
   })
 
-  test("navigates to Projects via the sidebar and lists the mocked project", async ({ page }) => {
+  test("navigates to Projects via the sidebar and lists the mocked project", async ({
+    page,
+  }) => {
     await page.goto("/dashboard")
     await page.getByRole("link", { name: "Projects" }).first().click()
     await expect(page).toHaveURL(/\/projects$/)
     await expect(page.getByText(MOCK_PROJECT.name).first()).toBeVisible()
   })
 
-  test("navigates to Nodes via the sidebar and lists the mocked node", async ({ page }) => {
+  test("navigates to Nodes via the sidebar and lists the mocked node", async ({
+    page,
+  }) => {
     await page.goto("/dashboard")
     await page.getByRole("link", { name: "Nodes" }).first().click()
     await expect(page).toHaveURL(/\/nodes$/)

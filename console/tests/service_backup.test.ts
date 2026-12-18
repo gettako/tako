@@ -34,7 +34,8 @@ describe("Service Backup & S3 Storage Configuration", () => {
     const cleanPrefix = prefix.startsWith("/") ? prefix.slice(1) : prefix
     const uri = `s3://${bucket}/${cleanPrefix}${filename}`
 
-    expect(uri).toBe("s3://prod-backups/services/web-api/backups/web-api_20261103_020000.tar.gz")
+    expect(uri).toBe(
+      "s3://prod-backups/services/web-api/backups/web-api_20261103_020000.tar.gz"
+    )
   })
 })
-

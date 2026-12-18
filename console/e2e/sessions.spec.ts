@@ -90,8 +90,12 @@ test.describe("User sessions management", () => {
     await page.goto("/profile")
     await page.getByRole("button", { name: /Active Sessions/i }).click()
 
-    await expect(page.getByText("Workstation Linux", { exact: true })).toBeVisible()
-    await expect(page.getByText("Pixel 9 Mobile", { exact: true })).toBeVisible()
+    await expect(
+      page.getByText("Workstation Linux", { exact: true })
+    ).toBeVisible()
+    await expect(
+      page.getByText("Pixel 9 Mobile", { exact: true })
+    ).toBeVisible()
     await expect(page.getByText("CLI Terminal", { exact: true })).toBeVisible()
 
     // 1. Revoke Pixel 9 Mobile (200)

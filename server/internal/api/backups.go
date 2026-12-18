@@ -480,12 +480,12 @@ func sqliteTableColumns(ctx context.Context, tx *sql.Tx, schema, table string) (
 	var cols []string
 	for rows.Next() {
 		var (
-			cid      int
-			name     string
-			colType  string
-			notNull  int
-			dfltVal  sql.NullString
-			pk       int
+			cid     int
+			name    string
+			colType string
+			notNull int
+			dfltVal sql.NullString
+			pk      int
 		)
 		if err := rows.Scan(&cid, &name, &colType, &notNull, &dfltVal, &pk); err != nil {
 			return nil, err

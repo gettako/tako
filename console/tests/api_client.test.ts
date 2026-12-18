@@ -36,10 +36,22 @@ describe("lib/api client", () => {
 
   it("maps 401, 403, 404, and 500 responses to ApiError with message extraction", async () => {
     const cases = [
-      { status: 401, body: { error: "Unauthorized" }, expected: "Unauthorized" },
-      { status: 403, body: { message: "Admin required" }, expected: "Admin required" },
+      {
+        status: 401,
+        body: { error: "Unauthorized" },
+        expected: "Unauthorized",
+      },
+      {
+        status: 403,
+        body: { message: "Admin required" },
+        expected: "Admin required",
+      },
       { status: 404, body: { error: "Not found" }, expected: "Not found" },
-      { status: 500, body: "Internal error", expected: "Request failed with status 500" },
+      {
+        status: 500,
+        body: "Internal error",
+        expected: "Request failed with status 500",
+      },
     ]
 
     for (const c of cases) {

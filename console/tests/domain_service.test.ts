@@ -41,7 +41,10 @@ describe("getDomainConfig", () => {
 
   it("falls back to platform_settings.clusterDomain when domain_settings is empty", async () => {
     mockSettings({
-      platform_settings: { clusterDomain: "legacy.gettako.dev", dnsProvider: "http01" },
+      platform_settings: {
+        clusterDomain: "legacy.gettako.dev",
+        dnsProvider: "http01",
+      },
     })
 
     const config = await getDomainConfig()

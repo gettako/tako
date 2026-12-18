@@ -79,7 +79,9 @@ export function ClusterCharts({
       const { totalMem, baseDisk } = getClusterBases(nodes)
       const mapped: MetricPoint[] = clusterMetrics.map((p) => {
         const d = new Date(p.time)
-        const timeStr = !isNaN(d.getTime()) ? d.toTimeString().slice(0, 5) : p.time
+        const timeStr = !isNaN(d.getTime())
+          ? d.toTimeString().slice(0, 5)
+          : p.time
         const ramPercent =
           p.memoryPercent ||
           Math.min(100, Math.round((p.memory / (totalMem * 1024)) * 100))
@@ -268,256 +270,260 @@ export function ClusterCharts({
               : "No telemetry samples yet"}
           </p>
           <p className="max-w-xs text-[11px] text-muted-foreground">
-            Charts will populate once the control plane reports metrics for
-            this time window.
+            Charts will populate once the control plane reports metrics for this
+            time window.
           </p>
         </div>
       ) : (
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* 1. CPU Utilization Trend */}
-        <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <Cpu className="size-4 text-primary" />
-                <span className="text-xs font-semibold text-foreground">
-                  Cluster CPU Utilization
-                </span>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {/* 1. CPU Utilization Trend */}
+          <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Cpu className="size-4 text-primary" />
+                  <span className="text-xs font-semibold text-foreground">
+                    Cluster CPU Utilization
+                  </span>
+                </div>
+                <div className="mt-2 flex items-baseline gap-2 font-mono">
+                  <span className="text-2xl font-bold tracking-tight text-foreground">
+                    {activePoint?.cpu ?? 0}%
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Avg: {avgCpu}% • Peak: {peakCpu}%
+                  </span>
+                </div>
               </div>
-              <div className="mt-2 flex items-baseline gap-2 font-mono">
-                <span className="text-2xl font-bold tracking-tight text-foreground">
-                  {activePoint?.cpu ?? 0}%
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  Avg: {avgCpu}% • Peak: {peakCpu}%
-                </span>
-              </div>
-            </div>
-            <span className="rounded bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary">
-              {range} Window
-            </span>
-          </div>
-
-          <TelemetryChart
-            data={sanitizedData}
-            hoverIndex={hoverIndex}
-            onHover={setHoverIndex}
-            crosshairClassName="opacity-80"
-            ticks={[0, 25, 50, 75, 100].map((val) => ({
-              position: val / 100,
-              label: `${val}%`,
-            }))}
-            series={[
-              {
-                id: "cpu",
-                coords: cpuCoords,
-                line: cpuLine,
-                area: cpuArea,
-                color: "#ff552e",
-                gradientId: "cpuGradient",
-              },
-            ]}
-          />
-
-          <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
-            <span>Snapshot at: {activePoint?.time}</span>
-            <span className="font-semibold text-foreground">
-              {activePoint?.cpu}% utilization
-            </span>
-          </div>
-        </div>
-
-        {/* 2. RAM Memory Allocation */}
-        <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <Server className="size-4 text-emerald-500" />
-                <span className="text-xs font-semibold text-foreground">
-                  Cluster Memory Allocation
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-2 font-mono">
-                <span className="text-2xl font-bold tracking-tight text-foreground">
-                  {activePoint?.ramGb ?? 0} GB
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  of {totalCapacityGb} GB ({activePoint?.ramPercent ?? 0}%)
-                </span>
-              </div>
-            </div>
-            <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-500">
-              Avg: {avgRamPercent}%
-            </span>
-          </div>
-
-          <TelemetryChart
-            data={sanitizedData}
-            hoverIndex={hoverIndex}
-            onHover={setHoverIndex}
-            crosshairClassName="opacity-80"
-            ticks={[0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
-              position: ratio,
-              label: `${Math.round(ratio * totalCapacityGb)}G`,
-            }))}
-            series={[
-              {
-                id: "ram",
-                coords: ramCoords,
-                line: ramLine,
-                area: ramArea,
-                color: "#10b981",
-                gradientId: "ramGradient",
-              },
-            ]}
-          />
-
-          <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
-            <span>Peak: {peakRamGb} GB</span>
-            <span className="font-semibold text-emerald-500">
-              {Math.max(0, totalCapacityGb - (activePoint?.ramGb ?? 0)).toFixed(1)} GB Available
-            </span>
-          </div>
-        </div>
-
-        {/* 3. Network Bandwidth (I/O Throughput) */}
-        <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <Network className="size-4 text-sky-400" />
-                <span className="text-xs font-semibold text-foreground">
-                  Network Throughput (I/O)
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-3 font-mono">
-                <span className="flex items-center gap-1 text-sm font-bold text-sky-400">
-                  <ArrowDownRight className="size-3.5" />
-                  {activePoint?.rxMb ?? 0} MB/s
-                </span>
-                <span className="flex items-center gap-1 text-sm font-bold text-purple-400">
-                  <ArrowUpRight className="size-3.5" />
-                  {activePoint?.txMb ?? 0} MB/s
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 font-mono text-[10px]">
-              <span className="flex items-center gap-1 text-sky-400">
-                <span className="size-2 rounded-full bg-sky-400" /> RX
+              <span className="rounded bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary">
+                {range} Window
               </span>
-              <span className="flex items-center gap-1 text-purple-400">
-                <span className="size-2 rounded-full bg-purple-400" /> TX
+            </div>
+
+            <TelemetryChart
+              data={sanitizedData}
+              hoverIndex={hoverIndex}
+              onHover={setHoverIndex}
+              crosshairClassName="opacity-80"
+              ticks={[0, 25, 50, 75, 100].map((val) => ({
+                position: val / 100,
+                label: `${val}%`,
+              }))}
+              series={[
+                {
+                  id: "cpu",
+                  coords: cpuCoords,
+                  line: cpuLine,
+                  area: cpuArea,
+                  color: "#ff552e",
+                  gradientId: "cpuGradient",
+                },
+              ]}
+            />
+
+            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
+              <span>Snapshot at: {activePoint?.time}</span>
+              <span className="font-semibold text-foreground">
+                {activePoint?.cpu}% utilization
               </span>
             </div>
           </div>
 
-          <TelemetryChart
-            data={sanitizedData}
-            hoverIndex={hoverIndex}
-            onHover={setHoverIndex}
-            crosshairColor="currentColor"
-            crosshairClassName="text-muted-foreground/60"
-            dotRadius={4}
-            dotStrokeWidth={1.5}
-            ticks={[0, 0.33, 0.66, 1].map((ratio) => ({
-              position: ratio,
-              label: `${Math.round(ratio * maxNet)}M`,
-            }))}
-            series={[
-              {
-                id: "rx",
-                coords: rxCoords,
-                line: rxLine,
-                area: rxArea,
-                color: "#38bdf8",
-                gradientId: "rxGradient",
-                gradientOpacity: 0.25,
-              },
-              {
-                id: "tx",
-                coords: txCoords,
-                line: txLine,
-                color: "#c084fc",
-              },
-            ]}
-          />
-
-          {peakRx === 0 && peakTx === 0 && (
-            <p className="mt-2 text-[11px] text-muted-foreground">
-              No network I/O recorded in this window — the cluster has been
-              idle, this isn&apos;t a broken chart.
-            </p>
-          )}
-
-          <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
-            <span>Peak RX: {peakRx} MB/s</span>
-            <span className="font-semibold text-purple-400">
-              Peak TX: {peakTx} MB/s
-            </span>
-          </div>
-        </div>
-
-        {/* 4. Cluster Storage & Disk Operations */}
-        <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <HardDrive className="size-4 text-amber-500" />
-                <span className="text-xs font-semibold text-foreground">
-                  Cluster Storage & Disk Operations
-                </span>
+          {/* 2. RAM Memory Allocation */}
+          <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Server className="size-4 text-emerald-500" />
+                  <span className="text-xs font-semibold text-foreground">
+                    Cluster Memory Allocation
+                  </span>
+                </div>
+                <div className="mt-2 flex items-baseline gap-2 font-mono">
+                  <span className="text-2xl font-bold tracking-tight text-foreground">
+                    {activePoint?.ramGb ?? 0} GB
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    of {totalCapacityGb} GB ({activePoint?.ramPercent ?? 0}%)
+                  </span>
+                </div>
               </div>
-              <div className="mt-2 flex items-baseline gap-2 font-mono">
-                <span className="text-2xl font-bold tracking-tight text-foreground">
-                  {activePoint?.diskPercent ?? 0}%
+              <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-500">
+                Avg: {avgRamPercent}%
+              </span>
+            </div>
+
+            <TelemetryChart
+              data={sanitizedData}
+              hoverIndex={hoverIndex}
+              onHover={setHoverIndex}
+              crosshairClassName="opacity-80"
+              ticks={[0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
+                position: ratio,
+                label: `${Math.round(ratio * totalCapacityGb)}G`,
+              }))}
+              series={[
+                {
+                  id: "ram",
+                  coords: ramCoords,
+                  line: ramLine,
+                  area: ramArea,
+                  color: "#10b981",
+                  gradientId: "ramGradient",
+                },
+              ]}
+            />
+
+            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
+              <span>Peak: {peakRamGb} GB</span>
+              <span className="font-semibold text-emerald-500">
+                {Math.max(
+                  0,
+                  totalCapacityGb - (activePoint?.ramGb ?? 0)
+                ).toFixed(1)}{" "}
+                GB Available
+              </span>
+            </div>
+          </div>
+
+          {/* 3. Network Bandwidth (I/O Throughput) */}
+          <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Network className="size-4 text-sky-400" />
+                  <span className="text-xs font-semibold text-foreground">
+                    Network Throughput (I/O)
+                  </span>
+                </div>
+                <div className="mt-2 flex items-baseline gap-3 font-mono">
+                  <span className="flex items-center gap-1 text-sm font-bold text-sky-400">
+                    <ArrowDownRight className="size-3.5" />
+                    {activePoint?.rxMb ?? 0} MB/s
+                  </span>
+                  <span className="flex items-center gap-1 text-sm font-bold text-purple-400">
+                    <ArrowUpRight className="size-3.5" />
+                    {activePoint?.txMb ?? 0} MB/s
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 font-mono text-[10px]">
+                <span className="flex items-center gap-1 text-sky-400">
+                  <span className="size-2 rounded-full bg-sky-400" /> RX
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  Write: {activePoint?.diskWriteMb ?? 0} MB/s • Read:{" "}
-                  {activePoint?.diskReadMb ?? 0} MB/s
+                <span className="flex items-center gap-1 text-purple-400">
+                  <span className="size-2 rounded-full bg-purple-400" /> TX
                 </span>
               </div>
             </div>
-            <span className="rounded bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-500">
-              Avg: {avgDisk}%
-            </span>
+
+            <TelemetryChart
+              data={sanitizedData}
+              hoverIndex={hoverIndex}
+              onHover={setHoverIndex}
+              crosshairColor="currentColor"
+              crosshairClassName="text-muted-foreground/60"
+              dotRadius={4}
+              dotStrokeWidth={1.5}
+              ticks={[0, 0.33, 0.66, 1].map((ratio) => ({
+                position: ratio,
+                label: `${Math.round(ratio * maxNet)}M`,
+              }))}
+              series={[
+                {
+                  id: "rx",
+                  coords: rxCoords,
+                  line: rxLine,
+                  area: rxArea,
+                  color: "#38bdf8",
+                  gradientId: "rxGradient",
+                  gradientOpacity: 0.25,
+                },
+                {
+                  id: "tx",
+                  coords: txCoords,
+                  line: txLine,
+                  color: "#c084fc",
+                },
+              ]}
+            />
+
+            {peakRx === 0 && peakTx === 0 && (
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                No network I/O recorded in this window — the cluster has been
+                idle, this isn&apos;t a broken chart.
+              </p>
+            )}
+
+            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
+              <span>Peak RX: {peakRx} MB/s</span>
+              <span className="font-semibold text-purple-400">
+                Peak TX: {peakTx} MB/s
+              </span>
+            </div>
           </div>
 
-          <TelemetryChart
-            data={sanitizedData}
-            hoverIndex={hoverIndex}
-            onHover={setHoverIndex}
-            crosshairClassName="opacity-80"
-            ticks={[0, 25, 50, 75, 100].map((val) => ({
-              position: val / 100,
-              label: `${val}%`,
-            }))}
-            series={[
-              {
-                id: "disk",
-                coords: diskCoords,
-                line: diskLine,
-                area: diskArea,
-                color: "#f59e0b",
-                gradientId: "diskGradient",
-                gradientOpacity: 0.3,
-              },
-            ]}
-          />
+          {/* 4. Cluster Storage & Disk Operations */}
+          <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <HardDrive className="size-4 text-amber-500" />
+                  <span className="text-xs font-semibold text-foreground">
+                    Cluster Storage & Disk Operations
+                  </span>
+                </div>
+                <div className="mt-2 flex items-baseline gap-2 font-mono">
+                  <span className="text-2xl font-bold tracking-tight text-foreground">
+                    {activePoint?.diskPercent ?? 0}%
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Write: {activePoint?.diskWriteMb ?? 0} MB/s • Read:{" "}
+                    {activePoint?.diskReadMb ?? 0} MB/s
+                  </span>
+                </div>
+              </div>
+              <span className="rounded bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-500">
+                Avg: {avgDisk}%
+              </span>
+            </div>
 
-          {peakDiskRead === 0 && peakDiskWrite === 0 && (
-            <p className="mt-2 text-[11px] text-muted-foreground">
-              No disk read/write activity recorded in this window.
-            </p>
-          )}
+            <TelemetryChart
+              data={sanitizedData}
+              hoverIndex={hoverIndex}
+              onHover={setHoverIndex}
+              crosshairClassName="opacity-80"
+              ticks={[0, 25, 50, 75, 100].map((val) => ({
+                position: val / 100,
+                label: `${val}%`,
+              }))}
+              series={[
+                {
+                  id: "disk",
+                  coords: diskCoords,
+                  line: diskLine,
+                  area: diskArea,
+                  color: "#f59e0b",
+                  gradientId: "diskGradient",
+                  gradientOpacity: 0.3,
+                },
+              ]}
+            />
 
-          <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
-            <span>Peak Write: {peakDiskWrite} MB/s</span>
-            <span className="font-semibold text-amber-500">
-              Peak Read: {peakDiskRead} MB/s (Peak {peakDisk}%)
-            </span>
+            {peakDiskRead === 0 && peakDiskWrite === 0 && (
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                No disk read/write activity recorded in this window.
+              </p>
+            )}
+
+            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
+              <span>Peak Write: {peakDiskWrite} MB/s</span>
+              <span className="font-semibold text-amber-500">
+                Peak Read: {peakDiskRead} MB/s (Peak {peakDisk}%)
+              </span>
+            </div>
           </div>
         </div>
-      </div>
       )}
     </div>
   )

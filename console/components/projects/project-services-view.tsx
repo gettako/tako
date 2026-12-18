@@ -16,14 +16,19 @@ import { ViewModeToggle } from "@/components/ui/view-mode-toggle"
 import { useProject, useDeleteProject } from "@/hooks/use-projects"
 import { usePlatformData } from "@/context/platform-data-context"
 import { cn } from "@/lib/utils"
-import { SERVICE_STATUS, SERVICE_TYPE, type ServiceType } from "@/types/platform"
+import {
+  SERVICE_STATUS,
+  SERVICE_TYPE,
+  type ServiceType,
+} from "@/types/platform"
 
 interface ProjectServicesViewProps {
   projectId: string
 }
 
 export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
-  const { data: projectQuery, isPending: isProjectPending } = useProject(projectId)
+  const { data: projectQuery, isPending: isProjectPending } =
+    useProject(projectId)
   const deleteProjectMutation = useDeleteProject()
   const {
     projects,
@@ -47,33 +52,41 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
 
   const [createServiceOpen, setCreateServiceOpen] = React.useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
-  const [createServiceType, setCreateServiceType] =
-    React.useState<ServiceType>(SERVICE_TYPE.DOCKERFILE)
+  const [createServiceType, setCreateServiceType] = React.useState<ServiceType>(
+    SERVICE_TYPE.DOCKERFILE
+  )
   const [searchQuery, setSearchQuery] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState<string>("all")
 
   const runningCount = React.useMemo(
-    () => projectServices.filter((s) => s.status === SERVICE_STATUS.RUNNING).length,
+    () =>
+      projectServices.filter((s) => s.status === SERVICE_STATUS.RUNNING).length,
     [projectServices]
   )
   const deployingCount = React.useMemo(
-    () => projectServices.filter((s) => s.status === SERVICE_STATUS.DEPLOYING).length,
+    () =>
+      projectServices.filter((s) => s.status === SERVICE_STATUS.DEPLOYING)
+        .length,
     [projectServices]
   )
   const failedCount = React.useMemo(
-    () => projectServices.filter((s) => s.status === SERVICE_STATUS.FAILED).length,
+    () =>
+      projectServices.filter((s) => s.status === SERVICE_STATUS.FAILED).length,
     [projectServices]
   )
   const stoppedCount = React.useMemo(
-    () => projectServices.filter((s) => s.status === SERVICE_STATUS.STOPPED).length,
+    () =>
+      projectServices.filter((s) => s.status === SERVICE_STATUS.STOPPED).length,
     [projectServices]
   )
   const totalContainers = React.useMemo(
-    () => projectServices.reduce((acc, s) => acc + (s.containers?.length || 1), 0),
+    () =>
+      projectServices.reduce((acc, s) => acc + (s.containers?.length || 1), 0),
     [projectServices]
   )
   const uniqueNodesCount = React.useMemo(
-    () => new Set(projectServices.map((s) => s.targetNodeId).filter(Boolean)).size,
+    () =>
+      new Set(projectServices.map((s) => s.targetNodeId).filter(Boolean)).size,
     [projectServices]
   )
 
@@ -83,8 +96,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
       s.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.type.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.targetNodeId.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesStatus =
-      statusFilter === "all" || s.status === statusFilter
+    const matchesStatus = statusFilter === "all" || s.status === statusFilter
 
     return matchesSearch && matchesStatus
   })

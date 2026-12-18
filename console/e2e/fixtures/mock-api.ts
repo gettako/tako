@@ -110,9 +110,17 @@ export async function mockApi(
   // ever fires for endpoints none of them cover.
   await page.route("**/api/v1/**", (route) => {
     if (route.request().method() === "GET") {
-      return route.fulfill({ status: 200, contentType: "application/json", body: "[]" })
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "[]",
+      })
     }
-    return route.fulfill({ status: 200, contentType: "application/json", body: "{}" })
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: "{}",
+    })
   })
 
   await page.route("**/api/v1/auth/me", async (route) => {
@@ -132,7 +140,10 @@ export async function mockApi(
 
   await page.route("**/api/v1/auth/login", async (route, request) => {
     const body = request.postDataJSON() as { email?: string; password?: string }
-    if (body?.email === MOCK_USER.email && body?.password === "correct-horse-battery") {
+    if (
+      body?.email === MOCK_USER.email &&
+      body?.password === "correct-horse-battery"
+    ) {
       isAuthenticated = true
       return route.fulfill({
         status: 200,
@@ -227,7 +238,11 @@ export async function mockApi(
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ current: "0.0.1", latest: "0.0.1", updateAvailable: false }),
+      body: JSON.stringify({
+        current: "0.0.1",
+        latest: "0.0.1",
+        updateAvailable: false,
+      }),
     })
   )
 

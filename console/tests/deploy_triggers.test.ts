@@ -16,9 +16,9 @@ import { DEPLOYMENT_STATUS } from "@/types/platform"
 
 describe("Monorepo watch paths & tag triggers (#30)", () => {
   test("parseWatchPathsInput splits commas/newlines and trims empties", () => {
-    expect(parseWatchPathsInput("apps/web/**, packages/ui/**\n , docs/* ")).toEqual(
-      ["apps/web/**", "packages/ui/**", "docs/*"]
-    )
+    expect(
+      parseWatchPathsInput("apps/web/**, packages/ui/**\n , docs/* ")
+    ).toEqual(["apps/web/**", "packages/ui/**", "docs/*"])
     expect(parseWatchPathsInput("   ")).toEqual([])
   })
 
@@ -67,7 +67,10 @@ describe("Monorepo watch paths & tag triggers (#30)", () => {
     expect(meta.tone).toBe("neutral")
     expect(meta.isRollbackEligible).toBe(false)
     expect(
-      canRollbackDeployment({ id: "dep-skip", status: DEPLOYMENT_STATUS.SKIPPED })
+      canRollbackDeployment({
+        id: "dep-skip",
+        status: DEPLOYMENT_STATUS.SKIPPED,
+      })
     ).toBe(false)
     expect(
       DEPLOYMENT_STATUS_FILTER_OPTIONS.some(
@@ -82,7 +85,10 @@ describe("Monorepo watch paths & tag triggers (#30)", () => {
     let capturedUrl = ""
     let capturedBody: Record<string, unknown> = {}
 
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    globalThis.fetch = (async (
+      input: RequestInfo | URL,
+      init?: RequestInit
+    ) => {
       capturedUrl = String(input)
       capturedMethod = init?.method || "GET"
       capturedBody = JSON.parse(String(init?.body || "{}"))

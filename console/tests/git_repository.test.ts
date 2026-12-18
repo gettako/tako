@@ -60,32 +60,37 @@ describe("git repository URL helpers (#12)", () => {
 describe("createService repository normalization (#12)", () => {
   it("sends full https://github.com/owner/repo.git in POST /api/v1/services payload", async () => {
     let capturedBody: Record<string, unknown> = {}
-    globalThis.fetch = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      capturedBody = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>
-      return new Response(
-        JSON.stringify({
-          id: "srv-1",
-          projectId: "proj-1",
-          nodeId: "node-1",
-          name: "demo",
-          slug: "demo",
-          type: "dockerfile",
-          status: "stopped",
-          repository: capturedBody.repository,
-          branch: "main",
-          ports: [8080],
-          domains: [],
-          publishToHost: false,
-          autoRollbackEnabled: true,
-          replicas: 1,
-          limits: { cpuCores: 1, memoryMb: 512, swapMb: 512 },
-          maintenanceMode: false,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        }),
-        { status: 201, headers: { "content-type": "application/json" } }
-      )
-    }) as unknown as typeof fetch
+    globalThis.fetch = mock(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        capturedBody = JSON.parse(String(init?.body || "{}")) as Record<
+          string,
+          unknown
+        >
+        return new Response(
+          JSON.stringify({
+            id: "srv-1",
+            projectId: "proj-1",
+            nodeId: "node-1",
+            name: "demo",
+            slug: "demo",
+            type: "dockerfile",
+            status: "stopped",
+            repository: capturedBody.repository,
+            branch: "main",
+            ports: [8080],
+            domains: [],
+            publishToHost: false,
+            autoRollbackEnabled: true,
+            replicas: 1,
+            limits: { cpuCores: 1, memoryMb: 512, swapMb: 512 },
+            maintenanceMode: false,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }),
+          { status: 201, headers: { "content-type": "application/json" } }
+        )
+      }
+    ) as unknown as typeof fetch
 
     await createService({
       projectId: "proj-1",

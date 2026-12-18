@@ -34,4 +34,3 @@ describe("S3 Storage Configuration", () => {
     expect(unreachableCount).toBe(1)
   })
 })
-

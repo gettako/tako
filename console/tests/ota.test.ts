@@ -3,7 +3,10 @@ import { describe, expect, it } from "bun:test"
 import type { ApiOtaRun } from "@/lib/api"
 import { isOtaRunning, otaCurrentNode } from "@/lib/ota"
 
-const run = (state: ApiOtaRun["state"], nodes: ApiOtaRun["nodes"]): ApiOtaRun => ({
+const run = (
+  state: ApiOtaRun["state"],
+  nodes: ApiOtaRun["nodes"]
+): ApiOtaRun => ({
   id: "ota-1",
   target: "bbbbbbb",
   state,
