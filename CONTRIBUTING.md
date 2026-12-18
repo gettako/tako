@@ -16,13 +16,20 @@ Be constructive, respectful, and collaborative across all issues, pull requests,
 
 ```
 gettako/
-├── agent/       # Node daemon in Go (Docker Engine SDK, gRPC client, host telemetry)
-├── api/         # OpenAPI 3.1 specification (openapi.yaml) & Protocol Buffers (proto/)
-├── console/     # Next.js 16 dashboard (React 19, Tailwind CSS v4)
-├── deploy/      # Compose definitions (server/agent) and Traefik configuration
-├── install.sh   # Universal installer script for Master Server and Worker Agent
-└── server/      # Master orchestrator in Go (Chi HTTP router, SQLite WAL, gRPC server)
+├── agent/        # Node daemon in Go (Docker Engine SDK, gRPC client, host telemetry)
+├── api/          # OpenAPI 3.1 specification (openapi.yaml) & Protocol Buffers (proto/)
+├── console/      # Next.js 16 dashboard (React 19, Tailwind CSS v4)
+├── deploy/       # Compose definitions (server/agent) and Traefik configuration
+├── docs/         # Documentation site (Mintlify): guides, architecture, docs.json and its own openapi.yaml
+├── server/       # Master orchestrator in Go (Chi HTTP router, SQLite WAL, gRPC server)
+├── .agents/      # Skills for AI coding agents (see AGENTS.md)
+├── .github/      # CI workflows (agent, console, server, docs)
+├── install.sh    # Universal installer script for Master Server and Worker Agent
+├── CHANGELOG.md  # User-facing changes, under "Unreleased" until a release
+└── TESTING.md    # Manual testing checklist
 ```
+
+Documentation changes go in `docs/` (pages are `.mdx`; navigation is `docs/docs.json`). CI runs `mintlify validate` and a broken-links check on them.
 
 ---
 
