@@ -7,6 +7,7 @@ import {
   apiPut,
   type ApiRegistry,
   type ApiSnapshot,
+  type ApiOtaRun,
   type ApiSystemVersion,
   type ApiUser,
 } from "@/lib/api"
@@ -238,6 +239,19 @@ export async function updateSystem(target: string): Promise<void> {
   await withDeployDrain((force) =>
     apiPost("/system/update", { target, force })
   )
+}
+
+export async function getOtaRun(): Promise<ApiOtaRun | null> {
+  const res = await apiGet<{ run: ApiOtaRun | null }>("/system/ota")
+  return res.run
+}
+
+/** Starts the ordered cluster update; the server answers 409 up_to_date when there is nothing to do. */
+export async function startOta(): Promise<ApiOtaRun> {
+  const res = await withDeployDrain((force) =>
+    apiPost<{ run: ApiOtaRun }>(`/system/ota${force ? "?force=true" : ""}`, {})
+  )
+  return res.run
 }
 
 export async function testS3Bucket(

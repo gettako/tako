@@ -181,6 +181,8 @@ func registerSystemRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			RespondJSON(w, http.StatusOK, info)
 		})
 
+		registerOTARoutes(r, orch)
+
 		// POST /api/v1/system/update
 		r.With(RequireAdmin).Post("/update", func(w http.ResponseWriter, r *http.Request) {
 			var req SystemUpdateRequest
