@@ -19,9 +19,14 @@ func handleListServiceDomains(orch *orchestrator.Orchestrator) http.HandlerFunc 
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
+		ingress := "unknown"
+		if srv, err := orch.Queries().GetServiceByID(r.Context(), id); err == nil {
+			_, ingress = nodeIngress(r.Context(), orch, srv.NodeID)
+		}
 		res := make([]ServiceDomainResponse, 0, len(domainsDB))
 		for _, d := range domainsDB {
 			res = append(res, ServiceDomainResponse{
+				Ingress:         ingress,
 				ID:              d.ID,
 				Domain:          d.Domain,
 				SSL:             d.Ssl != 0,
@@ -43,6 +48,9 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 		srv, err := orch.Queries().GetServiceByID(r.Context(), id)
 		if err != nil {
 			RespondError(w, http.StatusNotFound, "service not found")
+			return
+		}
+		if refuseDomainWithoutIngress(w, r.Context(), orch, srv.NodeID) {
 			return
 		}
 
@@ -136,11 +144,13 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 		}
 
 		warning := ""
-		if node, err := orch.Queries().GetNodeByID(r.Context(), srv.NodeID); err == nil && node.IngressStatus != "active" {
-			warning = fmt.Sprintf("Node %s has no active ingress (%s). %s will not receive traffic until Traefik is enabled on that node.", node.Name, node.IngressStatus, req.Domain)
+		name, ingress := nodeIngress(r.Context(), orch, srv.NodeID)
+		if ingress == "degraded" {
+			warning = fmt.Sprintf("Traefik on node %s is not running. %s will not receive traffic until it is back.", name, req.Domain)
 		}
 
 		RespondJSON(w, http.StatusCreated, ServiceDomainResponse{
+			Ingress:         ingress,
 			Warning:         warning,
 			ID:              created.ID,
 			Domain:          created.Domain,
