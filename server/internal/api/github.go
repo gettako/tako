@@ -98,7 +98,10 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					baseURL + "/api/auth/callback/github",
 				},
 				SetupURL: setupURL,
-				Public:   true,
+				// GitHub only returns to the setup URL after the first install unless this is set;
+				// configuring an app that is already installed would otherwise land on a GitHub 404.
+				SetupOnUpdate: setupURL != "",
+				Public:        true,
 				DefaultPermissions: map[string]string{
 					"contents":      "read",
 					"metadata":      "read",

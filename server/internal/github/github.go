@@ -31,6 +31,7 @@ type Manifest struct {
 	RedirectURL        string            `json:"redirect_url"`
 	CallbackURLs       []string          `json:"callback_urls,omitempty"`
 	SetupURL           string            `json:"setup_url,omitempty"`
+	SetupOnUpdate      bool              `json:"setup_on_update,omitempty"`
 	Public             bool              `json:"public"`
 	DefaultPermissions map[string]string `json:"default_permissions"`
 	DefaultEvents      []string          `json:"default_events"`
