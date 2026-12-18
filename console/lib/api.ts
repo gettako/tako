@@ -123,7 +123,6 @@ export interface ApiDomain {
   path: string
   internalPath?: string
   targetService?: string
-  certificateType: string
   createdAt: string
 }
 
