@@ -257,6 +257,62 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/nodes/{id}/location:
+    put:
+      summary: Place node on the map
+      description: |-
+        Sets where the node appears on the world map in the console. Nothing is derived from the node's IP address: a node has no position until one is set. Admin only.
+      operationId: setNodeLocation
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetNodeLocationRequest'
+      responses:
+        '200':
+          description: Node with its new location
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerDetail'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    delete:
+      summary: Remove node from the map
+      description: Clears the node's position and city label. The node is listed as not placed until a new position is set. Admin only.
+      operationId: clearNodeLocation
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Node without a location
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerDetail'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/nodes/{id}/reboot:
     post:
       summary: Reboot worker node host
@@ -3985,10 +4041,52 @@ components:
             default: 2
             description: Maximum number of concurrent deployment builds allowed on this server
             example: 2
+          location:
+            $ref: '#/components/schemas/NodeLocation'
+            description: Present once the node has been placed on the map
           services:
             type: array
             items:
               $ref: '#/components/schemas/ServiceSummary'
+    NodeLocation:
+      type: object
+      description: Where the user placed a node on the world map.
+      required:
+      - latitude
+      - longitude
+      properties:
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+          example: -2.2136
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+          example: 113.9213
+        city:
+          type: string
+          maxLength: 80
+          example: Palangka Raya
+    SetNodeLocationRequest:
+      type: object
+      required:
+      - latitude
+      - longitude
+      properties:
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        city:
+          type: string
+          maxLength: 80
+          description: Optional label shown next to the pin
     PruneResult:
       type: object
       required:

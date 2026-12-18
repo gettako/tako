@@ -11,6 +11,7 @@ import (
 
 type Querier interface {
 	AppendDeploymentLog(ctx context.Context, arg AppendDeploymentLogParams) error
+	ClearNodeLocation(ctx context.Context, id string) error
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) (AuditLog, error)
 	CreateCronJob(ctx context.Context, arg CreateCronJobParams) (CronJob, error)
 	CreateCronJobRun(ctx context.Context, arg CreateCronJobRunParams) (CronJobRun, error)
@@ -75,6 +76,7 @@ type Querier interface {
 	UpdateCronJobStatus(ctx context.Context, arg UpdateCronJobStatusParams) error
 	UpdateDeploymentStatus(ctx context.Context, arg UpdateDeploymentStatusParams) error
 	UpdateNodeHeartbeat(ctx context.Context, arg UpdateNodeHeartbeatParams) error
+	UpdateNodeLocation(ctx context.Context, arg UpdateNodeLocationParams) error
 	UpdateNodeStatus(ctx context.Context, arg UpdateNodeStatusParams) error
 	UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error)
 	UpdateProjectStatus(ctx context.Context, arg UpdateProjectStatusParams) error
