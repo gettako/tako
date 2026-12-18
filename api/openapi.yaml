@@ -3885,6 +3885,15 @@ components:
           maximum: 8
           description: Maximum number of concurrent deployment builds allowed on this server
           example: 2
+        ingress_status:
+          type: string
+          enum:
+          - active
+          - disabled
+          - degraded
+          default: active
+          description: Whether the server can route public traffic. disabled means a worker installed with --no-traefik; degraded means Traefik is not running.
+          example: active
     ServerDetail:
       allOf:
       - $ref: '#/components/schemas/Server'
@@ -4898,6 +4907,9 @@ components:
           type: string
           description: Compose service the domain routes to. Required for Docker Compose services (optional when the stack has one service); rejected for other service types.
           example: app
+        warning:
+          type: string
+          description: Set when a domain was just added but cannot serve traffic yet, for example because its server has no active ingress.
         path_prefix:
           type: string
           default: ''

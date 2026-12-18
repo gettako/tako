@@ -216,6 +216,7 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to update heartbeat: %v", err)
 	}
+	o.setIngressStatus(ctx, nodeID, req.GetIngressStatus())
 
 	memTotal := int64(8192)
 	diskTotal := int64(100)

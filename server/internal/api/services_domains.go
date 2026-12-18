@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -140,7 +141,13 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			_ = orch.SyncServiceRoutes(r.Context(), id)
 		}
 
+		warning := ""
+		if node, err := orch.Queries().GetNodeByID(r.Context(), srv.NodeID); err == nil && node.IngressStatus != "active" {
+			warning = fmt.Sprintf("Node %s has no active ingress (%s). %s will not receive traffic until Traefik is enabled on that node.", node.Name, node.IngressStatus, req.Domain)
+		}
+
 		RespondJSON(w, http.StatusCreated, ServiceDomainResponse{
+			Warning:         warning,
 			ID:              created.ID,
 			Domain:          created.Domain,
 			SSL:             created.Ssl != 0,

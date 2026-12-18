@@ -230,6 +230,7 @@ type RegisterNodeRequest struct {
 	DockerVersion string                 `protobuf:"bytes,9,opt,name=docker_version,json=dockerVersion,proto3" json:"docker_version,omitempty"`
 	Os            string                 `protobuf:"bytes,10,opt,name=os,proto3" json:"os,omitempty"`
 	KernelVersion string                 `protobuf:"bytes,11,opt,name=kernel_version,json=kernelVersion,proto3" json:"kernel_version,omitempty"`
+	IngressStatus string                 `protobuf:"bytes,13,opt,name=ingress_status,json=ingressStatus,proto3" json:"ingress_status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -337,6 +338,13 @@ func (x *RegisterNodeRequest) GetOs() string {
 func (x *RegisterNodeRequest) GetKernelVersion() string {
 	if x != nil {
 		return x.KernelVersion
+	}
+	return ""
+}
+
+func (x *RegisterNodeRequest) GetIngressStatus() string {
+	if x != nil {
+		return x.IngressStatus
 	}
 	return ""
 }
@@ -536,6 +544,7 @@ type HeartbeatRequest struct {
 	UptimeSeconds int64                  `protobuf:"varint,7,opt,name=uptime_seconds,json=uptimeSeconds,proto3" json:"uptime_seconds,omitempty"`
 	Timestamp     int64                  `protobuf:"varint,8,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	Containers    []*ContainerTelemetry  `protobuf:"bytes,9,rep,name=containers,proto3" json:"containers,omitempty"`
+	IngressStatus string                 `protobuf:"bytes,10,opt,name=ingress_status,json=ingressStatus,proto3" json:"ingress_status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -631,6 +640,13 @@ func (x *HeartbeatRequest) GetContainers() []*ContainerTelemetry {
 		return x.Containers
 	}
 	return nil
+}
+
+func (x *HeartbeatRequest) GetIngressStatus() string {
+	if x != nil {
+		return x.IngressStatus
+	}
+	return ""
 }
 
 type HeartbeatResponse struct {
@@ -964,7 +980,7 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x19\n" +
 	"\bcert_pem\x18\x02 \x01(\tR\acertPem\x12\x15\n" +
 	"\x06ca_pem\x18\x03 \x01(\tR\x05caPem\x12\x1b\n" +
-	"\tnot_after\x18\x04 \x01(\x03R\bnotAfter\"\xf8\x02\n" +
+	"\tnot_after\x18\x04 \x01(\x03R\bnotAfter\"\x9f\x03\n" +
 	"\x13RegisterNodeRequest\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -978,7 +994,8 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\x0edocker_version\x18\t \x01(\tR\rdockerVersion\x12\x0e\n" +
 	"\x02os\x18\n" +
 	" \x01(\tR\x02os\x12%\n" +
-	"\x0ekernel_version\x18\v \x01(\tR\rkernelVersionJ\x04\b\f\x10\rR\fenroll_token\"~\n" +
+	"\x0ekernel_version\x18\v \x01(\tR\rkernelVersion\x12%\n" +
+	"\x0eingress_status\x18\r \x01(\tR\ringressStatusJ\x04\b\f\x10\rR\fenroll_token\"~\n" +
 	"\x14RegisterNodeResponse\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12#\n" +
@@ -998,7 +1015,7 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\x0fnetwork_tx_kbps\x18\t \x01(\x01R\rnetworkTxKbps\x12&\n" +
 	"\x0fdisk_read_bytes\x18\n" +
 	" \x01(\x03R\rdiskReadBytes\x12(\n" +
-	"\x10disk_write_bytes\x18\v \x01(\x03R\x0ediskWriteBytes\"\xe6\x02\n" +
+	"\x10disk_write_bytes\x18\v \x01(\x03R\x0ediskWriteBytes\"\x8d\x03\n" +
 	"\x10HeartbeatRequest\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x1f\n" +
 	"\vcpu_percent\x18\x02 \x01(\x01R\n" +
@@ -1012,7 +1029,9 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\ttimestamp\x18\b \x01(\x03R\ttimestamp\x12;\n" +
 	"\n" +
 	"containers\x18\t \x03(\v2\x1b.tako.v1.ContainerTelemetryR\n" +
-	"containers\"U\n" +
+	"containers\x12%\n" +
+	"\x0eingress_status\x18\n" +
+	" \x01(\tR\ringressStatus\"U\n" +
 	"\x11HeartbeatResponse\x12\"\n" +
 	"\facknowledged\x18\x01 \x01(\bR\facknowledged\x12\x1c\n" +
 	"\ttimestamp\x18\x02 \x01(\x03R\ttimestamp\"\xc4\x02\n" +
