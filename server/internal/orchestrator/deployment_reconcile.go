@@ -201,8 +201,8 @@ func (o *Orchestrator) resolveInterrupted(ctx context.Context, nodeID, depID str
 		serviceStatus = "healthy"
 		_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET status = 'superseded' WHERE service_id = ? AND id != ? AND status = 'live'", srv.ID, depID)
 		if dep.CommitHash != "" {
-			_, _ = o.db.ExecContext(ctx, "UPDATE services SET commit_hash = ?, branch = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", dep.CommitHash, dep.Branch, srv.ID)
-			srv.CommitHash, srv.Branch = dep.CommitHash, dep.Branch
+			_, _ = o.db.ExecContext(ctx, "UPDATE services SET commit_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", dep.CommitHash, srv.ID)
+			srv.CommitHash = dep.CommitHash
 		}
 		_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ? WHERE id = ?", marshalDeploymentConfigSnapshot(srv), depID)
 	} else {
