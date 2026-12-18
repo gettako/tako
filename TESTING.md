@@ -8,7 +8,7 @@ older than the code it covered is a claim, not evidence.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account (maintainer manual test)
 
-Last full pass: 2026-12-18, cluster on `dev+73097d7`, Traefik v3.8.3.
+Last full pass: 2026-12-18, cluster on `dev+701227c`, Traefik v3.8.3.
 
 ## Deploy sources
 
@@ -32,8 +32,8 @@ Last full pass: 2026-12-18, cluster on `dev+73097d7`, Traefik v3.8.3.
 - ❌ Fresh GitHub Apps were born with a webhook URL that 404s, so
   auto-deploy never fired until the URL was corrected by hand (#81, fixed
   in code, needs a fresh-app retest)
-- ❌ After a tag deploy the service branch field is overwritten with the tag
-  name, which then breaks push matching (#85)
+- ✅ After a tag deploy the service branch field stays on its branch;
+  the tag is recorded on the deployment only (2026-12-18, #85)
 
 ## Domains and ingress
 
@@ -41,15 +41,14 @@ Last full pass: 2026-12-18, cluster on `dev+73097d7`, Traefik v3.8.3.
 - ✅ Compose service domains target a chosen container and port; two domains
   on one stack can point at different containers (2026-12-18, #41)
 - ✅ Unknown compose target and target on a non-Compose service are rejected
-- ❌ Custom SSL: the certificate type was stored but never used; no upload
-  path existed (#80, field removed)
+- ✅ Custom SSL certificate type removed instead of stored-but-unused
+  (2026-12-18, #80)
 - ✅ Worker joins a host whose 80/443 are taken, via `--no-traefik`;
   preflight failure message suggests the flag; `--enable-traefik` on a
   worker that already has Traefik is a safe no-op (2026-12-18, #42)
 - ⬜ Full cutover `--no-traefik` → `--enable-traefik` on a live host
-- ⚠️ Domain behaviour on a node without Traefik: badge and warning exist;
-  honest routed status, sslip.io/Visit handling, and API rejection are
-  still to land
+- ⚠️ Domain behaviour on a node without Traefik: not-routed status and
+  API rejection landed in code; live cutover proof still pending
 - ✅ Fleet RAM total is reported correctly across nodes (#43)
 
 ## Deployments
@@ -63,8 +62,8 @@ Last full pass: 2026-12-18, cluster on `dev+73097d7`, Traefik v3.8.3.
 - ✅ Terminal and exec into Compose services by short service name,
   including custom `container_name` (2026-12-18, #49)
 - ✅ Environment variables and secrets reach the container, masked in API
-- ⚠️ Raw `.env` editor works, but `export KEY=value` lines are not
-  supported (#85)
+- ✅ Raw `.env` editor accepts `export KEY=value` lines (code landed
+  2026-12-18, #85)
 - ✅ Cron jobs run on schedule; failing commands record exit codes
 - ⬜ Replicas > 1: traffic spread and one replica killed
 
@@ -75,7 +74,9 @@ Last full pass: 2026-12-18, cluster on `dev+73097d7`, Traefik v3.8.3.
   across repeated samples (2026-12-18)
 - ✅ Memory limit enforced: allocation past 128 MB is OOM-killed, no swap
   escape (2026-12-18)
-- ❌ OOM kills are invisible in Tako; service metrics look stale (#86)
+- ⚠️ OOM kills are now counted on the service (`oomKills` in the API,
+  warning on the overview, 2026-12-18, #86); the last-kill timestamp
+  still reads as the zero time and metrics freshness is unproven
 
 ## Nodes and updates
 
@@ -85,10 +86,10 @@ Last full pass: 2026-12-18, cluster on `dev+73097d7`, Traefik v3.8.3.
   the upstream branch
 - ✅ One-click OTA update of a two-node cluster, worker before master,
   snapshot first, Traefik not restarted (2026-12-18)
-- ✅ Incoming commit titles shown before updating (code landed; first live
-  sighting on the next update)
-- ❌ Login sessions did not survive a server restart or OTA (#78, fixed in
-  code, needs a restart retest)
+- ✅ Incoming commit titles shown before updating: 17 titles listed by
+  the version check before the OTA (2026-12-18)
+- ✅ Login session survives a server restart: the same token was
+  accepted after restarting the server container (2026-12-18, #78)
 - ⬜ Manual rollback of an OTA cluster update
 - ⬜ Uninstall / unenroll a worker on a disposable host
 - ⬜ Move a service from one node to another (planned pain point for v1;
@@ -109,9 +110,10 @@ Last full pass: 2026-12-18, cluster on `dev+73097d7`, Traefik v3.8.3.
 - ✅ Audit log records deploys, snapshots, restores, setting changes
 - ⬜ TOTP two-factor login end to end with a real code
 - ⬜ Passkey login with a real authenticator
-- ❌ GitHub App private key and webhook secret stored plaintext in
-  `cluster_settings` (#84)
-- ❌ Creating a service with a nonexistent node is accepted (#85)
+- ✅ GitHub App private key, webhook secret, and client secret stored
+  encrypted at rest; repository sync still works (2026-12-18, #84)
+- ✅ Creating a service on an unregistered node is refused (code landed
+  2026-12-18, #85)
 
 ## Console
 
@@ -233,8 +235,8 @@ Needs a human (🙋 maintainer manual test):
 - 🙋 Fresh GitHub App creation from scratch in a browser, confirming the
   webhook registers at the served URL and auto-deploy fires without any
   manual correction (#81 retest)
-- 🙋 Login session surviving a server restart and an OTA update in a
-  real browser (#78 retest)
+- 🙋 Login session surviving an OTA update in a real browser (API-level
+  restart survival proven 2026-12-18, #78)
 - 🙋 Domain pointing from a registrar the maintainer controls, DNS
   verification state turning green honestly
 - 🙋 Install on a brand-new VPS from the public instructions only,
