@@ -29,7 +29,9 @@ import {
   isInternalTraffic,
   NodeGeo,
   percentToLatLng,
+  projectCoordinatesToPercent,
 } from "@/lib/node-geo"
+import { countryCentroid } from "@/lib/country-centroids"
 import { roundCoordinate } from "@/lib/node-location"
 import { buildNodeSelectOptions } from "@/lib/node-select-options"
 import {
@@ -52,6 +54,8 @@ export interface LiveTopologyMapProps {
   totalNodes?: number
   fullscreenHref?: Route | string
   trafficEvents?: HttpTrafficEvent[]
+  /** Credit for the country database, shown while visitor countries are on. */
+  attribution?: string
   /**
    * When given, pins can be dragged and unplaced nodes can be placed by
    * clicking the map. Called with the position the user chose.
@@ -73,6 +77,7 @@ export function LiveTopologyMap({
   totalNodes,
   fullscreenHref,
   trafficEvents,
+  attribution,
   onPlaceNode,
 }: LiveTopologyMapProps) {
   const map = React.useMemo(
@@ -247,6 +252,19 @@ export function LiveTopologyMap({
     }[]
   >([])
 
+  // Where a request came from, drawn only when the server resolved the
+  // visitor's country. Without that, requests show at the serving node alone.
+  const [activeOrigins, setActiveOrigins] = React.useState<
+    {
+      id: string
+      x1: number
+      y1: number
+      x2: number
+      y2: number
+      color: string
+    }[]
+  >([])
+
   // Live Node RPS Tracker
   const [nodeRps, setNodeRps] = React.useState<Record<string, number>>({})
   const nodeHitsRef = React.useRef<Record<string, number[]>>({})
@@ -342,6 +360,27 @@ export function LiveTopologyMap({
         setActiveRipples((prev) => prev.filter((r) => r.id !== rippleId))
       }, 700)
       activeTimers.current.push(endTimer)
+
+      const from = countryCentroid(ev.country)
+      if (from) {
+        const o = projectCoordinatesToPercent(from.lat, from.lng)
+        const originId = `origin-${ev.id}`
+        setActiveOrigins((prev) => [
+          ...prev.slice(-8),
+          {
+            id: originId,
+            x1: o.pinX,
+            y1: o.pinY,
+            x2: targetItem.geo.pinX,
+            y2: targetItem.geo.pinY,
+            color,
+          },
+        ])
+        const originTimer = setTimeout(() => {
+          setActiveOrigins((prev) => prev.filter((r) => r.id !== originId))
+        }, 1100)
+        activeTimers.current.push(originTimer)
+      }
     }
   }, [trafficEvents, isStreaming, nodeGeoList])
 
@@ -835,6 +874,29 @@ export function LiveTopologyMap({
                     </g>
                   )
                 })()}
+              {/* Visitor country to serving node, for the requests that have one */}
+              {activeOrigins.map((o) => (
+                <g key={o.id}>
+                  <motion.line
+                    x1={o.x1}
+                    y1={o.y1}
+                    x2={o.x2}
+                    y2={o.y2}
+                    stroke={o.color}
+                    strokeWidth={0.18}
+                    initial={{ opacity: 0.7 }}
+                    animate={{ opacity: 0 }}
+                    transition={{ duration: 1, ease: "easeOut" }}
+                  />
+                  <motion.circle
+                    r={0.7}
+                    fill={o.color}
+                    initial={{ cx: o.x1, cy: o.y1, opacity: 1 }}
+                    animate={{ cx: o.x2, cy: o.y2, opacity: 0.2 }}
+                    transition={{ duration: 0.9, ease: "easeIn" }}
+                  />
+                </g>
+              ))}
               {/* Ephemeral HTTP Arrival Ripples on Destination Node */}
               {activeRipples.map((ripple) => (
                 <g key={ripple.id}>
@@ -1226,6 +1288,12 @@ export function LiveTopologyMap({
           1x
         </button>
       </div>
+
+      {attribution && (
+        <div className="pointer-events-none absolute right-2 bottom-2 z-30 font-mono text-[9px] text-muted-foreground/80 sm:right-4">
+          {attribution}
+        </div>
+      )}
 
       {/* Nodes that have no position on the map yet */}
       {unplacedNodes.length > 0 && (

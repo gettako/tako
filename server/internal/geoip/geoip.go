@@ -1,0 +1,100 @@
+// Package geoip looks up the country of an IP address in a local MaxMind DB
+// file (DB-IP Lite Country). The lookup is offline: no address leaves the
+// process, and nothing is cached or stored.
+package geoip
+
+import (
+	"errors"
+	"net/netip"
+	"strings"
+
+	"github.com/oschwald/maxminddb-golang/v2"
+)
+
+// Attribution is the credit the DB-IP Lite licence (CC BY 4.0) requires.
+const Attribution = "IP geolocation by DB-IP.com (CC BY 4.0)"
+
+// Reader resolves addresses to ISO 3166-1 alpha-2 country codes.
+type Reader struct {
+	db *maxminddb.Reader
+}
+
+// Open loads the database at path. A missing file is the normal case when the
+// image was built without one; the caller treats the error as "unavailable".
+func Open(path string) (*Reader, error) {
+	db, err := maxminddb.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	return &Reader{db: db}, nil
+}
+
+// Close releases the database.
+func (r *Reader) Close() error {
+	if r == nil || r.db == nil {
+		return nil
+	}
+	return r.db.Close()
+}
+
+// Country returns the upper case country code for ip, or "" when the address
+// is invalid, private, or not in the database. Safe on a nil Reader.
+func (r *Reader) Country(ip string) string {
+	if r == nil || r.db == nil {
+		return ""
+	}
+	addr, err := parseClientIP(ip)
+	if err != nil || !isPublic(addr) {
+		return ""
+	}
+	res := r.db.Lookup(addr)
+	if !res.Found() {
+		return ""
+	}
+	var rec struct {
+		Country struct {
+			ISOCode string `maxminddb:"iso_code"`
+		} `maxminddb:"country"`
+	}
+	if err := res.Decode(&rec); err != nil {
+		return ""
+	}
+	return strings.ToUpper(rec.Country.ISOCode)
+}
+
+func parseClientIP(s string) (netip.Addr, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return netip.Addr{}, errors.New("empty")
+	}
+	if ap, err := netip.ParseAddrPort(s); err == nil {
+		return ap.Addr().Unmap(), nil
+	}
+	a, err := netip.ParseAddr(strings.Trim(s, "[]"))
+	if err != nil {
+		return netip.Addr{}, err
+	}
+	return a.Unmap(), nil
+}
+
+func isPublic(a netip.Addr) bool {
+	return a.IsValid() && !a.IsPrivate() && !a.IsLoopback() && !a.IsLinkLocalUnicast() &&
+		!a.IsLinkLocalMulticast() && !a.IsMulticast() && !a.IsUnspecified()
+}
+
+// ClientIP picks the visitor address out of a proxied request. Behind a CDN or
+// load balancer the TCP peer is the proxy, so the headers a trusted proxy sets
+// come first: CF-Connecting-IP, then the left most public X-Forwarded-For
+// entry, then the peer itself. Only call this with values Traefik logged
+// after its own trustedIPs check, otherwise a visitor can forge them.
+func ClientIP(cfConnecting, xForwardedFor, peer string) string {
+	if a, err := parseClientIP(cfConnecting); err == nil && isPublic(a) {
+		return a.String()
+	}
+	for _, part := range strings.Split(xForwardedFor, ",") {
+		if a, err := parseClientIP(part); err == nil && isPublic(a) {
+			return a.String()
+		}
+	}
+	return peer
+}

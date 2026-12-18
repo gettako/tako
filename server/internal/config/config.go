@@ -23,6 +23,9 @@ type Config struct {
 	// TrustedProxies is a comma separated list of CIDRs/IPs allowed to set
 	// X-Forwarded-For / X-Real-IP. Empty means loopback + private ranges.
 	TrustedProxies string
+	// GeoIPDBPath is a DB-IP Lite Country .mmdb file. Missing is fine: visitor
+	// countries are then unavailable.
+	GeoIPDBPath string
 }
 
 // getEnv returns the environment variable for key or defaultVal if empty.
@@ -79,6 +82,7 @@ func Load() *Config {
 		AdminPassword:  getEnvAny([]string{"TAKO_INITIAL_ADMIN_PASSWORD", "TAKO_ADMIN_PASSWORD"}, DefaultAdminPassword),
 		NodeName:       getEnvAny([]string{"TAKO_NODE_NAME", "TAKO_NODE_ID"}, "tako-master-01"),
 		GRPCSANs:       os.Getenv("TAKO_GRPC_SANS"),
+		GeoIPDBPath:    getEnv("TAKO_GEOIP_DB", "/app/geoip/country.mmdb"),
 		BootstrapDir:   getEnv("TAKO_BOOTSTRAP_DIR", defaultBootstrapDir(DefaultTraefikDynamicDir)),
 		TrustedProxies: os.Getenv("TAKO_TRUSTED_PROXIES"),
 	}

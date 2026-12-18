@@ -443,6 +443,8 @@ export interface ApiAccessLog {
   nodeId?: string
   nodeName?: string
   host?: string
+  /** Visitor country code, only when the admin turned visitor countries on. */
+  country?: string
 }
 
 export interface ApiErrorBody {

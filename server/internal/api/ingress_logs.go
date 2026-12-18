@@ -36,12 +36,16 @@ type TraefikAccessLogEntry struct {
 	NodeID      string  `json:"nodeId,omitempty"`
 	NodeName    string  `json:"nodeName,omitempty"`
 	Host        string  `json:"host,omitempty"`
-	RawJSON     string  `json:"rawJson,omitempty"`
+	// Country is the visitor country code, set only when the admin turned on
+	// visitor countries and a country database is installed.
+	Country string `json:"country,omitempty"`
+	RawJSON string `json:"rawJson,omitempty"`
 }
 
 func registerIngressRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	r.Route("/ingress", func(r chi.Router) {
 		r.Get("/access-logs", handleGetGlobalTraefikAccessLogs(orch))
+		r.Get("/visitor-country", handleVisitorCountryStatus(orch))
 	})
 	r.Route("/traefik", func(r chi.Router) {
 		r.Get("/access-logs", handleGetGlobalTraefikAccessLogs(orch))
@@ -127,6 +131,8 @@ func handleGetGlobalTraefikAccessLogs(orch *orchestrator.Orchestrator) http.Hand
 				break
 			}
 		}
+
+		attachVisitorCountries(r.Context(), orch, aggregated)
 
 		RespondJSON(w, http.StatusOK, aggregated)
 	}

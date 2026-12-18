@@ -47,6 +47,25 @@ passes, the deployment fails and the previous release keeps serving.
 Without a health check path, a container that starts is treated as
 healthy — set one for anything you care about.
 
+## Live map and visitor countries
+
+**Live** shows each node where you placed it (drag its pin, or set latitude
+and longitude on the node page) and a pulse for every request the node
+serves, taken from the real Traefik access log. Nothing on the page is
+simulated.
+
+By default a request pulses at the node that served it. An admin can turn on
+**Visitor countries** on the Live page to draw each request from the visitor's
+country instead. This needs the country database that is built into the
+server image (DB-IP Lite, CC BY 4.0). The lookup runs on the server, offline;
+only the country code reaches the browser and no address is stored. The
+button does not appear when the image has no database.
+
+Behind Cloudflare or a load balancer, the address Traefik logs is the
+proxy's. Set `forwardedHeaders.trustedIPs` on the Traefik entry points to
+the proxy ranges so Traefik logs the real visitor address, otherwise every
+request resolves to the proxy's country, or to none.
+
 ## Alerts
 
 Deploy failures and node events can notify Discord, Slack, email or
