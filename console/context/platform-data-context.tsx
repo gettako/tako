@@ -125,6 +125,7 @@ import {
   type PlatformUser,
   type PlatformUserInvite,
   type PortMapping,
+  type ServiceDomain,
   type Project,
   type ProjectService,
   type S3BucketConfig,
@@ -1240,6 +1241,19 @@ export function PlatformDataProvider({
         payload.portMappings = toApiPortMappings(
           payload.portMappings as PortMapping[]
         )
+      }
+
+      // Map UI domain routes to the API contract (port, target compose service, TLS).
+      if (Array.isArray(payload.domains)) {
+        payload.domains = (payload.domains as ServiceDomain[]).map((d) => ({
+          domain: d.domain,
+          port: d.targetPort,
+          path: d.path,
+          internalPath: d.internalPath,
+          ssl: d.https,
+          isPrimary: d.isPrimary,
+          targetService: d.targetService,
+        }))
       }
 
       // If envVars is supplied, save via PUT /services/:id/env using the JSON array contract.

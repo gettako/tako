@@ -229,6 +229,8 @@ export interface ServiceDomain {
   https?: boolean
   sslStatus: "active" | "issuing" | "pending"
   targetContainer?: string
+  /** Compose service the domain routes to. Unset for non-Compose services. */
+  targetService?: string
   targetPort: number
   targetProtocol?: "tcp" | "udp"
   isPrimary?: boolean

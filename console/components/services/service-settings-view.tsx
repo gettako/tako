@@ -272,9 +272,18 @@ export function ServiceSettingsView({
       (container) => container.name === newDomainContainer
     ) ?? mainContainer
   const selectedDomainPorts = selectedDomainContainer?.ports ?? []
+  // A container without declared ports (common for Compose services) takes a typed port.
+  const manualPortNumber = Number(newDomainPort)
   const selectedDomainPort =
-    selectedDomainPorts.find((port) => String(port.port) === newDomainPort) ??
-    selectedDomainPorts[0]
+    selectedDomainPorts.length === 0
+      ? Number.isInteger(manualPortNumber) &&
+        manualPortNumber > 0 &&
+        manualPortNumber <= 65535
+        ? { port: manualPortNumber, protocol: "tcp" as const }
+        : undefined
+      : (selectedDomainPorts.find(
+          (port) => String(port.port) === newDomainPort
+        ) ?? selectedDomainPorts[0])
   const selectedEdgeEntryPoint = getEdgeEntryPoint(newDomainEntryPoint)
   const newDomainHttps = selectedEdgeEntryPoint?.tls ?? false
 
@@ -489,7 +498,7 @@ export function ServiceSettingsView({
   }
 
   // Handle adding custom domain
-  const handleAddDomain = () => {
+  const handleAddDomain = async () => {
     const valid = validateDomain({
       domain: newDomainInput,
       path: newDomainPath,
@@ -501,12 +510,11 @@ export function ServiceSettingsView({
     if (!valid) return
 
     const host = normalizeHost(newDomainInput)
-    if (
-      !host ||
-      !selectedDomainContainer ||
-      !selectedDomainPort ||
-      !selectedEdgeEntryPoint
-    ) {
+    if (!selectedDomainPort) {
+      setDomainErrors({ port: "Enter a port between 1 and 65535." })
+      return
+    }
+    if (!host || !selectedDomainContainer || !selectedEdgeEntryPoint) {
       return
     }
 
@@ -522,14 +530,25 @@ export function ServiceSettingsView({
       https: selectedEdgeEntryPoint.tls,
       sslStatus: selectedEdgeEntryPoint.tls ? "active" : "pending",
       targetContainer: selectedDomainContainer.name,
+      targetService: service.composeContent
+        ? selectedDomainContainer.name
+        : undefined,
       targetPort: selectedDomainPort.port,
       targetProtocol: selectedDomainPort.protocol,
       isPrimary: domains.length === 0,
       createdAt: new Date().toISOString().slice(0, 10),
     }
     const updated = [...domains, newDom]
+    try {
+      await updateService(service.id, { domains: updated })
+    } catch (error) {
+      setDomainErrors({
+        domain:
+          error instanceof Error ? error.message : "Failed to add the domain.",
+      })
+      return
+    }
     setDomains(updated)
-    updateService(service.id, { domains: updated })
     resetNewDomainForm()
     setAddDomainDialogOpen(false)
     addAuditLog({
@@ -2730,9 +2749,7 @@ export function ServiceSettingsView({
                           (container) => container.name === value
                         )
                         const firstPort = nextContainer?.ports[0]
-                        if (firstPort) {
-                          setNewDomainPort(String(firstPort.port))
-                        }
+                        setNewDomainPort(firstPort ? String(firstPort.port) : "")
                       }}
                       options={domainContainerOptions}
                       placeholder="Select container..."
@@ -2768,22 +2785,35 @@ export function ServiceSettingsView({
                 <FieldLabel htmlFor="new-domain-port" className="text-[11px]">
                   Target Port
                 </FieldLabel>
-                <SearchableSelect
-                  id="new-domain-port"
-                  value={newDomainPort}
-                  onChange={(value) => {
-                    setNewDomainPort(value)
-                    clearDomainError("port")
-                  }}
-                  options={domainPortOptions}
-                  placeholder={
-                    selectedDomainPorts.length > 0
-                      ? "Select port..."
-                      : "No exposed ports"
-                  }
-                  searchPlaceholder="Search ports..."
-                  disabled={selectedDomainPorts.length === 0}
-                />
+                {selectedDomainPorts.length > 0 ? (
+                  <SearchableSelect
+                    id="new-domain-port"
+                    value={newDomainPort}
+                    onChange={(value) => {
+                      setNewDomainPort(value)
+                      clearDomainError("port")
+                    }}
+                    options={domainPortOptions}
+                    placeholder="Select port..."
+                    searchPlaceholder="Search ports..."
+                  />
+                ) : (
+                  <Input
+                    id="new-domain-port"
+                    type="number"
+                    min={1}
+                    max={65535}
+                    inputMode="numeric"
+                    value={newDomainPort}
+                    onChange={(e) => {
+                      setNewDomainPort(e.target.value)
+                      clearDomainError("port")
+                    }}
+                    placeholder="e.g. 3000"
+                    aria-invalid={Boolean(domainErrors.port)}
+                    className="font-mono text-xs"
+                  />
+                )}
                 <FieldError id="new-domain-port-error" className="text-[11px]">
                   {domainErrors.port}
                 </FieldError>

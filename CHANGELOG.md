@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Compose stacks: each domain now picks the Compose service and port it routes to, so two domains of one stack can reach different containers. Existing domains without a target keep working. A target that is not in the compose file is rejected.
+
 ## [v0.1.0] - 2026-12-17
 
 First public beta. TAKO is a self-hosted deploy platform: a small Go agent
