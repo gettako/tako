@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import * as React from "react"
 import {
   ArrowLeft,
@@ -53,6 +54,7 @@ import {
   NODE_ROLE,
   SERVICE_TYPE,
   type PortMapping,
+  type SyncedGitRepo,
   type ServiceType,
   type ServiceVolume,
 } from "@/types/platform"
@@ -86,125 +88,35 @@ const SAMPLE_COMPOSE = `services:
       - DATABASE_URL=postgres://tako:secret@db:5432/takodb
 `
 
-// GitHub mock organizations and users
-interface MockGitHubAccount {
+// Accounts and repositories come from the connected GitHub App's synced list.
+interface GitHubAccountGroup {
   username: string
-  name: string
   type: "org" | "user"
-  avatarText: string
-  repos: {
-    name: string
-    fullName: string
-    description: string
-    language: string
-    defaultBranch: string
-    isPrivate?: boolean
-  }[]
+  repos: { name: string; defaultBranch: string; isPrivate: boolean }[]
 }
 
-const GITHUB_ACCOUNTS: MockGitHubAccount[] = [
-  {
-    username: "gettako",
-    name: "Tako Platform (Official)",
-    type: "org",
-    avatarText: "TK",
-    repos: [
-      {
-        name: "tako-edge-proxy",
-        fullName: "gettako/tako-edge-proxy",
-        description:
-          "High throughput reverse proxy, TLS termination, and gRPC balancer",
-        language: "Go",
-        defaultBranch: "main",
-      },
-      {
-        name: "agent-collector",
-        fullName: "gettako/agent-collector",
-        description:
-          "Ultra-low latency edge metrics and container telemetry daemon",
-        language: "Rust",
-        defaultBranch: "main",
-      },
-      {
-        name: "api-gateway",
-        fullName: "gettako/api-gateway",
-        description:
-          "High performance edge GraphQL and REST route orchestrator",
-        language: "TypeScript",
-        defaultBranch: "main",
-      },
-      {
-        name: "worker-queue",
-        fullName: "gettako/worker-queue",
-        description:
-          "Distributed background task queue powered by Redis and NATS",
-        language: "Go",
-        defaultBranch: "master",
-      },
-      {
-        name: "tako-dashboard",
-        fullName: "gettako/tako-dashboard",
-        description:
-          "Web management console and real-time observability frontend",
-        language: "TypeScript",
-        defaultBranch: "main",
-      },
-    ],
-  },
-  {
-    username: "octocat",
-    name: "SRE Platform Engineering",
-    type: "user",
-    avatarText: "OC",
-    repos: [
-      {
-        name: "fastapi-service",
-        fullName: "octocat/fastapi-service",
-        description:
-          "Asynchronous Python microservice with UVicorn and Pydantic",
-        language: "Python",
-        defaultBranch: "main",
-      },
-      {
-        name: "edge-cache-service",
-        fullName: "octocat/edge-cache-service",
-        description: "In-memory LRU key-value cache daemon with raft consensus",
-        language: "Go",
-        defaultBranch: "main",
-      },
-      {
-        name: "event-streamer",
-        fullName: "octocat/event-streamer",
-        description: "Real-time Kafka event processor and webhook dispatcher",
-        language: "TypeScript",
-        defaultBranch: "main",
-      },
-    ],
-  },
-  {
-    username: "acme-systems",
-    name: "Acme Infrastructure",
-    type: "org",
-    avatarText: "AC",
-    repos: [
-      {
-        name: "auth-gateway",
-        fullName: "acme-systems/auth-gateway",
-        description: "OAuth2 and OIDC zero-trust mutual authentication gateway",
-        language: "Go",
-        defaultBranch: "main",
-      },
-      {
-        name: "billing-sync",
-        fullName: "acme-systems/billing-sync",
-        description:
-          "Financial transaction settlement engine and invoice generator",
-        language: "TypeScript",
-        defaultBranch: "main",
-      },
-    ],
-  },
-]
+function groupReposByAccount(repos: SyncedGitRepo[]): GitHubAccountGroup[] {
+  const groups = new Map<string, GitHubAccountGroup>()
+  for (const repo of repos) {
+    const username = repo.account || repo.fullName.split("/")[0]
+    if (!username || !repo.name) continue
+    let group = groups.get(username)
+    if (!group) {
+      group = {
+        username,
+        type: repo.accountType === "Organization" ? "org" : "user",
+        repos: [],
+      }
+      groups.set(username, group)
+    }
+    group.repos.push({
+      name: repo.name,
+      defaultBranch: repo.defaultBranch,
+      isPrivate: repo.isPrivate,
+    })
+  }
+  return [...groups.values()]
+}
 
 // Compose template presets for multi-container deployments
 const COMPOSE_TEMPLATES = [
@@ -486,7 +398,11 @@ function CreateServiceContent({
   initialType,
   onClose,
 }: CreateServiceContentProps) {
-  const { addAuditLog, nodes, refresh } = usePlatformData()
+  const { addAuditLog, nodes, refresh, syncedRepos } = usePlatformData()
+  const githubAccounts = React.useMemo(
+    () => groupReposByAccount(syncedRepos),
+    [syncedRepos]
+  )
   const createServiceMutation = useCreateService()
 
   // Active Wizard Step: 1 = Source & Repo, 2 = Node & Specs, 3 = Review & Environment
@@ -494,27 +410,16 @@ function CreateServiceContent({
 
   // Service Core Properties
   const [type, setType] = React.useState<ServiceType>(initialType)
-  const defaultRepo = GITHUB_ACCOUNTS[0].repos[0]
-  const [name, setName] = React.useState(
-    initialType === SERVICE_TYPE.IMAGE ? "" : defaultRepo.name
-  )
-  const [slug, setSlug] = React.useState(
-    initialType === SERVICE_TYPE.IMAGE ? "" : defaultRepo.name
-  )
-  const [description, setDescription] = React.useState(
-    initialType === SERVICE_TYPE.IMAGE ? "" : defaultRepo.description
-  )
+  const [name, setName] = React.useState("")
+  const [slug, setSlug] = React.useState("")
+  const [description, setDescription] = React.useState("")
 
   // Step 1: Source configuration
   const [sourceMode, setSourceMode] = React.useState<
     "github" | "public_url" | "template"
   >("github")
-  const [selectedAccount, setSelectedAccount] = React.useState(
-    GITHUB_ACCOUNTS[0].username
-  )
-  const [selectedRepo, setSelectedRepo] = React.useState(
-    GITHUB_ACCOUNTS[0].repos[0].name
-  )
+  const [selectedAccount, setSelectedAccount] = React.useState("")
+  const [selectedRepo, setSelectedRepo] = React.useState("")
   const [gitBranch, setGitBranch] = React.useState("main")
   const [publicGitUrl, setPublicGitUrl] = React.useState(
     "https://github.com/gettako/tako-edge-proxy"
@@ -565,33 +470,31 @@ function CreateServiceContent({
   const { errors, validate, clearError } = useZodForm(serviceSchema)
 
   // Update repo list when account changes
-  const currentAccount =
-    GITHUB_ACCOUNTS.find((a) => a.username === selectedAccount) ||
-    GITHUB_ACCOUNTS[0]
+  const currentAccount = githubAccounts.find(
+    (a) => a.username === selectedAccount
+  )
 
   const handleAccountChange = (newAccount: string) => {
     setSelectedAccount(newAccount)
     clearError("selectedAccount")
-    const acc = GITHUB_ACCOUNTS.find((a) => a.username === newAccount)
+    const acc = githubAccounts.find((a) => a.username === newAccount)
     if (acc && acc.repos.length > 0) {
       const firstRepo = acc.repos[0]
       setSelectedRepo(firstRepo.name)
       setGitBranch(firstRepo.defaultBranch)
       setName(firstRepo.name)
       setSlug(firstRepo.name)
-      setDescription(firstRepo.description)
     }
   }
 
   const handleRepoChange = (newRepoName: string) => {
     setSelectedRepo(newRepoName)
     clearError("selectedRepo")
-    const repo = currentAccount.repos.find((r) => r.name === newRepoName)
+    const repo = currentAccount?.repos.find((r) => r.name === newRepoName)
     if (repo) {
       setGitBranch(repo.defaultBranch)
       setName(repo.name)
       setSlug(repo.name)
-      setDescription(repo.description)
     }
   }
 
@@ -807,20 +710,21 @@ function CreateServiceContent({
   }
 
   // Account options for SearchableSelect
-  const accountOptions: SelectOption[] = GITHUB_ACCOUNTS.map((acc) => ({
+  const accountOptions: SelectOption[] = githubAccounts.map((acc) => ({
     value: acc.username,
-    label: `${acc.username} (${acc.name})`,
+    label: acc.username,
     description: `${acc.repos.length} repositories available`,
     badge: acc.type === "org" ? "Org" : "User",
   }))
 
   // Repo options for SearchableSelect
-  const repoOptions: SelectOption[] = currentAccount.repos.map((repo) => ({
-    value: repo.name,
-    label: repo.name,
-    description: repo.description,
-    badge: repo.language,
-  }))
+  const repoOptions: SelectOption[] = (currentAccount?.repos ?? []).map(
+    (repo) => ({
+      value: repo.name,
+      label: repo.name,
+      badge: repo.isPrivate ? "Private" : "Public",
+    })
+  )
 
   const selectedNodeObj = nodes.find((n) => n.id === targetNode) || nodes[0]
 
@@ -885,7 +789,7 @@ function CreateServiceContent({
               type="button"
               onClick={() => {
                 setType(SERVICE_TYPE.IMAGE)
-                if (name === defaultRepo.name) {
+                if (name === selectedRepo) {
                   setName("")
                   setSlug("")
                   setDescription("")
@@ -1037,7 +941,7 @@ function CreateServiceContent({
                           ?.split(":")[0]
                           ?.replace(/[^a-zA-Z0-9-]/g, "-")
                           .toLowerCase()
-                        if (cleanName && (!name || name === defaultRepo.name)) {
+                        if (cleanName && (!name || name === selectedRepo)) {
                           setName(cleanName)
                           setSlug(cleanName)
                         }
@@ -1148,6 +1052,18 @@ function CreateServiceContent({
             {/* Source Option: GitHub Account & Repo */}
             {sourceMode === "github" && (
               <div className="space-y-4 rounded-md border border-border bg-muted/20 p-4">
+                {githubAccounts.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    No GitHub repositories are connected yet.{" "}
+                    <Link
+                      href="/settings?tab=git"
+                      className="font-medium text-primary underline-offset-2 hover:underline"
+                    >
+                      Connect the GitHub App
+                    </Link>{" "}
+                    or use a public Git URL.
+                  </p>
+                )}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field data-invalid={Boolean(errors.selectedAccount)}>
                     <FieldLabel className="text-xs">

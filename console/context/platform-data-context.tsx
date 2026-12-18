@@ -790,6 +790,13 @@ export function PlatformDataProvider({
         htmlUrl: String(repo.htmlUrl || ""),
         updatedAt: String(repo.updatedAt || ""),
         autoDeploy: Boolean(repo.autoDeploy ?? true),
+        installationId:
+          typeof repo.installationId === "number"
+            ? repo.installationId
+            : undefined,
+        account: typeof repo.account === "string" ? repo.account : undefined,
+        accountType:
+          typeof repo.accountType === "string" ? repo.accountType : undefined,
       }))
     )
 
