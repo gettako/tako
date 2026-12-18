@@ -83,9 +83,22 @@ func TestNodeLocation_SetClearAndValidate(t *testing.T) {
 		t.Errorf("unknown node: want 404, got %d", rec.Code)
 	}
 
-	// Clearing returns the node to unplaced.
+	// A label alone changes the name on the map and keeps the position.
+	do(http.MethodPut, "/api/v1/nodes/node-loc/location", map[string]any{"latitude": -2.2136, "longitude": 113.9213, "city": "Old"})
+	rec, n = do(http.MethodPut, "/api/v1/nodes/node-loc/location", map[string]any{"city": " Edge Kalimantan "})
+	if rec.Code != http.StatusOK || n.Label != "Edge Kalimantan" || n.Location == nil || n.Location.Latitude != -2.2136 {
+		t.Fatalf("label only: %d label=%q loc=%+v", rec.Code, n.Label, n.Location)
+	}
+
+	// Clearing returns the node to unplaced but keeps its label.
 	rec, n = do(http.MethodDelete, "/api/v1/nodes/node-loc/location", nil)
-	if rec.Code != http.StatusOK || n.Location != nil {
-		t.Fatalf("clear: %d %+v", rec.Code, n.Location)
+	if rec.Code != http.StatusOK || n.Location != nil || n.Label != "Edge Kalimantan" {
+		t.Fatalf("clear: %d label=%q %+v", rec.Code, n.Label, n.Location)
+	}
+
+	// A label can also be set on a node that has no position.
+	rec, n = do(http.MethodPut, "/api/v1/nodes/node-loc/location", map[string]any{"city": "Rack 3"})
+	if rec.Code != http.StatusOK || n.Label != "Rack 3" || n.Location != nil {
+		t.Fatalf("label on unplaced node: %d label=%q %+v", rec.Code, n.Label, n.Location)
 	}
 }

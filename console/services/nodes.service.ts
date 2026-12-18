@@ -162,9 +162,10 @@ export async function getNodeMetrics(
   })
 }
 
+/** Leave latitude and longitude out to change only the label. */
 export interface NodeLocationInput {
-  latitude: number
-  longitude: number
+  latitude?: number
+  longitude?: number
   city?: string
 }
 

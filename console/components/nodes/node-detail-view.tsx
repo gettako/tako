@@ -23,6 +23,7 @@ import {
   RotateCw,
   Server,
   Shield,
+  MapPin,
   Trash2,
 } from "lucide-react"
 
@@ -32,7 +33,7 @@ import { motion } from "motion/react"
 import { Flag } from "@/components/ui/flag"
 import { EmptyState } from "@/components/ui/empty-state"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
-import { NodeLocationCard } from "@/components/nodes/node-location-card"
+import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
 import { NodeMetricsCharts } from "@/components/nodes/node-metrics-charts"
 import { NodeTraefikConfigView } from "@/components/nodes/node-traefik-config-view"
 import {
@@ -52,7 +53,12 @@ import {
 import { copyToClipboard } from "@/lib/clipboard"
 import { activeStatusDotClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
-import { NODE_ROLE, NODE_STATUS, SERVICE_STATUS } from "@/types/platform"
+import {
+  NODE_ROLE,
+  NODE_STATUS,
+  SERVICE_STATUS,
+  USER_ROLE,
+} from "@/types/platform"
 
 const STATUS_RESET_MS = 3000
 
@@ -106,6 +112,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const [isPruning, setIsPruning] = React.useState(false)
   const [pruneSuccess, setPruneSuccess] = React.useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
+  const [locationDialogOpen, setLocationDialogOpen] = React.useState(false)
+  const canEditLocation =
+    currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
   const [restartingContainerId, setRestartingContainerId] = React.useState<
     string | null
   >(null)
@@ -281,7 +290,18 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             </div>
 
             <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span>{node.location.name}</span>
+              {canEditLocation ? (
+                <button
+                  type="button"
+                  onClick={() => setLocationDialogOpen(true)}
+                  className="hover:text-foreground hover:underline"
+                  title="Edit label and location"
+                >
+                  {node.location.city || node.location.name}
+                </button>
+              ) : (
+                <span>{node.location.city || node.location.name}</span>
+              )}
               <span>•</span>
               <div className="flex items-center gap-1 font-mono">
                 <span>IP:</span>
@@ -374,6 +394,16 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   {isPruning ? "Pruning Disk..." : "Prune Docker Cache"}
                 </span>
               </DropdownMenuItem>
+
+              {canEditLocation && (
+                <DropdownMenuItem
+                  onClick={() => setLocationDialogOpen(true)}
+                  className="gap-2 text-xs"
+                >
+                  <MapPin className="size-3.5 text-muted-foreground" />
+                  <span>Edit label and location</span>
+                </DropdownMenuItem>
+              )}
 
               <DropdownMenuSeparator />
 
@@ -516,8 +546,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           </div>
         </div>
       </div>
-
-      <NodeLocationCard node={node} />
 
       {/* Tabs Toolbar */}
       <div
@@ -826,6 +854,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           />
         )}
       </motion.div>
+
+      <NodeLocationDialog
+        node={node}
+        open={locationDialogOpen}
+        onOpenChange={setLocationDialogOpen}
+      />
 
       <DeleteNodeDialog
         node={node}

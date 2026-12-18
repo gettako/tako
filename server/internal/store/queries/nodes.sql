@@ -57,6 +57,5 @@ WHERE id = ?;
 UPDATE nodes SET
     latitude = NULL,
     longitude = NULL,
-    location_city = '',
     updated_at = CURRENT_TIMESTAMP
 WHERE id = ?;

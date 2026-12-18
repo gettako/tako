@@ -31,11 +31,20 @@ describe("node location form", () => {
     expect(r.ok && r.latitude).toBe(-2.5)
   })
 
-  it("rejects empty, non numeric and out of range values", () => {
-    const r = parseNodeLocation({ latitude: "", longitude: "abc", city: "" })
+  it("allows a label with no position, but not half a position", () => {
+    expect(
+      parseNodeLocation({ latitude: "", longitude: " ", city: " Rack 3 " })
+    ).toEqual({ ok: true, latitude: null, longitude: null, city: "Rack 3" })
+    const half = parseNodeLocation({ latitude: "1", longitude: "", city: "" })
+    expect(half.ok).toBe(false)
+    if (!half.ok) expect(half.errors.longitude).toBe("Required with latitude")
+  })
+
+  it("rejects non numeric and out of range values", () => {
+    const r = parseNodeLocation({ latitude: "x", longitude: "abc", city: "" })
     expect(r.ok).toBe(false)
     if (!r.ok) {
-      expect(r.errors.latitude).toBe("Required")
+      expect(r.errors.latitude).toBe("Enter a number")
       expect(r.errors.longitude).toBe("Enter a number")
     }
     const range = parseNodeLocation({
