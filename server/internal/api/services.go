@@ -186,6 +186,11 @@ type ServiceEnvVarResponse struct {
 // ServiceResponse is the comprehensive API model for an application or database service workload.
 type ServiceResponse struct {
 	ID                      string                      `json:"id"`
+	// OOMKills is how many times the kernel killed the service for exceeding its memory limit in the
+	// last 24 hours; LastOOMAt is the latest of them. Docker restarts the container, so the status
+	// alone does not show it.
+	OOMKills                int                         `json:"oomKills,omitempty"`
+	LastOOMAt               string                      `json:"lastOomAt,omitempty"`
 	ProjectID               string                      `json:"projectId"`
 	NodeID                  string                      `json:"nodeId"`
 	NodeName                string                      `json:"nodeName,omitempty"`
@@ -307,6 +312,14 @@ func maskConnectionString(raw string) string {
 		return raw
 	}
 	return raw[:schemeEnd+3] + userInfo[:colonIdx+1] + "********" + rest[atIdx:]
+}
+
+func applyOOM(r *ServiceResponse, s orchestrator.OOMSummary) {
+	if s.Kills == 0 {
+		return
+	}
+	r.OOMKills = s.Kills
+	r.LastOOMAt = s.Last.Format(time.RFC3339)
 }
 
 func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVarResponse, enrichments ...ServiceEnrichment) ServiceResponse {
@@ -615,6 +628,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
+			oomByService := orch.OOMSummaries(r.Context())
 			nodes, _ := orch.Queries().ListNodes(r.Context())
 			nodeMap := make(map[string]db.Node, len(nodes))
 			for _, n := range nodes {
@@ -722,6 +736,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					Usage:         usage,
 					DomainDetails: domainDetailsByService[s.ID],
 				})
+				applyOOM(&sResp, oomByService[s.ID])
 				sResp.ConnectionString = maskConnectionString(sResp.ConnectionString)
 				if nodeName != "" {
 					sResp.NodeName = nodeName
@@ -796,6 +811,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				DomainDetails: domainDetails,
 				Usage:         usage,
 			})
+			applyOOM(&sResp, orch.OOMSummaries(r.Context())[srv.ID])
 			if u, ok := GetUserFromContext(r.Context()); !ok || u.Role != "admin" {
 				sResp.ConnectionString = maskConnectionString(sResp.ConnectionString)
 			}
