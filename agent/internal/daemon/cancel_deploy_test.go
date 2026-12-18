@@ -46,3 +46,21 @@ func TestDaemonCancelActiveDeploy(t *testing.T) {
 		t.Fatalf("expected ctx2 to cancel immediately")
 	}
 }
+
+func TestActiveDeploymentIDs(t *testing.T) {
+	d := &Daemon{}
+	if got := d.activeDeploymentIDs(); len(got) != 0 {
+		t.Fatalf("expected none, got %v", got)
+	}
+	_, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	d.registerActiveDeploy("dep-b", cancel)
+	d.registerActiveDeploy("dep-a", cancel)
+	if got := d.activeDeploymentIDs(); len(got) != 2 || got[0] != "dep-a" || got[1] != "dep-b" {
+		t.Fatalf("got %v", got)
+	}
+	d.unregisterActiveDeploy("dep-a")
+	if got := d.activeDeploymentIDs(); len(got) != 1 || got[0] != "dep-b" {
+		t.Fatalf("got %v", got)
+	}
+}
