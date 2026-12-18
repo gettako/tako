@@ -120,3 +120,60 @@ Last full pass: 2026-12-18, cluster on `dev+73097d7`, Traefik v3.8.3.
   removed, replaced with one honest DNS hint (#50)
 - ✅ GitHub App connect return flow reports success with account and repo
   count (#53)
+
+## Installer and first run
+
+- ✅ Fresh install on a clean host; master agent enrolls over mTLS
+  automatically during install (2026-12-17)
+- ✅ Existing stateful services migrated in as Tako services with bind
+  mounts to their previous data, data intact after cutover (2026-12-17)
+- ⚠️ Non-interactive install needs the public/private IP environment set,
+  otherwise it prompts on a tty and fails headless
+- ✅ Console reachable over HTTPS with a certificate issued for its domain
+
+## Service types and storage
+
+- ✅ Image service with a persistent volume and bind mount; data survives
+  redeploy
+- ✅ Multi-port publishing, including UDP and TLS ports alongside HTTP
+- ❌ One host port already in use silently cancelled all port mappings
+  (#37, fixed in code, needs a retest)
+- ⚠️ Database services (Postgres, MySQL, Redis, Mongo) create containers
+  and volumes; early builds failed them with an HTTP health probe against
+  the database port (#10)
+- ✅ Compose stack with database, queue worker, and scheduler containers
+  running as one service
+- ✅ Deleting a service removes its containers and routes; foreign
+  containers with a matching slug are left alone (#1)
+- ✅ Redeploy keeps the service healthy and the domain answering
+
+## Observability
+
+- ✅ Container logs readable from the console and API
+- ✅ Service metrics returned (freshness questioned in #86)
+- ✅ Deployment history with status transitions queued → building →
+  deploying → live, and honest failure states
+- ⚠️ Cancelled deployment history disappears when the service is deleted
+- ✅ Node list shows online state, ingress status, and per-node resources
+
+## Notifications and integrations
+
+- ⚠️ Notification channel configuration is stored; a test send to a real
+  Discord/Telegram webhook has not been proven end to end
+- ✅ GitHub App installation syncs repositories across personal and
+  organization accounts
+- ✅ Repository picker in the create-service dialog lists the synced
+  repositories per account (#56)
+- ⬜ GitLab, Bitbucket, or Gitea providers (not implemented)
+
+## Validation and honesty checks
+
+- ❌ Negative or absurd CPU/RAM limits were accepted without validation,
+  silently meaning unlimited (#15)
+- ❌ Invalid cron schedules were accepted as active and then never ran,
+  with no error (#16)
+- ✅ Trigger type and tag pattern are validated; invalid values rejected
+- ✅ Unknown compose domain target rejected with a clear error
+- ✅ No hardcoded status anywhere it was checked: version identity,
+  ingress badge, and update availability all come from real state; the
+  cards that did not were removed (#50)
