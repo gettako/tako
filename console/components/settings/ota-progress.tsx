@@ -1,4 +1,10 @@
-import { CheckCircle2, CircleDashed, Loader2, RotateCcw, XCircle } from "lucide-react"
+import {
+  CheckCircle2,
+  CircleDashed,
+  Loader2,
+  RotateCcw,
+  XCircle,
+} from "lucide-react"
 
 import type { ApiOtaRun } from "@/lib/api"
 import { OTA_NODE_LABEL } from "@/lib/ota"

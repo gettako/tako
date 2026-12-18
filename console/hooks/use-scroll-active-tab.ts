@@ -9,7 +9,11 @@ export function useScrollActiveTab<T extends HTMLElement>(activeKey: unknown) {
   React.useEffect(() => {
     ref.current
       ?.querySelector<HTMLElement>("button.font-semibold")
-      ?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" })
+      ?.scrollIntoView({
+        inline: "center",
+        block: "nearest",
+        behavior: "smooth",
+      })
   }, [activeKey])
   return ref
 }

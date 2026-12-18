@@ -29,9 +29,9 @@ type Config struct {
 // Orchestrator manages cluster state, node heartbeats, agent streams,
 // telemetry, deployment lifecycles, and retention pruning.
 type Orchestrator struct {
-	db          *sql.DB
-	queries     *db.Queries
-	bus         *events.Bus
+	db        *sql.DB
+	queries   *db.Queries
+	bus       *events.Bus
 	sessions  *SessionStore
 	telemetry *TelemetryStore
 	agents    *AgentRegistry

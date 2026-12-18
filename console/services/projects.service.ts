@@ -29,4 +29,3 @@ export async function createProject(
 export async function deleteProject(id: string): Promise<void> {
   await apiDelete(`/projects/${id}`)
 }
-

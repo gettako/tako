@@ -28,7 +28,8 @@ export const serviceKeys = {
   all: ["services"] as const,
   list: (filters?: object) => [...serviceKeys.all, "list", filters] as const,
   detail: (id: string) => [...serviceKeys.all, "detail", id] as const,
-  crons: (serviceId: string) => [...serviceKeys.all, "crons", serviceId] as const,
+  crons: (serviceId: string) =>
+    [...serviceKeys.all, "crons", serviceId] as const,
   cronRuns: (serviceId: string, cronId: string) =>
     [...serviceKeys.all, "cronRuns", serviceId, cronId] as const,
   metrics: (serviceId: string, range?: string) =>
@@ -243,4 +244,3 @@ export function useTestServiceHealthCheck(serviceId: string) {
       testServiceHealthCheck(serviceId, path, port),
   })
 }
-

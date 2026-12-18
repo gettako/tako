@@ -12,7 +12,11 @@ test.describe("Edge states, validation, and HTTP error responses", () => {
     await page.route("**/api/v1/projects", (route, request) => {
       if (request.method() === "POST") {
         postCalls += 1
-        return route.fulfill({ status: 201, contentType: "application/json", body: "{}" })
+        return route.fulfill({
+          status: 201,
+          contentType: "application/json",
+          body: "{}",
+        })
       }
       return route.fulfill({
         status: 200,
@@ -33,7 +37,9 @@ test.describe("Edge states, validation, and HTTP error responses", () => {
     expect(postCalls).toBe(0)
   })
 
-  test("handles 500 error on Projects list without crashing", async ({ page }) => {
+  test("handles 500 error on Projects list without crashing", async ({
+    page,
+  }) => {
     await mockApi(page, { authenticated: true })
     await page.route("**/api/v1/projects", (route) =>
       route.fulfill({

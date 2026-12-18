@@ -214,10 +214,7 @@ describe("Fleet memory total formatting (#43)", () => {
   test("sumTotalMemoryGb rounds float sums to one decimal", () => {
     // 23.4 + 7.4 style per-node values accumulate float noise.
     expect(
-      sumTotalMemoryGb([
-        { totalMemoryGb: 23.4 },
-        { totalMemoryGb: 7.4 },
-      ])
+      sumTotalMemoryGb([{ totalMemoryGb: 23.4 }, { totalMemoryGb: 7.4 }])
     ).toBe(30.8)
     expect(
       sumTotalMemoryGb([

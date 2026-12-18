@@ -581,7 +581,6 @@ func TestAuthRateLimit_IPWideSpray(t *testing.T) {
 	}
 }
 
-
 func TestAcceptInviteStrictValidation(t *testing.T) {
 	db, err := store.OpenDB(":memory:")
 	if err != nil {

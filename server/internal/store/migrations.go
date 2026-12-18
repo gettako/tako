@@ -9,6 +9,7 @@ import (
 )
 
 // MigrationFS holds embedded SQL migration scripts for database schema evolution.
+//
 //go:embed migrations/*.sql
 var MigrationFS embed.FS
 

@@ -32,4 +32,3 @@ export async function createAuditLog(
   const created = await apiPost<ApiAuditLog>("/audit-logs", payload)
   return adaptAuditLog(created)
 }
-

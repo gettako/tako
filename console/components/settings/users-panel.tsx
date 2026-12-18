@@ -229,90 +229,91 @@ export function UsersPanel() {
                   </tr>
                 ) : (
                   users.map((user) => {
-                  const isOwner = user.role === "owner"
-                  return (
-                    <tr
-                      key={user.id}
-                      className="transition-colors hover:bg-muted/20"
-                    >
-                      <td
-                        className="px-4 py-3"
-                        aria-label={`Operator ${user.name}`}
+                    const isOwner = user.role === "owner"
+                    return (
+                      <tr
+                        key={user.id}
+                        className="transition-colors hover:bg-muted/20"
                       >
-                        <div className="flex items-center gap-3">
-                          <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted font-mono text-xs font-semibold text-foreground">
-                            {getInitials(user.name)}
+                        <td
+                          className="px-4 py-3"
+                          aria-label={`Operator ${user.name}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted font-mono text-xs font-semibold text-foreground">
+                              {getInitials(user.name)}
+                            </div>
+                            <div>
+                              <span className="block font-semibold text-foreground">
+                                {user.name}
+                              </span>
+                              <span className="font-mono text-[11px] text-muted-foreground">
+                                {user.email}
+                              </span>
+                            </div>
                           </div>
-                          <div>
-                            <span className="block font-semibold text-foreground">
-                              {user.name}
+                        </td>
+
+                        <td className="px-4 py-3">
+                          {isOwner ? (
+                            <span className="inline-flex items-center gap-1 rounded border border-primary/20 bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary uppercase">
+                              <Shield className="size-3" />
+                              Owner
                             </span>
-                            <span className="font-mono text-[11px] text-muted-foreground">
-                              {user.email}
+                          ) : (
+                            <SearchableSelect
+                              size="sm"
+                              className="w-32"
+                              aria-label="Assigned Role"
+                              value={user.role}
+                              onChange={(val) =>
+                                updateUserRoleMutation.mutate({
+                                  id: user.id,
+                                  role: val as UserRole,
+                                })
+                              }
+                              options={TABLE_ROLE_OPTIONS}
+                              searchPlaceholder="Filter role..."
+                            />
+                          )}
+                        </td>
+
+                        <td className="px-4 py-3">
+                          {user.twoFactorEnabled ? (
+                            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-500">
+                              <span className="size-1.5 rounded-full bg-emerald-500" />
+                              <span>2FA Active</span>
                             </span>
-                          </div>
-                        </div>
-                      </td>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                              <span className="size-1.5 rounded-full bg-muted-foreground" />
+                              <span>Not Configured</span>
+                            </span>
+                          )}
+                        </td>
 
-                      <td className="px-4 py-3">
-                        {isOwner ? (
-                          <span className="inline-flex items-center gap-1 rounded border border-primary/20 bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary uppercase">
-                            <Shield className="size-3" />
-                            Owner
-                          </span>
-                        ) : (
-                          <SearchableSelect
-                            size="sm"
-                            className="w-32"
-                            aria-label="Assigned Role"
-                            value={user.role}
-                            onChange={(val) =>
-                              updateUserRoleMutation.mutate({
-                                id: user.id,
-                                role: val as UserRole,
-                              })
-                            }
-                            options={TABLE_ROLE_OPTIONS}
-                            searchPlaceholder="Filter role..."
-                          />
-                        )}
-                      </td>
+                        <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">
+                          {user.createdAt}
+                        </td>
 
-                      <td className="px-4 py-3">
-                        {user.twoFactorEnabled ? (
-                          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-500">
-                            <span className="size-1.5 rounded-full bg-emerald-500" />
-                            <span>2FA Active</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-                            <span className="size-1.5 rounded-full bg-muted-foreground" />
-                            <span>Not Configured</span>
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">
-                        {user.createdAt}
-                      </td>
-
-                      <td className="px-4 py-3 text-right">
-                        {!isOwner && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setUserToDelete(user)}
-                            className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                            title="Deactivate Operator"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                }))}
+                        <td className="px-4 py-3 text-right">
+                          {!isOwner && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setUserToDelete(user)}
+                              className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                              title="Deactivate Operator"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })
+                )}
               </tbody>
             </table>
           </div>

@@ -49,9 +49,7 @@ test.describe("Multi-port TCP and UDP portMappings (#3)", () => {
       }
     )
 
-    await page.goto(
-      `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`
-    )
+    await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
     await page.getByRole("button", { name: "Service Settings" }).click()
     await page
       .getByRole("button", { name: /Networking & Ports/i })
@@ -79,7 +77,12 @@ test.describe("Multi-port TCP and UDP portMappings (#3)", () => {
     expect(patchedBody.portMappings).toEqual([
       { hostPort: 53, containerPort: 53, protocol: "udp", hostIp: "0.0.0.0" },
       { hostPort: 53, containerPort: 53, protocol: "tcp", hostIp: "0.0.0.0" },
-      { hostPort: 853, containerPort: 853, protocol: "tcp", hostIp: "127.0.0.1" },
+      {
+        hostPort: 853,
+        containerPort: 853,
+        protocol: "tcp",
+        hostIp: "127.0.0.1",
+      },
     ])
   })
 })

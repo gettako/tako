@@ -286,106 +286,108 @@ export function LoginForm({
             </>
           ) : (
             <>
-          <Field data-invalid={Boolean(errors.email)}>
-            <FieldLabel htmlFor="email">Email</FieldLabel>
-            <Input
-              id="email"
-              type="email"
-              placeholder="foo@example.com"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value)
-                clearError("email")
-                setFormError(null)
-              }}
-              aria-invalid={Boolean(errors.email)}
-              aria-describedby={errors.email ? "login-email-error" : undefined}
-              required
-            />
-            <FieldError id="login-email-error" className="text-[11px]">
-              {errors.email}
-            </FieldError>
-          </Field>
-          <Field data-invalid={Boolean(errors.password)}>
-            <div className="flex items-center">
-              <FieldLabel htmlFor="password">Password</FieldLabel>
-              <button
-                type="button"
-                onClick={() => setIsResetDialogOpen(true)}
-                className="ml-auto rounded text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-              >
-                Forgot your password?
-              </button>
-            </div>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value)
-                clearError("password")
-                setFormError(null)
-              }}
-              aria-invalid={Boolean(errors.password)}
-              aria-describedby={
-                errors.password ? "login-password-error" : undefined
-              }
-              required
-            />
-            <FieldError id="login-password-error" className="text-[11px]">
-              {errors.password}
-            </FieldError>
-          </Field>
-          <Field>
-            <Button
-              type="submit"
-              disabled={isSubmitting || isPasskeyLoading}
-              className="w-full"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2Icon className="mr-2 size-4 animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                "Login"
-              )}
-            </Button>
-          </Field>
-          <FieldSeparator>Or continue with</FieldSeparator>
-          <Field>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={handlePasskeyLogin}
-              disabled={isSubmitting || isPasskeyLoading}
-              className="w-full"
-            >
-              {isPasskeyLoading ? (
-                <Loader2Icon className="mr-2 size-4 animate-spin" />
-              ) : (
-                <FingerprintIcon className="mr-2 size-4" />
-              )}
-              Sign in with Passkey
-            </Button>
-            {passkeyStatus && (
-              <output className="mt-1 block text-center text-xs text-muted-foreground">
-                {passkeyStatus}
-              </output>
-            )}
-          </Field>
-          <Field>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => setShowQrSignIn(true)}
-              disabled={isSubmitting || isPasskeyLoading}
-              className="w-full"
-            >
-              <QrCodeIcon className="mr-2 size-4" />
-              Sign in with the TAKO app
-            </Button>
-          </Field>
+              <Field data-invalid={Boolean(errors.email)}>
+                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="foo@example.com"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value)
+                    clearError("email")
+                    setFormError(null)
+                  }}
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={
+                    errors.email ? "login-email-error" : undefined
+                  }
+                  required
+                />
+                <FieldError id="login-email-error" className="text-[11px]">
+                  {errors.email}
+                </FieldError>
+              </Field>
+              <Field data-invalid={Boolean(errors.password)}>
+                <div className="flex items-center">
+                  <FieldLabel htmlFor="password">Password</FieldLabel>
+                  <button
+                    type="button"
+                    onClick={() => setIsResetDialogOpen(true)}
+                    className="ml-auto rounded text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                  >
+                    Forgot your password?
+                  </button>
+                </div>
+                <Input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value)
+                    clearError("password")
+                    setFormError(null)
+                  }}
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={
+                    errors.password ? "login-password-error" : undefined
+                  }
+                  required
+                />
+                <FieldError id="login-password-error" className="text-[11px]">
+                  {errors.password}
+                </FieldError>
+              </Field>
+              <Field>
+                <Button
+                  type="submit"
+                  disabled={isSubmitting || isPasskeyLoading}
+                  className="w-full"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2Icon className="mr-2 size-4 animate-spin" />
+                      Signing in...
+                    </>
+                  ) : (
+                    "Login"
+                  )}
+                </Button>
+              </Field>
+              <FieldSeparator>Or continue with</FieldSeparator>
+              <Field>
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={handlePasskeyLogin}
+                  disabled={isSubmitting || isPasskeyLoading}
+                  className="w-full"
+                >
+                  {isPasskeyLoading ? (
+                    <Loader2Icon className="mr-2 size-4 animate-spin" />
+                  ) : (
+                    <FingerprintIcon className="mr-2 size-4" />
+                  )}
+                  Sign in with Passkey
+                </Button>
+                {passkeyStatus && (
+                  <output className="mt-1 block text-center text-xs text-muted-foreground">
+                    {passkeyStatus}
+                  </output>
+                )}
+              </Field>
+              <Field>
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => setShowQrSignIn(true)}
+                  disabled={isSubmitting || isPasskeyLoading}
+                  className="w-full"
+                >
+                  <QrCodeIcon className="mr-2 size-4" />
+                  Sign in with the TAKO app
+                </Button>
+              </Field>
             </>
           )}
         </FieldGroup>

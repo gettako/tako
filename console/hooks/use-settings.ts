@@ -299,4 +299,3 @@ export function useTestNotifications() {
     mutationFn: (config?: Record<string, unknown>) => testNotifications(config),
   })
 }
-

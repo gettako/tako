@@ -187,11 +187,12 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
     })
 
     await page.route("**/api/v1/deployments/*/logs", async (route) => {
-      const sseBody = [
-        `event: log\ndata: ${JSON.stringify({ step: "Build", status: "building", message: "Building Docker image" })}`,
-        `event: log\ndata: ${JSON.stringify({ step: "Deploy", status: "deploying", message: "Starting container" })}`,
-        `event: log\ndata: ${JSON.stringify({ step: "Live", status: "live", done: true, message: "Deployment live" })}`,
-      ].join("\n\n") + "\n\n"
+      const sseBody =
+        [
+          `event: log\ndata: ${JSON.stringify({ step: "Build", status: "building", message: "Building Docker image" })}`,
+          `event: log\ndata: ${JSON.stringify({ step: "Deploy", status: "deploying", message: "Starting container" })}`,
+          `event: log\ndata: ${JSON.stringify({ step: "Live", status: "live", done: true, message: "Deployment live" })}`,
+        ].join("\n\n") + "\n\n"
       return route.fulfill({
         status: 200,
         contentType: "text/event-stream",
@@ -209,7 +210,10 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
 
     let rollbackCalledId = ""
     await page.route("**/api/v1/deployments/*/rollback", async (route) => {
-      const match = route.request().url().match(/\/deployments\/([^/]+)\/rollback/)
+      const match = route
+        .request()
+        .url()
+        .match(/\/deployments\/([^/]+)\/rollback/)
       rollbackCalledId = match?.[1] || ""
       deployments = [
         {
@@ -257,7 +261,9 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
     // 2. Navigate into Project and Create Git Service
     await page.goto("/projects/project-e2e")
     await page.getByRole("button", { name: "Deploy Service" }).click()
-    await page.getByRole("button", { name: "Deploy from Public Git URL" }).click()
+    await page
+      .getByRole("button", { name: "Deploy from Public Git URL" })
+      .click()
     await page
       .getByPlaceholder("https://github.com/owner/repository")
       .fill("https://github.com/supianidz/tako-demo-verify")
@@ -385,25 +391,26 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
     )
 
     let rollbackAttempt = 0
-    await page.route("**/api/v1/deployments/dep-superseded/rollback", (route) => {
-      rollbackAttempt += 1
-      if (rollbackAttempt === 1) {
+    await page.route(
+      "**/api/v1/deployments/dep-superseded/rollback",
+      (route) => {
+        rollbackAttempt += 1
+        if (rollbackAttempt === 1) {
+          return route.fulfill({
+            status: 400,
+            contentType: "application/json",
+            body: JSON.stringify({ error: "cannot rollback while locked" }),
+          })
+        }
         return route.fulfill({
-          status: 400,
+          status: 404,
           contentType: "application/json",
-          body: JSON.stringify({ error: "cannot rollback while locked" }),
+          body: JSON.stringify({ error: "deployment not found" }),
         })
       }
-      return route.fulfill({
-        status: 404,
-        contentType: "application/json",
-        body: JSON.stringify({ error: "deployment not found" }),
-      })
-    })
-
-    await page.goto(
-      `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`
     )
+
+    await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
     await page.getByRole("button", { name: /Deployments/i }).click()
 
     // Failed row's Rollback button must be disabled

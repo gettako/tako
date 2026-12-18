@@ -322,7 +322,9 @@ describe("node ingress status (#42)", () => {
   }
 
   it("carries the reported ingress status and leaves older servers unset", () => {
-    expect(adaptNode({ ...base, ingressStatus: "disabled" }).ingressStatus).toBe("disabled")
+    expect(
+      adaptNode({ ...base, ingressStatus: "disabled" }).ingressStatus
+    ).toBe("disabled")
     expect(adaptNode(base).ingressStatus).toBeUndefined()
   })
 })

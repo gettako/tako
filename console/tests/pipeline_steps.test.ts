@@ -32,7 +32,12 @@ describe("generateStepsForDeployment", () => {
         message: "Deployment dep-123 initialized",
       },
     ]
-    const steps1 = generateStepsForDeployment(dummyDeployment, true, "node-1", logs1)
+    const steps1 = generateStepsForDeployment(
+      dummyDeployment,
+      true,
+      "node-1",
+      logs1
+    )
     expect(steps1[0].name).toBe("Queued")
     expect(steps1[0].status).toBe("running")
     expect(steps1[1].name).toBe("Clone")
@@ -56,7 +61,12 @@ describe("generateStepsForDeployment", () => {
         message: "Building Dockerfile...",
       },
     ]
-    const steps2 = generateStepsForDeployment(dummyDeployment, true, "node-1", logs2)
+    const steps2 = generateStepsForDeployment(
+      dummyDeployment,
+      true,
+      "node-1",
+      logs2
+    )
     expect(steps2[0].status).toBe("success") // Queued done
     expect(steps2[1].status).toBe("success") // Clone done
     expect(steps2[2].name).toBe("Build")
@@ -82,7 +92,12 @@ describe("generateStepsForDeployment", () => {
         message: "Prepared Traefik routing rules",
       },
     ]
-    const steps3 = generateStepsForDeployment(dummyDeployment, true, "node-1", logs3)
+    const steps3 = generateStepsForDeployment(
+      dummyDeployment,
+      true,
+      "node-1",
+      logs3
+    )
     expect(steps3[2].status).toBe("success") // Build completed
     expect(steps3[3].status).toBe("success") // Push/Load completed
     expect(steps3[4].name).toBe("Deploy")
@@ -108,7 +123,12 @@ describe("generateStepsForDeployment", () => {
         message: "Service is live!",
       },
     ]
-    const steps4 = generateStepsForDeployment(dummyDeployment, false, "node-1", logs4)
+    const steps4 = generateStepsForDeployment(
+      dummyDeployment,
+      false,
+      "node-1",
+      logs4
+    )
     expect(steps4.every((s) => s.status === "success")).toBe(true)
   })
 
@@ -129,7 +149,12 @@ describe("generateStepsForDeployment", () => {
         message: "Compilation error: syntax error",
       },
     ]
-    const steps = generateStepsForDeployment(dummyDeployment, false, "node-1", errorLogs)
+    const steps = generateStepsForDeployment(
+      dummyDeployment,
+      false,
+      "node-1",
+      errorLogs
+    )
     expect(steps[0].status).toBe("success")
     expect(steps[2].name).toBe("Build")
     expect(steps[2].status).toBe("failed")
@@ -174,7 +199,9 @@ describe("generateLogsForDeployment", () => {
     expect(logs.length).toBe(5)
     expect(logs[0].step).toBe("Build")
     expect(logs[0].timestamp).toBe("02:23:53")
-    expect(logs[0].message).toBe("Successfully tagged tako/tako-edge-proxy:a60ddda7")
+    expect(logs[0].message).toBe(
+      "Successfully tagged tako/tako-edge-proxy:a60ddda7"
+    )
 
     expect(logs[2].step).toBe("Deploy")
     expect(logs[2].timestamp).toBe("02:23:55")

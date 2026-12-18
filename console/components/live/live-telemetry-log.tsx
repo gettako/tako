@@ -191,7 +191,9 @@ export function LiveTelemetryLog({
   const [httpMethodFilter, setHttpMethodFilter] = React.useState<string>("all")
   const [hideInternal, setHideInternal] = React.useState<boolean>(true)
   const [blockedIps, setBlockedIps] = React.useState<Set<string>>(new Set())
-  const [recentlyBlockedIp, setRecentlyBlockedIp] = React.useState<string | null>(null)
+  const [recentlyBlockedIp, setRecentlyBlockedIp] = React.useState<
+    string | null
+  >(null)
 
   const handleQuickBlockIp = (ip: string) => {
     setBlockedIps((prev) => new Set(prev).add(ip))
@@ -415,10 +417,26 @@ export function LiveTelemetryLog({
         return false
       }
       if (httpStatusFilter !== "all") {
-        if (httpStatusFilter === "2xx" && (log.statusCode < 200 || log.statusCode >= 300)) return false
-        if (httpStatusFilter === "3xx" && (log.statusCode < 300 || log.statusCode >= 400)) return false
-        if (httpStatusFilter === "4xx" && (log.statusCode < 400 || log.statusCode >= 500)) return false
-        if (httpStatusFilter === "5xx" && (log.statusCode < 500 || log.statusCode >= 600)) return false
+        if (
+          httpStatusFilter === "2xx" &&
+          (log.statusCode < 200 || log.statusCode >= 300)
+        )
+          return false
+        if (
+          httpStatusFilter === "3xx" &&
+          (log.statusCode < 300 || log.statusCode >= 400)
+        )
+          return false
+        if (
+          httpStatusFilter === "4xx" &&
+          (log.statusCode < 400 || log.statusCode >= 500)
+        )
+          return false
+        if (
+          httpStatusFilter === "5xx" &&
+          (log.statusCode < 500 || log.statusCode >= 600)
+        )
+          return false
       }
       if (httpMethodFilter !== "all" && log.method !== httpMethodFilter) {
         return false
@@ -431,7 +449,14 @@ export function LiveTelemetryLog({
       }
       return true
     })
-  }, [httpLogs, activeFilterNode, httpStatusFilter, httpMethodFilter, searchQuery, hideInternal])
+  }, [
+    httpLogs,
+    activeFilterNode,
+    httpStatusFilter,
+    httpMethodFilter,
+    searchQuery,
+    hideInternal,
+  ])
 
   const clearLogs = () => {
     if (activeTab === "http") {
@@ -443,7 +468,8 @@ export function LiveTelemetryLog({
 
   const handleExportLogs = () => {
     if (activeTab === "http") {
-      const csvHeader = "timestamp,status,method,duration_ms,path,client_ip,node_id,host\n"
+      const csvHeader =
+        "timestamp,status,method,duration_ms,path,client_ip,node_id,host\n"
       const csvRows = filteredHttpLogs
         .map((l) =>
           [
@@ -459,7 +485,9 @@ export function LiveTelemetryLog({
         )
         .join("\n")
 
-      const blob = new Blob([csvHeader + csvRows], { type: "text/csv;charset=utf-8;" })
+      const blob = new Blob([csvHeader + csvRows], {
+        type: "text/csv;charset=utf-8;",
+      })
       const url = URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = url
@@ -468,7 +496,10 @@ export function LiveTelemetryLog({
       URL.revokeObjectURL(url)
     } else {
       const text = filteredSystemLogs
-        .map((l) => `[${l.timestamp}] [${l.level.toUpperCase()}] [${l.nodeName || l.nodeId}] ${l.message}`)
+        .map(
+          (l) =>
+            `[${l.timestamp}] [${l.level.toUpperCase()}] [${l.nodeName || l.nodeId}] ${l.message}`
+        )
         .join("\n")
       const blob = new Blob([text], { type: "text/plain;charset=utf-8;" })
       const url = URL.createObjectURL(blob)
@@ -504,7 +535,7 @@ export function LiveTelemetryLog({
                 <span className="sm:hidden">HTTP</span>
                 <span
                   className={cn(
-                    "rounded px-1 py-0.2 text-[9px]",
+                    "py-0.2 rounded px-1 text-[9px]",
                     activeTab === "http"
                       ? "bg-primary-foreground/20 text-primary-foreground"
                       : "bg-muted text-muted-foreground"
@@ -529,7 +560,7 @@ export function LiveTelemetryLog({
                 <span className="sm:hidden">System</span>
                 <span
                   className={cn(
-                    "rounded px-1 py-0.2 text-[9px]",
+                    "py-0.2 rounded px-1 text-[9px]",
                     activeTab === "system"
                       ? "bg-primary-foreground/20 text-primary-foreground"
                       : "bg-muted text-muted-foreground"
@@ -684,7 +715,7 @@ export function LiveTelemetryLog({
                 className={cn(
                   "hidden shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors sm:inline-flex sm:text-[11px]",
                   hideInternal
-                    ? "border-primary/50 bg-primary/10 text-primary font-semibold"
+                    ? "border-primary/50 bg-primary/10 font-semibold text-primary"
                     : "border-border/70 bg-background/80 text-muted-foreground hover:text-foreground"
                 )}
                 title={
@@ -769,7 +800,9 @@ export function LiveTelemetryLog({
           <div className="flex items-center gap-1.5">
             <ShieldAlert className="size-3.5 text-red-400" />
             <span>
-              Edge security rule applied: IP <strong>{recentlyBlockedIp}</strong> has been rate-limited / blocked.
+              Edge security rule applied: IP{" "}
+              <strong>{recentlyBlockedIp}</strong> has been rate-limited /
+              blocked.
             </span>
           </div>
           <button
@@ -797,12 +830,9 @@ export function LiveTelemetryLog({
           ) : (
             <div className="space-y-1">
               {filteredHttpLogs.map((entry) => {
-                const is2xx =
-                  entry.statusCode >= 200 && entry.statusCode < 300
-                const is3xx =
-                  entry.statusCode >= 300 && entry.statusCode < 400
-                const is4xx =
-                  entry.statusCode >= 400 && entry.statusCode < 500
+                const is2xx = entry.statusCode >= 200 && entry.statusCode < 300
+                const is3xx = entry.statusCode >= 300 && entry.statusCode < 400
+                const is4xx = entry.statusCode >= 400 && entry.statusCode < 500
                 const is5xx = entry.statusCode >= 500
 
                 return (
@@ -841,7 +871,7 @@ export function LiveTelemetryLog({
                     {/* Method */}
                     <span
                       className={cn(
-                        "py-0.2 shrink-0 rounded px-1 font-bold text-[9px] uppercase",
+                        "py-0.2 shrink-0 rounded px-1 text-[9px] font-bold uppercase",
                         entry.method === "GET"
                           ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
                           : entry.method === "POST"
@@ -857,11 +887,11 @@ export function LiveTelemetryLog({
                     {/* Duration / Latency with Slow Request Highlighting */}
                     <span
                       className={cn(
-                        "shrink-0 rounded px-1 py-0.2 text-[10px] sm:text-[10.5px] transition-colors",
+                        "py-0.2 shrink-0 rounded px-1 text-[10px] transition-colors sm:text-[10.5px]",
                         entry.durationMs >= 1000
-                          ? "border border-red-500/40 bg-red-950/40 text-red-300 font-bold"
+                          ? "border border-red-500/40 bg-red-950/40 font-bold text-red-300"
                           : entry.durationMs >= 350
-                            ? "border border-amber-500/40 bg-amber-950/40 text-amber-300 font-medium"
+                            ? "border border-amber-500/40 bg-amber-950/40 font-medium text-amber-300"
                             : "text-muted-foreground"
                       )}
                       title={
@@ -877,7 +907,7 @@ export function LiveTelemetryLog({
 
                     {/* Path */}
                     <span
-                      className="min-w-0 max-w-56 truncate font-semibold text-foreground sm:max-w-xs md:max-w-sm"
+                      className="max-w-56 min-w-0 truncate font-semibold text-foreground sm:max-w-xs md:max-w-sm"
                       title={entry.path}
                     >
                       {entry.path}
@@ -887,7 +917,7 @@ export function LiveTelemetryLog({
                     <button
                       type="button"
                       onClick={() => handleSelectNode(entry.nodeId)}
-                      className="shrink-0 cursor-pointer rounded bg-muted/60 px-1 py-0.2 text-[9.5px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                      className="py-0.2 shrink-0 cursor-pointer rounded bg-muted/60 px-1 text-[9.5px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                       title={`Filter to node ${entry.nodeName || entry.nodeId}`}
                     >
                       [{entry.nodeName || entry.nodeId}]
@@ -907,9 +937,9 @@ export function LiveTelemetryLog({
                         handleQuickBlockIp(entry.clientIp)
                       }}
                       className={cn(
-                        "ml-auto hidden cursor-pointer items-center gap-1 rounded px-1.5 py-0.2 text-[9px] font-medium transition-colors sm:inline-flex",
+                        "py-0.2 ml-auto hidden cursor-pointer items-center gap-1 rounded px-1.5 text-[9px] font-medium transition-colors sm:inline-flex",
                         blockedIps.has(entry.clientIp)
-                          ? "bg-red-500/20 text-red-400 cursor-default"
+                          ? "cursor-default bg-red-500/20 text-red-400"
                           : "bg-muted/50 text-muted-foreground hover:bg-red-500/15 hover:text-red-400"
                       )}
                       title={
@@ -919,88 +949,84 @@ export function LiveTelemetryLog({
                       }
                     >
                       <ShieldAlert className="size-2.5" />
-                      <span>{blockedIps.has(entry.clientIp) ? "Blocked" : "Block"}</span>
+                      <span>
+                        {blockedIps.has(entry.clientIp) ? "Blocked" : "Block"}
+                      </span>
                     </button>
                   </div>
                 )
               })}
             </div>
           )
+        ) : /* Host System Telemetry Stream */
+        filteredSystemLogs.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center gap-1.5 text-xs text-muted-foreground">
+            <Server className="size-5 opacity-40" />
+            <span>No telemetry events matching current filter.</span>
+          </div>
         ) : (
-          /* Host System Telemetry Stream */
-          filteredSystemLogs.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-1.5 text-xs text-muted-foreground">
-              <Server className="size-5 opacity-40" />
-              <span>No telemetry events matching current filter.</span>
-            </div>
-          ) : (
-            <div className="space-y-1">
-              {filteredSystemLogs.map((entry) => {
-                const isCrit = entry.level === "critical"
-                const isWarn = entry.level === "warn"
-                const isSuccess = entry.level === "success"
+          <div className="space-y-1">
+            {filteredSystemLogs.map((entry) => {
+              const isCrit = entry.level === "critical"
+              const isWarn = entry.level === "warn"
+              const isSuccess = entry.level === "success"
 
-                return (
-                  <div
-                    key={entry.id}
+              return (
+                <div
+                  key={entry.id}
+                  className={cn(
+                    "flex flex-wrap items-baseline gap-x-1.5 rounded px-1.5 py-0.5 transition-colors sm:gap-x-2",
+                    isCrit
+                      ? "border-l-2 border-red-500 bg-red-500/10 font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                      : isWarn
+                        ? "border-l-2 border-amber-500 bg-amber-500/10 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
+                        : "text-foreground/90 hover:bg-muted/30"
+                  )}
+                >
+                  {/* Timestamp */}
+                  <span className="shrink-0 text-[10px] text-muted-foreground/70 sm:text-[11px]">
+                    [{entry.timestamp}]
+                  </span>
+
+                  {/* Level Badge */}
+                  <span
                     className={cn(
-                      "flex flex-wrap items-baseline gap-x-1.5 rounded px-1.5 py-0.5 transition-colors sm:gap-x-2",
+                      "py-0.2 shrink-0 rounded px-1 text-[8.5px] font-bold uppercase sm:text-[9px]",
                       isCrit
-                        ? "border-l-2 border-red-500 bg-red-500/10 font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                        ? "border border-red-500/30 bg-red-500/15 text-red-700 dark:border-red-500/40 dark:bg-red-500/20 dark:text-red-400"
                         : isWarn
-                          ? "border-l-2 border-amber-500 bg-amber-500/10 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
-                          : "text-foreground/90 hover:bg-muted/30"
+                          ? "border border-amber-500/30 bg-amber-500/15 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-400"
+                          : isSuccess
+                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                            : "bg-muted text-muted-foreground"
                     )}
                   >
-                    {/* Timestamp */}
-                    <span className="shrink-0 text-[10px] text-muted-foreground/70 sm:text-[11px]">
-                      [{entry.timestamp}]
-                    </span>
+                    {entry.level}
+                  </span>
 
-                    {/* Level Badge */}
-                    <span
-                      className={cn(
-                        "py-0.2 shrink-0 rounded px-1 text-[8.5px] font-bold uppercase sm:text-[9px]",
-                        isCrit
-                          ? "border border-red-500/30 bg-red-500/15 text-red-700 dark:border-red-500/40 dark:bg-red-500/20 dark:text-red-400"
-                          : isWarn
-                            ? "border border-amber-500/30 bg-amber-500/15 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-400"
-                            : isSuccess
-                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                              : "bg-muted text-muted-foreground"
-                      )}
-                    >
-                      {entry.level}
-                    </span>
+                  {/* Node Name & IP */}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectNode(entry.nodeId)}
+                    className="shrink-0 cursor-pointer font-semibold text-foreground/85 hover:underline"
+                  >
+                    [{entry.nodeName}
+                    <span className="hidden sm:inline"> @ {entry.nodeIp}</span>]
+                  </button>
 
-                    {/* Node Name & IP */}
-                    <button
-                      type="button"
-                      onClick={() => handleSelectNode(entry.nodeId)}
-                      className="shrink-0 cursor-pointer font-semibold text-foreground/85 hover:underline"
-                    >
-                      [{entry.nodeName}
-                      <span className="hidden sm:inline">
-                        {" "}
-                        @ {entry.nodeIp}
-                      </span>
-                      ]
-                    </button>
+                  {/* Category */}
+                  <span className="hidden text-[9.5px] text-muted-foreground/60 uppercase sm:inline">
+                    ({entry.category})
+                  </span>
 
-                    {/* Category */}
-                    <span className="hidden text-[9.5px] text-muted-foreground/60 uppercase sm:inline">
-                      ({entry.category})
-                    </span>
-
-                    {/* Message */}
-                    <span className="min-w-0 flex-1 break-words">
-                      {entry.message}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          )
+                  {/* Message */}
+                  <span className="min-w-0 flex-1 break-words">
+                    {entry.message}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
         )}
       </div>
     </div>

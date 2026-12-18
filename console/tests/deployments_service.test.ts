@@ -67,13 +67,15 @@ describe("deployments.service", () => {
 
   it("triggers deploy and cancel against expected endpoints", async () => {
     const calls: Array<{ url: string; method: string }> = []
-    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
-      calls.push({ url: String(input), method: init?.method || "GET" })
-      return new Response(
-        JSON.stringify({ deploymentId: "dep-99", status: "queued" }),
-        { status: 202, headers: { "content-type": "application/json" } }
-      )
-    }) as unknown as typeof fetch
+    globalThis.fetch = mock(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push({ url: String(input), method: init?.method || "GET" })
+        return new Response(
+          JSON.stringify({ deploymentId: "dep-99", status: "queued" }),
+          { status: 202, headers: { "content-type": "application/json" } }
+        )
+      }
+    ) as unknown as typeof fetch
 
     const res = await triggerDeploy("srv-1")
     await cancelDeploy("dep-99")

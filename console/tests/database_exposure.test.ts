@@ -11,9 +11,9 @@ describe("database exposure & connectionString masking (#25)", () => {
     expect(
       isMaskedConnectionString("postgres://tako:********@127.0.0.1:5432/app")
     ).toBe(true)
-    expect(
-      isMaskedConnectionString("redis://:********@127.0.0.1:6379")
-    ).toBe(true)
+    expect(isMaskedConnectionString("redis://:********@127.0.0.1:6379")).toBe(
+      true
+    )
     expect(
       isMaskedConnectionString("postgres://tako:realpass@127.0.0.1:5432/app")
     ).toBe(false)

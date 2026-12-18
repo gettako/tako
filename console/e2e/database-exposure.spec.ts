@@ -39,9 +39,7 @@ test.describe("Database publishToHost default and connectionString reveal (#25)"
       })
     )
 
-    await page.goto(
-      `/projects/${MOCK_PROJECT.id}/services/${dbListService.id}`
-    )
+    await page.goto(`/projects/${MOCK_PROJECT.id}/services/${dbListService.id}`)
 
     await expect(page.getByText("Private / Localhost")).toBeVisible()
     await expect(

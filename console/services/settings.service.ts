@@ -11,11 +11,7 @@ import {
   type ApiSystemVersion,
   type ApiUser,
 } from "@/lib/api"
-import {
-  adaptRegistry,
-  adaptSnapshot,
-  adaptUser,
-} from "@/lib/adapters"
+import { adaptRegistry, adaptSnapshot, adaptUser } from "@/lib/adapters"
 import type {
   BackupScheduleConfig,
   ClusterSnapshot,
@@ -32,7 +28,10 @@ export async function getSettings(): Promise<Record<string, unknown>> {
   return apiGet<Record<string, unknown>>("/settings")
 }
 
-export async function persistSetting(key: string, value: unknown): Promise<void> {
+export async function persistSetting(
+  key: string,
+  value: unknown
+): Promise<void> {
   await apiPut(`/settings/${encodeURIComponent(key)}`, { value })
 }
 
@@ -81,7 +80,10 @@ export async function createSnapshot(): Promise<ClusterSnapshot> {
   const data = await apiPost<{ snapshot?: ApiSnapshot } | ApiSnapshot>(
     "/backups/snapshot"
   )
-  const raw = (data && "snapshot" in data && data.snapshot) ? data.snapshot : (data as ApiSnapshot)
+  const raw =
+    data && "snapshot" in data && data.snapshot
+      ? data.snapshot
+      : (data as ApiSnapshot)
   return adaptSnapshot(raw)
 }
 
@@ -236,9 +238,7 @@ export async function checkSystemVersion(): Promise<ApiSystemVersion> {
 }
 
 export async function updateSystem(target: string): Promise<void> {
-  await withDeployDrain((force) =>
-    apiPost("/system/update", { target, force })
-  )
+  await withDeployDrain((force) => apiPost("/system/update", { target, force }))
 }
 
 export async function getOtaRun(): Promise<ApiOtaRun | null> {
@@ -289,10 +289,11 @@ export async function testNotifications(
   config?: Record<string, unknown>
 ): Promise<{ ok: boolean; message: string; error?: string }> {
   try {
-    const res = await apiPost<{ ok?: boolean; message?: string; error?: string }>(
-      "/settings/notifications/test",
-      config || {}
-    )
+    const res = await apiPost<{
+      ok?: boolean
+      message?: string
+      error?: string
+    }>("/settings/notifications/test", config || {})
     return {
       ok: res.ok ?? true,
       message: res.message || "Test dispatch triggered successfully.",

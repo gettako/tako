@@ -64,7 +64,9 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
     await page.getByRole("button", { name: /Security & Credentials/i }).click()
 
     // Open 2FA setup modal -> displays secret from POST /auth/2fa/setup
-    await page.getByRole("button", { name: /Enable 2FA|Set Up 2FA|Configure 2FA/i }).click()
+    await page
+      .getByRole("button", { name: /Enable 2FA|Set Up 2FA|Configure 2FA/i })
+      .click()
     await expect(page.getByText("MZXW6YTBOI======")).toBeVisible()
 
     // Enter wrong code -> error shown
@@ -82,7 +84,9 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
     ).toBeVisible()
 
     // Wait for modal to close, then disable with TOTP code
-    await expect(page.getByRole("button", { name: /Disable 2FA/i })).toBeVisible({
+    await expect(
+      page.getByRole("button", { name: /Disable 2FA/i })
+    ).toBeVisible({
       timeout: 5000,
     })
     await page.getByRole("button", { name: /Disable 2FA/i }).click()

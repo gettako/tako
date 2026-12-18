@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"math"
 	"net/http"
-	"strconv"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -22,15 +22,15 @@ import (
 
 // CreateServiceRequest represents the payload accepted by POST /api/v1/services.
 type CreateServiceRequest struct {
-	ProjectID        string            `json:"projectId"`
-	NodeID           string            `json:"nodeId"`
-	Name             string            `json:"name"`
-	Slug             string            `json:"slug"`
-	Type             string            `json:"type"`
-	Repository       string            `json:"repository"`
-	Branch           string            `json:"branch"`
-	Dockerfile       string            `json:"dockerfile"`
-	ComposeFile      string            `json:"composeFile,omitempty"`
+	ProjectID        string                            `json:"projectId"`
+	NodeID           string                            `json:"nodeId"`
+	Name             string                            `json:"name"`
+	Slug             string                            `json:"slug"`
+	Type             string                            `json:"type"`
+	Repository       string                            `json:"repository"`
+	Branch           string                            `json:"branch"`
+	Dockerfile       string                            `json:"dockerfile"`
+	ComposeFile      string                            `json:"composeFile,omitempty"`
 	Image            string                            `json:"image"`
 	Ports            []int32                           `json:"ports"`
 	PortMappings     []orchestrator.ServicePortMapping `json:"portMappings,omitempty"`
@@ -39,17 +39,17 @@ type CreateServiceRequest struct {
 	TriggerType      string                            `json:"triggerType,omitempty"`
 	TagPattern       string                            `json:"tagPattern,omitempty"`
 	Replicas         *int64                            `json:"replicas,omitempty"`
-	Domains          []string                     `json:"domains"`
-	EnvironmentVars  map[string]string `json:"environmentVars"`
-	PublishToHost    *bool             `json:"publishToHost,omitempty"`
-	DatabaseType     string            `json:"databaseType,omitempty"`
-	DatabaseVersion  string            `json:"databaseVersion,omitempty"`
-	ConnectionString string            `json:"connectionString,omitempty"`
-	RegistryID       string            `json:"registryId,omitempty"`
-	CPUCores         *float64          `json:"cpuCores,omitempty"`
-	CPULimit         *float64          `json:"cpuLimit,omitempty"`
-	MemoryMB         *int64            `json:"memoryMb,omitempty"`
-	MemoryLimitMB    *int64            `json:"memoryLimitMb,omitempty"`
+	Domains          []string                          `json:"domains"`
+	EnvironmentVars  map[string]string                 `json:"environmentVars"`
+	PublishToHost    *bool                             `json:"publishToHost,omitempty"`
+	DatabaseType     string                            `json:"databaseType,omitempty"`
+	DatabaseVersion  string                            `json:"databaseVersion,omitempty"`
+	ConnectionString string                            `json:"connectionString,omitempty"`
+	RegistryID       string                            `json:"registryId,omitempty"`
+	CPUCores         *float64                          `json:"cpuCores,omitempty"`
+	CPULimit         *float64                          `json:"cpuLimit,omitempty"`
+	MemoryMB         *int64                            `json:"memoryMb,omitempty"`
+	MemoryLimitMB    *int64                            `json:"memoryLimitMb,omitempty"`
 	Limits           *struct {
 		CPUCores *float64 `json:"cpuCores"`
 		MemoryMB *int64   `json:"memoryMb"`
@@ -135,15 +135,15 @@ type ServiceAutoScalingResponse struct {
 
 // ServiceDomainResponse models an edge domain mapping and SSL certificate status for a service.
 type ServiceDomainResponse struct {
-	ID              string `json:"id"`
-	Domain          string `json:"domain"`
-	SSL             bool   `json:"ssl"`
-	Primary         bool   `json:"primary"`
-	Port            int64  `json:"port"`
-	Path            string `json:"path"`
-	InternalPath    string `json:"internalPath,omitempty"`
-	TargetService   string `json:"targetService,omitempty"`
-	CreatedAt       string `json:"createdAt"`
+	ID            string `json:"id"`
+	Domain        string `json:"domain"`
+	SSL           bool   `json:"ssl"`
+	Primary       bool   `json:"primary"`
+	Port          int64  `json:"port"`
+	Path          string `json:"path"`
+	InternalPath  string `json:"internalPath,omitempty"`
+	TargetService string `json:"targetService,omitempty"`
+	CreatedAt     string `json:"createdAt"`
 	// Ingress is the ingress status of the node serving the domain: active, disabled (no Traefik),
 	// degraded (Traefik down) or unknown. Anything but active means the domain is not routed.
 	Ingress string `json:"ingress,omitempty"`
@@ -185,30 +185,30 @@ type ServiceEnvVarResponse struct {
 
 // ServiceResponse is the comprehensive API model for an application or database service workload.
 type ServiceResponse struct {
-	ID                      string                      `json:"id"`
+	ID string `json:"id"`
 	// OOMKills is how many times the kernel killed the service for exceeding its memory limit in the
 	// last 24 hours; LastOOMAt is the latest of them. Docker restarts the container, so the status
 	// alone does not show it.
-	OOMKills                int                         `json:"oomKills,omitempty"`
-	LastOOMAt               string                      `json:"lastOomAt,omitempty"`
-	ProjectID               string                      `json:"projectId"`
-	NodeID                  string                      `json:"nodeId"`
-	NodeName                string                      `json:"nodeName,omitempty"`
-	Name                    string                      `json:"name"`
-	Slug                    string                      `json:"slug"`
-	Type                    string                      `json:"type"`
-	Status                  string                      `json:"status"`
-	Repository              string                      `json:"repository,omitempty"`
-	Branch                  string                      `json:"branch,omitempty"`
-	CommitHash              string                      `json:"commitHash,omitempty"`
-	Dockerfile              string                      `json:"dockerfile,omitempty"`
-	BuildCommand            string                      `json:"buildCommand,omitempty"`
-	ComposeFile             string                      `json:"composeFile,omitempty"`
-	ComposeServices         []ComposeServiceResponse    `json:"composeServices,omitempty"`
-	Image                   string                      `json:"image,omitempty"`
-	DatabaseType            string                      `json:"databaseType,omitempty"`
-	DatabaseVersion         string                      `json:"databaseVersion,omitempty"`
-	ConnectionString        string                      `json:"connectionString,omitempty"`
+	OOMKills                int                               `json:"oomKills,omitempty"`
+	LastOOMAt               string                            `json:"lastOomAt,omitempty"`
+	ProjectID               string                            `json:"projectId"`
+	NodeID                  string                            `json:"nodeId"`
+	NodeName                string                            `json:"nodeName,omitempty"`
+	Name                    string                            `json:"name"`
+	Slug                    string                            `json:"slug"`
+	Type                    string                            `json:"type"`
+	Status                  string                            `json:"status"`
+	Repository              string                            `json:"repository,omitempty"`
+	Branch                  string                            `json:"branch,omitempty"`
+	CommitHash              string                            `json:"commitHash,omitempty"`
+	Dockerfile              string                            `json:"dockerfile,omitempty"`
+	BuildCommand            string                            `json:"buildCommand,omitempty"`
+	ComposeFile             string                            `json:"composeFile,omitempty"`
+	ComposeServices         []ComposeServiceResponse          `json:"composeServices,omitempty"`
+	Image                   string                            `json:"image,omitempty"`
+	DatabaseType            string                            `json:"databaseType,omitempty"`
+	DatabaseVersion         string                            `json:"databaseVersion,omitempty"`
+	ConnectionString        string                            `json:"connectionString,omitempty"`
 	Ports                   []int32                           `json:"ports"`
 	PortMappings            []orchestrator.ServicePortMapping `json:"portMappings"`
 	Volumes                 []orchestrator.ServiceVolume      `json:"volumes"`
@@ -216,25 +216,25 @@ type ServiceResponse struct {
 	TriggerType             string                            `json:"triggerType"`
 	TagPattern              string                            `json:"tagPattern"`
 	Domains                 []string                          `json:"domains"`
-	DomainDetails           []ServiceDomainResponse     `json:"domainDetails,omitempty"`
-	PublishToHost           bool                        `json:"publishToHost"`
-	AutoRollbackEnabled     bool                        `json:"autoRollbackEnabled"`
-	Replicas                int64                       `json:"replicas"`
-	Limits                  ServiceLimitsResponse       `json:"limits"`
-	Usage                   *ServiceUsageResponse       `json:"usage,omitempty"`
-	AutoScaling             *ServiceAutoScalingResponse `json:"autoScaling,omitempty"`
-	EnvVars                 []ServiceEnvVarResponse     `json:"envVars,omitempty"`
-	LastDeployment          *DeploymentResponse         `json:"lastDeployment,omitempty"`
-	MaintenanceMode         bool                        `json:"maintenanceMode"`
-	HealthCheckPath         string                      `json:"healthCheckPath,omitempty"`
-	HealthCheckPort         int32                       `json:"healthCheckPort,omitempty"`
-	HealthCheckInterval     int32                       `json:"healthCheckInterval,omitempty"`
-	HealthCheckTimeout      int32                       `json:"healthCheckTimeout,omitempty"`
-	HealthCheckRetries      int32                       `json:"healthCheckRetries,omitempty"`
-	HealthCheckInitialDelay int32                       `json:"healthCheckInitialDelay,omitempty"`
-	RegistryID              string                      `json:"registryId,omitempty"`
-	CreatedAt               string                      `json:"createdAt"`
-	UpdatedAt               string                      `json:"updatedAt"`
+	DomainDetails           []ServiceDomainResponse           `json:"domainDetails,omitempty"`
+	PublishToHost           bool                              `json:"publishToHost"`
+	AutoRollbackEnabled     bool                              `json:"autoRollbackEnabled"`
+	Replicas                int64                             `json:"replicas"`
+	Limits                  ServiceLimitsResponse             `json:"limits"`
+	Usage                   *ServiceUsageResponse             `json:"usage,omitempty"`
+	AutoScaling             *ServiceAutoScalingResponse       `json:"autoScaling,omitempty"`
+	EnvVars                 []ServiceEnvVarResponse           `json:"envVars,omitempty"`
+	LastDeployment          *DeploymentResponse               `json:"lastDeployment,omitempty"`
+	MaintenanceMode         bool                              `json:"maintenanceMode"`
+	HealthCheckPath         string                            `json:"healthCheckPath,omitempty"`
+	HealthCheckPort         int32                             `json:"healthCheckPort,omitempty"`
+	HealthCheckInterval     int32                             `json:"healthCheckInterval,omitempty"`
+	HealthCheckTimeout      int32                             `json:"healthCheckTimeout,omitempty"`
+	HealthCheckRetries      int32                             `json:"healthCheckRetries,omitempty"`
+	HealthCheckInitialDelay int32                             `json:"healthCheckInitialDelay,omitempty"`
+	RegistryID              string                            `json:"registryId,omitempty"`
+	CreatedAt               string                            `json:"createdAt"`
+	UpdatedAt               string                            `json:"updatedAt"`
 }
 
 type ServiceEnrichment struct {
@@ -644,14 +644,14 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					if err := rows.Scan(&sID, &d.ID, &d.Domain, &d.Ssl, &d.IsPrimary, &d.Port, &d.Path, &d.TargetService, &d.CertificateType, &d.CreatedAt); err == nil {
 						domainsByService[sID] = append(domainsByService[sID], d.Domain)
 						domainDetailsByService[sID] = append(domainDetailsByService[sID], ServiceDomainResponse{
-							ID:              d.ID,
-							Domain:          d.Domain,
-							SSL:             d.Ssl != 0,
-							Primary:         d.IsPrimary != 0,
-							Port:            d.Port,
-							Path:            d.Path,
-							TargetService:   d.TargetService,
-							CreatedAt:       d.CreatedAt.Format(time.RFC3339),
+							ID:            d.ID,
+							Domain:        d.Domain,
+							SSL:           d.Ssl != 0,
+							Primary:       d.IsPrimary != 0,
+							Port:          d.Port,
+							Path:          d.Path,
+							TargetService: d.TargetService,
+							CreatedAt:     d.CreatedAt.Format(time.RFC3339),
 						})
 					}
 				}
@@ -774,14 +774,14 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			for _, d := range domainsDB {
 				domains = append(domains, d.Domain)
 				domainDetails = append(domainDetails, ServiceDomainResponse{
-					ID:              d.ID,
-					Domain:          d.Domain,
-					SSL:             d.Ssl != 0,
-					Primary:         d.IsPrimary != 0,
-					Port:            d.Port,
-					Path:            d.Path,
-					TargetService:   d.TargetService,
-					CreatedAt:       d.CreatedAt.Format(time.RFC3339),
+					ID:            d.ID,
+					Domain:        d.Domain,
+					SSL:           d.Ssl != 0,
+					Primary:       d.IsPrimary != 0,
+					Port:          d.Port,
+					Path:          d.Path,
+					TargetService: d.TargetService,
+					CreatedAt:     d.CreatedAt.Format(time.RFC3339),
 				})
 			}
 
@@ -866,17 +866,17 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			var req struct {
-				Status              string  `json:"status"`
-				Action              string  `json:"action"`
-				Name                *string `json:"name"`
-				Repository          *string `json:"repository"`
-				Branch              *string `json:"branch"`
-				CommitHash          *string `json:"commitHash"`
-				Dockerfile          *string `json:"dockerfile"`
-				BuildCommand        *string `json:"buildCommand"`
-				ComposeFile         *string `json:"composeFile"`
-				Image               *string `json:"image"`
-				Replicas            *int64  `json:"replicas"`
+				Status              string                             `json:"status"`
+				Action              string                             `json:"action"`
+				Name                *string                            `json:"name"`
+				Repository          *string                            `json:"repository"`
+				Branch              *string                            `json:"branch"`
+				CommitHash          *string                            `json:"commitHash"`
+				Dockerfile          *string                            `json:"dockerfile"`
+				BuildCommand        *string                            `json:"buildCommand"`
+				ComposeFile         *string                            `json:"composeFile"`
+				Image               *string                            `json:"image"`
+				Replicas            *int64                             `json:"replicas"`
 				PublishToHost       *bool                              `json:"publishToHost"`
 				Volumes             *[]orchestrator.ServiceVolume      `json:"volumes"`
 				PortMappings        *[]orchestrator.ServicePortMapping `json:"portMappings"`
@@ -893,7 +893,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				CPULimit      *float64 `json:"cpuLimit,omitempty"`
 				MemoryMB      *int64   `json:"memoryMb,omitempty"`
 				MemoryLimitMB *int64   `json:"memoryLimitMb,omitempty"`
-				AutoScaling *struct {
+				AutoScaling   *struct {
 					Enabled             *bool    `json:"enabled"`
 					MinReplicas         *int64   `json:"minReplicas"`
 					MaxReplicas         *int64   `json:"maxReplicas"`
@@ -916,13 +916,13 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					Value    string `json:"value"`
 					IsSecret bool   `json:"isSecret"`
 				} `json:"envVars"`
-				Domains                 *[]struct {
-					Domain       string `json:"domain"`
-					Port         int64  `json:"port"`
-					Path         string `json:"path"`
-					InternalPath string `json:"internalPath"`
-					SSL          *bool  `json:"ssl"`
-					IsPrimary    bool   `json:"isPrimary"`
+				Domains *[]struct {
+					Domain        string `json:"domain"`
+					Port          int64  `json:"port"`
+					Path          string `json:"path"`
+					InternalPath  string `json:"internalPath"`
+					SSL           *bool  `json:"ssl"`
+					IsPrimary     bool   `json:"isPrimary"`
 					TargetService string `json:"targetService"`
 				} `json:"domains"`
 			}
@@ -1242,14 +1242,14 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			for i, d := range domains {
 				domainStrings[i] = d.Domain
 				domainDetails[i] = ServiceDomainResponse{
-					ID:              d.ID,
-					Domain:          d.Domain,
-					SSL:             d.Ssl != 0,
-					Primary:         d.IsPrimary != 0,
-					Port:            d.Port,
-					Path:            d.Path,
-					TargetService:   d.TargetService,
-					CreatedAt:       d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+					ID:            d.ID,
+					Domain:        d.Domain,
+					SSL:           d.Ssl != 0,
+					Primary:       d.IsPrimary != 0,
+					Port:          d.Port,
+					Path:          d.Path,
+					TargetService: d.TargetService,
+					CreatedAt:     d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 				}
 			}
 			envVars, _ := orch.Queries().ListServiceEnvVars(r.Context(), id)
@@ -1369,105 +1369,105 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return nil
 			},
 			Handler: func(ws *websocket.Conn) {
-			defer ws.Close()
-			user, ok := GetUserFromContext(ws.Request().Context())
-			if !ok || user.Role != "admin" {
-				_, _ = ws.Write([]byte("\r\n\x1b[31mError: forbidden (admin required)\x1b[0m\r\n"))
-				return
-			}
-
-			serviceID := chi.URLParam(ws.Request(), "id")
-			srv, err := orch.Queries().GetServiceByID(ws.Request().Context(), serviceID)
-			if err != nil {
-				_, _ = ws.Write([]byte("\r\n\x1b[31mError: service not found\x1b[0m\r\n"))
-				return
-			}
-
-			targetContainer, err := resolveServiceContainer(srv, ws.Request().URL.Query().Get("container"))
-			if err != nil {
-				_, _ = ws.Write([]byte("\r\n\x1b[31mError: container outside service scope\x1b[0m\r\n"))
-				return
-			}
-
-			// Send connected banner
-			shownName := ws.Request().URL.Query().Get("container")
-			if shownName == "" {
-				shownName = targetContainer
-			}
-			welcome := fmt.Sprintf("\r\n\x1b[32mConnected to container %s\x1b[0m\r\n", shownName)
-			_, _ = ws.Write([]byte(welcome))
-
-			buf := make([]byte, 4096)
-			var cmdBuf []byte
-
-			for {
-				n, err := ws.Read(buf)
-				if err != nil {
+				defer ws.Close()
+				user, ok := GetUserFromContext(ws.Request().Context())
+				if !ok || user.Role != "admin" {
+					_, _ = ws.Write([]byte("\r\n\x1b[31mError: forbidden (admin required)\x1b[0m\r\n"))
 					return
 				}
-				data := buf[:n]
 
-				for i := 0; i < len(data); i++ {
-					b := data[i]
-					switch b {
-					case '\r', '\n':
-						cmd := strings.TrimSpace(string(cmdBuf))
-						cmdBuf = cmdBuf[:0]
+				serviceID := chi.URLParam(ws.Request(), "id")
+				srv, err := orch.Queries().GetServiceByID(ws.Request().Context(), serviceID)
+				if err != nil {
+					_, _ = ws.Write([]byte("\r\n\x1b[31mError: service not found\x1b[0m\r\n"))
+					return
+				}
 
-						if cmd == "" {
-							continue
-						}
-						if cmd == "clear" {
-							_, _ = ws.Write([]byte("\x1b[2J\x1b[H"))
-							continue
-						}
-						if cmd == "exit" {
-							_, _ = ws.Write([]byte("exit\r\n"))
-							return
-						}
-						if cmd == "sh" || cmd == "bash" {
-							_, _ = ws.Write([]byte("BusyBox v1.36.1 (2026-06-15 08:35:10 UTC) built-in shell (ash)\r\nEnter 'help' for a list of built-in commands.\r\n"))
-							continue
-						}
+				targetContainer, err := resolveServiceContainer(srv, ws.Request().URL.Query().Get("container"))
+				if err != nil {
+					_, _ = ws.Write([]byte("\r\n\x1b[31mError: container outside service scope\x1b[0m\r\n"))
+					return
+				}
 
-						// Handle top command in batch mode so it doesn't fail on missing tty
-						execCmd := cmd
-						if execCmd == "top" {
-							execCmd = "top -b -n 1"
+				// Send connected banner
+				shownName := ws.Request().URL.Query().Get("container")
+				if shownName == "" {
+					shownName = targetContainer
+				}
+				welcome := fmt.Sprintf("\r\n\x1b[32mConnected to container %s\x1b[0m\r\n", shownName)
+				_, _ = ws.Write([]byte(welcome))
+
+				buf := make([]byte, 4096)
+				var cmdBuf []byte
+
+				for {
+					n, err := ws.Read(buf)
+					if err != nil {
+						return
+					}
+					data := buf[:n]
+
+					for i := 0; i < len(data); i++ {
+						b := data[i]
+						switch b {
+						case '\r', '\n':
+							cmd := strings.TrimSpace(string(cmdBuf))
+							cmdBuf = cmdBuf[:0]
+
+							if cmd == "" {
+								continue
+							}
+							if cmd == "clear" {
+								_, _ = ws.Write([]byte("\x1b[2J\x1b[H"))
+								continue
+							}
+							if cmd == "exit" {
+								_, _ = ws.Write([]byte("exit\r\n"))
+								return
+							}
+							if cmd == "sh" || cmd == "bash" {
+								_, _ = ws.Write([]byte("BusyBox v1.36.1 (2026-06-15 08:35:10 UTC) built-in shell (ash)\r\nEnter 'help' for a list of built-in commands.\r\n"))
+								continue
+							}
+
+							// Handle top command in batch mode so it doesn't fail on missing tty
+							execCmd := cmd
+							if execCmd == "top" {
+								execCmd = "top -b -n 1"
+							}
+
+							code, execErr := orch.DispatchExecStream(ws.Request().Context(), srv.NodeID, targetContainer, execCmd, func(chunk string) {
+								formatted := strings.ReplaceAll(chunk, "\n", "\r\n")
+								_, _ = ws.Write([]byte(formatted))
+							})
+							if execErr != nil {
+								_, _ = ws.Write([]byte(fmt.Sprintf("\x1b[31mError: %v\x1b[0m\r\n", execErr)))
+							} else if code != 0 {
+								_, _ = ws.Write([]byte(fmt.Sprintf("\x1b[31mProcess exited with code %d\x1b[0m\r\n", code)))
+							}
+							_, _ = ws.Write([]byte("\r\n\x00__TAKO_EXEC_DONE__\r\n"))
+
+						case 3: // Ctrl+C
+							cmdBuf = cmdBuf[:0]
+
+						case 4: // Ctrl+D
+							if len(cmdBuf) == 0 {
+								_, _ = ws.Write([]byte("exit\r\n"))
+								return
+							}
+
+						case 127, 8: // Backspace
+							if len(cmdBuf) > 0 {
+								cmdBuf = cmdBuf[:len(cmdBuf)-1]
+							}
+
+						default:
+							cmdBuf = append(cmdBuf, b)
 						}
-
-						code, execErr := orch.DispatchExecStream(ws.Request().Context(), srv.NodeID, targetContainer, execCmd, func(chunk string) {
-							formatted := strings.ReplaceAll(chunk, "\n", "\r\n")
-							_, _ = ws.Write([]byte(formatted))
-						})
-						if execErr != nil {
-							_, _ = ws.Write([]byte(fmt.Sprintf("\x1b[31mError: %v\x1b[0m\r\n", execErr)))
-						} else if code != 0 {
-							_, _ = ws.Write([]byte(fmt.Sprintf("\x1b[31mProcess exited with code %d\x1b[0m\r\n", code)))
-						}
-						_, _ = ws.Write([]byte("\r\n\x00__TAKO_EXEC_DONE__\r\n"))
-
-					case 3: // Ctrl+C
-						cmdBuf = cmdBuf[:0]
-
-					case 4: // Ctrl+D
-						if len(cmdBuf) == 0 {
-							_, _ = ws.Write([]byte("exit\r\n"))
-							return
-						}
-
-					case 127, 8: // Backspace
-						if len(cmdBuf) > 0 {
-							cmdBuf = cmdBuf[:len(cmdBuf)-1]
-						}
-
-					default:
-						cmdBuf = append(cmdBuf, b)
 					}
 				}
-			}
-		},
-	})
+			},
+		})
 
 		// POST /api/v1/services/{id}/exec (Terminal)
 		r.With(RequireAdmin).Post("/{id}/exec", func(w http.ResponseWriter, r *http.Request) {

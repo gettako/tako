@@ -39,11 +39,7 @@ import {
   SelectOption,
 } from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
-import {
-  usePasskeys,
-  useAddPasskey,
-  useRemovePasskey,
-} from "@/hooks/use-auth"
+import { usePasskeys, useAddPasskey, useRemovePasskey } from "@/hooks/use-auth"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
 import { setupTwoFactor } from "@/services/auth.service"
@@ -120,11 +116,7 @@ export const PASSKEY_TYPE_OPTIONS: SelectOption[] = [
 ]
 
 export function ProfileSecurityTab() {
-  const {
-    currentUser,
-    updateTwoFactor,
-    addAuditLog,
-  } = usePlatformData()
+  const { currentUser, updateTwoFactor, addAuditLog } = usePlatformData()
   const { data: passkeys = [] } = usePasskeys()
   const addPasskeyMutation = useAddPasskey()
   const removePasskeyMutation = useRemovePasskey()
@@ -149,7 +141,9 @@ export function ProfileSecurityTab() {
   const [disable2FAModalOpen, setDisable2FAModalOpen] = React.useState(false)
   const [verifyCode, setVerifyCode] = React.useState("")
   const [verifyStatus, setVerifyStatus] = React.useState<string | null>(null)
-  const [twoFactorError, setTwoFactorError] = React.useState<string | null>(null)
+  const [twoFactorError, setTwoFactorError] = React.useState<string | null>(
+    null
+  )
   const [isLoadingSetup, setIsLoadingSetup] = React.useState(false)
   const [isSubmitting2FA, setIsSubmitting2FA] = React.useState(false)
   const [totpSecret, setTotpSecret] = React.useState<string>("")

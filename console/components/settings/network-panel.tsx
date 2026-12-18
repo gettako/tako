@@ -1,14 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  Check,
-  Copy,
-  Radio,
-  RotateCw,
-  Save,
-  ShieldCheck,
-} from "lucide-react"
+import { Check, Copy, Radio, RotateCw, Save, ShieldCheck } from "lucide-react"
 import { z } from "zod"
 
 import { DEFAULT_PORTS } from "@/lib/api"

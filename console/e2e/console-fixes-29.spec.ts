@@ -101,8 +101,12 @@ test.describe("Console bug fixes (#29)", () => {
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
     await page.getByRole("button", { name: /^Logs$/i }).click()
 
-    await expect(page.getByText("No container logs available yet.")).toBeVisible()
-    await expect(page.getByText(/Runtime listening on 0\.0\.0\.0/)).toHaveCount(0)
+    await expect(
+      page.getByText("No container logs available yet.")
+    ).toBeVisible()
+    await expect(page.getByText(/Runtime listening on 0\.0\.0\.0/)).toHaveCount(
+      0
+    )
   })
 
   test("legacy app-typed image service renders Image label and live 4 MB RAM in grid and table views", async ({

@@ -26,10 +26,10 @@ type SystemVersionResponse struct {
 	UpdateStatus  string `json:"updateStatus"`
 	CommitsBehind int    `json:"commitsBehind,omitempty"`
 	// Incoming lists the first commits of main this build lacks, oldest first; CommitsBehind may be larger.
-	Incoming []CommitSummary `json:"incoming,omitempty"`
-	ReleaseURL      string `json:"releaseUrl"`
-	ReleaseNotes    string `json:"releaseNotes"`
-	CheckedAt       string `json:"checkedAt"`
+	Incoming     []CommitSummary `json:"incoming,omitempty"`
+	ReleaseURL   string          `json:"releaseUrl"`
+	ReleaseNotes string          `json:"releaseNotes"`
+	CheckedAt    string          `json:"checkedAt"`
 }
 
 // SystemUpdateRequest parameters specifying which components (server, console, agents) to update.

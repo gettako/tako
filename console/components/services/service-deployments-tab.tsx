@@ -364,7 +364,10 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   <History className="size-3" />
                 ) : (
                   <span
-                    className={cn("size-2 rounded-full", selectedStatusMeta.dotClass)}
+                    className={cn(
+                      "size-2 rounded-full",
+                      selectedStatusMeta.dotClass
+                    )}
                   />
                 )}
                 <span>

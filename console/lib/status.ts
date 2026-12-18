@@ -102,8 +102,7 @@ export function getDeploymentStatusMeta(
         status: DEPLOYMENT_STATUS.SUCCESS,
         label: "Live",
         tone: "success",
-        badgeClass:
-          "border-emerald-500/30 bg-emerald-500/10 text-emerald-500",
+        badgeClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-500",
         dotClass: "bg-emerald-500",
         isRollbackEligible: true,
       }

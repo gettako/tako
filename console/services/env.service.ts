@@ -81,12 +81,17 @@ export function parseRawEnv(raw: string): SaveEnvVarItem[] {
       return {
         key: line.slice(0, eq).trim(),
         value: val,
-        isSecret: line.toLowerCase().includes("secret") || line.toLowerCase().includes("key") || line.toLowerCase().includes("token"),
+        isSecret:
+          line.toLowerCase().includes("secret") ||
+          line.toLowerCase().includes("key") ||
+          line.toLowerCase().includes("token"),
       }
     })
     .filter((item) => item.key.length > 0)
 }
 
-export function formatRawEnv(envVars: Array<{ key: string; value: string }>): string {
+export function formatRawEnv(
+  envVars: Array<{ key: string; value: string }>
+): string {
   return envVars.map((e) => `${e.key}=${e.value}`).join("\n")
 }

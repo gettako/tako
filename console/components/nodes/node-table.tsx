@@ -3,7 +3,15 @@
 import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
 import * as React from "react"
 import Link from "next/link"
-import { ArrowUpCircle, Check, ChevronRight, Copy, Loader2, Radio, Trash2 } from "lucide-react"
+import {
+  ArrowUpCircle,
+  Check,
+  ChevronRight,
+  Copy,
+  Loader2,
+  Radio,
+  Trash2,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/ui/flag"
@@ -31,9 +39,14 @@ export function NodeTable({
   updatingIds = [],
 }: NodeTableProps) {
   const [copiedId, setCopiedId] = React.useState<string | null>(null)
-  const [updatingNodeId, setUpdatingNodeId] = React.useState<string | null>(null)
-  const [updatedSuccessId, setUpdatedSuccessId] = React.useState<string | null>(null)
-  const isBusy = (id: string) => updatingNodeId === id || updatingIds.includes(id)
+  const [updatingNodeId, setUpdatingNodeId] = React.useState<string | null>(
+    null
+  )
+  const [updatedSuccessId, setUpdatedSuccessId] = React.useState<string | null>(
+    null
+  )
+  const isBusy = (id: string) =>
+    updatingNodeId === id || updatingIds.includes(id)
 
   const handleCopyIp = async (id: string, ip: string, e?: React.MouseEvent) => {
     e?.stopPropagation()

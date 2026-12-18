@@ -48,7 +48,11 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useUpdateServiceEnvVars } from "@/hooks/use-env"
-import { formatRawEnv, normalizeEnvVarsPayload, parseRawEnv } from "@/services/env.service"
+import {
+  formatRawEnv,
+  normalizeEnvVarsPayload,
+  parseRawEnv,
+} from "@/services/env.service"
 import {
   SearchableSelect,
   type SelectOption,
@@ -82,10 +86,7 @@ import { EDGE_ENTRYPOINTS, getEdgeEntryPoint } from "@/lib/edge"
 import { isPrivateIp } from "@/lib/geoip"
 import { isValidHostname } from "@/lib/validation"
 import { validatePortMapping } from "@/lib/ports"
-import {
-  normalizeServiceVolumes,
-  validateServiceVolume,
-} from "@/lib/volumes"
+import { normalizeServiceVolumes, validateServiceVolume } from "@/lib/volumes"
 import {
   ClusterNode,
   ProjectService,
@@ -606,8 +607,7 @@ export function ServiceSettingsView({
     isSavingEnvRef.current = true
     setEnvSaveError(null)
     try {
-      const sourceItems =
-        envMode === "raw" ? parseRawEnv(envRawText) : envVars
+      const sourceItems = envMode === "raw" ? parseRawEnv(envRawText) : envVars
       const normalized = normalizeEnvVarsPayload(sourceItems)
       const saved = await updateEnvMutation.mutateAsync(normalized)
       setEnvVars(saved)
@@ -735,7 +735,9 @@ export function ServiceSettingsView({
       setBackupMessage("Backup configurations saved successfully.")
     } catch (err: unknown) {
       setBackupMessage(
-        err instanceof Error ? err.message : "Failed to save backup configurations."
+        err instanceof Error
+          ? err.message
+          : "Failed to save backup configurations."
       )
     }
   }
@@ -751,7 +753,9 @@ export function ServiceSettingsView({
           `Backup executed: ${res.message || res.filename || "Snapshot created"}`
         )
       } else {
-        setBackupMessage(res.message || "Failed to create service backup snapshot.")
+        setBackupMessage(
+          res.message || "Failed to create service backup snapshot."
+        )
       }
     } catch (err: unknown) {
       setBackupMessage(
@@ -772,7 +776,10 @@ export function ServiceSettingsView({
       name: `Backup Plan ${nextIdx}`,
       enabled: true,
       cronSchedule: "0 2 * * *",
-      targetContainer: serviceContainers[nextIdx - 1]?.name || mainContainer?.name || `tako-app-${service.slug || service.id}`,
+      targetContainer:
+        serviceContainers[nextIdx - 1]?.name ||
+        mainContainer?.name ||
+        `tako-app-${service.slug || service.id}`,
       databaseType: "auto",
       databaseName: "",
       databaseUser: "",
@@ -1182,7 +1189,9 @@ export function ServiceSettingsView({
                     onClick={() => setAddDomainDialogOpen(true)}
                     disabled={blocksNewDomains(targetNode)}
                     title={
-                      blocksNewDomains(targetNode) ? NO_INGRESS_REASON : undefined
+                      blocksNewDomains(targetNode)
+                        ? NO_INGRESS_REASON
+                        : undefined
                     }
                     className="gap-1.5 text-xs"
                   >
@@ -2303,20 +2312,21 @@ export function ServiceSettingsView({
           {/* Panel: Backups & S3 Storage (Table & Modal Workflow) */}
           {activeSection === "backups" && (
             <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-4">
+              <div className="flex flex-col gap-2 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-base font-bold text-foreground">
                     Database & Container Backups
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Manage automated snapshot schedules, container database targets, and S3 retention policies.
+                    Manage automated snapshot schedules, container database
+                    targets, and S3 retention policies.
                   </p>
                 </div>
                 <Button
                   type="button"
                   size="sm"
                   onClick={handleOpenAddBackupModal}
-                  className="gap-1.5 text-xs self-start sm:self-auto"
+                  className="gap-1.5 self-start text-xs sm:self-auto"
                 >
                   <Plus className="size-3.5" />
                   <span>Add Backup Plan</span>
@@ -2350,7 +2360,8 @@ export function ServiceSettingsView({
                     No backup plans configured
                   </p>
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    Create backup plans to schedule automated dumps of your databases or containers.
+                    Create backup plans to schedule automated dumps of your
+                    databases or containers.
                   </p>
                   <Button
                     type="button"
@@ -2371,11 +2382,17 @@ export function ServiceSettingsView({
                         <tr>
                           <th className="px-4 py-3 font-medium">Status</th>
                           <th className="px-4 py-3 font-medium">Plan Name</th>
-                          <th className="px-4 py-3 font-medium">Container & Type</th>
+                          <th className="px-4 py-3 font-medium">
+                            Container & Type
+                          </th>
                           <th className="px-4 py-3 font-medium">Schedule</th>
-                          <th className="px-4 py-3 font-medium">S3 Destination</th>
+                          <th className="px-4 py-3 font-medium">
+                            S3 Destination
+                          </th>
                           <th className="px-4 py-3 font-medium">Retention</th>
-                          <th className="px-4 py-3 text-right font-medium">Actions</th>
+                          <th className="px-4 py-3 text-right font-medium">
+                            Actions
+                          </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border/60">
@@ -2384,7 +2401,9 @@ export function ServiceSettingsView({
                             (settings.s3Buckets || []).find(
                               (b) => b.id === plan.destinationBucketId
                             ) ||
-                            (settings.s3Buckets || []).find((b) => b.isDefault) ||
+                            (settings.s3Buckets || []).find(
+                              (b) => b.isDefault
+                            ) ||
                             (settings.s3Buckets || [])[0]
 
                           return (
@@ -2405,7 +2424,9 @@ export function ServiceSettingsView({
                                   <span
                                     className={cn(
                                       "pointer-events-none inline-block size-3 transform rounded-full bg-white shadow-xs transition-transform",
-                                      plan.enabled ? "translate-x-3" : "translate-x-0"
+                                      plan.enabled
+                                        ? "translate-x-3"
+                                        : "translate-x-0"
                                     )}
                                   />
                                 </button>
@@ -2419,7 +2440,7 @@ export function ServiceSettingsView({
 
                               <td className="px-4 py-3 font-mono text-[11px]">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="truncate max-w-[140px] text-foreground">
+                                  <span className="max-w-[140px] truncate text-foreground">
                                     {plan.targetContainer}
                                   </span>
                                   <span className="rounded bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground uppercase">
@@ -2437,9 +2458,11 @@ export function ServiceSettingsView({
 
                               <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">
                                 <div className="flex items-center gap-1">
-                                  <Cloud className="size-3 text-primary shrink-0" />
-                                  <span className="truncate max-w-[160px]">
-                                    {targetBucket ? targetBucket.name : "Local controller disk"}
+                                  <Cloud className="size-3 shrink-0 text-primary" />
+                                  <span className="max-w-[160px] truncate">
+                                    {targetBucket
+                                      ? targetBucket.name
+                                      : "Local controller disk"}
                                   </span>
                                 </div>
                               </td>
@@ -2455,7 +2478,9 @@ export function ServiceSettingsView({
                                     variant="outline"
                                     size="sm"
                                     disabled={triggeringBackupId === plan.id}
-                                    onClick={() => handleTriggerBackupNow(plan.id)}
+                                    onClick={() =>
+                                      handleTriggerBackupNow(plan.id)
+                                    }
                                     title="Run Backup Now"
                                     className="h-7 gap-1 px-2 font-mono text-[11px]"
                                   >
@@ -2465,7 +2490,9 @@ export function ServiceSettingsView({
                                       <Play className="size-3 fill-current" />
                                     )}
                                     <span>
-                                      {triggeringBackupId === plan.id ? "Dumping..." : "Run"}
+                                      {triggeringBackupId === plan.id
+                                        ? "Dumping..."
+                                        : "Run"}
                                     </span>
                                   </Button>
 
@@ -2473,7 +2500,9 @@ export function ServiceSettingsView({
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => handleOpenEditBackupModal(plan)}
+                                    onClick={() =>
+                                      handleOpenEditBackupModal(plan)
+                                    }
                                     title="Edit Configuration"
                                     className="h-7 w-7 p-0"
                                   >
@@ -2485,7 +2514,9 @@ export function ServiceSettingsView({
                                       type="button"
                                       variant="ghost"
                                       size="sm"
-                                      onClick={() => handleRemoveBackupPlan(plan.id)}
+                                      onClick={() =>
+                                        handleRemoveBackupPlan(plan.id)
+                                      }
                                       title="Delete Plan"
                                       className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                                     >
@@ -2629,8 +2660,8 @@ export function ServiceSettingsView({
                     <p className="text-[11px] text-muted-foreground">
                       Point an A record for{" "}
                       <code className="font-mono text-foreground">{name}</code>{" "}
-                      at{" "}
-                      <code className="font-mono text-foreground">{ip}</code>.
+                      at <code className="font-mono text-foreground">{ip}</code>
+                      .
                     </p>
                   ) : (
                     <p className="text-[11px] text-muted-foreground">
@@ -2722,7 +2753,9 @@ export function ServiceSettingsView({
                           (container) => container.name === value
                         )
                         const firstPort = nextContainer?.ports[0]
-                        setNewDomainPort(firstPort ? String(firstPort.port) : "")
+                        setNewDomainPort(
+                          firstPort ? String(firstPort.port) : ""
+                        )
                       }}
                       options={domainContainerOptions}
                       placeholder="Select container..."
@@ -2965,10 +2998,16 @@ export function ServiceSettingsView({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-sm font-bold">
               <Archive className="size-4 text-primary" />
-              <span>{editingPlan && backupConfigs.some(c => c.id === editingPlan.id) ? "Edit Backup Plan" : "Create Backup Plan"}</span>
+              <span>
+                {editingPlan &&
+                backupConfigs.some((c) => c.id === editingPlan.id)
+                  ? "Edit Backup Plan"
+                  : "Create Backup Plan"}
+              </span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Configure container target, database engine dump options, cron schedule, and S3 destination.
+              Configure container target, database engine dump options, cron
+              schedule, and S3 destination.
             </DialogDescription>
           </DialogHeader>
 
@@ -3000,7 +3039,9 @@ export function ServiceSettingsView({
                         ? serviceContainers.map((c) => ({
                             value: c.name,
                             label: c.name,
-                            description: c.isMain ? "Primary container" : "Container instance",
+                            description: c.isMain
+                              ? "Primary container"
+                              : "Container instance",
                             badge: c.isMain ? "main" : undefined,
                           }))
                         : [
@@ -3017,13 +3058,16 @@ export function ServiceSettingsView({
                 </Field>
 
                 <Field>
-                  <FieldLabel className="text-xs">Database Dump Type</FieldLabel>
+                  <FieldLabel className="text-xs">
+                    Database Dump Type
+                  </FieldLabel>
                   <SearchableSelect
                     value={editingPlan.databaseType}
                     onChange={(val) =>
                       setEditingPlan({
                         ...editingPlan,
-                        databaseType: val as ServiceBackupConfig["databaseType"],
+                        databaseType:
+                          val as ServiceBackupConfig["databaseType"],
                       })
                     }
                     options={[
@@ -3068,11 +3112,16 @@ export function ServiceSettingsView({
                   editingPlan.databaseType === "auto") && (
                   <>
                     <Field>
-                      <FieldLabel className="text-xs">Database Name (Optional)</FieldLabel>
+                      <FieldLabel className="text-xs">
+                        Database Name (Optional)
+                      </FieldLabel>
                       <Input
                         value={editingPlan.databaseName || ""}
                         onChange={(e) =>
-                          setEditingPlan({ ...editingPlan, databaseName: e.target.value })
+                          setEditingPlan({
+                            ...editingPlan,
+                            databaseName: e.target.value,
+                          })
                         }
                         placeholder="Leave blank to use env default"
                         className="font-mono text-xs"
@@ -3080,11 +3129,16 @@ export function ServiceSettingsView({
                     </Field>
 
                     <Field>
-                      <FieldLabel className="text-xs">Database User (Optional)</FieldLabel>
+                      <FieldLabel className="text-xs">
+                        Database User (Optional)
+                      </FieldLabel>
                       <Input
                         value={editingPlan.databaseUser || ""}
                         onChange={(e) =>
-                          setEditingPlan({ ...editingPlan, databaseUser: e.target.value })
+                          setEditingPlan({
+                            ...editingPlan,
+                            databaseUser: e.target.value,
+                          })
                         }
                         placeholder="Leave blank to use env default"
                         className="font-mono text-xs"
@@ -3094,36 +3148,58 @@ export function ServiceSettingsView({
                 )}
 
                 <Field>
-                  <FieldLabel className="text-xs">Cron Schedule Expression</FieldLabel>
+                  <FieldLabel className="text-xs">
+                    Cron Schedule Expression
+                  </FieldLabel>
                   <Input
                     value={editingPlan.cronSchedule}
                     onChange={(e) =>
-                      setEditingPlan({ ...editingPlan, cronSchedule: e.target.value })
+                      setEditingPlan({
+                        ...editingPlan,
+                        cronSchedule: e.target.value,
+                      })
                     }
                     placeholder="0 2 * * *"
                     required
                     className="font-mono text-xs"
                   />
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-[10px] text-muted-foreground">Quick:</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      Quick:
+                    </span>
                     <button
                       type="button"
-                      onClick={() => setEditingPlan({ ...editingPlan, cronSchedule: "0 * * * *" })}
-                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] hover:bg-muted text-foreground"
+                      onClick={() =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          cronSchedule: "0 * * * *",
+                        })
+                      }
+                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-foreground hover:bg-muted"
                     >
                       Hourly
                     </button>
                     <button
                       type="button"
-                      onClick={() => setEditingPlan({ ...editingPlan, cronSchedule: "0 2 * * *" })}
-                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] hover:bg-muted text-foreground"
+                      onClick={() =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          cronSchedule: "0 2 * * *",
+                        })
+                      }
+                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-foreground hover:bg-muted"
                     >
                       Daily (2 AM)
                     </button>
                     <button
                       type="button"
-                      onClick={() => setEditingPlan({ ...editingPlan, cronSchedule: "0 3 * * 0" })}
-                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] hover:bg-muted text-foreground"
+                      onClick={() =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          cronSchedule: "0 3 * * 0",
+                        })
+                      }
+                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-foreground hover:bg-muted"
                     >
                       Weekly (Sun)
                     </button>
@@ -3140,7 +3216,8 @@ export function ServiceSettingsView({
                     onChange={(e) =>
                       setEditingPlan({
                         ...editingPlan,
-                        retentionDays: Number.parseInt(e.target.value, 10) || 14,
+                        retentionDays:
+                          Number.parseInt(e.target.value, 10) || 14,
                       })
                     }
                     required
@@ -3152,11 +3229,16 @@ export function ServiceSettingsView({
                 </Field>
 
                 <Field>
-                  <FieldLabel className="text-xs">Destination S3 Bucket</FieldLabel>
+                  <FieldLabel className="text-xs">
+                    Destination S3 Bucket
+                  </FieldLabel>
                   <SearchableSelect
                     value={editingPlan.destinationBucketId}
                     onChange={(val) =>
-                      setEditingPlan({ ...editingPlan, destinationBucketId: val })
+                      setEditingPlan({
+                        ...editingPlan,
+                        destinationBucketId: val,
+                      })
                     }
                     options={[
                       {
@@ -3197,7 +3279,7 @@ export function ServiceSettingsView({
                   <Cloud className="size-3 text-primary" />
                   <span>S3 Destination URI Preview</span>
                 </div>
-                <div className="mt-0.5 font-mono text-[11px] text-muted-foreground break-all">
+                <div className="mt-0.5 font-mono text-[11px] break-all text-muted-foreground">
                   {(() => {
                     const target =
                       (settings.s3Buckets || []).find(

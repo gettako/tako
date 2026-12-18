@@ -158,14 +158,16 @@ describe("session management & error formatting", () => {
   it("URL-encodes session id on DELETE /auth/sessions/{id} and propagates 404 ApiError", async () => {
     let seenUrl = ""
     let seenMethod = ""
-    global.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
-      seenUrl = String(input)
-      seenMethod = init?.method || "GET"
-      return new Response(JSON.stringify({ error: "Session not found" }), {
-        status: 404,
-        headers: { "content-type": "application/json" },
-      })
-    }) as unknown as typeof fetch
+    global.fetch = mock(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        seenUrl = String(input)
+        seenMethod = init?.method || "GET"
+        return new Response(JSON.stringify({ error: "Session not found" }), {
+          status: 404,
+          headers: { "content-type": "application/json" },
+        })
+      }
+    ) as unknown as typeof fetch
 
     await expect(revokeSession("sess/other user")).rejects.toMatchObject({
       name: "ApiError",
@@ -178,14 +180,16 @@ describe("session management & error formatting", () => {
   it("POSTs to /auth/sessions/revoke-others", async () => {
     let seenUrl = ""
     let seenMethod = ""
-    global.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
-      seenUrl = String(input)
-      seenMethod = init?.method || "GET"
-      return new Response(JSON.stringify({ success: true }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      })
-    }) as unknown as typeof fetch
+    global.fetch = mock(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        seenUrl = String(input)
+        seenMethod = init?.method || "GET"
+        return new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        })
+      }
+    ) as unknown as typeof fetch
 
     await revokeAllOtherSessions()
     expect(seenMethod).toBe("POST")
@@ -193,9 +197,9 @@ describe("session management & error formatting", () => {
   })
 
   it("formats 404, 403, 401, and 500 session errors cleanly", () => {
-    expect(formatSessionError(new ApiError("Session not found", 404))).toContain(
-      "Session not found or already revoked"
-    )
+    expect(
+      formatSessionError(new ApiError("Session not found", 404))
+    ).toContain("Session not found or already revoked")
     expect(formatSessionError(new ApiError("Forbidden", 403))).toContain(
       "permission"
     )
@@ -219,18 +223,20 @@ describe("TOTP two-factor authentication service (#23)", () => {
   it("calls POST /auth/2fa/setup and returns server secret and otpauthUrl", async () => {
     let seenUrl = ""
     let seenMethod = ""
-    global.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
-      seenUrl = String(input)
-      seenMethod = init?.method || "GET"
-      return new Response(
-        JSON.stringify({
-          secret: "JBSWY3DPEHPK3PXP",
-          otpauthUrl:
-            "otpauth://totp/Tako:admin@gettako.dev?secret=JBSWY3DPEHPK3PXP&issuer=Tako",
-        }),
-        { status: 200, headers: { "content-type": "application/json" } }
-      )
-    }) as unknown as typeof fetch
+    global.fetch = mock(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        seenUrl = String(input)
+        seenMethod = init?.method || "GET"
+        return new Response(
+          JSON.stringify({
+            secret: "JBSWY3DPEHPK3PXP",
+            otpauthUrl:
+              "otpauth://totp/Tako:admin@gettako.dev?secret=JBSWY3DPEHPK3PXP&issuer=Tako",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        )
+      }
+    ) as unknown as typeof fetch
 
     const res = await setupTwoFactor()
     expect(seenMethod).toBe("POST")
@@ -240,18 +246,27 @@ describe("TOTP two-factor authentication service (#23)", () => {
   })
 
   it("sends verified enable and disable payloads to PUT /auth/2fa", async () => {
-    const calls: Array<{ url: string; method: string; body: Record<string, unknown> }> = []
-    global.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
-      calls.push({
-        url: String(input),
-        method: init?.method || "GET",
-        body: JSON.parse(String(init?.body || "{}")) as Record<string, unknown>,
-      })
-      return new Response(JSON.stringify({ enabled: true }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      })
-    }) as unknown as typeof fetch
+    const calls: Array<{
+      url: string
+      method: string
+      body: Record<string, unknown>
+    }> = []
+    global.fetch = mock(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push({
+          url: String(input),
+          method: init?.method || "GET",
+          body: JSON.parse(String(init?.body || "{}")) as Record<
+            string,
+            unknown
+          >,
+        })
+        return new Response(JSON.stringify({ enabled: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        })
+      }
+    ) as unknown as typeof fetch
 
     await updateTwoFactor({ enabled: true, code: "123456" })
     await updateTwoFactor({ enabled: false, password: "MyPassword123!" })
@@ -270,20 +285,25 @@ describe("TOTP two-factor authentication service (#23)", () => {
 
   it("handles requiresTwoFactor challenge and sends totpCode on second login step", async () => {
     const bodies: Array<Record<string, unknown>> = []
-    global.fetch = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>
-      bodies.push(body)
-      if (!body.totpCode) {
-        return new Response(JSON.stringify({ requiresTwoFactor: true }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        })
+    global.fetch = mock(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body || "{}")) as Record<
+          string,
+          unknown
+        >
+        bodies.push(body)
+        if (!body.totpCode) {
+          return new Response(JSON.stringify({ requiresTwoFactor: true }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          })
+        }
+        return new Response(
+          JSON.stringify({ token: "jwt-verified", user: BASE_USER }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        )
       }
-      return new Response(
-        JSON.stringify({ token: "jwt-verified", user: BASE_USER }),
-        { status: 200, headers: { "content-type": "application/json" } }
-      )
-    }) as unknown as typeof fetch
+    ) as unknown as typeof fetch
 
     const step1 = await login("admin@gettako.dev", "secret123")
     expect(step1.requiresTwoFactor).toBe(true)

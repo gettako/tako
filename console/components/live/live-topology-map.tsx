@@ -230,10 +230,30 @@ export function LiveTopologyMap({
 
     if (total === 0) {
       return [
-        { code: "NL", country: "Netherlands", flag: "/images/flags/NL.png", percentage: 40 },
-        { code: "ID", country: "Indonesia", flag: "/images/flags/ID.png", percentage: 30 },
-        { code: "DE", country: "Germany", flag: "/images/flags/DE.png", percentage: 20 },
-        { code: "SG", country: "Singapore", flag: "/images/flags/SG.png", percentage: 10 },
+        {
+          code: "NL",
+          country: "Netherlands",
+          flag: "/images/flags/NL.png",
+          percentage: 40,
+        },
+        {
+          code: "ID",
+          country: "Indonesia",
+          flag: "/images/flags/ID.png",
+          percentage: 30,
+        },
+        {
+          code: "DE",
+          country: "Germany",
+          flag: "/images/flags/DE.png",
+          percentage: 20,
+        },
+        {
+          code: "SG",
+          country: "Singapore",
+          flag: "/images/flags/SG.png",
+          percentage: 10,
+        },
       ]
     }
 
@@ -372,13 +392,13 @@ export function LiveTopologyMap({
       if (!targetItem || targetItem.node.status === NODE_STATUS.OFFLINE) return
 
       const randomIps = [
-        "82.165.197.1",  // DE Frankfurt
-        "145.220.1.10",  // NL Amsterdam
+        "82.165.197.1", // DE Frankfurt
+        "145.220.1.10", // NL Amsterdam
         "182.253.14.92", // ID Jakarta
-        "13.250.12.88",  // SG Singapore
-        "49.207.18.2",   // IN Mumbai
-        "139.130.4.5",   // AU Sydney
-        "84.115.22.10",  // GB London
+        "13.250.12.88", // SG Singapore
+        "49.207.18.2", // IN Mumbai
+        "139.130.4.5", // AU Sydney
+        "84.115.22.10", // GB London
       ]
       const clientIp = randomIps[Math.floor(Math.random() * randomIps.length)]
       const originMeta = getClientOriginMeta(clientIp)
@@ -617,7 +637,10 @@ export function LiveTopologyMap({
         const ratio = dist / dragStartRef.current.initialPinchDist
         const nextZoom = Math.max(
           0.8,
-          Math.min(3.5, Number((dragStartRef.current.initialZoom * ratio).toFixed(2)))
+          Math.min(
+            3.5,
+            Number((dragStartRef.current.initialZoom * ratio).toFixed(2))
+          )
         )
         setZoom(nextZoom)
       }
@@ -636,7 +659,7 @@ export function LiveTopologyMap({
       {/* Top Map Status Overlay */}
       <div className="absolute top-2 left-2 z-40 flex flex-wrap items-center gap-1.5 sm:top-3 sm:left-4 sm:gap-2">
         {/* Mobile Combined Status Pill (< sm) */}
-        <div className="flex items-center gap-1.5 rounded-md border border-border/80 bg-background/90 px-2 py-1 text-[10.5px] font-mono shadow-xs backdrop-blur-md sm:hidden">
+        <div className="flex items-center gap-1.5 rounded-md border border-border/80 bg-background/90 px-2 py-1 font-mono text-[10.5px] shadow-xs backdrop-blur-md sm:hidden">
           <span className="flex size-2">
             <span
               className={cn(
@@ -646,7 +669,9 @@ export function LiveTopologyMap({
             />
           </span>
           <span className="font-bold text-foreground">
-            {typeof onlineNodes === "number" ? `${onlineNodes}/${totalNodes}` : "LIVE"}
+            {typeof onlineNodes === "number"
+              ? `${onlineNodes}/${totalNodes}`
+              : "LIVE"}
           </span>
           {typeof avgLatency === "number" && (
             <>
@@ -737,7 +762,10 @@ export function LiveTopologyMap({
 
         {/* Direct Fullscreen Wallboard Link */}
         {fullscreenHref && (
-          <Link href={fullscreenHref as Route} title="Open in Fullscreen Live Wall">
+          <Link
+            href={fullscreenHref as Route}
+            title="Open in Fullscreen Live Wall"
+          >
             <Button
               size="sm"
               variant="outline"
@@ -758,7 +786,7 @@ export function LiveTopologyMap({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         className={cn(
-          "relative flex flex-1 items-center justify-center overflow-hidden p-2 sm:p-4 touch-none select-none",
+          "relative flex flex-1 touch-none items-center justify-center overflow-hidden p-2 select-none sm:p-4",
           isDragging ? "cursor-grabbing" : "cursor-grab"
         )}
       >
@@ -1124,7 +1152,7 @@ export function LiveTopologyMap({
                     <div className="pointer-events-none absolute -top-5.5 left-1/2 -translate-x-1/2">
                       <span
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.2 font-mono text-[8px] font-bold shadow-2xs backdrop-blur-xs transition-colors whitespace-nowrap",
+                          "py-0.2 inline-flex items-center gap-1 rounded-full border px-1.5 font-mono text-[8px] font-bold whitespace-nowrap shadow-2xs backdrop-blur-xs transition-colors",
                           (nodeRps[node.id] || 0) > 35
                             ? "border-red-500/50 bg-red-950/90 text-red-300"
                             : (nodeRps[node.id] || 0) > 15
@@ -1132,7 +1160,7 @@ export function LiveTopologyMap({
                               : "border-emerald-500/50 bg-emerald-950/90 text-emerald-300"
                         )}
                       >
-                        <span className="size-1 rounded-full bg-current animate-pulse" />
+                        <span className="size-1 animate-pulse rounded-full bg-current" />
                         <span>{nodeRps[node.id]} rps</span>
                       </span>
                     </div>
@@ -1178,18 +1206,22 @@ export function LiveTopologyMap({
                   aria-label={`Select node ${node.name}`}
                   className={cn(
                     "pointer-events-auto absolute top-0 -translate-y-1/2 cursor-pointer whitespace-nowrap focus:outline-hidden",
-                    placeLabelLeft ? "-left-2 sm:-left-3.5 -translate-x-full" : "left-2 sm:left-3.5"
+                    placeLabelLeft
+                      ? "-left-2 -translate-x-full sm:-left-3.5"
+                      : "left-2 sm:left-3.5"
                   )}
                 >
                   <span
                     style={{
                       transform: `scale(${Math.min(1.15, Math.max(0.75, 1 / (zoom * 0.85)))})`,
-                      transformOrigin: placeLabelLeft ? "right center" : "left center",
+                      transformOrigin: placeLabelLeft
+                        ? "right center"
+                        : "left center",
                     }}
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[9.5px] font-medium shadow-2xs backdrop-blur-xs transition-all sm:text-[10.5px]",
                       isSelected
-                        ? "border-primary bg-card text-foreground ring-2 ring-primary/40 shadow-sm font-semibold"
+                        ? "border-primary bg-card font-semibold text-foreground shadow-sm ring-2 ring-primary/40"
                         : isDead
                           ? "border-red-500/80 bg-red-950/90 text-red-200"
                           : "border-border/80 bg-background/90 text-foreground hover:border-foreground/40"
@@ -1197,17 +1229,22 @@ export function LiveTopologyMap({
                   >
                     <span
                       className={cn(
-                        "size-1.5 rounded-full shrink-0",
-                        isDead ? "bg-red-500" : "bg-emerald-500 animate-pulse"
+                        "size-1.5 shrink-0 rounded-full",
+                        isDead ? "bg-red-500" : "animate-pulse bg-emerald-500"
                       )}
                     />
                     <span>{geo.city}</span>
                     {isMaster ? (
-                      <span className="rounded bg-primary/20 px-1 py-0.2 font-mono text-[9px] font-bold text-primary">
+                      <span className="py-0.2 rounded bg-primary/20 px-1 font-mono text-[9px] font-bold text-primary">
                         MASTER
                       </span>
                     ) : (
-                      <span className={cn("font-semibold", isDead ? "text-red-400" : "text-emerald-500")}>
+                      <span
+                        className={cn(
+                          "font-semibold",
+                          isDead ? "text-red-400" : "text-emerald-500"
+                        )}
+                      >
                         {isDead ? "DEAD" : `${node.grpcLatencyMs}ms`}
                       </span>
                     )}
@@ -1224,7 +1261,7 @@ export function LiveTopologyMap({
                     transition={{ duration: 0.15 }}
                     className={cn(
                       "pointer-events-auto z-50 hidden p-3 text-left shadow-2xl backdrop-blur-md select-text",
-                      "sm:block sm:absolute sm:inset-auto sm:w-72 sm:rounded-lg",
+                      "sm:absolute sm:inset-auto sm:block sm:w-72 sm:rounded-lg",
                       isNearTop ? "sm:top-7" : "sm:-top-5 sm:-translate-y-full",
                       isNearRight
                         ? "sm:-left-4 sm:-translate-x-full"
@@ -1366,7 +1403,7 @@ export function LiveTopologyMap({
       </div>
 
       {/* Floating Map Zoom & Center Controls */}
-      <div className="absolute bottom-2 right-2 z-40 flex items-center gap-1 rounded-lg border border-border/80 bg-background/90 p-1 shadow-md backdrop-blur-md sm:bottom-3 sm:right-4">
+      <div className="absolute right-2 bottom-2 z-40 flex items-center gap-1 rounded-lg border border-border/80 bg-background/90 p-1 shadow-md backdrop-blur-md sm:right-4 sm:bottom-3">
         {/* Zoom In */}
         <button
           type="button"
@@ -1429,8 +1466,8 @@ export function LiveTopologyMap({
 
       {/* Mini Top Origins Distribution (Bottom Left) */}
       {topOrigins.length > 0 && (
-        <div className="absolute bottom-2 left-2 z-40 hidden sm:flex items-center gap-2 rounded-lg border border-border/80 bg-background/90 px-2.5 py-1.5 shadow-md backdrop-blur-md font-mono text-[10.5px]">
-          <div className="flex items-center gap-1 text-muted-foreground font-semibold uppercase text-[9px] tracking-wider border-r border-border/70 pr-2">
+        <div className="absolute bottom-2 left-2 z-40 hidden items-center gap-2 rounded-lg border border-border/80 bg-background/90 px-2.5 py-1.5 font-mono text-[10.5px] shadow-md backdrop-blur-md sm:flex">
+          <div className="flex items-center gap-1 border-r border-border/70 pr-2 text-[9px] font-semibold tracking-wider text-muted-foreground uppercase">
             <span>Origins</span>
           </div>
           <div className="flex items-center gap-2.5">
@@ -1447,7 +1484,9 @@ export function LiveTopologyMap({
                   height={9}
                   className="h-2.5 w-3.5 shrink-0 rounded-[2px] object-cover"
                 />
-                <span className="font-medium text-foreground">{origin.code}</span>
+                <span className="font-medium text-foreground">
+                  {origin.code}
+                </span>
                 <span className="text-[9.5px] text-muted-foreground">
                   {origin.percentage}%
                 </span>
@@ -1473,7 +1512,7 @@ export function LiveTopologyMap({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "100%", opacity: 0 }}
             transition={{ type: "spring", damping: 26, stiffness: 280 }}
-            className="relative z-10 w-full max-w-lg rounded-t-2xl border-t border-x border-border/80 bg-card/98 p-4 pb-6 shadow-2xl backdrop-blur-xl select-text"
+            className="relative z-10 w-full max-w-lg rounded-t-2xl border-x border-t border-border/80 bg-card/98 p-4 pb-6 shadow-2xl backdrop-blur-xl select-text"
           >
             {/* Top Drag Indicator Handle */}
             <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted-foreground/30" />
@@ -1495,7 +1534,7 @@ export function LiveTopologyMap({
                     </h3>
                     <span
                       className={cn(
-                        "rounded px-1.5 py-0.2 font-mono text-[9px] font-bold uppercase",
+                        "py-0.2 rounded px-1.5 font-mono text-[9px] font-bold uppercase",
                         selectedNode.role === NODE_ROLE.MASTER
                           ? "bg-primary/15 text-primary"
                           : "bg-muted text-muted-foreground"

@@ -101,7 +101,9 @@ export async function createService(
       value,
       isSecret: false,
     })),
-    ...(input.volumes ? { volumes: normalizeServiceVolumes(input.volumes) } : {}),
+    ...(input.volumes
+      ? { volumes: normalizeServiceVolumes(input.volumes) }
+      : {}),
     publishToHost: input.publishToHost,
     limits: {
       cpuCores: input.limits.cpuCores,
@@ -247,8 +249,7 @@ export async function getServiceMetrics(
 ): Promise<ServiceMetricPoint[]> {
   try {
     const res = await apiGet<
-      | ServiceMetricPoint[]
-      | { points?: ServiceMetricPoint[] }
+      ServiceMetricPoint[] | { points?: ServiceMetricPoint[] }
     >(`/services/${encodeURIComponent(serviceId)}/metrics?range=${range}`)
     if (Array.isArray(res)) return res
     if (res && Array.isArray(res.points)) return res.points
@@ -283,7 +284,12 @@ export async function saveServiceBackups(
 export async function triggerServiceBackup(
   serviceId: string,
   planId: string
-): Promise<{ success: boolean; message: string; filename?: string; sizeBytes?: number }> {
+): Promise<{
+  success: boolean
+  message: string
+  filename?: string
+  sizeBytes?: number
+}> {
   return apiPost(`/services/${serviceId}/backup/run`, { planId })
 }
 
@@ -298,6 +304,11 @@ export async function testServiceHealthCheck(
   serviceId: string,
   path: string,
   port: number
-): Promise<{ ok: boolean; message: string; latencyMs?: number; status?: number }> {
+): Promise<{
+  ok: boolean
+  message: string
+  latencyMs?: number
+  status?: number
+}> {
   return apiPost(`/services/${serviceId}/health-check/test`, { path, port })
 }

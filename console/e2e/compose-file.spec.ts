@@ -76,9 +76,9 @@ test.describe("Compose file integration and YAML validation (#4)", () => {
     // First Save triggers 400 YAML validation error -> displayed cleanly
     await page.getByRole("button", { name: /Save/i }).first().click()
     await expect(
-      page
-        .getByRole("alert")
-        .filter({ hasText: /composeFile must define a non-empty services block/i })
+      page.getByRole("alert").filter({
+        hasText: /composeFile must define a non-empty services block/i,
+      })
     ).toBeVisible()
     expect(lastPatchedBody.composeFile).toBe(INITIAL_COMPOSE)
     expect(lastPatchedBody.composeContent).toBeUndefined()

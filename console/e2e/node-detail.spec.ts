@@ -40,7 +40,8 @@ test.describe("Node detail page", () => {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          config: "http:\n  routers:\n    storefront:\n      rule: Host(`storefront.gettako.dev`)",
+          config:
+            "http:\n  routers:\n    storefront:\n      rule: Host(`storefront.gettako.dev`)",
         }),
       })
     )
@@ -52,7 +53,9 @@ test.describe("Node detail page", () => {
 
     // Switch to Containers tab and verify service container appears
     await page.getByRole("button", { name: /Containers/i }).click()
-    await expect(page.getByText(`tako-app-${MOCK_SERVICE.slug}`).first()).toBeVisible()
+    await expect(
+      page.getByText(`tako-app-${MOCK_SERVICE.slug}`).first()
+    ).toBeVisible()
 
     // Switch to Traefik Config tab without crashing
     await page.getByRole("button", { name: /Traefik/i }).click()

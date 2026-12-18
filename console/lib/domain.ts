@@ -1,4 +1,9 @@
-import { NODE_ROLE, NODE_STATUS, type ClusterNode, type ServiceDomain } from "@/types/platform"
+import {
+  NODE_ROLE,
+  NODE_STATUS,
+  type ClusterNode,
+  type ServiceDomain,
+} from "@/types/platform"
 import { isPrivateIp } from "@/lib/geoip"
 
 export function resolveClusterDnsTargetIp(
@@ -6,18 +11,26 @@ export function resolveClusterDnsTargetIp(
 ): string {
   const isUsableIp = (ip?: string): ip is string => {
     const clean = (ip || "").trim()
-    return Boolean(clean && clean !== "127.0.0.1" && clean !== "::1" && clean !== "0.0.0.0")
+    return Boolean(
+      clean && clean !== "127.0.0.1" && clean !== "::1" && clean !== "0.0.0.0"
+    )
   }
 
   const onlineLeader = nodes.find(
     (n) => n.role === NODE_ROLE.MASTER && n.status === NODE_STATUS.ONLINE
   )
-  if (isUsableIp(onlineLeader?.publicIp) && !isPrivateIp(onlineLeader.publicIp)) {
+  if (
+    isUsableIp(onlineLeader?.publicIp) &&
+    !isPrivateIp(onlineLeader.publicIp)
+  ) {
     return onlineLeader.publicIp.trim()
   }
 
   const onlinePublic = nodes.find(
-    (n) => n.status === NODE_STATUS.ONLINE && isUsableIp(n.publicIp) && !isPrivateIp(n.publicIp)
+    (n) =>
+      n.status === NODE_STATUS.ONLINE &&
+      isUsableIp(n.publicIp) &&
+      !isPrivateIp(n.publicIp)
   )
   if (onlinePublic?.publicIp) return onlinePublic.publicIp.trim()
 

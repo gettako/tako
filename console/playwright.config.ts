@@ -5,8 +5,8 @@ const LOCAL_BASE_URL = `http://127.0.0.1:${PORT}`
 const LIVE_BASE_URL = process.env.TAKO_E2E_BASE_URL?.trim() || ""
 const HAS_LIVE_ENV = Boolean(
   LIVE_BASE_URL &&
-    process.env.TAKO_E2E_EMAIL?.trim() &&
-    process.env.TAKO_E2E_PASSWORD?.trim()
+  process.env.TAKO_E2E_EMAIL?.trim() &&
+  process.env.TAKO_E2E_PASSWORD?.trim()
 )
 
 export default defineConfig({

@@ -484,7 +484,7 @@ export function ServiceDetailView({
       {/* Main Tabs Navigation Bar */}
       <div
         ref={tabBarRef}
-        className="flex overflow-x-auto border-b border-border text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex [scrollbar-width:none] overflow-x-auto border-b border-border text-xs [&::-webkit-scrollbar]:hidden"
       >
         {/* Tab 1: Overview */}
         <button

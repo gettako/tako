@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store/db"
+	"github.com/go-chi/chi/v5"
 )
 
 // ServiceBackupConfig describes the backup schedule, database target, retention, and target S3 bucket for a service container.
@@ -425,7 +425,7 @@ func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFun
 			"ok":           true,
 			"message":      s3Msg,
 			"filename":     filename,
-			"sizeBytes":  sizeBytes,
+			"sizeBytes":    sizeBytes,
 			"sizeMb":       float64(int(sizeMb*100)) / 100,
 			"checksum":     checksum,
 			"s3Synced":     s3Uploaded,
