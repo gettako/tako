@@ -250,6 +250,7 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 	containersPayload := make([]map[string]any, 0, len(req.GetContainers()))
 	reportingIDs := make(map[string]bool)
 	reportingSlugs := make(map[string]bool)
+	var reportingNames []string
 	if len(req.GetContainers()) > 0 {
 		o.telemetry.RecordContainerSamples(req.GetContainers())
 		for _, c := range req.GetContainers() {
@@ -259,8 +260,13 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 					slug = cands[len(cands)-1]
 				}
 			}
+			reportingNames = append(reportingNames, c.GetName())
 			reportingIDs[c.GetServiceId()] = true
-			reportingSlugs[slug] = true
+			// Without a service label the agent's slug is a guess from the name, and a wrong guess
+			// can match another service; such containers are matched by name instead.
+			if c.GetServiceId() != "" {
+				reportingSlugs[slug] = true
+			}
 			containersPayload = append(containersPayload, map[string]any{
 				"service_id":      c.GetServiceId(),
 				"service_slug":    slug,
@@ -274,7 +280,7 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 		}
 	}
 
-	o.recoverServicesWithLiveContainers(ctx, nodeID, reportingIDs, reportingSlugs)
+	o.recoverServicesWithLiveContainers(ctx, nodeID, reportingIDs, reportingSlugs, reportingNames)
 	o.recordContainerEvents(ctx, nodeID, req.GetContainerEvents())
 
 	o.bus.Publish(events.Event{
@@ -433,12 +439,58 @@ func formatUptime(seconds int64) string {
 	return fmt.Sprintf("%ds", remSec)
 }
 
+// servicesOwningContainers returns the ids of the services on nodeID that the named containers
+// belong to, by the longest-slug-prefix rule.
+func (o *Orchestrator) servicesOwningContainers(ctx context.Context, nodeID string, names []string) map[string]bool {
+	owned := map[string]bool{}
+	if len(names) == 0 {
+		return owned
+	}
+	rows, err := o.db.QueryContext(ctx, `SELECT id, slug FROM services WHERE node_id = ?`, nodeID)
+	if err != nil {
+		return owned
+	}
+	defer rows.Close()
+	slugByID := map[string]string{}
+	for rows.Next() {
+		var id, slug string
+		if rows.Scan(&id, &slug) == nil && slug != "" {
+			slugByID[id] = strings.ToLower(slug)
+		}
+	}
+	for _, name := range names {
+		clean := normalizeTelemetryKey(name)
+		if !strings.HasPrefix(clean, "tako-app-") {
+			continue
+		}
+		rest := strings.TrimPrefix(clean, "tako-app-")
+		bestID, bestLen := "", 0
+		for id, slug := range slugByID {
+			if (rest == slug || strings.HasPrefix(rest, slug+"-")) && len(slug) > bestLen {
+				bestID, bestLen = id, len(slug)
+			}
+		}
+		if bestID != "" {
+			owned[bestID] = true
+		}
+	}
+	return owned
+}
+
 // recoverServicesWithLiveContainers flips services back to healthy once their node is online again
 // and a running container for them is reporting telemetry. Services only become 'unhealthy' when
 // their host node went offline, so a live container is the evidence that the outage is over.
-func (o *Orchestrator) recoverServicesWithLiveContainers(ctx context.Context, nodeID string, ids, slugs map[string]bool) {
-	if len(ids) == 0 && len(slugs) == 0 {
+//
+// The agent's slug for a container is a guess from its name, and wrong for Compose containers
+// (tako-app-<slug>-<service>-1), which carry no service labels. So the container names are matched
+// here too: a container belongs to the service on the node with the longest slug that is a prefix
+// of its name, which keeps "app" from claiming the containers of "app-v2".
+func (o *Orchestrator) recoverServicesWithLiveContainers(ctx context.Context, nodeID string, ids, slugs map[string]bool, containerNames []string) {
+	if len(ids) == 0 && len(slugs) == 0 && len(containerNames) == 0 {
 		return
+	}
+	for id := range o.servicesOwningContainers(ctx, nodeID, containerNames) {
+		ids[id] = true
 	}
 	rows, err := o.db.QueryContext(ctx, `SELECT id, project_id, name, slug FROM services WHERE node_id = ? AND status = 'unhealthy'`, nodeID)
 	if err != nil {
