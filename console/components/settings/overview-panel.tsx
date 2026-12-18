@@ -322,22 +322,28 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-foreground">
                   Tako Platform Core:{" "}
-                  {systemVersion?.currentVersion || "v1.4.2-edge"}
+                  {systemVersion?.currentVersion || "unknown"}
                 </span>
                 {systemVersion?.updateAvailable ? (
                   <span className="rounded border border-primary/20 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
-                    Update Available ({systemVersion.latestVersion})
+                    Update Available
+                    {systemVersion.commitsBehind
+                      ? ` (${systemVersion.commitsBehind} commits behind)`
+                      : ""}
+                  </span>
+                ) : systemVersion?.updateStatus === "up_to_date" ? (
+                  <span className="rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-500">
+                    Up to date
                   </span>
                 ) : (
-                  <span className="rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-500">
-                    Latest Version
+                  <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+                    Update status unknown
                   </span>
                 )}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                {systemVersion?.updateAvailable
-                  ? "Zero-downtime rolling update package available on GitHub Container Registry."
-                  : "All control plane components and edge daemons are up to date."}
+                {systemVersion?.releaseNotes ||
+                  "Check for updates to compare this build with main."}
               </p>
             </div>
           </div>
