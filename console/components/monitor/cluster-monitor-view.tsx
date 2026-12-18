@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { PageHeader } from "@/components/layout/page-header"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
   Activity,
@@ -235,14 +236,10 @@ export function ClusterMonitorView() {
   if (nodes.length === 0) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            Cluster Telemetry Monitor
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Continuous real-time edge telemetry and gRPC stream aggregation.
-          </p>
-        </div>
+        <PageHeader
+          title="Cluster Telemetry Monitor"
+          description="Continuous real-time edge telemetry and gRPC stream aggregation."
+        />
 
         <EmptyState
           icon={Activity}
@@ -257,76 +254,49 @@ export function ClusterMonitorView() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            Cluster Telemetry Monitor
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {mainTab === "topology"
-              ? "Geographic node topology distribution, edge connection latencies, and stream telemetry."
-              : "Continuous real-time edge telemetry, aggregate cluster compute, and gRPC transport health."}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {mainTab === "topology" ? (
-            <Link href="/live?from=monitor">
-              <Button
-                size="md"
-                variant="outline"
-                className="gap-1.5 text-xs text-foreground hover:border-emerald-500/50 hover:bg-emerald-500/10"
-              >
-                <Maximize2 className="size-3.5 text-emerald-500" />
-                <span>Fullscreen Live Wall</span>
-              </Button>
-            </Link>
-          ) : (
-            <Button
-              size="md"
-              variant="outline"
-              onClick={() => handleMainTabChange("topology")}
-              className="gap-1.5 text-xs text-foreground hover:border-emerald-500/50 hover:bg-emerald-500/10"
-            >
-              <Radio className="size-3.5 animate-pulse text-emerald-500" />
-              <span>Live Topology Map</span>
-            </Button>
-          )}
-
-          <Button
-            size="md"
-            variant="outline"
-            onClick={() => setIsStreaming((prev) => !prev)}
-            className="gap-1.5 text-xs"
-          >
-            {isStreaming ? (
-              <>
-                <Pause className="size-3.5 text-amber-500" />
-                <span>Pause Stream</span>
-              </>
-            ) : (
-              <>
-                <Play className="size-3.5 text-emerald-500" />
-                <span>Resume Stream</span>
-              </>
-            )}
-          </Button>
-
-          <Button
-            size="md"
-            variant="outline"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            className="gap-1.5 text-xs"
-          >
-            <RefreshCw
-              className={cn("size-3.5", isRefreshing && "animate-spin")}
-            />
-            <span>Refresh</span>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Cluster Telemetry Monitor"
+        description={
+          mainTab === "topology"
+            ? "Geographic node topology distribution, edge connection latencies, and stream telemetry."
+            : "Continuous real-time edge telemetry, aggregate cluster compute, and gRPC transport health."
+        }
+        secondary={[
+          mainTab === "topology"
+            ? {
+                label: "Fullscreen Live Wall",
+                icon: Maximize2,
+                iconClassName: "text-emerald-500",
+                href: "/live?from=monitor",
+              }
+            : {
+                label: "Live Topology Map",
+                icon: Radio,
+                iconClassName: "animate-pulse text-emerald-500",
+                onClick: () => handleMainTabChange("topology"),
+              },
+          isStreaming
+            ? {
+                label: "Pause Stream",
+                icon: Pause,
+                iconClassName: "text-amber-500",
+                onClick: () => setIsStreaming(false),
+              }
+            : {
+                label: "Resume Stream",
+                icon: Play,
+                iconClassName: "text-emerald-500",
+                onClick: () => setIsStreaming(true),
+              },
+          {
+            label: "Refresh",
+            icon: RefreshCw,
+            iconClassName: isRefreshing ? "animate-spin" : undefined,
+            onClick: handleRefresh,
+            disabled: isRefreshing,
+          },
+        ]}
+      />
 
       {/* Primary Monitor Navigation Tabs */}
       <div className="flex items-center justify-between border-b border-border pb-3">

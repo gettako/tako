@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { PageHeader } from "@/components/layout/page-header"
 import { Settings as SettingsIcon } from "lucide-react"
 import { motion } from "motion/react"
 
@@ -136,25 +137,17 @@ export function SettingsView() {
 
   return (
     <div className="space-y-6">
-      {/* Page Title Header */}
-      <div className="flex flex-col gap-4 border-b border-border pb-5">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              Cluster Platform Settings
-            </h1>
-
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+      <div className="border-b border-border pb-5">
+        <PageHeader
+          title="Cluster Platform Settings"
+          description="Configure cluster-wide operators, storage buckets, Git continuous integration, TLS domains, and telemetry policies."
+          badge={
+            <span className="hidden items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary sm:inline-flex">
               <SettingsIcon className="size-3 text-primary" />
               <span>Global Orchestrator</span>
             </span>
-          </div>
-
-          <p className="text-xs text-muted-foreground">
-            Configure cluster-wide operators, storage buckets, Git continuous
-            integration, TLS domains, and telemetry policies.
-          </p>
-        </div>
+          }
+        />
       </div>
 
       {/* Main Settings Layout: Sub-Nav Sidebar + Active Panel */}

@@ -1,13 +1,13 @@
 "use client"
 
 import * as React from "react"
+import { PageHeader } from "@/components/layout/page-header"
 import { FolderGit2, Plus, Search } from "lucide-react"
 
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
 import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog"
 import { ProjectCard } from "@/components/projects/project-card"
 import { ProjectTable } from "@/components/projects/project-table"
-import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Input } from "@/components/ui/input"
 import { ViewModeToggle } from "@/components/ui/view-mode-toggle"
@@ -39,27 +39,15 @@ export function ProjectsView() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            Projects & Workload Environments
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Organize edge services into isolated projects, environments, and
-            deployment pipelines.
-          </p>
-        </div>
-
-        <Button
-          size="md"
-          onClick={() => setCreateProjectOpen(true)}
-          className="shrink-0 gap-1.5 text-xs"
-        >
-          <Plus className="size-3.5" />
-          <span>Create Project</span>
-        </Button>
-      </div>
+      <PageHeader
+        title="Projects & Workload Environments"
+        description="Organize edge services into isolated projects, environments, and deployment pipelines."
+        primary={{
+          label: "Create Project",
+          icon: Plus,
+          onClick: () => setCreateProjectOpen(true),
+        }}
+      />
 
       {/* Toolbar: Search + View Toggle */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

@@ -14,6 +14,7 @@ import {
   XCircle,
 } from "lucide-react"
 
+import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
 import { CodeHighlighter } from "@/components/ui/code-highlighter"
 import {
@@ -162,15 +163,10 @@ export function AuditLogsView() {
   if (isPending) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            Audit Logs & Security Trail
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Immutable log of deployment actions, edge agent connections, and
-            security events.
-          </p>
-        </div>
+        <PageHeader
+          title="Audit Logs & Security Trail"
+          description="Immutable log of deployment actions, edge agent connections, and security events."
+        />
         <div className="flex h-64 items-center justify-center rounded-lg border border-border bg-card">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
             <span className="size-2 animate-ping rounded-full bg-primary" />
@@ -184,15 +180,10 @@ export function AuditLogsView() {
   if (isError) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            Audit Logs & Security Trail
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Immutable log of deployment actions, edge agent connections, and
-            security events.
-          </p>
-        </div>
+        <PageHeader
+          title="Audit Logs & Security Trail"
+          description="Immutable log of deployment actions, edge agent connections, and security events."
+        />
         <EmptyState
           icon={ScrollText}
           title="Failed to Load Audit Logs"
@@ -205,15 +196,10 @@ export function AuditLogsView() {
   if (auditLogs.length === 0) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            Audit Logs & Security Trail
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Immutable log of deployment actions, edge agent connections, and
-            security events.
-          </p>
-        </div>
+        <PageHeader
+          title="Audit Logs & Security Trail"
+          description="Immutable log of deployment actions, edge agent connections, and security events."
+        />
 
         <EmptyState
           icon={ScrollText}
@@ -226,35 +212,18 @@ export function AuditLogsView() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            Audit Logs & Security Trail
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Immutable log of gRPC deployment dispatches, edge node
-            registrations, and security mutations.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            size="md"
-            variant="outline"
-            onClick={handleExportCsv}
-            disabled={isExporting || filteredLogs.length === 0}
-            className="gap-1.5 text-xs"
-          >
-            {exportNotice ? (
-              <Check className="size-3.5 text-emerald-500" />
-            ) : (
-              <Download className="size-3.5" />
-            )}
-            <span>{exportNotice ? "CSV Exported" : "Export CSV"}</span>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Audit Logs & Security Trail"
+        description="Immutable log of gRPC deployment dispatches, edge node registrations, and security mutations."
+        primary={{
+          label: exportNotice ? "CSV Exported" : "Export CSV",
+          icon: exportNotice ? Check : Download,
+          iconClassName: exportNotice ? "text-emerald-500" : undefined,
+          variant: "outline",
+          onClick: handleExportCsv,
+          disabled: isExporting || filteredLogs.length === 0,
+        }}
+      />
 
       {/* Filter Toolbar */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
