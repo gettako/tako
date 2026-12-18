@@ -100,7 +100,7 @@ The generated files under `gen/go` are committed. Keep the `protoc` version line
 
 ### 6. Validate OpenAPI Specification & Endpoints
 
-When modifying API routes in `server/internal/api/`, document them in **both** `api/openapi.yaml` and `docs/openapi.yaml` (they are separate files), then check coverage:
+When modifying API routes in `server/internal/api/`, document them in `docs/openapi.yaml` (`api/openapi.yaml` is a symlink to it, so there is one file to edit), then check coverage:
 
 ```bash
 # Verify all endpoints are documented
