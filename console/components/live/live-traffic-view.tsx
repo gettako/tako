@@ -79,6 +79,56 @@ export function LiveTrafficView() {
     // A phone starts on the map; the log is one tap away.
     if (window.innerWidth < 768) setMobileView("map")
   }, [])
+
+  // Width of the side panel, draggable and remembered.
+  const DEFAULT_LOG_WIDTH = 384
+  const MIN_LOG_WIDTH = 280
+  const clampLogWidth = (w: number) =>
+    Math.round(
+      Math.min(
+        Math.max(MIN_LOG_WIDTH, w),
+        Math.max(MIN_LOG_WIDTH, window.innerWidth * 0.6)
+      )
+    )
+  const [logWidth, setLogWidth] = React.useState(DEFAULT_LOG_WIDTH)
+  const [isDraggingSide, setIsDraggingSide] = React.useState(false)
+  React.useEffect(() => {
+    const saved = Number(window.localStorage.getItem("tako.live.logWidth"))
+    if (Number.isFinite(saved) && saved > 0) setLogWidth(clampLogWidth(saved))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const saveLogWidth = (w: number) => {
+    setLogWidth(w)
+    window.localStorage.setItem("tako.live.logWidth", String(w))
+  }
+  const handleSidePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault()
+    const startX = e.clientX
+    const startWidth = logWidth
+    let latest = startWidth
+    setIsDraggingSide(true)
+    const onMove = (ev: PointerEvent) => {
+      latest = clampLogWidth(startWidth + (startX - ev.clientX))
+      setLogWidth(latest)
+    }
+    const onUp = () => {
+      setIsDraggingSide(false)
+      saveLogWidth(latest)
+      window.removeEventListener("pointermove", onMove)
+      window.removeEventListener("pointerup", onUp)
+    }
+    window.addEventListener("pointermove", onMove)
+    window.addEventListener("pointerup", onUp)
+  }
+  const handleSideKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const step = e.shiftKey ? 80 : 24
+    if (e.key === "ArrowLeft") saveLogWidth(clampLogWidth(logWidth + step))
+    else if (e.key === "ArrowRight")
+      saveLogWidth(clampLogWidth(logWidth - step))
+    else return
+    e.preventDefault()
+  }
+
   const toggleLog = () =>
     setLogOpen((open) => {
       window.localStorage.setItem("tako.live.logOpen", open ? "0" : "1")
@@ -410,6 +460,28 @@ export function LiveTrafficView() {
           />
         </div>
 
+        {/* Side panel width handle (wide screens) */}
+        {!isNocMode && logOpen && (
+          <button
+            type="button"
+            aria-label="Resize the access log"
+            onPointerDown={handleSidePointerDown}
+            onKeyDown={handleSideKeyDown}
+            onDoubleClick={() => saveLogWidth(DEFAULT_LOG_WIDTH)}
+            title="Drag to resize the log (double click to reset)"
+            className="group -mx-2 hidden w-4 shrink-0 cursor-col-resize touch-none items-center justify-center select-none focus-visible:outline-none xl:flex"
+          >
+            <div
+              className={cn(
+                "h-10 w-1 rounded-full transition-all duration-150 group-focus-visible:bg-primary",
+                isDraggingSide
+                  ? "h-14 bg-primary"
+                  : "bg-muted-foreground/35 group-hover:h-14 group-hover:bg-muted-foreground/70"
+              )}
+            />
+          </button>
+        )}
+
         {/* Resizable Divider Handle (in split view, hidden in NOC mode) */}
         {!isNocMode && mobileView === "split" && (
           <div
@@ -438,13 +510,16 @@ export function LiveTrafficView() {
         {!isNocMode && (
           <div
             style={
-              mobileView === "split"
-                ? ({ "--log-h": `${logHeight}px` } as React.CSSProperties)
-                : undefined
+              {
+                "--log-w": `${logWidth}px`,
+                ...(mobileView === "split"
+                  ? { "--log-h": `${logHeight}px` }
+                  : {}),
+              } as React.CSSProperties
             }
             className={cn(
               logOpen
-                ? "xl:flex! xl:h-auto! xl:w-96 xl:flex-none! xl:overflow-hidden"
+                ? "xl:flex! xl:h-auto! xl:w-(--log-w) xl:flex-none! xl:overflow-hidden"
                 : "xl:hidden!",
               mobileView === "map"
                 ? "hidden md:block md:h-72 md:shrink-0 lg:h-80"

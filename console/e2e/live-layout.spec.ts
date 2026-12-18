@@ -54,3 +54,33 @@ test.describe("Live layout", () => {
     await expect(page.getByText("Traefik access log")).toBeVisible()
   })
 })
+
+test("the side panel can be dragged wider, keeps the width, and resets on double click", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await mockApi(page, { authenticated: true })
+  await page.goto("/live")
+
+  const log = page.getByText("Traefik access log")
+  const panel = log.locator(
+    "xpath=ancestor::div[contains(@style,'--log-w')][1]"
+  )
+  const handle = page.getByRole("button", { name: "Resize the access log" })
+  const width = async () => Math.round((await panel.boundingBox())!.width)
+
+  expect(await width()).toBe(384)
+  const box = (await handle.boundingBox())!
+  const y = box.y + box.height / 2
+  await page.mouse.move(box.x + box.width / 2, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 - 150, y, { steps: 6 })
+  await page.mouse.up()
+  expect(await width()).toBeGreaterThan(500)
+
+  await page.reload()
+  expect(await width()).toBeGreaterThan(500)
+
+  await handle.dblclick()
+  expect(await width()).toBe(384)
+})
