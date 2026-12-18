@@ -10,7 +10,8 @@ description: "Install the TAKO master, add a worker, and deploy your first appli
 - 1 CPU and 1 GB RAM is enough for the master; workers need less. Your
   applications need whatever they need on top of that.
 - Ports:
-  - `80/tcp` and `443/tcp` on every node that serves traffic (Traefik)
+  - `80/tcp` and `443/tcp` on every node that serves traffic (Traefik). A worker can
+    join without them using `--no-traefik`; see [Managing Nodes](/guides/nodes).
   - `3000/tcp` on the master for the console, until you put it behind a domain
   - `50051/tcp` on the master for agents. The connection is mutual TLS,
     but limit it to your worker IPs or a private network where you can.

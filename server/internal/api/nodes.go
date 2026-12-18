@@ -36,6 +36,8 @@ type NodeResponse struct {
 	KernelVersion  string            `json:"kernelVersion,omitempty"`
 	Uptime         string            `json:"uptime"`
 	LastHeartbeat  string            `json:"lastHeartbeat,omitempty"`
+	// IngressStatus is active, disabled (worker without Traefik) or degraded.
+	IngressStatus string `json:"ingressStatus"`
 }
 
 // ResourceUsageJSON represents sampled CPU, RAM, disk, and network I/O usage for a node.
@@ -88,6 +90,7 @@ func mapNodeToResponseEnriched(n db.Node, servicesCount int, agentConnected bool
 		KernelVersion:  n.KernelVersion,
 		Uptime:         n.Uptime,
 		LastHeartbeat:  lastHB,
+		IngressStatus:  n.IngressStatus,
 	}
 }
 

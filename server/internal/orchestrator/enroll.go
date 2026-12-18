@@ -209,12 +209,22 @@ func (o *Orchestrator) RegisterNode(ctx context.Context, nodeID string, req *tak
 	if n, _ := res.RowsAffected(); n != 1 {
 		return nil, status.Error(codes.Unauthenticated, "node not found")
 	}
+	o.setIngressStatus(ctx, nodeID, req.GetIngressStatus())
 	o.publishNodeOnline(nodeID, req.GetName())
 	return &takov1.RegisterNodeResponse{
 		NodeId:       nodeID,
 		Status:       "registered",
 		RegisteredAt: time.Now().UTC().Format(time.RFC3339),
 	}, nil
+}
+
+// setIngressStatus stores the ingress state an agent reports. Older agents and unknown values
+// leave the stored state untouched.
+func (o *Orchestrator) setIngressStatus(ctx context.Context, nodeID, ingress string) {
+	switch ingress {
+	case "active", "disabled", "degraded":
+		_, _ = o.db.ExecContext(ctx, `UPDATE nodes SET ingress_status = ? WHERE id = ?`, ingress, nodeID)
+	}
 }
 
 func (o *Orchestrator) publishNodeOnline(nodeID, name string) {

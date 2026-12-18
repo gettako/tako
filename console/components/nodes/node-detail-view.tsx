@@ -1,5 +1,6 @@
 "use client"
 
+import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import * as React from "react"
 import Link from "next/link"
 import type { Route } from "next"
@@ -283,6 +284,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               >
                 {node.role}
               </span>
+              <NodeIngressBadge status={node.ingressStatus} />
 
               <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 font-mono text-xs">
                 <span

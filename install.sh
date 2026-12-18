@@ -79,10 +79,108 @@ preflight_port_check() {
   done
 
   if [[ $conflicts -gt 0 ]]; then
-    echo -e "${YELLOW}Stop the conflicting service(s) above before installing Tako, or set TAKO_SKIP_PORT_CHECK=1 (--skip-port-check) if upgrading an existing Tako installation.${NC}" >&2
+    if [[ "${IS_AGENT:-0}" == "1" ]]; then
+      echo -e "${YELLOW}Another proxy owns these ports. To join this host as a worker without Traefik, re-run with --no-traefik.${NC}" >&2
+      echo -e "${YELLOW}The node enrolls and deploys normally; domains and HTTPS are not routed on it until you enable Traefik (install.sh --enable-traefik).${NC}" >&2
+    else
+      echo -e "${YELLOW}Stop the conflicting service(s) above before installing Tako, or set TAKO_SKIP_PORT_CHECK=1 (--skip-port-check) if upgrading an existing Tako installation.${NC}" >&2
+    fi
     return 1
   fi
   return 0
+}
+
+# Traefik service of a worker compose file (indented for the top-level services: map).
+traefik_service_block() {
+  cat << 'EOF'
+  traefik:
+    image: traefik:latest
+    container_name: tako-traefik
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /etc/tako/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - /etc/tako/traefik/dynamic:/etc/traefik/dynamic
+      - /etc/tako/traefik/acme.json:/acme.json
+    environment:
+      - TAKO_ACME_EMAIL=${TAKO_ACME_EMAIL:-admin@gettako.dev}
+      - TRAEFIK_CERTIFICATESRESOLVERS_LETSENCRYPT_ACME_EMAIL=${TAKO_ACME_EMAIL:-admin@gettako.dev}
+    networks:
+      - tako-network
+EOF
+}
+
+# Turns a --no-traefik worker compose file into one with Traefik, keeping the agent service as is.
+add_traefik_to_compose() {
+  local compose="$1" block
+  block="$(traefik_service_block)"
+  awk -v blk="$block" '{ print } /^services:/ && !done { print blk; done = 1 }' "$compose" | sed '/TAKO_INGRESS=disabled/d' > "${compose}.new" \
+    && mv "${compose}.new" "$compose"
+}
+
+# Waits for tako-traefik to stay up; Traefik that cannot bind 80/443 restarts forever.
+verify_traefik_running() {
+  local i state
+  for i in 1 2 3; do
+    sleep 3
+    state="$(docker inspect -f '{{.State.Status}}' tako-traefik 2>/dev/null || echo missing)"
+    [[ "$state" == "running" ]] || break
+  done
+  if [[ "$state" != "running" ]]; then
+    echo -e "${RED}[ERROR] tako-traefik is ${state}; this node has no working ingress.${NC}" >&2
+    docker logs --tail 15 tako-traefik 2>&1 | sed 's/^/    /' >&2 || true
+    return 1
+  fi
+}
+
+# Writes the worker docker-compose.yml. Without Traefik (NO_TRAEFIK=1) the agent reports ingress as disabled.
+write_agent_compose() {
+  local out="$1" traefik_block="" ingress_env=""
+  if [[ "${NO_TRAEFIK:-0}" == "1" ]]; then
+    ingress_env="      - TAKO_INGRESS=disabled"
+  else
+    traefik_block="$(traefik_service_block)"
+  fi
+  cat << EOF > "$out"
+services:
+${traefik_block}
+
+  agent:
+    build:
+      context: ${TAKO_SRC_DIR}
+      dockerfile: agent/Dockerfile
+    image: tako-agent:local
+    container_name: tako-agent
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /etc/os-release:/etc/os-release:ro
+      - /etc/tako/traefik/dynamic:/etc/tako/traefik/dynamic
+      - ./data/agent:/data
+      - /proc/sysrq-trigger:/host-sysrq-trigger
+    environment:
+      - TAKO_SERVER_ADDR=\${TAKO_SERVER_ADDR:-\${TAKO_MASTER_URL:-${MASTER_URL}}}
+      - TAKO_MASTER_URL=\${TAKO_MASTER_URL:-\${TAKO_SERVER_ADDR:-${MASTER_URL}}}
+      - TAKO_ENROLL_TOKEN=\${TAKO_ENROLL_TOKEN:-\${TAKO_AGENT_TOKEN:-${AGENT_TOKEN}}}
+      - TAKO_CA_FINGERPRINT=\${TAKO_CA_FINGERPRINT:-${CA_FINGERPRINT}}
+      - TAKO_NODE_NAME=\${TAKO_NODE_NAME:-${NODE_NAME}}
+      - TAKO_NODE_ROLE=\${TAKO_NODE_ROLE:-worker}
+      - TAKO_PUBLIC_IP=\${TAKO_PUBLIC_IP:-${NODE_IP}}
+      - TAKO_IP_ADDRESS=\${TAKO_IP_ADDRESS:-\${TAKO_PRIVATE_IP:-${NODE_PRIVATE_IP}}}
+      - TAKO_STATE_FILE=/data/agent.json
+      - TAKO_METRICS_INTERVAL=\${TAKO_METRICS_INTERVAL:-3s}
+      - TAKO_TRAEFIK_DYNAMIC_DIR=/etc/tako/traefik/dynamic
+${ingress_env}
+    networks:
+      - tako-network
+
+networks:
+  tako-network:
+    external: true
+EOF
 }
 
 # ==============================================================================
@@ -262,6 +360,8 @@ TAKO_HTTP_BIND="${TAKO_HTTP_BIND:-127.0.0.1:8080}"
 TAKO_GRPC_BIND="${TAKO_GRPC_BIND:-127.0.0.1:50051}"
 EXPOSE_GRPC=0
 SKIP_PORT_CHECK="${TAKO_SKIP_PORT_CHECK:-0}"
+NO_TRAEFIK="${TAKO_NO_TRAEFIK:-0}"
+ENABLE_TRAEFIK=0
 
 # Parse command line flags
 while [[ $# -gt 0 ]]; do
@@ -311,6 +411,15 @@ while [[ $# -gt 0 ]]; do
       SKIP_PORT_CHECK=1
       shift
       ;;
+    --no-traefik)
+      NO_TRAEFIK=1
+      shift
+      ;;
+    --enable-traefik)
+      ENABLE_TRAEFIK=1
+      IS_AGENT=1
+      shift
+      ;;
     --uninstall)
       UNINSTALL=1
       shift
@@ -341,6 +450,15 @@ if [[ "$UNINSTALL" == "1" ]]; then
   command -v docker &>/dev/null || { echo -e "${RED}[ERROR] Docker is not installed; nothing to uninstall.${NC}" >&2; exit 1; }
   tako_uninstall
   exit $?
+fi
+
+if [[ "$NO_TRAEFIK" == "1" && $IS_AGENT -ne 1 ]]; then
+  echo -e "${RED}[ERROR] --no-traefik is only for worker nodes (--agent). The master always runs Traefik.${NC}" >&2
+  exit 1
+fi
+if [[ "$NO_TRAEFIK" == "1" && "$ENABLE_TRAEFIK" == "1" ]]; then
+  echo -e "${RED}[ERROR] --no-traefik and --enable-traefik cannot be used together.${NC}" >&2
+  exit 1
 fi
 
 CONSOLE_BIND="$(normalize_bind_spec "$TAKO_CONSOLE_BIND" 3000)"
@@ -381,8 +499,34 @@ esac
 
 echo -e "${GREEN}✓ Host detected:${NC} OS=$OS, Arch=$ARCH"
 
+# 1a. Enable Traefik on an existing worker (no enrollment token needed: the agent keeps its identity).
+if [[ "$ENABLE_TRAEFIK" == "1" ]]; then
+  command -v docker &>/dev/null || { echo -e "${RED}[ERROR] Docker is not installed.${NC}" >&2; exit 1; }
+  WORKER_COMPOSE="${TAKO_DIR}/docker-compose.yml"
+  if ! grep -qs 'container_name: tako-agent' "$WORKER_COMPOSE"; then
+    echo -e "${RED}[ERROR] No worker install found in ${TAKO_DIR}. Install the worker first (with --no-traefik if ports 80/443 are taken).${NC}" >&2
+    exit 1
+  fi
+  if grep -q 'container_name: tako-traefik' "$WORKER_COMPOSE"; then
+    echo -e "${GREEN}Traefik is already part of this worker.${NC}"
+    exit 0
+  fi
+  if [[ "$SKIP_PORT_CHECK" != "1" ]]; then
+    preflight_port_check 80 443 || exit 1
+  fi
+  add_traefik_to_compose "$WORKER_COMPOSE"
+  docker network inspect tako-network >/dev/null 2>&1 || docker network create --driver bridge tako-network
+  (cd "${TAKO_DIR}" && docker compose up -d)
+  if ! verify_traefik_running; then
+    echo -e "${YELLOW}Free ports 80/443 and run this command again. The agent stays connected meanwhile.${NC}" >&2
+    exit 1
+  fi
+  echo -e "${GREEN}${BOLD}✓ Traefik enabled on this worker.${NC} The node reports ingress as active within a few seconds."
+  exit 0
+fi
+
 # 1b. Early Port Preflight Check (before installing/building/starting containers)
-if [[ "$SKIP_PORT_CHECK" != "1" ]]; then
+if [[ "$SKIP_PORT_CHECK" != "1" && "$NO_TRAEFIK" != "1" ]]; then
   if [[ $IS_AGENT -eq 1 ]]; then
     preflight_port_check 80 443 || exit 1
   else
@@ -635,64 +779,19 @@ TAKO_PRIVATE_IP=${NODE_PRIVATE_IP}
 EOF
   chmod 600 "${TAKO_DIR}/.env"
 
-  cat << EOF > "${TAKO_DIR}/docker-compose.yml"
-services:
-  traefik:
-    image: traefik:latest
-    container_name: tako-traefik
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - /etc/tako/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
-      - /etc/tako/traefik/dynamic:/etc/traefik/dynamic
-      - /etc/tako/traefik/acme.json:/acme.json
-    environment:
-      - TAKO_ACME_EMAIL=\${TAKO_ACME_EMAIL:-admin@gettako.dev}
-      - TRAEFIK_CERTIFICATESRESOLVERS_LETSENCRYPT_ACME_EMAIL=\${TAKO_ACME_EMAIL:-admin@gettako.dev}
-    networks:
-      - tako-network
-
-  agent:
-    build:
-      context: ${TAKO_SRC_DIR}
-      dockerfile: agent/Dockerfile
-    image: tako-agent:local
-    container_name: tako-agent
-    restart: unless-stopped
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - /etc/os-release:/etc/os-release:ro
-      - /etc/tako/traefik/dynamic:/etc/tako/traefik/dynamic
-      - ./data/agent:/data
-      - /proc/sysrq-trigger:/host-sysrq-trigger
-    environment:
-      - TAKO_SERVER_ADDR=\${TAKO_SERVER_ADDR:-\${TAKO_MASTER_URL:-${MASTER_URL}}}
-      - TAKO_MASTER_URL=\${TAKO_MASTER_URL:-\${TAKO_SERVER_ADDR:-${MASTER_URL}}}
-      - TAKO_ENROLL_TOKEN=\${TAKO_ENROLL_TOKEN:-\${TAKO_AGENT_TOKEN:-${AGENT_TOKEN}}}
-      - TAKO_CA_FINGERPRINT=\${TAKO_CA_FINGERPRINT:-${CA_FINGERPRINT}}
-      - TAKO_NODE_NAME=\${TAKO_NODE_NAME:-${NODE_NAME}}
-      - TAKO_NODE_ROLE=\${TAKO_NODE_ROLE:-worker}
-      - TAKO_PUBLIC_IP=\${TAKO_PUBLIC_IP:-${NODE_IP}}
-      - TAKO_IP_ADDRESS=\${TAKO_IP_ADDRESS:-\${TAKO_PRIVATE_IP:-${NODE_PRIVATE_IP}}}
-      - TAKO_STATE_FILE=/data/agent.json
-      - TAKO_METRICS_INTERVAL=\${TAKO_METRICS_INTERVAL:-3s}
-      - TAKO_TRAEFIK_DYNAMIC_DIR=/etc/tako/traefik/dynamic
-    networks:
-      - tako-network
-
-networks:
-  tako-network:
-    external: true
-EOF
+  write_agent_compose "${TAKO_DIR}/docker-compose.yml"
 
   echo -e "\n${YELLOW}Building Tako Agent container from source code...${NC}"
   (cd "${TAKO_DIR}" && docker compose build)
 
   echo -e "\n${YELLOW}Starting Tako Worker Agent...${NC}"
   (cd "${TAKO_DIR}" && docker compose up -d)
+
+  if [[ "$NO_TRAEFIK" != "1" ]] && ! verify_traefik_running; then
+    echo -e "${RED}${BOLD}Tako Worker Agent is running, but Traefik failed to start, so this node cannot route domains or HTTPS.${NC}" >&2
+    echo -e "Usually ports 80/443 are taken. Free them and run: ${BOLD}install.sh --enable-traefik${NC}, or reinstall the worker with ${BOLD}--no-traefik${NC}." >&2
+    exit 1
+  fi
 
   echo -e "\n--------------------------------------------------"
   echo -e "${GREEN}${BOLD}✓ Tako Worker Agent installed successfully!${NC}"
@@ -704,6 +803,12 @@ EOF
   echo -e "Service Control (Docker Compose):"
   echo -e "  Status : ${BOLD}cd ${TAKO_DIR} && docker compose ps${NC}"
   echo -e "  Logs   : ${BOLD}cd ${TAKO_DIR} && docker compose logs -f${NC}"
+  if [[ "$NO_TRAEFIK" == "1" ]]; then
+    echo -e "${YELLOW}${BOLD}Ingress is OFF on this node (--no-traefik).${NC}"
+    echo -e "${YELLOW}Domains and HTTPS are NOT routed to services on this node yet.${NC}"
+    echo -e "To turn it on after the other proxy released ports 80/443 (the node is not enrolled again):"
+    echo -e "  ${BOLD}sudo TAKO_DIR=${TAKO_DIR} bash ${TAKO_SRC_DIR}/install.sh --enable-traefik${NC}"
+  fi
   echo -e "--------------------------------------------------"
   exit 0
 fi

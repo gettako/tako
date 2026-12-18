@@ -145,6 +145,8 @@ type ServiceDomainResponse struct {
 	TargetService   string `json:"targetService,omitempty"`
 	CertificateType string `json:"certificateType"`
 	CreatedAt       string `json:"createdAt"`
+	// Warning is set when the domain is saved but cannot serve traffic yet.
+	Warning string `json:"warning,omitempty"`
 }
 
 // ComposeServiceResponse is one service of a Compose stack that a domain can target.

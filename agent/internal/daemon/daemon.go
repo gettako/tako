@@ -19,6 +19,7 @@ import (
 	"gettako.dev/tako/agent/internal/metrics"
 	"gettako.dev/tako/agent/internal/traefik"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/filters"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -212,6 +213,7 @@ func (d *Daemon) EnsureRegistered(ctx context.Context) error {
 		DockerVersion: dockerVer,
 		Os:            sysInfo.OS,
 		KernelVersion: sysInfo.KernelVersion,
+		IngressStatus: d.ingressStatus(ctx),
 	}
 
 	if err := d.ensureCertificate(ctx); err != nil {
@@ -293,6 +295,36 @@ func (d *Daemon) pollTelemetry(ctx context.Context) {
 	}
 }
 
+// ingressStatus reports whether Traefik is serving this node: "active" while tako-traefik runs,
+// "disabled" for a worker installed with --no-traefik (TAKO_INGRESS=disabled), otherwise
+// "degraded" (Traefik missing, stopped or restarting, e.g. ports 80/443 already taken).
+// It returns "" when Docker is unavailable so the master keeps its last known value.
+func (d *Daemon) ingressStatus(ctx context.Context) string {
+	if d.dockerCli == nil {
+		return ""
+	}
+	all, err := d.dockerCli.ListContainers(ctx, true)
+	if err != nil {
+		return ""
+	}
+	return IngressStatusFromContainers(all, os.Getenv("TAKO_INGRESS") == "disabled")
+}
+
+// IngressStatusFromContainers derives the ingress state from the node's containers.
+func IngressStatusFromContainers(all []types.Container, disabled bool) string {
+	for _, c := range all {
+		for _, n := range c.Names {
+			if strings.TrimPrefix(n, "/") == "tako-traefik" && c.State == "running" {
+				return "active"
+			}
+		}
+	}
+	if disabled {
+		return "disabled"
+	}
+	return "degraded"
+}
+
 // sendHeartbeat transmits node health, resource utilization (CPU, memory, disk, network),
 // and active container states to the master server.
 func (d *Daemon) sendHeartbeat(ctx context.Context) {
@@ -317,6 +349,7 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 		UptimeSeconds: snap.UptimeSeconds,
 		Timestamp:     snap.Timestamp,
 		Containers:    containers,
+		IngressStatus: d.ingressStatus(ctx),
 	}
 
 	// Dedicated RPC context with 5s timeout

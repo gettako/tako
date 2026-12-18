@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Workers can join with `--no-traefik` when ports 80/443 belong to another platform. The node enrolls and deploys normally, the console marks it "No ingress", and `install.sh --enable-traefik` adds Traefik later without enrolling again. Nodes report their ingress state (active, disabled, degraded) with every heartbeat.
+
 ### Fixed
+- A worker install where Traefik cannot bind 80/443 now fails with the Traefik log instead of reporting success.
 - Compose stacks: each domain now picks the Compose service and port it routes to, so two domains of one stack can reach different containers. Existing domains without a target keep working. A target that is not in the compose file is rejected.
 
 ## [v0.1.0] - 2026-12-17
