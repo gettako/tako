@@ -68,6 +68,9 @@ func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			RespondJSON(w, http.StatusConflict, map[string]any{"error": "an update is already running", "status": http.StatusConflict, "code": "update_running"})
 			return
 		}
+		if refuseUpdateWhileDeploying(w, r, orch, nil, forceRequested(r)) {
+			return
+		}
 		target := mainHead(r.Context())
 		if target == "" {
 			RespondError(w, http.StatusBadGateway, "could not read the latest commit on main from GitHub")
@@ -84,9 +87,6 @@ func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		}
 		if len(pending) == 0 {
 			RespondJSON(w, http.StatusConflict, map[string]any{"error": "every node already runs " + short(target), "status": http.StatusConflict, "code": "up_to_date"})
-			return
-		}
-		if refuseUpdateWhileDeploying(w, r, orch, nil, forceRequested(r)) {
 			return
 		}
 		if failures, err := coord.Preflight(r.Context(), req.NodeIDs); err != nil {

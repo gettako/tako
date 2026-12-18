@@ -102,70 +102,42 @@ func TestSystemVersionCheckEndpoint(t *testing.T) {
 	}
 }
 
-func TestSystemUpdateEndpoint(t *testing.T) {
+func TestSystemUpdateIsTraefikOnly(t *testing.T) {
 	router, orch, database := setupSystemTestRouter(t)
 	defer database.Close()
 
-	ctx := context.Background()
-
-	// Register a mock node
-	_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
-		NodeId:    "node-worker-upd",
-		Name:      "Worker Update Test",
-		IpAddress: "10.0.0.9",
-	})
-	if err != nil {
+	if _, err := testutil.RegisterNode(orch, context.Background(), &takov1.RegisterNodeRequest{NodeId: "node-worker-upd", Name: "Worker Update Test", IpAddress: "10.0.0.9"}); err != nil {
 		t.Fatalf("RegisterNode failed: %v", err)
 	}
+	post := func(target string) *httptest.ResponseRecorder {
+		body, _ := json.Marshal(api.SystemUpdateRequest{Target: target})
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/system/update", bytes.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		return w
+	}
 
-	// Trigger system update
-	body, _ := json.Marshal(api.SystemUpdateRequest{
-		Target: "all",
-	})
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/system/update", bytes.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
-
+	w := post("traefik")
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected 200 OK, got %d: %s", w.Code, w.Body.String())
 	}
-
 	var resp api.SystemUpdateResponse
-	if err := json.NewDecoder(w.Body).Decode(&resp); err != nil {
-		t.Fatalf("failed to decode update response: %v", err)
+	if err := json.NewDecoder(w.Body).Decode(&resp); err != nil || !resp.Success || len(resp.UpdatedComponents) != 1 {
+		t.Fatalf("unexpected response %+v (%v)", resp, err)
 	}
 
-	if !resp.Success {
-		t.Errorf("expected success=true")
+	// The old targets are gone; Tako updates through /system/ota.
+	for _, target := range []string{"all", "agents", "control-plane", ""} {
+		if w := post(target); w.Code != http.StatusBadRequest {
+			t.Errorf("target %q: expected 400, got %d", target, w.Code)
+		}
 	}
-	if len(resp.UpdatedComponents) == 0 {
-		t.Errorf("expected updated components listed")
-	}
-}
-
-func TestNodeAgentUpdateEndpoint(t *testing.T) {
-	router, orch, database := setupSystemTestRouter(t)
-	defer database.Close()
-
-	ctx := context.Background()
-
-	// Register a mock node
-	_, err := testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{
-		NodeId:    "node-single-upd",
-		Name:      "Single Worker",
-		IpAddress: "10.0.0.10",
-	})
-	if err != nil {
-		t.Fatalf("RegisterNode failed: %v", err)
-	}
-
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/nodes/node-single-upd/update", nil)
-	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
-
-	// Since agent session is offline in unit test, 202 StatusAccepted or 200 OK is returned
-	if w.Code != http.StatusOK && w.Code != http.StatusAccepted {
-		t.Fatalf("expected 200 or 202, got %d: %s", w.Code, w.Body.String())
+	// The per-node agent update endpoint is gone too.
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/nodes/node-worker-upd/update", nil)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code == http.StatusOK || rec.Code == http.StatusAccepted {
+		t.Fatalf("the old node update endpoint must not answer, got %d", rec.Code)
 	}
 }

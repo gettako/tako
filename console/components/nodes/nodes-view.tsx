@@ -9,6 +9,8 @@ import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeCard } from "@/components/nodes/node-card"
 import { NodeTable } from "@/components/nodes/node-table"
+import { OtaProgress } from "@/components/settings/ota-progress"
+import { useNodeUpdate } from "@/hooks/use-node-update"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Input } from "@/components/ui/input"
 import { ViewModeToggle } from "@/components/ui/view-mode-toggle"
@@ -20,6 +22,7 @@ export function NodesView() {
   const { data: nodes = [], isPending, isError } = useNodes()
   const deleteNodeMutation = useDeleteNode()
   const { nodesViewMode, setNodesViewMode } = usePlatformData()
+  const nodeUpdate = useNodeUpdate()
 
   const deleteNode = async (id: string, options?: NodeRemovalOptions) => {
     await deleteNodeMutation.mutateAsync({ id, options })
@@ -81,6 +84,29 @@ export function NodesView() {
         </div>
       </div>
 
+      {(nodeUpdate.run || nodeUpdate.error) && (
+        <div className="space-y-2">
+          {nodeUpdate.run && (
+            <OtaProgress
+              run={nodeUpdate.run}
+              reconnecting={nodeUpdate.reconnecting}
+            />
+          )}
+          {nodeUpdate.error && (
+            <p className="text-xs text-destructive">{nodeUpdate.error}</p>
+          )}
+          {nodeUpdate.run?.state !== "running" && (
+            <button
+              type="button"
+              onClick={nodeUpdate.dismiss}
+              className="text-[11px] text-muted-foreground underline"
+            >
+              Dismiss
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Loading & error states */}
       {isPending ? (
         <div className="flex h-64 items-center justify-center rounded-lg border border-border bg-card">
@@ -114,11 +140,22 @@ export function NodesView() {
       ) : nodesViewMode === "grid" ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {filteredNodes.map((node) => (
-            <NodeCard key={node.id} node={node} onDelete={setNodeToDelete} />
+            <NodeCard
+              key={node.id}
+              node={node}
+              onDelete={setNodeToDelete}
+              onUpdate={(n) => nodeUpdate.start(n.id)}
+              updating={nodeUpdate.busyIds.includes(node.id)}
+            />
           ))}
         </div>
       ) : (
-        <NodeTable nodes={filteredNodes} onDelete={setNodeToDelete} />
+        <NodeTable
+          nodes={filteredNodes}
+          onDelete={setNodeToDelete}
+          onUpdate={(n) => nodeUpdate.start(n.id)}
+          updatingIds={nodeUpdate.busyIds}
+        />
       )}
 
       <AddNodeDialog open={addNodeOpen} onOpenChange={setAddNodeOpen} />
