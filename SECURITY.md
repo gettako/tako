@@ -6,14 +6,15 @@ The Tako team takes the security and integrity of our self-hosted PaaS platform,
 
 ## Supported Versions
 
-Only the latest active major/minor release of Tako receives active security patches and updates.
+Tako is pre-1.0. Only the latest release and the current `main` branch receive security fixes; there are no backports.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| `v1.x`  | :white_check_mark: |
-| `< 1.0` | :x:                |
+| Version                | Supported          |
+| ---------------------- | ------------------ |
+| Latest `0.x` release   | :white_check_mark: |
+| `main`                 | :white_check_mark: |
+| Older releases         | :x:                |
 
-We strongly advise all operators running Tako in production environments to stay up to date with the latest stable releases.
+Operators running Tako in production should update regularly (**Settings → Update Platform** in the console) and take a snapshot first.
 
 ---
 
@@ -29,7 +30,7 @@ Instead, please report the vulnerability privately through one of the following 
    - Fill in the details of the issue and submit.
 
 2. **Security Email**:
-   - Send an email to **[security@gettako.dev](mailto:security@gettako.dev)**.
+   - Send an email to **[security@octopy.dev](mailto:security@octopy.dev)**.
 
 ### What to Include in Your Report
 
@@ -57,20 +58,22 @@ Tako is designed with defense-in-depth principles:
 - Worker Nodes connect **outbound** to the Master Server via long-lived gRPC bidirectional streams (`StreamTasks`).
 - The Master Server does **not** require inbound SSH credentials, private keys, or public IP exposure to Worker Nodes.
 - Node enrollment is guarded by single-use, time-limited cryptographic enrollment tokens.
+- Agent connections use mutual TLS. The master runs its own certificate authority, each node gets its own certificate, and the agent pins the CA fingerprint.
 
 ### 2. Multi-Factor Authentication & Passkeys
 - Support for FIDO2/WebAuthn hardware keys and biometric passkeys.
 - Time-based One-Time Password (TOTP 2FA) and bcrypt-hashed credentials.
-- HTTP-only, `SameSite=Lax`, secure session cookies to prevent token theft and cross-site scripting (XSS) vectors.
+- HTTP-only, `SameSite=Lax` session cookies (`Secure` over HTTPS). Sessions last 24 hours, are stored server-side as a hash of the token, survive restarts and updates, and can be revoked from **Settings**.
+- Secrets at rest (environment variable values, registry passwords, webhook secrets, the GitHub App private key and the CA key) are encrypted with AES-256-GCM.
 
 ### 3. Docker Isolation & Orchestration
 - Master and Agent daemons interact with the Docker Engine via the official Docker Go SDK using the unix socket `/var/run/docker.sock`.
-- Containers run on isolated Docker bridge networks (`tako-net`) by default.
+- Containers run on the isolated Docker bridge network `tako-network` by default.
 - Dynamic Traefik routing files are written atomically using temporary files and directory fsyncs to prevent race conditions or corrupted configuration loads.
 
 ### 4. Reverse Proxy & TLS
 - Traefik v3 acts as the edge entrypoint, terminating HTTPS with automated Let's Encrypt certificates (`acme.json` permissions restricted to `600`).
-- Strict HSTS, CORS filtering, and TLS 1.2+ minimum protocols are enforced.
+- The API only answers cross-origin requests from the origins in `TAKO_CORS_ORIGINS`; the console reaches it through its own proxy.
 
 ---
 

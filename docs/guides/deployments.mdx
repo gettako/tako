@@ -33,6 +33,8 @@ When a Git deployment is triggered:
 ### Routing domains in a Compose stack
 Open **Service Settings → Domains & Routing → Add Domain** and pick the **Target Container** (a service from your compose file) and the **Target Port** for each domain. Two domains of one stack can point at different services, for example `app.example.com` to `app:3000` and `admin.example.com` to `worker:4000`. For a service with no `expose` or `ports` in the compose file, type the port it listens on. The service must be attached to `tako-network`.
 
+A node installed with `--no-traefik` cannot route domains, so adding one there is refused (HTTP 409, code `no_ingress`) and the add button is disabled with the reason. Domains that were already there stay listed as **Not routed**. See [Managing Nodes](/guides/nodes).
+
 Domains created before targets existed keep their old behavior until you re-add them with a target. Adding or removing a domain updates Traefik without a redeploy. If a domain targets a service that was removed from the compose file, the next deploy fails with an error naming that service.
 
 ---
@@ -91,7 +93,7 @@ Every deployment executes an automated verification routine:
 
 ## 6. Triggering Deployments from CI
 
-If the repository is connected through the GitHub App or a personal access token in **Settings → Git**, pushes to the tracked branch deploy automatically. You can also trigger a deployment from any CI system with the REST API. Authenticate with the bearer token returned by `POST /api/v1/auth/login` — note this is a login session token, not a long-lived API key, so treat it like a password and expect to refresh it:
+If the repository is connected through the GitHub App or a personal access token in **Settings → Git**, pushes to the tracked branch deploy automatically, and so do tags that match the service's tag pattern when its trigger is set to tags. A tag deploy records the tag on the deployment and leaves the service's configured branch alone. The GitHub App's webhook points at `/api/v1/webhooks/github` on your console domain; an app created by an older version that still points at `/api/webhooks/github` is corrected the next time repositories are synced. You can also trigger a deployment from any CI system with the REST API. Authenticate with the bearer token returned by `POST /api/v1/auth/login` — note this is a login session token, not a long-lived API key, so treat it like a password and expect to refresh it:
 
 ```bash
 curl -X POST "https://console.yourdomain.com/api/v1/services/<SERVICE_ID>/deploy" \
