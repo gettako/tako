@@ -59,7 +59,7 @@ func TestNodeIngressStatus_ReportedStoredAndWarnedOnDomainAssign(t *testing.T) {
 		t.Fatalf("heartbeat without status must keep disabled, got %q", got)
 	}
 
-	// Assigning a domain to a node without ingress succeeds with a warning.
+	// Assigning a domain to a node without ingress is refused.
 	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{ProjectID: "p", NodeID: "node-noing", Name: "A", Slug: "a", Type: "app", Image: "nginx", Ports: []int32{80}})
 	if err != nil {
 		t.Fatal(err)
@@ -67,8 +67,8 @@ func TestNodeIngressStatus_ReportedStoredAndWarnedOnDomainAssign(t *testing.T) {
 	body, _ := json.Marshal(map[string]any{"domain": "a.example.com", "port": 80})
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/domains", bytes.NewReader(body)))
-	if rec.Code != http.StatusCreated || !strings.Contains(rec.Body.String(), `"warning":"Node node-noing has no active ingress (disabled)`) {
-		t.Fatalf("want 201 with warning, got %d %s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), `"code":"no_ingress"`) {
+		t.Fatalf("want 409 no_ingress, got %d %s", rec.Code, rec.Body.String())
 	}
 
 	// Enabling Traefik later: the next heartbeat flips it to active with the same identity.
