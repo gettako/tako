@@ -626,6 +626,35 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               </p>
             </div>
 
+            {updateTarget === "all" && systemVersion?.incoming?.length ? (
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-medium text-foreground">
+                  Coming in ({systemVersion.commitsBehind ?? systemVersion.incoming.length})
+                </span>
+                <ul className="max-h-32 space-y-1 overflow-y-auto rounded-md border border-border bg-muted/20 p-2">
+                  {systemVersion.incoming.map((c) => (
+                    <li key={c.sha} className="flex gap-2 text-[11px]">
+                      <span className="shrink-0 font-mono text-muted-foreground">
+                        {c.sha.slice(0, 7)}
+                      </span>
+                      <span className="min-w-0 break-words text-foreground">
+                        {c.title}
+                      </span>
+                    </li>
+                  ))}
+                  {(systemVersion.commitsBehind ?? 0) >
+                    systemVersion.incoming.length && (
+                    <li className="text-[11px] text-muted-foreground">
+                      and{" "}
+                      {(systemVersion.commitsBehind ?? 0) -
+                        systemVersion.incoming.length}{" "}
+                      more
+                    </li>
+                  )}
+                </ul>
+              </div>
+            ) : null}
+
             {updateTarget === "all" && nodes.length > 1 && (
               <div className="space-y-1.5">
                 <span className="text-[11px] font-medium text-foreground">

@@ -28,6 +28,8 @@ type SystemVersionResponse struct {
 	// UpdateStatus is up_to_date, available or unknown (the check could not tell).
 	UpdateStatus  string `json:"updateStatus"`
 	CommitsBehind int    `json:"commitsBehind,omitempty"`
+	// Incoming lists the first commits of main this build lacks, oldest first; CommitsBehind may be larger.
+	Incoming []CommitSummary `json:"incoming,omitempty"`
 	ReleaseURL      string `json:"releaseUrl"`
 	ReleaseNotes    string `json:"releaseNotes"`
 	CheckedAt       string `json:"checkedAt"`
@@ -113,6 +115,7 @@ func getOrCheckSystemVersion(ctx context.Context) SystemVersionResponse {
 	releaseNotes := ""
 	status := updateUnknown
 	behind := 0
+	var incoming []CommitSummary
 
 	if buildinfo.Channel == "stable" {
 		// Stable builds are not published yet (#70), so there is no release to compare with.
@@ -123,7 +126,7 @@ func getOrCheckSystemVersion(ctx context.Context) SystemVersionResponse {
 		}
 	} else {
 		cmp := compareWithMain(ctx, buildinfo.Commit)
-		status, behind = cmp.Status, cmp.CommitsBehind
+		status, behind, incoming = cmp.Status, cmp.CommitsBehind, cmp.Commits
 		if cmp.URL != "" {
 			releaseURL = cmp.URL
 		}
@@ -149,6 +152,7 @@ func getOrCheckSystemVersion(ctx context.Context) SystemVersionResponse {
 		UpdateAvailable: status == updateAvailable,
 		UpdateStatus:    status,
 		CommitsBehind:   behind,
+		Incoming:        incoming,
 		ReleaseURL:      releaseURL,
 		ReleaseNotes:    releaseNotes,
 		CheckedAt:       time.Now().UTC().Format(time.RFC3339),

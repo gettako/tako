@@ -17,7 +17,7 @@ func TestCompareWithMain(t *testing.T) {
 		wantBehind int
 		wantLatest string
 	}{
-		{"main is ahead", "abc1234", 200, `{"status":"ahead","ahead_by":300,"html_url":"u"}`, updateAvailable, 300, "mainhead123"},
+		{"main is ahead", "abc1234", 200, `{"status":"ahead","ahead_by":300,"html_url":"u","commits":[{"sha":"c1","commit":{"message":"fix: picker\n\nbody"}},{"sha":"c2","commit":{"message":"feat: ota"}}]}`, updateAvailable, 300, "mainhead123"},
 		{"identical", "abc1234", 200, `{"status":"identical","ahead_by":0}`, updateUpToDate, 0, ""},
 		{"build is ahead of main", "abc1234", 200, `{"status":"behind"}`, updateUpToDate, 0, ""},
 		{"diverged", "abc1234", 200, `{"status":"diverged"}`, updateUnknown, 0, ""},
@@ -45,6 +45,9 @@ func TestCompareWithMain(t *testing.T) {
 
 		if got.Status != c.wantStatus || got.CommitsBehind != c.wantBehind || got.LatestCommit != c.wantLatest {
 			t.Errorf("%s: got %+v, want status %s behind %d latest %q", c.name, got, c.wantStatus, c.wantBehind, c.wantLatest)
+		}
+		if c.wantStatus == updateAvailable && (len(got.Commits) != 2 || got.Commits[0].Title != "fix: picker" || got.Commits[1].SHA != "c2") {
+			t.Errorf("%s: incoming commits not read: %+v", c.name, got.Commits)
 		}
 		if c.commit != "" && gotPath != "/repos/gettako/tako/compare/"+c.commit+"...main" {
 			t.Errorf("%s: unexpected request path %q", c.name, gotPath)
