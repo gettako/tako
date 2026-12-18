@@ -10,6 +10,20 @@ import (
 	"database/sql"
 )
 
+const clearNodeLocation = `-- name: ClearNodeLocation :exec
+UPDATE nodes SET
+    latitude = NULL,
+    longitude = NULL,
+    location_city = '',
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = ?
+`
+
+func (q *Queries) ClearNodeLocation(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, clearNodeLocation, id)
+	return err
+}
+
 const createNode = `-- name: CreateNode :one
 INSERT INTO nodes (
     id, name, ip_address, public_ip, role, status,
@@ -19,7 +33,7 @@ INSERT INTO nodes (
     ?, ?, ?, ?, ?, ?,
     ?, ?, ?,
     ?, ?, ?, ?
-) RETURNING id, name, ip_address, public_ip, role, status, cpu_total_cores, memory_total_mb, disk_total_gb, cpu_percent, memory_used_mb, disk_used_gb, network_rx_kbps, network_tx_kbps, docker_version, os, kernel_version, uptime, last_heartbeat, enroll_token, created_at, updated_at, ingress_status, agent_commit, agent_channel, agent_build_time
+) RETURNING id, name, ip_address, public_ip, role, status, cpu_total_cores, memory_total_mb, disk_total_gb, cpu_percent, memory_used_mb, disk_used_gb, network_rx_kbps, network_tx_kbps, docker_version, os, kernel_version, uptime, last_heartbeat, enroll_token, created_at, updated_at, ingress_status, agent_commit, agent_channel, agent_build_time, latitude, longitude, location_city
 `
 
 type CreateNodeParams struct {
@@ -82,6 +96,9 @@ func (q *Queries) CreateNode(ctx context.Context, arg CreateNodeParams) (Node, e
 		&i.AgentCommit,
 		&i.AgentChannel,
 		&i.AgentBuildTime,
+		&i.Latitude,
+		&i.Longitude,
+		&i.LocationCity,
 	)
 	return i, err
 }
@@ -96,7 +113,7 @@ func (q *Queries) DeleteNode(ctx context.Context, id string) error {
 }
 
 const getNodeByID = `-- name: GetNodeByID :one
-SELECT id, name, ip_address, public_ip, role, status, cpu_total_cores, memory_total_mb, disk_total_gb, cpu_percent, memory_used_mb, disk_used_gb, network_rx_kbps, network_tx_kbps, docker_version, os, kernel_version, uptime, last_heartbeat, enroll_token, created_at, updated_at, ingress_status, agent_commit, agent_channel, agent_build_time FROM nodes WHERE id = ? LIMIT 1
+SELECT id, name, ip_address, public_ip, role, status, cpu_total_cores, memory_total_mb, disk_total_gb, cpu_percent, memory_used_mb, disk_used_gb, network_rx_kbps, network_tx_kbps, docker_version, os, kernel_version, uptime, last_heartbeat, enroll_token, created_at, updated_at, ingress_status, agent_commit, agent_channel, agent_build_time, latitude, longitude, location_city FROM nodes WHERE id = ? LIMIT 1
 `
 
 func (q *Queries) GetNodeByID(ctx context.Context, id string) (Node, error) {
@@ -129,12 +146,15 @@ func (q *Queries) GetNodeByID(ctx context.Context, id string) (Node, error) {
 		&i.AgentCommit,
 		&i.AgentChannel,
 		&i.AgentBuildTime,
+		&i.Latitude,
+		&i.Longitude,
+		&i.LocationCity,
 	)
 	return i, err
 }
 
 const listNodes = `-- name: ListNodes :many
-SELECT id, name, ip_address, public_ip, role, status, cpu_total_cores, memory_total_mb, disk_total_gb, cpu_percent, memory_used_mb, disk_used_gb, network_rx_kbps, network_tx_kbps, docker_version, os, kernel_version, uptime, last_heartbeat, enroll_token, created_at, updated_at, ingress_status, agent_commit, agent_channel, agent_build_time FROM nodes ORDER BY created_at DESC
+SELECT id, name, ip_address, public_ip, role, status, cpu_total_cores, memory_total_mb, disk_total_gb, cpu_percent, memory_used_mb, disk_used_gb, network_rx_kbps, network_tx_kbps, docker_version, os, kernel_version, uptime, last_heartbeat, enroll_token, created_at, updated_at, ingress_status, agent_commit, agent_channel, agent_build_time, latitude, longitude, location_city FROM nodes ORDER BY created_at DESC
 `
 
 func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
@@ -173,6 +193,9 @@ func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
 			&i.AgentCommit,
 			&i.AgentChannel,
 			&i.AgentBuildTime,
+			&i.Latitude,
+			&i.Longitude,
+			&i.LocationCity,
 		); err != nil {
 			return nil, err
 		}
@@ -258,6 +281,32 @@ func (q *Queries) UpdateNodeHeartbeat(ctx context.Context, arg UpdateNodeHeartbe
 		arg.NetworkRxKbps,
 		arg.NetworkTxKbps,
 		arg.Uptime,
+		arg.ID,
+	)
+	return err
+}
+
+const updateNodeLocation = `-- name: UpdateNodeLocation :exec
+UPDATE nodes SET
+    latitude = ?,
+    longitude = ?,
+    location_city = ?,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = ?
+`
+
+type UpdateNodeLocationParams struct {
+	Latitude     sql.NullFloat64 `json:"latitude"`
+	Longitude    sql.NullFloat64 `json:"longitude"`
+	LocationCity string          `json:"location_city"`
+	ID           string          `json:"id"`
+}
+
+func (q *Queries) UpdateNodeLocation(ctx context.Context, arg UpdateNodeLocationParams) error {
+	_, err := q.db.ExecContext(ctx, updateNodeLocation,
+		arg.Latitude,
+		arg.Longitude,
+		arg.LocationCity,
 		arg.ID,
 	)
 	return err

@@ -44,3 +44,19 @@ UPDATE nodes SET
 WHERE status = 'online'
   AND (last_heartbeat IS NULL OR datetime(last_heartbeat, ? || ' seconds') < CURRENT_TIMESTAMP)
 RETURNING id, name;
+
+-- name: UpdateNodeLocation :exec
+UPDATE nodes SET
+    latitude = ?,
+    longitude = ?,
+    location_city = ?,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = ?;
+
+-- name: ClearNodeLocation :exec
+UPDATE nodes SET
+    latitude = NULL,
+    longitude = NULL,
+    location_city = '',
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = ?;

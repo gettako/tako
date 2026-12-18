@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gettako.dev/tako/internal/buildinfo"
 	"gettako.dev/tako/internal/events"
@@ -42,6 +44,15 @@ type NodeResponse struct {
 	LastHeartbeat  string            `json:"lastHeartbeat,omitempty"`
 	// IngressStatus is active, disabled (worker without Traefik) or degraded.
 	IngressStatus string `json:"ingressStatus"`
+	// Location is where the user placed the node on the map; absent until then.
+	Location *NodeLocationJSON `json:"location,omitempty"`
+}
+
+// NodeLocationJSON is a node's position on the world map and an optional city label.
+type NodeLocationJSON struct {
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+	City      string  `json:"city,omitempty"`
 }
 
 // ResourceUsageJSON represents sampled CPU, RAM, disk, and network I/O usage for a node.
@@ -106,7 +117,15 @@ func mapNodeToResponseEnriched(n db.Node, servicesCount int, agentConnected bool
 		Uptime:         n.Uptime,
 		LastHeartbeat:  lastHB,
 		IngressStatus:  n.IngressStatus,
+		Location:       nodeLocation(n),
 	}
+}
+
+func nodeLocation(n db.Node) *NodeLocationJSON {
+	if !n.Latitude.Valid || !n.Longitude.Valid {
+		return nil
+	}
+	return &NodeLocationJSON{Latitude: n.Latitude.Float64, Longitude: n.Longitude.Float64, City: n.LocationCity}
 }
 
 // serviceCountsByNode counts active services assigned to each node.
@@ -204,6 +223,10 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 		// PATCH /api/v1/nodes/{id}
 		r.With(RequireAdmin).Patch("/{id}", handleUpdateNode(orch))
+
+		// PUT /api/v1/nodes/{id}/location sets the map position; DELETE removes it.
+		r.With(RequireAdmin).Put("/{id}/location", handleSetNodeLocation(orch))
+		r.With(RequireAdmin).Delete("/{id}/location", handleClearNodeLocation(orch))
 
 		// POST /api/v1/nodes/{id}/reboot
 		r.With(RequireAdmin).Post("/{id}/reboot", handleRebootNode(orch))
@@ -447,4 +470,110 @@ func nodeDeleteAuditAction(uninstall, purge bool) string {
 	default:
 		return "delete_node"
 	}
+}
+
+const maxLocationCityLen = 80
+
+// SetNodeLocationRequest places a node on the map.
+type SetNodeLocationRequest struct {
+	Latitude  *float64 `json:"latitude"`
+	Longitude *float64 `json:"longitude"`
+	City      string   `json:"city"`
+}
+
+func handleSetNodeLocation(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := chi.URLParam(r, "id")
+		node, ok := loadNodeOrRespond(w, r, orch, id)
+		if !ok {
+			return
+		}
+
+		var req SetNodeLocationRequest
+		if err := DecodeJSON(r, &req); err != nil {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+		if req.Latitude == nil || req.Longitude == nil {
+			RespondError(w, http.StatusBadRequest, "latitude and longitude are required")
+			return
+		}
+		lat, lng := *req.Latitude, *req.Longitude
+		if math.IsNaN(lat) || math.IsInf(lat, 0) || lat < -90 || lat > 90 {
+			RespondError(w, http.StatusBadRequest, "latitude must be between -90 and 90")
+			return
+		}
+		if math.IsNaN(lng) || math.IsInf(lng, 0) || lng < -180 || lng > 180 {
+			RespondError(w, http.StatusBadRequest, "longitude must be between -180 and 180")
+			return
+		}
+		city := strings.TrimSpace(req.City)
+		if utf8.RuneCountInString(city) > maxLocationCityLen {
+			RespondError(w, http.StatusBadRequest, "city must be at most 80 characters")
+			return
+		}
+
+		if err := orch.Queries().UpdateNodeLocation(r.Context(), db.UpdateNodeLocationParams{
+			Latitude:     sql.NullFloat64{Float64: lat, Valid: true},
+			Longitude:    sql.NullFloat64{Float64: lng, Valid: true},
+			LocationCity: city,
+			ID:           id,
+		}); err != nil {
+			RespondError(w, http.StatusInternalServerError, "failed to save node location")
+			return
+		}
+
+		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			Action:     "node_location_set",
+			TargetType: "node",
+			TargetID:   id,
+			TargetName: node.Name,
+			IPAddress:  extractRequestIP(r),
+		})
+		respondNode(w, r, orch, id)
+	}
+}
+
+func handleClearNodeLocation(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := chi.URLParam(r, "id")
+		node, ok := loadNodeOrRespond(w, r, orch, id)
+		if !ok {
+			return
+		}
+		if err := orch.Queries().ClearNodeLocation(r.Context(), id); err != nil {
+			RespondError(w, http.StatusInternalServerError, "failed to clear node location")
+			return
+		}
+		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			Action:     "node_location_cleared",
+			TargetType: "node",
+			TargetID:   id,
+			TargetName: node.Name,
+			IPAddress:  extractRequestIP(r),
+		})
+		respondNode(w, r, orch, id)
+	}
+}
+
+func loadNodeOrRespond(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, id string) (db.Node, bool) {
+	node, err := orch.Queries().GetNodeByID(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			RespondError(w, http.StatusNotFound, "node not found")
+		} else {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+		}
+		return db.Node{}, false
+	}
+	return node, true
+}
+
+func respondNode(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, id string) {
+	node, ok := loadNodeOrRespond(w, r, orch, id)
+	if !ok {
+		return
+	}
+	counts := serviceCountsByNode(r.Context(), orch)
+	RespondJSON(w, http.StatusOK, mapNodeToResponseEnriched(node, counts[node.ID], orch.GetAgentSession(node.ID) != nil))
 }
