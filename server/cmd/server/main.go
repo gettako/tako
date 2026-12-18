@@ -66,6 +66,12 @@ func main() {
 		log.Printf("[tako-server] warning: failed to ensure master node: %v", err)
 	}
 
+	if sealed, err := orch.SealGitHubAppConfig(context.Background()); err != nil {
+		log.Printf("[tako-server] warning: could not encrypt the GitHub App credentials: %v", err)
+	} else if sealed {
+		log.Printf("[tako-server] encrypted the stored GitHub App credentials")
+	}
+
 	authority, err := pki.Load(context.Background(), db, serverCertSANs(cfg, masterIP))
 	if err != nil {
 		log.Fatalf("[tako-server] failed to initialize certificate authority: %v", err)
