@@ -6280,7 +6280,6 @@ components:
           enum:
           - letsencrypt
           - none
-          - custom
           description: SSL certificate automation mode.
           example: letsencrypt
         force_https:
@@ -6330,19 +6329,12 @@ components:
           enum:
           - letsencrypt
           - none
-          - custom
           default: letsencrypt
           description: Desired SSL certificate mode.
         force_https:
           type: boolean
           default: true
           description: Redirect all HTTP (port 80) traffic to HTTPS (port 443).
-        custom_cert:
-          type: string
-          description: PEM-encoded custom SSL certificate chain when ssl_provider is custom.
-        custom_key:
-          type: string
-          description: PEM-encoded private key when ssl_provider is custom.
     VerifyConsoleDomainRequest:
       type: object
       required:

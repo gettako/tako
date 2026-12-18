@@ -143,7 +143,6 @@ type ServiceDomainResponse struct {
 	Path            string `json:"path"`
 	InternalPath    string `json:"internalPath,omitempty"`
 	TargetService   string `json:"targetService,omitempty"`
-	CertificateType string `json:"certificateType"`
 	CreatedAt       string `json:"createdAt"`
 	// Warning is set when the domain is saved but cannot serve traffic yet.
 	Warning string `json:"warning,omitempty"`
@@ -631,7 +630,6 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 							Port:            d.Port,
 							Path:            d.Path,
 							TargetService:   d.TargetService,
-							CertificateType: d.CertificateType,
 							CreatedAt:       d.CreatedAt.Format(time.RFC3339),
 						})
 					}
@@ -761,7 +759,6 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					Port:            d.Port,
 					Path:            d.Path,
 					TargetService:   d.TargetService,
-					CertificateType: d.CertificateType,
 					CreatedAt:       d.CreatedAt.Format(time.RFC3339),
 				})
 			}
@@ -1219,7 +1216,6 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					Port:            d.Port,
 					Path:            d.Path,
 					TargetService:   d.TargetService,
-					CertificateType: d.CertificateType,
 					CreatedAt:       d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 				}
 			}
