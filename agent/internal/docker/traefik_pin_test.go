@@ -36,3 +36,10 @@ func TestTraefikPinMatchesDeployFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestWithBuildArgsStampsEveryBuild(t *testing.T) {
+	cmd := withBuildArgs("cd /opt/tako && docker compose build && docker compose up -d; docker compose build agent")
+	if got := strings.Count(cmd, "docker compose build "+composeBuildArgs); got != 2 {
+		t.Fatalf("both builds must carry the build args, got %d: %s", got, cmd)
+	}
+}

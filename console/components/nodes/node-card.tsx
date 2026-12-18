@@ -1,5 +1,6 @@
 "use client"
 
+import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
 import * as React from "react"
 import Link from "next/link"
 import {
@@ -152,7 +153,7 @@ export function NodeCard({ node, onDelete }: NodeCardProps) {
             className="flex shrink-0 items-center gap-1.5 text-muted-foreground"
             title={
               node.agentConnected
-                ? `Agent connected (${node.agentVersion || "v1.0.0"})${node.grpcLatencyMs ? ` • ${node.grpcLatencyMs}ms latency` : ""}`
+                ? `Agent connected (${node.agentVersion || "build not reported"})${node.grpcLatencyMs ? ` • ${node.grpcLatencyMs}ms latency` : ""}`
                 : `Agent disconnected (${node.lastHeartbeat || "never"})`
             }
           >
@@ -164,9 +165,10 @@ export function NodeCard({ node, onDelete }: NodeCardProps) {
             />
             <span className="font-medium text-foreground">
               {node.agentConnected
-                ? node.agentVersion || "v1.0.0"
+                ? node.agentVersion || "unknown build"
                 : node.lastHeartbeat || "offline"}
             </span>
+            {node.agentConnected && <AgentBuildBadge build={node.agentBuild} />}
             {node.agentConnected && (
               <Button
                 type="button"
