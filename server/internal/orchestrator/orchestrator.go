@@ -275,6 +275,7 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 	}
 
 	o.recoverServicesWithLiveContainers(ctx, nodeID, reportingIDs, reportingSlugs)
+	o.recordContainerEvents(ctx, nodeID, req.GetContainerEvents())
 
 	o.bus.Publish(events.Event{
 		Type: events.EventNodeMetrics,
@@ -297,9 +298,20 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 }
 
 // GetLatestServiceTelemetry returns the most recently recorded telemetry sample for a service.
+//
+// A sample older than TelemetryFreshness is not returned: a service whose container is gone must
+// not keep showing the numbers of its last sample as if they were current.
 func (o *Orchestrator) GetLatestServiceTelemetry(serviceID, serviceSlug string) (ServiceTelemetryPoint, bool) {
-	return o.telemetry.GetLatest(serviceID, serviceSlug)
+	pt, ok := o.telemetry.GetLatest(serviceID, serviceSlug)
+	if !ok || time.Since(pt.Timestamp) > TelemetryFreshness {
+		return ServiceTelemetryPoint{}, false
+	}
+	return pt, true
 }
+
+// TelemetryFreshness is how old a sample may be and still count as current. Agents report every
+// few seconds, so this allows for missed heartbeats without keeping a dead container's numbers.
+const TelemetryFreshness = 90 * time.Second
 
 // GetServiceTelemetryHistory returns historical recorded telemetry points for a service.
 func (o *Orchestrator) GetServiceTelemetryHistory(serviceID, serviceSlug string) []ServiceTelemetryPoint {
