@@ -12,11 +12,11 @@ import {
   Layers,
   Loader2,
   RefreshCw,
-  Rocket,
   Search,
   Server,
 } from "lucide-react"
 
+import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -139,36 +139,21 @@ export function DeploymentsQueueView() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-foreground">
-            <Rocket className="size-5 text-primary" />
-            <span>Deployments</span>
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Monitor active builds, manage the cluster deployment queue, and
-            inspect recent release history across all services.
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleRefresh}
-          disabled={isLoadingQueue || isLoadingRecent}
-          className="gap-1.5 self-start text-xs sm:self-auto"
-        >
-          <RefreshCw
-            className={cn(
-              "size-3.5",
-              (isLoadingQueue || isLoadingRecent) && "animate-spin text-primary"
-            )}
-          />
-          <span>Refresh</span>
-        </Button>
-      </div>
+      <PageHeader
+        title="Deployments"
+        description="Monitor active builds, manage the cluster deployment queue, and inspect recent release history across all services."
+        primary={{
+          label: "Refresh",
+          icon: RefreshCw,
+          iconClassName:
+            isLoadingQueue || isLoadingRecent
+              ? "animate-spin text-primary"
+              : undefined,
+          variant: "outline",
+          onClick: handleRefresh,
+          disabled: isLoadingQueue || isLoadingRecent,
+        }}
+      />
 
       {/* Summary Stats */}
       <div className="grid grid-cols-3 gap-2 sm:gap-4">

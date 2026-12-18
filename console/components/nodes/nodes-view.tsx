@@ -2,14 +2,13 @@
 
 import type { NodeRemovalOptions } from "@/lib/node-removal"
 import * as React from "react"
-import Link from "next/link"
+import { PageHeader } from "@/components/layout/page-header"
 import { Plus, Radio, Search, Server } from "lucide-react"
 
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeCard } from "@/components/nodes/node-card"
 import { NodeTable } from "@/components/nodes/node-table"
-import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Input } from "@/components/ui/input"
 import { ViewModeToggle } from "@/components/ui/view-mode-toggle"
@@ -41,40 +40,23 @@ export function NodesView() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            Edge Infrastructure Nodes
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Manage physical and cloud servers running the Tako Golang edge
-            telemetry agent.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Link href="/live">
-            <Button
-              size="md"
-              variant="outline"
-              className="shrink-0 gap-1.5 text-xs text-foreground hover:border-emerald-500/50 hover:bg-emerald-500/10"
-            >
-              <Radio className="size-3.5 animate-pulse text-emerald-500" />
-              <span>Live Traffic</span>
-            </Button>
-          </Link>
-
-          <Button
-            size="md"
-            onClick={() => setAddNodeOpen(true)}
-            className="shrink-0 gap-1.5 text-xs"
-          >
-            <Plus className="size-3.5" />
-            <span>Connect Node</span>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Edge Infrastructure Nodes"
+        description="Manage physical and cloud servers running the Tako Golang edge telemetry agent."
+        primary={{
+          label: "Connect Node",
+          icon: Plus,
+          onClick: () => setAddNodeOpen(true),
+        }}
+        secondary={[
+          {
+            label: "Live Traffic",
+            icon: Radio,
+            iconClassName: "animate-pulse text-emerald-500",
+            href: "/live",
+          },
+        ]}
+      />
 
       {/* Toolbar: Search + View Toggle */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

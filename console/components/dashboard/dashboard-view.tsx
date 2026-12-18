@@ -15,10 +15,10 @@ import {
   ShieldCheck,
 } from "lucide-react"
 
+import { PageHeader } from "@/components/layout/page-header"
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { NodeCard } from "@/components/nodes/node-card"
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
-import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { usePlatformData } from "@/context/platform-data-context"
 import { formatDateTime, sortNodes, sumTotalMemoryGb } from "@/lib/adapters"
@@ -188,50 +188,23 @@ export function DashboardView() {
 
   return (
     <div className="space-y-6">
-      {/* Page Title & Focused Primary Actions */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              Cluster Telemetry & Control
-            </h1>
-            <div
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium tracking-wide",
-                clusterStatus.badgeClass
-              )}
-            >
-              <span
-                className={cn("size-1.5 rounded-full", clusterStatus.dotClass)}
-              />
-              <span>{clusterStatus.label}</span>
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Real-time gRPC edge telemetry coordination and container deployment
-            platform.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => setAddNodeOpen(true)}
-            className="text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
-          >
-            + Connect Node
-          </button>
-
-          <Button
-            size="sm"
-            onClick={() => setCreateProjectOpen(true)}
-            className="gap-1.5 text-xs"
-          >
-            <Plus className="size-3.5" />
-            <span>New Project</span>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Cluster Telemetry & Control"
+        description="Real-time gRPC edge telemetry coordination and container deployment platform."
+        status={clusterStatus}
+        primary={{
+          label: "New Project",
+          icon: Plus,
+          onClick: () => setCreateProjectOpen(true),
+        }}
+        secondary={[
+          {
+            label: "Connect Node",
+            icon: Plus,
+            onClick: () => setAddNodeOpen(true),
+          },
+        ]}
+      />
 
       {/* Aggregate Metric Cards (Unified Telemetry Strip) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
