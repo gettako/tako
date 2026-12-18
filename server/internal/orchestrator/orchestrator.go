@@ -51,7 +51,7 @@ func New(database *sql.DB, bus *events.Bus, _ string, masterNodeID ...string) *O
 	if len(masterNodeID) > 0 && masterNodeID[0] != "" {
 		mid = masterNodeID[0]
 	}
-	sessions := NewSessionStore()
+	sessions := NewSessionStore(database)
 	telemetry := NewTelemetryStore()
 	o := &Orchestrator{
 		db:           database,
@@ -68,8 +68,13 @@ func New(database *sql.DB, bus *events.Bus, _ string, masterNodeID ...string) *O
 }
 
 // RegisterUserSession tracks an active logged-in console user session by auth token.
-func (o *Orchestrator) RegisterUserSession(token string, user db.User) UserSession {
-	return o.sessions.Register(token, user)
+func (o *Orchestrator) RegisterUserSession(token string, user db.User, meta ...SessionMeta) UserSession {
+	return o.sessions.Register(token, user, meta...)
+}
+
+// Sessions returns the persistent session store behind the console login.
+func (o *Orchestrator) Sessions() *SessionStore {
+	return o.sessions
 }
 
 // GetUserSession retrieves user session metadata for an authenticated token.
@@ -82,7 +87,7 @@ func (o *Orchestrator) RevokeUserSession(token string) {
 	o.sessions.Revoke(token)
 }
 
-// RevokeOtherUserSessions clears all in-memory sessions for userID except keepToken.
+// RevokeOtherUserSessions clears all sessions for userID except keepToken.
 func (o *Orchestrator) RevokeOtherUserSessions(userID, keepToken string) int {
 	return o.sessions.RevokeOtherForUser(userID, keepToken)
 }

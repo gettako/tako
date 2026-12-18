@@ -32,6 +32,7 @@ var (
 )
 
 // newLoginAttemptTracker creates a rate limiter for tracking login attempts per IP or username.
+// It lives in memory on purpose: a restart resets the counters, which only ever loosens a lockout.
 func newLoginAttemptTracker(maxAttempts int, window time.Duration) *loginAttemptTracker {
 	return &loginAttemptTracker{
 		attempts:    make(map[string][]time.Time),
@@ -188,7 +189,7 @@ func setSessionCookie(w http.ResponseWriter, r *http.Request, token string) {
 		HttpOnly: true,
 		Secure:   secure,
 		SameSite: http.SameSiteLaxMode,
-		MaxAge:   24 * 60 * 60,
+		MaxAge:   int(orchestrator.SessionLifetime.Seconds()),
 	})
 }
 
@@ -337,7 +338,7 @@ func handleLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		globalLoginTracker.reset(rateLimitKey)
 
 		token := "tako_tk_" + randomHexID(24)
-		orch.RegisterUserSession(token, user)
+		orch.RegisterUserSession(token, user, sessionMeta(r))
 		setSessionCookie(w, r, token)
 
 		avatar := ""
@@ -853,7 +854,7 @@ func handlePasskeyLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		twoFactorEnabled := isUser2FAEnabled(r.Context(), orch, targetUser.ID)
 		token := "tako_tk_" + randomHexID(24)
 		if fullUser, err := orch.Queries().GetUserByID(r.Context(), targetUser.ID); err == nil {
-			orch.RegisterUserSession(token, fullUser)
+			orch.RegisterUserSession(token, fullUser, sessionMeta(r))
 		}
 		setSessionCookie(w, r, token)
 
@@ -922,52 +923,41 @@ func handleDeletePasskey(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
-func userSessionsKey(userID string) string {
-	return "user_sessions:" + userID
+// sessionMeta describes where a login came from, for the session list.
+func sessionMeta(r *http.Request) orchestrator.SessionMeta {
+	return orchestrator.SessionMeta{IPAddress: extractRequestIP(r), UserAgent: r.UserAgent()}
 }
 
-func loadUserSessions(ctx context.Context, orch *orchestrator.Orchestrator, userID string) []SessionItem {
-	key := userSessionsKey(userID)
-	if s, err := orch.Queries().GetSetting(ctx, key); err == nil {
-		var raw []SessionItem
-		_ = json.Unmarshal([]byte(s.Value), &raw)
-		scoped := make([]SessionItem, 0, len(raw))
-		for _, item := range raw {
-			if item.UserID == "" || item.UserID == userID {
-				item.UserID = userID
-				scoped = append(scoped, item)
-			}
-		}
-		return scoped
+func deviceFromUserAgent(ua string) string {
+	switch {
+	case strings.Contains(ua, "iPhone"):
+		return "iPhone (iOS)"
+	case strings.Contains(ua, "Android"):
+		return "Android"
+	case strings.Contains(ua, "Macintosh"):
+		return "MacBook (macOS)"
+	case strings.Contains(ua, "Windows"):
+		return "PC (Windows)"
+	case strings.Contains(ua, "Linux"):
+		return "Linux Workstation"
 	}
+	return "Browser Session"
+}
 
-	// Lazy, safe migration from legacy global "user_sessions" key: only copy entries owned by userID.
-	if legacy, err := orch.Queries().GetSetting(ctx, "user_sessions"); err == nil {
-		var all []SessionItem
-		_ = json.Unmarshal([]byte(legacy.Value), &all)
-		migrated := make([]SessionItem, 0)
-		for _, item := range all {
-			if item.UserID == userID || (item.UserID == "" && userID == "usr_admin") {
-				item.UserID = userID
-				migrated = append(migrated, item)
-			}
-		}
-		if len(migrated) > 0 {
-			saveUserSessions(ctx, orch, userID, migrated)
-		}
-		return migrated
+func lastActive(t time.Time) string {
+	d := time.Since(t)
+	switch {
+	case d < 2*time.Minute:
+		return "Just now"
+	case d < time.Hour:
+		return fmt.Sprintf("%d minutes ago", int(d.Minutes()))
+	case d < 48*time.Hour:
+		return fmt.Sprintf("%d hours ago", int(d.Hours()))
 	}
-	return []SessionItem{}
+	return t.Format("2006-01-02")
 }
 
-func saveUserSessions(ctx context.Context, orch *orchestrator.Orchestrator, userID string, sessions []SessionItem) {
-	data, _ := json.Marshal(sessions)
-	_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{
-		Key:   userSessionsKey(userID),
-		Value: string(data),
-	})
-}
-
+// handleGetSessions lists the caller's real, revocable login sessions.
 func handleGetSessions(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user, err := resolveAuthUser(r, orch)
@@ -975,44 +965,32 @@ func handleGetSessions(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
 			return
 		}
-
-		sessions := loadUserSessions(r.Context(), orch, user.ID)
-
-		// Ensure there is at least the current session representing the user's connection
-		if len(sessions) == 0 {
-			ip := extractRequestIP(r)
-			ua := r.UserAgent()
-			device := "Browser Session"
-			if strings.Contains(ua, "Macintosh") {
-				device = "MacBook (macOS)"
-			} else if strings.Contains(ua, "Windows") {
-				device = "PC (Windows)"
-			} else if strings.Contains(ua, "iPhone") {
-				device = "iPhone (iOS)"
-			} else if strings.Contains(ua, "Linux") {
-				device = "Linux Workstation"
-			}
-
-			sessions = append(sessions, SessionItem{
-				ID:         "sess-active",
-				UserID:     user.ID,
-				IPAddress:  ip,
-				UserAgent:  ua,
-				Device:     device,
-				Location:   "Active Connection",
-				Current:    true,
-				LastActive: "Just now",
-			})
-
-			saveUserSessions(r.Context(), orch, user.ID, sessions)
+		current, _ := orch.GetUserSession(extractAuthToken(r))
+		stored, err := orch.Sessions().ListForUser(r.Context(), user.ID)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
 		}
-
+		sessions := make([]SessionItem, 0, len(stored))
+		for _, s := range stored {
+			sessions = append(sessions, SessionItem{
+				ID:         s.ID,
+				UserID:     user.ID,
+				IPAddress:  s.IPAddress,
+				UserAgent:  s.UserAgent,
+				Device:     deviceFromUserAgent(s.UserAgent),
+				Location:   s.IPAddress,
+				Current:    s.ID == current.ID,
+				LastActive: lastActive(s.LastSeen),
+			})
+		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		_ = json.NewEncoder(w).Encode(sessions)
 	}
 }
 
+// handleDeleteSession revokes one of the caller's sessions; its token stops working at once.
 func handleDeleteSession(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user, err := resolveAuthUser(r, orch)
@@ -1020,31 +998,15 @@ func handleDeleteSession(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
 			return
 		}
-
 		id := chi.URLParam(r, "id")
 		if id == "" {
 			http.Error(w, `{"error":"ID is required"}`, http.StatusBadRequest)
 			return
 		}
-
-		sessions := loadUserSessions(r.Context(), orch, user.ID)
-
-		filtered := make([]SessionItem, 0, len(sessions))
-		found := false
-		for _, s := range sessions {
-			if s.ID == id && s.UserID == user.ID {
-				found = true
-				continue
-			}
-			filtered = append(filtered, s)
-		}
-
-		if !found {
+		if !orch.Sessions().RevokeByID(user.ID, id) {
 			http.Error(w, `{"error":"Session not found"}`, http.StatusNotFound)
 			return
 		}
-
-		saveUserSessions(r.Context(), orch, user.ID, filtered)
 
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "revoke_session",
@@ -1066,21 +1028,6 @@ func handleRevokeOtherSessions(orch *orchestrator.Orchestrator) http.HandlerFunc
 			http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
 			return
 		}
-
-		sessions := loadUserSessions(r.Context(), orch, user.ID)
-
-		filtered := make([]SessionItem, 0, 1)
-		for _, s := range sessions {
-			if s.Current {
-				filtered = append(filtered, s)
-				break
-			}
-		}
-		if len(filtered) == 0 && len(sessions) > 0 {
-			filtered = append(filtered, sessions[0])
-		}
-
-		saveUserSessions(r.Context(), orch, user.ID, filtered)
 		orch.RevokeOtherUserSessions(user.ID, extractAuthToken(r))
 
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
@@ -1407,7 +1354,7 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		}
 
 		token := "tako_tk_" + randomHexID(24)
-		orch.RegisterUserSession(token, user)
+		orch.RegisterUserSession(token, user, sessionMeta(r))
 		setSessionCookie(w, r, token)
 
 		avatar := ""

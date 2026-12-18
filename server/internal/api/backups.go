@@ -703,6 +703,11 @@ func scrubSnapshotDB(ctx context.Context, dbPath string) error {
 		return fmt.Errorf("delete sensitive settings: %w", err)
 	}
 
+	// Login sessions never go into a snapshot, not even as token hashes.
+	if _, err := snapDB.ExecContext(ctx, "DELETE FROM user_sessions"); err != nil {
+		return fmt.Errorf("delete login sessions: %w", err)
+	}
+
 	// Scrub any nested secret fields inside remaining cluster_settings JSON blobs (e.g. domain_settings, platform_settings).
 	rows, err := snapDB.QueryContext(ctx, "SELECT key, value FROM cluster_settings")
 	if err != nil {

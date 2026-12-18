@@ -54,15 +54,6 @@ func TestConcurrency_MultiUserSessionsIsolation(t *testing.T) {
 		orch.RegisterUserSession(tok1, u)
 		orch.RegisterUserSession(tok2, u)
 
-		seed := []SessionItem{
-			{ID: fmt.Sprintf("sess-%d-cur", i), UserID: u.ID, Current: true, LastActive: "Just now"},
-			{ID: fmt.Sprintf("sess-%d-old", i), UserID: u.ID, Current: false, LastActive: "5m ago"},
-		}
-		raw, _ := json.Marshal(seed)
-		_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{
-			Key:   userSessionsKey(u.ID),
-			Value: string(raw),
-		})
 		users[i] = userFixture{user: u, token: tok1, token2: tok2}
 	}
 
@@ -75,6 +66,8 @@ func TestConcurrency_MultiUserSessionsIsolation(t *testing.T) {
 			defer wg.Done()
 			me := users[i]
 			otherIdx := (i + 1) % numUsers
+			otherSess, _ := orch.GetUserSession(users[otherIdx].token)
+			otherSessionID := otherSess.ID
 
 			// List own sessions
 			req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/sessions", nil)
@@ -86,7 +79,7 @@ func TestConcurrency_MultiUserSessionsIsolation(t *testing.T) {
 			}
 
 			// Attempt to delete another user's session -> must be 404
-			delOther := httptest.NewRequest(http.MethodDelete, fmt.Sprintf("/api/v1/auth/sessions/sess-%d-cur", otherIdx), nil)
+			delOther := httptest.NewRequest(http.MethodDelete, "/api/v1/auth/sessions/"+otherSessionID, nil)
 			delOther.Header.Set("Authorization", "Bearer "+me.token)
 			w2 := httptest.NewRecorder()
 			router.ServeHTTP(w2, delOther)
