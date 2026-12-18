@@ -94,7 +94,7 @@ preflight_port_check() {
 traefik_service_block() {
   cat << 'EOF'
   traefik:
-    image: traefik:latest
+    image: traefik:v3.8.3
     container_name: tako-traefik
     restart: unless-stopped
     ports:
@@ -935,7 +935,7 @@ services:
       - tako-network
 
   traefik:
-    image: traefik:latest
+    image: traefik:v3.8.3
     container_name: tako-traefik
     restart: unless-stopped
     ports:
