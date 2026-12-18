@@ -73,7 +73,7 @@ export function ProjectsView() {
           />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3">
           <span className="font-mono text-xs text-muted-foreground">
             Showing {filteredProjects.length} of {projects.length} projects
           </span>
