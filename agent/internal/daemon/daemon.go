@@ -58,17 +58,18 @@ type State struct {
 // Daemon supervises worker node operations: registration handshake,
 // periodic resource metric collection, and gRPC task stream processing.
 type Daemon struct {
-	cfg           Config
-	grpcCli       *client.Client
-	dockerCli     *docker.Client
-	confirmed     bool // the master has acknowledged a heartbeat from this build
-	collector     *metrics.Collector
-	executor      *deploy.Executor
-	mu            sync.RWMutex
-	streamMu      sync.Mutex // Serializes gRPC stream writes to prevent HTTP/2 race conditions
-	deployMu      sync.Mutex
-	activeDeploys map[string]context.CancelFunc
-	state         State
+	cfg             Config
+	grpcCli         *client.Client
+	dockerCli       *docker.Client
+	confirmed       bool // the master has acknowledged a heartbeat from this build
+	collector       *metrics.Collector
+	executor        *deploy.Executor
+	mu              sync.RWMutex
+	streamMu        sync.Mutex // Serializes gRPC stream writes to prevent HTTP/2 race conditions
+	deployMu        sync.Mutex
+	activeDeploys   map[string]context.CancelFunc
+	state           State
+	containerEvents containerEventQueue
 }
 
 func (d *Daemon) registerActiveDeploy(depID string, cancel context.CancelFunc) {
@@ -406,6 +407,8 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 		}
 	}
 
+	pendingEvents := d.containerEvents.drain()
+
 	req := &takov1.HeartbeatRequest{
 		NodeId:        nodeID,
 		CpuPercent:    snap.CPUPercent,
@@ -422,6 +425,8 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 		AgentChannel:   buildinfo.Channel,
 		AgentBuildTime: buildinfo.BuildTime,
 
+		ContainerEvents: pendingEvents,
+
 		ReportsDeployments:   reportsDeployments,
 		ActiveDeploymentIds:  activeDeployments,
 		DeploymentContainers: deploymentContainers,
@@ -433,6 +438,7 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 
 	resp, err := d.grpcCli.Heartbeat(rpcCtx, req)
 	if err != nil {
+		d.containerEvents.requeue(pendingEvents)
 		if !errors.Is(err, context.Canceled) {
 			log.Printf("[tako-agent] warning: heartbeat failed: %v", err)
 		}
@@ -444,6 +450,7 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 	}
 
 	if !resp.GetAcknowledged() {
+		d.containerEvents.requeue(pendingEvents)
 		log.Printf("[tako-agent] warning: heartbeat not acknowledged by master")
 		return
 	}
@@ -468,7 +475,18 @@ func writeBuildConfirmation(dir, commit string) error {
 }
 
 // watchDockerEvents subscribes to the Docker daemon event bus to monitor container lifecycle changes.
+// It resubscribes after a stream error: an OOM kill that happens while it is down would be lost.
 func (d *Daemon) watchDockerEvents(ctx context.Context) {
+	for ctx.Err() == nil {
+		d.consumeDockerEvents(ctx)
+		select {
+		case <-ctx.Done():
+		case <-time.After(2 * time.Second):
+		}
+	}
+}
+
+func (d *Daemon) consumeDockerEvents(ctx context.Context) {
 	eventsChan, errChan := d.dockerCli.Events(ctx)
 	for {
 		select {
@@ -482,6 +500,13 @@ func (d *Daemon) watchDockerEvents(ctx context.Context) {
 		case event := <-eventsChan:
 			if event.Action == "die" || event.Action == "oom" || event.Action == "start" {
 				log.Printf("[tako-agent] docker event: %s on container %s", event.Action, event.Actor.ID[:12])
+			}
+			if event.Action == "oom" {
+				d.containerEvents.push(&takov1.ContainerEvent{
+					ContainerName: event.Actor.Attributes["name"],
+					Kind:          "oom",
+					Timestamp:     event.Time,
+				})
 			}
 		}
 	}
