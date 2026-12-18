@@ -30,6 +30,11 @@ When a Git deployment is triggered:
 2. The agent executes a localized Docker build with cache optimizations.
 3. The new container is named after the service and short commit hash (`tako-app-<service>-<commit>`), so releases sit side by side until the health check passes.
 
+### Routing domains in a Compose stack
+Open **Service Settings → Domains & Routing → Add Domain** and pick the **Target Container** (a service from your compose file) and the **Target Port** for each domain. Two domains of one stack can point at different services, for example `app.example.com` to `app:3000` and `admin.example.com` to `worker:4000`. For a service with no `expose` or `ports` in the compose file, type the port it listens on. The service must be attached to `tako-network`.
+
+Domains created before targets existed keep their old behavior until you re-add them with a target. Adding or removing a domain updates Traefik without a redeploy. If a domain targets a service that was removed from the compose file, the next deploy fails with an error naming that service.
+
 ---
 
 ## 2. Deploying Pre-Built Container Images

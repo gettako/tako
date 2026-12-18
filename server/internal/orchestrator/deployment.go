@@ -849,6 +849,8 @@ type ServiceRouteSyncPayload struct {
 	EnableTLS       bool     `json:"enableTls"`
 	MaintenanceMode bool     `json:"maintenanceMode,omitempty"`
 	HealthCheckPath string   `json:"healthCheckPath,omitempty"`
+	// Routes is set for Compose services and replaces Domains/TargetPort on the agent.
+	Routes []ComposeRoute `json:"routes,omitempty"`
 }
 
 // SyncServiceRoutes pushes the service's current domains and maintenance state directly to the
@@ -923,6 +925,14 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 		EnableTLS:       enableTLS,
 		MaintenanceMode: srv.MaintenanceMode != 0,
 		HealthCheckPath: srv.HealthCheckPath,
+	}
+	routes, err := BuildComposeRoutes(srv, domainsDB, []string{canonicalDomain})
+	if err != nil {
+		return err
+	}
+	if routes != nil {
+		payload.Routes = routes
+		payload.HealthCheckPath = ""
 	}
 	payloadBytes, err := json.Marshal(payload)
 	if err != nil {
@@ -1386,6 +1396,15 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		}
 		if strings.TrimSpace(srv.ComposeFile) != "" {
 			envMap["_TAKO_COMPOSE_FILE"] = srv.ComposeFile
+			domainsDB, _ := o.queries.ListServiceDomains(bgCtx, srv.ID)
+			routes, rerr := BuildComposeRoutes(srv, domainsDB, domainList[len(domainsDB):])
+			if rerr != nil {
+				// The agent fails the deploy with this message instead of routing to a guessed container.
+				envMap["_TAKO_DOMAIN_ROUTES_ERROR"] = rerr.Error()
+			} else if len(routes) > 0 {
+				b, _ := json.Marshal(routes)
+				envMap["_TAKO_DOMAIN_ROUTES"] = string(b)
+			}
 		}
 		replicas := srv.Replicas
 		if replicas < 1 {

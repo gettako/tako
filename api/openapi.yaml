@@ -4894,6 +4894,10 @@ components:
           type: integer
           default: 3000
           example: 3000
+        target_service:
+          type: string
+          description: Compose service the domain routes to. Required for Docker Compose services (optional when the stack has one service); rejected for other service types.
+          example: app
         path_prefix:
           type: string
           default: ''
@@ -4965,6 +4969,10 @@ components:
           type: integer
           default: 3000
           example: 3000
+        target_service:
+          type: string
+          description: Compose service the domain routes to. Required for Docker Compose services (optional when the stack has one service); rejected for other service types.
+          example: app
         path_prefix:
           type: string
           default: ''

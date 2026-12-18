@@ -3,6 +3,7 @@ package deploy
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"gettako.dev/tako/agent/internal/docker"
 	"gettako.dev/tako/agent/internal/traefik"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
@@ -95,6 +97,11 @@ func composeBaseDir() string {
 	return filepath.Join(os.TempDir(), "tako-compose")
 }
 
+// ComposeProjectName returns the Docker Compose project name Tako uses for a service.
+func ComposeProjectName(serviceNameOrContainer string) string {
+	return composeProjectName(serviceNameOrContainer)
+}
+
 func composeProjectName(serviceNameOrContainer string) string {
 	clean := strings.TrimPrefix(strings.TrimSpace(serviceNameOrContainer), "/")
 	if strings.HasPrefix(clean, "tako-app-") {
@@ -171,12 +178,37 @@ func (e *Executor) executeComposeDeploy(
 		return fmt.Errorf("docker compose up failed: %w", err)
 	}
 
-	// Write canonical Traefik dynamic routing if domains are configured
-	if len(req.GetDomains()) > 0 {
-		dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
-		if dynamicDir == "" {
-			dynamicDir = "/etc/tako/traefik/dynamic"
+	dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
+	if dynamicDir == "" {
+		dynamicDir = "/etc/tako/traefik/dynamic"
+	}
+	if msg := req.GetEnvVars()["_TAKO_DOMAIN_ROUTES_ERROR"]; msg != "" {
+		sendLog("Routing", msg, true)
+		return fmt.Errorf("compose domain routing failed: %s", msg)
+	}
+	// Per-domain compose targets (one route per target service and port).
+	if raw := strings.TrimSpace(req.GetEnvVars()["_TAKO_DOMAIN_ROUTES"]); raw != "" {
+		var routes []traefik.ComposeRoute
+		if err := json.Unmarshal([]byte(raw), &routes); err != nil {
+			sendLog("Routing", fmt.Sprintf("Invalid domain routes: %v", err), true)
+			return fmt.Errorf("invalid _TAKO_DOMAIN_ROUTES: %w", err)
 		}
+		resolve := func(service string) []string {
+			if service == "" || e.dockerCli == nil {
+				return nil
+			}
+			all, err := e.dockerCli.ListContainers(ctx, false)
+			if err != nil {
+				return nil
+			}
+			return docker.ComposeServiceContainers(all, projectName, service)
+		}
+		maintenance := req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true"
+		if err := traefik.WriteComposeRoutes(dynamicDir, serviceName, projectName, routes, maintenance, resolve); err != nil {
+			sendLog("Routing", fmt.Sprintf("Domain routing failed: %v", err), true)
+			return fmt.Errorf("compose domain routing failed: %w", err)
+		}
+	} else if len(req.GetDomains()) > 0 {
 		targetPort := 80
 		if len(req.GetPorts()) > 0 && req.GetPorts()[0] > 0 {
 			targetPort = int(req.GetPorts()[0])

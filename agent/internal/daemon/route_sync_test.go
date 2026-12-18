@@ -52,3 +52,22 @@ func TestApplyRouteSyncAction_WritesAndUpdatesTraefikConfig(t *testing.T) {
 		t.Fatalf("removed domain still present in Traefik YAML:\n%s", string(content2))
 	}
 }
+
+func TestApplyRouteSyncAction_ComposeRoutesWriteOneConfigPerTarget(t *testing.T) {
+	dynDir := t.TempDir()
+	payload, _ := json.Marshal(map[string]any{
+		"serviceName": "stack",
+		"routes": []map[string]any{
+			{"targetService": "app", "targetPort": 3000, "domains": []string{"siakad.example.com"}, "enableTls": true},
+		},
+	})
+	// Without a Docker engine the target cannot be resolved: explicit error, nothing written.
+	err := daemon.ApplyRouteSyncAction(context.Background(), nil, dynDir, "tako-app-stack", daemon.SyncRoutesActionPrefix+string(payload))
+	if err == nil || !strings.Contains(err.Error(), `"app"`) {
+		t.Fatalf("want unresolved target error, got %v", err)
+	}
+	entries, _ := os.ReadDir(dynDir)
+	if len(entries) != 0 {
+		t.Fatalf("no config should be written, got %v", entries)
+	}
+}

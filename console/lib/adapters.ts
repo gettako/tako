@@ -501,7 +501,8 @@ export function adaptDomain(
     entryPoint: domain.ssl ? "websecure" : "web",
     https: domain.ssl,
     sslStatus: domain.ssl ? "active" : "pending",
-    targetContainer: `tako-app-${serviceSlug}`,
+    targetContainer: domain.targetService || `tako-app-${serviceSlug}`,
+    targetService: domain.targetService || undefined,
     targetPort: domain.port,
     targetProtocol: "tcp",
     isPrimary: domain.primary,
@@ -591,6 +592,13 @@ export function adaptService(service: ApiService): ProjectService {
     },
     restartPolicy: "unless-stopped",
     domains: domainDetails,
+    containers: service.composeServices?.length
+      ? service.composeServices.map((svc, index) => ({
+          name: svc.name,
+          isMain: index === 0,
+          ports: svc.ports.map((port) => ({ port, protocol: "tcp" as const })),
+        }))
+      : undefined,
     resourceSpecs: {
       cpuReservation: 0,
       cpuLimit: service.limits?.cpuCores || 0,
