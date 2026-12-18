@@ -79,7 +79,7 @@ func (c *Client) Events(ctx context.Context) (<-chan events.Message, <-chan erro
 	eventFilter := filters.NewArgs()
 	eventFilter.Add("type", "container")
 
-	return c.cli.Events(ctx, types.EventsOptions{
+	return c.cli.Events(ctx, events.ListOptions{
 		Filters: eventFilter,
 	})
 }
@@ -336,7 +336,7 @@ func (c *Client) ExecStream(ctx context.Context, containerName string, cmd strin
 		return 1, err
 	}
 
-	execCfg := types.ExecConfig{
+	execCfg := container.ExecOptions{
 		AttachStdout: true,
 		AttachStderr: true,
 		Cmd:          []string{"/bin/sh", "-c", cmd},
@@ -347,7 +347,7 @@ func (c *Client) ExecStream(ctx context.Context, containerName string, cmd strin
 		return 1, fmt.Errorf("failed to create exec: %w", err)
 	}
 
-	resp, err := c.cli.ContainerExecAttach(ctx, execIDResp.ID, types.ExecStartCheck{})
+	resp, err := c.cli.ContainerExecAttach(ctx, execIDResp.ID, container.ExecStartOptions{})
 	if err != nil {
 		return 1, fmt.Errorf("failed to attach exec: %w", err)
 	}
@@ -722,7 +722,7 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 				return
 			}
 
-			var stats types.StatsJSON
+			var stats container.StatsResponse
 			decodeErr := json.NewDecoder(statsResp.Body).Decode(&stats)
 			_ = statsResp.Body.Close()
 			if decodeErr != nil && decodeErr != io.EOF {
