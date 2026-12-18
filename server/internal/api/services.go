@@ -1354,17 +1354,18 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
-			targetContainer := "tako-app-" + srv.Slug
-			if cName := ws.Request().URL.Query().Get("container"); cName != "" {
-				if !isAllowedServiceContainer(srv.Slug, cName) {
-					_, _ = ws.Write([]byte("\r\n\x1b[31mError: container outside service scope\x1b[0m\r\n"))
-					return
-				}
-				targetContainer = cName
+			targetContainer, err := resolveServiceContainer(srv, ws.Request().URL.Query().Get("container"))
+			if err != nil {
+				_, _ = ws.Write([]byte("\r\n\x1b[31mError: container outside service scope\x1b[0m\r\n"))
+				return
 			}
 
 			// Send connected banner
-			welcome := fmt.Sprintf("\r\n\x1b[32mConnected to container %s\x1b[0m\r\n", targetContainer)
+			shownName := ws.Request().URL.Query().Get("container")
+			if shownName == "" {
+				shownName = targetContainer
+			}
+			welcome := fmt.Sprintf("\r\n\x1b[32mConnected to container %s\x1b[0m\r\n", shownName)
 			_, _ = ws.Write([]byte(welcome))
 
 			buf := make([]byte, 4096)
@@ -1457,13 +1458,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
-			containerName := "tako-app-" + srv.Slug
-			if req.ContainerName != "" {
-				if !isAllowedServiceContainer(srv.Slug, req.ContainerName) {
-					RespondError(w, http.StatusForbidden, "container outside service scope")
-					return
-				}
-				containerName = req.ContainerName
+			containerName, err := resolveServiceContainer(srv, req.ContainerName)
+			if err != nil {
+				RespondError(w, http.StatusForbidden, err.Error())
+				return
 			}
 
 			execCmd := req.Command
@@ -1499,9 +1497,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
-			containerName := "tako-app-" + srv.Slug
-			if cName := r.URL.Query().Get("containerName"); cName != "" {
-				containerName = cName
+			containerName, err := resolveServiceContainer(srv, r.URL.Query().Get("containerName"))
+			if err != nil {
+				RespondError(w, http.StatusForbidden, err.Error())
+				return
 			}
 			logs, err := orch.DispatchContainerLogs(r.Context(), srv.NodeID, containerName, 100)
 			if err != nil {
@@ -1774,6 +1773,28 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		// Per-service Volume Backups
 		registerServiceVolumeBackupRoutes(r, orch)
 	})
+}
+
+// resolveServiceContainer validates the container a terminal, exec or logs request names and
+// returns what to send to the agent. A service of a Compose stack is sent as compose:<slug>/<service>
+// and resolved on the node through the Compose labels, so it also works for stacks with a custom
+// container_name. Anything else must be inside the service's own container namespace.
+func resolveServiceContainer(srv db.Service, requested string) (string, error) {
+	requested = strings.TrimSpace(requested)
+	if requested == "" {
+		return "tako-app-" + srv.Slug, nil
+	}
+	if strings.TrimSpace(srv.ComposeFile) != "" {
+		if svcs, err := orchestrator.ComposeServicePorts(srv.ComposeFile); err == nil {
+			if _, ok := svcs[requested]; ok {
+				return "compose:" + srv.Slug + "/" + requested, nil
+			}
+		}
+	}
+	if isAllowedServiceContainer(srv.Slug, requested) {
+		return requested, nil
+	}
+	return "", fmt.Errorf("container outside service scope")
 }
 
 func isAllowedServiceContainer(srvSlug, containerName string) bool {
