@@ -1,3 +1,4 @@
+import { withDeployDrain } from "@/lib/drain"
 import {
   DEFAULT_NODE_REMOVAL,
   nodeRemovalQuery,
@@ -101,24 +102,28 @@ export async function pingNode(id: string): Promise<number | null> {
 }
 
 export async function restartNodeAgent(id: string): Promise<void> {
-  await apiPost(`/nodes/${id}/update`, {})
+  await updateNodeAgent(id)
 }
 
 export async function updateNodeAgent(
   id: string
 ): Promise<{ success: boolean; message: string }> {
-  return apiPost<{ success: boolean; message: string }>(
-    `/nodes/${id}/update`,
-    {}
+  return withDeployDrain((force) =>
+    apiPost<{ success: boolean; message: string }>(
+      `/nodes/${id}/update${force ? "?force=true" : ""}`,
+      {}
+    )
   )
 }
 
 export async function upgradeNodeTraefik(
   id: string
 ): Promise<{ success: boolean; message: string }> {
-  return apiPost<{ success: boolean; message: string }>(
-    `/nodes/${id}/traefik/upgrade`,
-    {}
+  return withDeployDrain((force) =>
+    apiPost<{ success: boolean; message: string }>(
+      `/nodes/${id}/traefik/upgrade${force ? "?force=true" : ""}`,
+      {}
+    )
   )
 }
 

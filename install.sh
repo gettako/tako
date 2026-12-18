@@ -154,6 +154,7 @@ ${traefik_block}
       dockerfile: agent/Dockerfile
     image: tako-agent:local
     container_name: tako-agent
+    stop_grace_period: 6m
     restart: unless-stopped
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
@@ -958,6 +959,7 @@ services:
       dockerfile: agent/Dockerfile
     image: tako-agent:local
     container_name: tako-agent
+    stop_grace_period: 6m
     restart: unless-stopped
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

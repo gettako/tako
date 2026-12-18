@@ -93,6 +93,37 @@ func (d *Daemon) activeDeploymentIDs() []string {
 	return ids
 }
 
+// defaultShutdownGrace is how long a stopping agent lets running deployments finish. The agent
+// container's stop_grace_period must be longer, or Docker kills it first.
+const defaultShutdownGrace = 5 * time.Minute
+
+func shutdownGrace() time.Duration {
+	if v := os.Getenv("TAKO_SHUTDOWN_GRACE"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
+			return d
+		}
+	}
+	return defaultShutdownGrace
+}
+
+// waitForDeploys blocks until no deployment is running on this agent, or grace has passed.
+// Without it, stopping the agent (for an update) kills a build or deploy halfway.
+func (d *Daemon) waitForDeploys(grace time.Duration) {
+	deadline := time.Now().Add(grace)
+	logged := false
+	for len(d.activeDeploymentIDs()) > 0 {
+		if !time.Now().Before(deadline) {
+			log.Printf("[tako-agent] shutdown grace over, leaving deployments %v to be reconciled by master", d.activeDeploymentIDs())
+			return
+		}
+		if !logged {
+			log.Printf("[tako-agent] waiting up to %v for deployments to finish: %v", grace, d.activeDeploymentIDs())
+			logged = true
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+}
+
 // traefikDynamicDir is where the executor writes route files.
 func traefikDynamicDir() string {
 	if dir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR"); dir != "" {
@@ -291,6 +322,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 		select {
 		case <-ctx.Done():
 			log.Println("[tako-agent] stopping daemon...")
+			d.waitForDeploys(shutdownGrace())
 			return d.Close()
 		case <-ticker.C:
 			d.sendHeartbeat(ctx)
@@ -558,7 +590,9 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 		if depKey == "" {
 			depKey = taskID
 		}
-		deployCtx, deployCancel := context.WithCancel(ctx)
+		// A deploy outlives a shutdown signal so it can finish (see waitForDeploys); only an
+		// explicit cancel-deploy stops it.
+		deployCtx, deployCancel := context.WithCancel(context.WithoutCancel(ctx))
 		d.registerActiveDeploy(depKey, deployCancel)
 		defer func() {
 			d.unregisterActiveDeploy(depKey)
