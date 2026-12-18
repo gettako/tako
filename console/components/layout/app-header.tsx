@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react"
+import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react"
 
 import { BreadcrumbDropdown } from "@/components/layout/breadcrumb-dropdown"
 import { UserMenu } from "@/components/layout/user-menu"
@@ -14,30 +14,17 @@ import type { BreadcrumbItem } from "@/lib/breadcrumbs"
 interface AppHeaderProps {
   breadcrumbs: BreadcrumbItem[]
   isCollapsed: boolean
-  onOpenMobileNavigation: () => void
   onToggleSidebar: () => void
 }
 
 export function AppHeader({
   breadcrumbs,
   isCollapsed,
-  onOpenMobileNavigation,
   onToggleSidebar,
 }: AppHeaderProps) {
   return (
     <header className="z-20 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4 sm:px-6">
       <div className="flex items-center gap-2.5">
-        {/* Mobile drawer trigger */}
-        <Button
-          size="icon-sm"
-          variant="outline"
-          className="lg:hidden"
-          onClick={onOpenMobileNavigation}
-          aria-label="Open mobile navigation"
-        >
-          <Menu className="size-4" />
-        </Button>
-
         {/* Desktop sidebar expand / collapse trigger */}
         <Button
           type="button"
