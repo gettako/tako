@@ -2877,6 +2877,48 @@ paths:
           description: Update process initiated
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/system/ota:
+    get:
+      summary: Get the latest cluster update run
+      description: Progress of the latest ordered update, per node, or null when none has run.
+      operationId: getSystemOta
+      tags:
+      - System
+      responses:
+        '200':
+          description: The latest run
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  run:
+                    type: object
+                    nullable: true
+                    description: 'id, target, snapshotId, state (running, succeeded, failed), message and nodes (nodeId, name, master, from, state, message). Node state is pending, updating, succeeded, failed, rolled_back or skipped.'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    post:
+      summary: Update the cluster to the head of main
+      description: Takes a snapshot, then builds and restarts each worker one at a time and the master last. Each node is verified on the new build and the run stops at the first one that is not, restoring that node's previous images. Refused with 409 while deployments run (deployments_in_progress, override with force=true), when an update is running (update_running) or when every node is current (up_to_date). Admin only.
+      operationId: startSystemOta
+      tags:
+      - System
+      parameters:
+      - name: force
+        in: query
+        required: false
+        schema:
+          type: boolean
+      responses:
+        '202':
+          description: The run was started
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '409':
+          description: Deployments running, an update already running, or nothing to update
+        '502':
+          description: GitHub could not tell the latest commit on main
   /api/v1/metrics:
     get:
       summary: Get system and host metrics

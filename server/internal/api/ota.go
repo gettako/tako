@@ -1,0 +1,397 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Node states of an OTA run.
+const (
+	otaPending    = "pending"
+	otaUpdating   = "updating"
+	otaSucceeded  = "succeeded"
+	otaFailed     = "failed"
+	otaRolledBack = "rolled_back"
+	otaSkipped    = "skipped"
+)
+
+// OTANode is one node's part of an OTA run.
+type OTANode struct {
+	NodeID    string    `json:"nodeId"`
+	Name      string    `json:"name"`
+	Master    bool      `json:"master"`
+	From      string    `json:"from"`
+	State     string    `json:"state"`
+	Message   string    `json:"message,omitempty"`
+	StartedAt time.Time `json:"startedAt,omitempty"`
+}
+
+// OTARun is a cluster update to one commit. Workers go one at a time, the master last, and the run
+// stops at the first node that does not come back on the new build.
+type OTARun struct {
+	ID         string    `json:"id"`
+	Target     string    `json:"target"`
+	SnapshotID string    `json:"snapshotId,omitempty"`
+	State      string    `json:"state"` // running, succeeded or failed
+	Message    string    `json:"message,omitempty"`
+	StartedAt  time.Time `json:"startedAt"`
+	FinishedAt time.Time `json:"finishedAt,omitempty"`
+	Nodes      []OTANode `json:"nodes"`
+}
+
+// otaNodeInfo is what the coordinator needs to know about a node right now.
+type otaNodeInfo struct {
+	ID, Name  string
+	Master    bool
+	Connected bool
+	Commit    string // build the node's agent reports
+}
+
+// otaHost is the cluster as the coordinator sees it.
+type otaHost interface {
+	Nodes(ctx context.Context) ([]otaNodeInfo, error)
+	Dispatch(ctx context.Context, nodeID, containerID, action string) error
+}
+
+// otaMasterStatus is what the master's updater wrote about its own update; the restarted server
+// reads it to learn how the update ended.
+type otaMasterStatus struct {
+	Target  string `json:"target"`
+	State   string `json:"state"`
+	Message string `json:"message"`
+}
+
+type otaCoordinator struct {
+	host       otaHost
+	dir        string // where the run and the master's status live; "" keeps the run in memory only
+	poll       time.Duration
+	nodeWindow time.Duration
+
+	mu  sync.Mutex
+	run *OTARun
+}
+
+func newOTACoordinator(host otaHost, dir string) *otaCoordinator {
+	return &otaCoordinator{host: host, dir: dir, poll: 3 * time.Second, nodeWindow: 20 * time.Minute}
+}
+
+var errOTARunning = errors.New("an update is already running")
+
+// Current returns a copy of the latest run, or nil.
+func (c *otaCoordinator) Current() *OTARun {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.run == nil {
+		return nil
+	}
+	cp := *c.run
+	cp.Nodes = append([]OTANode(nil), c.run.Nodes...)
+	return &cp
+}
+
+// Pending lists the nodes that are not on target yet, so a request can tell there is nothing to do.
+func (c *otaCoordinator) Pending(ctx context.Context, target, serverCommit string) ([]otaNodeInfo, error) {
+	nodes, err := c.host.Nodes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []otaNodeInfo
+	for _, n := range nodes {
+		commit := n.Commit
+		if n.Master && serverCommit != "" {
+			commit = serverCommit
+		}
+		if !sameCommit(commit, target) {
+			out = append(out, n)
+		}
+	}
+	return out, nil
+}
+
+// Start begins a run for target. The master must be connected, since only its agent can update the
+// control plane; workers that are offline are skipped and reported.
+func (c *otaCoordinator) Start(ctx context.Context, target, snapshotID, serverCommit string) (*OTARun, error) {
+	nodes, err := c.host.Nodes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	c.mu.Lock()
+	if c.run != nil && c.run.State == "running" {
+		c.mu.Unlock()
+		return nil, errOTARunning
+	}
+	var workers []otaNodeInfo
+	var master *otaNodeInfo
+	for i := range nodes {
+		if nodes[i].Master {
+			master = &nodes[i]
+		} else {
+			workers = append(workers, nodes[i])
+		}
+	}
+	if master == nil || !master.Connected {
+		c.mu.Unlock()
+		return nil, errors.New("the master node's agent is not connected, so the control plane cannot be updated")
+	}
+	sort.Slice(workers, func(i, j int) bool { return workers[i].Name < workers[j].Name })
+
+	run := &OTARun{ID: fmt.Sprintf("ota-%d", time.Now().UnixMilli()), Target: target, SnapshotID: snapshotID, State: "running", StartedAt: time.Now().UTC()}
+	for _, w := range workers {
+		n := OTANode{NodeID: w.ID, Name: w.Name, From: w.Commit, State: otaPending}
+		switch {
+		case sameCommit(w.Commit, target):
+			n.State, n.Message = otaSucceeded, "already on this build"
+		case !w.Connected:
+			n.State, n.Message = otaSkipped, "offline; update it when it is back"
+		}
+		run.Nodes = append(run.Nodes, n)
+	}
+	m := OTANode{NodeID: master.ID, Name: master.Name, Master: true, From: serverCommit, State: otaPending}
+	if sameCommit(serverCommit, target) && sameCommit(master.Commit, target) {
+		m.State, m.Message = otaSucceeded, "already on this build"
+	}
+	run.Nodes = append(run.Nodes, m)
+	c.run = run
+	c.saveLocked()
+	c.mu.Unlock()
+
+	if c.dir != "" {
+		_ = os.Remove(filepath.Join(c.dir, "ota-status.json"))
+	}
+	go c.execute(context.Background())
+	return c.Current(), nil
+}
+
+// Resume continues a run that was cut short by this server restarting, which is what the master's
+// own update does. Any other interruption leaves the nodes as they are and says so.
+func (c *otaCoordinator) Resume(ctx context.Context) {
+	if c.dir == "" {
+		return
+	}
+	b, err := os.ReadFile(filepath.Join(c.dir, "ota-run.json"))
+	if err != nil {
+		return
+	}
+	var run OTARun
+	if json.Unmarshal(b, &run) != nil {
+		return
+	}
+	c.mu.Lock()
+	c.run = &run
+	if run.State == "running" {
+		if i := c.updatingLocked(); i < 0 || !run.Nodes[i].Master {
+			c.finishLocked(false, "the server restarted in the middle of the update; nodes were left as they were")
+		}
+	}
+	running := c.run.State == "running"
+	c.mu.Unlock()
+	if running {
+		go c.execute(ctx)
+	}
+}
+
+func (c *otaCoordinator) updatingLocked() int {
+	for i, n := range c.run.Nodes {
+		if n.State == otaUpdating {
+			return i
+		}
+	}
+	return -1
+}
+
+// execute walks the run: every node that is still pending, in order, stopping at the first failure.
+func (c *otaCoordinator) execute(ctx context.Context) {
+	for i := 0; ; i++ {
+		c.mu.Lock()
+		if i >= len(c.run.Nodes) {
+			ok := true
+			for _, n := range c.run.Nodes {
+				if n.State == otaFailed || n.State == otaRolledBack {
+					ok = false
+				}
+			}
+			msg := "every node is on " + short(c.run.Target)
+			for _, n := range c.run.Nodes {
+				if n.State == otaSkipped {
+					msg += "; offline nodes were skipped"
+					break
+				}
+			}
+			c.finishLocked(ok, msg)
+			c.mu.Unlock()
+			return
+		}
+		n := c.run.Nodes[i]
+		c.mu.Unlock()
+
+		switch n.State {
+		case otaPending:
+			if !c.start(ctx, i) {
+				c.haltAfter(i)
+				return
+			}
+		case otaUpdating: // resumed
+		default:
+			continue
+		}
+		if !c.await(ctx, i) {
+			c.haltAfter(i)
+			return
+		}
+	}
+}
+
+// start dispatches the update to node i. An agent too old to know the gated update gets the old
+// one; its outcome is still judged by the build it reports afterwards.
+func (c *otaCoordinator) start(ctx context.Context, i int) bool {
+	c.mu.Lock()
+	n, target := c.run.Nodes[i], c.run.Target
+	c.mu.Unlock()
+
+	err := c.host.Dispatch(ctx, n.NodeID, target, "ota-update")
+	if err != nil {
+		legacy := "update-agent"
+		if n.Master {
+			legacy = "update-control-plane"
+		}
+		if lerr := c.host.Dispatch(ctx, n.NodeID, "tako-agent", legacy); lerr != nil {
+			c.setNode(i, otaFailed, "could not start the update: "+err.Error())
+			return false
+		}
+	}
+	c.mu.Lock()
+	c.run.Nodes[i].State, c.run.Nodes[i].StartedAt, c.run.Nodes[i].Message = otaUpdating, time.Now().UTC(), "building and restarting"
+	c.saveLocked()
+	c.mu.Unlock()
+	return true
+}
+
+// await waits for node i to report the target build. The master also needs its own updater to say
+// done, which it only does after server, console and agent all passed their checks.
+func (c *otaCoordinator) await(ctx context.Context, i int) bool {
+	c.mu.Lock()
+	n, target := c.run.Nodes[i], c.run.Target
+	c.mu.Unlock()
+	deadline := n.StartedAt.Add(c.nodeWindow)
+
+	for {
+		if n.Master {
+			if st := c.masterStatus(); st != nil && sameCommit(st.Target, target) {
+				switch st.State {
+				case "done":
+					c.setNode(i, otaSucceeded, "now on "+short(target))
+					return true
+				case "rolled_back":
+					c.setNode(i, otaRolledBack, st.Message)
+					return false
+				case "failed":
+					c.setNode(i, otaFailed, st.Message)
+					return false
+				}
+			}
+		} else if info := c.info(ctx, n.NodeID); info != nil && info.Connected && sameCommit(info.Commit, target) {
+			c.setNode(i, otaSucceeded, "now on "+short(target))
+			return true
+		}
+		if time.Now().After(deadline) {
+			msg := fmt.Sprintf("did not report %s within %s", short(target), c.nodeWindow.Round(time.Minute))
+			if info := c.info(ctx, n.NodeID); info != nil && info.Connected && info.Commit != "" {
+				msg += "; it still runs " + short(info.Commit)
+			}
+			c.setNode(i, otaFailed, msg)
+			return false
+		}
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(c.poll):
+		}
+	}
+}
+
+func (c *otaCoordinator) info(ctx context.Context, id string) *otaNodeInfo {
+	nodes, err := c.host.Nodes(ctx)
+	if err != nil {
+		return nil
+	}
+	for i := range nodes {
+		if nodes[i].ID == id {
+			return &nodes[i]
+		}
+	}
+	return nil
+}
+
+func (c *otaCoordinator) masterStatus() *otaMasterStatus {
+	if c.dir == "" {
+		return nil
+	}
+	b, err := os.ReadFile(filepath.Join(c.dir, "ota-status.json"))
+	if err != nil {
+		return nil
+	}
+	var st otaMasterStatus
+	if json.Unmarshal(b, &st) != nil {
+		return nil
+	}
+	return &st
+}
+
+func (c *otaCoordinator) setNode(i int, state, msg string) {
+	c.mu.Lock()
+	c.run.Nodes[i].State, c.run.Nodes[i].Message = state, msg
+	c.saveLocked()
+	c.mu.Unlock()
+}
+
+// haltAfter ends the run after node i did not succeed; nodes behind it are left untouched.
+func (c *otaCoordinator) haltAfter(i int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.run.State != "running" {
+		return
+	}
+	for j := i + 1; j < len(c.run.Nodes); j++ {
+		if c.run.Nodes[j].State == otaPending {
+			c.run.Nodes[j].State, c.run.Nodes[j].Message = otaSkipped, "not updated because "+c.run.Nodes[i].Name+" did not succeed"
+		}
+	}
+	c.finishLocked(false, fmt.Sprintf("%s: %s", c.run.Nodes[i].Name, c.run.Nodes[i].Message))
+}
+
+func (c *otaCoordinator) finishLocked(ok bool, msg string) {
+	c.run.State, c.run.Message, c.run.FinishedAt = "failed", msg, time.Now().UTC()
+	if ok {
+		c.run.State = "succeeded"
+	}
+	c.saveLocked()
+}
+
+func (c *otaCoordinator) saveLocked() {
+	if c.dir == "" {
+		return
+	}
+	if b, err := json.Marshal(c.run); err == nil {
+		_ = os.WriteFile(filepath.Join(c.dir, "ota-run.json"), b, 0o644)
+	}
+}
+
+func sameCommit(a, b string) bool {
+	a, b = strings.TrimSpace(a), strings.TrimSpace(b)
+	return a != "" && b != "" && (strings.HasPrefix(a, b) || strings.HasPrefix(b, a))
+}
+
+func short(commit string) string {
+	if len(commit) > 7 {
+		return commit[:7]
+	}
+	return commit
+}

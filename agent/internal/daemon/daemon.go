@@ -61,6 +61,7 @@ type Daemon struct {
 	cfg           Config
 	grpcCli       *client.Client
 	dockerCli     *docker.Client
+	confirmed     bool // the master has acknowledged a heartbeat from this build
 	collector     *metrics.Collector
 	executor      *deploy.Executor
 	mu            sync.RWMutex
@@ -444,7 +445,26 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 
 	if !resp.GetAcknowledged() {
 		log.Printf("[tako-agent] warning: heartbeat not acknowledged by master")
+		return
 	}
+	d.confirmBuild()
+}
+
+// confirmBuild leaves a note on the host that this build reached the master. The node's updater
+// waits for it before it trusts an update, and rolls back when it never comes.
+func (d *Daemon) confirmBuild() {
+	if d.confirmed || d.cfg.StateFile == "" || buildinfo.Commit == "" {
+		return
+	}
+	if err := writeBuildConfirmation(filepath.Dir(d.cfg.StateFile), buildinfo.Commit); err != nil {
+		log.Printf("[tako-agent] warning: could not record build confirmation: %v", err)
+		return
+	}
+	d.confirmed = true
+}
+
+func writeBuildConfirmation(dir, commit string) error {
+	return os.WriteFile(filepath.Join(dir, "ota-confirmed"), []byte(commit+"\n"), 0o644)
 }
 
 // watchDockerEvents subscribes to the Docker daemon event bus to monitor container lifecycle changes.
@@ -685,6 +705,18 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 
 		if action == "uninstall-node" {
 			ok, msg := d.scheduleUninstall(containerID == "purge")
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: ok, Message: msg},
+				},
+			})
+			return
+		}
+
+		if action == "ota-update" {
+			ok, msg := d.scheduleOTAUpdate(containerID)
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
 				TaskId: taskID,
 				NodeId: nodeID,
@@ -956,6 +988,22 @@ func (d *Daemon) executeAgentUpdate() {
 	if _, err := exec.LookPath("systemctl"); err == nil {
 		_ = exec.Command("systemctl", "restart", "tako-agent").Run()
 	}
+}
+
+// scheduleOTAUpdate launches the node's updater for commit. The updater builds with everything
+// still running, so starting it before the result is sent is safe and lets a failure to start be
+// reported. The master updates the control plane too; any other node only its agent.
+func (d *Daemon) scheduleOTAUpdate(commit string) (bool, string) {
+	if d.dockerCli == nil {
+		return false, "docker is not available on this node"
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := d.dockerCli.OTAUpdate(ctx, commit, d.cfg.Role == "leader"); err != nil {
+		log.Printf("[tako-agent] ota update to %s did not start: %v", commit, err)
+		return false, err.Error()
+	}
+	return true, "update started"
 }
 
 // scheduleUninstall starts the host uninstall after the result has been sent. The master's own agent

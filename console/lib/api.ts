@@ -355,6 +355,33 @@ export interface ApiMetricPoint {
   diskPercent?: number
 }
 
+export type ApiOtaNodeState =
+  | "pending"
+  | "updating"
+  | "succeeded"
+  | "failed"
+  | "rolled_back"
+  | "skipped"
+
+export interface ApiOtaNode {
+  nodeId: string
+  name: string
+  master: boolean
+  from?: string
+  state: ApiOtaNodeState
+  message?: string
+}
+
+/** An ordered cluster update: workers one at a time, the master last. */
+export interface ApiOtaRun {
+  id: string
+  target: string
+  snapshotId?: string
+  state: "running" | "succeeded" | "failed"
+  message?: string
+  nodes: ApiOtaNode[]
+}
+
 export interface ApiSystemVersion {
   currentVersion: string
   commit?: string

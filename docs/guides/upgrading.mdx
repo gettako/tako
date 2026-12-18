@@ -29,6 +29,14 @@ An update restarts the agent, Traefik or the control plane, which would cut a bu
 
 A stopping agent also waits up to five minutes for running deployments to finish (`TAKO_SHUTDOWN_GRACE`). That needs `stop_grace_period: 6m` on the `tako-agent` service, which new installs have; on an existing node add it to `/opt/tako/docker-compose.yml`. If a deployment is interrupted anyway, the master marks it live or failed within seconds of the agent coming back.
 
+## Update the whole cluster
+
+In the console open **Settings → Update Platform** and keep **Whole cluster** selected. Tako reads the latest commit on `main`, takes a database snapshot and updates one node at a time, workers first and the master last. On each node the new version is built while the old one keeps running, then the services are restarted in order and checked: the server must answer its health check, and the agent must reach the master again on the new build.
+
+If a node fails a check, Tako puts that node's previous containers and source back and stops; the nodes after it are not touched and the dialog says what failed. A node that is offline is skipped and listed. A rollback restores containers, not the database: the snapshot id is shown for that case.
+
+Agents older than this feature cannot run the checked update; Tako falls back to the plain update for them and judges the result by the build they report afterwards.
+
 ## Update from the machine
 
 On the master:

@@ -22,7 +22,10 @@ import {
   Users,
 } from "lucide-react"
 
-import { DEFAULT_PORTS } from "@/lib/api"
+import { ApiError, DEFAULT_PORTS, type ApiOtaRun } from "@/lib/api"
+import { OtaProgress } from "@/components/settings/ota-progress"
+import { isOtaRunning } from "@/lib/ota"
+import { getOtaRun, startOta } from "@/services/settings.service"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import type { SettingsSection } from "@/components/settings/settings-nav"
 import { NODE_ROLE, NODE_STATUS, SERVICE_STATUS } from "@/types/platform"
@@ -64,6 +67,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const [isCheckingUpdate, setIsCheckingUpdate] = React.useState(false)
   const [isUpdating, setIsUpdating] = React.useState(false)
   const [updateDone, setUpdateDone] = React.useState(false)
+  const [otaRun, setOtaRun] = React.useState<ApiOtaRun | null>(null)
+  const [otaReconnecting, setOtaReconnecting] = React.useState(false)
+  const [otaError, setOtaError] = React.useState("")
   const [updateTarget, setUpdateTarget] = React.useState<
     "all" | "control-plane" | "agents" | "traefik"
   >("all")
@@ -105,7 +111,46 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     }
   }
 
+  // Show the latest run when the dialog opens, and follow it while it runs. The control plane
+  // restarts during the master's step, so a failed poll then is expected, not an error.
+  const followingOta = updateModalOpen && isOtaRunning(otaRun)
+  React.useEffect(() => {
+    if (!updateModalOpen) return
+    let cancelled = false
+    const poll = async () => {
+      try {
+        const run = await getOtaRun()
+        if (cancelled) return
+        setOtaRun(run)
+        setOtaReconnecting(false)
+      } catch {
+        if (!cancelled) setOtaReconnecting(true)
+      }
+    }
+    void poll()
+    const timer = followingOta ? setInterval(() => void poll(), 3000) : undefined
+    return () => {
+      cancelled = true
+      if (timer) clearInterval(timer)
+    }
+  }, [updateModalOpen, followingOta])
+
+  const handleStartOta = async () => {
+    setIsUpdating(true)
+    setOtaError("")
+    try {
+      setOtaRun(await startOta())
+    } catch (error) {
+      setOtaError(
+        error instanceof ApiError ? error.message : "Could not start the update."
+      )
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
   const handleStartUpdate = async () => {
+    if (updateTarget === "all") return handleStartOta()
     setIsUpdating(true)
     try {
       await updateSystem(updateTarget)
@@ -542,7 +587,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { id: "all" as const, label: "Full Platform", desc: "Control plane & all nodes" },
+                  { id: "all" as const, label: "Whole cluster", desc: "One node at a time, checked" },
                   { id: "control-plane" as const, label: "Control Plane", desc: "Console, Server, Traefik" },
                   { id: "agents" as const, label: "Edge Agents", desc: "Worker node daemons" },
                   { id: "traefik" as const, label: "Traefik Ingress", desc: "Cluster reverse proxies" },
@@ -573,12 +618,19 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs">
               <div className="flex items-center gap-1.5 font-semibold text-primary">
                 <ShieldCheck className="size-3.5 shrink-0" />
-                <span>Zero-Downtime & SQLite Data Protection</span>
+                <span>Snapshot first, checked per node</span>
               </div>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                An automatic point-in-time SQLite snapshot backup is generated before any container restart. Persistent volumes and WAL mode guarantee all database records, users, and service states remain 100% intact.
+                A database snapshot is taken before anything restarts. The whole-cluster update builds the new version while everything keeps running, then restarts workers one at a time and the master last. A node that does not come back on the new build is restored to its previous containers and the update stops there. Other scopes restart their components without these checks.
               </p>
             </div>
+
+            {otaRun && updateTarget === "all" && (
+              <OtaProgress run={otaRun} reconnecting={otaReconnecting} />
+            )}
+            {otaError && (
+              <p className="text-[11px] text-destructive">{otaError}</p>
+            )}
 
             {updateDone && (
               <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-500">
@@ -602,7 +654,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             <Button
               type="button"
               size="sm"
-              disabled={isUpdating || updateDone}
+              disabled={
+                isUpdating || updateDone || (updateTarget === "all" && isOtaRunning(otaRun))
+              }
               onClick={handleStartUpdate}
               className="gap-1.5 text-xs"
             >
