@@ -27,6 +27,13 @@ type mainComparison struct {
 	LatestCommit  string // head of main when it is ahead of the running commit
 	CommitsBehind int
 	URL           string
+	Commits       []CommitSummary // the first commits main has that this build lacks, oldest first
+}
+
+// CommitSummary is one incoming commit as the update dialog shows it.
+type CommitSummary struct {
+	SHA   string `json:"sha"`
+	Title string `json:"title"`
 }
 
 // compareWithMain asks GitHub how commit relates to main. Main being ahead of commit means an
@@ -55,13 +62,24 @@ func compareWithMain(ctx context.Context, commit string) mainComparison {
 		Status  string `json:"status"`
 		AheadBy int    `json:"ahead_by"`
 		HTMLURL string `json:"html_url"`
+		Commits []struct {
+			SHA    string `json:"sha"`
+			Commit struct {
+				Message string `json:"message"`
+			} `json:"commit"`
+		} `json:"commits"`
 	}
 	if json.NewDecoder(resp.Body).Decode(&body) != nil {
 		return mainComparison{Status: updateUnknown}
 	}
 	switch body.Status {
 	case "ahead": // main has commits this build lacks
-		return mainComparison{Status: updateAvailable, CommitsBehind: body.AheadBy, URL: body.HTMLURL, LatestCommit: mainHead(ctx)}
+		out := mainComparison{Status: updateAvailable, CommitsBehind: body.AheadBy, URL: body.HTMLURL, LatestCommit: mainHead(ctx)}
+		for _, c := range body.Commits {
+			title, _, _ := strings.Cut(c.Commit.Message, "\n")
+			out.Commits = append(out.Commits, CommitSummary{SHA: c.SHA, Title: strings.TrimSpace(title)})
+		}
+		return out
 	case "identical", "behind": // up to date, or this build is ahead of main
 		return mainComparison{Status: updateUpToDate, URL: body.HTMLURL}
 	default: // diverged

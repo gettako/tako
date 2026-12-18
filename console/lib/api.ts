@@ -392,6 +392,8 @@ export interface ApiSystemVersion {
   /** up_to_date, available, or unknown when the check could not tell. */
   updateStatus?: "up_to_date" | "available" | "unknown"
   commitsBehind?: number
+  /** The first commits of main this build lacks, oldest first; commitsBehind may be larger. */
+  incoming?: { sha: string; title: string }[]
   releaseUrl: string
   releaseNotes: string
   checkedAt: string
