@@ -46,6 +46,8 @@ type NodeResponse struct {
 	IngressStatus string `json:"ingressStatus"`
 	// Location is where the user placed the node on the map; absent until then.
 	Location *NodeLocationJSON `json:"location,omitempty"`
+	// Label is the name shown for the node on the map. It needs no position.
+	Label string `json:"label,omitempty"`
 }
 
 // NodeLocationJSON is a node's position on the world map and an optional city label.
@@ -118,6 +120,7 @@ func mapNodeToResponseEnriched(n db.Node, servicesCount int, agentConnected bool
 		LastHeartbeat:  lastHB,
 		IngressStatus:  n.IngressStatus,
 		Location:       nodeLocation(n),
+		Label:          n.LocationCity,
 	}
 }
 
@@ -494,11 +497,17 @@ func handleSetNodeLocation(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusBadRequest, "invalid request body")
 			return
 		}
-		if req.Latitude == nil || req.Longitude == nil {
-			RespondError(w, http.StatusBadRequest, "latitude and longitude are required")
+		// Label only: both coordinates left out keeps the current position.
+		labelOnly := req.Latitude == nil && req.Longitude == nil
+		if !labelOnly && (req.Latitude == nil || req.Longitude == nil) {
+			RespondError(w, http.StatusBadRequest, "latitude and longitude are required together")
 			return
 		}
-		lat, lng := *req.Latitude, *req.Longitude
+		lat, lng := node.Latitude.Float64, node.Longitude.Float64
+		latOK, lngOK := node.Latitude.Valid, node.Longitude.Valid
+		if !labelOnly {
+			lat, lng, latOK, lngOK = *req.Latitude, *req.Longitude, true, true
+		}
 		if math.IsNaN(lat) || math.IsInf(lat, 0) || lat < -90 || lat > 90 {
 			RespondError(w, http.StatusBadRequest, "latitude must be between -90 and 90")
 			return
@@ -514,8 +523,8 @@ func handleSetNodeLocation(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		}
 
 		if err := orch.Queries().UpdateNodeLocation(r.Context(), db.UpdateNodeLocationParams{
-			Latitude:     sql.NullFloat64{Float64: lat, Valid: true},
-			Longitude:    sql.NullFloat64{Float64: lng, Valid: true},
+			Latitude:     sql.NullFloat64{Float64: lat, Valid: latOK},
+			Longitude:    sql.NullFloat64{Float64: lng, Valid: lngOK},
 			LocationCity: city,
 			ID:           id,
 		}); err != nil {

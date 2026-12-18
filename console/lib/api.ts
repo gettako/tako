@@ -68,6 +68,8 @@ export interface ApiNode {
   lastHeartbeat?: string
   /** Where the user placed the node on the map. Absent until then. */
   location?: { latitude: number; longitude: number; city?: string }
+  /** Name shown for the node on the map. Needs no position. */
+  label?: string
 }
 
 export interface ApiProject {

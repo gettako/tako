@@ -2,16 +2,21 @@ import { expect, test, type Page } from "@playwright/test"
 
 import { mockApi, MOCK_NODE } from "./fixtures/mock-api"
 
-type Body = { latitude: number; longitude: number; city?: string }
+type Body = { latitude?: number; longitude?: number; city?: string }
 
 // Serves the node with whatever location the last PUT set, so the page
 // reloads the saved position the way the real server would.
 async function serveNode(page: Page) {
   let location: Body | undefined
+  let label = ""
   const puts: Body[] = []
   let deletes = 0
 
-  const node = () => ({ ...MOCK_NODE, ...(location ? { location } : {}) })
+  const node = () => ({
+    ...MOCK_NODE,
+    ...(label ? { label } : {}),
+    ...(location ? { location } : {}),
+  })
 
   await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, (route) =>
     route.fulfill({
@@ -29,8 +34,10 @@ async function serveNode(page: Page) {
   )
   await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/location`, (route, req) => {
     if (req.method() === "PUT") {
-      location = req.postDataJSON() as Body
-      puts.push(location)
+      const body = req.postDataJSON() as Body
+      puts.push(body)
+      label = body.city ?? ""
+      if (body.latitude !== undefined) location = body
     } else if (req.method() === "DELETE") {
       location = undefined
       deletes++
@@ -52,32 +59,72 @@ async function serveNode(page: Page) {
 }
 
 test.describe("Node map location", () => {
-  test("starts unplaced and is saved, validated and removed from the node page", async ({
+  test("label and position are edited in a dialog from the Actions menu", async ({
     page,
   }) => {
     await mockApi(page, { authenticated: true })
     const sent = await serveNode(page)
 
     await page.goto(`/nodes/${MOCK_NODE.id}`)
-    await expect(page.getByText("Not on the map yet")).toBeVisible()
+    // Nothing about the position sits on the page itself.
+    await expect(page.getByText("Map location")).toHaveCount(0)
 
-    await page.getByLabel("Latitude").fill("95")
-    await page.getByLabel("Longitude").fill("113.9213")
-    await page.getByRole("button", { name: "Save location" }).click()
-    await expect(page.getByText("Must be between -90 and 90")).toBeVisible()
+    const open = async () => {
+      await page.getByRole("button", { name: "Actions" }).click()
+      await page
+        .getByRole("menuitem", { name: "Edit label and location" })
+        .click()
+      return page.getByRole("dialog")
+    }
+
+    let dialog = await open()
+    await dialog.getByLabel("Latitude").fill("95")
+    await dialog.getByLabel("Longitude").fill("113.9213")
+    await dialog.getByRole("button", { name: "Save" }).click()
+    await expect(dialog.getByText("Must be between -90 and 90")).toBeVisible()
     expect(sent.puts).toHaveLength(0)
 
-    await page.getByLabel("Latitude").fill("-2.2136")
-    await page.getByLabel("City (optional)").fill("Palangka Raya")
-    await page.getByRole("button", { name: "Save location" }).click()
-    await expect(page.getByText("Shown on the Live map")).toBeVisible()
+    await dialog.getByLabel("Latitude").fill("-2.2136")
+    await dialog.getByLabel("Label on the map").fill("Palangka Raya")
+    await dialog.getByRole("button", { name: "Save" }).click()
+    await expect(dialog).toBeHidden()
     expect(sent.puts).toEqual([
       { latitude: -2.2136, longitude: 113.9213, city: "Palangka Raya" },
     ])
 
-    await page.getByRole("button", { name: "Remove from map" }).click()
-    await expect(page.getByText("Not on the map yet")).toBeVisible()
+    // Label only: the position fields are cleared, so only the label is sent.
+    dialog = await open()
+    await dialog.getByRole("button", { name: "Remove from map" }).click()
+    await expect(dialog).toBeHidden()
     expect(sent.deletes()).toBe(1)
+
+    dialog = await open()
+    await dialog.getByLabel("Label on the map").fill("Rack 3")
+    await dialog.getByRole("button", { name: "Save" }).click()
+    await expect(dialog).toBeHidden()
+    expect(sent.puts.at(-1)).toEqual({ city: "Rack 3" })
+  })
+
+  test("clicking the map picker fills the coordinates", async ({ page }) => {
+    await mockApi(page, { authenticated: true })
+    await serveNode(page)
+
+    await page.goto(`/nodes/${MOCK_NODE.id}`)
+    await page.getByRole("button", { name: "Actions" }).click()
+    await page
+      .getByRole("menuitem", { name: "Edit label and location" })
+      .click()
+    const dialog = page.getByRole("dialog")
+
+    const picker = dialog.getByRole("button", { name: /Pick a position/ })
+    const box = (await picker.boundingBox())!
+    await page.mouse.click(box.x + box.width * 0.83, box.y + box.height * 0.55)
+    const lat = Number(await dialog.getByLabel("Latitude").inputValue())
+    const lng = Number(await dialog.getByLabel("Longitude").inputValue())
+    expect(lat).toBeGreaterThan(-15)
+    expect(lat).toBeLessThan(15)
+    expect(lng).toBeGreaterThan(95)
+    expect(lng).toBeLessThan(135)
   })
 
   test("an unplaced node is listed beside the map and placed by clicking it", async ({
