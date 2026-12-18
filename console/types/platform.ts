@@ -269,6 +269,9 @@ export interface ServiceMetrics {
 
 export interface ProjectService {
   id: string
+  /** OOM kills in the last 24 hours and when the latest happened. */
+  oomKills?: number
+  lastOomAt?: string
   projectId: string
   name: string
   slug: string
