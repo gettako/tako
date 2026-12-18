@@ -18,6 +18,7 @@ type fakeHost struct {
 	nodes     []otaNodeInfo
 	dispatch  []string // "node:action"
 	rejectNew map[string]bool
+	preflight map[string]string                // node -> why its preflight fails
 	onUpdate  func(h *fakeHost, nodeID string) // what a node does once told to update
 }
 
@@ -31,6 +32,12 @@ func (h *fakeHost) Dispatch(_ context.Context, id, _, action string) error {
 	h.mu.Lock()
 	h.dispatch = append(h.dispatch, id+":"+action)
 	h.mu.Unlock()
+	if action == "ota-preflight" {
+		if why := h.preflight[id]; why != "" {
+			return errors.New(why)
+		}
+		return nil
+	}
 	if action == "ota-update" && h.rejectNew[id] {
 		return errors.New("unknown action")
 	}
@@ -236,5 +243,29 @@ func TestOTARejectsUnknownSelection(t *testing.T) {
 	c := newOTACoordinator(newHost(), "")
 	if _, err := c.Start(context.Background(), otaTarget, "", "aaaaaaa1", []string{"nope"}); err == nil {
 		t.Fatal("an unknown node must be refused")
+	}
+}
+
+func TestOTAPreflightNamesEveryNodeThatCannotUpdate(t *testing.T) {
+	h := newHost()
+	h.preflight = map[string]string{"w2": "only 400 MB free under /var/lib/docker", "m": "cannot reach origin"}
+	h.nodes[2].Connected = false // worker-a is offline and is not asked
+	c := newOTACoordinator(h, "")
+	got, err := c.Preflight(context.Background(), nil)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("%v %+v", err, got)
+	}
+	if got[0].Name != "master" || got[1].Reason != "only 400 MB free under /var/lib/docker" {
+		t.Fatalf("%+v", got)
+	}
+	for _, d := range h.dispatch {
+		if d == "w1:ota-preflight" {
+			t.Fatal("an offline node must not be asked")
+		}
+	}
+	// Selecting only the healthy node passes.
+	h.preflight = map[string]string{"w2": "disk"}
+	if got, _ := c.Preflight(context.Background(), []string{"m"}); len(got) != 0 {
+		t.Fatalf("%+v", got)
 	}
 }
