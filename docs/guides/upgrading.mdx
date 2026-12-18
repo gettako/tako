@@ -35,6 +35,8 @@ In the console open **Settings → Update Platform** and keep **Whole cluster** 
 
 If a node fails a check, Tako puts that node's previous containers and source back and stops; the nodes after it are not touched and the dialog says what failed. A node that is offline is skipped and listed. A rollback restores containers, not the database: the snapshot id is shown for that case.
 
+To try it on one node first, tick it under **Only these nodes**; the rest of the cluster is left alone. Nodes still on a version from before this feature cannot start it themselves: update them once with the **Control Plane** or **Edge Agents** scope, which pulls `main` for you, and from then on **Whole cluster** does it.
+
 Agents older than this feature cannot run the checked update; Tako falls back to the plain update for them and judges the result by the build they report afterwards.
 
 ## Update from the machine

@@ -246,10 +246,12 @@ export async function getOtaRun(): Promise<ApiOtaRun | null> {
   return res.run
 }
 
-/** Starts the ordered cluster update; the server answers 409 up_to_date when there is nothing to do. */
-export async function startOta(): Promise<ApiOtaRun> {
+/** Starts the ordered cluster update, over nodeIds or every node when empty; the server answers 409 up_to_date when there is nothing to do. */
+export async function startOta(nodeIds: string[] = []): Promise<ApiOtaRun> {
   const res = await withDeployDrain((force) =>
-    apiPost<{ run: ApiOtaRun }>(`/system/ota${force ? "?force=true" : ""}`, {})
+    apiPost<{ run: ApiOtaRun }>(`/system/ota${force ? "?force=true" : ""}`, {
+      nodeIds,
+    })
   )
   return res.run
 }

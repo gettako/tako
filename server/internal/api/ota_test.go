@@ -58,11 +58,11 @@ func newHost() *fakeHost {
 	}}
 }
 
-func runOTA(t *testing.T, h *fakeHost, dir string) *OTARun {
+func runOTA(t *testing.T, h *fakeHost, dir string, only ...string) *OTARun {
 	t.Helper()
 	c := newOTACoordinator(h, dir)
 	c.poll, c.nodeWindow = time.Millisecond, 150*time.Millisecond
-	if _, err := c.Start(context.Background(), otaTarget, "snap", "aaaaaaa1"); err != nil {
+	if _, err := c.Start(context.Background(), otaTarget, "snap", "aaaaaaa1", only); err != nil {
 		t.Fatal(err)
 	}
 	return waitRun(t, c)
@@ -181,7 +181,7 @@ func TestOTASkipsOfflineWorkersAndRefusesWithoutMaster(t *testing.T) {
 	h2 := newHost()
 	h2.nodes[0].Connected = false
 	c := newOTACoordinator(h2, "")
-	if _, err := c.Start(context.Background(), otaTarget, "", "aaaaaaa1"); err == nil {
+	if _, err := c.Start(context.Background(), otaTarget, "", "aaaaaaa1", nil); err == nil {
 		t.Fatal("must refuse when the master agent is offline")
 	}
 }
@@ -216,5 +216,25 @@ func TestOTAResumeAfterAnUnrelatedRestartLeavesNodesAlone(t *testing.T) {
 	c.Resume(context.Background())
 	if r := c.Current(); r.State != "failed" {
 		t.Fatalf("%+v", r)
+	}
+}
+
+// Selecting one worker updates it alone: the master and the other worker are not even listed.
+func TestOTAUpdatesOnlySelectedNodes(t *testing.T) {
+	h := newHost()
+	h.onUpdate = func(h *fakeHost, id string) { h.setCommit(id, otaTarget) }
+	r := runOTA(t, h, "", "w2")
+	if r.State != "succeeded" || len(r.Nodes) != 1 || r.Nodes[0].NodeID != "w2" {
+		t.Fatalf("%+v", r)
+	}
+	if len(h.dispatch) != 1 || h.dispatch[0] != "w2:ota-update" {
+		t.Fatalf("%v", h.dispatch)
+	}
+}
+
+func TestOTARejectsUnknownSelection(t *testing.T) {
+	c := newOTACoordinator(newHost(), "")
+	if _, err := c.Start(context.Background(), otaTarget, "", "aaaaaaa1", []string{"nope"}); err == nil {
+		t.Fatal("an unknown node must be refused")
 	}
 }

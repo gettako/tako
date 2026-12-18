@@ -2925,6 +2925,17 @@ paths:
       operationId: startSystemOta
       tags:
       - System
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nodeIds:
+                  type: array
+                  items:
+                    type: string
+                  description: Update only these nodes. Empty or absent means every node.
       parameters:
       - name: force
         in: query
