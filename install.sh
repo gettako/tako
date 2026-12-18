@@ -783,7 +783,7 @@ EOF
   write_agent_compose "${TAKO_DIR}/docker-compose.yml"
 
   echo -e "\n${YELLOW}Building Tako Agent container from source code...${NC}"
-  (cd "${TAKO_DIR}" && docker compose build)
+  (cd "${TAKO_DIR}" && docker compose build --build-arg "TAKO_COMMIT=$(git -C "${TAKO_SRC_DIR}" rev-parse HEAD 2>/dev/null || true)" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)")
 
   echo -e "\n${YELLOW}Starting Tako Worker Agent...${NC}"
   (cd "${TAKO_DIR}" && docker compose up -d)
@@ -988,7 +988,7 @@ networks:
 EOF
 
 echo -e "\n${YELLOW}Building Tako Master containers from local source code...${NC}"
-(cd "${TAKO_DIR}" && docker compose build)
+(cd "${TAKO_DIR}" && docker compose build --build-arg "TAKO_COMMIT=$(git -C "${TAKO_SRC_DIR}" rev-parse HEAD 2>/dev/null || true)" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)")
 
 echo -e "\n${YELLOW}Starting Tako Master stack...${NC}"
 (cd "${TAKO_DIR}" && docker compose up -d)

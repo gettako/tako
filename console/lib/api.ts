@@ -57,6 +57,10 @@ export interface ApiNode {
   agentConnected: boolean
   ingressStatus?: "active" | "disabled" | "degraded"
   agentVersion?: string
+  agentCommit?: string
+  agentChannel?: string
+  /** How the agent build relates to the master: unknown when the agent does not report one. */
+  agentBuild?: "current" | "behind" | "ahead" | "differs" | "unknown"
   dockerVersion: string
   os: string
   kernelVersion?: string
@@ -353,6 +357,9 @@ export interface ApiMetricPoint {
 
 export interface ApiSystemVersion {
   currentVersion: string
+  commit?: string
+  channel?: string
+  buildTime?: string
   latestVersion: string
   updateAvailable: boolean
   releaseUrl: string

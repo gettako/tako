@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"gettako.dev/tako/internal/buildinfo"
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store/db"
@@ -31,6 +32,9 @@ type NodeResponse struct {
 	ServicesCount  int               `json:"servicesCount"`
 	AgentConnected bool              `json:"agentConnected"`
 	AgentVersion   string            `json:"agentVersion"`
+	AgentCommit    string            `json:"agentCommit"`
+	AgentChannel   string            `json:"agentChannel"`
+	AgentBuild     string            `json:"agentBuild"` // current, behind, ahead, differs or unknown, relative to this server
 	DockerVersion  string            `json:"dockerVersion"`
 	OS             string            `json:"os"`
 	KernelVersion  string            `json:"kernelVersion,omitempty"`
@@ -57,6 +61,14 @@ func mapNodeToResponse(n db.Node) NodeResponse {
 }
 
 // mapNodeToResponseEnriched builds a NodeResponse with service counts and live agent stream status.
+// agentLabel names the agent's build, or "" when the agent does not report one.
+func agentLabel(n db.Node) string {
+	if n.AgentCommit == "" {
+		return ""
+	}
+	return buildinfo.Label(n.AgentChannel, n.AgentCommit)
+}
+
 func mapNodeToResponseEnriched(n db.Node, servicesCount int, agentConnected bool) NodeResponse {
 	lastHB := ""
 	if n.LastHeartbeat.Valid {
@@ -84,7 +96,10 @@ func mapNodeToResponseEnriched(n db.Node, servicesCount int, agentConnected bool
 		},
 		ServicesCount:  servicesCount,
 		AgentConnected: agentConnected,
-		AgentVersion:   "v1.0.0",
+		AgentVersion:   agentLabel(n),
+		AgentCommit:    n.AgentCommit,
+		AgentChannel:   n.AgentChannel,
+		AgentBuild:     buildinfo.Compare(n.AgentCommit, n.AgentBuildTime),
 		DockerVersion:  n.DockerVersion,
 		OS:             n.Os,
 		KernelVersion:  n.KernelVersion,

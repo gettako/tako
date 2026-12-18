@@ -1,5 +1,6 @@
 "use client"
 
+import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
 import * as React from "react"
 import Link from "next/link"
 import { ArrowUpCircle, Check, ChevronRight, Copy, Loader2, Radio, Trash2 } from "lucide-react"
@@ -159,7 +160,7 @@ export function NodeTable({ nodes, onDelete }: NodeTableProps) {
                   className="px-4 py-3 font-mono"
                   aria-label={
                     node.agentConnected
-                      ? `Agent ${node.agentVersion || "v1.0.0"} connected`
+                      ? `Agent ${node.agentVersion || "build not reported"} connected`
                       : `Last heartbeat ${node.lastHeartbeat}`
                   }
                 >
@@ -174,8 +175,11 @@ export function NodeTable({ nodes, onDelete }: NodeTableProps) {
                         )}
                       />
                       <span className="font-medium">
-                        {node.agentVersion || "v1.0.0"}
+                        {node.agentVersion || "unknown build"}
                       </span>
+                      {node.agentConnected && (
+                        <AgentBuildBadge build={node.agentBuild} />
+                      )}
                       {!node.agentConnected && (
                         <span className="text-[11px] text-muted-foreground">
                           ({node.lastHeartbeat})

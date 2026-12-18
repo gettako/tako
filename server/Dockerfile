@@ -19,9 +19,12 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # Copy full server source
 COPY server/ /src/server/
 
+ARG TAKO_COMMIT=""
+ARG TAKO_CHANNEL="dev"
+ARG TAKO_BUILD_TIME=""
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /bin/tako-server ./cmd/server
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X gettako.dev/tako/internal/buildinfo.Commit=${TAKO_COMMIT} -X gettako.dev/tako/internal/buildinfo.Channel=${TAKO_CHANNEL} -X gettako.dev/tako/internal/buildinfo.BuildTime=${TAKO_BUILD_TIME}" -o /bin/tako-server ./cmd/server
 
 FROM alpine:3.20 AS runner
 

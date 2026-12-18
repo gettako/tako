@@ -218,6 +218,7 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 		return nil, status.Errorf(codes.Internal, "failed to update heartbeat: %v", err)
 	}
 	o.setIngressStatus(ctx, nodeID, req.GetIngressStatus())
+	o.setAgentBuild(ctx, nodeID, req)
 	o.reconcileInterruptedDeployments(ctx, nodeID, req)
 
 	memTotal := int64(8192)

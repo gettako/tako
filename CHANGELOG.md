@@ -8,10 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Server and agent now carry the git commit, channel and build time they were built from. Agents report them with every heartbeat; node cards show the real build (for example `dev+43ddb30`) and badge an agent that is behind, ahead of or different from the master. The hardcoded `v1.0.0` is gone: a node that does not report a build shows none. Builds started by the installer, the update action or the documented manual command stamp the commit; images built any other way report `dev+unknown`.
 - Updating an agent, Traefik or the platform is refused while deployments are queued, building or deploying, and lists them; the console asks whether to update anyway (`force`). A stopping agent now waits up to five minutes (`TAKO_SHUTDOWN_GRACE`) for running deployments to finish; the agent service sets `stop_grace_period: 6m`.
 - Workers can join with `--no-traefik` when ports 80/443 belong to another platform. The node enrolls and deploys normally, the console marks it "No ingress", and `install.sh --enable-traefik` adds Traefik later without enrolling again. Nodes report their ingress state (active, disabled, degraded) with every heartbeat.
 
 ### Fixed
+- The system version check no longer reports an update whenever the running version string differs from the latest release tag; with commit-based builds it cannot compare them, so it claims none until #69.
 - A deployment interrupted by an agent or server restart is now resolved within seconds instead of staying in building/deploying: the master checks the deployment's containers and route and marks it live or failed with a reason. Agents report deployment state with every heartbeat, so update the server and the agents together. Compose deployments are not reconciled yet.
 - A worker install where Traefik cannot bind 80/443 now fails with the Traefik log instead of reporting success.
 - Compose stacks: each domain now picks the Compose service and port it routes to, so two domains of one stack can reach different containers. Existing domains without a target keep working. A target that is not in the compose file is rejected.

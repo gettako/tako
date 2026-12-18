@@ -69,7 +69,8 @@ describe("Data Adapters", () => {
     expect(adapted.id).toBe("node-1")
     expect(adapted.role).toBe("master")
     expect(adapted.status).toBe("online")
-    expect(adapted.agentVersion).toBe("v1.0.0")
+    // A node that reports no build gets no invented version.
+    expect(adapted.agentVersion).toBeUndefined()
     expect(adapted.cpuPercent).toBe(24.5)
     expect(adapted.memoryPercent).toBe(50) // 8192 / 16384 * 100
     expect(adapted.diskPercent).toBe(25) // 125 / 500 * 100

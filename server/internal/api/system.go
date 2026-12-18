@@ -13,12 +13,16 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"gettako.dev/tako/internal/buildinfo"
 	"gettako.dev/tako/internal/orchestrator"
 )
 
 // SystemVersionResponse describes currently running release version, upstream GitHub latest, and update availability.
 type SystemVersionResponse struct {
 	CurrentVersion  string `json:"currentVersion"`
+	Commit          string `json:"commit"`
+	Channel         string `json:"channel"`
+	BuildTime       string `json:"buildTime"`
 	LatestVersion   string `json:"latestVersion"`
 	UpdateAvailable bool   `json:"updateAvailable"`
 	ReleaseURL      string `json:"releaseUrl"`
@@ -49,10 +53,7 @@ var (
 
 // getCurrentVersion reads the current Tako version from environment or default fallback.
 func getCurrentVersion() string {
-	if v := os.Getenv("TAKO_VERSION"); v != "" {
-		return v
-	}
-	return "v1.0.0"
+	return buildinfo.String()
 }
 
 // fetchLatestGitHubRelease queries GitHub API for latest release metadata.
@@ -116,13 +117,15 @@ func getOrCheckSystemVersion(ctx context.Context) SystemVersionResponse {
 				releaseNotes = body
 			}
 		}
-		if latest != current && latest != "" {
-			updateAvailable = true
-		}
+		// A commit-based build cannot be compared with a release tag, so no update is claimed
+		// here; availability against origin/main or the latest release is tracked in #69.
 	}
 
 	res := SystemVersionResponse{
 		CurrentVersion:  current,
+		Commit:          buildinfo.Commit,
+		Channel:         buildinfo.Channel,
+		BuildTime:       buildinfo.BuildTime,
 		LatestVersion:   latest,
 		UpdateAvailable: updateAvailable,
 		ReleaseURL:      releaseURL,
@@ -268,7 +271,7 @@ func registerSystemRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 							srcGit := fmt.Sprintf("%s/src/.git", takoDir)
 							if _, err := os.Stat(srcGit); err == nil {
 								log.Printf("[tako-server] initiating control plane update from git source...")
-								cmd := fmt.Sprintf("cd %s/src && git fetch origin && git reset --hard origin/main && cd %s && docker compose build && docker compose up -d", takoDir, takoDir)
+								cmd := fmt.Sprintf("cd %s/src && git fetch origin && git reset --hard origin/main && cd %s && docker compose build --build-arg TAKO_COMMIT=$(git -C %s/src rev-parse HEAD) --build-arg TAKO_BUILD_TIME=$(date -u +%%Y-%%m-%%dT%%H:%%M:%%SZ) && docker compose up -d", takoDir, takoDir, takoDir)
 								_ = exec.Command("sh", "-c", cmd).Run()
 							} else {
 								log.Printf("[tako-server] initiating control plane update via docker compose pull...")

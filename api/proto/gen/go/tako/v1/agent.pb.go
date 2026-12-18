@@ -553,8 +553,13 @@ type HeartbeatRequest struct {
 	ActiveDeploymentIds []string `protobuf:"bytes,12,rep,name=active_deployment_ids,json=activeDeploymentIds,proto3" json:"active_deployment_ids,omitempty"`
 	// Containers created by deployments, running or not, for resolving interrupted ones.
 	DeploymentContainers []*DeploymentContainerState `protobuf:"bytes,13,rep,name=deployment_containers,json=deploymentContainers,proto3" json:"deployment_containers,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// Build identity of the agent binary: git commit, release channel (dev, nightly, stable) and
+	// build time (RFC 3339). Empty from agents built before this field existed.
+	AgentCommit    string `protobuf:"bytes,14,opt,name=agent_commit,json=agentCommit,proto3" json:"agent_commit,omitempty"`
+	AgentChannel   string `protobuf:"bytes,15,opt,name=agent_channel,json=agentChannel,proto3" json:"agent_channel,omitempty"`
+	AgentBuildTime string `protobuf:"bytes,16,opt,name=agent_build_time,json=agentBuildTime,proto3" json:"agent_build_time,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *HeartbeatRequest) Reset() {
@@ -676,6 +681,27 @@ func (x *HeartbeatRequest) GetDeploymentContainers() []*DeploymentContainerState
 		return x.DeploymentContainers
 	}
 	return nil
+}
+
+func (x *HeartbeatRequest) GetAgentCommit() string {
+	if x != nil {
+		return x.AgentCommit
+	}
+	return ""
+}
+
+func (x *HeartbeatRequest) GetAgentChannel() string {
+	if x != nil {
+		return x.AgentChannel
+	}
+	return ""
+}
+
+func (x *HeartbeatRequest) GetAgentBuildTime() string {
+	if x != nil {
+		return x.AgentBuildTime
+	}
+	return ""
 }
 
 type DeploymentContainerState struct {
@@ -1123,7 +1149,7 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\x0fnetwork_tx_kbps\x18\t \x01(\x01R\rnetworkTxKbps\x12&\n" +
 	"\x0fdisk_read_bytes\x18\n" +
 	" \x01(\x03R\rdiskReadBytes\x12(\n" +
-	"\x10disk_write_bytes\x18\v \x01(\x03R\x0ediskWriteBytes\"\xca\x04\n" +
+	"\x10disk_write_bytes\x18\v \x01(\x03R\x0ediskWriteBytes\"\xbc\x05\n" +
 	"\x10HeartbeatRequest\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x1f\n" +
 	"\vcpu_percent\x18\x02 \x01(\x01R\n" +
@@ -1142,7 +1168,10 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	" \x01(\tR\ringressStatus\x12/\n" +
 	"\x13reports_deployments\x18\v \x01(\bR\x12reportsDeployments\x122\n" +
 	"\x15active_deployment_ids\x18\f \x03(\tR\x13activeDeploymentIds\x12V\n" +
-	"\x15deployment_containers\x18\r \x03(\v2!.tako.v1.DeploymentContainerStateR\x14deploymentContainers\"\xac\x01\n" +
+	"\x15deployment_containers\x18\r \x03(\v2!.tako.v1.DeploymentContainerStateR\x14deploymentContainers\x12!\n" +
+	"\fagent_commit\x18\x0e \x01(\tR\vagentCommit\x12#\n" +
+	"\ragent_channel\x18\x0f \x01(\tR\fagentChannel\x12(\n" +
+	"\x10agent_build_time\x18\x10 \x01(\tR\x0eagentBuildTime\"\xac\x01\n" +
 	"\x18DeploymentContainerState\x12#\n" +
 	"\rdeployment_id\x18\x01 \x01(\tR\fdeploymentId\x12%\n" +
 	"\x0econtainer_name\x18\x02 \x01(\tR\rcontainerName\x12\x14\n" +
