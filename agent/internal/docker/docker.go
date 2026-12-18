@@ -648,7 +648,8 @@ func (c *Client) UpdateCachedTelemetry(ctx context.Context) ([]*takov1.Container
 		return nil, nil
 	}
 	res, err := c.CollectContainersTelemetry(ctx)
-	if err == nil && res != nil {
+	// An empty result is a result: with every container gone, the last sample must not live on.
+	if err == nil {
 		c.cachedTelemetryMu.Lock()
 		c.cachedTelemetry = res
 		c.cachedTelemetryMu.Unlock()
