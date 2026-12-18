@@ -80,6 +80,7 @@ type Querier interface {
 	UpdateNodeStatus(ctx context.Context, arg UpdateNodeStatusParams) error
 	UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error)
 	UpdateProjectStatus(ctx context.Context, arg UpdateProjectStatusParams) error
+	MoveService(ctx context.Context, arg MoveServiceParams) error
 	UpdateServiceStatus(ctx context.Context, arg UpdateServiceStatusParams) error
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) (User, error)
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
