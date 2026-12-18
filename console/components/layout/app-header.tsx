@@ -88,7 +88,7 @@ export function AppHeader({
           title="Search console (⌘K)"
           aria-label="Search console"
           aria-keyshortcuts="Meta+K Control+K"
-          className="h-11 min-w-11 gap-2 px-0 text-xs font-normal text-muted-foreground hover:text-foreground sm:h-8 sm:min-w-0 sm:px-2.5"
+          className="h-11 min-w-11 gap-2 px-0 text-xs font-normal text-muted-foreground hover:text-foreground max-sm:border-transparent max-sm:bg-transparent max-sm:shadow-none max-sm:hover:bg-muted sm:h-8 sm:min-w-0 sm:px-2.5 max-sm:dark:border-transparent max-sm:dark:bg-transparent max-sm:dark:hover:bg-muted/50"
         >
           <Search className="size-3.5" />
           <span className="hidden md:inline">Search console...</span>
