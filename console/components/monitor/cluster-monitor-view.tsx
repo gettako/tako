@@ -28,6 +28,7 @@ import {
   type SelectOption,
 } from "@/components/ui/searchable-select"
 import { ClusterCharts } from "@/components/monitor/cluster-charts"
+import { sumTotalMemoryGb } from "@/lib/adapters"
 import { LiveTopologyMap } from "@/components/live/live-topology-map"
 import { usePlatformData } from "@/context/platform-data-context"
 import { calculateRealisticLatency } from "@/lib/node-geo"
@@ -175,7 +176,7 @@ export function ClusterMonitorView() {
 
   // Calculate aggregate metrics
   const totalCores = nodes.reduce((acc, n) => acc + n.totalCores, 0)
-  const totalMemoryGb = nodes.reduce((acc, n) => acc + n.totalMemoryGb, 0)
+  const totalMemoryGb = sumTotalMemoryGb(nodes)
   const avgCpuPercent =
     nodes.length > 0
       ? Math.round(
