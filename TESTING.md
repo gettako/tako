@@ -8,7 +8,7 @@ older than the code it covered is a claim, not evidence.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account (maintainer manual test)
 
-Last full pass: 2026-12-18, cluster on `dev+701227c`, Traefik v3.8.3.
+Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 
 ## Deploy sources
 
@@ -50,12 +50,32 @@ Last full pass: 2026-12-18, cluster on `dev+701227c`, Traefik v3.8.3.
 - ⚠️ Domain behaviour on a node without Traefik: not-routed status and
   API rejection landed in code; live cutover proof still pending
 - ✅ Fleet RAM total is reported correctly across nodes (#43)
+- ❌ Domain path routing does not restrict paths and strip-prefix is
+  dropped: a domain with path `/api` also served `/other`, the prefix
+  was not stripped, and `internalPath` was not persisted
+  (2026-12-18, #112)
+- ✅ Maintenance mode on a live domain: enabling returns 503 on the
+  canonical and custom domains, disabling restores 200 and healthy
+  status (2026-12-18)
+- ✅ WebSocket behind a Tako domain: upgrade handshake returns 101 and
+  an echo frame round-trips through the ingress (2026-12-18)
+- ✅ Large upload through the ingress: 50 MB POST body received intact
+  (2026-12-18)
 
 ## Deployments
 
 - ✅ Manual rollback to a previous deployment, ~10s, no non-200 responses
   observed during the swap; roll-forward likewise (2026-12-18)
-- ⬜ Automatic rollback when a new deployment fails its health check
+- ⚠️ Automatic rollback on health-check failure triggers once and does
+  not loop, and traffic keeps being served by the previous live
+  container, but the rollback deployment itself fails its health check
+  because it inherits the broken env; service status ends in error
+  (2026-12-18, #113)
+- ✅ Concurrent deploys to the same service queue serially instead of
+  colliding: three parallel triggers ran one after another, each
+  superseding the previous, final deployment live (2026-12-18)
+- ✅ Env change auto-redeploys without a manual deploy: new value was
+  serving about 25s after the env update (2026-12-18)
 - ✅ Agent restarted mid-build: deployment is reconciled to failed with an
   honest log line instead of hanging until timeout (2026-12-18)
 - ✅ Drain before update and graceful shutdown
@@ -65,7 +85,10 @@ Last full pass: 2026-12-18, cluster on `dev+701227c`, Traefik v3.8.3.
 - ✅ Raw `.env` editor accepts `export KEY=value` lines (code landed
   2026-12-18, #85)
 - ✅ Cron jobs run on schedule; failing commands record exit codes
-- ⬜ Replicas > 1: traffic spread and one replica killed
+- ⚠️ Replicas > 1: traffic spreads across replicas (30 requests split
+  10/11/9) and scale back down to 1 works, but a killed replica stays
+  in the load-balancer rotation returning 502 for about a third of
+  requests until a redeploy (2026-12-18, #111)
 
 ## Resource limits
 
@@ -90,6 +113,10 @@ Last full pass: 2026-12-18, cluster on `dev+701227c`, Traefik v3.8.3.
   the version check before the OTA (2026-12-18)
 - ✅ Login session survives a server restart: the same token was
   accepted after restarting the server container (2026-12-18, #78)
+- ✅ Compose service status recovers after an agent outage: with each
+  agent stopped for 35s in turn, Compose services went unhealthy and
+  returned to healthy on their own within about 20s of reconnect,
+  no redeploy, domains answering throughout (2026-12-18, #92)
 - ⬜ Manual rollback of an OTA cluster update
 - ⬜ Uninstall / unenroll a worker on a disposable host
 - ⬜ Move a service from one node to another (planned pain point for v1;
@@ -114,6 +141,9 @@ Last full pass: 2026-12-18, cluster on `dev+701227c`, Traefik v3.8.3.
   encrypted at rest; repository sync still works (2026-12-18, #84)
 - ✅ Creating a service on an unregistered node is refused (code landed
   2026-12-18, #85)
+- ✅ Session revocation: deleting another login session kills its token
+  immediately (401) while the current session keeps working; logout
+  likewise (2026-12-18)
 
 ## Console
 
@@ -167,6 +197,9 @@ Last full pass: 2026-12-18, cluster on `dev+701227c`, Traefik v3.8.3.
   organization accounts
 - ✅ Repository picker in the create-service dialog lists the synced
   repositories per account (#56)
+- ⚠️ Build cache reuse across deploys: second build of the same repo
+  hit the layer cache and finished in 35s against 81s for the first;
+  cache invalidation on dependency changes not yet proven (2026-12-18)
 - ⬜ GitLab, Bitbucket, or Gitea providers (not implemented)
 
 ## Validation and honesty checks
@@ -188,11 +221,9 @@ Automatable, just not done yet:
 
 - ⬜ Pull and deploy an image from a private registry with stored
   credentials, including a wrong-credential failure that reports honestly
-- ⬜ Automatic rollback when a new deployment fails its health check,
-  without looping on the broken config
-- ⬜ Replicas > 1: traffic spread across replicas, one replica killed,
-  service stays up; scale back down
 - ⬜ Autoscaling reacting to CPU or memory pressure, and scaling back
+- ⬜ Build cache invalidation on dependency changes (reuse proven
+  2026-12-18)
 - ⬜ Watch-path filtering against a real webhook push: a push touching
   only unwatched paths must not deploy
 - ⬜ Full `--no-traefik` → `--enable-traefik` cutover on a live host,
@@ -206,23 +237,14 @@ Automatable, just not done yet:
 - ⬜ Scheduled backup actually firing on its schedule and retention
   pruning old snapshots
 - ⬜ Certificate renewal near expiry, and recovery when ACME fails
-- ⬜ WebSocket application behind a Tako domain, long-lived connection
-- ⬜ Large file upload through the ingress
 - ⬜ Monorepo service built from a subdirectory; git submodules in the
   cloned repository
-- ⬜ Maintenance mode on a service with a live domain
-- ⬜ Path-based routing and strip-prefix on a domain
-- ⬜ Session revocation: log out other sessions and confirm they die
 - ⬜ Password change and its effect on existing sessions
 - ⬜ Invite flow end to end for a second human account, including expiry
 - ⬜ Notification delivery to a real Discord and Telegram webhook on
   deploy success and failure
 - ⬜ ARM64 node joining the cluster and running a service
 - ⬜ IPv6-only or dual-stack host behaviour
-- ⬜ Build cache reuse across deploys and cache invalidation on
-  dependency changes
-- ⬜ Concurrent deploys to the same service queue instead of colliding
-- ⬜ Env change without redeploy is refused or clearly marked pending
 
 Needs a human (🙋 maintainer manual test):
 
