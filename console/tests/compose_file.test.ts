@@ -133,7 +133,6 @@ describe("compose domain targets (#41)", () => {
           port: 4000,
           path: "/",
           targetService: "worker",
-          certificateType: "letsencrypt",
           createdAt: "2026-12-18T00:00:00Z",
         },
       ],

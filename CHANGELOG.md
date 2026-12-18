@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Workers can join with `--no-traefik` when ports 80/443 belong to another platform. The node enrolls and deploys normally, the console marks it "No ingress", and `install.sh --enable-traefik` adds Traefik later without enrolling again. Nodes report their ingress state (active, disabled, degraded) with every heartbeat.
 
 ### Removed
+- The `certificateType` field of service domains, and the `custom` SSL mode with `custom_cert` and `custom_key` in the console domain settings schema. They were stored or documented but never used: every domain gets a Let's Encrypt certificate, and no custom certificate could be provided.
 - `POST /api/v1/nodes/{id}/update` and the `all`, `agents`, `control-plane`, `server` and `console` targets of `POST /api/v1/system/update`, together with the agent's `update-agent` and `update-control-plane` actions. They restarted services with no checks and no way back. Use `POST /api/v1/system/ota` (optionally with `nodeIds`); `system/update` now only accepts `traefik`. A node that still runs a version from before the checked update cannot start it; update it once with the manual command in the upgrading guide.
 
 ### Fixed

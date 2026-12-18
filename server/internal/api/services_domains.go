@@ -29,7 +29,6 @@ func handleListServiceDomains(orch *orchestrator.Orchestrator) http.HandlerFunc 
 				Port:            d.Port,
 				Path:            d.Path,
 				TargetService:   d.TargetService,
-				CertificateType: d.CertificateType,
 				CreatedAt:       d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 			})
 		}
@@ -55,7 +54,6 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			TargetService   string `json:"targetService"`
 			SSL             *bool  `json:"ssl"`
 			Primary         bool   `json:"primary"`
-			CertificateType string `json:"certificateType"`
 		}
 		if err := DecodeJSON(r, &req); err != nil {
 			RespondError(w, http.StatusBadRequest, "invalid request body")
@@ -93,10 +91,6 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 		if req.SSL != nil && !*req.SSL {
 			sslVal = 0
 		}
-		certType := req.CertificateType
-		if certType == "" {
-			certType = "letsencrypt"
-		}
 
 		existing, _ := orch.Queries().ListServiceDomains(r.Context(), id)
 		isPrimary := int64(0)
@@ -114,7 +108,7 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			IsPrimary:       isPrimary,
 			Port:            req.Port,
 			Path:            req.Path,
-			CertificateType: certType,
+			CertificateType: "letsencrypt",
 			TargetService:   target,
 		})
 		if err != nil {
@@ -156,7 +150,6 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			Path:            created.Path,
 			TargetService:   created.TargetService,
 			InternalPath:    req.InternalPath,
-			CertificateType: created.CertificateType,
 			CreatedAt:       created.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 		})
 	}
