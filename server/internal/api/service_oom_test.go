@@ -41,8 +41,9 @@ func TestServiceResponseShowsOOMKills(t *testing.T) {
 	if got := get()["oomKills"]; got != float64(1) {
 		t.Fatalf("oomKills = %v", got)
 	}
-	if get()["lastOomAt"] == nil {
-		t.Fatal("lastOomAt missing")
+	at, err := time.Parse(time.RFC3339, get()["lastOomAt"].(string))
+	if err != nil || time.Since(at) > time.Minute || at.Year() < 2000 {
+		t.Fatalf("lastOomAt must be the kill time, got %v (%v)", get()["lastOomAt"], err)
 	}
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/services", nil))

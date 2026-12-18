@@ -242,3 +242,24 @@ func registerMetricsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		})
 	})
 }
+
+// bucketTelemetry keeps the samples inside the last count*step, at most one per step (the latest
+// in each), in time order and with their own timestamps. Nothing is invented for gaps.
+func bucketTelemetry(hist []orchestrator.ServiceTelemetryPoint, now time.Time, count int, step time.Duration) []orchestrator.ServiceTelemetryPoint {
+	from := now.Add(-time.Duration(count) * step)
+	var out []orchestrator.ServiceTelemetryPoint
+	lastBucket := int64(-1)
+	for _, pt := range hist {
+		if pt.Timestamp.Before(from) || pt.Timestamp.After(now.Add(time.Minute)) {
+			continue
+		}
+		bucket := pt.Timestamp.Sub(from).Nanoseconds() / step.Nanoseconds()
+		if bucket == lastBucket && len(out) > 0 {
+			out[len(out)-1] = pt
+			continue
+		}
+		lastBucket = bucket
+		out = append(out, pt)
+	}
+	return out
+}
