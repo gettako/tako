@@ -13,6 +13,8 @@ import {
   Maximize2,
   Minimize2,
   Pause,
+  PanelRightClose,
+  PanelRightOpen,
   Play,
   Tv,
   Zap,
@@ -66,6 +68,22 @@ export function LiveTrafficView() {
   >([])
   const [now, setNow] = React.useState(() => Date.now())
   const [isNocMode, setIsNocMode] = React.useState<boolean>(false)
+
+  // On wide screens the log is a side panel an admin can hide; the choice is
+  // remembered. Below that width it stays under the map as before.
+  const [logOpen, setLogOpen] = React.useState(true)
+  React.useEffect(() => {
+    if (window.localStorage.getItem("tako.live.logOpen") === "0") {
+      setLogOpen(false)
+    }
+    // A phone starts on the map; the log is one tap away.
+    if (window.innerWidth < 768) setMobileView("map")
+  }, [])
+  const toggleLog = () =>
+    setLogOpen((open) => {
+      window.localStorage.setItem("tako.live.logOpen", open ? "0" : "1")
+      return !open
+    })
 
   const handleTrafficEvent = React.useCallback((event: HttpTrafficEvent) => {
     setTrafficEvents((prev) => [...prev.slice(-15), event])
@@ -284,6 +302,24 @@ export function LiveTrafficView() {
 
           <VisitorCountryToggle />
 
+          {/* Log panel toggle (side panel, wide screens) */}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={toggleLog}
+            aria-pressed={logOpen}
+            title={logOpen ? "Hide the access log" : "Show the access log"}
+            aria-label={logOpen ? "Hide the access log" : "Show the access log"}
+            className="hidden h-8 gap-1 px-2 text-xs font-medium xl:inline-flex"
+          >
+            {logOpen ? (
+              <PanelRightClose className="size-3.5" />
+            ) : (
+              <PanelRightOpen className="size-3.5" />
+            )}
+            <span>Log</span>
+          </Button>
+
           {/* Stream Play/Pause Toggle */}
           <Button
             size="sm"
@@ -331,7 +367,7 @@ export function LiveTrafficView() {
       </header>
 
       {/* Main Content: Split View (Map Top, Telemetry Bottom, with Mobile Adaptability & NOC Mode) */}
-      <main className="flex flex-1 flex-col gap-1.5 overflow-hidden p-1.5 sm:gap-3 sm:p-3 md:gap-4 md:p-4">
+      <main className="flex flex-1 flex-col gap-1.5 overflow-hidden p-1.5 sm:gap-3 sm:p-3 md:gap-4 md:p-4 xl:flex-row">
         {/* Live Topology Map */}
         <div
           className={cn(
@@ -380,7 +416,7 @@ export function LiveTrafficView() {
             onPointerDown={handleSplitterPointerDown}
             onDoubleClick={handleSplitterDoubleClick}
             className={cn(
-              "group relative z-30 flex h-3.5 w-full shrink-0 cursor-row-resize touch-none items-center justify-center py-0.5 select-none",
+              "group relative z-30 flex h-3.5 w-full shrink-0 cursor-row-resize touch-none items-center justify-center py-0.5 select-none xl:hidden",
               isDraggingSplitter && "cursor-row-resize"
             )}
             title="Drag to resize telemetry log height (double click to snap)"
@@ -402,14 +438,19 @@ export function LiveTrafficView() {
         {!isNocMode && (
           <div
             style={
-              mobileView === "split" ? { height: `${logHeight}px` } : undefined
+              mobileView === "split"
+                ? ({ "--log-h": `${logHeight}px` } as React.CSSProperties)
+                : undefined
             }
             className={cn(
+              logOpen
+                ? "xl:flex! xl:h-auto! xl:w-96 xl:flex-none! xl:overflow-hidden"
+                : "xl:hidden!",
               mobileView === "map"
                 ? "hidden md:block md:h-72 md:shrink-0 lg:h-80"
                 : mobileView === "log"
                   ? "flex flex-1 overflow-hidden md:h-72 md:shrink-0 lg:h-80"
-                  : "shrink-0 overflow-hidden"
+                  : "h-(--log-h) shrink-0 overflow-hidden"
             )}
           >
             <LiveAccessLog
