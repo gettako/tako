@@ -1,5 +1,6 @@
 import {
   apiGet,
+  apiPut,
   subscribeSse,
   type ApiAccessLog,
   type SseHandlers,
@@ -80,4 +81,21 @@ export async function getAccessLogs(
 
 export function subscribeLiveEvents(handlers: SseHandlers) {
   return subscribeSse("/events", handlers)
+}
+
+export interface VisitorCountryStatus {
+  available: boolean
+  enabled: boolean
+  attribution?: string
+}
+
+export function getVisitorCountryStatus(): Promise<VisitorCountryStatus> {
+  return apiGet<VisitorCountryStatus>("/ingress/visitor-country")
+}
+
+/** Turns visitor countries on the Live map on or off. Admin only. */
+export async function setVisitorCountry(enabled: boolean): Promise<void> {
+  await apiPut(`/settings/live_map_settings`, {
+    value: { visitorCountry: enabled },
+  })
 }

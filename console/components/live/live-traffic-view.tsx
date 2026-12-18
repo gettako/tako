@@ -21,6 +21,10 @@ import {
 import { LiveAccessLog } from "@/components/live/live-access-log"
 import { LiveTopologyMap } from "@/components/live/live-topology-map"
 import { ThemeToggle } from "@/components/theme-toggle"
+import {
+  useVisitorCountryStatus,
+  VisitorCountryToggle,
+} from "@/components/live/visitor-country-toggle"
 import { Button } from "@/components/ui/button"
 import { TakoLogo } from "@/components/ui/tako-logo"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -43,6 +47,7 @@ export function LiveTrafficView() {
 
   const { nodes, services, currentUser, refresh } = usePlatformData()
   const setNodeLocation = useSetNodeLocation()
+  const visitorCountry = useVisitorCountryStatus()
   const canPlaceNodes =
     currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
   const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>(
@@ -277,6 +282,8 @@ export function LiveTrafficView() {
             <span className="hidden md:inline">NOC View</span>
           </Button>
 
+          <VisitorCountryToggle />
+
           {/* Stream Play/Pause Toggle */}
           <Button
             size="sm"
@@ -347,6 +354,11 @@ export function LiveTrafficView() {
             totalNodes={totalNodes}
 
             trafficEvents={trafficEvents}
+            attribution={
+              visitorCountry.data?.enabled
+                ? visitorCountry.data.attribution
+                : undefined
+            }
             onPlaceNode={
               canPlaceNodes
                 ? async (id, position) => {
