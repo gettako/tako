@@ -1269,6 +1269,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		})
 
 		// POST /api/v1/services/{id}/maintenance
+		r.With(RequireAdmin).Get("/{id}/move-preview", handleMoveServicePreview(orch))
+		r.With(RequireAdmin).Post("/{id}/move", handleMoveService(orch))
+
 		r.Post("/{id}/maintenance", func(w http.ResponseWriter, r *http.Request) {
 			id := chi.URLParam(r, "id")
 			if _, err := orch.Queries().GetServiceByID(r.Context(), id); err != nil {

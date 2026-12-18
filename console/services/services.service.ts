@@ -122,6 +122,36 @@ export async function createService(
   return adaptService(created)
 }
 
+export interface MoveServicePreview {
+  fromProjectId: string
+  toProjectId: string
+  gained: string[]
+  lost: string[]
+  changed: string[]
+}
+
+/** Which shared variables a move would add, drop or change. Keys only. */
+export function previewMoveService(
+  id: string,
+  projectId: string
+): Promise<MoveServicePreview> {
+  return apiGet<MoveServicePreview>(
+    `/services/${encodeURIComponent(id)}/move-preview?projectId=${encodeURIComponent(projectId)}`
+  )
+}
+
+/** Moves a service to another project. Nothing is redeployed. */
+export async function moveService(
+  id: string,
+  projectId: string
+): Promise<ProjectService> {
+  const moved = await apiPost<ApiService>(
+    `/services/${encodeURIComponent(id)}/move`,
+    { projectId }
+  )
+  return adaptService(moved)
+}
+
 export async function updateService(
   id: string,
   updates: Partial<ProjectService> & Record<string, unknown>
