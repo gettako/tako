@@ -648,18 +648,18 @@ export function ServiceTerminalTab({
       </div>
 
       {/* Terminal Status Footer */}
-      <div className="flex h-7 shrink-0 items-center justify-between border-t border-border bg-muted/20 px-4 font-mono text-[12px] text-muted-foreground">
+      <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-4 border-t border-border bg-muted/20 px-4 py-1 font-mono text-[12px] text-muted-foreground">
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-emerald-500" />
             <span>Connected: {selectedContainer}</span>
           </span>
-          <span>•</span>
+          <span className="hidden sm:inline">•</span>
           <span>Shell: {shell}</span>
         </div>
 
         <div className="flex items-center gap-3">
-          <span>UTF-8</span>
+          <span className="hidden sm:inline">UTF-8</span>
           <span>Buffer: {historyList.length} commands</span>
         </div>
       </div>
