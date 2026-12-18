@@ -169,3 +169,17 @@ describe("formatRawEnv", () => {
     expect(parsed.map((p) => ({ key: p.key, value: p.value }))).toEqual(original)
   })
 })
+
+describe("parseRawEnv export prefix", () => {
+  it("accepts lines copied with `export `", () => {
+    expect(
+      parseRawEnv("export DB_HOST=db\nexport  PORT=80\n# c\nPLAIN=1").map(
+        (e) => [e.key, e.value]
+      )
+    ).toEqual([
+      ["DB_HOST", "db"],
+      ["PORT", "80"],
+      ["PLAIN", "1"],
+    ])
+  })
+})

@@ -63,7 +63,10 @@ export function parseRawEnv(raw: string): SaveEnvVarItem[] {
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("#"))
-    .map((line) => {
+    .map((rawLine) => {
+      let line = rawLine
+      // Copied .env files often start lines with `export `.
+      line = line.replace(/^export\s+/, "")
       const eq = line.indexOf("=")
       if (eq === -1) {
         return { key: line, value: "", isSecret: false }
