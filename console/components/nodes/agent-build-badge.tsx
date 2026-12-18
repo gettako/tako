@@ -22,13 +22,35 @@ const LABELS = {
 /** Marks an agent whose build is not the master's. Nothing is shown when it matches or is unknown. */
 export function AgentBuildBadge({
   build,
+  onUpdate,
 }: {
   build: ClusterNode["agentBuild"]
+  /** When set, a node that is behind the master gets an update button in place of the label. */
+  onUpdate?: () => void
 }) {
   if (build !== "behind" && build !== "ahead" && build !== "differs") {
     return null
   }
   const { text, title, className } = LABELS[build]
+  if (build === "behind" && onUpdate) {
+    return (
+      <button
+        type="button"
+        title="Update this node to the latest version"
+        onClick={(e) => {
+          e.stopPropagation()
+          e.preventDefault()
+          onUpdate()
+        }}
+        className={cn(
+          "relative z-10 shrink-0 rounded-sm border px-1.5 py-0.5 text-[10px] font-medium transition-colors hover:bg-amber-500/20",
+          className
+        )}
+      >
+        {text}, update
+      </button>
+    )
+  }
   return (
     <span
       title={title}

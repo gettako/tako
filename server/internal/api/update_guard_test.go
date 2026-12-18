@@ -43,7 +43,7 @@ func TestUpdatesAreRefusedWhileDeploying(t *testing.T) {
 	}
 
 	// The busy node is refused, naming the deployment.
-	for _, path := range []string{"/api/v1/nodes/node-busy/update", "/api/v1/nodes/node-busy/traefik/upgrade"} {
+	for _, path := range []string{"/api/v1/nodes/node-busy/traefik/upgrade", "/api/v1/system/ota"} {
 		w := post(path, "")
 		if w.Code != http.StatusConflict {
 			t.Fatalf("%s: expected 409, got %d: %s", path, w.Code, w.Body.String())
@@ -58,29 +58,24 @@ func TestUpdatesAreRefusedWhileDeploying(t *testing.T) {
 		}
 	}
 
-	// Another node is unaffected, and so is a forced update.
-	if w := post("/api/v1/nodes/node-idle/update", ""); w.Code != http.StatusOK && w.Code != http.StatusAccepted {
-		t.Fatalf("idle node: got %d: %s", w.Code, w.Body.String())
-	}
-	if w := post("/api/v1/nodes/node-busy/update?force=true", ""); w.Code != http.StatusOK && w.Code != http.StatusAccepted {
+	// A forced update goes through, and the ingress update of the whole cluster is refused like the rest.
+	if w := post("/api/v1/nodes/node-busy/traefik/upgrade?force=true", ""); w.Code == http.StatusConflict {
 		t.Fatalf("forced: got %d: %s", w.Code, w.Body.String())
 	}
-
-	// The control plane update restarts things every node depends on.
-	if w := post("/api/v1/system/update", `{"target":"all"}`); w.Code != http.StatusConflict {
+	if w := post("/api/v1/system/update", `{"target":"traefik"}`); w.Code != http.StatusConflict {
 		t.Fatalf("system update: expected 409, got %d: %s", w.Code, w.Body.String())
 	}
-	if w := post("/api/v1/system/update", `{"target":"all","force":true}`); w.Code != http.StatusOK {
+	if w := post("/api/v1/system/update", `{"target":"traefik","force":true}`); w.Code != http.StatusOK {
 		t.Fatalf("forced system update: got %d: %s", w.Code, w.Body.String())
 	}
 
 	// Finished, and leftover (older than the pipeline timeout) deployments do not block.
 	_, _ = orch.DB().ExecContext(ctx, "UPDATE deployments SET status = 'live' WHERE id = ?", dep.ID)
-	if w := post("/api/v1/nodes/node-busy/update", ""); w.Code == http.StatusConflict {
+	if w := post("/api/v1/nodes/node-busy/traefik/upgrade", ""); w.Code == http.StatusConflict {
 		t.Fatalf("a finished deployment must not block: %s", w.Body.String())
 	}
 	_, _ = orch.DB().ExecContext(ctx, "UPDATE deployments SET status = 'building', created_at = datetime('now', '-30 minutes') WHERE id = ?", dep.ID)
-	if w := post("/api/v1/nodes/node-busy/update", ""); w.Code == http.StatusConflict {
+	if w := post("/api/v1/nodes/node-busy/traefik/upgrade", ""); w.Code == http.StatusConflict {
 		t.Fatalf("a stale deployment must not block: %s", w.Body.String())
 	}
 }

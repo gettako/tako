@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Updating one node from its card, from the node page or from the **behind master** badge now runs the same checked update as the whole cluster: preflight, build, restart, verification and rollback, with the result in the **Nodes** page.
 - A node whose update fails or rolls back reports the last lines of its updater log, shown in the update dialog. A worker that rolls itself back is now reported as soon as it is back, not after the 20 minute timeout.
 - The cluster update checks every selected node before it starts (git checkout and `origin` reachable, Docker and Compose answering, build cache readable, about 3 GB free) and refuses with the node and the reason when one fails, touching nothing.
 - The update dialog lists the titles of the commits that will come in (the first 30 when more are waiting, with the rest counted), not only how many.
@@ -15,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Server and agent now carry the git commit, channel and build time they were built from. Agents report them with every heartbeat; node cards show the real build (for example `dev+43ddb30`) and badge an agent that is behind, ahead of or different from the master. The hardcoded `v1.0.0` is gone: a node that does not report a build shows none. Builds started by the installer, the update action or the documented manual command stamp the commit; images built any other way report `dev+unknown`.
 - Updating an agent, Traefik or the platform is refused while deployments are queued, building or deploying, and lists them; the console asks whether to update anyway (`force`). A stopping agent now waits up to five minutes (`TAKO_SHUTDOWN_GRACE`) for running deployments to finish; the agent service sets `stop_grace_period: 6m`.
 - Workers can join with `--no-traefik` when ports 80/443 belong to another platform. The node enrolls and deploys normally, the console marks it "No ingress", and `install.sh --enable-traefik` adds Traefik later without enrolling again. Nodes report their ingress state (active, disabled, degraded) with every heartbeat.
+
+### Removed
+- `POST /api/v1/nodes/{id}/update` and the `all`, `agents`, `control-plane`, `server` and `console` targets of `POST /api/v1/system/update`, together with the agent's `update-agent` and `update-control-plane` actions. They restarted services with no checks and no way back. Use `POST /api/v1/system/ota` (optionally with `nodeIds`); `system/update` now only accepts `traefik`. A node that still runs a version from before the checked update cannot start it; update it once with the manual command in the upgrading guide.
 
 ### Fixed
 - Update availability is now real: a dev or nightly build asks GitHub how many commits `main` is ahead of the running commit and shows Update available, Up to date, or Update status unknown (for a build that is not a pushed commit, or when GitHub cannot be reached). The invented `v1.4.2-edge` fallback and the claim of a zero-downtime update on GHCR are gone.

@@ -751,44 +751,6 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
-		if action == "update-agent" {
-			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
-				TaskId: taskID,
-				NodeId: nodeID,
-				Result: &takov1.AgentTaskResult_ContainerActionResult{
-					ContainerActionResult: &takov1.ContainerActionResponse{
-						Success: true,
-						Message: "agent update scheduled",
-					},
-				},
-			})
-
-			go func() {
-				time.Sleep(1 * time.Second)
-				d.executeAgentUpdate()
-			}()
-			return
-		}
-
-		if action == "update-control-plane" || action == "update-platform" {
-			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
-				TaskId: taskID,
-				NodeId: nodeID,
-				Result: &takov1.AgentTaskResult_ContainerActionResult{
-					ContainerActionResult: &takov1.ContainerActionResponse{
-						Success: true,
-						Message: "control plane rolling update scheduled",
-					},
-				},
-			})
-
-			go func() {
-				time.Sleep(1 * time.Second)
-				d.executeControlPlaneUpdate()
-			}()
-			return
-		}
-
 		if action == "update-traefik" {
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
 				TaskId: taskID,
@@ -993,27 +955,6 @@ func (d *Daemon) executeHostReboot() {
 	}
 }
 
-// executeAgentUpdate initiates an agent update using Docker helper or systemd fallback.
-func (d *Daemon) executeAgentUpdate() {
-	log.Printf("[tako-agent] executing agent update sequence...")
-
-	if d.dockerCli != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		if err := d.dockerCli.UpdateAgent(ctx); err == nil {
-			log.Printf("[tako-agent] agent updater container launched successfully")
-			return
-		} else {
-			log.Printf("[tako-agent] warning: docker UpdateAgent helper error: %v, attempting direct fallback...", err)
-		}
-	}
-
-	// Direct systemd / standalone fallback
-	if _, err := exec.LookPath("systemctl"); err == nil {
-		_ = exec.Command("systemctl", "restart", "tako-agent").Run()
-	}
-}
-
 // otaStatusPath is where the node's updater leaves its verdict; the host path is /opt/tako/data/agent.
 func (d *Daemon) otaStatusPath() string {
 	return filepath.Join(filepath.Dir(d.cfg.StateFile), "ota-status.json")
@@ -1068,22 +1009,6 @@ func (d *Daemon) scheduleUninstall(purge bool) (bool, string) {
 		}
 	}()
 	return true, "uninstall scheduled"
-}
-
-// executeControlPlaneUpdate initiates rolling upgrade of control plane containers.
-func (d *Daemon) executeControlPlaneUpdate() {
-	log.Printf("[tako-agent] executing control plane rolling upgrade sequence...")
-
-	if d.dockerCli != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		if err := d.dockerCli.UpdateControlPlane(ctx); err == nil {
-			log.Printf("[tako-agent] control plane updater container launched successfully")
-			return
-		} else {
-			log.Printf("[tako-agent] warning: docker UpdateControlPlane helper error: %v", err)
-		}
-	}
 }
 
 // executeTraefikUpdate initiates update of the Traefik ingress container.
