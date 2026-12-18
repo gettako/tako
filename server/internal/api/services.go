@@ -1592,7 +1592,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			hist := orch.GetServiceTelemetryHistory(srv.ID, srv.Slug)
-			latestPt, hasLatest := orch.GetLatestServiceTelemetry(srv.ID, srv.Slug)
+			_, hasLatest := orch.GetLatestServiceTelemetry(srv.ID, srv.Slug)
 
 			points := make([]ServiceMetricItem, 0, count+1)
 
@@ -1610,29 +1610,16 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						DiskWrite:     0,
 					})
 				}
-			} else if len(hist) > 0 {
-				histLen := len(hist)
-				for i := count; i >= 0; i-- {
-					t := now.Add(-time.Duration(i) * step)
-					var pt orchestrator.ServiceTelemetryPoint
-					if i == 0 && hasLatest {
-						pt = latestPt
-					} else {
-						idx := histLen - 1 - i
-						if idx >= 0 && idx < histLen {
-							pt = hist[idx]
-						} else if hasLatest {
-							pt = latestPt
-						}
-					}
-
+			} else {
+				// Real samples at their real times. A grid padded with the last sample made
+				// old times show current numbers and a dead container look alive.
+				for _, pt := range bucketTelemetry(hist, now, count, step) {
 					memPct := int64(0)
 					if memLimit > 0 {
 						memPct = (pt.MemoryUsedMB * 100) / memLimit
 					}
-
 					points = append(points, ServiceMetricItem{
-						Timestamp:     t.Format(time.RFC3339),
+						Timestamp:     pt.Timestamp.UTC().Format(time.RFC3339),
 						CPU:           math.Round(pt.CPUPercent*100) / 100,
 						Memory:        pt.MemoryUsedMB,
 						MemoryPercent: memPct,
@@ -1640,24 +1627,6 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						NetworkTx:     math.Round(pt.NetworkTxKBps*100) / 100,
 						DiskRead:      pt.DiskReadBytes,
 						DiskWrite:     pt.DiskWriteBytes,
-					})
-				}
-			} else if hasLatest {
-				memPct := int64(0)
-				if memLimit > 0 {
-					memPct = (latestPt.MemoryUsedMB * 100) / memLimit
-				}
-				for i := count; i >= 0; i-- {
-					t := now.Add(-time.Duration(i) * step)
-					points = append(points, ServiceMetricItem{
-						Timestamp:     t.Format(time.RFC3339),
-						CPU:           math.Round(latestPt.CPUPercent*100) / 100,
-						Memory:        latestPt.MemoryUsedMB,
-						MemoryPercent: memPct,
-						NetworkRx:     math.Round(latestPt.NetworkRxKBps*100) / 100,
-						NetworkTx:     math.Round(latestPt.NetworkTxKBps*100) / 100,
-						DiskRead:      latestPt.DiskReadBytes,
-						DiskWrite:     latestPt.DiskWriteBytes,
 					})
 				}
 			}
