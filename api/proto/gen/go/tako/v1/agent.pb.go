@@ -230,7 +230,8 @@ type RegisterNodeRequest struct {
 	DockerVersion string                 `protobuf:"bytes,9,opt,name=docker_version,json=dockerVersion,proto3" json:"docker_version,omitempty"`
 	Os            string                 `protobuf:"bytes,10,opt,name=os,proto3" json:"os,omitempty"`
 	KernelVersion string                 `protobuf:"bytes,11,opt,name=kernel_version,json=kernelVersion,proto3" json:"kernel_version,omitempty"`
-	IngressStatus string                 `protobuf:"bytes,13,opt,name=ingress_status,json=ingressStatus,proto3" json:"ingress_status,omitempty"`
+	// Ingress state of the node: "active", "disabled" (worker installed with --no-traefik) or "degraded".
+	IngressStatus string `protobuf:"bytes,13,opt,name=ingress_status,json=ingressStatus,proto3" json:"ingress_status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -534,19 +535,23 @@ func (x *ContainerTelemetry) GetDiskWriteBytes() int64 {
 }
 
 type HeartbeatRequest struct {
-	state                protoimpl.MessageState      `protogen:"open.v1"`
-	NodeId               string                      `protobuf:"bytes,1,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
-	CpuPercent           float64                     `protobuf:"fixed64,2,opt,name=cpu_percent,json=cpuPercent,proto3" json:"cpu_percent,omitempty"`
-	MemoryUsedMb         int64                       `protobuf:"varint,3,opt,name=memory_used_mb,json=memoryUsedMb,proto3" json:"memory_used_mb,omitempty"`
-	DiskUsedGb           float64                     `protobuf:"fixed64,4,opt,name=disk_used_gb,json=diskUsedGb,proto3" json:"disk_used_gb,omitempty"`
-	NetworkRxKbps        float64                     `protobuf:"fixed64,5,opt,name=network_rx_kbps,json=networkRxKbps,proto3" json:"network_rx_kbps,omitempty"`
-	NetworkTxKbps        float64                     `protobuf:"fixed64,6,opt,name=network_tx_kbps,json=networkTxKbps,proto3" json:"network_tx_kbps,omitempty"`
-	UptimeSeconds        int64                       `protobuf:"varint,7,opt,name=uptime_seconds,json=uptimeSeconds,proto3" json:"uptime_seconds,omitempty"`
-	Timestamp            int64                       `protobuf:"varint,8,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
-	Containers           []*ContainerTelemetry       `protobuf:"bytes,9,rep,name=containers,proto3" json:"containers,omitempty"`
-	IngressStatus        string                      `protobuf:"bytes,10,opt,name=ingress_status,json=ingressStatus,proto3" json:"ingress_status,omitempty"`
-	ReportsDeployments   bool                        `protobuf:"varint,11,opt,name=reports_deployments,json=reportsDeployments,proto3" json:"reports_deployments,omitempty"`
-	ActiveDeploymentIds  []string                    `protobuf:"bytes,12,rep,name=active_deployment_ids,json=activeDeploymentIds,proto3" json:"active_deployment_ids,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	NodeId        string                 `protobuf:"bytes,1,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
+	CpuPercent    float64                `protobuf:"fixed64,2,opt,name=cpu_percent,json=cpuPercent,proto3" json:"cpu_percent,omitempty"`
+	MemoryUsedMb  int64                  `protobuf:"varint,3,opt,name=memory_used_mb,json=memoryUsedMb,proto3" json:"memory_used_mb,omitempty"`
+	DiskUsedGb    float64                `protobuf:"fixed64,4,opt,name=disk_used_gb,json=diskUsedGb,proto3" json:"disk_used_gb,omitempty"`
+	NetworkRxKbps float64                `protobuf:"fixed64,5,opt,name=network_rx_kbps,json=networkRxKbps,proto3" json:"network_rx_kbps,omitempty"`
+	NetworkTxKbps float64                `protobuf:"fixed64,6,opt,name=network_tx_kbps,json=networkTxKbps,proto3" json:"network_tx_kbps,omitempty"`
+	UptimeSeconds int64                  `protobuf:"varint,7,opt,name=uptime_seconds,json=uptimeSeconds,proto3" json:"uptime_seconds,omitempty"`
+	Timestamp     int64                  `protobuf:"varint,8,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
+	Containers    []*ContainerTelemetry  `protobuf:"bytes,9,rep,name=containers,proto3" json:"containers,omitempty"`
+	IngressStatus string                 `protobuf:"bytes,10,opt,name=ingress_status,json=ingressStatus,proto3" json:"ingress_status,omitempty"`
+	// True once the agent reports deployment state below, so the master can tell an
+	// agent with nothing running from an older agent that does not report it.
+	ReportsDeployments bool `protobuf:"varint,11,opt,name=reports_deployments,json=reportsDeployments,proto3" json:"reports_deployments,omitempty"`
+	// Deployments whose executor is running on this agent right now.
+	ActiveDeploymentIds []string `protobuf:"bytes,12,rep,name=active_deployment_ids,json=activeDeploymentIds,proto3" json:"active_deployment_ids,omitempty"`
+	// Containers created by deployments, running or not, for resolving interrupted ones.
 	DeploymentContainers []*DeploymentContainerState `protobuf:"bytes,13,rep,name=deployment_containers,json=deploymentContainers,proto3" json:"deployment_containers,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
@@ -677,9 +682,12 @@ type DeploymentContainerState struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	DeploymentId  string                 `protobuf:"bytes,1,opt,name=deployment_id,json=deploymentId,proto3" json:"deployment_id,omitempty"`
 	ContainerName string                 `protobuf:"bytes,2,opt,name=container_name,json=containerName,proto3" json:"container_name,omitempty"`
-	State         string                 `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
-	Health        string                 `protobuf:"bytes,4,opt,name=health,proto3" json:"health,omitempty"`
-	Routed        bool                   `protobuf:"varint,5,opt,name=routed,proto3" json:"routed,omitempty"`
+	// Docker state: running, exited, created, ...
+	State string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
+	// Docker health status: healthy, unhealthy, starting, or empty without a health check.
+	Health string `protobuf:"bytes,4,opt,name=health,proto3" json:"health,omitempty"`
+	// True when the service's route file sends traffic to this container.
+	Routed        bool `protobuf:"varint,5,opt,name=routed,proto3" json:"routed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
