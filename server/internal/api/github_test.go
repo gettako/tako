@@ -47,6 +47,14 @@ func TestGitHubAppAPI(t *testing.T) {
 		if bytes.Contains(rec.Body.Bytes(), []byte(`"slug"`)) {
 			t.Errorf("manifest json must not contain slug field (GitHub App manifest rejects slug)")
 		}
+		if manifest.SetupURL != "https://tako.example.com/settings?tab=git&setup_action=installed" {
+			t.Errorf("unexpected setup_url %q", manifest.SetupURL)
+		}
+		// Without this GitHub only redirects after the first install; configuring an existing
+		// installation strands the user on a GitHub error page.
+		if !manifest.SetupOnUpdate {
+			t.Errorf("setup_on_update must be true so updates return to Tako")
+		}
 		if manifest.DefaultPermissions["contents"] != "read" {
 			t.Errorf("expected contents:read permission")
 		}
