@@ -8,6 +8,7 @@ import { ControlPlaneLoading } from "@/components/layout/control-plane-loading"
 import { GlobalCommandPalette } from "@/components/command-palette/global-command-palette"
 import { AppHeader } from "@/components/layout/app-header"
 import { AppSidebar } from "@/components/layout/app-sidebar"
+import { MobileBottomBar } from "@/components/layout/mobile-bottom-bar"
 import { MobileNavigation } from "@/components/layout/mobile-navigation"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useDeploymentQueue } from "@/hooks/use-deployments"
@@ -64,7 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
+    <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
       <AppSidebar isCollapsed={isCollapsed} navBadges={navBadges} />
 
       <MobileNavigation
@@ -78,7 +79,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <AppHeader
           breadcrumbs={breadcrumbs}
           isCollapsed={isCollapsed}
-          onOpenMobileNavigation={() => setMobileMenuOpen(true)}
           onToggleSidebar={() => setIsCollapsed((prev) => !prev)}
         />
 
@@ -94,6 +94,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {children}
           </motion.div>
         </main>
+
+        <MobileBottomBar onOpenMore={() => setMobileMenuOpen(true)} />
 
         {/* Global ⌘K command palette */}
         <GlobalCommandPalette />
