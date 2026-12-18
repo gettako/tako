@@ -177,6 +177,15 @@ describe("Data Adapters", () => {
     expect(adapted.resourceSpecs?.cpuLimit).toBe(2)
     expect(adapted.resourceSpecs?.memoryLimitMb).toBe(1024)
     expect(adapted.domains?.[0]?.domain).toBe("api.example.com")
+    expect(adapted.oomKills).toBeUndefined()
+
+    const killed = adaptService({
+      ...rawService,
+      oomKills: 3,
+      lastOomAt: "2026-12-18T10:00:00Z",
+    })
+    expect(killed.oomKills).toBe(3)
+    expect(killed.lastOomAt).toBe("2026-12-18T10:00:00Z")
   })
 
   it("adapts ApiDeployment accurately", () => {
