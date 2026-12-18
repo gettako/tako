@@ -8,6 +8,7 @@ import (
 
 	"gettako.dev/tako/internal/github"
 	"gettako.dev/tako/internal/security"
+	"gettako.dev/tako/internal/store/db"
 )
 
 // AuthenticatedCloneURL returns repo with a short-lived GitHub App installation token
@@ -59,4 +60,31 @@ func (o *Orchestrator) AuthenticatedCloneURL(ctx context.Context, repo string) s
 		return repo
 	}
 	return github.WithToken(repo, token)
+}
+
+// SealGitHubAppConfig encrypts the GitHub App credentials of an install that stored them in
+// plaintext. It runs at startup, does nothing once they are encrypted, and reports whether it
+// rewrote the row. A row it cannot parse is left untouched.
+func (o *Orchestrator) SealGitHubAppConfig(ctx context.Context) (bool, error) {
+	row, err := o.queries.GetSetting(ctx, "github_app_config")
+	if err != nil || row.Value == "" {
+		return false, nil
+	}
+	var cfg github.AppConfig
+	if json.Unmarshal([]byte(row.Value), &cfg) != nil {
+		return false, nil
+	}
+	sealed, err := cfg.MarshalSealed()
+	if err != nil {
+		return false, err
+	}
+	// Compare as decoded values: key order and spacing may differ from what was stored.
+	var before, after github.AppConfig
+	_ = json.Unmarshal([]byte(row.Value), &before)
+	_ = json.Unmarshal(sealed, &after)
+	if before.PrivateKey == after.PrivateKey && before.WebhookSecret == after.WebhookSecret && before.ClientSecret == after.ClientSecret {
+		return false, nil
+	}
+	_, err = o.queries.SetSetting(ctx, db.SetSettingParams{Key: "github_app_config", Value: string(sealed)})
+	return err == nil, err
 }

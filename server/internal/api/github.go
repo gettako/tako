@@ -135,7 +135,7 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			// Store in cluster_settings
-			cfgJSON, _ := json.Marshal(config)
+			cfgJSON, _ := config.MarshalSealed()
 			_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
 				Key:   "github_app_config",
 				Value: string(cfgJSON),
@@ -235,7 +235,7 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			if req.InstallationID > 0 {
 				config.InstallationID = &req.InstallationID
 				config.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
-				cfgJSON, _ := json.Marshal(config)
+				cfgJSON, _ := config.MarshalSealed()
 				_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
 					Key:   "github_app_config",
 					Value: string(cfgJSON),
@@ -362,7 +362,7 @@ func syncGitHubInstallationRepos(ctx context.Context, orch *orchestrator.Orchest
 			Key:   "synced_repos",
 			Value: string(b),
 		})
-		cfgJSON, _ := json.Marshal(config)
+		cfgJSON, _ := config.MarshalSealed()
 		_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{
 			Key:   "github_app_config",
 			Value: string(cfgJSON),
@@ -421,7 +421,7 @@ func syncGitHubInstallationRepos(ctx context.Context, orch *orchestrator.Orchest
 		config.InstallationID = nil
 		config.Installations = []GitHubInstallation{}
 		config.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
-		cfgJSON, _ := json.Marshal(config)
+		cfgJSON, _ := config.MarshalSealed()
 		_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{
 			Key:   "github_app_config",
 			Value: string(cfgJSON),
@@ -546,7 +546,7 @@ func syncGitHubInstallationRepos(ctx context.Context, orch *orchestrator.Orchest
 		Value: string(b),
 	})
 
-	cfgJSON, _ := json.Marshal(config)
+	cfgJSON, _ := config.MarshalSealed()
 	_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{
 		Key:   "github_app_config",
 		Value: string(cfgJSON),
@@ -714,7 +714,7 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 					var cfg GitHubAppConfig
 					if err := json.Unmarshal([]byte(setting.Value), &cfg); err == nil {
 						cfg.InstallationID = nil
-						cfgJSON, _ := json.Marshal(cfg)
+						cfgJSON, _ := cfg.MarshalSealed()
 						_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
 							Key:   "github_app_config",
 							Value: string(cfgJSON),
@@ -730,7 +730,7 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 					var cfg GitHubAppConfig
 					if err := json.Unmarshal([]byte(setting.Value), &cfg); err == nil {
 						cfg.InstallationID = &instPayload.Installation.ID
-						cfgJSON, _ := json.Marshal(cfg)
+						cfgJSON, _ := cfg.MarshalSealed()
 						_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
 							Key:   "github_app_config",
 							Value: string(cfgJSON),

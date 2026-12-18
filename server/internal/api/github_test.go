@@ -9,10 +9,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"gettako.dev/tako/internal/api"
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store/db"
 )
 
@@ -154,7 +156,7 @@ func TestGitHubAppAPI(t *testing.T) {
 		_ = json.Unmarshal([]byte(setting.Value), &cfg)
 
 		pingBody := []byte(`{}`)
-		mac := hmac.New(sha256.New, []byte(cfg.WebhookSecret))
+		mac := hmac.New(sha256.New, []byte(storedWebhookSecret(t, cfg.WebhookSecret)))
 		mac.Write(pingBody)
 		sig := "sha256=" + hex.EncodeToString(mac.Sum(nil))
 
@@ -215,7 +217,7 @@ func TestGitHubAppAPI(t *testing.T) {
 			}
 		}`)
 
-		mac := hmac.New(sha256.New, []byte(cfg.WebhookSecret))
+		mac := hmac.New(sha256.New, []byte(storedWebhookSecret(t, cfg.WebhookSecret)))
 		mac.Write(pushBody)
 		sig := "sha256=" + hex.EncodeToString(mac.Sum(nil))
 
@@ -300,4 +302,17 @@ func TestGitHubAppAPI(t *testing.T) {
 			t.Fatalf("expected 200 for valid signature, got %d: %s", recValid.Code, recValid.Body.String())
 		}
 	})
+}
+
+// The webhook secret is stored encrypted; tests sign with the decrypted value.
+func storedWebhookSecret(t *testing.T, stored string) string {
+	t.Helper()
+	if !strings.HasPrefix(stored, "enc:v1:") {
+		t.Fatalf("webhook secret must be stored encrypted, got %q", stored)
+	}
+	plain, err := security.Decrypt(stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return plain
 }
