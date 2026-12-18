@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -53,23 +55,37 @@ func compareWithMain(ctx context.Context, commit string) mainComparison {
 		Status  string `json:"status"`
 		AheadBy int    `json:"ahead_by"`
 		HTMLURL string `json:"html_url"`
-		Commits []struct {
-			SHA string `json:"sha"`
-		} `json:"commits"`
 	}
 	if json.NewDecoder(resp.Body).Decode(&body) != nil {
 		return mainComparison{Status: updateUnknown}
 	}
 	switch body.Status {
 	case "ahead": // main has commits this build lacks
-		out := mainComparison{Status: updateAvailable, CommitsBehind: body.AheadBy, URL: body.HTMLURL}
-		if n := len(body.Commits); n > 0 {
-			out.LatestCommit = body.Commits[n-1].SHA
-		}
-		return out
+		return mainComparison{Status: updateAvailable, CommitsBehind: body.AheadBy, URL: body.HTMLURL, LatestCommit: mainHead(ctx)}
 	case "identical", "behind": // up to date, or this build is ahead of main
 		return mainComparison{Status: updateUpToDate, URL: body.HTMLURL}
 	default: // diverged
 		return mainComparison{Status: updateUnknown, URL: body.HTMLURL}
 	}
+}
+
+// mainHead returns the commit at the head of main, or "" when GitHub cannot say. The compare
+// response lists commits oldest first and only one page of them, so its last entry is not the head.
+func mainHead(ctx context.Context) string {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, githubAPI+"/repos/gettako/tako/commits/main", nil)
+	if err != nil {
+		return ""
+	}
+	req.Header.Set("User-Agent", "Tako-Platform-Updater")
+	req.Header.Set("Accept", "application/vnd.github.sha")
+	resp, err := (&http.Client{Timeout: 4 * time.Second}).Do(req)
+	if err != nil || resp.StatusCode != http.StatusOK {
+		if resp != nil {
+			resp.Body.Close()
+		}
+		return ""
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 64))
+	return strings.TrimSpace(string(b))
 }

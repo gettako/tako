@@ -17,7 +17,7 @@ func TestCompareWithMain(t *testing.T) {
 		wantBehind int
 		wantLatest string
 	}{
-		{"main is ahead", "abc1234", 200, `{"status":"ahead","ahead_by":3,"html_url":"u","commits":[{"sha":"c1"},{"sha":"c2"},{"sha":"c3"}]}`, updateAvailable, 3, "c3"},
+		{"main is ahead", "abc1234", 200, `{"status":"ahead","ahead_by":300,"html_url":"u"}`, updateAvailable, 300, "mainhead123"},
 		{"identical", "abc1234", 200, `{"status":"identical","ahead_by":0}`, updateUpToDate, 0, ""},
 		{"build is ahead of main", "abc1234", 200, `{"status":"behind"}`, updateUpToDate, 0, ""},
 		{"diverged", "abc1234", 200, `{"status":"diverged"}`, updateUnknown, 0, ""},
@@ -29,6 +29,10 @@ func TestCompareWithMain(t *testing.T) {
 	for _, c := range cases {
 		var gotPath string
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/repos/gettako/tako/commits/main" {
+				_, _ = w.Write([]byte("mainhead123\n"))
+				return
+			}
 			gotPath = r.URL.Path
 			w.WriteHeader(c.code)
 			_, _ = w.Write([]byte(c.body))
