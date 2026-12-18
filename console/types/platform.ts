@@ -620,5 +620,7 @@ export interface HttpTrafficEvent {
   nodeId: string
   nodeName?: string
   host?: string
+  /** ISO country code of the visitor, when visitor countries are on. */
+  country?: string
   sourcePoint?: { x: number; y: number }
 }

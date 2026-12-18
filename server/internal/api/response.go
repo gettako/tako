@@ -46,6 +46,7 @@ var allowedSettingKeys = map[string]bool{
 	"cluster_backup_snapshots": true,
 	"notifications":            true,
 	"network_settings":         true,
+	"live_map_settings":        true,
 }
 
 // RespondJSON writes a standardized JSON response with status code.

@@ -47,6 +47,7 @@ export function takeNewEvents(
       nodeId: raw.nodeId ?? "",
       nodeName: raw.nodeName,
       host: raw.host,
+      country: raw.country,
     })
   }
   if (seen.size > MAX_SEEN) {

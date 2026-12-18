@@ -15,6 +15,7 @@ import (
 	"gettako.dev/tako/internal/api"
 	"gettako.dev/tako/internal/config"
 	"gettako.dev/tako/internal/events"
+	"gettako.dev/tako/internal/geoip"
 	internalgrpc "gettako.dev/tako/internal/grpc"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/pki"
@@ -105,6 +106,12 @@ func main() {
 	api.StartVolumeBackupScheduler(ctx, orch, 1*time.Minute)
 	cronScheduler := orchestrator.NewCronScheduler(orch)
 	cronScheduler.StartScheduler(ctx, 15*time.Second)
+
+	if countries, err := geoip.Open(cfg.GeoIPDBPath); err == nil {
+		defer countries.Close()
+		api.SetCountryDB(countries)
+		log.Printf("visitor country database loaded from %s", cfg.GeoIPDBPath)
+	}
 
 	router := api.NewRouter(db, orch)
 

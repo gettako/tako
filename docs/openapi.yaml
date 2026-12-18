@@ -592,6 +592,22 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/ingress/visitor-country:
+    get:
+      summary: Visitor country status
+      description: Whether a country database is installed and whether visitor countries are turned on. When both are true, access log entries carry a `country` code resolved on the server.
+      operationId: getVisitorCountryStatus
+      tags:
+      - Ingress
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitorCountryStatus'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
   /api/v1/ingress/access-logs:
     get:
       summary: Global ingress access logs
@@ -3385,6 +3401,18 @@ components:
           schema:
             $ref: '#/components/schemas/SuccessResponse'
   schemas:
+    VisitorCountryStatus:
+      type: object
+      required:
+      - available
+      - enabled
+      properties:
+        available:
+          type: boolean
+        enabled:
+          type: boolean
+        attribution:
+          type: string
     MoveServicePreview:
       type: object
       properties:
@@ -3503,6 +3531,9 @@ components:
           type: string
         clientIp:
           type: string
+        country:
+          type: string
+          description: ISO country code of the visitor. Present only when visitor countries are on and a database is installed.
         method:
           type: string
         path:
