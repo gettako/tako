@@ -28,8 +28,8 @@ gettako/
 
 ## Prerequisites
 
-- **Go**: Version 1.24+
-- **Node.js**: Version 20+ (LTS) & `npm`
+- **Go**: Version 1.27+ (see `go.mod`)
+- **Bun**: for the console (package manager and test runner)
 - **Docker**: Version 24+ & Docker Compose v2
 - **Protocol Buffer Tools** (*only needed when modifying `.proto`*):
   - `protoc`
@@ -74,8 +74,8 @@ In a separate terminal:
 
 ```bash
 cd console
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) to view the console.
@@ -84,14 +84,16 @@ Open [http://localhost:3000](http://localhost:3000) to view the console.
 
 ```bash
 cd api/proto
-protoc --go_out=. --go_opt=paths=source_relative \
-       --go-grpc_out=. --go-grpc_opt=paths=source_relative \
+protoc -I . --go_out=gen/go --go_opt=paths=source_relative \
+       --go-grpc_out=gen/go --go-grpc_opt=paths=source_relative \
        tako/v1/*.proto
 ```
 
+The generated files under `gen/go` are committed. Keep the `protoc` version line in their headers unchanged so a regeneration does not show up as a diff.
+
 ### 6. Validate OpenAPI Specification & Endpoints
 
-When modifying API routes in `server/internal/api/`, ensure all routes are documented in `api/openapi.yaml`:
+When modifying API routes in `server/internal/api/`, document them in **both** `api/openapi.yaml` and `docs/openapi.yaml` (they are separate files), then check coverage:
 
 ```bash
 # Verify all endpoints are documented
@@ -110,13 +112,15 @@ go test -v -run TestAllServerEndpointsDocumentedInOpenAPI ./internal/api/...
 - Write unit tests for new logic (`*_test.go`).
 
 ### TypeScript & React (`console/`)
+- Format with `bun run format` (oxfmt); `bun run format:check` must pass.
 - Strictly type props, API responses, and hooks. Avoid `any`.
 - Keep components focused and reusable.
 - Use Tailwind CSS v4 utilities according to the design system palette.
 - Verify components render cleanly in dark and light modes.
 
-### Documentation (`README.md`)
+### Documentation (`README.md`, `docs/`, `CHANGELOG.md`)
 - Keep documentation synchronized with active codebase implementations.
+- Add a line to `CHANGELOG.md` under **Unreleased** for anything a user or operator would notice.
 - Write documentation in clear English.
 - Avoid promotional fluff, empty buzzwords, and unsubstantiated claims.
 
@@ -138,6 +142,7 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
 - `feat`: A new feature
 - `fix`: A bug fix
 - `docs`: Documentation updates
+- `style`: Formatting only, no behavior change
 - `refactor`: Code change that neither fixes a bug nor adds a feature
 - `perf`: Performance improvement
 - `test`: Adding or correcting tests
@@ -159,8 +164,9 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
    # Agent tests
    cd ../agent && go test -v ./...
 
-   # Console build check
-   cd ../console && npm run build
+   # Console: lint, typecheck, tests, format and build (the same as CI)
+   cd ../console && bun run lint && bun run typecheck && bun test \
+     && bun run format:check && bun run build
    ```
 3. Commit your changes using conventional commit messages.
-4. Push your branch and open a Pull Request against `main`.
+4. Push your branch and open a Pull Request against `main`: one issue per pull request. Keep history linear; pull requests are merged by rebase, without merge commits.

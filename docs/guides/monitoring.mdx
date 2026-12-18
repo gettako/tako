@@ -21,6 +21,12 @@ If a node stops reporting, the master marks it **Offline** after about
 15 seconds and records an audit event. Running containers on that node
 keep serving; only management and new deployments to it pause.
 
+## Service metrics and memory limits
+
+The service page shows CPU, memory and network from the container's own samples, at the times they were taken. When a container is gone the numbers stop; they are not carried forward.
+
+If the kernel kills a service for exceeding its memory limit (OOM kill), Docker restarts the container and the service looks healthy again. Tako records each kill: the service overview shows how many happened in the last 24 hours and when the last one was, the API returns `oomKills` and `lastOomAt` on the service, and the audit log gets a `service_oom_killed` entry. If it keeps happening, raise the memory limit under **Settings** or look for a leak.
+
 ## Logs
 
 - **Build and runtime logs** stream live in the service view during and

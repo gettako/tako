@@ -16,7 +16,7 @@ The full flow is in [Architecture](/architecture#agent-security).
 
 ## What is encrypted at rest
 
-Environment variable values, registry passwords, webhook secrets and the CA key are encrypted with AES-256-GCM before they are written to the database. The key comes from `TAKO_ENCRYPTION_KEY`, or from `TAKO_AUTH_SECRET` when that is not set. The installer generates `TAKO_AUTH_SECRET` and keeps it in `/opt/tako/.env`.
+Environment variable values, registry passwords, webhook secrets, the GitHub App private key and secrets, and the CA key are encrypted with AES-256-GCM before they are written to the database. The key comes from `TAKO_ENCRYPTION_KEY`, or from `TAKO_AUTH_SECRET` when that is not set. The installer generates `TAKO_AUTH_SECRET` and keeps it in `/opt/tako/.env`.
 
 <Warning>
   If that secret changes or is lost, stored secrets and the CA key cannot be decrypted. Keep a copy of `.env` next to your [snapshots](/guides/backups). Reinstalling over kept data reuses the existing secret.
@@ -25,7 +25,7 @@ Environment variable values, registry passwords, webhook secrets and the CA key 
 ## People and sessions
 
 - Accounts have one of two roles: `admin` or `member`. Removing a node and reissuing the server certificate need an admin.
-- Console sessions use an HTTP-only cookie that lasts 24 hours.
+- Console sessions use an HTTP-only cookie that lasts 24 hours. The server keeps only a hash of each session token, so signing in again is not needed after a restart or an update. Revoke one session, or all but the current one, under **Settings**; a revoked session stops working at once. Restoring a snapshot replaces the users and signs everyone out.
 - Accounts can add passkeys and two-factor authentication. Turn on 2FA for every admin.
 - Invites fix the role at creation; the invitee cannot choose a higher one.
 - The admin password is shown once by the installer. Change it after the first sign-in.

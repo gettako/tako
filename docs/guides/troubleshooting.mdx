@@ -50,6 +50,18 @@ Another proxy owns the ports. Stop it, or install the worker without Traefik: ad
 - **No ingress**: the worker was installed with `--no-traefik`. Run `sudo bash /opt/tako/src/install.sh --enable-traefik` when ports `80` and `443` are free.
 - **Ingress down**: `tako-traefik` is not running. Check `docker logs tako-traefik` on the node; a bind error on `:80` or `:443` means another process has the port (`sudo ss -ltnup | grep -E ':(80|443)\b'`).
 
+## A domain shows "Not routed" or cannot be added
+
+The service runs on a node without Traefik (**No ingress**), so Tako cannot route a domain there. Enable Traefik on the node (`sudo bash /opt/tako/src/install.sh --enable-traefik`), or route the hostname in the ingress that owns ports `80` and `443`. Domains that were added before stay listed and can be removed.
+
+## A service keeps restarting but looks healthy
+
+Check the service overview for an out-of-memory warning, or the audit log for `service_oom_killed`. The kernel kills a process that exceeds the memory limit and Docker restarts the container. Raise the limit in the service settings. See [Monitoring](/guides/monitoring).
+
+## Push or tag deploys do not start
+
+Open the GitHub App's **Advanced** tab on GitHub and check recent deliveries. A `404` means the webhook URL is wrong: it must end in `/api/v1/webhooks/github`. Apps created by an older version are corrected the next time repositories are synced (**Settings → Git**). `401 invalid signature` means the secret does not match; reconnect the app.
+
 ## A service stays unhealthy
 
 When a node goes offline its services are marked unhealthy. They return to healthy on the first heartbeat that reports a running container for them. If one does not:
