@@ -144,6 +144,9 @@ type ServiceDomainResponse struct {
 	InternalPath    string `json:"internalPath,omitempty"`
 	TargetService   string `json:"targetService,omitempty"`
 	CreatedAt       string `json:"createdAt"`
+	// Ingress is the ingress status of the node serving the domain: active, disabled (no Traefik),
+	// degraded (Traefik down) or unknown. Anything but active means the domain is not routed.
+	Ingress string `json:"ingress,omitempty"`
 	// Warning is set when the domain is saved but cannot serve traffic yet.
 	Warning string `json:"warning,omitempty"`
 }
@@ -492,6 +495,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					return
 				}
 				req.Domains[i] = cleanDom
+			}
+			if len(req.Domains) > 0 && strings.ToLower(strings.TrimSpace(req.Type)) != "database" &&
+				refuseDomainWithoutIngress(w, r.Context(), orch, req.NodeID) {
+				return
 			}
 
 			svcType := strings.ToLower(strings.TrimSpace(req.Type))
@@ -964,8 +971,18 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				validatedTagPattern = &ntp
 			}
 			if req.Domains != nil {
+				current := map[string]bool{}
+				if existing, err := orch.Queries().ListServiceDomains(r.Context(), id); err == nil {
+					for _, e := range existing {
+						current[e.Domain] = true
+					}
+				}
 				for _, d := range *req.Domains {
 					dom := strings.TrimSpace(strings.ToLower(d.Domain))
+					// Keeping or removing domains on a node without Traefik is fine; adding one is not.
+					if dom != "" && !current[dom] && refuseDomainWithoutIngress(w, r.Context(), orch, srv.NodeID) {
+						return
+					}
 					if !isValidServiceDomain(dom) {
 						RespondError(w, http.StatusBadRequest, "invalid domain format")
 						return
