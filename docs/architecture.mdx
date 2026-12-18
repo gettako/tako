@@ -94,7 +94,7 @@ Communication between `tako-server` and `tako-agent` relies on gRPC services def
    - The agent continuously streams back step-by-step build events, container logs, and execution status.
 2. **`StreamTelemetry`**:
    - The agent periodically streams CPU utilization, RAM usage, disk I/O metrics, network rx/tx throughput, and active container inventories to the master.
-   - The master computes round-trip latency (RTT) dynamically for telemetry analysis and dashboard display.
+   - The master records the time of the last heartbeat for each node; the console shows it as "last heartbeat". Round-trip latency is not measured.
 
 ---
 

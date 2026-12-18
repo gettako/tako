@@ -6,7 +6,7 @@ import { ClusterMonitorView } from "@/components/monitor/cluster-monitor-view"
 export const metadata: Metadata = {
   title: "Cluster Monitor",
   description:
-    "Real-time edge node telemetry, aggregate cluster compute, and gRPC stream monitoring.",
+    "Aggregate cluster compute, memory and container figures, and resource trends for every node.",
 }
 
 export default function MonitorPage() {

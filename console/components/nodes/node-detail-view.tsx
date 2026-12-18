@@ -45,7 +45,6 @@ import {
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useNode,
-  usePingNode,
   useRestartNodeAgent,
   usePruneNodeDisk,
 } from "@/hooks/use-nodes"
@@ -84,7 +83,6 @@ interface NodeDetailViewProps {
 
 export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const { data: nodeQuery } = useNode(nodeId)
-  const pingMutation = usePingNode()
   const restartAgentMutation = useRestartNodeAgent()
   const pruneDiskMutation = usePruneNodeDisk()
 
@@ -102,10 +100,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const [activeTab, setActiveTab] = React.useState<TabType>("metrics")
   const tabBarRef = useScrollActiveTab<HTMLDivElement>(activeTab)
   const [copiedIp, setCopiedIp] = React.useState(false)
-  const [isPinging, setIsPinging] = React.useState(false)
-  const [currentPing, setCurrentPing] = React.useState<number | null>(
-    () => node?.grpcLatencyMs ?? null
-  )
   const [isRestartingAgent, setIsRestartingAgent] = React.useState(false)
   const [agentRestartSuccess, setAgentRestartSuccess] = React.useState(false)
   const [isPruning, setIsPruning] = React.useState(false)
@@ -177,20 +171,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     if (await copyToClipboard(node.ipAddress)) {
       setCopiedIp(true)
       setTimeout(() => setCopiedIp(false), 2000)
-    }
-  }
-
-  const handlePingNode = async () => {
-    if (!node) return
-    setIsPinging(true)
-    try {
-      const roundtrip = await pingMutation.mutateAsync(node.id)
-      setCurrentPing(roundtrip)
-    } catch {
-      // If node is unreachable, accurately reflect null latency rather than fabricating fake numbers
-      setCurrentPing(null)
-    } finally {
-      setIsPinging(false)
     }
   }
 
@@ -345,26 +325,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               <span>Disk pruned</span>
             </span>
           )}
-
-          <Button
-            size="md"
-            variant="outline"
-            onClick={handlePingNode}
-            disabled={isPinging}
-            className="gap-1.5 font-mono text-xs"
-          >
-            <Radio
-              className={cn(
-                "size-3.5 text-emerald-500",
-                isPinging && "animate-spin"
-              )}
-            />
-            <span>
-              {isPinging
-                ? "Probing..."
-                : `Ping (${currentPing ?? node.grpcLatencyMs}ms)`}
-            </span>
-          </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -538,12 +498,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             <Shield className="size-4 text-primary" />
           </div>
           <div className="mt-2 space-y-1.5 font-mono text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">gRPC Version:</span>
-              <span className="font-semibold text-foreground">
-                {node.grpcVersion}
-              </span>
-            </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Docker Engine:</span>
               <span className="font-semibold text-foreground">
@@ -809,33 +763,41 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           </div>
         )}
 
-        {/* Tab 2: Live gRPC Telemetry Stream */}
+        {/* Tab 2: Latest agent report */}
         {activeTab === NODE_DETAIL_TAB.TELEMETRY && (
           <div className="space-y-3">
             <div className="flex flex-col gap-2 font-mono text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
-                <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
+                <span
+                  className={cn(
+                    "size-2 rounded-full",
+                    node.agentConnected ? "bg-emerald-500" : "bg-red-500"
+                  )}
+                />
                 <span className="font-medium text-foreground">
-                  gRPC Agent Stream (Channel: READY)
+                  {node.agentConnected
+                    ? "Agent connected"
+                    : "Agent not connected"}
                 </span>
               </div>
-              <div className="flex items-center gap-3">
-                <span>Keepalive: 5000ms</span>
-                <span className="rounded border border-border/80 bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground uppercase">
-                  Live Telemetry Log
-                </span>
-              </div>
+              <span>Last heartbeat: {node.lastHeartbeat}</span>
             </div>
 
             <CodeHighlighter
               language="log"
-              code={`# Establishing bidirectional streaming RPC to ${node.ipAddress}:50051
-[gRPC Handshake] mTLS certificate verified: subject=tako-agent/${node.name}
-[Heartbeat ACK] Ingestion latency: ${currentPing ?? node.grpcLatencyMs}ms (Protocol: HTTP/2 gRPC Frame)
-[Resource Sample] CPU: ${node.cpuPercent}% | Memory: ${memoryUsedGb}/${node.totalMemoryGb}GB | Disk: ${node.diskPercent}%
-[Container Supervisor] Running containers count: ${containers.length} | Status: Healthy
-[Watchdog] Network throughput RX: 18.4 MB/s, TX: 34.2 MB/s
-[Agent Telemetry] Next sample scheduled in 5.00s`}
+              code={[
+                `# Latest values reported by the agent on ${node.name} (${node.ipAddress})`,
+                `cpu: ${node.cpuPercent}%`,
+                `memory: ${memoryUsedGb}/${node.totalMemoryGb} GB (${node.memoryPercent}%)`,
+                `disk: ${node.diskPercent}% of ${node.diskTotalGb} GB`,
+                `containers: ${containers.length}`,
+                ...(node.networkRxKbps !== undefined &&
+                node.networkTxKbps !== undefined
+                  ? [
+                      `network: rx ${node.networkRxKbps.toFixed(1)} kB/s, tx ${node.networkTxKbps.toFixed(1)} kB/s`,
+                    ]
+                  : []),
+              ].join("\n")}
               maxHeight="max-h-[500px]"
               showLineNumbers={true}
               showCopy={true}

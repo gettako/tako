@@ -28,7 +28,6 @@ import {
   type ApiUser,
 } from "@/lib/api"
 import { toApiPortMappings } from "@/lib/ports"
-import { subscribeGeoIp } from "@/lib/geoip"
 import { getAuditLogs, createAuditLog } from "@/services/audit.service"
 import {
   getProjects,
@@ -1055,29 +1054,6 @@ export function PlatformDataProvider({
       if (serviceRefreshTimer.current) clearTimeout(serviceRefreshTimer.current)
       if (nodeRefreshTimer.current) clearTimeout(nodeRefreshTimer.current)
     }
-  }, [])
-
-  React.useEffect(() => {
-    const unsubscribe = subscribeGeoIp((ip, geo) => {
-      setNodes((current) =>
-        current.map((node) => {
-          const targetIp = (node.publicIp || node.ipAddress || "").trim()
-          if (targetIp !== ip) return node
-          return {
-            ...node,
-            location: {
-              code: geo.code,
-              name: geo.city ? `${geo.city}, ${geo.country}` : geo.country,
-              flag: geo.flag,
-              city: geo.city,
-              lat: geo.lat,
-              lng: geo.lng,
-            },
-          }
-        })
-      )
-    })
-    return unsubscribe
   }, [])
 
   const login = React.useCallback(

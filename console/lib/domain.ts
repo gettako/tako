@@ -4,7 +4,7 @@ import {
   type ClusterNode,
   type ServiceDomain,
 } from "@/types/platform"
-import { isPrivateIp } from "@/lib/geoip"
+import { isPrivateIp } from "@/lib/ip"
 
 export function resolveClusterDnsTargetIp(
   nodes: Pick<ClusterNode, "role" | "status" | "publicIp" | "ipAddress">[]

@@ -4,9 +4,8 @@ import type { Metadata } from "next"
 import { LiveTrafficView } from "@/components/live/live-traffic-view"
 
 export const metadata: Metadata = {
-  title: "Cluster Topology & Telemetry",
-  description:
-    "Real-time cluster node geographic distribution, connection latency, and live telemetry stream.",
+  title: "Live",
+  description: "Nodes on a world map and the live Traefik access log.",
 }
 
 export default function LivePage() {
