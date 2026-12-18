@@ -98,13 +98,13 @@ func (c *otaCoordinator) Current() *OTARun {
 }
 
 // Pending lists the nodes that are not on target yet, so a request can tell there is nothing to do.
-func (c *otaCoordinator) Pending(ctx context.Context, target, serverCommit string) ([]otaNodeInfo, error) {
+func (c *otaCoordinator) Pending(ctx context.Context, target, serverCommit string, only []string) ([]otaNodeInfo, error) {
 	nodes, err := c.host.Nodes(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var out []otaNodeInfo
-	for _, n := range nodes {
+	for _, n := range selectNodes(nodes, only) {
 		commit := n.Commit
 		if n.Master && serverCommit != "" {
 			commit = serverCommit
@@ -116,12 +116,35 @@ func (c *otaCoordinator) Pending(ctx context.Context, target, serverCommit strin
 	return out, nil
 }
 
-// Start begins a run for target. The master must be connected, since only its agent can update the
-// control plane; workers that are offline are skipped and reported.
-func (c *otaCoordinator) Start(ctx context.Context, target, snapshotID, serverCommit string) (*OTARun, error) {
+// selectNodes keeps the nodes named in only, or all of them when only is empty.
+func selectNodes(nodes []otaNodeInfo, only []string) []otaNodeInfo {
+	if len(only) == 0 {
+		return nodes
+	}
+	want := map[string]bool{}
+	for _, id := range only {
+		want[id] = true
+	}
+	var out []otaNodeInfo
+	for _, n := range nodes {
+		if want[n.ID] {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// Start begins a run for target over only (every node when empty). When the master is part of it
+// it must be connected, since only its agent can update the control plane; workers that are
+// offline are skipped and reported.
+func (c *otaCoordinator) Start(ctx context.Context, target, snapshotID, serverCommit string, only []string) (*OTARun, error) {
 	nodes, err := c.host.Nodes(ctx)
 	if err != nil {
 		return nil, err
+	}
+	nodes = selectNodes(nodes, only)
+	if len(nodes) == 0 {
+		return nil, errors.New("none of the selected nodes exist")
 	}
 	c.mu.Lock()
 	if c.run != nil && c.run.State == "running" {
@@ -137,7 +160,7 @@ func (c *otaCoordinator) Start(ctx context.Context, target, snapshotID, serverCo
 			workers = append(workers, nodes[i])
 		}
 	}
-	if master == nil || !master.Connected {
+	if master != nil && !master.Connected {
 		c.mu.Unlock()
 		return nil, errors.New("the master node's agent is not connected, so the control plane cannot be updated")
 	}
@@ -154,11 +177,13 @@ func (c *otaCoordinator) Start(ctx context.Context, target, snapshotID, serverCo
 		}
 		run.Nodes = append(run.Nodes, n)
 	}
-	m := OTANode{NodeID: master.ID, Name: master.Name, Master: true, From: serverCommit, State: otaPending}
-	if sameCommit(serverCommit, target) && sameCommit(master.Commit, target) {
-		m.State, m.Message = otaSucceeded, "already on this build"
+	if master != nil {
+		m := OTANode{NodeID: master.ID, Name: master.Name, Master: true, From: serverCommit, State: otaPending}
+		if sameCommit(serverCommit, target) && sameCommit(master.Commit, target) {
+			m.State, m.Message = otaSucceeded, "already on this build"
+		}
+		run.Nodes = append(run.Nodes, m)
 	}
-	run.Nodes = append(run.Nodes, m)
 	c.run = run
 	c.saveLocked()
 	c.mu.Unlock()
