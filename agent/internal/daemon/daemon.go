@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -78,6 +79,26 @@ func (d *Daemon) registerActiveDeploy(depID string, cancel context.CancelFunc) {
 		d.activeDeploys = make(map[string]context.CancelFunc)
 	}
 	d.activeDeploys[depID] = cancel
+}
+
+// activeDeploymentIDs returns the deployments whose executor is running on this agent.
+func (d *Daemon) activeDeploymentIDs() []string {
+	d.deployMu.Lock()
+	defer d.deployMu.Unlock()
+	ids := make([]string, 0, len(d.activeDeploys))
+	for id := range d.activeDeploys {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+// traefikDynamicDir is where the executor writes route files.
+func traefikDynamicDir() string {
+	if dir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR"); dir != "" {
+		return dir
+	}
+	return "/etc/tako/traefik/dynamic"
 }
 
 func (d *Daemon) unregisterActiveDeploy(depID string) {
@@ -339,6 +360,18 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 		containers = d.dockerCli.GetCachedTelemetry()
 	}
 
+	// Snapshot the active deployments before listing containers: a deployment missing from the
+	// active list has then finished before the container list below was taken.
+	activeDeployments := d.activeDeploymentIDs()
+	var deploymentContainers []*takov1.DeploymentContainerState
+	reportsDeployments := false
+	if d.dockerCli != nil {
+		if states, err := d.dockerCli.DeploymentContainerStates(ctx, traefikDynamicDir()); err == nil {
+			deploymentContainers = states
+			reportsDeployments = true
+		}
+	}
+
 	req := &takov1.HeartbeatRequest{
 		NodeId:        nodeID,
 		CpuPercent:    snap.CPUPercent,
@@ -350,6 +383,10 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 		Timestamp:     snap.Timestamp,
 		Containers:    containers,
 		IngressStatus: d.ingressStatus(ctx),
+
+		ReportsDeployments:   reportsDeployments,
+		ActiveDeploymentIds:  activeDeployments,
+		DeploymentContainers: deploymentContainers,
 	}
 
 	// Dedicated RPC context with 5s timeout

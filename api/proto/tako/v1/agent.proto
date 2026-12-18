@@ -88,6 +88,24 @@ message HeartbeatRequest {
   int64 timestamp = 8;
   repeated ContainerTelemetry containers = 9;
   string ingress_status = 10;
+  // True once the agent reports deployment state below, so the master can tell an
+  // agent with nothing running from an older agent that does not report it.
+  bool reports_deployments = 11;
+  // Deployments whose executor is running on this agent right now.
+  repeated string active_deployment_ids = 12;
+  // Containers created by deployments, running or not, for resolving interrupted ones.
+  repeated DeploymentContainerState deployment_containers = 13;
+}
+
+message DeploymentContainerState {
+  string deployment_id = 1;
+  string container_name = 2;
+  // Docker state: running, exited, created, ...
+  string state = 3;
+  // Docker health status: healthy, unhealthy, starting, or empty without a health check.
+  string health = 4;
+  // True when the service's route file sends traffic to this container.
+  bool routed = 5;
 }
 
 message HeartbeatResponse {

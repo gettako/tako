@@ -40,7 +40,8 @@ type Orchestrator struct {
 	masterNodeID string
 	pki          *pki.Authority
 
-	deployQ deployQueue
+	deployQ    deployQueue
+	reconciler deployReconciler
 }
 
 // New initializes an Orchestrator with database, event bus, and session stores.
@@ -217,6 +218,7 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 		return nil, status.Errorf(codes.Internal, "failed to update heartbeat: %v", err)
 	}
 	o.setIngressStatus(ctx, nodeID, req.GetIngressStatus())
+	o.reconcileInterruptedDeployments(ctx, nodeID, req)
 
 	memTotal := int64(8192)
 	diskTotal := int64(100)

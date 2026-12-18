@@ -149,3 +149,16 @@ func (o *Orchestrator) TriggerEnvRedeploy(ctx context.Context, serviceID string)
 	q.pendingEnv[serviceID] = dep.ID
 	return dep, nil
 }
+
+// cancelPipeline stops the running pipeline for depID without marking it cancelled, for a
+// deployment that was resolved some other way. It reports whether a pipeline was running.
+func (q *deployQueue) cancelPipeline(depID string) bool {
+	q.cancelMu.Lock()
+	cancel := q.activeCancels[depID]
+	q.cancelMu.Unlock()
+	if cancel == nil {
+		return false
+	}
+	cancel()
+	return true
+}
