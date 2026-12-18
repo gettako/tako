@@ -31,6 +31,7 @@ type OTANode struct {
 	From      string    `json:"from"`
 	State     string    `json:"state"`
 	Message   string    `json:"message,omitempty"`
+	Log       string    `json:"log,omitempty"` // the node updater's last lines when it failed or rolled back
 	StartedAt time.Time `json:"startedAt,omitempty"`
 }
 
@@ -58,7 +59,8 @@ type otaNodeInfo struct {
 // otaHost is the cluster as the coordinator sees it.
 type otaHost interface {
 	Nodes(ctx context.Context) ([]otaNodeInfo, error)
-	Dispatch(ctx context.Context, nodeID, containerID, action string) error
+	// Dispatch sends an agent action and returns the agent's answer.
+	Dispatch(ctx context.Context, nodeID, containerID, action string) (string, error)
 }
 
 // otaMasterStatus is what the master's updater wrote about its own update; the restarted server
@@ -67,6 +69,7 @@ type otaMasterStatus struct {
 	Target  string `json:"target"`
 	State   string `json:"state"`
 	Message string `json:"message"`
+	Log     string `json:"log"`
 }
 
 type otaCoordinator struct {
@@ -159,7 +162,7 @@ func (c *otaCoordinator) Preflight(ctx context.Context, only []string) ([]Prefli
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := c.host.Dispatch(ctx, n.ID, "", "ota-preflight"); err != nil {
+			if _, err := c.host.Dispatch(ctx, n.ID, "", "ota-preflight"); err != nil {
 				results[i] = err.Error()
 			}
 		}()
@@ -321,16 +324,9 @@ func (c *otaCoordinator) start(ctx context.Context, i int) bool {
 	n, target := c.run.Nodes[i], c.run.Target
 	c.mu.Unlock()
 
-	err := c.host.Dispatch(ctx, n.NodeID, target, "ota-update")
-	if err != nil {
-		legacy := "update-agent"
-		if n.Master {
-			legacy = "update-control-plane"
-		}
-		if lerr := c.host.Dispatch(ctx, n.NodeID, "tako-agent", legacy); lerr != nil {
-			c.setNode(i, otaFailed, "could not start the update: "+err.Error())
-			return false
-		}
+	if _, err := c.host.Dispatch(ctx, n.NodeID, target, "ota-update"); err != nil {
+		c.setNode(i, otaFailed, "could not start the update: "+err.Error(), "")
+		return false
 	}
 	c.mu.Lock()
 	c.run.Nodes[i].State, c.run.Nodes[i].StartedAt, c.run.Nodes[i].Message = otaUpdating, time.Now().UTC(), "building and restarting"
@@ -352,26 +348,44 @@ func (c *otaCoordinator) await(ctx context.Context, i int) bool {
 			if st := c.masterStatus(); st != nil && sameCommit(st.Target, target) {
 				switch st.State {
 				case "done":
-					c.setNode(i, otaSucceeded, "now on "+short(target))
+					c.setNode(i, otaSucceeded, "now on "+short(target), "")
 					return true
 				case "rolled_back":
-					c.setNode(i, otaRolledBack, st.Message)
+					c.setNode(i, otaRolledBack, st.Message, st.Log)
 					return false
 				case "failed":
-					c.setNode(i, otaFailed, st.Message)
+					c.setNode(i, otaFailed, st.Message, st.Log)
 					return false
 				}
 			}
-		} else if info := c.info(ctx, n.NodeID); info != nil && info.Connected && sameCommit(info.Commit, target) {
-			c.setNode(i, otaSucceeded, "now on "+short(target))
-			return true
+		} else if info := c.info(ctx, n.NodeID); info != nil && info.Connected {
+			if sameCommit(info.Commit, target) {
+				c.setNode(i, otaSucceeded, "now on "+short(target), "")
+				return true
+			}
+			// Back on the old build with a verdict from its updater: it rolled back or gave up.
+			if st := c.workerStatus(ctx, n.NodeID); st != nil && sameCommit(st.Target, target) {
+				switch st.State {
+				case "rolled_back":
+					c.setNode(i, otaRolledBack, st.Message, st.Log)
+					return false
+				case "failed":
+					c.setNode(i, otaFailed, st.Message, st.Log)
+					return false
+				}
+			}
 		}
 		if time.Now().After(deadline) {
-			msg := fmt.Sprintf("did not report %s within %s", short(target), c.nodeWindow.Round(time.Minute))
+			msg, log := fmt.Sprintf("did not report %s within %s", short(target), c.nodeWindow.Round(time.Minute)), ""
 			if info := c.info(ctx, n.NodeID); info != nil && info.Connected && info.Commit != "" {
 				msg += "; it still runs " + short(info.Commit)
 			}
-			c.setNode(i, otaFailed, msg)
+			if !n.Master {
+				if st := c.workerStatus(ctx, n.NodeID); st != nil && sameCommit(st.Target, target) {
+					msg, log = msg+". Its updater says: "+st.State+", "+st.Message, st.Log
+				}
+			}
+			c.setNode(i, otaFailed, msg, log)
 			return false
 		}
 		select {
@@ -395,6 +409,19 @@ func (c *otaCoordinator) info(ctx context.Context, id string) *otaNodeInfo {
 	return nil
 }
 
+// workerStatus reads what the updater on a worker left behind, through its agent.
+func (c *otaCoordinator) workerStatus(ctx context.Context, nodeID string) *otaMasterStatus {
+	out, err := c.host.Dispatch(ctx, nodeID, "", "ota-status")
+	if err != nil || out == "" {
+		return nil
+	}
+	var st otaMasterStatus
+	if json.Unmarshal([]byte(out), &st) != nil {
+		return nil
+	}
+	return &st
+}
+
 func (c *otaCoordinator) masterStatus() *otaMasterStatus {
 	if c.dir == "" {
 		return nil
@@ -410,9 +437,9 @@ func (c *otaCoordinator) masterStatus() *otaMasterStatus {
 	return &st
 }
 
-func (c *otaCoordinator) setNode(i int, state, msg string) {
+func (c *otaCoordinator) setNode(i int, state, msg, log string) {
 	c.mu.Lock()
-	c.run.Nodes[i].State, c.run.Nodes[i].Message = state, msg
+	c.run.Nodes[i].State, c.run.Nodes[i].Message, c.run.Nodes[i].Log = state, msg, log
 	c.saveLocked()
 	c.mu.Unlock()
 }

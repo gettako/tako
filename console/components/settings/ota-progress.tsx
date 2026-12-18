@@ -71,6 +71,16 @@ export function OtaProgress({
                     {node.message}
                   </p>
                 )}
+                {node.log && (
+                  <details open={node.state !== "succeeded"} className="mt-1">
+                    <summary className="cursor-pointer text-[11px] text-muted-foreground">
+                      Updater log
+                    </summary>
+                    <pre className="mt-1 max-h-40 overflow-auto rounded border border-border bg-background p-2 font-mono text-[10px] leading-relaxed whitespace-pre-wrap text-foreground">
+                      {node.log}
+                    </pre>
+                  </details>
+                )}
               </div>
             </li>
           )
