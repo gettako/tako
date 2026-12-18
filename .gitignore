@@ -31,7 +31,6 @@ data/
 .env
 .env.*
 !.env.example
-!.env.deploy.example
 *.pem
 *.key
 *.crt
@@ -41,8 +40,6 @@ deploy.sh
 deploy/deploy.sh
 .env.deploy*
 deploy/.env.deploy*
-!.env.deploy.example
-!deploy/.env.deploy.example
 
 
 # Node / Frontend
