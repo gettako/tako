@@ -25,6 +25,9 @@ type SystemVersionResponse struct {
 	BuildTime       string `json:"buildTime"`
 	LatestVersion   string `json:"latestVersion"`
 	UpdateAvailable bool   `json:"updateAvailable"`
+	// UpdateStatus is up_to_date, available or unknown (the check could not tell).
+	UpdateStatus  string `json:"updateStatus"`
+	CommitsBehind int    `json:"commitsBehind,omitempty"`
 	ReleaseURL      string `json:"releaseUrl"`
 	ReleaseNotes    string `json:"releaseNotes"`
 	CheckedAt       string `json:"checkedAt"`
@@ -88,6 +91,13 @@ func fetchLatestGitHubRelease(ctx context.Context) (string, string, string, erro
 	return gh.TagName, gh.HTMLURL, gh.Body, nil
 }
 
+func truncateNotes(body string) string {
+	if len(body) > 300 {
+		return body[:297] + "..."
+	}
+	return body
+}
+
 func getOrCheckSystemVersion(ctx context.Context) SystemVersionResponse {
 	versionCacheMu.RLock()
 	if cachedVersionInfo != nil && time.Since(lastVersionCheck) < 10*time.Minute {
@@ -99,26 +109,35 @@ func getOrCheckSystemVersion(ctx context.Context) SystemVersionResponse {
 
 	current := getCurrentVersion()
 	latest := current
-	releaseURL := "https://github.com/gettako/tako/releases"
-	releaseNotes := "Running the current release."
-	updateAvailable := false
+	releaseURL := "https://github.com/gettako/tako/commits/main"
+	releaseNotes := ""
+	status := updateUnknown
+	behind := 0
 
-	tag, url, body, err := fetchLatestGitHubRelease(ctx)
-	if err == nil && tag != "" {
-		latest = tag
-		if url != "" {
-			releaseURL = url
+	if buildinfo.Channel == "stable" {
+		// Stable builds are not published yet (#70), so there is no release to compare with.
+		releaseURL = "https://github.com/gettako/tako/releases"
+		if tag, url, body, err := fetchLatestGitHubRelease(ctx); err == nil && tag != "" {
+			latest, releaseURL = tag, url
+			releaseNotes = truncateNotes(body)
 		}
-		if body != "" {
-			// Truncate long release notes if necessary
-			if len(body) > 300 {
-				releaseNotes = body[:297] + "..."
-			} else {
-				releaseNotes = body
-			}
+	} else {
+		cmp := compareWithMain(ctx, buildinfo.Commit)
+		status, behind = cmp.Status, cmp.CommitsBehind
+		if cmp.URL != "" {
+			releaseURL = cmp.URL
 		}
-		// A commit-based build cannot be compared with a release tag, so no update is claimed
-		// here; availability against origin/main or the latest release is tracked in #69.
+		if cmp.LatestCommit != "" {
+			latest = buildinfo.Label("nightly", cmp.LatestCommit)
+		}
+		switch status {
+		case updateAvailable:
+			releaseNotes = fmt.Sprintf("%d commit(s) on main are not in this build.", behind)
+		case updateUpToDate:
+			releaseNotes = "This build is up to date with main."
+		default:
+			releaseNotes = "Could not compare this build with main. It may not be a pushed commit, or GitHub is unreachable."
+		}
 	}
 
 	res := SystemVersionResponse{
@@ -127,7 +146,9 @@ func getOrCheckSystemVersion(ctx context.Context) SystemVersionResponse {
 		Channel:         buildinfo.Channel,
 		BuildTime:       buildinfo.BuildTime,
 		LatestVersion:   latest,
-		UpdateAvailable: updateAvailable,
+		UpdateAvailable: status == updateAvailable,
+		UpdateStatus:    status,
+		CommitsBehind:   behind,
 		ReleaseURL:      releaseURL,
 		ReleaseNotes:    releaseNotes,
 		CheckedAt:       time.Now().UTC().Format(time.RFC3339),

@@ -362,6 +362,9 @@ export interface ApiSystemVersion {
   buildTime?: string
   latestVersion: string
   updateAvailable: boolean
+  /** up_to_date, available, or unknown when the check could not tell. */
+  updateStatus?: "up_to_date" | "available" | "unknown"
+  commitsBehind?: number
   releaseUrl: string
   releaseNotes: string
   checkedAt: string
