@@ -4167,6 +4167,14 @@ components:
       - created_at
       - updated_at
       properties:
+        oomKills:
+          type: integer
+          description: Times the kernel killed the service for exceeding its memory limit in the last 24 hours. Omitted when zero. Docker restarts the container, so the status alone does not show it.
+          example: 2
+        lastOomAt:
+          type: string
+          format: date-time
+          description: When the latest of those OOM kills happened.
         id:
           type: string
           example: srv_web
