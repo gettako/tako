@@ -2,10 +2,9 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BookOpen, ExternalLink, Radio } from "lucide-react"
+import { BookOpen, ExternalLink } from "lucide-react"
 import { motion } from "motion/react"
 
-import { DEFAULT_PORTS } from "@/lib/api"
 import { sidebarNavigationGroups } from "@/config/navigation"
 import { siteConfig } from "@/config/site"
 import { TakoLogo } from "@/components/ui/tako-logo"
@@ -146,36 +145,6 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
             <ExternalLink className="size-3 text-muted-foreground/60" />
           )}
         </a>
-      </div>
-
-      {/* gRPC Master Status Card */}
-      <div className="shrink-0 border-t border-border p-2.5">
-        {isCollapsed ? (
-          <div
-            className="flex justify-center rounded-md border border-border bg-muted/40 p-2"
-            title={`Master Daemon: gRPC Transport Online (Port ${DEFAULT_PORTS.GRPC})`}
-          >
-            <Radio className="size-4 animate-pulse text-emerald-500" />
-          </div>
-        ) : (
-          <div className="rounded-md border border-border bg-muted/40 p-3 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[11px] font-semibold text-muted-foreground uppercase">
-                Master Daemon
-              </span>
-              <span className="flex size-2 animate-pulse rounded-full bg-emerald-500" />
-            </div>
-            <div className="mt-1 flex items-center gap-1.5 font-medium text-foreground">
-              <Radio className="size-3.5 text-emerald-500" />
-              <span>gRPC Transport Online</span>
-            </div>
-            <div className="mt-1.5 font-mono text-[11px] text-muted-foreground">
-              Port:{" "}
-              <span className="text-foreground">{DEFAULT_PORTS.GRPC}</span>{" "}
-              (mTLS active)
-            </div>
-          </div>
-        )}
       </div>
     </aside>
   )
