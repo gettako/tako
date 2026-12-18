@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -65,17 +66,17 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				manifestName = fmt.Sprintf("tako-%05d", time.Now().UnixNano()%90000+10000)
 			}
 
-			// Webhook URL: baseUrl is the console origin (Next.js BFF), so the webhook
-			// must use /api/webhooks/github (the BFF proxy route), not /api/v1/webhooks/github.
-			// GitHub calls the console URL which proxies to the server internally.
-			webhookURL := baseURL + "/api/webhooks/github"
+			// Webhook URL: baseUrl is the console origin. The console proxies /api/v1/* to the
+			// server, and the server receives webhooks at /api/v1/webhooks/github; there is no
+			// /api/webhooks/github route, so a URL without v1 404s and no event ever arrives.
+			webhookURL := baseURL + githubWebhookPath
 			if strings.Contains(baseURL, "localhost") || strings.Contains(baseURL, "127.0.0.1") {
 				if ds, err := orch.Queries().GetSetting(r.Context(), "domain_settings"); err == nil && ds.Value != "" {
 					var domCfg struct {
 						Domain string `json:"domain"`
 					}
 					if json.Unmarshal([]byte(ds.Value), &domCfg) == nil && domCfg.Domain != "" && !strings.Contains(domCfg.Domain, "localhost") {
-						webhookURL = fmt.Sprintf("https://%s/api/webhooks/github", strings.TrimRight(domCfg.Domain, "/"))
+						webhookURL = "https://" + strings.TrimRight(domCfg.Domain, "/") + githubWebhookPath
 					}
 				}
 			}
@@ -268,6 +269,58 @@ func exchangeManifestCode(ctx context.Context, orch *orchestrator.Orchestrator, 
 	return gh.ExchangeManifestCode(ctx, code)
 }
 
+const githubWebhookPath = "/api/v1/webhooks/github"
+
+// githubAPIBase is the GitHub REST API root; tests point it at a fake.
+var githubAPIBase = "https://api.github.com"
+
+// repairGitHubWebhookURL fixes an app whose webhook still points at /api/webhooks/github, the
+// path older manifests registered and the console never served. Only that known-bad path is
+// rewritten; a URL the owner set to anything else is left alone. Best effort: a failure is logged.
+func repairGitHubWebhookURL(ctx context.Context, client *http.Client, jwt string) {
+	call := func(method string, body io.Reader) (*http.Response, error) {
+		req, err := http.NewRequestWithContext(ctx, method, githubAPIBase+"/app/hook/config", body)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Authorization", "Bearer "+jwt)
+		req.Header.Set("Accept", "application/vnd.github+json")
+		req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+		if body != nil {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		return client.Do(req)
+	}
+	resp, err := call(http.MethodGet, nil)
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
+	var cfg struct {
+		URL string `json:"url"`
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(resp.Body).Decode(&cfg) != nil {
+		return
+	}
+	const bad = "/api/webhooks/github"
+	if !strings.HasSuffix(cfg.URL, bad) {
+		return
+	}
+	fixed := strings.TrimSuffix(cfg.URL, bad) + githubWebhookPath
+	payload, _ := json.Marshal(map[string]string{"url": fixed})
+	patch, err := call(http.MethodPatch, bytes.NewReader(payload))
+	if err != nil {
+		log.Printf("[github] could not repair the app webhook URL: %v", err)
+		return
+	}
+	defer patch.Body.Close()
+	if patch.StatusCode != http.StatusOK {
+		log.Printf("[github] could not repair the app webhook URL: status %d", patch.StatusCode)
+		return
+	}
+	log.Printf("[github] repaired the app webhook URL: %s -> %s", cfg.URL, fixed)
+}
+
 func createGitHubAppJWT(appID int64, privateKeyPEM string) (string, error) {
 	return gh.CreateAppJWT(appID, privateKeyPEM)
 }
@@ -324,6 +377,7 @@ func syncGitHubInstallationRepos(ctx context.Context, orch *orchestrator.Orchest
 	}
 
 	client := &http.Client{Timeout: 15 * time.Second}
+	repairGitHubWebhookURL(ctx, client, jwt)
 
 	// Fetch all installations for this GitHub App across all accounts & organizations
 	instReq, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/app/installations?per_page=100", nil)
