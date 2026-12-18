@@ -45,6 +45,7 @@ import {
   isValidGitRepositoryUrl,
   normalizeRepositoryUrl,
 } from "@/lib/git"
+import { blocksNewDomains, NO_INGRESS_REASON } from "@/lib/ingress"
 import { validatePortMapping } from "@/lib/ports"
 import {
   normalizeServiceVolumes,
@@ -601,7 +602,7 @@ function CreateServiceContent({
           ? normalizeRepositoryUrl(publicGitUrl)
           : "embedded-compose-manifest"
 
-    const parsedDomains = domainsInput
+    const parsedDomains = (noIngress ? "" : domainsInput)
       .split(",")
       .map((d) => d.trim())
       .filter(Boolean)
@@ -727,6 +728,7 @@ function CreateServiceContent({
   )
 
   const selectedNodeObj = nodes.find((n) => n.id === targetNode) || nodes[0]
+  const noIngress = blocksNewDomains(selectedNodeObj)
 
   return (
     <>
@@ -1868,12 +1870,15 @@ function CreateServiceContent({
                   </FieldLabel>
                   <Input
                     placeholder="app.example.com, vault.example.com"
-                    value={domainsInput}
+                    value={noIngress ? "" : domainsInput}
                     onChange={(e) => setDomainsInput(e.target.value)}
+                    disabled={noIngress}
                     className="h-8 font-mono text-xs"
                   />
                   <span className="text-[11px] text-muted-foreground">
-                    Routed through Traefik ingress automatically.
+                    {noIngress
+                      ? NO_INGRESS_REASON
+                      : "Routed through Traefik ingress automatically."}
                   </span>
                 </Field>
 

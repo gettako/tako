@@ -23,7 +23,7 @@ curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent --no-traefik \
   --token <TOKEN> --ca-fingerprint <SHA256> --master <MASTER_IP>:50051
 ```
 
-The installer skips the port `80`/`443` check and installs only the agent. The node enrolls and deploys services as usual, but **domains and HTTPS are not routed on it**: the console marks it **No ingress**, and assigning a domain to a service on it shows a warning. `--no-traefik` is only for workers; the master always runs Traefik.
+The installer skips the port `80`/`443` check and installs only the agent. The node enrolls and deploys services as usual, but **domains and HTTPS are not routed on it**: the console marks it **No ingress**, and Tako refuses to add a domain to a service on it (HTTP 409, code `no_ingress`). Domains that were there before stay listed as **Not routed** and can be removed. `--no-traefik` is only for workers; the master always runs Traefik.
 
 Route files for your domains are still written, so once Traefik starts they take effect. After the other platform has released the ports and you have moved your stacks over:
 
