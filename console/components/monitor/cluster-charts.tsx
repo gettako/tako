@@ -14,6 +14,7 @@ import {
 import { TelemetryChart } from "@/components/monitor/telemetry-chart"
 import { Button } from "@/components/ui/button"
 import { ClusterNode } from "@/types/platform"
+import { sumTotalMemoryGb } from "@/lib/adapters"
 import { useClusterMetrics } from "@/hooks/use-monitoring"
 
 const CLUSTER_METRICS_POLL_MS = 10_000
@@ -45,7 +46,7 @@ interface MetricPoint {
 
 function getClusterBases(nodes: ClusterNode[]) {
   return {
-    totalMem: nodes.reduce((acc, n) => acc + n.totalMemoryGb, 0) || 64,
+    totalMem: sumTotalMemoryGb(nodes) || 64,
     baseCpu:
       nodes.length > 0
         ? nodes.reduce((acc, n) => acc + n.cpuPercent, 0) / nodes.length
@@ -111,8 +112,7 @@ export function ClusterCharts({
     setRange(newRange)
   }
 
-  const totalCapacityGb =
-    nodes.reduce((acc, n) => acc + n.totalMemoryGb, 0) || 64
+  const totalCapacityGb = sumTotalMemoryGb(nodes) || 64
 
   // Bulletproof sanitized data against any undefined or NaN properties from hot reload or stale state
   const sanitizedData = React.useMemo(() => {

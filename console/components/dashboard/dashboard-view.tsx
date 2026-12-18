@@ -21,7 +21,7 @@ import { CreateProjectDialog } from "@/components/projects/create-project-dialog
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { usePlatformData } from "@/context/platform-data-context"
-import { formatDateTime, sortNodes } from "@/lib/adapters"
+import { formatDateTime, sortNodes, sumTotalMemoryGb } from "@/lib/adapters"
 import { cn } from "@/lib/utils"
 import { NODE_STATUS, SERVICE_STATUS } from "@/types/platform"
 
@@ -84,7 +84,7 @@ export function DashboardView() {
   )
 
   const totalCores = nodes.reduce((acc, n) => acc + n.totalCores, 0)
-  const totalMemory = nodes.reduce((acc, n) => acc + n.totalMemoryGb, 0)
+  const totalMemory = sumTotalMemoryGb(nodes)
 
   const avgCpu =
     onlineNodes.length > 0
