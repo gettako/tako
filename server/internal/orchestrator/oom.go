@@ -66,26 +66,27 @@ func (o *Orchestrator) recordContainerEvents(ctx context.Context, nodeID string,
 }
 
 // OOMSummaries returns the OOM kills of each service inside OOMWindow, keyed by service id.
+// Times are read from the typed column and aggregated here: an aggregate such as MAX() hands
+// the driver back as text, which is how lastOomAt once came out as the zero time.
 func (o *Orchestrator) OOMSummaries(ctx context.Context) map[string]OOMSummary {
 	out := map[string]OOMSummary{}
-	rows, err := o.db.QueryContext(ctx, "SELECT service_id, COUNT(*), MAX(occurred_at) FROM service_oom_events WHERE occurred_at >= ? GROUP BY service_id", time.Now().UTC().Add(-OOMWindow))
+	rows, err := o.db.QueryContext(ctx, "SELECT service_id, occurred_at FROM service_oom_events WHERE occurred_at >= ?", time.Now().UTC().Add(-OOMWindow))
 	if err != nil {
 		return out
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var id string
-		var s OOMSummary
-		var last any
-		if rows.Scan(&id, &s.Kills, &last) == nil {
-			switch v := last.(type) {
-			case time.Time:
-				s.Last = v.UTC()
-			case string:
-				s.Last, _ = time.Parse(time.RFC3339Nano, v)
-			}
-			out[id] = s
+		var at time.Time
+		if rows.Scan(&id, &at) != nil {
+			continue
 		}
+		s := out[id]
+		s.Kills++
+		if at.After(s.Last) {
+			s.Last = at.UTC()
+		}
+		out[id] = s
 	}
 	return out
 }
