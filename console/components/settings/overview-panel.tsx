@@ -70,6 +70,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const [otaRun, setOtaRun] = React.useState<ApiOtaRun | null>(null)
   const [otaReconnecting, setOtaReconnecting] = React.useState(false)
   const [otaError, setOtaError] = React.useState("")
+  const [otaNodeIds, setOtaNodeIds] = React.useState<string[]>([])
   const [updateTarget, setUpdateTarget] = React.useState<
     "all" | "control-plane" | "agents" | "traefik"
   >("all")
@@ -139,7 +140,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     setIsUpdating(true)
     setOtaError("")
     try {
-      setOtaRun(await startOta())
+      setOtaRun(await startOta(otaNodeIds))
     } catch (error) {
       setOtaError(
         error instanceof ApiError ? error.message : "Could not start the update."
@@ -624,6 +625,40 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 A database snapshot is taken before anything restarts. The whole-cluster update builds the new version while everything keeps running, then restarts workers one at a time and the master last. A node that does not come back on the new build is restored to its previous containers and the update stops there. Other scopes restart their components without these checks.
               </p>
             </div>
+
+            {updateTarget === "all" && nodes.length > 1 && (
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-medium text-foreground">
+                  Only these nodes
+                  <span className="font-normal text-muted-foreground">
+                    {" "}
+                    (none selected means every node)
+                  </span>
+                </span>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {nodes.map((node) => (
+                    <label
+                      key={node.id}
+                      className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
+                    >
+                      <input
+                        type="checkbox"
+                        disabled={isUpdating || isOtaRunning(otaRun)}
+                        checked={otaNodeIds.includes(node.id)}
+                        onChange={(e) =>
+                          setOtaNodeIds((ids) =>
+                            e.target.checked
+                              ? [...ids, node.id]
+                              : ids.filter((id) => id !== node.id)
+                          )
+                        }
+                      />
+                      {node.name}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {otaRun && updateTarget === "all" && (
               <OtaProgress run={otaRun} reconnecting={otaReconnecting} />

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -59,6 +60,10 @@ func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 	// POST /api/v1/system/ota: update the cluster to the head of main, workers first, master last.
 	r.With(RequireAdmin).Post("/ota", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			NodeIDs []string `json:"nodeIds"` // update only these nodes; empty means every node
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
 		if cur := coord.Current(); cur != nil && cur.State == "running" {
 			RespondJSON(w, http.StatusConflict, map[string]any{"error": "an update is already running", "status": http.StatusConflict, "code": "update_running"})
 			return
@@ -68,9 +73,13 @@ func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			RespondError(w, http.StatusBadGateway, "could not read the latest commit on main from GitHub")
 			return
 		}
-		pending, err := coord.Pending(r.Context(), target, buildinfo.Commit)
+		pending, err := coord.Pending(r.Context(), target, buildinfo.Commit, req.NodeIDs)
 		if err != nil {
 			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if len(req.NodeIDs) > 0 && len(selectNodes(allNodes(r.Context(), coord), req.NodeIDs)) == 0 {
+			RespondError(w, http.StatusBadRequest, "none of the selected nodes exist")
 			return
 		}
 		if len(pending) == 0 {
@@ -94,7 +103,7 @@ func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			Metadata:  map[string]any{"mode": "ota", "target": target, "snapshotId": snapshotID},
 		})
 
-		run, err := coord.Start(r.Context(), target, snapshotID, buildinfo.Commit)
+		run, err := coord.Start(r.Context(), target, snapshotID, buildinfo.Commit, req.NodeIDs)
 		if errors.Is(err, errOTARunning) {
 			RespondError(w, http.StatusConflict, err.Error())
 			return
@@ -105,4 +114,9 @@ func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		}
 		RespondJSON(w, http.StatusAccepted, map[string]any{"run": run})
 	})
+}
+
+func allNodes(ctx context.Context, c *otaCoordinator) []otaNodeInfo {
+	nodes, _ := c.host.Nodes(ctx)
+	return nodes
 }
