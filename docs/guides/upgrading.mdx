@@ -23,6 +23,12 @@ Open **Settings → Overview** and choose **Update Platform**. You can update ev
 
 Running application containers keep serving while the control plane restarts.
 
+### Running deployments
+
+An update restarts the agent, Traefik or the control plane, which would cut a build or deploy in half. While any deployment is queued, building or deploying, the update is refused and lists them. Wait for them to finish, or confirm **Update anyway**.
+
+A stopping agent also waits up to five minutes for running deployments to finish (`TAKO_SHUTDOWN_GRACE`). That needs `stop_grace_period: 6m` on the `tako-agent` service, which new installs have; on an existing node add it to `/opt/tako/docker-compose.yml`. If a deployment is interrupted anyway, the master marks it live or failed within seconds of the agent coming back.
+
 ## Update from the machine
 
 On the master:

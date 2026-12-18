@@ -1,3 +1,4 @@
+import { withDeployDrain } from "@/lib/drain"
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api"
 import type { ClusterDomainConfig } from "@/types/platform"
 
@@ -261,5 +262,7 @@ export async function reloadNodeTraefik(nodeId: string): Promise<void> {
 }
 
 export async function upgradeNodeTraefik(nodeId: string): Promise<void> {
-  await apiPost(`/nodes/${nodeId}/traefik/upgrade`, {})
+  await withDeployDrain((force) =>
+    apiPost(`/nodes/${nodeId}/traefik/upgrade${force ? "?force=true" : ""}`, {})
+  )
 }
