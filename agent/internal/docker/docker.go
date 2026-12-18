@@ -22,6 +22,8 @@ import (
 	"github.com/docker/docker/api/types/filters"
 	"github.com/docker/docker/client"
 	"github.com/docker/docker/pkg/stdcopy"
+
+	"gettako.dev/tako/agent/internal/traefik"
 )
 
 // containerMetricSample holds timestamped metric counters used to compute rate deltas (CPU, Network Rx/Tx).
@@ -141,6 +143,48 @@ func (c *Client) ResolveContainer(ctx context.Context, containerName string) str
 		return containerName
 	}
 	return "tako-app-" + clean
+}
+
+// ComposeTargetPrefix marks a container reference of the form compose:<slug>/<service>.
+// The server sends it for a service of a Compose stack, because the real container name
+// depends on the stack (tako-app-<slug>-<service>-1, or a custom container_name).
+const ComposeTargetPrefix = "compose:"
+
+// ParseComposeTarget splits compose:<slug>/<service> into the Compose project and service name.
+func ParseComposeTarget(ref string) (project, service string, ok bool) {
+	rest, found := strings.CutPrefix(ref, ComposeTargetPrefix)
+	if !found {
+		return "", "", false
+	}
+	slug, service, found := strings.Cut(rest, "/")
+	slug = traefik.SanitizeName(slug)
+	if !found || slug == "" || service == "" {
+		return "", "", false
+	}
+	return "tako-app-" + slug, service, true
+}
+
+// resolveComposeTarget turns a compose:<slug>/<service> reference into the name of a running
+// container of that service. ok is false when ref is not a Compose reference.
+func (c *Client) resolveComposeTarget(ctx context.Context, ref string) (name string, ok bool, err error) {
+	project, service, ok := ParseComposeTarget(ref)
+	if !ok {
+		return ref, false, nil
+	}
+	names := c.ResolveComposeService(ctx, project, service)
+	if len(names) == 0 {
+		return "", true, fmt.Errorf("compose service %q has no running container", service)
+	}
+	return names[0], true, nil
+}
+
+// resolveTarget resolves the container an exec or logs request is aimed at: a compose:<slug>/<service>
+// reference goes through the Compose labels, anything else through ResolveContainer.
+func (c *Client) resolveTarget(ctx context.Context, containerName string) (string, error) {
+	if name, ok, err := c.resolveComposeTarget(ctx, containerName); ok {
+		return name, err
+	}
+	return c.ResolveContainer(ctx, containerName), nil
 }
 
 // ResolveComposeService returns the names of running containers of one service of a Compose
@@ -287,7 +331,10 @@ func (c *Client) ExecStream(ctx context.Context, containerName string, cmd strin
 		return 1, fmt.Errorf("docker client not available")
 	}
 
-	target := c.ResolveContainer(ctx, containerName)
+	target, err := c.resolveTarget(ctx, containerName)
+	if err != nil {
+		return 1, err
+	}
 
 	execCfg := types.ExecConfig{
 		AttachStdout: true,
@@ -333,7 +380,10 @@ func (c *Client) Logs(ctx context.Context, containerName string, tailLines int) 
 		return "", fmt.Errorf("docker client not available")
 	}
 
-	target := c.ResolveContainer(ctx, containerName)
+	target, err := c.resolveTarget(ctx, containerName)
+	if err != nil {
+		return "", err
+	}
 
 	tail := "100"
 	if tailLines > 0 {
