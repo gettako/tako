@@ -12,7 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The sidebar no longer shows the "Edge Orchestrator" line under the logo, and the platform update dialog is wider.
 - Dependencies are at their latest releases in the server, agent, API module and console (gRPC 1.86, Docker client 28, Next.js 16.5, TypeScript 7.1). The README is rewritten.
 
+### Removed
+- The console no longer calls `ipwho.is` or `api.country.is`. Opening it used to send every node's public IP, and the admin's own IP, to those two services, and the answers were cached in the browser for good. Nodes are no longer placed on the map from their IP address, and when a lookup failed the pin sat at coordinates made up from the IP digits. A node now stays off the map, listed beside it, until it is given a position.
+- Data on **Monitor** and **Live** that was generated instead of measured: access log lines made up when Traefik had none, node latency from a distance formula plus random jitter, the hardcoded gRPC version, client countries chosen by hashing the IP, a default "top origins" split, the system log tab (including an edge failover Tako does not have), the **Block** button that blocked nothing, the Live Telemetry Stream tab, and the "mTLS Verified", "p50 4ms" and "100% Healthy" lines. The topology tab is gone from **Monitor**; the map lives on **Live**. The node page's Ping button, which timed a request to the server rather than to the node, and its invented telemetry log are gone too; the tab now shows the last values the agent reported.
+
 ### Fixed
+- The access log on **Live** shows each Traefik line once, with the time the server recorded, instead of repeating the latest lines as new ones every 1.4 seconds. P95 and requests per second come from the last 60 seconds of real requests and show a dash when there are none.
 - A Container Image service could not be created when no GitHub App was connected: Next did nothing and said nothing. Source fields are now checked only for the deploy type and method that use them.
 - Public URL in the create dialog no longer starts with a made-up repository.
 - With a long project and service name the breadcrumb pushed the theme toggle and avatar off the screen. It now truncates, and on a phone only the current page shows next to the Tako link.
