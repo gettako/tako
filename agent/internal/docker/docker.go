@@ -563,17 +563,25 @@ func (c *Client) RebootHost(ctx context.Context) error {
 	return c.RunHostHelper(ctx, "tako-host-reboot", rebootCmd)
 }
 
+// composeBuildArgs stamps images built from /opt/tako/src with the commit and time they were built
+// from, which the server, agent and console then report. Built into every on-host build command.
+const composeBuildArgs = "--build-arg TAKO_COMMIT=$(git -C /opt/tako/src rev-parse HEAD) --build-arg TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+func withBuildArgs(cmd string) string {
+	return strings.ReplaceAll(cmd, "docker compose build", "docker compose build "+composeBuildArgs)
+}
+
 // UpdateControlPlane initiates rolling upgrade of control plane containers (server, console, agent, traefik)
 // while keeping host data (/opt/tako/data/sqlite) completely intact.
 func (c *Client) UpdateControlPlane(ctx context.Context) error {
 	cmd := `sync; if [ -d /host/opt/tako/src/.git ]; then chroot /host sh -c 'cd /opt/tako/src && git fetch origin && git reset --hard origin/main && cd /opt/tako && docker compose build && docker compose up -d'; elif [ -d /opt/tako/src/.git ]; then cd /opt/tako/src && git fetch origin && git reset --hard origin/main && cd /opt/tako && docker compose build && docker compose up -d; else chroot /host sh -c 'cd /opt/tako && (docker compose pull || true) && docker compose up -d' 2>/dev/null || (cd /opt/tako && docker compose up -d 2>/dev/null || true); fi`
-	return c.RunHostHelper(ctx, "tako-cp-updater", cmd)
+	return c.RunHostHelper(ctx, "tako-cp-updater", withBuildArgs(cmd))
 }
 
 // UpdateAgent initiates update of the local agent container without affecting other workloads.
 func (c *Client) UpdateAgent(ctx context.Context) error {
 	cmd := `sync; if [ -d /host/opt/tako/src/.git ]; then chroot /host sh -c 'cd /opt/tako/src && git fetch origin && git reset --hard origin/main && cd /opt/tako && docker compose build agent && docker compose up -d agent'; elif [ -d /opt/tako/src/.git ]; then cd /opt/tako/src && git fetch origin && git reset --hard origin/main && cd /opt/tako && docker compose build agent && docker compose up -d agent; else chroot /host sh -c 'cd /opt/tako && (docker compose pull agent 2>/dev/null || docker pull ghcr.io/gettako/tako-agent:latest 2>/dev/null || true) && (docker compose up -d agent 2>/dev/null || docker restart tako-agent || true)' 2>/dev/null || (docker restart tako-agent || true); fi`
-	return c.RunHostHelper(ctx, "tako-agent-updater", cmd)
+	return c.RunHostHelper(ctx, "tako-agent-updater", withBuildArgs(cmd))
 }
 
 // TraefikImage is the pinned ingress image. Bump it deliberately per Tako release, in step with

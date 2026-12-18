@@ -35,7 +35,10 @@ On the master:
 
 ```bash
 cd /opt/tako/src && git fetch origin && git reset --hard origin/main
-cd /opt/tako && docker compose build && docker compose up -d
+cd /opt/tako && docker compose build \
+  --build-arg TAKO_COMMIT=$(git -C src rev-parse HEAD) \
+  --build-arg TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+docker compose up -d
 ```
 
 `git reset --hard` discards local edits inside `/opt/tako/src`. Your data, `.env` and certificates live outside it.

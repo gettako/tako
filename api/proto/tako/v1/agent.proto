@@ -95,6 +95,11 @@ message HeartbeatRequest {
   repeated string active_deployment_ids = 12;
   // Containers created by deployments, running or not, for resolving interrupted ones.
   repeated DeploymentContainerState deployment_containers = 13;
+  // Build identity of the agent binary: git commit, release channel (dev, nightly, stable) and
+  // build time (RFC 3339). Empty from agents built before this field existed.
+  string agent_commit = 14;
+  string agent_channel = 15;
+  string agent_build_time = 16;
 }
 
 message DeploymentContainerState {

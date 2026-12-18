@@ -68,29 +68,32 @@ type Deployment struct {
 }
 
 type Node struct {
-	ID            string       `json:"id"`
-	Name          string       `json:"name"`
-	IpAddress     string       `json:"ip_address"`
-	PublicIp      string       `json:"public_ip"`
-	Role          string       `json:"role"`
-	Status        string       `json:"status"`
-	CpuTotalCores int64        `json:"cpu_total_cores"`
-	MemoryTotalMb int64        `json:"memory_total_mb"`
-	DiskTotalGb   float64      `json:"disk_total_gb"`
-	CpuPercent    float64      `json:"cpu_percent"`
-	MemoryUsedMb  int64        `json:"memory_used_mb"`
-	DiskUsedGb    float64      `json:"disk_used_gb"`
-	NetworkRxKbps float64      `json:"network_rx_kbps"`
-	NetworkTxKbps float64      `json:"network_tx_kbps"`
-	DockerVersion string       `json:"docker_version"`
-	Os            string       `json:"os"`
-	KernelVersion string       `json:"kernel_version"`
-	Uptime        string       `json:"uptime"`
-	LastHeartbeat sql.NullTime `json:"last_heartbeat"`
-	EnrollToken   string       `json:"enroll_token"`
-	CreatedAt     time.Time    `json:"created_at"`
-	UpdatedAt     time.Time    `json:"updated_at"`
-	IngressStatus string       `json:"ingress_status"`
+	ID             string       `json:"id"`
+	Name           string       `json:"name"`
+	IpAddress      string       `json:"ip_address"`
+	PublicIp       string       `json:"public_ip"`
+	Role           string       `json:"role"`
+	Status         string       `json:"status"`
+	CpuTotalCores  int64        `json:"cpu_total_cores"`
+	MemoryTotalMb  int64        `json:"memory_total_mb"`
+	DiskTotalGb    float64      `json:"disk_total_gb"`
+	CpuPercent     float64      `json:"cpu_percent"`
+	MemoryUsedMb   int64        `json:"memory_used_mb"`
+	DiskUsedGb     float64      `json:"disk_used_gb"`
+	NetworkRxKbps  float64      `json:"network_rx_kbps"`
+	NetworkTxKbps  float64      `json:"network_tx_kbps"`
+	DockerVersion  string       `json:"docker_version"`
+	Os             string       `json:"os"`
+	KernelVersion  string       `json:"kernel_version"`
+	Uptime         string       `json:"uptime"`
+	LastHeartbeat  sql.NullTime `json:"last_heartbeat"`
+	EnrollToken    string       `json:"enroll_token"`
+	CreatedAt      time.Time    `json:"created_at"`
+	UpdatedAt      time.Time    `json:"updated_at"`
+	IngressStatus  string       `json:"ingress_status"`
+	AgentCommit    string       `json:"agent_commit"`
+	AgentChannel   string       `json:"agent_channel"`
+	AgentBuildTime string       `json:"agent_build_time"`
 }
 
 type NodeMetric struct {

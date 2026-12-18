@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"gettako.dev/tako/agent/internal/buildinfo"
 	"gettako.dev/tako/agent/internal/client"
 	"gettako.dev/tako/agent/internal/deploy"
 	"gettako.dev/tako/agent/internal/docker"
@@ -415,6 +416,10 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 		Timestamp:     snap.Timestamp,
 		Containers:    containers,
 		IngressStatus: d.ingressStatus(ctx),
+
+		AgentCommit:    buildinfo.Commit,
+		AgentChannel:   buildinfo.Channel,
+		AgentBuildTime: buildinfo.BuildTime,
 
 		ReportsDeployments:   reportsDeployments,
 		ActiveDeploymentIds:  activeDeployments,

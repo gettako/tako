@@ -515,7 +515,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   CURRENT VERSION
                 </span>
                 <span className="font-mono font-semibold text-foreground">
-                  {systemVersion?.currentVersion || "v1.0.0"}
+                  {systemVersion?.currentVersion || "unknown"}
                 </span>
               </div>
               <span className="font-mono text-xs text-muted-foreground">→</span>
@@ -524,7 +524,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   TARGET VERSION
                 </span>
                 <span className="font-mono font-semibold text-primary">
-                  {systemVersion?.latestVersion || systemVersion?.currentVersion || "v1.0.0"}
+                  {systemVersion?.latestVersion || systemVersion?.currentVersion || "unknown"}
                 </span>
               </div>
             </div>

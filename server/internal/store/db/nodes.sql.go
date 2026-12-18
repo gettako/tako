@@ -19,7 +19,7 @@ INSERT INTO nodes (
     ?, ?, ?, ?, ?, ?,
     ?, ?, ?,
     ?, ?, ?, ?
-) RETURNING id, name, ip_address, public_ip, role, status, cpu_total_cores, memory_total_mb, disk_total_gb, cpu_percent, memory_used_mb, disk_used_gb, network_rx_kbps, network_tx_kbps, docker_version, os, kernel_version, uptime, last_heartbeat, enroll_token, created_at, updated_at, ingress_status
+) RETURNING id, name, ip_address, public_ip, role, status, cpu_total_cores, memory_total_mb, disk_total_gb, cpu_percent, memory_used_mb, disk_used_gb, network_rx_kbps, network_tx_kbps, docker_version, os, kernel_version, uptime, last_heartbeat, enroll_token, created_at, updated_at, ingress_status, agent_commit, agent_channel, agent_build_time
 `
 
 type CreateNodeParams struct {
@@ -79,6 +79,9 @@ func (q *Queries) CreateNode(ctx context.Context, arg CreateNodeParams) (Node, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.IngressStatus,
+		&i.AgentCommit,
+		&i.AgentChannel,
+		&i.AgentBuildTime,
 	)
 	return i, err
 }
@@ -93,7 +96,7 @@ func (q *Queries) DeleteNode(ctx context.Context, id string) error {
 }
 
 const getNodeByID = `-- name: GetNodeByID :one
-SELECT id, name, ip_address, public_ip, role, status, cpu_total_cores, memory_total_mb, disk_total_gb, cpu_percent, memory_used_mb, disk_used_gb, network_rx_kbps, network_tx_kbps, docker_version, os, kernel_version, uptime, last_heartbeat, enroll_token, created_at, updated_at, ingress_status FROM nodes WHERE id = ? LIMIT 1
+SELECT id, name, ip_address, public_ip, role, status, cpu_total_cores, memory_total_mb, disk_total_gb, cpu_percent, memory_used_mb, disk_used_gb, network_rx_kbps, network_tx_kbps, docker_version, os, kernel_version, uptime, last_heartbeat, enroll_token, created_at, updated_at, ingress_status, agent_commit, agent_channel, agent_build_time FROM nodes WHERE id = ? LIMIT 1
 `
 
 func (q *Queries) GetNodeByID(ctx context.Context, id string) (Node, error) {
@@ -123,12 +126,15 @@ func (q *Queries) GetNodeByID(ctx context.Context, id string) (Node, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.IngressStatus,
+		&i.AgentCommit,
+		&i.AgentChannel,
+		&i.AgentBuildTime,
 	)
 	return i, err
 }
 
 const listNodes = `-- name: ListNodes :many
-SELECT id, name, ip_address, public_ip, role, status, cpu_total_cores, memory_total_mb, disk_total_gb, cpu_percent, memory_used_mb, disk_used_gb, network_rx_kbps, network_tx_kbps, docker_version, os, kernel_version, uptime, last_heartbeat, enroll_token, created_at, updated_at, ingress_status FROM nodes ORDER BY created_at DESC
+SELECT id, name, ip_address, public_ip, role, status, cpu_total_cores, memory_total_mb, disk_total_gb, cpu_percent, memory_used_mb, disk_used_gb, network_rx_kbps, network_tx_kbps, docker_version, os, kernel_version, uptime, last_heartbeat, enroll_token, created_at, updated_at, ingress_status, agent_commit, agent_channel, agent_build_time FROM nodes ORDER BY created_at DESC
 `
 
 func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
@@ -164,6 +170,9 @@ func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.IngressStatus,
+			&i.AgentCommit,
+			&i.AgentChannel,
+			&i.AgentBuildTime,
 		); err != nil {
 			return nil, err
 		}
