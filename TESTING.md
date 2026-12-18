@@ -74,9 +74,9 @@ Last full pass: 2026-12-18, cluster on `dev+701227c`, Traefik v3.8.3.
   across repeated samples (2026-12-18)
 - ✅ Memory limit enforced: allocation past 128 MB is OOM-killed, no swap
   escape (2026-12-18)
-- ⚠️ OOM kills are now counted on the service (`oomKills` in the API,
-  warning on the overview, 2026-12-18, #86); the last-kill timestamp
-  still reads as the zero time and metrics freshness is unproven
+- ✅ OOM kills are visible: `oomKills` counted, `lastOomAt` carries the
+  real kill time, warning on the overview, and service metrics are real
+  samples at real times, newest seconds old (2026-12-18, #86)
 
 ## Nodes and updates
 

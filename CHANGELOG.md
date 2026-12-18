@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Added
 - Updating one node from its card, from the node page or from the **behind master** badge now runs the same checked update as the whole cluster: preflight, build, restart, verification and rollback, with the result in the **Nodes** page.
 - A node whose update fails or rolls back reports the last lines of its updater log, shown in the update dialog. A worker that rolls itself back is now reported as soon as it is back, not after the 20 minute timeout.
@@ -16,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Server and agent now carry the git commit, channel and build time they were built from. Agents report them with every heartbeat; node cards show the real build (for example `dev+43ddb30`) and badge an agent that is behind, ahead of or different from the master. The hardcoded `v1.0.0` is gone: a node that does not report a build shows none. Builds started by the installer, the update action or the documented manual command stamp the commit; images built any other way report `dev+unknown`.
 - Updating an agent, Traefik or the platform is refused while deployments are queued, building or deploying, and lists them; the console asks whether to update anyway (`force`). A stopping agent now waits up to five minutes (`TAKO_SHUTDOWN_GRACE`) for running deployments to finish; the agent service sets `stop_grace_period: 6m`.
 - Workers can join with `--no-traefik` when ports 80/443 belong to another platform. The node enrolls and deploys normally, the console marks it "No ingress", and `install.sh --enable-traefik` adds Traefik later without enrolling again. Nodes report their ingress state (active, disabled, degraded) with every heartbeat.
+- The create-service GitHub picker lists the repositories synced from the
+  connected GitHub App per account, and private repositories clone with a
+  short-lived installation token that is never stored or logged.
+- Mobile console: bottom tab bar, compact page headers, and tidied
+  service and Connect Node layouts at phone width.
+- `TESTING.md`: a manual testing checklist recording what has been
+  verified live, what failed, and what still needs a human.
 
 ### Changed
 - On a node installed with `--no-traefik`, adding a domain is refused (HTTP 409, code `no_ingress`) in the API, the service settings and the create dialog, instead of being saved and never routed. Domains already there stay listed, marked **Not routed**, without a TLS or HTTPS badge, and can be removed. A node that has not reported its ingress yet is treated as unknown, not as having none, and a node whose Traefik is down only warns.
@@ -40,6 +49,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A deployment interrupted by an agent or server restart is now resolved within seconds instead of staying in building/deploying: the master checks the deployment's containers and route and marks it live or failed with a reason. Agents report deployment state with every heartbeat, so update the server and the agents together. Compose deployments are not reconciled yet.
 - A worker install where Traefik cannot bind 80/443 now fails with the Traefik log instead of reporting success.
 - Compose stacks: each domain now picks the Compose service and port it routes to, so two domains of one stack can reach different containers. Existing domains without a target keep working. A target that is not in the compose file is rejected.
+- Terminal, exec and logs accept Compose service names, including a
+  custom `container_name`, instead of refusing them as outside the
+  service scope.
+- Hardcoded status cards are gone: the DNS instructions card that claimed
+  a CNAME to a domain that does not resolve, and the sidebar master
+  daemon card that was always green. One honest DNS hint remains in the
+  add-domain form.
+- Returning from configuring an installed GitHub App lands back in Tako
+  with a success message naming the account and synced repository count.
+- The dashboard fleet RAM total is rounded instead of showing a raw
+  float.
+- Traefik is pinned to v3.8.3 everywhere instead of floating on
+  `latest`; bumps are deliberate per release.
 
 ## [v0.1.0] - 2026-12-17
 
