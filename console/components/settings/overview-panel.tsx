@@ -555,7 +555,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
       {/* Update Platform Dialog */}
       <Dialog open={updateModalOpen} onOpenChange={setUpdateModalOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowUpCircle className="size-4 shrink-0 text-primary" />
