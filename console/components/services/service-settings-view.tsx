@@ -1149,6 +1149,23 @@ export function ServiceSettingsView({
                 </p>
               </div>
 
+              {targetNode &&
+                (targetNode.ingressStatus === "disabled" ||
+                  targetNode.ingressStatus === "degraded") && (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2 rounded border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400"
+                  >
+                    <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                    <span>
+                      {targetNode.name} has no working ingress, so domains added
+                      here are saved but not routed. Run{" "}
+                      <code className="font-mono">install.sh --enable-traefik</code>{" "}
+                      on the node to serve them.
+                    </span>
+                  </div>
+                )}
+
               {/* Domains List */}
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">

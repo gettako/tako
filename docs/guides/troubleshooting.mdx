@@ -41,6 +41,15 @@ The agent has no certificate and no fingerprint to enroll with.
 - Repeated attempts from one address are rate limited. Wait a minute.
 - The fingerprint must come from the same master you connect to.
 
+## The worker install fails with "port 80/443 is already in use"
+
+Another proxy owns the ports. Stop it, or install the worker without Traefik: add `--no-traefik` to the install command. The node joins and deploys normally but does not route domains until you run `install.sh --enable-traefik` after the ports are free. Do not use `--skip-port-check` for this: Traefik would fail to bind right after. See [Managing Nodes](/guides/nodes).
+
+## A node shows "No ingress" or "Ingress down"
+
+- **No ingress**: the worker was installed with `--no-traefik`. Run `sudo bash /opt/tako/src/install.sh --enable-traefik` when ports `80` and `443` are free.
+- **Ingress down**: `tako-traefik` is not running. Check `docker logs tako-traefik` on the node; a bind error on `:80` or `:443` means another process has the port (`sudo ss -ltnup | grep -E ':(80|443)\b'`).
+
 ## A service stays unhealthy
 
 When a node goes offline its services are marked unhealthy. They return to healthy on the first heartbeat that reports a running container for them. If one does not:

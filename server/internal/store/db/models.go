@@ -90,6 +90,7 @@ type Node struct {
 	EnrollToken   string       `json:"enroll_token"`
 	CreatedAt     time.Time    `json:"created_at"`
 	UpdatedAt     time.Time    `json:"updated_at"`
+	IngressStatus string       `json:"ingress_status"`
 }
 
 type NodeMetric struct {

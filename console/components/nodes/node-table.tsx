@@ -7,6 +7,7 @@ import { ArrowUpCircle, Check, ChevronRight, Copy, Loader2, Radio, Trash2 } from
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/ui/flag"
 import { OsIcon } from "@/components/ui/os-icon"
+import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import { NodeRoleBadge } from "@/components/nodes/node-role-badge"
 import { NODE_ROLE, NODE_STATUS, type ClusterNode } from "@/types/platform"
 import { useUpdateNodeAgent } from "@/hooks/use-nodes"
@@ -94,7 +95,10 @@ export function NodeTable({ nodes, onDelete }: NodeTableProps) {
                 </td>
 
                 <td className="px-4 py-3">
-                  <NodeRoleBadge role={node.role} />
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <NodeRoleBadge role={node.role} />
+                    <NodeIngressBadge status={node.ingressStatus} />
+                  </div>
                 </td>
 
                 <td className="px-4 py-3" aria-label={`Status ${node.status}`}>

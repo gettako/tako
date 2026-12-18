@@ -34,6 +34,8 @@ export interface ClusterNode {
   os: string
   kernelVersion?: string
   agentConnected: boolean
+  /** Whether the node can route public traffic. Unset for older servers (treated as active). */
+  ingressStatus?: "active" | "disabled" | "degraded"
   cpuPercent: number
   memoryPercent: number
   diskPercent: number

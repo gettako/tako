@@ -51,6 +51,8 @@ message RegisterNodeRequest {
   string docker_version = 9;
   string os = 10;
   string kernel_version = 11;
+  // Ingress state of the node: "active", "disabled" (worker installed with --no-traefik) or "degraded".
+  string ingress_status = 13;
 }
 
 message RegisterNodeResponse {
@@ -85,6 +87,7 @@ message HeartbeatRequest {
   int64 uptime_seconds = 7;
   int64 timestamp = 8;
   repeated ContainerTelemetry containers = 9;
+  string ingress_status = 10;
 }
 
 message HeartbeatResponse {

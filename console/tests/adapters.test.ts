@@ -292,3 +292,27 @@ CUSTOM_FLAG=true
     expect(formatted).toContain("CUSTOM_FLAG=true")
   })
 })
+
+describe("node ingress status (#42)", () => {
+  const base = {
+    id: "n1",
+    name: "worker-1",
+    ipAddress: "10.0.0.2",
+    role: "worker",
+    status: "online",
+    cpuTotalCores: 2,
+    memoryTotalMb: 2048,
+    diskTotalGb: 20,
+    usage: { cpuPercent: 0, memoryUsedMb: 0, memoryLimitMb: 2048 },
+    servicesCount: 0,
+    agentConnected: true,
+    dockerVersion: "27",
+    os: "linux",
+    uptime: "1h",
+  }
+
+  it("carries the reported ingress status and leaves older servers unset", () => {
+    expect(adaptNode({ ...base, ingressStatus: "disabled" }).ingressStatus).toBe("disabled")
+    expect(adaptNode(base).ingressStatus).toBeUndefined()
+  })
+})

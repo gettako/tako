@@ -53,6 +53,7 @@ export interface ApiNode {
   usage: ApiNodeUsage
   servicesCount: number
   agentConnected: boolean
+  ingressStatus?: "active" | "disabled" | "degraded"
   agentVersion?: string
   dockerVersion: string
   os: string
