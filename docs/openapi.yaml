@@ -2948,7 +2948,7 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '409':
-          description: Deployments running, an update already running, or nothing to update
+          description: Deployments running, an update already running, nothing to update, or a node failed its preflight (code preflight_failed, with failures naming each node and why)
         '502':
           description: GitHub could not tell the latest commit on main
   /api/v1/metrics:

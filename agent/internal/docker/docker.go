@@ -497,8 +497,18 @@ func (c *Client) RawClient() *client.Client {
 // RebootHost requests a host system reboot via an ephemeral privileged container on the host Docker daemon.
 // RunHostHelper spawns a privileged detached container that executes a shell command with access to host root and Docker socket.
 func (c *Client) RunHostHelper(ctx context.Context, helperNamePrefix string, shellCmd string) error {
+	_, _, err := c.runHostHelper(ctx, helperNamePrefix, shellCmd, false)
+	return err
+}
+
+// RunHostHelperWait runs the same helper and waits for it, returning its combined output and exit code.
+func (c *Client) RunHostHelperWait(ctx context.Context, helperNamePrefix string, shellCmd string) (string, int, error) {
+	return c.runHostHelper(ctx, helperNamePrefix, shellCmd, true)
+}
+
+func (c *Client) runHostHelper(ctx context.Context, helperNamePrefix string, shellCmd string, wait bool) (string, int, error) {
 	if c.cli == nil {
-		return fmt.Errorf("docker client not available")
+		return "", 0, fmt.Errorf("docker client not available")
 	}
 
 	imageToUse := "alpine:latest"
@@ -531,7 +541,7 @@ func (c *Client) RunHostHelper(ctx context.Context, helperNamePrefix string, she
 					"/var/run/docker.sock:/var/run/docker.sock",
 					"/proc:/host-proc",
 				},
-				AutoRemove: true,
+				AutoRemove: !wait,
 			},
 			nil,
 			nil,
@@ -545,15 +555,34 @@ func (c *Client) RunHostHelper(ctx context.Context, helperNamePrefix string, she
 	}
 
 	if createdID == "" {
-		return fmt.Errorf("failed to create helper container: %w", lastErr)
+		return "", 0, fmt.Errorf("failed to create helper container: %w", lastErr)
 	}
 
 	if err := c.cli.ContainerStart(ctx, createdID, container.StartOptions{}); err != nil {
 		_ = c.cli.ContainerRemove(ctx, createdID, container.RemoveOptions{Force: true})
-		return fmt.Errorf("failed to start helper container: %w", err)
+		return "", 0, fmt.Errorf("failed to start helper container: %w", err)
+	}
+	if !wait {
+		return "", 0, nil
 	}
 
-	return nil
+	defer c.cli.ContainerRemove(context.WithoutCancel(ctx), createdID, container.RemoveOptions{Force: true})
+	waitCh, errCh := c.cli.ContainerWait(ctx, createdID, container.WaitConditionNotRunning)
+	var exit int
+	select {
+	case res := <-waitCh:
+		exit = int(res.StatusCode)
+	case err := <-errCh:
+		return "", 0, fmt.Errorf("waiting for helper container: %w", err)
+	}
+	logs, err := c.cli.ContainerLogs(ctx, createdID, container.LogsOptions{ShowStdout: true, ShowStderr: true})
+	if err != nil {
+		return "", exit, nil
+	}
+	defer logs.Close()
+	var out bytes.Buffer
+	_, _ = stdcopy.StdCopy(&out, &out, logs)
+	return out.String(), exit, nil
 }
 
 // RebootHost schedules an orderly reboot of the host machine by trying

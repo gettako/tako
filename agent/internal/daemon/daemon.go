@@ -715,6 +715,18 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
+		if action == "ota-preflight" {
+			ok, msg := d.otaPreflight(ctx)
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: ok, Message: msg},
+				},
+			})
+			return
+		}
+
 		if action == "ota-update" {
 			ok, msg := d.scheduleOTAUpdate(containerID)
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
@@ -988,6 +1000,20 @@ func (d *Daemon) executeAgentUpdate() {
 	if _, err := exec.LookPath("systemctl"); err == nil {
 		_ = exec.Command("systemctl", "restart", "tako-agent").Run()
 	}
+}
+
+// otaPreflight says whether this node can take an update, and why not when it cannot.
+func (d *Daemon) otaPreflight(ctx context.Context) (bool, string) {
+	if d.dockerCli == nil {
+		return false, "docker is not available to the agent"
+	}
+	ctx, cancel := context.WithTimeout(ctx, 50*time.Second)
+	defer cancel()
+	reason, err := d.dockerCli.OTAPreflight(ctx)
+	if err != nil {
+		return false, "could not run the check: " + err.Error()
+	}
+	return reason == "", reason
 }
 
 // scheduleOTAUpdate launches the node's updater for commit. The updater builds with everything

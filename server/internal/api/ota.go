@@ -134,6 +134,46 @@ func selectNodes(nodes []otaNodeInfo, only []string) []otaNodeInfo {
 	return out
 }
 
+// PreflightFailure is a node that cannot take the update, and why.
+type PreflightFailure struct {
+	NodeID string `json:"nodeId"`
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
+}
+
+// Preflight asks every connected selected node whether it can take an update, before anything is
+// touched. A node whose agent does not answer the check counts as failing it. Offline nodes are
+// skipped later by the run itself, so they are not checked here.
+func (c *otaCoordinator) Preflight(ctx context.Context, only []string) ([]PreflightFailure, error) {
+	nodes, err := c.host.Nodes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	nodes = selectNodes(nodes, only)
+	results := make([]string, len(nodes))
+	var wg sync.WaitGroup
+	for i, n := range nodes {
+		if !n.Connected {
+			continue
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := c.host.Dispatch(ctx, n.ID, "", "ota-preflight"); err != nil {
+				results[i] = err.Error()
+			}
+		}()
+	}
+	wg.Wait()
+	var out []PreflightFailure
+	for i, n := range nodes {
+		if results[i] != "" {
+			out = append(out, PreflightFailure{NodeID: n.ID, Name: n.Name, Reason: results[i]})
+		}
+	}
+	return out, nil
+}
+
 // Start begins a run for target over only (every node when empty). When the master is part of it
 // it must be connected, since only its agent can update the control plane; workers that are
 // offline are skipped and reported.

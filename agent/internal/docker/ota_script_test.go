@@ -165,3 +165,49 @@ func TestOTACommandCarriesTheScriptAndRejectsBadCommits(t *testing.T) {
 		}
 	}
 }
+
+const preflightDocker = `#!/bin/sh
+case "$1" in
+info) [ -n "$FAKE_NO_DAEMON" ] && exit 1; echo /var/lib/docker;;
+compose) exit 0;;
+system) [ -n "$FAKE_BAD_CACHE" ] && exit 1; exit 0;;
+esac
+`
+
+func runPreflight(t *testing.T, env ...string) (int, string) {
+	r := newOTARig(t)
+	must(t, os.MkdirAll(filepath.Join(r.dir, "src", ".git"), 0o755))
+	must(t, os.WriteFile(filepath.Join(r.dir, "docker-compose.yml"), nil, 0o644))
+	bin := filepath.Join(r.dir, "bin")
+	must(t, os.WriteFile(filepath.Join(bin, "docker"), []byte(preflightDocker), 0o755))
+	must(t, os.WriteFile(filepath.Join(bin, "git"), []byte("#!/bin/sh\n[ -n \"$FAKE_NO_ORIGIN\" ] && exit 2; exit 0\n"), 0o755))
+	must(t, os.WriteFile(filepath.Join(bin, "df"), []byte("#!/bin/sh\necho Filesystem\necho x 1 1 ${FAKE_FREE_KB:-9999999} 1% /\n"), 0o755))
+	cmd := exec.Command("sh", "preflight.sh")
+	cmd.Env = append([]string{"PATH=" + bin + ":/usr/bin:/bin", "TAKO_DIR=" + r.dir}, env...)
+	out, err := cmd.CombinedOutput()
+	exit := 0
+	if ee, ok := err.(*exec.ExitError); ok {
+		exit = ee.ExitCode()
+	}
+	return exit, strings.TrimSpace(string(out))
+}
+
+func TestPreflightScript(t *testing.T) {
+	cases := []struct {
+		name, want string
+		env        []string
+		exit       int
+	}{
+		{"healthy node", "ok", nil, 0},
+		{"docker daemon down", "docker daemon does not answer", []string{"FAKE_NO_DAEMON=1"}, 1},
+		{"origin unreachable", "cannot reach origin", []string{"FAKE_NO_ORIGIN=1"}, 1},
+		{"disk nearly full", "MB free", []string{"FAKE_FREE_KB=500000"}, 1},
+		{"build cache unreadable", "cache looks unhealthy", []string{"FAKE_BAD_CACHE=1"}, 1},
+	}
+	for _, c := range cases {
+		exit, out := runPreflight(t, c.env...)
+		if exit != c.exit || !strings.Contains(out, c.want) {
+			t.Errorf("%s: exit %d, out %q, want %q", c.name, exit, out, c.want)
+		}
+	}
+}

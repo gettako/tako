@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -35,7 +36,7 @@ func (c otaCluster) Nodes(ctx context.Context) ([]otaNodeInfo, error) {
 }
 
 func (c otaCluster) Dispatch(ctx context.Context, nodeID, containerID, action string) error {
-	_, err := c.orch.DispatchContainerActionWithResult(ctx, nodeID, containerID, action, 20*time.Second)
+	_, err := c.orch.DispatchContainerActionWithResult(ctx, nodeID, containerID, action, 60*time.Second)
 	return err
 }
 
@@ -89,6 +90,18 @@ func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		if refuseUpdateWhileDeploying(w, r, orch, nil, forceRequested(r)) {
 			return
 		}
+		if failures, err := coord.Preflight(r.Context(), req.NodeIDs); err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		} else if len(failures) > 0 {
+			RespondJSON(w, http.StatusConflict, map[string]any{
+				"error":    "Not started, nothing was touched. " + describeFailures(failures),
+				"status":   http.StatusConflict,
+				"code":     "preflight_failed",
+				"failures": failures,
+			})
+			return
+		}
 
 		snapshotID := ""
 		if snap, err := ExecuteSnapshot(r.Context(), orch); err == nil && snap != nil {
@@ -119,4 +132,12 @@ func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 func allNodes(ctx context.Context, c *otaCoordinator) []otaNodeInfo {
 	nodes, _ := c.host.Nodes(ctx)
 	return nodes
+}
+
+func describeFailures(failures []PreflightFailure) string {
+	parts := make([]string, 0, len(failures))
+	for _, f := range failures {
+		parts = append(parts, f.Name+": "+f.Reason)
+	}
+	return strings.Join(parts, "; ")
 }
