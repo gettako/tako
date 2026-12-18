@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Create Service is one form.** The three-step wizard is gone. The deploy type (Application, Container Image, Compose) is a segmented control under the title, and one scrolling form holds Source, Service and a folded Advanced section (node, CPU and RAM, ports, restart policy, volumes, environment). Advanced shows a one-line summary and opens itself, scrolling to the field, when a check inside it fails. Deploy is always in the footer. Selected cards and toggles keep a 1px border and change its color.
+- The sidebar no longer shows the "Edge Orchestrator" line under the logo, and the platform update dialog is wider.
+- Dependencies are at their latest releases in the server, agent, API module and console (gRPC 1.86, Docker client 28, Next.js 16.5, TypeScript 7.1). The README is rewritten.
+
+### Fixed
+- A Container Image service could not be created when no GitHub App was connected: Next did nothing and said nothing. Source fields are now checked only for the deploy type and method that use them.
+- Public URL in the create dialog no longer starts with a made-up repository.
+- With a long project and service name the breadcrumb pushed the theme toggle and avatar off the screen. It now truncates, and on a phone only the current page shows next to the Tako link.
+- On a phone the search button is an icon without a border.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
