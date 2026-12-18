@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Workers can join with `--no-traefik` when ports 80/443 belong to another platform. The node enrolls and deploys normally, the console marks it "No ingress", and `install.sh --enable-traefik` adds Traefik later without enrolling again. Nodes report their ingress state (active, disabled, degraded) with every heartbeat.
 
 ### Fixed
+- Update availability is now real: a dev or nightly build asks GitHub how many commits `main` is ahead of the running commit and shows Update available, Up to date, or Update status unknown (for a build that is not a pushed commit, or when GitHub cannot be reached). The invented `v1.4.2-edge` fallback and the claim of a zero-downtime update on GHCR are gone.
 - The system version check no longer reports an update whenever the running version string differs from the latest release tag; with commit-based builds it cannot compare them, so it claims none until #69.
 - A deployment interrupted by an agent or server restart is now resolved within seconds instead of staying in building/deploying: the master checks the deployment's containers and route and marks it live or failed with a reason. Agents report deployment state with every heartbeat, so update the server and the agents together. Compose deployments are not reconciled yet.
 - A worker install where Traefik cannot bind 80/443 now fails with the Traefik log instead of reporting success.
