@@ -73,6 +73,11 @@ import {
   normalizeHost,
   normalizePath,
 } from "@/lib/domain"
+import {
+  blocksNewDomains,
+  domainsNotRouted,
+  NO_INGRESS_REASON,
+} from "@/lib/ingress"
 import { EDGE_ENTRYPOINTS, getEdgeEntryPoint } from "@/lib/edge"
 import { isPrivateIp } from "@/lib/geoip"
 import { isValidHostname } from "@/lib/validation"
@@ -1149,21 +1154,16 @@ export function ServiceSettingsView({
                 </p>
               </div>
 
-              {targetNode &&
-                (targetNode.ingressStatus === "disabled" ||
-                  targetNode.ingressStatus === "degraded") && (
-                  <output
-                    className="flex items-start gap-2 rounded border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400"
-                  >
-                    <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                    <span>
-                      {targetNode.name} has no working ingress, so domains added
-                      here are saved but not routed. Run{" "}
-                      <code className="font-mono">install.sh --enable-traefik</code>{" "}
-                      on the node to serve them.
-                    </span>
-                  </output>
-                )}
+              {targetNode && domainsNotRouted(targetNode) && (
+                <output className="flex items-start gap-2 rounded border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  <span>
+                    {blocksNewDomains(targetNode)
+                      ? `${targetNode.name}: ${NO_INGRESS_REASON} Domains listed here are not routed.`
+                      : `Traefik on ${targetNode.name} is not running, so the domains below are not routed until it is back.`}
+                  </span>
+                </output>
+              )}
 
               {/* Domains List */}
               <div className="space-y-3">
@@ -1180,6 +1180,10 @@ export function ServiceSettingsView({
                     type="button"
                     size="sm"
                     onClick={() => setAddDomainDialogOpen(true)}
+                    disabled={blocksNewDomains(targetNode)}
+                    title={
+                      blocksNewDomains(targetNode) ? NO_INGRESS_REASON : undefined
+                    }
                     className="gap-1.5 text-xs"
                   >
                     <Plus className="size-3.5" />
@@ -1211,33 +1215,41 @@ export function ServiceSettingsView({
                                 Primary
                               </span>
                             )}
-                            <span
-                              className={cn(
-                                "rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase",
-                                secure
-                                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                              )}
-                            >
-                              {secure ? "HTTPS" : "HTTP"}
-                            </span>
+                            {domainsNotRouted(targetNode) ? (
+                              <span className="rounded bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-600 uppercase dark:text-amber-400">
+                                Not routed
+                              </span>
+                            ) : (
+                              <span
+                                className={cn(
+                                  "rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase",
+                                  secure
+                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                                    : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                                )}
+                              >
+                                {secure ? "HTTPS" : "HTTP"}
+                              </span>
+                            )}
                           </div>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
-                            <span
-                              className={cn(
-                                "flex items-center gap-1",
-                                secure ? "text-emerald-500" : "text-amber-500"
-                              )}
-                            >
-                              {secure ? (
-                                <ShieldCheck className="size-3" />
-                              ) : (
-                                <ShieldOff className="size-3" />
-                              )}
-                              <span>
-                                {secure ? "TLS active" : "TLS disabled"}
+                            {!domainsNotRouted(targetNode) && (
+                              <span
+                                className={cn(
+                                  "flex items-center gap-1",
+                                  secure ? "text-emerald-500" : "text-amber-500"
+                                )}
+                              >
+                                {secure ? (
+                                  <ShieldCheck className="size-3" />
+                                ) : (
+                                  <ShieldOff className="size-3" />
+                                )}
+                                <span>
+                                  {secure ? "TLS active" : "TLS disabled"}
+                                </span>
                               </span>
-                            </span>
+                            )}
                             <span>Path: {path}</span>
                             <span>→ Internal: {internalPath}</span>
                             <span>Entry: {entryPoint}</span>
