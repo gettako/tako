@@ -210,7 +210,7 @@ export function LiveAccessLog({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <Globe className="size-3.5 text-muted-foreground" />
-            <span className="font-mono text-[10.5px] font-semibold sm:text-[11px]">
+            <span className="font-mono text-[10.5px] font-semibold whitespace-nowrap sm:text-[11px]">
               Traefik access log
             </span>
             <span className="rounded bg-muted px-1 font-mono text-[9px] text-muted-foreground">
@@ -254,7 +254,7 @@ export function LiveAccessLog({
               title={autoScroll ? "Auto-scroll active" : "Auto-scroll paused"}
             >
               <ArrowDown className="size-3" />
-              <span className="hidden sm:inline">Scroll</span>
+              <span className="hidden sm:inline xl:hidden">Scroll</span>
             </Button>
 
             <Button
@@ -267,12 +267,12 @@ export function LiveAccessLog({
               {isStreaming ? (
                 <>
                   <Pause className="size-3 text-amber-500" />
-                  <span className="hidden sm:inline">Pause</span>
+                  <span className="hidden sm:inline xl:hidden">Pause</span>
                 </>
               ) : (
                 <>
                   <Play className="size-3 text-emerald-500" />
-                  <span className="hidden sm:inline">Resume</span>
+                  <span className="hidden sm:inline xl:hidden">Resume</span>
                 </>
               )}
             </Button>
@@ -296,7 +296,7 @@ export function LiveAccessLog({
               title="Export filtered access logs"
             >
               <Download className="size-3" />
-              <span className="hidden sm:inline">Export</span>
+              <span className="hidden sm:inline xl:hidden">Export</span>
             </Button>
           </div>
         </div>
@@ -361,7 +361,7 @@ export function LiveAccessLog({
             <span>{hideInternal ? "Hide Internal" : "Show Internal"}</span>
           </button>
 
-          <div className="relative flex min-w-0 flex-1 items-center sm:max-w-48">
+          <div className="relative flex min-w-32 flex-1 items-center sm:max-w-48 xl:max-w-none">
             <Search className="pointer-events-none absolute left-2 size-3 text-muted-foreground" />
             <Input
               type="text"
@@ -382,7 +382,7 @@ export function LiveAccessLog({
             )}
           </div>
 
-          <div className="hidden w-40 sm:block sm:w-48 lg:w-56">
+          <div className="hidden w-40 sm:block sm:w-48 lg:w-56 xl:w-full">
             <SearchableSelect
               options={nodeOptions}
               value={activeFilterNode}
