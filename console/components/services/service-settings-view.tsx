@@ -2313,8 +2313,8 @@ export function ServiceSettingsView({
 
           {/* Panel: Backups & S3 Storage (Table & Modal Workflow) */}
           {activeSection === "backups" && (
-            <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
-              <div className="flex flex-col gap-2 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-4 rounded-md border border-border bg-card p-5 sm:p-6">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-base font-bold text-foreground">
                     Database & Container Backups
@@ -2379,20 +2379,20 @@ export function ServiceSettingsView({
               ) : (
                 <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
                   <div className="overflow-x-auto">
-                    <table className="table-bleed w-full text-left text-xs">
+                    <table className="table-bleed w-full text-left text-xs whitespace-nowrap">
                       <thead className="border-b border-border font-mono text-[11px] text-muted-foreground uppercase">
                         <tr>
-                          <th className="px-4 py-3 font-medium">Status</th>
-                          <th className="px-4 py-3 font-medium">Plan Name</th>
-                          <th className="px-4 py-3 font-medium">
+                          <th className="px-3 py-3 font-medium">Status</th>
+                          <th className="px-3 py-3 font-medium">Plan Name</th>
+                          <th className="px-3 py-3 font-medium">
                             Container & Type
                           </th>
-                          <th className="px-4 py-3 font-medium">Schedule</th>
-                          <th className="px-4 py-3 font-medium">
+                          <th className="px-3 py-3 font-medium">Schedule</th>
+                          <th className="px-3 py-3 font-medium">
                             S3 Destination
                           </th>
-                          <th className="px-4 py-3 font-medium">Retention</th>
-                          <th className="px-4 py-3 text-right font-medium">
+                          <th className="px-3 py-3 font-medium">Retention</th>
+                          <th className="px-3 py-3 text-right font-medium">
                             Actions
                           </th>
                         </tr>
@@ -2413,7 +2413,7 @@ export function ServiceSettingsView({
                               key={plan.id}
                               className="transition-colors hover:bg-muted/20"
                             >
-                              <td className="px-4 py-3">
+                              <td className="px-3 py-3">
                                 <button
                                   type="button"
                                   aria-label={`Toggle plan ${plan.name}`}
@@ -2434,15 +2434,15 @@ export function ServiceSettingsView({
                                 </button>
                               </td>
 
-                              <td className="px-4 py-3 font-semibold text-foreground">
+                              <td className="px-3 py-3 font-semibold text-foreground">
                                 <div className="flex items-center gap-1.5">
                                   <span>{plan.name}</span>
                                 </div>
                               </td>
 
-                              <td className="px-4 py-3 font-mono text-[11px]">
+                              <td className="px-3 py-3 font-mono text-[11px]">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="max-w-[140px] truncate text-foreground">
+                                  <span className="max-w-[96px] truncate text-foreground">
                                     {plan.targetContainer}
                                   </span>
                                   <span className="rounded bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground uppercase">
@@ -2451,17 +2451,17 @@ export function ServiceSettingsView({
                                 </div>
                               </td>
 
-                              <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">
+                              <td className="px-3 py-3 font-mono text-[11px] text-muted-foreground">
                                 <div className="flex items-center gap-1">
                                   <Clock className="size-3 text-muted-foreground" />
                                   <span>{plan.cronSchedule}</span>
                                 </div>
                               </td>
 
-                              <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">
+                              <td className="px-3 py-3 font-mono text-[11px] text-muted-foreground">
                                 <div className="flex items-center gap-1">
                                   <Cloud className="size-3 shrink-0 text-primary" />
-                                  <span className="max-w-[160px] truncate">
+                                  <span className="max-w-[96px] truncate">
                                     {targetBucket
                                       ? targetBucket.name
                                       : "Local controller disk"}
@@ -2469,11 +2469,11 @@ export function ServiceSettingsView({
                                 </div>
                               </td>
 
-                              <td className="px-4 py-3 text-muted-foreground">
+                              <td className="px-3 py-3 text-muted-foreground">
                                 {plan.retentionDays}d
                               </td>
 
-                              <td className="px-4 py-3 text-right">
+                              <td className="px-3 py-3 text-right">
                                 <div className="flex items-center justify-end gap-1.5">
                                   <Button
                                     type="button"
