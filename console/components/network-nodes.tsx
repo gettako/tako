@@ -125,7 +125,7 @@ export function NetworkNodesAnimation({
         <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
           <RadioIcon className="size-3.5 animate-pulse text-primary" />
           <span className="font-semibold text-foreground">
-            Golang gRPC Mesh
+            gRPC agent link
           </span>
           <span className="hidden sm:inline">• Outbound Reverse Stream</span>
         </div>

@@ -328,7 +328,7 @@ export function ProfileGeneralTab() {
                   <li className="flex items-center gap-2">
                     <Check className="size-3 shrink-0 text-emerald-500" />
                     <span className="text-foreground">
-                      Full mesh & edge topology orchestration
+                      Node and edge topology management
                     </span>
                   </li>
                   <li className="flex items-center gap-2">

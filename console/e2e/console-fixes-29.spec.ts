@@ -16,7 +16,7 @@ test.describe("Console bug fixes (#29)", () => {
 
     await page.goto("/login")
     const brand = page.getByText("Tako").first()
-    const tagline = page.getByText(/Golang gRPC Mesh/i)
+    const tagline = page.getByText(/gRPC agent link/i)
     await expect(brand).toBeVisible()
     await expect(tagline).toBeVisible()
 
