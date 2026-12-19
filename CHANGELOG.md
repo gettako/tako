@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **The installer installs stable by default.** `install.sh` pulls the release images from GHCR and no longer clones or builds. `--version vX.Y.Z` pins a release and `--nightly` keeps the source build that follows `main`; running `./install.sh` from a checkout or passing `--branch` is nightly too. The channel is recorded in `/opt/tako/channel`, and the installer refuses to move a node to the other channel. A failed pull stops the install instead of falling back to a build. Builds from source now report the `nightly` channel instead of `dev`, and the console's add-node command carries `--nightly` when the master is not stable.
 - **Stable images on GHCR.** Pushing a `v*` tag builds `ghcr.io/gettako/tako-server`, `tako-agent` and `tako-console` for amd64 and arm64 and publishes them under the tag, built as the `stable` channel with the tag's commit. Nothing is built on ordinary pushes. Run the workflow by hand with a tag name to publish images for a release made earlier.
 
 ## [0.3.1] - 2026-12-19

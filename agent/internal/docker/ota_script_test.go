@@ -100,7 +100,7 @@ func TestOTAScriptHappyPath(t *testing.T) {
 	if !(build >= 0 && build < s && s < c && c < a) {
 		t.Fatalf("wrong order:\n%s", calls)
 	}
-	if !strings.Contains(calls, "TAKO_COMMIT=newnewnew") || !strings.Contains(calls, "tag tako-agent:local tako-agent:rollback") {
+	if !strings.Contains(calls, "TAKO_COMMIT=newnewnew") || !strings.Contains(calls, "TAKO_CHANNEL=nightly") || !strings.Contains(calls, "tag tako-agent:local tako-agent:rollback") {
 		t.Fatalf("missing build arg or rollback tag:\n%s", calls)
 	}
 }
