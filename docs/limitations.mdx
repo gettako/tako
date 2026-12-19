@@ -54,8 +54,8 @@ install anything.
 ---
 
 ### 7. Pre-1.0 Releases and Channels
-- **Current state**: Releases are tagged and published as images on GHCR. The installer installs the latest one by default (the **stable** channel) and `--version vX.Y.Z` pins a release. `--nightly` builds `main` on the node instead. **Update Platform** in the console updates a node on its own channel, and the installer refuses to move an installed node to the other channel.
-- **Limitation**: TAKO is pre-1.0, so any release can change behavior or the database in ways that need your attention, and nothing promises compatibility between releases. A nightly node follows every commit on `main` and can break at any time. A node cannot switch channels in place; starting over on the other one means uninstalling with `--purge`, which deletes its data.
+- **Current state**: Releases are tagged and published as images on GHCR. The installer installs the latest one by default (the **stable** channel) and `--version vX.Y.Z` pins a release. `--nightly` builds `main` on the node instead. **Update Platform** in the console updates the cluster on its own channel, and moves the whole cluster to the other one after a snapshot. The installer refuses to move an installed node.
+- **Limitation**: TAKO is pre-1.0, so any release can change behavior or the database in ways that need your attention, and nothing promises compatibility between releases. A nightly node follows every commit on `main` and can break at any time. Moving from stable to nightly needs a confirmation and closes the way back until a release catches up with the database. Moving from nightly to stable is refused while the latest release has an older database schema or agent protocol than the cluster runs.
 - **Recommended Strategy**: Run stable, snapshot before every update and read the [release notes](https://github.com/gettako/tako/releases) first. See [Upgrading](/guides/upgrading).
 
 ---

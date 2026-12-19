@@ -461,6 +461,11 @@ export function BackupsPanel() {
                           <Archive className="size-3.5 shrink-0 text-primary" />
                           <span className="truncate">{snap.filename}</span>
                         </div>
+                        {snap.label && (
+                          <p className="mt-0.5 truncate pl-5 text-[11px] font-normal text-muted-foreground">
+                            {snap.label}
+                          </p>
+                        )}
                       </td>
 
                       <td className="px-4 py-3 text-muted-foreground">

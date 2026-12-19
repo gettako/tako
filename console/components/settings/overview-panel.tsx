@@ -22,10 +22,21 @@ import {
   Users,
 } from "lucide-react"
 
-import { ApiError, DEFAULT_PORTS, type ApiOtaRun } from "@/lib/api"
+import {
+  ApiError,
+  DEFAULT_PORTS,
+  type ApiChannel,
+  type ApiChannelInfo,
+  type ApiOtaRun,
+} from "@/lib/api"
 import { OtaProgress } from "@/components/settings/ota-progress"
-import { isOtaRunning } from "@/lib/ota"
-import { getOtaRun, startOta } from "@/services/settings.service"
+import { channelMove, channelMoveBlocked, isOtaRunning } from "@/lib/ota"
+import {
+  getChannelInfo,
+  getOtaRun,
+  startOta,
+  switchChannel,
+} from "@/services/settings.service"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import type { SettingsSection } from "@/components/settings/settings-nav"
 import { NODE_ROLE, NODE_STATUS, SERVICE_STATUS } from "@/types/platform"
@@ -74,6 +85,13 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const [updateTarget, setUpdateTarget] = React.useState<"all" | "traefik">(
     "all"
   )
+  const [channelInfo, setChannelInfo] = React.useState<ApiChannelInfo | null>(
+    null
+  )
+  const [pickedChannel, setPickedChannel] = React.useState<ApiChannel | null>(
+    null
+  )
+  const [confirmSwitch, setConfirmSwitch] = React.useState(false)
 
   // Real Computed Cluster Metrics
   const onlineNodes = nodes.filter((n) => n.status === NODE_STATUS.ONLINE)
@@ -138,11 +156,32 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     }
   }, [updateModalOpen, followingOta])
 
+  // The channel options are read when the dialog opens: each says whether the cluster may move.
+  React.useEffect(() => {
+    if (!updateModalOpen) return
+    let cancelled = false
+    getChannelInfo()
+      .then((info) => !cancelled && setChannelInfo(info))
+      .catch(() => !cancelled && setChannelInfo(null))
+    return () => {
+      cancelled = true
+      setPickedChannel(null)
+      setConfirmSwitch(false)
+    }
+  }, [updateModalOpen])
+
+  const switchOption = channelMove(channelInfo, pickedChannel)
+  const switchBlocked = channelMoveBlocked(switchOption, confirmSwitch)
+
   const handleStartOta = async () => {
     setIsUpdating(true)
     setOtaError("")
     try {
-      setOtaRun(await startOta(otaNodeIds))
+      setOtaRun(
+        switchOption
+          ? await switchChannel(switchOption.channel, confirmSwitch)
+          : await startOta(otaNodeIds)
+      )
     } catch (error) {
       setOtaError(
         error instanceof ApiError
@@ -575,7 +614,8 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   TARGET VERSION
                 </span>
                 <span className="font-mono font-semibold text-primary">
-                  {systemVersion?.latestVersion ||
+                  {switchOption?.target?.label ||
+                    systemVersion?.latestVersion ||
                     systemVersion?.currentVersion ||
                     "unknown"}
                 </span>
@@ -623,6 +663,56 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               </div>
             </div>
 
+            {updateTarget === "all" && channelInfo && (
+              <div className="space-y-1.5 pb-2">
+                <span className="block text-[11px] font-medium text-foreground">
+                  Channel
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {channelInfo.options.map((option) => {
+                    const selected =
+                      (pickedChannel ?? channelInfo.channel) === option.channel
+                    return (
+                      <button
+                        key={option.channel}
+                        type="button"
+                        aria-pressed={selected}
+                        disabled={isUpdating || isOtaRunning(otaRun)}
+                        onClick={() => {
+                          setPickedChannel(option.channel)
+                          setConfirmSwitch(false)
+                        }}
+                        className={cn(
+                          "rounded-md border p-2 text-left text-[11px] font-semibold capitalize transition-colors",
+                          selected
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-muted/20 text-foreground hover:bg-muted/40"
+                        )}
+                      >
+                        {option.channel}
+                      </button>
+                    )
+                  })}
+                </div>
+                {switchOption && !switchOption.allowed && (
+                  <p className="text-[11px] leading-relaxed text-destructive">
+                    {switchOption.reason}
+                  </p>
+                )}
+                {switchOption?.allowed && switchOption.requiresConfirmation && (
+                  <label className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={confirmSwitch}
+                      onChange={(e) => setConfirmSwitch(e.target.checked)}
+                    />
+                    <span>{switchOption.reason}</span>
+                  </label>
+                )}
+              </div>
+            )}
+
             <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs">
               <div className="flex items-center gap-1.5 font-semibold text-primary">
                 <ShieldCheck className="size-3.5 shrink-0" />
@@ -638,7 +728,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               </p>
             </div>
 
-            {updateTarget === "all" && systemVersion?.incoming?.length ? (
+            {updateTarget === "all" &&
+            !switchOption &&
+            systemVersion?.incoming?.length ? (
               <div className="space-y-1.5">
                 <span className="text-[11px] font-medium text-foreground">
                   Coming in (
@@ -669,7 +761,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               </div>
             ) : null}
 
-            {updateTarget === "all" && nodes.length > 1 && (
+            {updateTarget === "all" && !switchOption && nodes.length > 1 && (
               <div className="space-y-1.5">
                 <span className="text-[11px] font-medium text-foreground">
                   Only these nodes
@@ -738,6 +830,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               disabled={
                 isUpdating ||
                 updateDone ||
+                switchBlocked ||
                 (updateTarget === "all" && isOtaRunning(otaRun))
               }
               onClick={handleStartUpdate}
@@ -751,7 +844,11 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               ) : (
                 <>
                   <ArrowUpCircle className="size-3.5" />
-                  <span>Start Update</span>
+                  <span>
+                    {switchOption
+                      ? `Move to ${switchOption.channel}`
+                      : "Start Update"}
+                  </span>
                 </>
               )}
             </Button>

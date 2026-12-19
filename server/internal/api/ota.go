@@ -40,7 +40,8 @@ type OTANode struct {
 type OTARun struct {
 	ID         string    `json:"id"`
 	Target     string    `json:"target"`
-	Tag        string    `json:"tag,omitempty"` // the release being installed on a stable cluster
+	Tag        string    `json:"tag,omitempty"`     // the release being installed on a stable cluster
+	Channel    string    `json:"channel,omitempty"` // set when the run moves the cluster to this channel
 	SnapshotID string    `json:"snapshotId,omitempty"`
 	State      string    `json:"state"` // running, succeeded or failed
 	Message    string    `json:"message,omitempty"`
@@ -55,6 +56,7 @@ type otaNodeInfo struct {
 	Master    bool
 	Connected bool
 	Commit    string // build the node's agent reports
+	Channel   string // channel the node's agent reports
 }
 
 // otaHost is the cluster as the coordinator sees it.
@@ -149,6 +151,12 @@ type PreflightFailure struct {
 // touched. A node whose agent does not answer the check counts as failing it. Offline nodes are
 // skipped later by the run itself, so they are not checked here.
 func (c *otaCoordinator) Preflight(ctx context.Context, only []string) ([]PreflightFailure, error) {
+	return c.PreflightFor(ctx, "", only)
+}
+
+// PreflightFor is Preflight for a node about to take channel (the checks of that channel's
+// source: a git remote for nightly, the registry for stable); "" checks the node's own.
+func (c *otaCoordinator) PreflightFor(ctx context.Context, channel string, only []string) ([]PreflightFailure, error) {
 	nodes, err := c.host.Nodes(ctx)
 	if err != nil {
 		return nil, err
@@ -163,7 +171,7 @@ func (c *otaCoordinator) Preflight(ctx context.Context, only []string) ([]Prefli
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if _, err := c.host.Dispatch(ctx, n.ID, "", "ota-preflight"); err != nil {
+			if _, err := c.host.Dispatch(ctx, n.ID, channel, "ota-preflight"); err != nil {
 				results[i] = err.Error()
 			}
 		}()
@@ -188,6 +196,28 @@ func (c *otaCoordinator) Start(ctx context.Context, target, snapshotID, serverCo
 // StartRelease is Start for a stable cluster: target is the commit of release tag, which each
 // node pulls as an image instead of building the commit.
 func (c *otaCoordinator) StartRelease(ctx context.Context, tag, target, snapshotID, serverCommit string, only []string) (*OTARun, error) {
+	return c.startRun(ctx, otaStart{Tag: tag, Target: target, SnapshotID: snapshotID, ServerCommit: serverCommit, Only: only})
+}
+
+// StartSwitch moves every node to channel, at target (and release tag when the channel is
+// stable). It is an update the nodes are told is a switch: they refuse a different channel
+// otherwise.
+func (c *otaCoordinator) StartSwitch(ctx context.Context, channel, tag, target, snapshotID, serverCommit string) (*OTARun, error) {
+	return c.startRun(ctx, otaStart{Channel: channel, Tag: tag, Target: target, SnapshotID: snapshotID, ServerCommit: serverCommit})
+}
+
+type otaStart struct {
+	Channel, Tag, Target, SnapshotID, ServerCommit string
+	Only                                           []string
+}
+
+// channelOK says whether a node's reported channel is the wanted one; no wanted channel accepts any.
+func channelOK(have, want string) bool {
+	return want == "" || normalizeChannel(have) == want
+}
+
+func (c *otaCoordinator) startRun(ctx context.Context, o otaStart) (*OTARun, error) {
+	target, tag, snapshotID, serverCommit, only, channel := o.Target, o.Tag, o.SnapshotID, o.ServerCommit, o.Only, o.Channel
 	nodes, err := c.host.Nodes(ctx)
 	if err != nil {
 		return nil, err
@@ -216,11 +246,11 @@ func (c *otaCoordinator) StartRelease(ctx context.Context, tag, target, snapshot
 	}
 	sort.Slice(workers, func(i, j int) bool { return workers[i].Name < workers[j].Name })
 
-	run := &OTARun{ID: fmt.Sprintf("ota-%d", time.Now().UnixMilli()), Target: target, Tag: tag, SnapshotID: snapshotID, State: "running", StartedAt: time.Now().UTC()}
+	run := &OTARun{ID: fmt.Sprintf("ota-%d", time.Now().UnixMilli()), Target: target, Tag: tag, Channel: channel, SnapshotID: snapshotID, State: "running", StartedAt: time.Now().UTC()}
 	for _, w := range workers {
 		n := OTANode{NodeID: w.ID, Name: w.Name, From: w.Commit, State: otaPending}
 		switch {
-		case sameCommit(w.Commit, target):
+		case sameCommit(w.Commit, target) && channelOK(w.Channel, channel):
 			n.State, n.Message = otaSucceeded, "already on this build"
 		case !w.Connected:
 			n.State, n.Message = otaSkipped, "offline; update it when it is back"
@@ -229,7 +259,7 @@ func (c *otaCoordinator) StartRelease(ctx context.Context, tag, target, snapshot
 	}
 	if master != nil {
 		m := OTANode{NodeID: master.ID, Name: master.Name, Master: true, From: serverCommit, State: otaPending}
-		if sameCommit(serverCommit, target) && sameCommit(master.Commit, target) {
+		if sameCommit(serverCommit, target) && sameCommit(master.Commit, target) && channelOK(master.Channel, channel) {
 			m.State, m.Message = otaSucceeded, "already on this build"
 		}
 		run.Nodes = append(run.Nodes, m)
@@ -294,6 +324,9 @@ func (c *otaCoordinator) execute(ctx context.Context) {
 				}
 			}
 			msg := "every node is on " + short(c.run.Target)
+			if c.run.Channel != "" {
+				msg = "every node now runs the " + c.run.Channel + " channel at " + short(c.run.Target)
+			}
 			for _, n := range c.run.Nodes {
 				if n.State == otaSkipped {
 					msg += "; offline nodes were skipped"
@@ -332,6 +365,9 @@ func (c *otaCoordinator) start(ctx context.Context, i int) bool {
 	if c.run.Tag != "" {
 		target = c.run.Tag + "@" + target // the agent tells the two apart by the @
 	}
+	if c.run.Channel != "" {
+		target = "switch:" + target // only a switch may take a node to another channel
+	}
 	c.mu.Unlock()
 
 	if _, err := c.host.Dispatch(ctx, n.NodeID, target, "ota-update"); err != nil {
@@ -349,7 +385,7 @@ func (c *otaCoordinator) start(ctx context.Context, i int) bool {
 // done, which it only does after server, console and agent all passed their checks.
 func (c *otaCoordinator) await(ctx context.Context, i int) bool {
 	c.mu.Lock()
-	n, target := c.run.Nodes[i], c.run.Target
+	n, target, channel := c.run.Nodes[i], c.run.Target, c.run.Channel
 	c.mu.Unlock()
 	deadline := n.StartedAt.Add(c.nodeWindow)
 
@@ -369,7 +405,7 @@ func (c *otaCoordinator) await(ctx context.Context, i int) bool {
 				}
 			}
 		} else if info := c.info(ctx, n.NodeID); info != nil && info.Connected {
-			if sameCommit(info.Commit, target) {
+			if sameCommit(info.Commit, target) && channelOK(info.Channel, channel) {
 				c.setNode(i, otaSucceeded, "now on "+short(target), "")
 				return true
 			}
@@ -496,4 +532,16 @@ func short(commit string) string {
 		return commit[:7]
 	}
 	return commit
+}
+
+// normalizeChannel names the channel of a build label: a build from source is nightly, and so is
+// one from before builds carried a channel, which called it dev.
+func normalizeChannel(channel string) string {
+	switch channel {
+	case "stable":
+		return "stable"
+	case "nightly", "dev", "":
+		return "nightly"
+	}
+	return channel
 }

@@ -3075,6 +3075,74 @@ paths:
           description: Deployments running, an update already running, nothing to update, or a node failed its preflight (code preflight_failed, with failures naming each node and why)
         '502':
           description: GitHub could not tell the latest commit on main
+  /api/v1/system/channel:
+    get:
+      summary: Get the cluster's channel and where it can move
+      description: The channel the cluster runs (stable or nightly), the database schema and agent protocol versions it is at, and for each channel whether the cluster may move to it, why not, whether the move needs confirmation, and the build it would install with that build's schema and protocol versions.
+      operationId: getSystemChannel
+      tags:
+      - System
+      responses:
+        '200':
+          description: The channel and the options
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  channel:
+                    type: string
+                    enum: [stable, nightly]
+                  schemaVersion:
+                    type: integer
+                  protocolVersion:
+                    type: integer
+                  options:
+                    type: array
+                    items:
+                      type: object
+                      description: 'channel, current, allowed, requiresConfirmation, reason and target (label, tag, commit, schemaVersion, protocolVersion).'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    post:
+      summary: Move the whole cluster to the other channel
+      description: Checks that the target build's database schema and agent protocol are at least what runs now (409 switch_refused otherwise, in either direction), requires confirm=true for stable to nightly (409 confirmation_required), has every node check itself (409 preflight_failed), takes a labelled snapshot (502 snapshot_failed stops the move), then moves workers one at a time and the master last, the same ordered, gated run as an update. A node that does not end up on the new channel fails the run. Refused with 409 while deployments run (deployments_in_progress, override with force=true) or an update is running (update_running). Admin only.
+      operationId: switchSystemChannel
+      tags:
+      - System
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel]
+              properties:
+                channel:
+                  type: string
+                  enum: [stable, nightly]
+                confirm:
+                  type: boolean
+                  description: Confirms the move from stable to nightly.
+      parameters:
+      - name: force
+        in: query
+        required: false
+        schema:
+          type: boolean
+      responses:
+        '202':
+          description: The run was started
+        '400':
+          description: The channel is not stable or nightly
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Not an administrator
+        '409':
+          description: Refused, with a code naming why
+        '502':
+          description: The snapshot that precedes the move could not be taken
   /api/v1/metrics:
     get:
       summary: Get system and host metrics
