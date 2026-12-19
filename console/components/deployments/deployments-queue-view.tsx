@@ -216,7 +216,7 @@ export function DeploymentsQueueView() {
 
       {/* Active Deployment Queue */}
       <div className="overflow-hidden rounded-md border border-border bg-card ">
-        <div className="flex flex-col gap-2 border-b border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
               Active Deployment Queue
@@ -247,7 +247,7 @@ export function DeploymentsQueueView() {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs">
-            <thead className="border-b border-border bg-muted/30 font-mono text-[11px] text-muted-foreground uppercase">
+            <thead className="border-b border-border font-mono text-[11px] text-muted-foreground uppercase">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Service / Project</th>
                 <th className="px-4 py-2.5 font-semibold">Node</th>
@@ -360,7 +360,7 @@ export function DeploymentsQueueView() {
 
       {/* Recent Deployments Across Cluster */}
       <div className="overflow-hidden rounded-md border border-border bg-card ">
-        <div className="flex flex-col gap-3 border-b border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
               Recent Deployments
@@ -407,7 +407,7 @@ export function DeploymentsQueueView() {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-xs">
-            <thead className="border-b border-border bg-muted/30 font-mono text-[11px] text-muted-foreground uppercase">
+            <thead className="border-b border-border font-mono text-[11px] text-muted-foreground uppercase">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Service</th>
                 <th className="px-4 py-2.5 font-semibold">Commit / Message</th>

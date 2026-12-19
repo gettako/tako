@@ -206,7 +206,7 @@ export function LiveAccessLog({
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 shadow-lg backdrop-blur-md">
-      <div className="flex flex-col gap-1.5 border-b border-border/80 bg-muted/40 p-2 sm:gap-2 sm:px-3 sm:py-2">
+      <div className="flex flex-col gap-1.5 border-b border-border/80 p-2 sm:gap-2 sm:px-3 sm:py-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <Globe className="size-3.5 text-muted-foreground" />

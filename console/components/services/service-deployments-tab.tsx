@@ -524,7 +524,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
         {(showLogs || isDeploying) && (
           <div className="-mx-4 mt-5 -mb-4 overflow-hidden border-t border-border bg-card sm:-mx-5 sm:-mb-5">
             {/* Terminal Toolbar */}
-            <div className="flex flex-col gap-2.5 border-b border-border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2.5 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 <Terminal className="size-4 text-primary" />
                 <span

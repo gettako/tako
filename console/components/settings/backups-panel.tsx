@@ -425,10 +425,10 @@ export function BackupsPanel() {
           description="Available snapshot archives in storage. You can inspect checksums or validate and restore cluster state."
         />
 
-        <div className="overflow-hidden rounded-lg border border-border">
+        <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left font-mono text-xs">
-              <thead className="border-b border-border bg-muted/40 text-[11px] text-muted-foreground uppercase">
+            <table className="table-bleed w-full min-w-[640px] text-left font-mono text-xs">
+              <thead className="border-b border-border text-[11px] text-muted-foreground uppercase">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">
                     Snapshot Archive

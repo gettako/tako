@@ -404,3 +404,24 @@ body {
 .dark .syntax-highlighter .token.url {
   color: #60a5fa;
 }
+
+/* Tables that run edge to edge inside a padded card keep their first and last
+ * cells aligned with the card's own padding. */
+.table-bleed th:first-child,
+.table-bleed td:first-child {
+  padding-left: 1.25rem;
+}
+.table-bleed th:last-child,
+.table-bleed td:last-child {
+  padding-right: 1.25rem;
+}
+@media (min-width: 640px) {
+  .table-bleed th:first-child,
+  .table-bleed td:first-child {
+    padding-left: 1.5rem;
+  }
+  .table-bleed th:last-child,
+  .table-bleed td:last-child {
+    padding-right: 1.5rem;
+  }
+}

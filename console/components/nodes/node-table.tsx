@@ -72,19 +72,19 @@ export function NodeTable({
 
   return (
     <div className="overflow-x-auto rounded-md border border-border bg-card">
-      <table className="w-full text-left text-xs">
-        <thead className="border-b border-border bg-muted/30 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+      <table className="w-full text-left text-xs whitespace-nowrap">
+        <thead className="border-b border-border font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
           <tr>
-            <th className="px-4 py-3">Node</th>
-            <th className="px-4 py-3">Role</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">IP Address</th>
-            <th className="px-4 py-3">Agent</th>
-            <th className="px-4 py-3">CPU</th>
-            <th className="px-4 py-3">Memory</th>
-            <th className="px-4 py-3">Disk</th>
-            <th className="px-4 py-3">Containers</th>
-            <th className="px-4 py-3 text-right">Actions</th>
+            <th className="px-2.5 py-3">Node</th>
+            <th className="px-2.5 py-3">Role</th>
+            <th className="px-2.5 py-3">Status</th>
+            <th className="px-2.5 py-3">IP Address</th>
+            <th className="px-2.5 py-3">Agent</th>
+            <th className="px-2.5 py-3">CPU</th>
+            <th className="px-2.5 py-3">Memory</th>
+            <th className="px-2.5 py-3">Disk</th>
+            <th className="px-2.5 py-3">Containers</th>
+            <th className="px-2.5 py-3 text-right">Actions</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -94,7 +94,7 @@ export function NodeTable({
             return (
               <tr key={node.id} className="transition-colors hover:bg-muted/20">
                 <td
-                  className="px-4 py-3 font-medium"
+                  className="px-2.5 py-3 font-medium"
                   aria-label={`Node ${node.name}`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -115,14 +115,17 @@ export function NodeTable({
                   </div>
                 </td>
 
-                <td className="px-4 py-3">
+                <td className="px-2.5 py-3">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <NodeRoleBadge role={node.role} />
                     <NodeIngressBadge status={node.ingressStatus} />
                   </div>
                 </td>
 
-                <td className="px-4 py-3" aria-label={`Status ${node.status}`}>
+                <td
+                  className="px-2.5 py-3"
+                  aria-label={`Status ${node.status}`}
+                >
                   <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px]">
                     <span
                       className={cn(
@@ -135,7 +138,7 @@ export function NodeTable({
                 </td>
 
                 <td
-                  className="px-4 py-3 font-mono text-muted-foreground"
+                  className="px-2.5 py-3 font-mono text-muted-foreground"
                   aria-label={`IP ${node.ipAddress}`}
                 >
                   <div className="flex items-center gap-1.5">
@@ -177,7 +180,7 @@ export function NodeTable({
                 </td>
 
                 <td
-                  className="px-4 py-3 font-mono"
+                  className="px-2.5 py-3 font-mono"
                   aria-label={
                     node.agentConnected
                       ? `Agent ${node.agentVersion || "build not reported"} connected`
@@ -243,11 +246,11 @@ export function NodeTable({
                 </td>
 
                 <td
-                  className="px-4 py-3 font-mono"
+                  className="px-2.5 py-3 font-mono"
                   aria-label={`CPU ${node.cpuPercent}%`}
                 >
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 w-14 overflow-hidden rounded-full bg-muted">
+                    <div className="h-1.5 w-6 overflow-hidden rounded-full bg-muted">
                       <div
                         className="h-full bg-muted-foreground"
                         style={{ width: `${node.cpuPercent}%` }}
@@ -258,11 +261,11 @@ export function NodeTable({
                 </td>
 
                 <td
-                  className="px-4 py-3 font-mono"
+                  className="px-2.5 py-3 font-mono"
                   aria-label={`Memory ${node.memoryPercent}%`}
                 >
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 w-14 overflow-hidden rounded-full bg-muted">
+                    <div className="h-1.5 w-6 overflow-hidden rounded-full bg-muted">
                       <div
                         className="h-full bg-emerald-500"
                         style={{ width: `${node.memoryPercent}%` }}
@@ -273,11 +276,11 @@ export function NodeTable({
                 </td>
 
                 <td
-                  className="px-4 py-3 font-mono"
+                  className="px-2.5 py-3 font-mono"
                   aria-label={`Disk ${node.diskPercent}%`}
                 >
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 w-14 overflow-hidden rounded-full bg-muted">
+                    <div className="h-1.5 w-6 overflow-hidden rounded-full bg-muted">
                       <div
                         className="h-full bg-muted-foreground/60"
                         style={{ width: `${node.diskPercent}%` }}
@@ -287,11 +290,11 @@ export function NodeTable({
                   </div>
                 </td>
 
-                <td className="px-4 py-3 font-mono text-foreground">
+                <td className="px-2.5 py-3 font-mono text-foreground">
                   {node.servicesCount}
                 </td>
 
-                <td className="px-4 py-3 text-right">
+                <td className="px-2.5 py-3 text-right">
                   <div className="flex items-center justify-end gap-1.5">
                     {node.agentConnected && onUpdate && (
                       <Button

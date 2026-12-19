@@ -86,7 +86,7 @@ export function DeploymentHistoryTable({
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
       {/* Table Toolbar */}
-      <div className="flex flex-col gap-3 border-b border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
           <h3 className="text-sm font-semibold tracking-tight text-foreground">
             All Deployments
@@ -169,7 +169,7 @@ export function DeploymentHistoryTable({
       {/* Table Structure */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-border bg-muted/40 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+          <thead className="border-b border-border font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
             <tr>
               <th className="w-[180px] px-4 py-3 font-semibold">Commit</th>
               <th className="px-4 py-3 font-semibold">Message & Trigger</th>
@@ -185,7 +185,7 @@ export function DeploymentHistoryTable({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/60">
+          <tbody className="divide-y divide-border">
             {filteredDeployments.length === 0 ? (
               <tr>
                 <td
@@ -238,7 +238,7 @@ export function DeploymentHistoryTable({
                   <tr
                     key={dep.id || index}
                     className={cn(
-                      "group relative border-b border-border transition-colors last:border-b-0",
+                      "group transition-colors",
                       isSelected ? "bg-muted font-medium" : "hover:bg-muted/30"
                     )}
                   >
@@ -246,7 +246,7 @@ export function DeploymentHistoryTable({
                     <td className="relative px-4 py-3.5">
                       {isSelected && (
                         <span
-                          className="absolute inset-y-2 left-0 w-1 rounded-r bg-foreground"
+                          className="absolute inset-y-0 left-0 w-0.5 bg-foreground"
                           aria-hidden="true"
                         />
                       )}
@@ -257,7 +257,7 @@ export function DeploymentHistoryTable({
                         aria-label={`Inspect deployment commit ${dep.commitHash}`}
                       >
                         <div className="flex items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 rounded border border-border/80 bg-muted/40 px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground group-hover:border-primary/50">
+                          <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-foreground group-hover:border-primary/50">
                             <GitCommit className="size-3 text-muted-foreground" />
                             {dep.commitHash.length > 7
                               ? dep.commitHash.slice(0, 7)

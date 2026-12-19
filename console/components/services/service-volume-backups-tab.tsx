@@ -383,7 +383,7 @@ export function ServiceVolumeBackupsTab({
 
       {/* 1. Backup Plans / Schedules */}
       <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
-        <div className="flex flex-col gap-3 border-b border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <HardDrive className="size-4 text-primary" />
@@ -516,7 +516,7 @@ export function ServiceVolumeBackupsTab({
 
       {/* 2. Backup History */}
       <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
-        <div className="border-b border-border bg-muted/20 px-4 py-3">
+        <div className="border-b border-border px-4 py-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Archive className="size-4 text-primary" />
             <span>Volume Backup History</span>
@@ -528,7 +528,7 @@ export function ServiceVolumeBackupsTab({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[740px] text-left font-mono text-xs">
-            <thead className="border-b border-border bg-muted/30 text-[11px] text-muted-foreground uppercase">
+            <thead className="border-b border-border text-[11px] text-muted-foreground uppercase">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Volume / Archive</th>
                 <th className="px-4 py-2.5 font-semibold">Size</th>

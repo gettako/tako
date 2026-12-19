@@ -325,7 +325,7 @@ export function ErrorView({
           {/* Development Stack Trace Panel (Preserved in dev mode) */}
           {showDevStack && diagnosticInfo?.stack && (
             <div className="mt-4 overflow-hidden rounded-md border border-destructive/30 bg-background text-foreground dark:bg-neutral-950">
-              <div className="flex items-center justify-between border-b border-border bg-muted/40 px-3 py-2">
+              <div className="flex items-center justify-between border-b border-border px-3 py-2">
                 <div className="flex items-center gap-2">
                   <Code2 className="size-3.5 text-primary" />
                   <span className="font-mono text-[11px] font-semibold tracking-wider text-foreground uppercase">

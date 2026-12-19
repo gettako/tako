@@ -446,7 +446,7 @@ export function ServiceTerminalTab({
       )}
     >
       {/* Terminal Header & Toolbar */}
-      <div className="flex flex-col gap-2 border-b border-border/80 bg-muted/40 px-3 py-2 xl:flex-row xl:items-center xl:justify-between">
+      <div className="flex flex-col gap-2 border-b border-border/80 px-3 py-2 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex items-center gap-2">
           <Terminal className="size-4 text-primary" />
           <span className="font-mono text-xs font-bold tracking-tight text-foreground">

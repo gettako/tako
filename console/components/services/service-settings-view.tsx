@@ -2377,10 +2377,10 @@ export function ServiceSettingsView({
                   </Button>
                 </div>
               ) : (
-                <div className="overflow-hidden border-y border-border">
+                <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="border-b border-border bg-muted/40 font-mono text-[11px] text-muted-foreground uppercase">
+                    <table className="table-bleed w-full text-left text-xs">
+                      <thead className="border-b border-border font-mono text-[11px] text-muted-foreground uppercase">
                         <tr>
                           <th className="px-4 py-3 font-medium">Status</th>
                           <th className="px-4 py-3 font-medium">Plan Name</th>
