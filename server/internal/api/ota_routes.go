@@ -71,8 +71,14 @@ func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		if refuseUpdateWhileDeploying(w, r, orch, nil, forceRequested(r)) {
 			return
 		}
-		target := mainHead(r.Context())
-		if target == "" {
+		target, tag := "", ""
+		if buildinfo.Channel == "stable" {
+			tag, target = latestReleaseTarget(r.Context())
+			if target == "" {
+				RespondError(w, http.StatusBadGateway, "could not read the latest release from GitHub")
+				return
+			}
+		} else if target = mainHead(r.Context()); target == "" {
 			RespondError(w, http.StatusBadGateway, "could not read the latest commit on main from GitHub")
 			return
 		}
@@ -112,10 +118,10 @@ func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action: "system_update", TargetType: "cluster", TargetID: "all", TargetName: "Tako cluster",
 			IPAddress: extractRequestIP(r),
-			Metadata:  map[string]any{"mode": "ota", "target": target, "snapshotId": snapshotID},
+			Metadata:  map[string]any{"mode": "ota", "target": target, "tag": tag, "snapshotId": snapshotID},
 		})
 
-		run, err := coord.Start(r.Context(), target, snapshotID, buildinfo.Commit, req.NodeIDs)
+		run, err := coord.StartRelease(r.Context(), tag, target, snapshotID, buildinfo.Commit, req.NodeIDs)
 		if errors.Is(err, errOTARunning) {
 			RespondError(w, http.StatusConflict, err.Error())
 			return
