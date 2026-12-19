@@ -339,7 +339,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
   return (
     <div className="space-y-6">
       {/* Unified Pipeline Card (Clean & Compact) */}
-      <div className="rounded-lg border border-border bg-card p-4 shadow-xs sm:p-5">
+      <div className="rounded-md border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -387,7 +387,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
 
               {/* Commit Hash badge */}
               <span
-                className="rounded border border-border/80 bg-muted/40 px-2 py-0.5 font-mono text-xs font-semibold text-primary"
+                className="font-mono text-xs font-semibold text-foreground"
                 title={selectedDeployment.commitHash}
               >
                 commit {formatCommitHash(selectedDeployment.commitHash)}
@@ -461,7 +461,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               className={cn(
                 "gap-1.5 font-mono text-[11px] transition-colors",
                 showLogs
-                  ? "border-primary/50 bg-primary/5 text-primary"
+                  ? "border-foreground bg-muted text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -522,7 +522,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
 
         {/* Integrated Terminal Log Viewer (shown when toggled or deploying) */}
         {(showLogs || isDeploying) && (
-          <div className="mt-5 overflow-hidden rounded-md border border-border bg-card dark:bg-background">
+          <div className="-mx-4 mt-5 -mb-4 overflow-hidden border-t border-border bg-card sm:-mx-5 sm:-mb-5">
             {/* Terminal Toolbar */}
             <div className="flex flex-col gap-2.5 border-b border-border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">
@@ -535,7 +535,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 </span>
 
                 {selectedStepName && (
-                  <span className="rounded border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary">
+                  <span className="font-mono text-[10px] text-muted-foreground">
                     Stage: {selectedStepName}
                   </span>
                 )}
@@ -568,7 +568,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 </div>
 
                 {/* Level Filter Tabs */}
-                <div className="flex rounded border border-border bg-muted/40 p-0.5 font-mono text-[10px]">
+                <div className="flex gap-0.5 font-mono text-[10px]">
                   {(["all", "info", "warn", "error"] as const).map((lvl) => (
                     <button
                       key={lvl}

@@ -38,7 +38,7 @@ interface CommandOutput {
 }
 
 const INITIAL_WELCOME: string[] = [
-  "⚡️ Tako Terminal (x86_64-linux)",
+  "Tako Terminal (x86_64-linux)",
   "Live interactive terminal session connected to container.",
   "Run commands directly inside container PTY session.",
 ]

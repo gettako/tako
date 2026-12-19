@@ -134,7 +134,7 @@ export function ServiceSettingsTabs({
                 isActive
                   ? isDanger
                     ? "font-semibold text-white shadow-xs"
-                    : "font-semibold text-primary-foreground shadow-xs"
+                    : "font-semibold text-foreground"
                   : isDanger
                     ? "border border-destructive/40 bg-card text-destructive hover:bg-destructive/10"
                     : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -145,13 +145,12 @@ export function ServiceSettingsTabs({
                   layoutId="service-settings-mobile-indicator"
                   className={cn(
                     "absolute inset-0 rounded-md",
-                    isDanger ? "bg-destructive" : "bg-primary"
+                    isDanger ? "bg-destructive" : "bg-muted"
                   )}
                   transition={{ type: "spring", stiffness: 450, damping: 35 }}
                 />
               )}
               <span className="relative z-10 flex items-center gap-2">
-                <Icon className="size-3.5" />
                 <span>{tab.label}</span>
               </span>
             </button>
@@ -213,7 +212,7 @@ export function ServiceSettingsTabs({
                 isActive
                   ? isDanger
                     ? "font-semibold text-white shadow-xs"
-                    : "font-semibold text-primary-foreground shadow-xs"
+                    : "font-semibold text-foreground"
                   : isDanger
                     ? "text-destructive hover:bg-destructive/10"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -224,7 +223,7 @@ export function ServiceSettingsTabs({
                   layoutId="service-settings-desktop-indicator"
                   className={cn(
                     "absolute inset-0 rounded-md",
-                    isDanger ? "bg-destructive" : "bg-primary"
+                    isDanger ? "bg-destructive" : "bg-muted"
                   )}
                   transition={{ type: "spring", stiffness: 450, damping: 35 }}
                 />
@@ -247,7 +246,7 @@ export function ServiceSettingsTabs({
                         isActive
                           ? isDanger
                             ? "text-white/80"
-                            : "text-primary-foreground/80"
+                            : "text-muted-foreground"
                           : "text-muted-foreground"
                       )}
                     >

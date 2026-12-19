@@ -50,13 +50,13 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
     switch (status) {
       case DEPLOYMENT_STEP_STATUS.SUCCESS:
         return (
-          <div className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs">
+          <div className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
             <Check className="size-2.5 stroke-[3]" />
           </div>
         )
       case DEPLOYMENT_STEP_STATUS.RUNNING:
         return (
-          <Loader2 className="size-3.5 shrink-0 animate-spin text-primary" />
+          <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
         )
       case DEPLOYMENT_STEP_STATUS.FAILED:
         return (
@@ -91,16 +91,15 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
                 onClick={onClick}
                 aria-label={label}
                 className={cn(
-                  "relative flex h-7 w-full items-center justify-end gap-1.5 overflow-hidden rounded-md border border-primary/15 bg-primary/5 px-2 text-right transition-all outline-none select-none focus-visible:ring-1 focus-visible:ring-primary sm:h-8",
+                  "relative flex h-7 w-full items-center justify-end gap-1.5 overflow-hidden rounded-sm bg-muted px-2 text-right transition-all outline-none select-none focus-visible:ring-1 focus-visible:ring-primary sm:h-8",
                   step.status === DEPLOYMENT_STEP_STATUS.PENDING ||
                     step.status === DEPLOYMENT_STEP_STATUS.SKIPPED
-                    ? "cursor-default border-primary/10 bg-primary/[0.02] opacity-60"
-                    : "cursor-pointer hover:border-primary/30 hover:bg-primary/10",
-                  step.status === DEPLOYMENT_STEP_STATUS.RUNNING &&
-                    "border-primary/60 bg-primary/10 shadow-xs",
+                    ? "cursor-default opacity-60"
+                    : "cursor-pointer hover:bg-border",
+                  step.status === DEPLOYMENT_STEP_STATUS.RUNNING && "bg-border",
                   step.status === DEPLOYMENT_STEP_STATUS.FAILED &&
-                    "border-rose-500/60 bg-rose-500/5 shadow-xs",
-                  isActive && "border-primary shadow-xs ring-1 ring-primary"
+                    "bg-rose-500/10",
+                  isActive && "ring-1 ring-foreground"
                 )}
               />
             }
@@ -108,7 +107,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
             {/* Visual step progress fill if running */}
             {step.status === DEPLOYMENT_STEP_STATUS.RUNNING && (
               <div
-                className="absolute inset-y-0 left-0 w-3/5 animate-pulse bg-primary/15 transition-all"
+                className="absolute inset-y-0 left-0 w-3/5 bg-foreground/10 transition-all"
                 aria-hidden="true"
               />
             )}
@@ -126,7 +125,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
                   className={cn(
                     "select-none",
                     step.status === DEPLOYMENT_STEP_STATUS.RUNNING
-                      ? "font-medium text-primary"
+                      ? "font-medium text-foreground"
                       : step.status === DEPLOYMENT_STEP_STATUS.FAILED
                         ? "font-medium text-rose-500"
                         : "text-muted-foreground"

@@ -239,16 +239,14 @@ export function DeploymentHistoryTable({
                     key={dep.id || index}
                     className={cn(
                       "group relative border-b border-border transition-colors last:border-b-0",
-                      isSelected
-                        ? "bg-primary/5 font-medium dark:bg-primary/10"
-                        : "hover:bg-muted/30"
+                      isSelected ? "bg-muted font-medium" : "hover:bg-muted/30"
                     )}
                   >
                     {/* Commit Hash & Author */}
                     <td className="relative px-4 py-3.5">
                       {isSelected && (
                         <span
-                          className="absolute inset-y-2 left-0 w-1 rounded-r bg-primary"
+                          className="absolute inset-y-2 left-0 w-1 rounded-r bg-foreground"
                           aria-hidden="true"
                         />
                       )}

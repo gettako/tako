@@ -309,7 +309,7 @@ export function ServiceVolumeBackupsTab({
         return "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
       case "running":
       case "restoring":
-        return "border-primary/40 bg-primary/10 text-primary"
+        return "border-border bg-muted text-foreground"
       case "failed":
         return "border-rose-500/40 bg-rose-500/10 text-rose-500"
       default:
@@ -683,7 +683,7 @@ export function ServiceVolumeBackupsTab({
                           "rounded border px-2 py-1 font-mono text-[11px] transition-colors",
                           volumeSource === vol.source &&
                             volumeTarget === vol.target
-                            ? "border-primary bg-primary/10 text-primary"
+                            ? "border-foreground bg-muted text-foreground"
                             : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
                         )}
                       >
@@ -811,7 +811,7 @@ export function ServiceVolumeBackupsTab({
                       onClick={() => setEnabled((prev) => !prev)}
                       className={cn(
                         "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
-                        enabled ? "bg-primary" : "bg-muted"
+                        enabled ? "bg-foreground" : "bg-muted"
                       )}
                     >
                       <span
