@@ -1,0 +1,69 @@
+import { describe, expect, it } from "bun:test"
+
+import { serviceStatusReason } from "@/lib/service-status"
+import type { DeploymentRecord } from "@/types/platform"
+
+const nodes = [
+  { id: "n1", name: "edge-1", status: "online" as const },
+  { id: "n2", name: "edge-2", status: "offline" as const },
+]
+
+const deploy = (
+  status: DeploymentRecord["status"],
+  failedStep?: string
+): DeploymentRecord =>
+  ({
+    status,
+    steps: failedStep
+      ? [
+          { name: "Clone", status: "success" },
+          { name: failedStep, status: "failed" },
+        ]
+      : [],
+  }) as unknown as DeploymentRecord
+
+const svc = (over: Record<string, unknown>) =>
+  ({
+    status: "running",
+    targetNodeId: "n1",
+    lastDeployment: deploy("success"),
+    ...over,
+  }) as Parameters<typeof serviceStatusReason>[0]
+
+describe("serviceStatusReason", () => {
+  it("says nothing for a healthy service", () => {
+    expect(serviceStatusReason(svc({}), nodes)).toBeNull()
+  })
+
+  it("names an offline node first", () => {
+    expect(
+      serviceStatusReason(
+        svc({ targetNodeId: "n2", status: "failed", lastDeployment: deploy("failed", "Build") }),
+        nodes
+      )
+    ).toBe("edge-2 is offline")
+  })
+
+  it("names the step a failed deploy stopped at", () => {
+    expect(
+      serviceStatusReason(svc({ status: "failed", lastDeployment: deploy("failed", "Build") }), nodes)
+    ).toBe("Last deploy failed at Build")
+    expect(
+      serviceStatusReason(svc({ status: "failed", lastDeployment: deploy("failed") }), nodes)
+    ).toBe("Last deploy failed")
+  })
+
+  it("does not blame a failed deploy while the service runs", () => {
+    expect(
+      serviceStatusReason(svc({ lastDeployment: deploy("failed", "Build") }), nodes)
+    ).toBeNull()
+  })
+
+  it("reports rollbacks and memory kills", () => {
+    expect(
+      serviceStatusReason(svc({ status: "stopped", lastDeployment: deploy("rolled_back") }), nodes)
+    ).toBe("Last deploy was rolled back")
+    expect(serviceStatusReason(svc({ oomKills: 1 }), nodes)).toBe("Out of memory 1 time in the last 24 hours")
+    expect(serviceStatusReason(svc({ oomKills: 3 }), nodes)).toContain("3 times")
+  })
+})
