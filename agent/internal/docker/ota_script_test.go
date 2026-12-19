@@ -23,6 +23,7 @@ d=$FAKE_DIR
 case "$1" in
 rev-parse) case "$2" in HEAD) cat $d/head;; *) [ -f $d/known ] && cat $d/known || exit 1;; esac;;
 fetch) exit 0;;
+clone) for last; do :; done; [ -n "$FAKE_CLONE_FAIL" ] && exit 1; mkdir -p "$last/.git"; echo "git clone $*" >>$d/calls;;
 reset) for last; do :; done; echo "$last" >$d/head; echo "git reset $last" >>$d/calls;;
 esac
 `
@@ -32,6 +33,7 @@ d=$FAKE_DIR
 echo "docker $*" >>$d/calls
 case "$1" in
 pull) [ -n "$FAKE_PULL_FAIL" ] && exit 1; exit 0;;
+image) [ -n "$FAKE_NO_ROLLBACK_IMAGE" ] && exit 1; exit 0;;
 tag) case "$3" in *:local) touch $d/restored;; esac; exit 0;;
 inspect)
 	case "$*" in
@@ -220,6 +222,9 @@ func TestPreflightScript(t *testing.T) {
 		{"stable node needs no checkout", "ok", []string{"TEST_STABLE=1"}, 0},
 		{"stable node cannot reach the registry", "cannot reach ghcr.io", []string{"TEST_STABLE=1", "FAKE_NO_REGISTRY=1"}, 1},
 		{"stable node ignores an unreachable origin", "ok", []string{"TEST_STABLE=1", "FAKE_NO_ORIGIN=1"}, 0},
+		{"stable node moving to nightly checks the repository", "ok", []string{"TEST_STABLE=1", "WANT=nightly"}, 0},
+		{"stable node moving to nightly cannot reach the repository", "cannot reach the Tako repository", []string{"TEST_STABLE=1", "WANT=nightly", "FAKE_NO_ORIGIN=1"}, 1},
+		{"nightly node moving to stable checks the registry", "ok", []string{"WANT=stable", "FAKE_NO_ORIGIN=1"}, 0},
 	}
 	for _, c := range cases {
 		exit, out := runPreflight(t, c.env...)
@@ -325,24 +330,156 @@ func TestOTAScriptRefusesAnUpdateForTheOtherChannel(t *testing.T) {
 	}
 }
 
-func TestParseOTATarget(t *testing.T) {
-	for target, want := range map[string][2]string{
-		"43ddb30aa11b":                   {"", "43ddb30aa11b"},
-		"v0.3.1@43ddb30aa11b":            {"v0.3.1", "43ddb30aa11b"},
-		"v1.0.0-rc.1@43ddb30aa11b0000aa": {"v1.0.0-rc.1", "43ddb30aa11b0000aa"},
+const nightlyCompose = `services:
+  server:
+    build:
+      context: SRC
+      dockerfile: server/Dockerfile
+    image: tako-server:local
+    container_name: tako-server
+  console:
+    build:
+      context: SRC/console
+      dockerfile: Dockerfile
+    image: tako-console:local
+  agent:
+    build:
+      context: SRC
+      dockerfile: agent/Dockerfile
+    image: tako-agent:local
+  traefik:
+    image: traefik:v3.8.3
+`
+
+// nightlyComposeRig is a nightly node: a checkout, a compose file that builds from it.
+func nightlyComposeRig(t *testing.T) *otaRig {
+	r := newOTARig(t)
+	must(t, os.WriteFile(filepath.Join(r.dir, "channel"), []byte("channel=nightly\n"), 0o644))
+	must(t, os.WriteFile(filepath.Join(r.dir, "docker-compose.yml"), []byte(strings.ReplaceAll(nightlyCompose, "SRC", filepath.Join(r.dir, "src"))), 0o644))
+	return r
+}
+
+func TestOTAScriptSwitchStableToNightlyClonesBuildsAndRewritesTheCompose(t *testing.T) {
+	r := stableRig(t)
+	exit, st, calls := r.run("SWITCH=1", "FAKE_PREV_TAG=v0.3.0")
+	if exit != 0 || st["state"] != "done" || st["from"] != "v0.3.0" || !strings.Contains(st["message"], "nightly") {
+		t.Fatalf("exit %d status %v\n%s", exit, st, calls)
+	}
+	clone, build := strings.Index(calls, "git clone"), strings.Index(calls, "compose build")
+	s, c, a := strings.Index(calls, "--no-deps server"), strings.Index(calls, "--no-deps console"), strings.Index(calls, "--no-deps agent")
+	if !(clone >= 0 && clone < build && build < s && s < c && c < a) || strings.Contains(calls, "docker pull") {
+		t.Fatalf("clone, build everything, then recreate in order, without pulling:\n%s", calls)
+	}
+	if !strings.Contains(calls, "TAKO_COMMIT=newnewnew") || !strings.Contains(calls, "TAKO_CHANNEL=nightly") {
+		t.Fatalf("the build must carry the nightly identity:\n%s", calls)
+	}
+	src, got := filepath.Join(r.dir, "src"), r.file("docker-compose.yml")
+	for _, block := range []string{
+		"    build:\n      context: " + src + "\n      dockerfile: server/Dockerfile\n    image: tako-server:local\n",
+		"    build:\n      context: " + src + "/console\n      dockerfile: Dockerfile\n    image: tako-console:local\n",
+		"    image: traefik:v3.8.3",
 	} {
-		tag, commit, err := parseOTATarget(target)
-		if err != nil || tag != want[0] || commit != want[1] {
-			t.Errorf("%q -> %q %q %v", target, tag, commit, err)
+		if !strings.Contains(got, block) {
+			t.Fatalf("missing %q in:\n%s", block, got)
 		}
 	}
-	for _, bad := range []string{"", "latest@43ddb30", "v0.3.1@", "v0.3.1@zzz", "v0.3.1;rm@43ddb30", "43ddb30; reboot", "@43ddb30"} {
-		if _, _, err := parseOTATarget(bad); err == nil {
+	if strings.Contains(got, "ghcr.io") {
+		t.Fatalf("no release image may be left behind:\n%s", got)
+	}
+	if got := r.file("channel"); got != "channel=nightly\n" {
+		t.Fatalf("channel file = %q", got)
+	}
+}
+
+func TestOTAScriptSwitchNightlyToStablePullsAndRewritesTheCompose(t *testing.T) {
+	r := nightlyComposeRig(t)
+	exit, st, calls := r.run("SWITCH=1", "TAG=v0.3.1")
+	if exit != 0 || st["state"] != "done" || st["from"] != "oldoldold" {
+		t.Fatalf("exit %d status %v\n%s", exit, st, calls)
+	}
+	pull, s := strings.LastIndex(calls, "docker pull"), strings.Index(calls, "--no-deps server")
+	if pull < 0 || pull > s || strings.Contains(calls, "compose build") || !strings.Contains(calls, "tag tako-server:local tako-server:rollback") {
+		t.Fatalf("pull every image, keep the running ones for the way back, never build:\n%s", calls)
+	}
+	got := r.file("docker-compose.yml")
+	for _, img := range []string{"ghcr.io/gettako/tako-server:v0.3.1", "ghcr.io/gettako/tako-console:v0.3.1", "ghcr.io/gettako/tako-agent:v0.3.1", "traefik:v3.8.3"} {
+		if !strings.Contains(got, "image: "+img) {
+			t.Fatalf("%s missing:\n%s", img, got)
+		}
+	}
+	if strings.Contains(got, "build:") || strings.Contains(got, "context:") || strings.Contains(got, "dockerfile:") || strings.Contains(got, ":local") {
+		t.Fatalf("no source build may be left behind:\n%s", got)
+	}
+	if got := r.file("channel"); got != "channel=stable\nversion=v0.3.1\n" {
+		t.Fatalf("channel file = %q", got)
+	}
+}
+
+func TestOTAScriptSwitchRollsBackTheComposeAndKeepsTheChannel(t *testing.T) {
+	r := stableRig(t)
+	exit, st, calls := r.run("SWITCH=1", "FAKE_PREV_TAG=v0.3.0", "FAKE_NO_ROLLBACK_IMAGE=1", "FAKE_BAD=console")
+	if exit != 1 || st["state"] != "rolled_back" || r.file("docker-compose.yml") != stableCompose || !strings.Contains(r.file("channel"), "channel=stable") {
+		t.Fatalf("a failed stable to nightly switch must leave the node on stable: exit %d %v\n%s\n%s", exit, st, calls, r.file("channel"))
+	}
+	n := nightlyComposeRig(t)
+	exit, st, calls = n.run("SWITCH=1", "TAG=v0.3.1", "FAKE_BAD=console")
+	if exit != 1 || st["state"] != "rolled_back" || n.file("docker-compose.yml") != strings.ReplaceAll(nightlyCompose, "SRC", filepath.Join(n.dir, "src")) || n.file("channel") != "channel=nightly\n" {
+		t.Fatalf("a failed nightly to stable switch must leave the node on nightly: exit %d %v\n%s\n%s", exit, st, calls, n.file("docker-compose.yml"))
+	}
+}
+
+func TestOTAScriptSwitchFailsBeforeTouchingAnything(t *testing.T) {
+	r := stableRig(t)
+	for name, env := range map[string][]string{"clone": {"FAKE_CLONE_FAIL=1"}, "build": {"FAKE_BUILD_FAIL=1"}} {
+		exit, st, calls := r.run(append([]string{"SWITCH=1"}, env...)...)
+		if exit != 1 || st["state"] != "failed" || strings.Contains(calls, "compose up") || r.file("docker-compose.yml") != stableCompose || !strings.Contains(r.file("channel"), "channel=stable") {
+			t.Fatalf("%s failure: exit %d %v\n%s", name, exit, st, calls)
+		}
+	}
+	n := nightlyComposeRig(t)
+	exit, st, calls := n.run("SWITCH=1", "TAG=v0.3.1", "FAKE_PULL_FAIL=1")
+	if exit != 1 || st["state"] != "failed" || strings.Contains(calls, "compose up") || n.file("channel") != "channel=nightly\n" {
+		t.Fatalf("pull failure: exit %d %v\n%s", exit, st, calls)
+	}
+}
+
+func TestOTAScriptSwitchWithoutTheFlagIsRefused(t *testing.T) {
+	r := nightlyComposeRig(t)
+	if exit, st, calls := r.run("TAG=v0.3.1"); exit != 1 || st["state"] != "failed" || strings.Contains(calls, "pull") || r.file("channel") != "channel=nightly\n" {
+		t.Fatalf("exit %d %v\n%s", exit, st, calls)
+	}
+}
+
+func TestParseOTATarget(t *testing.T) {
+	for target, want := range map[string][3]string{
+		"43ddb30aa11b":                   {"", "43ddb30aa11b", ""},
+		"v0.3.1@43ddb30aa11b":            {"v0.3.1", "43ddb30aa11b", ""},
+		"v1.0.0-rc.1@43ddb30aa11b0000aa": {"v1.0.0-rc.1", "43ddb30aa11b0000aa", ""},
+		"switch:v0.3.1@43ddb30aa11b":     {"v0.3.1", "43ddb30aa11b", "yes"},
+		"switch:43ddb30aa11b":            {"", "43ddb30aa11b", "yes"},
+	} {
+		tag, commit, switching, err := parseOTATarget(target)
+		if err != nil || tag != want[0] || commit != want[1] || switching != (want[2] != "") {
+			t.Errorf("%q -> %q %q %v %v", target, tag, commit, switching, err)
+		}
+	}
+	for _, bad := range []string{"", "latest@43ddb30", "v0.3.1@", "v0.3.1@zzz", "v0.3.1;rm@43ddb30", "43ddb30; reboot", "@43ddb30", "switch:", "switch:switch:43ddb30"} {
+		if _, _, _, err := parseOTATarget(bad); err == nil {
 			t.Errorf("%q must be refused", bad)
 		}
 	}
 	cmd, err := otaCommand("v0.3.1@43ddb30aa11b", false)
-	if err != nil || !strings.Contains(cmd, "TARGET=43ddb30aa11b TAG=v0.3.1 ") {
+	if err != nil || !strings.Contains(cmd, "TARGET=43ddb30aa11b TAG=v0.3.1 SWITCH= ") {
 		t.Fatalf("command = %q (%v)", cmd, err)
+	}
+	cmd, err = otaCommand("switch:43ddb30aa11b", false)
+	if err != nil || !strings.Contains(cmd, "TAG= SWITCH=1 ") {
+		t.Fatalf("a switch must reach the script as SWITCH=1: %q (%v)", cmd, err)
+	}
+	if _, err := preflightCommand("nightly"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := preflightCommand("x; reboot"); err == nil {
+		t.Fatal("a channel is stable or nightly, nothing else")
 	}
 }

@@ -18,20 +18,26 @@ var preflightScript string
 var commitPattern = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
 var tagPattern = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$`)
 
+// switchPrefix marks an update target that moves the node to another channel. Without it a node
+// refuses an update meant for a channel it does not run.
+const switchPrefix = "switch:"
+
 // parseOTATarget splits an update target: a commit for a node that builds from source, or
-// <release tag>@<commit> for a node that pulls release images.
-func parseOTATarget(target string) (tag, commit string, err error) {
+// <release tag>@<commit> for a node that pulls release images, either one behind switchPrefix
+// when it changes the node's channel.
+func parseOTATarget(target string) (tag, commit string, switching bool, err error) {
+	target, switching = strings.CutPrefix(target, switchPrefix)
 	commit = target
 	if i := strings.Index(target, "@"); i >= 0 {
 		tag, commit = target[:i], target[i+1:]
 		if !tagPattern.MatchString(tag) {
-			return "", "", fmt.Errorf("invalid release tag %q", tag)
+			return "", "", false, fmt.Errorf("invalid release tag %q", tag)
 		}
 	}
 	if !commitPattern.MatchString(commit) {
-		return "", "", fmt.Errorf("invalid commit %q", commit)
+		return "", "", false, fmt.Errorf("invalid commit %q", commit)
 	}
-	return tag, commit, nil
+	return tag, commit, switching, nil
 }
 
 // OTAStatusFile is where the updater on this node reports progress. On the master it sits in the
@@ -47,17 +53,21 @@ func OTAStatusFile(master bool) string {
 // so quoting of the script never matters. The master updates server and console before its own
 // agent, which is last because it is the one that has to reach the new server.
 func otaCommand(target string, master bool) (string, error) {
-	tag, commit, err := parseOTATarget(target)
+	tag, commit, switching, err := parseOTATarget(target)
 	if err != nil {
 		return "", err
+	}
+	switchFlag := ""
+	if switching {
+		switchFlag = "1"
 	}
 	services := "agent"
 	if master {
 		services = "server console agent"
 	}
 	b64 := base64.StdEncoding.EncodeToString([]byte(otaScript))
-	return fmt.Sprintf(`sync; mkdir -p /host/opt/tako/update; echo %s | base64 -d >/host/opt/tako/update/ota.sh && chroot /host env TARGET=%s TAG=%s SERVICES="%s" STATUS_FILE=%s sh /opt/tako/update/ota.sh`,
-		b64, commit, tag, services, OTAStatusFile(master)), nil
+	return fmt.Sprintf(`sync; mkdir -p /host/opt/tako/update; echo %s | base64 -d >/host/opt/tako/update/ota.sh && chroot /host env TARGET=%s TAG=%s SWITCH=%s SERVICES="%s" STATUS_FILE=%s sh /opt/tako/update/ota.sh`,
+		b64, commit, tag, switchFlag, services, OTAStatusFile(master)), nil
 }
 
 // OTAUpdate starts the gated, rollback-capable update of this node to target (see parseOTATarget).
@@ -69,14 +79,24 @@ func (c *Client) OTAUpdate(ctx context.Context, target string, master bool) erro
 	return c.RunHostHelper(ctx, "tako-ota-updater", cmd)
 }
 
-func preflightCommand() string {
+// preflightCommand checks the node for an update to channel: stable, nightly, or "" for the
+// channel it runs.
+func preflightCommand(channel string) (string, error) {
+	if channel != "" && channel != "stable" && channel != "nightly" {
+		return "", fmt.Errorf("invalid channel %q", channel)
+	}
 	b64 := base64.StdEncoding.EncodeToString([]byte(preflightScript))
-	return fmt.Sprintf(`mkdir -p /host/opt/tako/update; echo %s | base64 -d >/host/opt/tako/update/preflight.sh && chroot /host sh /opt/tako/update/preflight.sh`, b64)
+	return fmt.Sprintf(`mkdir -p /host/opt/tako/update; echo %s | base64 -d >/host/opt/tako/update/preflight.sh && chroot /host env WANT=%s sh /opt/tako/update/preflight.sh`, b64, channel), nil
 }
 
-// OTAPreflight checks this node can take an update. It returns "" when it can, else the reason.
-func (c *Client) OTAPreflight(ctx context.Context) (string, error) {
-	out, exit, err := c.RunHostHelperWait(ctx, "tako-ota-preflight", preflightCommand())
+// OTAPreflight checks this node can take an update to channel ("" for the one it runs). It
+// returns "" when it can, else the reason.
+func (c *Client) OTAPreflight(ctx context.Context, channel string) (string, error) {
+	cmd, err := preflightCommand(channel)
+	if err != nil {
+		return "", err
+	}
+	out, exit, err := c.RunHostHelperWait(ctx, "tako-ota-preflight", cmd)
 	if err != nil {
 		return "", err
 	}

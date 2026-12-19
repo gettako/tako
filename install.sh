@@ -576,7 +576,8 @@ fi
 RECORDED_CHANNEL="$(recorded_channel "$TAKO_DIR")"
 if [[ -n "$REQUESTED_CHANNEL" && -n "$RECORDED_CHANNEL" && "$REQUESTED_CHANNEL" != "$RECORDED_CHANNEL" ]]; then
   echo -e "${RED}[ERROR] ${TAKO_DIR} runs the ${RECORDED_CHANNEL} channel; this installer will not switch it to ${REQUESTED_CHANNEL}.${NC}" >&2
-  echo "A node's data follows its channel. To start over on the other one, uninstall with --purge (this deletes the data)." >&2
+  echo "To move the cluster to the other channel, open Settings, then Update Tako Platform Core, in the console: it takes a snapshot, checks that the other channel can read this cluster's data, and moves every node together." >&2
+  echo "To start over on the other channel instead, uninstall with --purge (this deletes the data)." >&2
   exit 1
 fi
 if [[ -n "$REQUESTED_CHANNEL" ]]; then

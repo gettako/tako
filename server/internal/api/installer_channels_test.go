@@ -145,7 +145,7 @@ func TestInstallerRefusesToSwitchChannels(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, code := runInstaller(t, dir, "--nightly")
-	if code != 1 || !strings.Contains(out, "runs the stable channel") {
+	if code != 1 || !strings.Contains(out, "runs the stable channel") || !strings.Contains(out, "Update Tako Platform Core") || !strings.Contains(out, "--purge") {
 		t.Fatalf("exit %d, output:\n%s", code, out)
 	}
 

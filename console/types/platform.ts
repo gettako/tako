@@ -534,6 +534,7 @@ export interface ClusterSnapshot {
   sizeMb: number
   checksum: string
   status: "completed" | "failed" | "in_progress"
+  label?: string
   createdAt: string
 }
 

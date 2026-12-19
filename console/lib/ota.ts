@@ -1,4 +1,10 @@
-import type { ApiOtaNodeState, ApiOtaRun } from "@/lib/api"
+import type {
+  ApiChannel,
+  ApiChannelInfo,
+  ApiChannelOption,
+  ApiOtaNodeState,
+  ApiOtaRun,
+} from "@/lib/api"
 
 export const OTA_NODE_LABEL: Record<ApiOtaNodeState, string> = {
   pending: "Waiting",
@@ -19,4 +25,22 @@ export function otaCurrentNode(run: ApiOtaRun) {
     run.nodes.find((n) => n.state === "updating") ??
     run.nodes.find((n) => n.state === "failed" || n.state === "rolled_back")
   )
+}
+
+/** The option for the channel picked in the dialog, or undefined when it is the one the cluster runs. */
+export function channelMove(
+  info: ApiChannelInfo | null,
+  picked: ApiChannel | null
+): ApiChannelOption | undefined {
+  if (!info || !picked || picked === info.channel) return undefined
+  return info.options.find((o) => o.channel === picked)
+}
+
+/** A move the server refuses, or one that still waits for the operator's confirmation, cannot start. */
+export function channelMoveBlocked(
+  move: ApiChannelOption | undefined,
+  confirmed: boolean
+): boolean {
+  if (!move) return false
+  return !move.allowed || (!!move.requiresConfirmation && !confirmed)
 }

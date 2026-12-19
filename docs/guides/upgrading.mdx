@@ -8,7 +8,7 @@ A node runs one of two channels, chosen at install time and kept afterwards:
 - **Stable** (the installer default) runs the images published for a release tag. `--version vX.Y.Z` pins one.
 - **Nightly** (`--nightly`) builds `main` on the node, so it follows every commit.
 
-The installer refuses to move a node to the other channel. Take a [snapshot](/guides/backups) before every update and read the [release notes](https://github.com/gettako/tako/releases) or the [commit history](https://github.com/gettako/tako/commits/main) for changes that affect you.
+The installer refuses to move an installed node to the other channel; the console moves the whole cluster, see [Switch channel](#switch-channel). Take a [snapshot](/guides/backups) before every update and read the [release notes](https://github.com/gettako/tako/releases) or the [commit history](https://github.com/gettako/tako/commits/main) for changes that affect you.
 
 **Update Platform** in the console works on both channels. A nightly node builds the latest commit on `main`. A stable node pulls the images of the latest release, recreates its containers in the same order and checks each one, and puts the previous release back if one does not come up.
 
@@ -33,6 +33,17 @@ Running application containers keep serving while the control plane restarts.
 An update restarts the agent, Traefik or the control plane, which would cut a build or deploy in half. While any deployment is queued, building or deploying, the update is refused and lists them. Wait for them to finish, or confirm **Update anyway**.
 
 A stopping agent also waits up to five minutes for running deployments to finish (`TAKO_SHUTDOWN_GRACE`). That needs `stop_grace_period: 6m` on the `tako-agent` service, which new installs have; on an existing node add it to `/opt/tako/docker-compose.yml`. If a deployment is interrupted anyway, the master marks it live or failed within seconds of the agent coming back.
+
+## Switch channel
+
+The cluster runs one channel and every node moves together. In **Settings → Overview → Update Platform**, pick the other channel under **Channel**.
+
+- **Stable to nightly** asks you to confirm first. Nightly follows every commit on `main` and migrates the database forward, so the way back stays closed until a stable release catches up. Each node clones the source if it has none and builds `main`.
+- **Nightly to stable** is refused unless the latest release carries a database schema and an agent protocol at least as new as the ones the cluster runs now. Otherwise an older program would open newer data. The console says which of the two is behind. Wait for the next release, or restore a snapshot taken before the cluster left stable, which loses everything written since.
+- The move takes a snapshot first, labelled with the channel and build it was taken on, and does not start if the snapshot fails. Every node checks itself before anything is touched, then workers move one at a time and the master last, each checked like an update and restored to its previous channel if it does not come up.
+- Every node has to be online: a node that was away would be left on the old channel, so the move does not start until it is back or removed. A node only takes a channel change when the console asks for it.
+
+The refusal is based on the database schema (the newest migration) and the agent protocol version, which the build carries, so it does not depend on version numbers.
 
 ## Update the whole cluster
 
