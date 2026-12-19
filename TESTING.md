@@ -24,6 +24,14 @@ Bitwarden confirmed working by the maintainer (#144).
 - ✅ Deploy from a Dockerfile / public git URL
 - ✅ Deploy a prebuilt image
 - ✅ Deploy a Compose stack, including multi-container stacks with a database
+- ✅ Compose stack from a git repository with the compose path set
+  explicitly: clone, build from the repository compose file, container
+  healthy, health endpoint answering, disposable service removed after
+  (2026-12-19, #142)
+- ❌ Compose-from-git with no compose path set fails: service creation
+  defaults the dockerfile field to "Dockerfile" and the agent uses that
+  field as the compose path, so it tries to run the Dockerfile as a
+  compose file (2026-12-19, #147)
 - ✅ Pull an image from a private registry with stored credentials:
   image absent locally, pull authenticated, deployment live, image
   present afterwards (2026-12-19)
