@@ -44,9 +44,7 @@ export function ProfileHeader() {
                 @{currentUser.handle}
               </span>
               <span className="rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary capitalize">
-                {currentUser.role === "owner"
-                  ? "Cluster Owner"
-                  : "Platform Admin"}
+                {currentUser.role === "admin" ? "Admin" : "Member"}
               </span>
               {currentUser.twoFactorEnabled && (
                 <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-500">
