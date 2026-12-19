@@ -107,3 +107,47 @@ func TestComposeDeployFromRepository(t *testing.T) {
 		t.Fatal("expected traversal to be refused")
 	}
 }
+
+func TestComposeDeployFromRepositoryWithoutPathAutoDetects(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	t.Setenv("TAKO_COMPOSE_DIR", t.TempDir())
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+
+	repo := t.TempDir()
+	gitIn(t, repo, "init", "-q", "-b", "main")
+	for name, content := range map[string]string{
+		"Dockerfile":   "FROM alpine:3.20\n",
+		"compose.yaml": "services:\n  web:\n    build: .\n",
+	} {
+		if err := os.WriteFile(filepath.Join(repo, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gitIn(t, repo, "add", "-A")
+	gitIn(t, repo, "commit", "-q", "-m", "init")
+
+	var args []string
+	ex := &Executor{composeRunner: func(_ context.Context, _ string, a []string, _ func(string)) error {
+		args = append([]string(nil), a...)
+		return nil
+	}}
+	var logs []string
+	err := ex.ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
+		DeploymentId: "dep-git-auto",
+		ServiceName:  "auto-stack",
+		Repository:   repo,
+		Branch:       "main",
+		EnvVars:      map[string]string{"_TAKO_COMPOSE_FILE": "services:\n  web:\n    image: stored\n"},
+	}, func(c *takov1.DeployLogChunk) { logs = append(logs, c.Step+": "+c.Message) })
+	if err != nil {
+		t.Fatalf("deploy: %v", err)
+	}
+	if !strings.Contains(strings.Join(args, " "), filepath.Join("src", "compose.yaml")) {
+		t.Fatalf("expected compose.yaml from the repository, got %v", args)
+	}
+	if strings.Contains(strings.Join(logs, "\n"), "Using Dockerfile") {
+		t.Fatalf("the Dockerfile must not be used as the compose file:\n%s", strings.Join(logs, "\n"))
+	}
+}
