@@ -143,11 +143,21 @@ func (e *Executor) ExecuteDeployWithCallback(
 		}
 		reader, err := e.dockerCli.ImagePull(ctx, targetImage, pullOpts)
 		if err == nil {
-			_, _ = io.Copy(io.Discard, reader)
+			// The daemon reports a failed pull inside the stream as often as in the call.
+			_, err = io.Copy(io.Discard, reader)
 			_ = reader.Close()
+		}
+		if err == nil {
 			sendLog("Push/Load image", fmt.Sprintf("Successfully pulled %s", targetImage), false)
 		} else {
-			sendLog("Push/Load image", fmt.Sprintf("Notice: pull skipped or offline (%v), proceeding with local image", err), false)
+			// A local copy is only an honest fallback offline and without registry credentials:
+			// with credentials set, a failed pull must not quietly run a stale image.
+			_, _, inspectErr := e.dockerCli.ImageInspectWithRaw(ctx, targetImage)
+			if pullOpts.RegistryAuth != "" || inspectErr != nil {
+				sendLog("Push/Load image", fmt.Sprintf("Error: pull failed: %v", err), true)
+				return fmt.Errorf("pull failed: %w", err)
+			}
+			sendLog("Push/Load image", fmt.Sprintf("Notice: pull failed (%v), using the image already on this node", err), false)
 		}
 	} else {
 		sendLog("Push/Load image", fmt.Sprintf("Using specified image %s", targetImage), false)
@@ -423,7 +433,9 @@ func (e *Executor) ExecuteDeployWithCallback(
 				startedReplicas = append(startedReplicas, rName)
 				sendLog("Deploy", fmt.Sprintf("Container %s (%s) started successfully", shortID, rName), false)
 			} else {
-				sendLog("Deploy", fmt.Sprintf("Docker container creation simulated: %s (%v)", rName, err), false)
+				cleanupReplicas(startedReplicas)
+				sendLog("Deploy", fmt.Sprintf("Error: could not create container %s: %v", rName, err), true)
+				return fmt.Errorf("failed to create container %s: %w", rName, err)
 			}
 		}
 

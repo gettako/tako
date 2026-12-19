@@ -289,6 +289,7 @@ func TestExecuteDeploy_HealthFailureCases(t *testing.T) {
 			t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", dynDir)
 			eng := newFakeDockerEngine()
 			eng.pullErr = errors.New("offline")
+			eng.cachedImages["redis:7"] = true
 			eng.inspectFn = func(id string, _ int) (types.ContainerJSON, error) {
 				return types.ContainerJSON{
 					ContainerJSONBase: &types.ContainerJSONBase{ID: id, State: tc.state},
@@ -571,6 +572,59 @@ func TestHandleGitBuild_CachedAndImageBuild(t *testing.T) {
 		}
 		if bytes.Contains(buf.Bytes(), []byte(".git/HEAD")) {
 			t.Fatalf("tar archive must exclude .git directory")
+		}
+	})
+}
+
+func TestExecuteDeploy_PullFailureIsTheHeadlineError(t *testing.T) {
+	deploy := func(eng *fakeDockerEngine, env map[string]string) (error, *fakeDockerEngine) {
+		t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+		exec := newTestExecutor(eng)
+		err := exec.ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
+			DeploymentId: "dep-pull",
+			ServiceId:    "srv-pull",
+			ServiceName:  "pull-app",
+			Image:        "registry.example.com/app:v2",
+			EnvVars:      env,
+		}, nil)
+		return err, eng
+	}
+
+	t.Run("wrong registry credentials fail at once", func(t *testing.T) {
+		eng := newFakeDockerEngine()
+		eng.pullErr = errors.New("401 Unauthorized")
+		err, _ := deploy(eng, map[string]string{"_TAKO_REGISTRY_AUTH": "abc"})
+		if err == nil || !strings.Contains(err.Error(), "pull failed") || !strings.Contains(err.Error(), "401 Unauthorized") {
+			t.Fatalf("expected a pull failed error naming 401, got %v", err)
+		}
+		if len(eng.createdNames) != 0 {
+			t.Fatal("no container may be created after a failed authenticated pull, even with a stale local image")
+		}
+	})
+
+	t.Run("credentials set and image cached still fails", func(t *testing.T) {
+		eng := newFakeDockerEngine()
+		eng.pullErr = errors.New("401 Unauthorized")
+		eng.cachedImages["registry.example.com/app:v2"] = true
+		if err, _ := deploy(eng, map[string]string{"_TAKO_REGISTRY_AUTH": "abc"}); err == nil || !strings.Contains(err.Error(), "pull failed") {
+			t.Fatalf("a stale local image must not hide a failed authenticated pull, got %v", err)
+		}
+	})
+
+	t.Run("offline with no local image fails", func(t *testing.T) {
+		eng := newFakeDockerEngine()
+		eng.pullErr = errors.New("dial tcp: lookup registry.example.com: no such host")
+		if err, _ := deploy(eng, nil); err == nil || !strings.Contains(err.Error(), "pull failed") {
+			t.Fatalf("expected pull failed, got %v", err)
+		}
+	})
+
+	t.Run("container creation failure is not softened", func(t *testing.T) {
+		eng := newFakeDockerEngine()
+		eng.createErr = errors.New("No such image: registry.example.com/app:v2")
+		err, _ := deploy(eng, nil)
+		if err == nil || !strings.Contains(err.Error(), "failed to create container") {
+			t.Fatalf("expected failed to create container, got %v", err)
 		}
 	})
 }
