@@ -21,7 +21,7 @@ The agent clones the repository on the target node and builds the Dockerfile the
    - **Target Branch**: Branch to track (e.g., `main` or `production`).
    - **Dockerfile Path**: Relative path to the Dockerfile within the repository (default: `Dockerfile`).
    - **Build Context**: Relative path for the Docker build context (default: `.`).
-   - **Git Credentials**: For private repositories, attach a Personal Access Token (PAT) or deploy key configured in your project settings.
+   - **Private repositories**: Connect the GitHub App in **Settings → Git** and install it on the account or organization that owns the repository. Tako clones with a short-lived installation token; there is no personal access token or deploy key to attach.
 4. Click **Deploy Service**.
 
 ### The Build Execution Process
