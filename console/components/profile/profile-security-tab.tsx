@@ -39,7 +39,7 @@ import {
   SelectOption,
 } from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
-import { usePasskeys, useRemovePasskey } from "@/hooks/use-auth"
+import { useAddPasskey, usePasskeys, useRemovePasskey } from "@/hooks/use-auth"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
 import { setupTwoFactor } from "@/services/auth.service"
@@ -88,6 +88,7 @@ export const twoFactorSchema = z.object({
 export function ProfileSecurityTab() {
   const { currentUser, updateTwoFactor, addAuditLog } = usePlatformData()
   const { data: passkeys = [] } = usePasskeys()
+  const addPasskeyMutation = useAddPasskey()
   const removePasskeyMutation = useRemovePasskey()
 
   // 1. Password state
@@ -177,6 +178,9 @@ export function ProfileSecurityTab() {
   }, [twoFactorModalOpen])
 
   // 3. Passkey state
+  const [addPasskeyModalOpen, setAddPasskeyModalOpen] = React.useState(false)
+  const [keyName, setKeyName] = React.useState("")
+  const [registerError, setRegisterError] = React.useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<UserPasskey | null>(
     null
   )
@@ -325,6 +329,31 @@ export function ProfileSecurityTab() {
       )
     } finally {
       setIsDisabling2FA(false)
+    }
+  }
+
+  const handleRegisterPasskey = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const name = keyName.trim()
+    if (name.length < 2) {
+      setRegisterError("Enter a name of at least 2 characters.")
+      return
+    }
+    setRegisterError(null)
+    try {
+      await addPasskeyMutation.mutateAsync(name)
+      setAddPasskeyModalOpen(false)
+    } catch (err) {
+      const cancelled =
+        err instanceof DOMException &&
+        (err.name === "NotAllowedError" || err.name === "AbortError")
+      setRegisterError(
+        cancelled
+          ? "The passkey prompt was closed."
+          : err instanceof Error && err.message
+            ? err.message
+            : "Failed to register passkey."
+      )
     }
   }
 
@@ -841,6 +870,20 @@ export function ProfileSecurityTab() {
               (YubiKey).
             </p>
           </div>
+
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              setKeyName("")
+              setRegisterError(null)
+              setAddPasskeyModalOpen(true)
+            }}
+            className="gap-1.5 text-xs"
+          >
+            <Plus className="size-3" />
+            <span>Register Passkey</span>
+          </Button>
         </div>
 
         {/* Passkeys List */}
@@ -864,25 +907,15 @@ export function ProfileSecurityTab() {
               >
                 <div className="flex items-start gap-3">
                   <div className="rounded-md border border-border bg-card p-2 text-primary">
-                    {passkey.type === "touch_id" ? (
-                      <Fingerprint className="size-4" />
-                    ) : (
-                      <Key className="size-4" />
-                    )}
+                    <Fingerprint className="size-4" />
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-semibold text-foreground">
                         {passkey.name}
                       </span>
-                      <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-primary capitalize">
-                        {passkey.type === "touch_id"
-                          ? "Biometric"
-                          : "Hardware Token"}
-                      </span>
                     </div>
                     <div className="space-y-0.5 font-mono text-[11px] text-muted-foreground">
-                      <p>Credential: {passkey.credentialId}</p>
                       <p>
                         Registered on {passkey.createdAt} • Used:{" "}
                         {passkey.lastUsedAt}
@@ -1150,6 +1183,75 @@ export function ProfileSecurityTab() {
               {isDisabling2FA ? "Disabling..." : "Disable 2FA"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Register Passkey Modal */}
+      <Dialog open={addPasskeyModalOpen} onOpenChange={setAddPasskeyModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Fingerprint className="size-4 shrink-0 text-primary" />
+              <span>Register Passkey</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Your browser offers the passkey managers and security keys
+              available on this device.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            onSubmit={handleRegisterPasskey}
+            noValidate
+            className="space-y-4 py-2 text-xs"
+          >
+            <Field data-invalid={Boolean(registerError)}>
+              <FieldLabel htmlFor="passkey-name" className="text-xs">
+                Name
+              </FieldLabel>
+              <Input
+                id="passkey-name"
+                value={keyName}
+                onChange={(e) => {
+                  setKeyName(e.target.value)
+                  setRegisterError(null)
+                }}
+                placeholder="Bitwarden"
+                required
+              />
+            </Field>
+
+            {registerError && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-md border border-destructive/20 bg-destructive/10 p-2.5 text-xs font-medium text-destructive"
+              >
+                <AlertCircle className="size-3.5 shrink-0" />
+                <span>{registerError}</span>
+              </div>
+            )}
+
+            <DialogFooter className="pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setAddPasskeyModalOpen(false)}
+                disabled={addPasskeyMutation.isPending}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={addPasskeyMutation.isPending}
+              >
+                {addPasskeyMutation.isPending
+                  ? "Waiting for passkey..."
+                  : "Continue"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 

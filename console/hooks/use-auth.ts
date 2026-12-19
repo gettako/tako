@@ -7,6 +7,7 @@ import {
   getSessions,
   login,
   logout,
+  registerPasskey,
   removePasskey,
   revokeAllOtherSessions,
   revokeSession,
@@ -106,6 +107,17 @@ export function usePasskeys() {
   return useQuery({
     queryKey: authKeys.passkeys(),
     queryFn: () => getPasskeys(),
+  })
+}
+
+export function useAddPasskey() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (name: string) => registerPasskey(name),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: authKeys.passkeys() })
+    },
   })
 }
 

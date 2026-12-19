@@ -6,6 +6,7 @@ import {
   AlertCircleIcon,
   CheckIcon,
   CopyIcon,
+  FingerprintIcon,
   Loader2Icon,
   QrCodeIcon,
   TerminalIcon,
@@ -53,7 +54,7 @@ export function LoginForm({
   ...props
 }: React.ComponentProps<"form">) {
   const router = useRouter()
-  const { login } = usePlatformData()
+  const { login, loginWithPasskey } = usePlatformData()
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
   const [requiresTwoFactor, setRequiresTwoFactor] = React.useState(false)
@@ -63,6 +64,8 @@ export function LoginForm({
   const [isCopied, setIsCopied] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [formError, setFormError] = React.useState<string | null>(null)
+  const [isPasskeyLoading, setIsPasskeyLoading] = React.useState(false)
+  const [passkeyError, setPasskeyError] = React.useState<string | null>(null)
   const [showQrSignIn, setShowQrSignIn] = React.useState(false)
 
   const resetCommand = `tako user reset-password ${email.trim() || "<email>"}`
@@ -119,6 +122,29 @@ export function LoginForm({
       setFormError(message)
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  const handlePasskeyLogin = async () => {
+    setFormError(null)
+    setPasskeyError(null)
+    setIsPasskeyLoading(true)
+    try {
+      await loginWithPasskey()
+      router.push("/dashboard")
+    } catch (err: unknown) {
+      const cancelled =
+        err instanceof DOMException &&
+        (err.name === "NotAllowedError" || err.name === "AbortError")
+      setPasskeyError(
+        cancelled
+          ? "The passkey prompt was closed."
+          : err instanceof Error && err.message
+            ? err.message
+            : "Passkey sign-in failed."
+      )
+    } finally {
+      setIsPasskeyLoading(false)
     }
   }
 
@@ -284,8 +310,32 @@ export function LoginForm({
                 <Button
                   variant="outline"
                   type="button"
+                  onClick={handlePasskeyLogin}
+                  disabled={isSubmitting || isPasskeyLoading}
+                  className="w-full"
+                >
+                  {isPasskeyLoading ? (
+                    <Loader2Icon className="mr-2 size-4 animate-spin" />
+                  ) : (
+                    <FingerprintIcon className="mr-2 size-4" />
+                  )}
+                  Sign in with Passkey
+                </Button>
+                {passkeyError && (
+                  <p
+                    role="alert"
+                    className="mt-1 text-center text-xs text-destructive"
+                  >
+                    {passkeyError}
+                  </p>
+                )}
+              </Field>
+              <Field>
+                <Button
+                  variant="outline"
+                  type="button"
                   onClick={() => setShowQrSignIn(true)}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isPasskeyLoading}
                   className="w-full"
                 >
                   <QrCodeIcon className="mr-2 size-4" />
