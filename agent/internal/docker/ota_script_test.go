@@ -429,8 +429,8 @@ func TestOTAScriptSwitchRollsBackTheComposeAndKeepsTheChannel(t *testing.T) {
 }
 
 func TestOTAScriptSwitchFailsBeforeTouchingAnything(t *testing.T) {
-	r := stableRig(t)
 	for name, env := range map[string][]string{"clone": {"FAKE_CLONE_FAIL=1"}, "build": {"FAKE_BUILD_FAIL=1"}} {
+		r := stableRig(t)
 		exit, st, calls := r.run(append([]string{"SWITCH=1"}, env...)...)
 		if exit != 1 || st["state"] != "failed" || strings.Contains(calls, "compose up") || r.file("docker-compose.yml") != stableCompose || !strings.Contains(r.file("channel"), "channel=stable") {
 			t.Fatalf("%s failure: exit %d %v\n%s", name, exit, st, calls)
