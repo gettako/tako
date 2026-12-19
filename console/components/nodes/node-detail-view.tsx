@@ -250,7 +250,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   return (
     <div className="space-y-6">
       {/* Node Header Card */}
-      <div className="flex flex-col gap-5 rounded-lg border border-border bg-card p-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-5 rounded-md border border-border bg-card p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-4">
           <Flag
             src={node.location.flag}
@@ -270,7 +270,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 className={cn(
                   "rounded px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase",
                   node.role === NODE_ROLE.MASTER
-                    ? "border border-primary/20 bg-primary/10 text-primary"
+                    ? "border border-border bg-muted text-primary"
                     : "bg-muted text-muted-foreground"
                 )}
               >
@@ -425,12 +425,11 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       </div>
 
       {/* Metrics & Gauges Cards Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
         {/* CPU Gauge */}
-        <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-medium text-foreground">CPU Utilization</span>
-            <Cpu className="size-4 text-primary" />
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
             <span className="text-2xl font-bold text-foreground">
@@ -448,7 +447,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   ? "bg-destructive"
                   : node.cpuPercent > 60
                     ? "bg-amber-500"
-                    : "bg-primary"
+                    : "bg-muted-foreground"
               )}
               style={{ width: `${node.cpuPercent}%` }}
             />
@@ -464,10 +463,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         </div>
 
         {/* Memory Gauge */}
-        <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Memory Usage</span>
-            <Server className="size-4 text-emerald-500" />
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
             <span className="text-2xl font-bold text-foreground">
@@ -485,7 +483,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   ? "bg-destructive"
                   : node.memoryPercent > 60
                     ? "bg-amber-500"
-                    : "bg-emerald-500"
+                    : "bg-muted-foreground"
               )}
               style={{ width: `${node.memoryPercent}%` }}
             />
@@ -499,7 +497,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         </div>
 
         {/* Disk Gauge */}
-        <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Disk Allocation</span>
             <HardDrive className="size-4 text-muted-foreground" />
@@ -523,7 +521,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         </div>
 
         {/* gRPC & Docker Engine */}
-        <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Agent & Engine</span>
             <Shield className="size-4 text-primary" />
@@ -565,7 +563,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           {activeTab === NODE_DETAIL_TAB.METRICS && (
             <motion.div
               layoutId="node-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+              className="absolute right-0 bottom-0 left-0 h-0.5 bg-foreground"
               transition={{ type: "spring", stiffness: 450, damping: 35 }}
             />
           )}
@@ -586,7 +584,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           {activeTab === NODE_DETAIL_TAB.CONTAINERS && (
             <motion.div
               layoutId="node-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+              className="absolute right-0 bottom-0 left-0 h-0.5 bg-foreground"
               transition={{ type: "spring", stiffness: 450, damping: 35 }}
             />
           )}
@@ -610,7 +608,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           {activeTab === NODE_DETAIL_TAB.TELEMETRY && (
             <motion.div
               layoutId="node-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+              className="absolute right-0 bottom-0 left-0 h-0.5 bg-foreground"
               transition={{ type: "spring", stiffness: 450, damping: 35 }}
             />
           )}
@@ -631,7 +629,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           {activeTab === NODE_DETAIL_TAB.TRAEFIK && (
             <motion.div
               layoutId="node-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+              className="absolute right-0 bottom-0 left-0 h-0.5 bg-foreground"
               transition={{ type: "spring", stiffness: 450, damping: 35 }}
             />
           )}
@@ -674,7 +672,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 </div>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-border bg-card">
+              <div className="overflow-x-auto rounded-md border border-border bg-card">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-border bg-muted/30 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
                     <tr>

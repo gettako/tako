@@ -141,7 +141,7 @@ export function NetworkPanel() {
   return (
     <div className="space-y-6">
       {/* 1. Master gRPC Daemon Transport */}
-      <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Radio}
           title="Master gRPC Daemon Transport"
@@ -338,7 +338,7 @@ export function NetworkPanel() {
       </div>
 
       {/* 2. Architecture & Runtime Stack */}
-      <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-5 font-mono text-xs">
+      <div className="space-y-3 border-t border-border pt-3 font-mono text-xs">
         <div className="flex items-center gap-2 font-semibold text-foreground">
           <ShieldCheck className="size-4 text-emerald-500" />
           <span>Architecture & Runtime Stack</span>

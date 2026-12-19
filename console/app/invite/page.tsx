@@ -81,7 +81,7 @@ function InviteFormContent() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12 sm:px-6 lg:px-8">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center space-y-2 text-center">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <div className="flex size-12 items-center justify-center text-primary">
             <TakoLogo className="size-9" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
@@ -92,7 +92,7 @@ function InviteFormContent() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-6 shadow-xs">
+        <div className="rounded-xl border border-border bg-card p-6 ">
           {isSuccess ? (
             <div className="flex flex-col items-center space-y-3 py-4 text-center">
               <CheckCircle2 className="size-10 animate-in text-emerald-500 duration-300 zoom-in-75" />

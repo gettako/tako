@@ -184,7 +184,7 @@ export function UsersPanel() {
   return (
     <div className="space-y-6">
       {/* 1. Team Members List Card */}
-      <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Users}
           title="Team Members & Permissions"
@@ -240,7 +240,7 @@ export function UsersPanel() {
                           aria-label={`Operator ${user.name}`}
                         >
                           <div className="flex items-center gap-3">
-                            <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted font-mono text-xs font-semibold text-foreground">
+                            <div className="flex size-8 shrink-0 items-center justify-center font-mono text-xs font-semibold text-foreground">
                               {getInitials(user.name)}
                             </div>
                             <div>
@@ -256,7 +256,7 @@ export function UsersPanel() {
 
                         <td className="px-4 py-3">
                           {isOwner ? (
-                            <span className="inline-flex items-center gap-1 rounded border border-primary/20 bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary uppercase">
+                            <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-primary uppercase">
                               <Shield className="size-3" />
                               Owner
                             </span>
@@ -322,7 +322,7 @@ export function UsersPanel() {
 
       {/* 2. Active Invites Table */}
       {invites.length > 0 && (
-        <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+        <div className="space-y-4 rounded-md border border-border bg-card p-5 sm:p-6">
           <SettingsSectionHeader
             icon={Mail}
             title="Pending Invite Links"

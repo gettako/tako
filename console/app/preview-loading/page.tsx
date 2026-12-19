@@ -63,7 +63,7 @@ export default function PreviewLoadingPage() {
                 onClick={() => setForceTimeout(false)}
                 className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                   !forceTimeout
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
@@ -75,7 +75,7 @@ export default function PreviewLoadingPage() {
                 onClick={() => setForceTimeout(true)}
                 className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                   forceTimeout
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >

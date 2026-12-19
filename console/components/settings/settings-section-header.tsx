@@ -14,7 +14,7 @@ export interface SettingsSectionHeaderProps {
 }
 
 export function SettingsSectionHeader({
-  icon: Icon,
+  icon: _icon,
   title,
   description,
   badge,
@@ -29,11 +29,6 @@ export function SettingsSectionHeader({
       )}
     >
       <div className="flex items-start gap-3">
-        {Icon && (
-          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-primary">
-            <Icon className="size-4" />
-          </div>
-        )}
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">

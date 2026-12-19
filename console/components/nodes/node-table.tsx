@@ -71,7 +71,7 @@ export function NodeTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
+    <div className="overflow-x-auto rounded-md border border-border bg-card">
       <table className="w-full text-left text-xs">
         <thead className="border-b border-border bg-muted/30 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
           <tr>
@@ -98,7 +98,7 @@ export function NodeTable({
                   aria-label={`Node ${node.name}`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-7 shrink-0 items-center justify-center rounded border border-border bg-muted/40">
+                    <div className="flex size-7 shrink-0 items-center justify-center">
                       <OsIcon os={node.os} className="size-3.5" />
                     </div>
                     <div>
@@ -249,7 +249,7 @@ export function NodeTable({
                   <div className="flex items-center gap-2">
                     <div className="h-1.5 w-14 overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full bg-primary"
+                        className="h-full bg-muted-foreground"
                         style={{ width: `${node.cpuPercent}%` }}
                       />
                     </div>
@@ -300,7 +300,7 @@ export function NodeTable({
                         variant="ghost"
                         disabled={isBusy(node.id)}
                         onClick={(e) => handleUpdateAgent(node, e)}
-                        className="size-7 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                        className="size-7 text-muted-foreground hover:bg-muted hover:text-primary"
                         title={
                           isBusy(node.id)
                             ? "Updating this node..."

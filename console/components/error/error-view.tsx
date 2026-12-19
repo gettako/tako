@@ -63,9 +63,9 @@ const emptySubscribe = () => () => {}
 const STATUS_CONFIGS: Record<string, StatusConfig> = {
   "401": {
     badgeLabel: "HTTP 401 // UNAUTHORIZED",
-    badgeClass: "border-primary/30 text-primary bg-primary/5",
+    badgeClass: "border-border text-primary bg-muted",
     icon: KeyRound,
-    iconBoxClass: "border-primary/30 bg-primary/10 text-primary",
+    iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "401 Unauthorized",
     statusColorClass: "text-primary",
     defaultDigest: "TOKEN_EXPIRED_OR_ABSENT",
@@ -77,7 +77,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     badgeLabel: "HTTP 403 // ACCESS_DENIED",
     badgeClass: "border-destructive/30 text-destructive bg-destructive/5",
     icon: ShieldAlert,
-    iconBoxClass: "border-destructive/30 bg-destructive/10 text-destructive",
+    iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "403 Forbidden",
     statusColorClass: "text-destructive",
     defaultDigest: "AUTH_ROLE_INSUFFICIENT_SCOPE",
@@ -89,7 +89,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     badgeLabel: "HTTP 404 // ROUTE_NOT_FOUND",
     badgeClass: "border-amber-500/30 text-amber-500 bg-amber-500/5",
     icon: Compass,
-    iconBoxClass: "border-amber-500/30 bg-amber-500/10 text-amber-500",
+    iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "404 Not Found",
     statusColorClass: "text-amber-500 dark:text-amber-400",
     defaultDigest: "ROUTE_NOT_REGISTERED",
@@ -101,7 +101,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     badgeLabel: "HTTP 500 // INTERNAL_SYSTEM_FAULT",
     badgeClass: "border-destructive/30 text-destructive bg-destructive/5",
     icon: AlertTriangle,
-    iconBoxClass: "border-destructive/30 bg-destructive/10 text-destructive",
+    iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "500 Internal Server Error",
     statusColorClass: "text-destructive",
     defaultDigest: "SYS_FAULT_DAEMON_TIMEOUT",
@@ -113,7 +113,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     badgeLabel: "HTTP 503 // SERVICE_UNAVAILABLE",
     badgeClass: "border-amber-500/30 text-amber-500 bg-amber-500/5",
     icon: ServerOff,
-    iconBoxClass: "border-amber-500/30 bg-amber-500/10 text-amber-500",
+    iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "503 Service Unavailable",
     statusColorClass: "text-amber-500 dark:text-amber-400",
     defaultDigest: "CLUSTER_EDGE_DRAINING",
@@ -156,9 +156,9 @@ export function ErrorView({
 
   const config: StatusConfig = STATUS_CONFIGS[statusCode] || {
     badgeLabel: `HTTP ${statusCode} // EXCEPTION`,
-    badgeClass: "border-primary/30 text-primary bg-primary/5",
+    badgeClass: "border-border text-primary bg-muted",
     icon: AlertTriangle,
-    iconBoxClass: "border-border bg-muted/40 text-muted-foreground",
+    iconBoxClass: "border-transparent text-muted-foreground",
     statusText: `${statusCode} Exception`,
     statusColorClass: "text-primary",
     defaultDigest: "GENERIC_HTTP_EXCEPTION",
@@ -238,7 +238,7 @@ export function ErrorView({
 
       <div className="w-full max-w-2xl space-y-6">
         {/* Main Error Card */}
-        <div className="rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
+        <div className="rounded-md border border-border bg-card p-6 sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
               {/* Status Pill Badge */}
@@ -262,7 +262,7 @@ export function ErrorView({
 
             <div
               className={cn(
-                "hidden size-14 shrink-0 items-center justify-center rounded-lg border sm:flex",
+                "hidden size-14 shrink-0 items-center justify-center sm:flex",
                 config.iconBoxClass
               )}
             >
@@ -271,7 +271,7 @@ export function ErrorView({
           </div>
 
           {/* Terminal Diagnostic Block */}
-          <div className="mt-6 rounded-md border border-border bg-muted/60 p-4 font-mono text-xs text-foreground dark:bg-background">
+          <div className="mt-6 border-y border-border py-4 font-mono text-xs text-foreground">
             <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1.5 font-semibold text-foreground">
                 <Terminal className="size-3.5 text-primary" />
@@ -409,7 +409,7 @@ export function ErrorView({
                             idx === 0
                               ? "font-semibold text-destructive dark:text-red-400"
                               : isProjectFile
-                                ? "rounded-xs bg-primary/10 px-1 font-medium text-foreground"
+                                ? "rounded-xs bg-muted px-1 font-medium text-foreground"
                                 : "text-muted-foreground/70"
                           )}
                         >
@@ -534,10 +534,10 @@ export function ErrorView({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Link
                 href="/nodes"
-                className="group flex items-center justify-between rounded-lg border border-border bg-card p-3.5 transition-all hover:border-foreground/30 hover:shadow-xs"
+                className="group flex items-center justify-between rounded-md border border-border bg-card p-3.5 transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex size-9 items-center justify-center rounded-md border border-border bg-muted/30 text-muted-foreground group-hover:text-foreground">
+                  <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
                     <Server className="size-4" />
                   </div>
                   <div>
@@ -554,10 +554,10 @@ export function ErrorView({
 
               <Link
                 href="/projects"
-                className="group flex items-center justify-between rounded-lg border border-border bg-card p-3.5 transition-all hover:border-foreground/30 hover:shadow-xs"
+                className="group flex items-center justify-between rounded-md border border-border bg-card p-3.5 transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex size-9 items-center justify-center rounded-md border border-border bg-muted/30 text-muted-foreground group-hover:text-foreground">
+                  <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
                     <FolderGit2 className="size-4" />
                   </div>
                   <div>
@@ -574,10 +574,10 @@ export function ErrorView({
 
               <Link
                 href="/monitor"
-                className="group flex items-center justify-between rounded-lg border border-border bg-card p-3.5 transition-all hover:border-foreground/30 hover:shadow-xs"
+                className="group flex items-center justify-between rounded-md border border-border bg-card p-3.5 transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex size-9 items-center justify-center rounded-md border border-border bg-muted/30 text-muted-foreground group-hover:text-foreground">
+                  <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
                     <Activity className="size-4" />
                   </div>
                   <div>
@@ -594,10 +594,10 @@ export function ErrorView({
 
               <Link
                 href="/audit-logs"
-                className="group flex items-center justify-between rounded-lg border border-border bg-card p-3.5 transition-all hover:border-foreground/30 hover:shadow-xs"
+                className="group flex items-center justify-between rounded-md border border-border bg-card p-3.5 transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex size-9 items-center justify-center rounded-md border border-border bg-muted/30 text-muted-foreground group-hover:text-foreground">
+                  <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
                     <ScrollText className="size-4" />
                   </div>
                   <div>

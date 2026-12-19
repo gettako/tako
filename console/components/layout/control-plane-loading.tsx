@@ -72,7 +72,7 @@ export function ControlPlaneLoading({
         className={cn(
           "relative z-10 flex w-full max-w-sm flex-col items-center p-8 text-center sm:max-w-md",
           !framelessCard &&
-            "rounded-xl border border-border/70 bg-card/70 shadow-xs backdrop-blur-xs"
+            "rounded-xl border border-border/70 bg-card/70 backdrop-blur-xs"
         )}
       >
         {/* Logo with Concentric Circular Radar Beacon (Without Box) */}

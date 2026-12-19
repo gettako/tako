@@ -174,7 +174,7 @@ export function S3StorageSection({
   return (
     <div className="space-y-6">
       {/* Tab Header Card */}
-      <div className="rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={HardDrive}
           title="S3 & Object Storage Buckets"
@@ -194,7 +194,7 @@ export function S3StorageSection({
 
         {/* Quick telemetry summary bar */}
         <div className="mt-5 grid grid-cols-1 gap-3 border-t border-border pt-4 sm:grid-cols-3">
-          <div className="rounded-md border border-border/60 bg-muted/20 p-3">
+          <div className="border-t border-border pt-3">
             <div className="text-[11px] font-medium text-muted-foreground">
               Configured Buckets
             </div>
@@ -206,7 +206,7 @@ export function S3StorageSection({
             </div>
           </div>
 
-          <div className="rounded-md border border-border/60 bg-muted/20 p-3">
+          <div className="border-t border-border pt-3">
             <div className="text-[11px] font-medium text-muted-foreground">
               Primary Target
             </div>
@@ -215,7 +215,7 @@ export function S3StorageSection({
             </div>
           </div>
 
-          <div className="rounded-md border border-border/60 bg-muted/20 p-3">
+          <div className="border-t border-border pt-3">
             <div className="text-[11px] font-medium text-muted-foreground">
               Global Health
             </div>
@@ -272,9 +272,9 @@ export function S3StorageSection({
                 <div
                   key={b.id}
                   className={cn(
-                    "relative flex flex-col justify-between rounded-lg border bg-card p-4 shadow-xs transition-all sm:p-5",
+                    "relative flex flex-col justify-between rounded-lg border bg-card p-4 transition-all sm:p-5",
                     b.isDefault
-                      ? "border-primary/40 ring-1 ring-primary/20"
+                      ? "border-border ring-1 ring-border"
                       : "border-border hover:border-border/80"
                   )}
                 >
@@ -286,7 +286,7 @@ export function S3StorageSection({
                           className={cn(
                             "flex size-8 items-center justify-center rounded-sm",
                             b.isDefault
-                              ? "bg-primary/10 text-primary"
+                              ? "bg-muted text-primary"
                               : "bg-muted text-muted-foreground"
                           )}
                         >
@@ -300,7 +300,7 @@ export function S3StorageSection({
                             </h3>
 
                             {b.isDefault && (
-                              <span className="inline-flex items-center gap-1 rounded-sm border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                              <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-primary">
                                 <ShieldCheck className="size-3" />
                                 <span>Default Target</span>
                               </span>
@@ -338,7 +338,7 @@ export function S3StorageSection({
 
                     {/* Metadata Technical Specs Grid */}
                     <div className="mt-3.5 grid grid-cols-1 gap-2.5 font-mono text-xs sm:grid-cols-2 md:grid-cols-4">
-                      <div className="rounded border border-border/40 bg-muted/20 p-2">
+                      <div className="border-t border-border pt-3">
                         <span className="block font-sans text-[10px] text-muted-foreground">
                           Endpoint
                         </span>
@@ -373,7 +373,7 @@ export function S3StorageSection({
                         </div>
                       </div>
 
-                      <div className="rounded border border-border/40 bg-muted/20 p-2">
+                      <div className="border-t border-border pt-3">
                         <span className="block font-sans text-[10px] text-muted-foreground">
                           Target Bucket
                         </span>
@@ -382,7 +382,7 @@ export function S3StorageSection({
                         </div>
                       </div>
 
-                      <div className="rounded border border-border/40 bg-muted/20 p-2">
+                      <div className="border-t border-border pt-3">
                         <span className="block font-sans text-[10px] text-muted-foreground">
                           Access Key
                         </span>
@@ -393,7 +393,7 @@ export function S3StorageSection({
                         </div>
                       </div>
 
-                      <div className="rounded border border-border/40 bg-muted/20 p-2">
+                      <div className="border-t border-border pt-3">
                         <span className="block font-sans text-[10px] text-muted-foreground">
                           URL Addressing Style
                         </span>
@@ -510,7 +510,7 @@ export function S3StorageSection({
 
           {deleteTarget && (
             <div className="space-y-3 py-2 text-xs">
-              <div className="rounded-md border border-border bg-muted/20 p-3 font-mono">
+              <div className="border-t border-border pt-3 font-mono">
                 <div className="font-semibold text-foreground">
                   {deleteTarget.name}
                 </div>

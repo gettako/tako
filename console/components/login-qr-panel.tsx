@@ -122,7 +122,7 @@ export function LoginQrPanel({ onBack }: LoginQrPanelProps) {
         )}
       </div>
 
-      <div className="rounded-lg border border-border bg-card px-4 py-3">
+      <div className="rounded-md border border-border bg-card px-4 py-3">
         <p className="text-xs leading-relaxed text-muted-foreground">
           Only a phone already paired with this master node can approve a
           sign-in. Pair one first under Settings, then Login app.

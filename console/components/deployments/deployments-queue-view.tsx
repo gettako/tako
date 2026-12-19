@@ -9,7 +9,6 @@ import {
   Clock,
   GitBranch,
   GitCommit,
-  Layers,
   Loader2,
   RefreshCw,
   Search,
@@ -156,16 +155,10 @@ export function DeploymentsQueueView() {
       />
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
-        <div className="rounded-lg border border-border bg-card p-3 shadow-xs sm:p-4">
+      <div className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border">
+        <div className="bg-card p-3 sm:p-4">
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Active Builds</span>
-            <Loader2
-              className={cn(
-                "hidden size-4 text-primary sm:block",
-                activeBuilding.length > 0 && "animate-spin"
-              )}
-            />
           </div>
           <div className="mt-2 font-mono text-2xl font-bold text-foreground">
             {activeBuilding.length}
@@ -175,10 +168,9 @@ export function DeploymentsQueueView() {
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-3 shadow-xs sm:p-4">
+        <div className="bg-card p-3 sm:p-4">
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Queued</span>
-            <Clock className="hidden size-4 text-amber-500 sm:block" />
           </div>
           <div className="mt-2 font-mono text-2xl font-bold text-foreground">
             {queuedItems.length}
@@ -188,10 +180,9 @@ export function DeploymentsQueueView() {
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-3 shadow-xs sm:p-4">
+        <div className="bg-card p-3 sm:p-4">
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Recent Releases</span>
-            <Layers className="hidden size-4 text-emerald-500 sm:block" />
           </div>
           <div className="mt-2 font-mono text-2xl font-bold text-foreground">
             {recent.length}
@@ -224,7 +215,7 @@ export function DeploymentsQueueView() {
       )}
 
       {/* Active Deployment Queue */}
-      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+      <div className="overflow-hidden rounded-md border border-border bg-card ">
         <div className="flex flex-col gap-2 border-b border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
@@ -319,7 +310,7 @@ export function DeploymentsQueueView() {
                             "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
                             isQueued
                               ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
-                              : "border-primary/40 bg-primary/10 text-primary"
+                              : "border-border bg-muted text-primary"
                           )}
                         >
                           {isQueued ? (
@@ -368,7 +359,7 @@ export function DeploymentsQueueView() {
       </div>
 
       {/* Recent Deployments Across Cluster */}
-      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+      <div className="overflow-hidden rounded-md border border-border bg-card ">
         <div className="flex flex-col gap-3 border-b border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">

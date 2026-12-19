@@ -68,7 +68,7 @@ export function GlobalCommandPalette() {
               }
               className="cursor-pointer gap-2.5 py-2"
             >
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-foreground">
+              <div className="flex size-7 shrink-0 items-center justify-center text-foreground">
                 {isDark ? (
                   <Sun className="size-4" />
                 ) : (
@@ -97,7 +97,7 @@ export function GlobalCommandPalette() {
               }
               className="cursor-pointer gap-2.5 py-2"
             >
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-foreground">
+              <div className="flex size-7 shrink-0 items-center justify-center text-foreground">
                 <BookOpen className="size-4" />
               </div>
               <div className="flex min-w-0 flex-col">

@@ -350,7 +350,7 @@ export function DashboardView() {
         : plural(projects.length, "project")
 
   return (
-    <div className="tk-page space-y-6 pb-4">
+    <div className="space-y-6 pb-4">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight text-foreground">

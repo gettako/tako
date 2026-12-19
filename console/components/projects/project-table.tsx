@@ -24,7 +24,7 @@ export function ProjectTable({ projects, onDelete }: ProjectTableProps) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
+    <div className="overflow-x-auto rounded-md border border-border bg-card">
       <table className="w-full text-left text-xs">
         <thead className="border-b border-border bg-muted/30 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
           <tr>
@@ -47,7 +47,7 @@ export function ProjectTable({ projects, onDelete }: ProjectTableProps) {
                 aria-label={`Project ${project.name}`}
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded border border-border bg-muted/40 text-foreground">
+                  <div className="flex size-7 shrink-0 items-center justify-center text-foreground">
                     <FolderGit2 className="size-3.5 text-primary" />
                   </div>
                   <div>
@@ -97,7 +97,7 @@ export function ProjectTable({ projects, onDelete }: ProjectTableProps) {
                 <div className="flex items-center justify-end gap-1">
                   <Link
                     href={`/projects/${project.id}`}
-                    className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10"
+                    className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:bg-muted"
                   >
                     <span>View</span>
                     <ArrowRight className="size-3" />

@@ -248,7 +248,7 @@ export function BackupsPanel() {
   return (
     <div className="space-y-6">
       {/* 1. Automated Schedule Configuration */}
-      <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Archive}
           title="Cluster State Backups & Snapshots"
@@ -285,7 +285,7 @@ export function BackupsPanel() {
         <form onSubmit={handleSaveSchedule} noValidate className="space-y-4">
           <FieldGroup className="gap-4">
             {/* Enable Automated Backups Toggle */}
-            <div className="flex items-center justify-between rounded-md border border-border bg-muted/20 p-3">
+            <div className="flex items-center justify-between border-t border-border pt-3">
               <div>
                 <span className="text-xs font-semibold text-foreground">
                   Automated Cluster State Snapshots
@@ -418,7 +418,7 @@ export function BackupsPanel() {
       </div>
 
       {/* 2. Cluster Snapshots History & State Restore */}
-      <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-4 rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={FileArchive}
           title="Cluster Snapshots History"
@@ -554,7 +554,7 @@ export function BackupsPanel() {
             </DialogTitle>
             <DialogDescription className="space-y-2 pt-1 text-xs leading-relaxed">
               <p>You are about to restore cluster state from archive:</p>
-              <div className="truncate rounded-md border border-border bg-muted/40 p-2.5 font-mono text-xs text-foreground select-all">
+              <div className="truncate border-t border-border pt-3 font-mono text-xs text-foreground select-all">
                 {selectedSnapshot?.filename}
               </div>
               <p className="text-[11px] font-medium text-destructive">

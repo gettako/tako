@@ -167,9 +167,9 @@ export function AuditLogsView() {
           title="Audit Logs & Security Trail"
           description="Immutable log of deployment actions, edge agent connections, and security events."
         />
-        <div className="flex h-64 items-center justify-center rounded-lg border border-border bg-card">
+        <div className="flex h-64 items-center justify-center rounded-md border border-border bg-card">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-            <span className="size-2 animate-ping rounded-full bg-primary" />
+            <span className="size-2 animate-ping rounded-full bg-emerald-500" />
             Loading audit trails...
           </div>
         </div>
@@ -307,7 +307,7 @@ export function AuditLogsView() {
           }}
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <div className="overflow-x-auto rounded-md border border-border bg-card">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-border bg-muted/30 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
               <tr>
@@ -363,7 +363,7 @@ export function AuditLogsView() {
                               className={cn(
                                 "shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider uppercase",
                                 entry.category === "deployment"
-                                  ? "border border-primary/20 bg-primary/10 text-primary"
+                                  ? "border border-border bg-muted text-primary"
                                   : entry.category === "node"
                                     ? "border border-purple-500/20 bg-purple-500/10 text-purple-400"
                                     : entry.category === "project"
@@ -469,7 +469,7 @@ export function AuditLogsView() {
 
           {selectedEntry && (
             <div className="flex-1 space-y-4 overflow-y-auto p-5 text-xs">
-              <div className="grid grid-cols-2 gap-3 rounded-md border border-border bg-muted/20 p-3 font-mono">
+              <div className="grid grid-cols-2 gap-3 border-t border-border pt-3 font-mono">
                 <div>
                   <span className="text-muted-foreground">Category:</span>
                   <div className="font-semibold text-foreground uppercase">
@@ -510,7 +510,7 @@ export function AuditLogsView() {
                 <span className="font-mono text-xs font-semibold text-foreground">
                   Event Description & Payload
                 </span>
-                <p className="mt-1 rounded-md border border-border bg-muted/10 p-3 text-xs leading-relaxed text-foreground">
+                <p className="mt-1 border-t border-border pt-3 text-xs leading-relaxed text-foreground">
                   {selectedEntry.details}
                 </p>
               </div>

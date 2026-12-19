@@ -545,7 +545,7 @@ export function ServiceOverviewTab({
                     ? "bg-destructive"
                     : targetNode?.status === NODE_STATUS.DEGRADED
                       ? "bg-amber-500"
-                      : "bg-emerald-500"
+                      : "bg-muted-foreground"
                 )}
               />
               <span className="font-medium text-foreground">

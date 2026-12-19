@@ -130,11 +130,10 @@
 }
 
 /*
- * Flat slate tokens. A page opts in by wrapping itself in `.tk-page`, which
- * remaps the shadcn variables below to them for everything inside. Menus and
- * dialogs rendered in a portal keep the old palette until the page that opens
- * them is migrated. Primary is a muted terracotta kept for the main action and
- * focus; everything else is neutral except status tones.
+ * Flat slate tokens. The shadcn variables are remapped to them app-wide, so
+ * portaled menus and dialogs match the pages. Primary is a muted terracotta
+ * kept for the main action and focus; everything else is neutral except
+ * status tones.
  */
 :root {
   --tk-bg: #ffffff;
@@ -169,7 +168,8 @@
   --tk-danger: #e58b84;
 }
 
-.tk-page {
+:root,
+.dark {
   --background: var(--tk-bg);
   --foreground: var(--tk-fg);
   --card: var(--tk-bg);
@@ -190,6 +190,16 @@
   --destructive: var(--tk-danger);
   --destructive-foreground: var(--tk-on-primary);
   --radius: var(--tk-radius);
+  --sidebar: var(--tk-bg);
+  --sidebar-foreground: var(--tk-fg);
+  --sidebar-primary: var(--tk-fg);
+  --sidebar-primary-foreground: var(--tk-bg);
+  --sidebar-accent: var(--tk-surface);
+  --sidebar-accent-foreground: var(--tk-fg);
+  --sidebar-border: var(--tk-line);
+  --sidebar-ring: var(--tk-ring);
+  --chart-1: var(--tk-fg);
+  --chart-2: var(--tk-fg-muted);
   /* Hard-coded palette classes in shared components resolve to calm tones. */
   --color-emerald-400: var(--tk-ok);
   --color-emerald-500: var(--tk-ok);
@@ -240,11 +250,11 @@
 }
 
 /* Color is reserved for status; plain primary text stays neutral. */
-.tk-page .text-primary {
+.text-primary {
   color: var(--tk-fg);
 }
 
-main:has(.tk-page) {
+body {
   background: var(--tk-bg);
 }
 

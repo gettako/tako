@@ -266,7 +266,7 @@ export function ServiceDetailView({
   const nodeIp = targetNode?.publicIp || targetNode?.ipAddress
 
   return (
-    <div className="tk-page space-y-6 pb-12">
+    <div className="space-y-6 pb-12">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

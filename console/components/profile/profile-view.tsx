@@ -83,7 +83,6 @@ export function ProfileView() {
           className="flex scrollbar-none space-x-1 overflow-x-auto pb-px"
         >
           {tabs.map((tab) => {
-            const Icon = tab.icon
             const isActive = activeTab === tab.id
 
             return (
@@ -101,23 +100,17 @@ export function ProfileView() {
                 {isActive && (
                   <motion.div
                     layoutId="profile-tab-indicator"
-                    className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+                    className="absolute right-0 bottom-0 left-0 h-0.5 bg-foreground"
                     transition={{ type: "spring", stiffness: 450, damping: 35 }}
                   />
                 )}
-                <Icon
-                  className={cn(
-                    "size-3.5 shrink-0",
-                    isActive ? "text-primary" : "text-muted-foreground"
-                  )}
-                />
                 <span>{tab.label}</span>
                 {tab.badge !== undefined && (
                   <span
                     className={cn(
                       "rounded-full px-1.5 py-0.5 font-mono text-[10px]",
                       isActive
-                        ? "bg-primary/10 font-semibold text-primary"
+                        ? "bg-muted font-semibold text-primary"
                         : "bg-muted text-muted-foreground"
                     )}
                   >

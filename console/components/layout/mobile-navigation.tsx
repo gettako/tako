@@ -73,7 +73,7 @@ export function MobileNavigation({
                     className={cn(
                       "flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium",
                       active
-                        ? "bg-primary font-semibold text-primary-foreground"
+                        ? "bg-muted font-semibold text-foreground"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     )}
                   >
@@ -86,7 +86,7 @@ export function MobileNavigation({
                         className={cn(
                           "rounded px-1.5 py-0.5 font-mono text-xs",
                           active
-                            ? "bg-primary-foreground/20 text-primary-foreground"
+                            ? "bg-background text-foreground"
                             : "bg-muted text-muted-foreground"
                         )}
                       >

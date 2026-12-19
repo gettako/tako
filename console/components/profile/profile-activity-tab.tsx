@@ -21,7 +21,7 @@ export function ProfileActivityTab() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-xs">
+      <div className="space-y-4 rounded-md border border-border bg-card p-5 ">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -62,7 +62,7 @@ export function ProfileActivityTab() {
             {operatorLogs.map((log) => (
               <div
                 key={log.id}
-                className="flex flex-col gap-2 rounded-lg border border-border bg-muted/20 p-3.5 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 border-t border-border pt-3 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5">
@@ -77,7 +77,7 @@ export function ProfileActivityTab() {
                       <span className="text-xs font-semibold text-foreground">
                         {log.action}
                       </span>
-                      <span className="py-0.2 rounded border border-primary/20 bg-primary/10 px-1.5 font-mono text-[10px] text-primary capitalize">
+                      <span className="py-0.2 rounded border border-border bg-muted px-1.5 font-mono text-[10px] text-primary capitalize">
                         {log.category}
                       </span>
                     </div>

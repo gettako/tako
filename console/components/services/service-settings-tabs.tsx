@@ -120,7 +120,6 @@ export function ServiceSettingsTabs({
         className="flex scrollbar-none gap-1.5 overflow-x-auto pb-2 lg:hidden"
       >
         {SERVICE_SETTINGS_TABS.map((tab) => {
-          const Icon = tab.icon
           const isActive = activeSection === tab.id
           const isDanger = tab.id === "danger"
 
