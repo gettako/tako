@@ -95,7 +95,7 @@ export function SettingsNav({
       {
         id: SETTINGS_SECTION.GIT,
         label: "Git Providers",
-        description: "GitHub App & PAT synced repos",
+        description: "GitHub App & synced repos",
         icon: FolderGit2,
       },
       {

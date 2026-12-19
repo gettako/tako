@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ExternalLink, FolderGit2, Key, RefreshCw } from "lucide-react"
+import { ExternalLink, FolderGit2, RefreshCw } from "lucide-react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
@@ -38,45 +38,23 @@ export function GitHubIcon({ className }: { className?: string }) {
 
 const gitConnectionSchema = z
   .object({
-    connectTab: z.enum(["app", "pat"]),
     appName: z.string().trim(),
     accountType: z.enum(["org", "personal"]).optional(),
     targetOrg: z.string().trim(),
-    patProvider: z.enum(["github", "gitlab", "gitea"]),
-    patUsername: z.string().trim(),
-    patToken: z.string(),
   })
   .superRefine((values, context) => {
-    if (values.connectTab === "app") {
-      if (!values.appName) {
-        context.addIssue({
-          code: "custom",
-          path: ["appName"],
-          message: "GitHub App display name is required.",
-        })
-      }
-      if (values.accountType === "org" && !values.targetOrg) {
-        context.addIssue({
-          code: "custom",
-          path: ["targetOrg"],
-          message: "Target organization is required.",
-        })
-      }
-      return
-    }
-
-    if (!values.patUsername) {
+    if (!values.appName) {
       context.addIssue({
         code: "custom",
-        path: ["patUsername"],
-        message: "Username or organization is required.",
+        path: ["appName"],
+        message: "GitHub App display name is required.",
       })
     }
-    if (!values.patToken) {
+    if (values.accountType === "org" && !values.targetOrg) {
       context.addIssue({
         code: "custom",
-        path: ["patToken"],
-        message: "Personal access token is required.",
+        path: ["targetOrg"],
+        message: "Target organization is required.",
       })
     }
   })
@@ -84,19 +62,16 @@ const gitConnectionSchema = z
 interface GitConnectModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSuccess: (message: string) => void
   onError: (message: string) => void
 }
 
 export function GitConnectModal({
   open,
   onOpenChange,
-  onSuccess,
   onError,
 }: GitConnectModalProps) {
-  const { startGitHubAppSetup, connectGitProvider } = usePlatformData()
+  const { startGitHubAppSetup } = usePlatformData()
 
-  const [connectTab, setConnectTab] = React.useState<"app" | "pat">("app")
   const [appName, setAppName] = React.useState(
     () => `tako-${Math.floor(10000 + Math.random() * 90000)}`
   )
@@ -104,51 +79,22 @@ export function GitConnectModal({
     "org"
   )
   const [targetOrg, setTargetOrg] = React.useState("gettako")
-
-  // PAT Form state
-  const [patProvider, setPatProvider] = React.useState<
-    "github" | "gitlab" | "gitea"
-  >("github")
-  const [patUsername, setPatUsername] = React.useState("")
-  const [patToken, setPatToken] = React.useState("")
   const [isConnecting, setIsConnecting] = React.useState(false)
 
   const { errors, validate, clearError } = useZodForm(gitConnectionSchema)
 
   const handleConnectSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const valid = validate({
-      connectTab,
-      appName,
-      accountType,
-      targetOrg,
-      patProvider,
-      patUsername,
-      patToken,
-    })
+    const valid = validate({ appName, accountType, targetOrg })
     if (!valid) return
 
     setIsConnecting(true)
     try {
-      if (connectTab === "app") {
-        await startGitHubAppSetup(
-          appName.trim() || "Tako Deployer",
-          accountType === "org" ? targetOrg.trim() : "",
-          accountType === "org"
-        )
-      } else {
-        await connectGitProvider({
-          type: patProvider,
-          name: `${patProvider.toUpperCase()} (${patUsername.trim()})`,
-          username: patUsername.trim(),
-          token: patToken,
-          connected: true,
-          connectionType: "pat",
-        })
-        onSuccess(
-          `${patProvider.toUpperCase()} personal access token connected successfully.`
-        )
-      }
+      await startGitHubAppSetup(
+        appName.trim() || "Tako Deployer",
+        accountType === "org" ? targetOrg.trim() : "",
+        accountType === "org"
+      )
       onOpenChange(false)
     } catch (err: unknown) {
       onError(
@@ -173,260 +119,161 @@ export function GitConnectModal({
           </DialogDescription>
         </DialogHeader>
 
-        {/* Tab Navigation */}
-        <div className="flex border-b border-border text-xs font-medium">
-          <button
-            type="button"
-            onClick={() => setConnectTab("app")}
-            className={cn(
-              "border-b-2 px-3 py-2 transition-colors",
-              connectTab === "app"
-                ? "border-foreground font-semibold text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            GitHub App (Recommended)
-          </button>
-          <button
-            type="button"
-            onClick={() => setConnectTab("pat")}
-            className={cn(
-              "border-b-2 px-3 py-2 transition-colors",
-              connectTab === "pat"
-                ? "border-foreground font-semibold text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Personal Access Token
-          </button>
-        </div>
-
         <form
           onSubmit={handleConnectSubmit}
           noValidate
           className="space-y-4 pt-2"
         >
-          {connectTab === "app" ? (
-            <FieldGroup className="gap-3">
-              <Field data-invalid={Boolean(errors.appName)}>
-                <div className="flex items-center justify-between">
-                  <FieldLabel className="text-xs">GitHub App Name</FieldLabel>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAppName(
-                        `tako-${Math.floor(10000 + Math.random() * 90000)}`
-                      )
-                    }
-                    className="font-mono text-[11px] text-primary hover:underline"
-                  >
-                    generate random
-                  </button>
-                </div>
-                <Input
-                  value={appName}
-                  onChange={(e) => {
-                    setAppName(
-                      e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-")
-                    )
-                    clearError("appName")
-                  }}
-                  placeholder="e.g. tako-58291"
-                  aria-invalid={Boolean(errors.appName)}
-                  aria-describedby={
-                    errors.appName ? "git-app-name-error" : undefined
-                  }
-                  className="font-mono text-xs"
-                />
-                <FieldError id="git-app-name-error" className="text-[11px]">
-                  {errors.appName}
-                </FieldError>
-              </Field>
-
-              <Field>
-                <FieldLabel className="text-xs">
-                  Register GitHub App Under
-                </FieldLabel>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAccountType("org")
-                      clearError("targetOrg")
-                    }}
-                    className={cn(
-                      "rounded border px-2.5 py-1.5 text-xs transition-colors",
-                      accountType === "org"
-                        ? "border-foreground bg-muted font-semibold text-primary"
-                        : "border-border bg-card text-muted-foreground hover:bg-muted"
-                    )}
-                  >
-                    Organization
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAccountType("personal")
-                      clearError("targetOrg")
-                    }}
-                    className={cn(
-                      "rounded border px-2.5 py-1.5 text-xs transition-colors",
-                      accountType === "personal"
-                        ? "border-foreground bg-muted font-semibold text-primary"
-                        : "border-border bg-card text-muted-foreground hover:bg-muted"
-                    )}
-                  >
-                    Personal Account
-                  </button>
-                </div>
-              </Field>
-
-              {accountType === "org" ? (
-                <Field data-invalid={Boolean(errors.targetOrg)}>
-                  <FieldLabel className="text-xs">
-                    Target GitHub Organization
-                  </FieldLabel>
-                  <Input
-                    value={targetOrg}
-                    placeholder="e.g. gettako"
-                    onChange={(e) => {
-                      setTargetOrg(e.target.value)
-                      clearError("targetOrg")
-                    }}
-                    aria-invalid={Boolean(errors.targetOrg)}
-                    aria-describedby={
-                      errors.targetOrg ? "git-target-org-error" : undefined
-                    }
-                    className="font-mono text-xs"
-                  />
-                  <FieldError id="git-target-org-error" className="text-[11px]">
-                    {errors.targetOrg}
-                  </FieldError>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    The App will be registered in your organization settings
-                    (github.com/organizations/{targetOrg || "org"}
-                    /settings/apps/new).
-                  </p>
-                </Field>
-              ) : (
-                <p className="rounded border border-border/60 bg-muted/20 p-2.5 text-[11px] text-muted-foreground">
-                  The App will be registered under your personal GitHub profile.
-                  You can still install it into multiple organizations later.
-                </p>
-              )}
-
-              <div className="space-y-1 rounded-lg border border-border bg-muted p-3 text-xs">
-                <span className="block font-semibold text-primary">
-                  Permissions Automatically Configured:
-                </span>
-                <ul className="list-inside list-disc space-y-0.5 text-[11px] text-muted-foreground">
-                  <li>Repository Contents: Read</li>
-                  <li>Commit Statuses & Deployments: Write</li>
-                  <li>Push & Pull Request Webhooks: Subscribed</li>
-                </ul>
-              </div>
-
-              <div className="pt-1">
-                <Button
+          <FieldGroup className="gap-3">
+            <Field data-invalid={Boolean(errors.appName)}>
+              <div className="flex items-center justify-between">
+                <FieldLabel className="text-xs">GitHub App Name</FieldLabel>
+                <button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={async () => {
-                    try {
-                      await startGitHubAppSetup(
-                        appName.trim().toLowerCase(),
-                        accountType === "org" ? targetOrg.trim() : "",
-                        accountType === "org"
-                      )
-                    } catch (err: unknown) {
-                      onError(
-                        err instanceof Error
-                          ? err.message
-                          : "Failed to start GitHub App setup."
-                      )
-                    }
-                  }}
-                  className="w-full gap-2 border-border text-xs text-primary hover:bg-muted"
-                >
-                  <ExternalLink className="size-3.5" />
-                  <span>Launch GitHub 1-Click App Registration</span>
-                </Button>
-                <p className="mt-1.5 text-center text-[10px] text-muted-foreground">
-                  Redirects to GitHub to register the app with pre-filled scopes
-                  and returns here automatically.
-                </p>
-              </div>
-            </FieldGroup>
-          ) : (
-            <FieldGroup className="gap-3">
-              <Field>
-                <FieldLabel className="text-xs">Git Provider</FieldLabel>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["github", "gitlab", "gitea"] as const).map((prov) => (
-                    <button
-                      key={prov}
-                      type="button"
-                      onClick={() => setPatProvider(prov)}
-                      className={cn(
-                        "rounded border px-2.5 py-1.5 font-mono text-xs uppercase transition-colors",
-                        patProvider === prov
-                          ? "border-foreground bg-muted font-semibold text-primary"
-                          : "border-border bg-card text-muted-foreground hover:bg-muted"
-                      )}
-                    >
-                      {prov}
-                    </button>
-                  ))}
-                </div>
-              </Field>
-
-              <Field data-invalid={Boolean(errors.patUsername)}>
-                <FieldLabel className="text-xs">Username / Org</FieldLabel>
-                <Input
-                  placeholder="e.g. octocat"
-                  value={patUsername}
-                  onChange={(e) => {
-                    setPatUsername(e.target.value)
-                    clearError("patUsername")
-                  }}
-                  aria-invalid={Boolean(errors.patUsername)}
-                  aria-describedby={
-                    errors.patUsername ? "git-pat-username-error" : undefined
+                  onClick={() =>
+                    setAppName(
+                      `tako-${Math.floor(10000 + Math.random() * 90000)}`
+                    )
                   }
-                  className="font-mono text-xs"
-                />
-                <FieldError id="git-pat-username-error" className="text-[11px]">
-                  {errors.patUsername}
-                </FieldError>
-              </Field>
+                  className="font-mono text-[11px] text-primary hover:underline"
+                >
+                  generate random
+                </button>
+              </div>
+              <Input
+                value={appName}
+                onChange={(e) => {
+                  setAppName(
+                    e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-")
+                  )
+                  clearError("appName")
+                }}
+                placeholder="e.g. tako-58291"
+                aria-invalid={Boolean(errors.appName)}
+                aria-describedby={
+                  errors.appName ? "git-app-name-error" : undefined
+                }
+                className="font-mono text-xs"
+              />
+              <FieldError id="git-app-name-error" className="text-[11px]">
+                {errors.appName}
+              </FieldError>
+            </Field>
 
-              <Field data-invalid={Boolean(errors.patToken)}>
+            <Field>
+              <FieldLabel className="text-xs">
+                Register GitHub App Under
+              </FieldLabel>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountType("org")
+                    clearError("targetOrg")
+                  }}
+                  className={cn(
+                    "rounded border px-2.5 py-1.5 text-xs transition-colors",
+                    accountType === "org"
+                      ? "border-foreground bg-muted font-semibold text-primary"
+                      : "border-border bg-card text-muted-foreground hover:bg-muted"
+                  )}
+                >
+                  Organization
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountType("personal")
+                    clearError("targetOrg")
+                  }}
+                  className={cn(
+                    "rounded border px-2.5 py-1.5 text-xs transition-colors",
+                    accountType === "personal"
+                      ? "border-foreground bg-muted font-semibold text-primary"
+                      : "border-border bg-card text-muted-foreground hover:bg-muted"
+                  )}
+                >
+                  Personal Account
+                </button>
+              </div>
+            </Field>
+
+            {accountType === "org" ? (
+              <Field data-invalid={Boolean(errors.targetOrg)}>
                 <FieldLabel className="text-xs">
-                  Personal Access Token
+                  Target GitHub Organization
                 </FieldLabel>
                 <Input
-                  type="password"
-                  placeholder="ghp_... or glpat-..."
-                  value={patToken}
+                  value={targetOrg}
+                  placeholder="e.g. gettako"
                   onChange={(e) => {
-                    setPatToken(e.target.value)
-                    clearError("patToken")
+                    setTargetOrg(e.target.value)
+                    clearError("targetOrg")
                   }}
-                  aria-invalid={Boolean(errors.patToken)}
+                  aria-invalid={Boolean(errors.targetOrg)}
                   aria-describedby={
-                    errors.patToken ? "git-pat-token-error" : undefined
+                    errors.targetOrg ? "git-target-org-error" : undefined
                   }
                   className="font-mono text-xs"
                 />
-                <FieldError id="git-pat-token-error" className="text-[11px]">
-                  {errors.patToken}
+                <FieldError id="git-target-org-error" className="text-[11px]">
+                  {errors.targetOrg}
                 </FieldError>
-                <p className="mt-1 text-[10px] text-muted-foreground">
-                  Requires repo or read_repository scope permissions.
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  The App will be registered in your organization settings
+                  (github.com/organizations/{targetOrg || "org"}
+                  /settings/apps/new).
                 </p>
               </Field>
-            </FieldGroup>
-          )}
+            ) : (
+              <p className="rounded border border-border/60 bg-muted/20 p-2.5 text-[11px] text-muted-foreground">
+                The App will be registered under your personal GitHub profile.
+                You can still install it into multiple organizations later.
+              </p>
+            )}
+
+            <div className="space-y-1 rounded-lg border border-border bg-muted p-3 text-xs">
+              <span className="block font-semibold text-primary">
+                Permissions Automatically Configured:
+              </span>
+              <ul className="list-inside list-disc space-y-0.5 text-[11px] text-muted-foreground">
+                <li>Repository Contents: Read</li>
+                <li>Commit Statuses & Deployments: Write</li>
+                <li>Push & Pull Request Webhooks: Subscribed</li>
+              </ul>
+            </div>
+
+            <div className="pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  try {
+                    await startGitHubAppSetup(
+                      appName.trim().toLowerCase(),
+                      accountType === "org" ? targetOrg.trim() : "",
+                      accountType === "org"
+                    )
+                  } catch (err: unknown) {
+                    onError(
+                      err instanceof Error
+                        ? err.message
+                        : "Failed to start GitHub App setup."
+                    )
+                  }
+                }}
+                className="w-full gap-2 border-border text-xs text-primary hover:bg-muted"
+              >
+                <ExternalLink className="size-3.5" />
+                <span>Launch GitHub 1-Click App Registration</span>
+              </Button>
+              <p className="mt-1.5 text-center text-[10px] text-muted-foreground">
+                Redirects to GitHub to register the app with pre-filled scopes
+                and returns here automatically.
+              </p>
+            </div>
+          </FieldGroup>
 
           <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
             <Button
@@ -449,15 +296,10 @@ export function GitConnectModal({
                   <RefreshCw className="size-3.5 animate-spin" />
                   <span>Connecting...</span>
                 </>
-              ) : connectTab === "app" ? (
+              ) : (
                 <>
                   <GitHubIcon className="size-3.5" />
                   <span>Save & Connect GitHub</span>
-                </>
-              ) : (
-                <>
-                  <Key className="size-3.5" />
-                  <span>Connect with PAT</span>
                 </>
               )}
             </Button>

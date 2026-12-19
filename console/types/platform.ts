@@ -490,11 +490,11 @@ export interface DockerRegistryConfig {
 
 export interface GitProviderConfig {
   id: string
-  type: "github" | "gitlab" | "gitea"
+  type: "github"
   name: string
   username: string
   connected: boolean
-  connectionType: "app" | "pat"
+  connectionType: "app"
   avatarUrl?: string
   connectedAt: string
   installUrl?: string
