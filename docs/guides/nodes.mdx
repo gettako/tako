@@ -28,7 +28,7 @@ The installer skips the port `80`/`443` check and installs only the agent. The n
 Route files for your domains are still written, so once Traefik starts they take effect. After the other platform has released the ports and you have moved your stacks over:
 
 ```bash
-sudo bash /opt/tako/src/install.sh --enable-traefik
+curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik
 ```
 
 This adds Traefik to the node and restarts the agent container. It does not need a token: the agent keeps its identity and data. The node shows **No ingress** until the agent reports Traefik as running, a few seconds later. If Traefik cannot bind `80`/`443`, the command fails and prints the Traefik log; the node shows **Ingress down**.

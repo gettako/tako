@@ -47,12 +47,12 @@ Another proxy owns the ports. Stop it, or install the worker without Traefik: ad
 
 ## A node shows "No ingress" or "Ingress down"
 
-- **No ingress**: the worker was installed with `--no-traefik`. Run `sudo bash /opt/tako/src/install.sh --enable-traefik` when ports `80` and `443` are free.
+- **No ingress**: the worker was installed with `--no-traefik`. Run `curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik` when ports `80` and `443` are free.
 - **Ingress down**: `tako-traefik` is not running. Check `docker logs tako-traefik` on the node; a bind error on `:80` or `:443` means another process has the port (`sudo ss -ltnup | grep -E ':(80|443)\b'`).
 
 ## A domain shows "Not routed" or cannot be added
 
-The service runs on a node without Traefik (**No ingress**), so Tako cannot route a domain there. Enable Traefik on the node (`sudo bash /opt/tako/src/install.sh --enable-traefik`), or route the hostname in the ingress that owns ports `80` and `443`. Domains that were added before stay listed and can be removed.
+The service runs on a node without Traefik (**No ingress**), so Tako cannot route a domain there. Enable Traefik on the node (`curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik`), or route the hostname in the ingress that owns ports `80` and `443`. Domains that were added before stay listed and can be removed.
 
 ## A service keeps restarting but looks healthy
 
