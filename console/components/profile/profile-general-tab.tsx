@@ -85,6 +85,14 @@ export const TIMEZONE_OPTIONS: SelectOption[] = [
   },
 ]
 
+// Mirrors the routes the server gates with RequireAdmin.
+const ADMIN_CAPABILITIES = [
+  "Manage team members and roles",
+  "Enroll, reboot and remove nodes",
+  "Update the platform, snapshot and restore",
+  "Open a shell in service containers",
+]
+
 export function resolveTimezoneOption(timezone?: string | null): string {
   const raw = (timezone || "").trim()
   if (!raw) return "UTC (Coordinated Universal Time)"
@@ -313,44 +321,26 @@ export function ProfileGeneralTab() {
                   </p>
                 </div>
                 <span className="rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary capitalize">
-                  {currentUser.role === "owner"
-                    ? "Cluster Owner"
-                    : "Platform Admin"}
+                  {currentUser.role === "admin" ? "Admin" : "Member"}
                 </span>
               </div>
 
-              {/* Active Scopes */}
-              <div className="space-y-1.5 font-mono text-xs">
-                <span className="block text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-                  Authorized Capabilities
-                </span>
-                <ul className="space-y-1.5 text-[11px] text-muted-foreground">
-                  <li className="flex items-center gap-2">
-                    <Check className="size-3 shrink-0 text-emerald-500" />
-                    <span className="text-foreground">
-                      Node and edge topology management
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="size-3 shrink-0 text-emerald-500" />
-                    <span className="text-foreground">
-                      Node provisioning & compute management
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="size-3 shrink-0 text-emerald-500" />
-                    <span className="text-foreground">
-                      Secrets & cryptographic deployment signing
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="size-3 shrink-0 text-emerald-500" />
-                    <span className="text-foreground">
-                      System telemetry, audit logs & trace streams
-                    </span>
-                  </li>
-                </ul>
-              </div>
+              {/* Active Scopes: what RequireAdmin unlocks on the server */}
+              {currentUser.role === "admin" && (
+                <div className="space-y-1.5 font-mono text-xs">
+                  <span className="block text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+                    Authorized Capabilities
+                  </span>
+                  <ul className="space-y-1.5 text-[11px] text-muted-foreground">
+                    {ADMIN_CAPABILITIES.map((capability) => (
+                      <li key={capability} className="flex items-center gap-2">
+                        <Check className="size-3 shrink-0 text-emerald-500" />
+                        <span className="text-foreground">{capability}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
 
             {/* Quick Status Info */}
