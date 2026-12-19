@@ -72,7 +72,7 @@ func TestComposeServiceDockerfileField(t *testing.T) {
 	}
 
 	t.Run("new compose service without a path leaves the field empty", func(t *testing.T) {
-		id := create("compose-new", orchestrator.CreateServiceParams{Type: "compose", ComposeFile: testComposeYAML})
+		id := create("compose-new", orchestrator.CreateServiceParams{Type: "docker-compose", ComposeFile: testComposeYAML})
 		if got := stored(id); got != "" {
 			t.Fatalf("stored dockerfile = %q, want empty so the agent auto-detects the compose file", got)
 		}
@@ -82,7 +82,7 @@ func TestComposeServiceDockerfileField(t *testing.T) {
 	})
 
 	t.Run("compose service created before the fix is treated as unset", func(t *testing.T) {
-		id := create("compose-legacy", orchestrator.CreateServiceParams{Type: "compose", ComposeFile: testComposeYAML})
+		id := create("compose-legacy", orchestrator.CreateServiceParams{Type: "docker-compose", ComposeFile: testComposeYAML})
 		if _, err := orch.DB().ExecContext(ctx, "UPDATE services SET dockerfile = 'Dockerfile' WHERE id = ?", id); err != nil {
 			t.Fatal(err)
 		}
