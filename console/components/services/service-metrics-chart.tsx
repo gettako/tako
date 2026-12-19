@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { Activity, ArrowUpRight, Cpu, Network, Server } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useServiceMetrics } from "@/hooks/use-services"
@@ -189,33 +188,31 @@ export function ServiceMetricsChart({
       : null
 
   return (
-    <div className="rounded-lg border border-border bg-card p-5 shadow-xs">
+    <div className="rounded-md border border-border bg-card">
       {/* Header and Controls */}
-      <div className="flex flex-col gap-3 border-b border-border pb-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
-          <Activity className="size-4 text-primary" />
-          <h2 className="text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-medium text-foreground">
             Resource Utilization Trend
           </h2>
-          <span className="ml-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground uppercase">
+          <span className="font-mono text-xs text-muted-foreground">
             {serviceSlug}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Mode Switcher */}
-          <div className="flex items-center rounded-md border border-border bg-muted/30 p-0.5 text-xs">
+          <div className="flex items-center gap-0.5 text-xs">
             <button
               type="button"
               onClick={() => setMode("cpu")}
               className={cn(
                 "flex items-center gap-1 rounded px-2.5 py-1 font-mono transition-colors",
                 mode === "cpu"
-                  ? "bg-card font-medium text-foreground shadow-xs"
+                  ? "bg-muted font-medium text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Cpu className="size-3 text-primary" />
               CPU
             </button>
             <button
@@ -224,11 +221,10 @@ export function ServiceMetricsChart({
               className={cn(
                 "flex items-center gap-1 rounded px-2.5 py-1 font-mono transition-colors",
                 mode === "memory"
-                  ? "bg-card font-medium text-foreground shadow-xs"
+                  ? "bg-muted font-medium text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Server className="size-3 text-emerald-500" />
               Memory
             </button>
             <button
@@ -237,17 +233,16 @@ export function ServiceMetricsChart({
               className={cn(
                 "flex items-center gap-1 rounded px-2.5 py-1 font-mono transition-colors",
                 mode === "network"
-                  ? "bg-card font-medium text-foreground shadow-xs"
+                  ? "bg-muted font-medium text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Network className="size-3 text-blue-400" />
               Network
             </button>
           </div>
 
           {/* Time Range Selector */}
-          <div className="flex items-center rounded-md border border-border bg-muted/30 p-0.5 text-xs">
+          <div className="flex items-center gap-0.5 text-xs">
             {(["15m", "1h", "6h", "24h"] as TimeRange[]).map((r) => (
               <Button
                 key={r}
@@ -260,7 +255,7 @@ export function ServiceMetricsChart({
                 className={cn(
                   "h-6 rounded px-2 font-mono text-[11px] transition-colors",
                   range === r
-                    ? "bg-card font-semibold text-foreground shadow-xs"
+                    ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -271,43 +266,39 @@ export function ServiceMetricsChart({
         </div>
       </div>
 
-      {/* Summary KPI Badges */}
-      <div className="mt-3.5 grid grid-cols-2 gap-2 font-mono text-xs sm:grid-cols-4">
-        <div className="rounded border border-border/70 bg-muted/15 p-2.5">
+      <div className="grid grid-cols-2 gap-y-px border-b border-border font-mono text-xs sm:grid-cols-4 sm:divide-x sm:divide-border">
+        <div className="px-4 py-3">
           <span className="text-[11px] text-muted-foreground">Current</span>
-          <div className="mt-0.5 font-bold text-foreground">
+          <div className="mt-0.5 font-semibold text-foreground">
             {currentVal} {unit}
           </div>
         </div>
-        <div className="rounded border border-border/70 bg-muted/15 p-2.5">
+        <div className="px-4 py-3">
           <span className="text-[11px] text-muted-foreground">Peak</span>
-          <div className="mt-0.5 flex items-center gap-1 font-bold text-primary">
-            <ArrowUpRight className="size-3" />
+          <div className="mt-0.5 font-semibold text-foreground">
             {peakVal} {unit}
           </div>
         </div>
-        <div className="rounded border border-border/70 bg-muted/15 p-2.5">
+        <div className="px-4 py-3">
           <span className="text-[11px] text-muted-foreground">Average</span>
-          <div className="mt-0.5 font-bold text-foreground">
+          <div className="mt-0.5 font-semibold text-foreground">
             {avgVal} {unit}
           </div>
         </div>
-        <div className="rounded border border-border/70 bg-muted/15 p-2.5">
-          <span className="text-[11px] text-muted-foreground">
-            Allocation Limit
-          </span>
-          <div className="mt-0.5 font-bold text-muted-foreground">
-            {mode === "cpu"
-              ? `${cpuLimit} vCPU`
-              : mode === "memory"
-                ? `${memoryLimitMb} MB`
-                : "Unlimited"}
+        {mode !== "network" && (
+          <div className="px-4 py-3">
+            <span className="text-[11px] text-muted-foreground">
+              Allocation limit
+            </span>
+            <div className="mt-0.5 font-semibold text-muted-foreground">
+              {mode === "cpu" ? `${cpuLimit} vCPU` : `${memoryLimitMb} MB`}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* SVG Interactive Chart */}
-      <div ref={containerRef} className="relative mt-4 w-full">
+      <div ref={containerRef} className="relative w-full px-4 py-4">
         {isLoading && points.length === 0 ? (
           <div className="flex h-44 w-full items-center justify-center font-mono text-xs text-muted-foreground">
             Loading telemetry metrics stream...
@@ -334,10 +325,10 @@ export function ServiceMetricsChart({
                   offset="0%"
                   stopColor={
                     mode === "cpu"
-                      ? "var(--color-primary)"
+                      ? "var(--color-foreground)"
                       : mode === "memory"
-                        ? "#10b981"
-                        : "#60a5fa"
+                        ? "var(--color-muted-foreground)"
+                        : "var(--color-muted-foreground)"
                   }
                   stopOpacity="0.32"
                 />
@@ -345,10 +336,10 @@ export function ServiceMetricsChart({
                   offset="100%"
                   stopColor={
                     mode === "cpu"
-                      ? "var(--color-primary)"
+                      ? "var(--color-foreground)"
                       : mode === "memory"
-                        ? "#10b981"
-                        : "#60a5fa"
+                        ? "var(--color-muted-foreground)"
+                        : "var(--color-muted-foreground)"
                   }
                   stopOpacity="0.0"
                 />
@@ -396,10 +387,10 @@ export function ServiceMetricsChart({
                 fill="none"
                 stroke={
                   mode === "cpu"
-                    ? "var(--color-primary)"
+                    ? "var(--color-foreground)"
                     : mode === "memory"
-                      ? "#10b981"
-                      : "#60a5fa"
+                      ? "var(--color-muted-foreground)"
+                      : "var(--color-muted-foreground)"
                 }
                 strokeWidth="1.25"
                 strokeLinecap="round"
@@ -427,10 +418,10 @@ export function ServiceMetricsChart({
                   fill="var(--color-background)"
                   stroke={
                     mode === "cpu"
-                      ? "var(--color-primary)"
+                      ? "var(--color-foreground)"
                       : mode === "memory"
-                        ? "#10b981"
-                        : "#60a5fa"
+                        ? "var(--color-muted-foreground)"
+                        : "var(--color-muted-foreground)"
                   }
                   strokeWidth="1.5"
                 />
@@ -460,7 +451,7 @@ export function ServiceMetricsChart({
         {/* Hover Tooltip floating badge */}
         {activePoint && activeCoord && (
           <div
-            className="pointer-events-none absolute top-1 rounded-md border border-border/80 bg-popover/95 px-2.5 py-1.5 font-mono text-[11px] text-popover-foreground shadow-md backdrop-blur-xs"
+            className="pointer-events-none absolute top-1 rounded-md border border-border/80 bg-popover/95 px-2.5 py-1.5 font-mono text-[11px] text-popover-foreground"
             style={{
               left: `${Math.max(
                 48,

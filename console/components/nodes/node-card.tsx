@@ -72,13 +72,13 @@ export function NodeCard({
   const loc = formatNodeLocation(node.location)
 
   return (
-    <div className="group relative flex flex-col justify-between rounded-lg border border-border bg-card p-4 transition-all duration-200 hover:border-primary/50 hover:shadow-xs">
+    <div className="group relative flex flex-col justify-between rounded-md border border-border bg-card p-4 transition-colors hover:border-foreground">
       <div className="min-w-0">
         {/* Top Header: Identity, OS, Name, Role */}
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             {/* OS Icon Avatar with Status Indicator Dot */}
-            <div className="relative flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-foreground">
+            <div className="relative flex size-8 shrink-0 items-center justify-center text-foreground">
               <OsIcon os={node.os} className="size-4" />
               <span
                 className={cn(
@@ -214,9 +214,9 @@ export function NodeCard({
         </div>
 
         {/* 3-Row Aligned Resource Gauges */}
-        <div className="mt-3 rounded-md border border-border/60 bg-muted/20 p-2.5 font-mono text-xs">
+        <div className="mt-3 border-t border-border pt-3 font-mono text-xs">
           {/* Hardware Specs Line Before Bars */}
-          <div className="flex items-center justify-between border-b border-border/50 pb-2 text-[10px] text-muted-foreground">
+          <div className="flex items-center justify-between pb-2 text-[10px] text-muted-foreground">
             <span>
               <strong className="font-semibold text-foreground">
                 {node.totalCores}
@@ -261,7 +261,7 @@ export function NodeCard({
                       ? "bg-destructive"
                       : node.cpuPercent > 60
                         ? "bg-amber-500"
-                        : "bg-primary"
+                        : "bg-muted-foreground"
                   )}
                   style={{ width: `${Math.min(node.cpuPercent, 100)}%` }}
                 />
@@ -297,7 +297,7 @@ export function NodeCard({
                       ? "bg-destructive"
                       : node.memoryPercent > 60
                         ? "bg-amber-500"
-                        : "bg-emerald-500"
+                        : "bg-muted-foreground"
                   )}
                   style={{ width: `${Math.min(node.memoryPercent, 100)}%` }}
                 />

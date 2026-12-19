@@ -104,9 +104,9 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
   if (!project) {
     if (isProjectPending) {
       return (
-        <div className="flex h-64 items-center justify-center rounded-lg border border-border bg-card">
+        <div className="flex h-64 items-center justify-center rounded-md border border-border bg-card">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-            <span className="size-2 animate-ping rounded-full bg-primary" />
+            <span className="size-2 animate-ping rounded-full bg-emerald-500" />
             Loading project...
           </div>
         </div>
@@ -186,7 +186,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
 
       {/* Compact Workload Health & Stats Strip */}
       {projectServices.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-card/60 px-3.5 py-2.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-md border border-border bg-card/60 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
           {/* Quick status filters */}
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
             <span className="mr-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
@@ -198,7 +198,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
               className={cn(
                 "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
                 statusFilter === "all"
-                  ? "border border-border bg-background text-foreground shadow-xs"
+                  ? "border border-border bg-background text-foreground"
                   : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
               )}
             >
@@ -220,7 +220,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
               className={cn(
                 "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
                 statusFilter === SERVICE_STATUS.RUNNING
-                  ? "border border-emerald-500/30 bg-background text-emerald-600 shadow-xs dark:text-emerald-400"
+                  ? "border border-emerald-500/30 bg-background text-emerald-600 dark:text-emerald-400"
                   : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
               )}
             >
@@ -244,13 +244,13 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
                 className={cn(
                   "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
                   statusFilter === SERVICE_STATUS.DEPLOYING
-                    ? "border border-primary/30 bg-background text-primary shadow-xs"
+                    ? "border border-border bg-background text-primary"
                     : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
                 )}
               >
-                <span className="size-1.5 animate-pulse rounded-full bg-primary" />
+                <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
                 <span>Deploying</span>
-                <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary">
+                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-primary">
                   {deployingCount}
                 </span>
               </button>
@@ -269,7 +269,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
                 className={cn(
                   "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
                   statusFilter === SERVICE_STATUS.FAILED
-                    ? "border border-destructive/30 bg-background text-destructive shadow-xs"
+                    ? "border border-destructive/30 bg-background text-destructive"
                     : "border border-transparent text-destructive/80 hover:bg-background/60 hover:text-destructive"
                 )}
               >
@@ -294,7 +294,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
                 className={cn(
                   "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
                   statusFilter === SERVICE_STATUS.STOPPED
-                    ? "border border-border bg-background text-foreground shadow-xs"
+                    ? "border border-border bg-background text-foreground"
                     : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
                 )}
               >

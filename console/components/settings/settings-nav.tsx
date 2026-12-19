@@ -152,14 +152,14 @@ export function SettingsNav({
               className={cn(
                 "relative flex shrink-0 cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors",
                 isActive
-                  ? "font-semibold text-primary-foreground shadow-xs"
+                  ? "font-semibold text-foreground"
                   : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
               {isActive && (
                 <motion.div
                   layoutId="settings-nav-mobile-active"
-                  className="absolute inset-0 rounded-md bg-primary"
+                  className="absolute inset-0 rounded-md bg-muted"
                   transition={{ type: "spring", stiffness: 450, damping: 35 }}
                 />
               )}
@@ -171,7 +171,7 @@ export function SettingsNav({
                     className={cn(
                       "py-0.2 rounded px-1.5 font-mono text-[10px]",
                       isActive
-                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        ? "bg-background text-foreground"
                         : "bg-muted text-muted-foreground"
                     )}
                   >
@@ -188,7 +188,7 @@ export function SettingsNav({
       <nav
         aria-label="Cluster Settings navigation"
         className={cn(
-          "hidden [scrollbar-width:thin] space-y-1 rounded-lg border border-border bg-card shadow-xs transition-all duration-200 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
+          "hidden [scrollbar-width:thin] space-y-1 rounded-md border border-border bg-card transition-all duration-200 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
           isCollapsed ? "p-1.5" : "p-2"
         )}
       >
@@ -240,14 +240,14 @@ export function SettingsNav({
                   ? "mx-auto size-9 justify-center"
                   : "w-full justify-between px-3 py-2.5 text-left",
                 isActive
-                  ? "font-semibold text-primary-foreground shadow-xs"
+                  ? "font-semibold text-foreground"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
               {isActive && (
                 <motion.div
                   layoutId="settings-nav-desktop-active"
-                  className="absolute inset-0 rounded-md bg-primary"
+                  className="absolute inset-0 rounded-md bg-muted"
                   transition={{ type: "spring", stiffness: 450, damping: 35 }}
                 />
               )}
@@ -267,7 +267,7 @@ export function SettingsNav({
                       className={cn(
                         "truncate text-[10px]",
                         isActive
-                          ? "text-primary-foreground/80"
+                          ? "text-muted-foreground"
                           : "text-muted-foreground/80"
                       )}
                     >
@@ -282,7 +282,7 @@ export function SettingsNav({
                   className={cn(
                     "relative z-10 ml-2 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px]",
                     isActive
-                      ? "bg-primary-foreground/20 text-primary-foreground"
+                      ? "bg-background text-foreground"
                       : "border border-border/50 bg-muted text-muted-foreground"
                   )}
                 >

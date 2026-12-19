@@ -236,7 +236,7 @@ export function NodeTraefikConfigView({
   return (
     <div className="space-y-4">
       {/* Top Banner & Overview */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-md border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Server className="size-4 text-primary" />
@@ -290,7 +290,7 @@ export function NodeTraefikConfigView({
             variant="outline"
             onClick={handleUpgradeTraefik}
             disabled={isUpgradingTraefik}
-            className="gap-1.5 text-xs text-foreground hover:border-primary/50 hover:bg-primary/10"
+            className="gap-1.5 text-xs text-foreground hover:border-foreground hover:bg-muted"
             title="Pull latest Traefik container image and perform rolling zero-downtime update while keeping SSL certs intact"
           >
             {isUpgradingTraefik ? (
@@ -334,7 +334,7 @@ export function NodeTraefikConfigView({
       {/* Main Two-Column File Manager + Editor View */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left Column: File Explorer (Tree) */}
-        <div className="rounded-lg border border-border bg-card p-3 lg:col-span-4 xl:col-span-3">
+        <div className="rounded-md border border-border bg-card p-3 lg:col-span-4 xl:col-span-3">
           <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
             <span className="font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               Files Explorer
@@ -352,7 +352,7 @@ export function NodeTraefikConfigView({
               className={cn(
                 "flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left transition-colors",
                 selectedFileName === "traefik.yml"
-                  ? "bg-primary/10 font-semibold text-primary"
+                  ? "bg-muted font-semibold text-primary"
                   : "text-foreground hover:bg-muted/60"
               )}
             >
@@ -405,7 +405,7 @@ export function NodeTraefikConfigView({
                           className={cn(
                             "group flex w-full items-center justify-between rounded-md px-2 py-1.5 transition-colors",
                             isSelected
-                              ? "bg-primary/10 font-semibold text-primary"
+                              ? "bg-muted font-semibold text-primary"
                               : "text-foreground hover:bg-muted/60"
                           )}
                         >
@@ -422,7 +422,7 @@ export function NodeTraefikConfigView({
 
                           <div className="flex items-center gap-1.5">
                             {isTako ? (
-                              <span className="py-0.2 shrink-0 rounded border border-primary/30 bg-primary/10 px-1 text-[9px] font-normal text-primary">
+                              <span className="py-0.2 shrink-0 rounded border border-border bg-muted px-1 text-[9px] font-normal text-primary">
                                 Console
                               </span>
                             ) : (
@@ -456,7 +456,7 @@ export function NodeTraefikConfigView({
         </div>
 
         {/* Right Column: Code Editor */}
-        <div className="flex flex-col rounded-lg border border-border bg-card lg:col-span-8 xl:col-span-9">
+        <div className="flex flex-col rounded-md border border-border bg-card lg:col-span-8 xl:col-span-9">
           {/* Editor Header Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3">
             <div className="min-w-0">

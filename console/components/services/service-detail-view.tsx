@@ -6,26 +6,11 @@ import Link from "next/link"
 import {
   AlertTriangle,
   ArrowLeft,
-  Ban,
-  Boxes,
   Check,
   ChevronDown,
-  Clock,
   Copy,
-  FileCode2,
-  HardDrive,
   Layers,
-  LayoutDashboard,
   Loader2,
-  Package,
-  Play,
-  Radio,
-  RefreshCw,
-  Rocket,
-  ScrollText,
-  Settings,
-  Terminal,
-  Zap,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -42,7 +27,7 @@ import { ServiceTerminalTab } from "@/components/services/service-terminal-tab"
 import { ServiceVolumeBackupsTab } from "@/components/services/service-volume-backups-tab"
 import { serviceStatusReason } from "@/lib/service-status"
 import { usePlatformData } from "@/context/platform-data-context"
-import { activeStatusDotClass } from "@/lib/status"
+import { statusDotClass } from "@/lib/status"
 import { copyToClipboard } from "@/lib/clipboard"
 import { cn } from "@/lib/utils"
 import { SERVICE_STATUS, SERVICE_TYPE } from "@/types/platform"
@@ -258,145 +243,134 @@ export function ServiceDetailView({
     }
   }
 
+  const tabs: { id: ServiceDetailTab; label: string }[] = [
+    { id: SERVICE_DETAIL_TAB.OVERVIEW, label: "Overview" },
+    { id: SERVICE_DETAIL_TAB.DEPLOYMENTS, label: "Deployments" },
+    { id: SERVICE_DETAIL_TAB.TERMINAL, label: "Terminal" },
+    { id: SERVICE_DETAIL_TAB.LOGS, label: "Logs" },
+    { id: SERVICE_DETAIL_TAB.CRONS, label: "Cron Jobs" },
+    { id: SERVICE_DETAIL_TAB.VOLUME_BACKUPS, label: "Volume Backups" },
+    ...(service.type === SERVICE_TYPE.COMPOSE
+      ? [{ id: SERVICE_DETAIL_TAB.CONFIG, label: "Docker Compose" }]
+      : []),
+    { id: SERVICE_DETAIL_TAB.SETTINGS, label: "Service Settings" },
+  ]
+
+  const typeLabel =
+    service.type === SERVICE_TYPE.DOCKERFILE
+      ? "Dockerfile"
+      : service.type === SERVICE_TYPE.IMAGE
+        ? "Container image"
+        : "Docker Compose"
+  const statusReason = serviceStatusReason(service, nodes)
+  const nodeIp = targetNode?.publicIp || targetNode?.ipAddress
+
   return (
     <div className="space-y-6 pb-12">
-      {/* Operational Status & Global Controls Header */}
-      <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 shadow-xs lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-4">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40">
-            {service.type === SERVICE_TYPE.DOCKERFILE ? (
-              <FileCode2 className="size-6 text-primary" />
-            ) : service.type === SERVICE_TYPE.IMAGE ? (
-              <Package className="size-6 text-sky-500" />
-            ) : (
-              <Boxes className="size-6 text-emerald-500" />
-            )}
-          </div>
-
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-lg font-bold text-foreground">
-                {service.name}
-              </h1>
-              <span className="rounded border border-border/70 bg-muted/50 px-2 py-0.5 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-                {service.type === SERVICE_TYPE.DOCKERFILE
-                  ? "Dockerfile"
-                  : service.type === SERVICE_TYPE.IMAGE
-                    ? "Container Image"
-                    : "Docker Compose"}
-              </span>
-              <div className="flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 font-mono text-xs">
-                {isDeploying ? (
-                  <Loader2 className="size-3 animate-spin text-primary" />
-                ) : (
-                  <span
-                    className={cn(
-                      "size-2 rounded-full",
-                      activeStatusDotClass(isRunning)
-                    )}
-                  />
-                )}
-                <span className="font-medium text-foreground capitalize">
-                  {isDeploying ? "Deploying via gRPC" : service.status}
-                </span>
-              </div>
-              <span className="rounded border border-border/80 bg-muted/50 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
-                {specs.replicas} {specs.replicas > 1 ? "replicas" : "replica"}{" "}
-                active
-              </span>
-            </div>
-
-            {service && serviceStatusReason(service, nodes) && (
-              <p className="mt-1.5 text-xs text-destructive">
-                {serviceStatusReason(service, nodes)}
-              </p>
-            )}
-
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs text-muted-foreground">
-              {targetNode && (
-                <div className="flex items-center gap-1.5 font-medium text-foreground">
-                  <Flag
-                    src={targetNode.location.flag}
-                    alt={targetNode.location.country || targetNode.name}
-                    title={
-                      targetNode.location.country || targetNode.location.name
-                    }
-                    width={16}
-                    height={11}
-                    className="h-3 shrink-0 rounded-[1px]"
-                  />
-                  <Link
-                    href={`/nodes/${targetNode.id}`}
-                    className="transition-colors hover:text-primary hover:underline"
-                  >
-                    {targetNode.name}
-                  </Link>
-                  {(targetNode.publicIp || targetNode.ipAddress) && (
-                    <span className="inline-flex items-center gap-1 rounded border border-border/80 bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                      <code className="text-foreground">
-                        {targetNode.publicIp || targetNode.ipAddress}
-                      </code>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        onClick={handleCopyNodeIp}
-                        className="size-4 shrink-0 p-0 text-muted-foreground hover:text-foreground"
-                        title={copiedNodeIp ? "Copied Node IP" : "Copy Node IP"}
-                        aria-label={
-                          copiedNodeIp ? "Copied Node IP" : "Copy Node IP"
-                        }
-                      >
-                        {copiedNodeIp ? (
-                          <Check className="size-3 text-emerald-500" />
-                        ) : (
-                          <Copy className="size-3" />
-                        )}
-                      </Button>
-                    </span>
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-xl font-semibold tracking-tight break-all text-foreground">
+              {service.name}
+            </h1>
+            <span className="inline-flex items-center gap-2 text-sm text-foreground">
+              {isDeploying ? (
+                <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
+              ) : (
+                <span
+                  className={cn(
+                    "size-2 rounded-full",
+                    statusDotClass(service.status)
                   )}
-                </div>
+                />
               )}
-              <span className="hidden sm:inline">•</span>
-              <span className="flex items-center gap-1 text-emerald-500">
-                <Radio className="size-3" />
-                <span>Heartbeat: {targetNode?.lastHeartbeat || "unknown"}</span>
+              <span className="capitalize">
+                {isDeploying ? "Deploying" : service.status}
               </span>
-              <span className="hidden sm:inline">•</span>
-              <span className="flex items-center gap-1">
-                <Clock className="size-3" />
-                <span>Uptime: {targetNode?.uptime || "14d 06h"}</span>
-              </span>
-            </div>
+            </span>
           </div>
+
+          <p className="mt-1 font-mono text-xs text-muted-foreground">
+            {typeLabel}, {specs.replicas}{" "}
+            {specs.replicas > 1 ? "replicas" : "replica"}
+          </p>
+
+          {statusReason && (
+            <p className="mt-2 text-sm text-destructive">{statusReason}</p>
+          )}
+
+          {targetNode && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <Flag
+                  src={targetNode.location.flag}
+                  alt={targetNode.location.country || targetNode.name}
+                  title={
+                    targetNode.location.country || targetNode.location.name
+                  }
+                  width={16}
+                  height={11}
+                  className="h-3 shrink-0 rounded-[1px]"
+                />
+                <Link
+                  href={`/nodes/${targetNode.id}`}
+                  className="font-medium text-foreground hover:underline"
+                >
+                  {targetNode.name}
+                </Link>
+              </span>
+              {nodeIp && (
+                <button
+                  type="button"
+                  onClick={handleCopyNodeIp}
+                  className="inline-flex items-center gap-1.5 rounded-sm py-1 font-mono text-xs hover:text-foreground"
+                  title={copiedNodeIp ? "Copied node IP" : "Copy node IP"}
+                  aria-label={copiedNodeIp ? "Copied node IP" : "Copy node IP"}
+                >
+                  <span>{nodeIp}</span>
+                  {copiedNodeIp ? (
+                    <Check className="size-3 text-emerald-500" />
+                  ) : (
+                    <Copy className="size-3" />
+                  )}
+                </button>
+              )}
+              <span className="font-mono text-xs">
+                Heartbeat {targetNode.lastHeartbeat || "unknown"}
+              </span>
+              {targetNode.uptime && (
+                <span className="font-mono text-xs">
+                  Node up {targetNode.uptime}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Global Operational Action Buttons (Always Present, Terminal Button Removed) */}
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <Button
             type="button"
             variant="outline"
-            size="md"
             disabled={isRestarting || !isRunning}
             onClick={handleRestartService}
-            className="gap-1.5 text-xs"
+            className="h-11 gap-1.5 text-sm sm:h-9"
           >
-            <RefreshCw
-              className={cn("size-3.5", isRestarting && "animate-spin")}
-            />
-            <span>{restartSuccess ? "Restarted" : "Restart"}</span>
+            <span>
+              {isRestarting
+                ? "Restarting..."
+                : restartSuccess
+                  ? "Restarted"
+                  : "Restart"}
+            </span>
           </Button>
 
           <Button
             type="button"
             variant="outline"
-            size="md"
             onClick={handleToggleState}
             className={cn(
-              "gap-1.5 text-xs",
-              isRunning
-                ? "text-destructive hover:bg-destructive/10"
-                : "text-emerald-500 hover:bg-emerald-500/10"
+              "h-11 gap-1.5 text-sm sm:h-9",
+              isRunning && "text-destructive hover:text-destructive"
             )}
           >
             <span>{isRunning ? "Stop Service" : "Start Service"}</span>
@@ -406,277 +380,95 @@ export function ServiceDetailView({
             <Button
               type="button"
               variant="destructive"
-              size="md"
               onClick={() => cancelDeploy(service.id)}
-              className="order-first col-span-2 gap-1.5 text-xs shadow-xs sm:order-none"
+              className="order-first col-span-2 h-11 gap-1.5 text-sm sm:order-none sm:h-9"
             >
-              <Ban className="size-3.5" />
               <span>Cancel Deployment</span>
             </Button>
           ) : (
             <div
-              className="relative order-first col-span-2 flex sm:order-none sm:inline-flex"
+              className="relative order-first col-span-2 flex gap-px sm:order-none sm:inline-flex"
               ref={deployMenuRef}
             >
               <Button
                 type="button"
-                size="md"
-                disabled={isDeploying || isStartingDeploy}
+                disabled={isStartingDeploy}
                 onClick={() => void handleTriggerDeploy()}
-                className="flex-1 gap-1.5 rounded-r-none text-xs sm:flex-none"
+                className="h-11 flex-1 gap-1.5 rounded-r-none text-sm sm:h-9 sm:flex-none"
               >
-                {isStartingDeploy ? (
-                  <Loader2 className="size-3 animate-spin" />
-                ) : (
-                  <Play className="size-3 fill-current" />
-                )}
                 <span>{isStartingDeploy ? "Starting..." : "Deploy Now"}</span>
               </Button>
               <Button
                 type="button"
-                size="md"
-                disabled={isDeploying || isStartingDeploy}
+                disabled={isStartingDeploy}
                 onClick={() => setIsDeployMenuOpen((prev) => !prev)}
-                className="rounded-l-none border-l border-primary-foreground/20 px-2 text-xs"
+                className="h-11 rounded-l-none px-3 sm:h-9 sm:px-2"
                 aria-label="Deployment options"
                 aria-expanded={isDeployMenuOpen}
               >
-                <ChevronDown className="size-3.5" />
+                <ChevronDown className="size-4" />
               </Button>
 
               {isDeployMenuOpen && (
-                <div className="absolute top-full right-0 z-50 mt-1 w-56 animate-in rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md fade-in-50 zoom-in-95">
+                <div className="absolute top-full right-0 z-50 mt-1 w-56 rounded-md border border-border bg-popover p-1 text-popover-foreground">
                   <button
                     type="button"
-                    disabled={isDeploying || isStartingDeploy}
+                    disabled={isStartingDeploy}
+                    title="Purge layers and re-download"
                     onClick={() => {
                       setIsDeployMenuOpen(false)
                       void handleTriggerDeploy({ clearCache: true })
                     }}
-                    className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted"
+                    className="flex min-h-10 w-full items-center rounded-sm px-2.5 py-2 text-left text-sm text-foreground hover:bg-muted"
                   >
-                    <Zap className="size-3.5 text-primary" />
-                    <div className="flex flex-col">
-                      <span className="font-medium">Rebuild (--no-cache)</span>
-                      <span className="text-[10px] text-muted-foreground">
-                        Purge layers and re-download
-                      </span>
-                    </div>
+                    Rebuild (--no-cache)
                   </button>
-
                   <button
                     type="button"
-                    disabled={isDeploying || isStartingDeploy}
+                    disabled={isStartingDeploy}
+                    title="Test error detection and jump"
                     onClick={() => {
                       setIsDeployMenuOpen(false)
                       void handleTriggerDeploy({ simulateError: true })
                     }}
-                    className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-rose-500 transition-colors hover:bg-rose-500/10"
+                    className="flex min-h-10 w-full items-center rounded-sm px-2.5 py-2 text-left text-sm text-destructive hover:bg-muted"
                   >
-                    <AlertTriangle className="size-3.5" />
-                    <div className="flex flex-col">
-                      <span className="font-medium">Simulate Build Error</span>
-                      <span className="text-[10px] text-muted-foreground">
-                        Test error detection & jump
-                      </span>
-                    </div>
+                    Simulate Build Error
                   </button>
                 </div>
               )}
             </div>
           )}
         </div>
-      </div>
+      </header>
 
-      {/* Main Tabs Navigation Bar */}
       <div
         ref={tabBarRef}
-        className="flex [scrollbar-width:none] overflow-x-auto border-b border-border text-xs [&::-webkit-scrollbar]:hidden"
+        aria-label="Service sections"
+        className="-mx-4 flex [scrollbar-width:none] overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
-        {/* Tab 1: Overview */}
-        <button
-          type="button"
-          onClick={() => setActiveTab(SERVICE_DETAIL_TAB.OVERVIEW)}
-          className={cn(
-            "relative flex items-center gap-2 px-4 py-2.5 font-medium whitespace-nowrap transition-colors",
-            currentTab === SERVICE_DETAIL_TAB.OVERVIEW
-              ? "font-semibold text-primary"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {currentTab === SERVICE_DETAIL_TAB.OVERVIEW && (
-            <motion.div
-              layoutId="service-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
-            />
-          )}
-          <LayoutDashboard className="size-3.5" />
-          <span>Overview</span>
-        </button>
-
-        {/* Tab 2: Deployments */}
-        <button
-          type="button"
-          onClick={() => setActiveTab(SERVICE_DETAIL_TAB.DEPLOYMENTS)}
-          className={cn(
-            "relative flex items-center gap-2 px-4 py-2.5 font-medium whitespace-nowrap transition-colors",
-            currentTab === SERVICE_DETAIL_TAB.DEPLOYMENTS
-              ? "font-semibold text-primary"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {currentTab === SERVICE_DETAIL_TAB.DEPLOYMENTS && (
-            <motion.div
-              layoutId="service-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
-            />
-          )}
-          <Rocket className="size-3.5" />
-          <span>Deployments</span>
-          {isDeploying && (
-            <span className="size-2 animate-pulse rounded-full bg-primary" />
-          )}
-        </button>
-
-        {/* Tab 3: Terminal */}
-        <button
-          type="button"
-          onClick={() => setActiveTab(SERVICE_DETAIL_TAB.TERMINAL)}
-          className={cn(
-            "relative flex items-center gap-2 px-4 py-2.5 font-medium whitespace-nowrap transition-colors",
-            currentTab === SERVICE_DETAIL_TAB.TERMINAL
-              ? "font-semibold text-primary"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {currentTab === SERVICE_DETAIL_TAB.TERMINAL && (
-            <motion.div
-              layoutId="service-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
-            />
-          )}
-          <Terminal className="size-3.5" />
-          <span>Terminal</span>
-          <span className="size-1.5 rounded-full bg-emerald-500" />
-        </button>
-
-        {/* Tab 4: Runtime Logs */}
-        <button
-          type="button"
-          onClick={() => setActiveTab(SERVICE_DETAIL_TAB.LOGS)}
-          className={cn(
-            "relative flex items-center gap-2 px-4 py-2.5 font-medium whitespace-nowrap transition-colors",
-            currentTab === SERVICE_DETAIL_TAB.LOGS
-              ? "font-semibold text-primary"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {currentTab === SERVICE_DETAIL_TAB.LOGS && (
-            <motion.div
-              layoutId="service-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
-            />
-          )}
-          <ScrollText className="size-3.5" />
-          <span>Logs</span>
-          {service.status === SERVICE_STATUS.RUNNING && (
-            <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
-          )}
-        </button>
-
-        {/* Tab 5: Cron Jobs */}
-        <button
-          type="button"
-          onClick={() => setActiveTab(SERVICE_DETAIL_TAB.CRONS)}
-          className={cn(
-            "relative flex items-center gap-2 px-4 py-2.5 font-medium whitespace-nowrap transition-colors",
-            currentTab === SERVICE_DETAIL_TAB.CRONS
-              ? "font-semibold text-primary"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {currentTab === SERVICE_DETAIL_TAB.CRONS && (
-            <motion.div
-              layoutId="service-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
-            />
-          )}
-          <Clock className="size-3.5" />
-          <span>Cron Jobs</span>
-        </button>
-
-        {/* Tab 5b: Volume Backups */}
-        <button
-          type="button"
-          onClick={() => setActiveTab(SERVICE_DETAIL_TAB.VOLUME_BACKUPS)}
-          className={cn(
-            "relative flex items-center gap-2 px-4 py-2.5 font-medium whitespace-nowrap transition-colors",
-            currentTab === SERVICE_DETAIL_TAB.VOLUME_BACKUPS
-              ? "font-semibold text-primary"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {currentTab === SERVICE_DETAIL_TAB.VOLUME_BACKUPS && (
-            <motion.div
-              layoutId="service-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
-            />
-          )}
-          <HardDrive className="size-3.5" />
-          <span>Volume Backups</span>
-        </button>
-
-        {/* Tab 6: Compose Manifest (Only for Docker Compose services; Dockerfile tab removed) */}
-        {service.type === SERVICE_TYPE.COMPOSE && (
-          <button
-            type="button"
-            onClick={() => setActiveTab(SERVICE_DETAIL_TAB.CONFIG)}
-            className={cn(
-              "relative flex items-center gap-2 px-4 py-2.5 font-medium whitespace-nowrap transition-colors",
-              currentTab === SERVICE_DETAIL_TAB.CONFIG
-                ? "font-semibold text-primary"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {currentTab === SERVICE_DETAIL_TAB.CONFIG && (
-              <motion.div
-                layoutId="service-detail-tab-indicator"
-                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-                transition={{ type: "spring", stiffness: 450, damping: 35 }}
-              />
-            )}
-            <Boxes className="size-3.5" />
-            <span>Docker Compose</span>
-          </button>
-        )}
-
-        {/* Tab 7: Settings */}
-        <button
-          type="button"
-          onClick={() => setActiveTab(SERVICE_DETAIL_TAB.SETTINGS)}
-          className={cn(
-            "relative flex items-center gap-2 px-4 py-2.5 font-medium whitespace-nowrap transition-colors",
-            currentTab === SERVICE_DETAIL_TAB.SETTINGS
-              ? "font-semibold text-primary"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {currentTab === SERVICE_DETAIL_TAB.SETTINGS && (
-            <motion.div
-              layoutId="service-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
-            />
-          )}
-          <Settings className="size-3.5" />
-          <span>Service Settings</span>
-        </button>
+        {tabs.map((tab) => {
+          const active = currentTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              aria-current={active ? "true" : undefined}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "-mb-px flex min-h-11 items-center gap-2 border-b-2 px-3.5 text-sm whitespace-nowrap transition-colors first:pl-0 sm:min-h-10",
+                active
+                  ? "border-foreground font-semibold text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <span>{tab.label}</span>
+              {tab.id === SERVICE_DETAIL_TAB.DEPLOYMENTS && isDeploying && (
+                <span className="size-1.5 rounded-full bg-amber-500" />
+              )}
+            </button>
+          )
+        })}
       </div>
 
       {/* Tab Content Rendering */}

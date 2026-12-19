@@ -1,36 +1,43 @@
 "use client"
 
 import * as React from "react"
+import type { Route } from "next"
 import Link from "next/link"
-import {
-  Activity,
-  AlertTriangle,
-  ArrowRight,
-  ArrowUpRight,
-  Layers,
-  Plus,
-  Radio,
-  ScrollText,
-  Server,
-  ShieldCheck,
-} from "lucide-react"
+import { Check, Copy, Server } from "lucide-react"
 
-import { PageHeader } from "@/components/layout/page-header"
+import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
-import { NodeCard } from "@/components/nodes/node-card"
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
+import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { usePlatformData } from "@/context/platform-data-context"
-import { formatDateTime, sortNodes, sumTotalMemoryGb } from "@/lib/adapters"
+import { copyToClipboard } from "@/lib/clipboard"
+import {
+  formatDateTime,
+  formatNodeLocation,
+  sortNodes,
+  sumTotalMemoryGb,
+} from "@/lib/adapters"
+import { statusDotClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
-import { NODE_STATUS, SERVICE_STATUS } from "@/types/platform"
+import { NODE_STATUS, SERVICE_STATUS, type ClusterNode } from "@/types/platform"
 
-const FLEET_PREVIEW_COUNT = 4
+const FLEET_PREVIEW_COUNT = 6
 
-function cpuTone(percent: number): string {
-  if (percent > 80) return "#ef4444"
-  if (percent > 60) return "#f59e0b"
-  return "var(--primary)"
+const CARD = "rounded-md border border-border bg-card"
+const CARD_HEAD =
+  "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3"
+
+function loadTone(percent: number): string {
+  if (percent > 80) return "text-destructive"
+  if (percent > 60) return "text-amber-500"
+  return "text-foreground"
+}
+
+function barTone(percent: number): string {
+  if (percent > 80) return "bg-destructive"
+  if (percent > 60) return "bg-amber-500"
+  return "bg-muted-foreground"
 }
 
 function formatRelativeTime(timestamp: string): string {
@@ -51,13 +58,189 @@ function formatRelativeTime(timestamp: string): string {
   }
 }
 
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`
+}
+
+function Meter({ percent }: { percent: number }) {
+  return (
+    <div className="h-1 w-full overflow-hidden rounded-full bg-border">
+      <div
+        className={cn("h-full rounded-full", barTone(percent))}
+        style={{ width: `${Math.min(percent, 100)}%` }}
+      />
+    </div>
+  )
+}
+
+function Metric({
+  href,
+  label,
+  value,
+  total,
+  note,
+  meterPercent,
+}: {
+  href: Route
+  label: string
+  value: string
+  total?: string
+  note: string
+  meterPercent?: number
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex min-w-0 flex-col gap-1.5 px-4 py-4 transition-colors outline-none hover:bg-muted focus-visible:bg-muted sm:px-5"
+    >
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="font-mono text-2xl font-medium text-foreground tabular-nums">
+        {value}
+        {total && (
+          <span className="text-base text-muted-foreground">/{total}</span>
+        )}
+      </span>
+      {meterPercent !== undefined ? (
+        <Meter percent={meterPercent} />
+      ) : (
+        <span className="h-1" aria-hidden="true" />
+      )}
+      {note && (
+        <span className="truncate font-mono text-xs text-muted-foreground">
+          {note}
+        </span>
+      )}
+    </Link>
+  )
+}
+
+function useCopy(text: string) {
+  const [copied, setCopied] = React.useState(false)
+  const copy = async () => {
+    if (await copyToClipboard(text)) {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }
+  }
+  return { copied, copy }
+}
+
+function NodeName({ node }: { node: ClusterNode }) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <span
+        className={cn(
+          "size-2 shrink-0 rounded-full",
+          statusDotClass(node.status)
+        )}
+        title={`Node ${node.status}`}
+      />
+      <Link
+        href={`/nodes/${node.id}`}
+        className="truncate text-sm font-medium text-foreground hover:underline"
+      >
+        {node.name}
+      </Link>
+      <span className="text-xs text-muted-foreground">{node.role}</span>
+      <NodeIngressBadge status={node.ingressStatus} />
+    </div>
+  )
+}
+
+function CopyIp({ node }: { node: ClusterNode }) {
+  const { copied, copy } = useCopy(node.ipAddress)
+  return (
+    <button
+      type="button"
+      onClick={() => void copy()}
+      className="inline-flex items-center gap-1 rounded-sm py-1 font-mono text-xs text-muted-foreground hover:text-foreground"
+      aria-label={
+        copied ? "Copied IP address" : `Copy IP address (${node.ipAddress})`
+      }
+    >
+      <span>{node.ipAddress}</span>
+      {copied ? (
+        <Check className="size-3 text-emerald-500" />
+      ) : (
+        <Copy className="size-3" />
+      )}
+    </button>
+  )
+}
+
+function agentText(node: ClusterNode): string {
+  return node.agentConnected
+    ? node.agentVersion || "connected"
+    : `offline, ${node.lastHeartbeat || "no heartbeat"}`
+}
+
+function FleetTiles({ nodes }: { nodes: ClusterNode[] }) {
+  return (
+    <ul
+      className={cn(
+        "grid gap-px bg-border",
+        nodes.length > 1 && "md:grid-cols-2"
+      )}
+    >
+      {nodes.map((node) => (
+        <li key={node.id} className="space-y-3 bg-card p-4">
+          <div>
+            <NodeName node={node} />
+            <p className="mt-0.5 truncate pl-4 text-xs text-muted-foreground">
+              {formatNodeLocation(node.location).display}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 pl-4">
+            <CopyIp node={node} />
+            <span className="font-mono text-xs text-muted-foreground">
+              {agentText(node)}
+            </span>
+          </div>
+          <dl className="space-y-1.5 pl-4">
+            {(
+              [
+                ["CPU", node.cpuPercent],
+                ["RAM", node.memoryPercent],
+                ["Disk", node.diskPercent],
+              ] as const
+            ).map(([label, percent]) => (
+              <div
+                key={label}
+                className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-3"
+              >
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="m-0">
+                  <Meter percent={percent} />
+                </dd>
+                <dd
+                  className={cn(
+                    "m-0 text-right font-mono text-xs tabular-nums",
+                    loadTone(percent)
+                  )}
+                >
+                  {percent}%
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="pl-4 font-mono text-xs text-muted-foreground">
+            {plural(node.servicesCount, "service")}
+          </p>
+        </li>
+      ))}
+      {nodes.length > 1 && nodes.length % 2 === 1 && (
+        <li aria-hidden="true" className="hidden bg-card md:block" />
+      )}
+    </ul>
+  )
+}
+
 export function DashboardView() {
   const { nodes, projects, services, auditLogs } = usePlatformData()
 
   const [addNodeOpen, setAddNodeOpen] = React.useState(false)
   const [createProjectOpen, setCreateProjectOpen] = React.useState(false)
 
-  // Aggregates & cluster health calculations
   const onlineNodes = React.useMemo(
     () => nodes.filter((n) => n.status === NODE_STATUS.ONLINE),
     [nodes]
@@ -86,26 +269,28 @@ export function DashboardView() {
   const totalCores = nodes.reduce((acc, n) => acc + n.totalCores, 0)
   const totalMemory = sumTotalMemoryGb(nodes)
 
-  const avgCpu =
-    onlineNodes.length > 0
-      ? Math.round(
-          onlineNodes.reduce((acc, n) => acc + n.cpuPercent, 0) /
-            onlineNodes.length
-        )
-      : 0
-  const avgMem =
-    onlineNodes.length > 0
-      ? Math.round(
-          onlineNodes.reduce((acc, n) => acc + n.memoryPercent, 0) /
-            onlineNodes.length
-        )
-      : 0
+  // Averages only exist when at least one node reports; otherwise show a dash.
+  const hasLoad = onlineNodes.length > 0
+  const avgCpu = hasLoad
+    ? Math.round(
+        onlineNodes.reduce((acc, n) => acc + n.cpuPercent, 0) /
+          onlineNodes.length
+      )
+    : 0
+  const avgMem = hasLoad
+    ? Math.round(
+        onlineNodes.reduce((acc, n) => acc + n.memoryPercent, 0) /
+          onlineNodes.length
+      )
+    : 0
+
   // Stable fleet order: master always first, the rest alphabetically by
-  // name — never by status or load, which change on every poll and would
+  // name, never by status or load, which change on every poll and would
   // make the list reorder itself under the person's cursor. See
   // lib/adapters.ts#sortNodes; the API layer already returns nodes in this
   // order, this memo just keeps the dashboard's own slice in sync with it.
   const sortedNodes = React.useMemo(() => sortNodes(nodes), [nodes])
+  const previewNodes = sortedNodes.slice(0, FLEET_PREVIEW_COUNT)
 
   // Recent 7 audit events (newest first, deterministic tie-breaker)
   const recentLogs = React.useMemo(() => {
@@ -125,47 +310,29 @@ export function DashboardView() {
     if (offlineNodes.length > 0 || failedServices.length > 0) {
       const issues: string[] = []
       if (offlineNodes.length > 0) {
-        issues.push(
-          `${offlineNodes.length} node${offlineNodes.length > 1 ? "s" : ""} offline`
-        )
+        issues.push(`${offlineNodes.length} offline`)
       }
       if (failedServices.length > 0) {
-        issues.push(
-          `${failedServices.length} service${failedServices.length > 1 ? "s" : ""} failed`
-        )
+        issues.push(`${failedServices.length} failed`)
       }
-      return {
-        label: issues.join(" • "),
-        dotClass: "bg-destructive",
-        badgeClass: "border-destructive/30 bg-destructive/10 text-destructive",
-      }
+      return { label: issues.join(", "), dotClass: "bg-destructive" }
     }
     if (degradedNodes.length > 0) {
       return {
-        label: `${degradedNodes.length} node${degradedNodes.length > 1 ? "s" : ""} degraded`,
+        label: `${plural(degradedNodes.length, "node")} degraded`,
         dotClass: "bg-amber-500",
-        badgeClass: "border-amber-500/30 bg-amber-500/10 text-amber-500",
       }
     }
     if (deployingServices.length > 0) {
       return {
-        label: `Deploying ${deployingServices.length} workload${deployingServices.length > 1 ? "s" : ""}...`,
-        dotClass: "animate-pulse bg-blue-500",
-        badgeClass: "border-blue-500/30 bg-blue-500/10 text-blue-500",
+        label: `Deploying ${plural(deployingServices.length, "service")}`,
+        dotClass: "bg-amber-500",
       }
     }
     if (nodes.length > 0 || services.length > 0) {
-      return {
-        label: "All systems operational",
-        dotClass: "bg-emerald-500",
-        badgeClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-500",
-      }
+      return { label: "All systems operational", dotClass: "bg-emerald-500" }
     }
-    return {
-      label: "Zero workloads deployed",
-      dotClass: "bg-muted-foreground",
-      badgeClass: "border-border bg-muted/40 text-muted-foreground",
-    }
+    return { label: "Nothing deployed", dotClass: "bg-muted-foreground" }
   }, [
     nodes.length,
     services.length,
@@ -175,456 +342,284 @@ export function DashboardView() {
     deployingServices.length,
   ])
 
+  const serviceNote =
+    failedServices.length > 0
+      ? `${failedServices.length} failed`
+      : deployingServices.length > 0
+        ? `${deployingServices.length} deploying`
+        : plural(projects.length, "project")
+
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Cluster Telemetry & Control"
-        description="Real-time gRPC edge telemetry coordination and container deployment platform."
-        status={clusterStatus}
-        primary={{
-          label: "New Project",
-          icon: Plus,
-          onClick: () => setCreateProjectOpen(true),
-        }}
-        secondary={[
-          {
-            label: "Connect Node",
-            icon: Plus,
-            onClick: () => setAddNodeOpen(true),
-          },
-        ]}
-      />
-
-      {/* Aggregate Metric Cards (Unified Telemetry Strip) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Edge Nodes */}
-        <div className="flex flex-col justify-between rounded-lg border border-border bg-card p-4 shadow-xs transition-colors hover:border-border/80">
-          <div>
-            <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-              <span>Edge Fleet</span>
-              <Server className="size-4 text-primary" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-bold text-foreground">
-                {onlineNodes.length}
-                <span className="text-base font-normal text-muted-foreground">
-                  /{nodes.length}
-                </span>
-              </span>
-              <span className="font-mono text-xs text-muted-foreground">
-                online
-              </span>
-            </div>
-            {nodes.length > 0 && (
-              <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-emerald-500 transition-all duration-300"
-                  style={{
-                    width: `${(onlineNodes.length / nodes.length) * 100}%`,
-                  }}
-                />
-              </div>
-            )}
-          </div>
-          <div className="mt-3 flex items-center justify-between border-t border-border/50 pt-2.5 font-mono text-[11px] text-muted-foreground">
-            <span>
-              {totalCores} vCPUs • {totalMemory} GB RAM
-            </span>
-            <Link
-              href="/nodes"
-              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-            >
-              <span>View Fleet</span>
-              <ArrowUpRight className="size-3" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Workloads & Services */}
-        <div className="flex flex-col justify-between rounded-lg border border-border bg-card p-4 shadow-xs transition-colors hover:border-border/80">
-          <div>
-            <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-              <span>Workloads & Services</span>
-              <Layers
-                className={cn(
-                  "size-4",
-                  failedServices.length > 0
-                    ? "text-destructive"
-                    : deployingServices.length > 0
-                      ? "text-blue-500"
-                      : "text-emerald-500"
-                )}
-              />
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-bold text-foreground">
-                {runningServices.length}
-                <span className="text-base font-normal text-muted-foreground">
-                  /{services.length}
-                </span>
-              </span>
-              {failedServices.length > 0 ? (
-                <span className="font-mono text-xs font-medium text-destructive">
-                  {failedServices.length} failed
-                </span>
-              ) : deployingServices.length > 0 ? (
-                <span className="font-mono text-xs text-blue-500">
-                  {deployingServices.length} deploying
-                </span>
-              ) : (
-                <span className="font-mono text-xs text-emerald-500">
-                  running
-                </span>
+    <div className="space-y-6 pb-4">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+            Cluster Telemetry &amp; Control
+          </h1>
+          <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
+            Real-time gRPC edge telemetry coordination and container deployment
+            platform.
+          </p>
+          <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+            <span
+              className={cn(
+                "size-2 shrink-0 rounded-full",
+                clusterStatus.dotClass
               )}
-            </div>
-          </div>
-          <div className="mt-3 flex items-center justify-between border-t border-border/50 pt-2.5 font-mono text-[11px] text-muted-foreground">
-            <span>
-              {projects.length} project{projects.length === 1 ? "" : "s"}
-            </span>
-            <Link
-              href="/projects"
-              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-            >
-              <span>Projects</span>
-              <ArrowUpRight className="size-3" />
-            </Link>
-          </div>
+            />
+            <span>{clusterStatus.label}</span>
+          </p>
         </div>
-
-        {/* Compute Load */}
-        <div className="flex flex-col justify-between rounded-lg border border-border bg-card p-4 shadow-xs transition-colors hover:border-border/80">
-          <div>
-            <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-              <span>Compute Load</span>
-              <Activity className="size-4 text-blue-500" />
-            </div>
-            <div className="mt-2 flex items-center gap-3">
-              <div
-                className="flex size-11 shrink-0 items-center justify-center rounded-full"
-                style={{
-                  background: `conic-gradient(${cpuTone(avgCpu)} ${avgCpu}%, var(--muted) ${avgCpu}% 100%)`,
-                }}
-              >
-                <div className="flex size-8 items-center justify-center rounded-full bg-card font-mono text-[10px] font-bold text-foreground">
-                  {avgCpu}%
-                </div>
-              </div>
-              <span className="font-mono text-xs text-muted-foreground">
-                CPU avg
-                <br />
-                across fleet
-              </span>
-            </div>
-          </div>
-          <div className="mt-3 flex items-center justify-between border-t border-border/50 pt-2.5 font-mono text-[11px] text-muted-foreground">
-            <span>{avgMem}% RAM utilized</span>
-            <Link
-              href="/monitor"
-              className="inline-flex items-center gap-1 font-medium text-blue-500 hover:underline"
-            >
-              <span>Monitor</span>
-              <ArrowUpRight className="size-3" />
-            </Link>
-          </div>
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setAddNodeOpen(true)}
+            className="h-11 gap-1.5 text-sm sm:h-9"
+          >
+            <span>Connect node</span>
+          </Button>
+          <Button
+            type="button"
+            onClick={() => setCreateProjectOpen(true)}
+            className="h-11 gap-1.5 text-sm sm:h-9"
+          >
+            <span>New project</span>
+          </Button>
         </div>
+      </header>
 
-        {/* Node health */}
-        <div className="flex flex-col justify-between rounded-lg border border-border bg-card p-4 shadow-xs transition-colors hover:border-border/80">
-          <div>
-            <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-              <span>Nodes online</span>
-              <Radio
-                className={cn(
-                  "size-4",
-                  onlineNodes.length > 0
-                    ? "animate-pulse text-emerald-500"
-                    : "text-muted-foreground"
-                )}
-              />
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-bold text-foreground">
-                {onlineNodes.length}/{nodes.length}
-              </span>
-              <span
-                className={cn(
-                  "font-mono text-xs",
-                  onlineNodes.length > 0
-                    ? "text-emerald-500"
-                    : "text-muted-foreground"
-                )}
-              >
-                {onlineNodes.length > 0 ? "Agents connected" : "No nodes"}
-              </span>
-            </div>
-          </div>
-          <div className="mt-3 flex items-center justify-between border-t border-border/50 pt-2.5 font-mono text-[11px] text-muted-foreground">
-            <span>Ingress access log</span>
-            <Link
-              href="/live"
-              className="inline-flex shrink-0 items-center gap-1 font-medium text-emerald-500 hover:underline"
-            >
-              <span>Live Feed</span>
-              <ArrowUpRight className="size-3" />
-            </Link>
-          </div>
-        </div>
-      </div>
+      <section
+        aria-label="Cluster summary"
+        className={cn(
+          CARD,
+          "grid grid-cols-2 divide-x divide-border overflow-hidden lg:grid-cols-4"
+        )}
+      >
+        <Metric
+          href="/nodes"
+          label="Edge Fleet"
+          value={`${onlineNodes.length}`}
+          total={`${nodes.length}`}
+          note={`${totalCores} vCPU, ${totalMemory} GB RAM`}
+        />
+        <Metric
+          href="/projects"
+          label="Workloads & Services"
+          value={`${runningServices.length}`}
+          total={`${services.length}`}
+          note={serviceNote}
+        />
+        <Metric
+          href="/monitor"
+          label="Compute Load, CPU avg"
+          value={hasLoad ? `${avgCpu}%` : "-"}
+          meterPercent={hasLoad ? avgCpu : undefined}
+          note=""
+        />
+        <Metric
+          href="/monitor"
+          label="Compute Load, RAM avg"
+          value={hasLoad ? `${avgMem}%` : "-"}
+          meterPercent={hasLoad ? avgMem : undefined}
+          note=""
+        />
+      </section>
 
-      {/* Empty State */}
       {!hasData && (
         <EmptyState
           icon={Server}
-          title="Cluster Has No Active Workloads"
-          description="Connect your first edge agent to start deploying services across the fleet."
-          actionLabel="Connect Edge Node"
+          title="No edge nodes yet"
+          description="Connect an edge agent, then create a project to deploy services onto it."
+          actionLabel="Connect node"
           onAction={() => setAddNodeOpen(true)}
         />
       )}
 
-      {/* Failing Workloads Exception Alert (Progressive Disclosure) */}
       {failedServices.length > 0 && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 shadow-xs">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5">
-              <AlertTriangle className="size-4 shrink-0 text-destructive" />
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs font-semibold text-destructive">
-                  Workload Degradation:
-                </span>
-                <span className="text-xs text-foreground">
-                  {failedServices.length} service
-                  {failedServices.length > 1 ? "s" : ""} in failed state
-                </span>
-              </div>
-            </div>
-            <Link
-              href="/projects"
-              className="inline-flex items-center gap-1 font-mono text-xs font-medium text-destructive hover:underline"
+        <section aria-labelledby="failed-heading" className={CARD}>
+          <div className={CARD_HEAD}>
+            <h2
+              id="failed-heading"
+              className="text-sm font-medium text-destructive"
             >
-              <span>Manage in Projects</span>
-              <ArrowRight className="size-3" />
-            </Link>
-          </div>
-
-          <div className="mt-3 divide-y divide-destructive/15 rounded border border-destructive/20 bg-background/50">
-            {failedServices.slice(0, 3).map((service) => (
-              <div
-                key={service.id}
-                className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
+              Workload Degradation: {plural(failedServices.length, "service")}{" "}
+              in failed state
+            </h2>
+            {failedServices.length > 3 && (
+              <Link
+                href="/projects"
+                className="py-1 text-sm text-muted-foreground hover:text-foreground"
               >
-                <div className="flex items-center gap-2">
-                  <span className="size-1.5 rounded-full bg-destructive" />
+                {failedServices.length - 3} more in Projects
+              </Link>
+            )}
+          </div>
+          <ul className="divide-y divide-border px-4">
+            {failedServices.slice(0, 3).map((service) => (
+              <li
+                key={service.id}
+                className="flex items-center justify-between gap-3 py-2.5"
+              >
+                <span className="min-w-0 truncate text-sm">
                   <span className="font-mono font-medium text-foreground">
                     {service.name}
                   </span>
                   {service.targetNodeName && (
-                    <span className="font-mono text-[11px] text-muted-foreground">
+                    <span className="text-muted-foreground">
+                      {" "}
                       on {service.targetNodeName}
                     </span>
                   )}
-                </div>
+                </span>
                 <Link
                   href={`/projects/${service.projectId}/services/${service.id}`}
-                  className="font-mono text-[11px] font-medium text-destructive hover:underline"
+                  className="shrink-0 py-1 text-sm font-medium text-foreground underline underline-offset-4"
                 >
-                  Inspect Logs →
+                  Inspect Logs
                 </Link>
-              </div>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
 
-      {/* Operations Core (Two-Column High-Signal Grid) */}
       {hasData && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left Column: Edge Fleet Hotspots & Distribution */}
-          <section className="flex flex-col rounded-lg border border-border bg-card lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-border/60 px-4 py-3 sm:px-5">
-              <div className="flex items-center gap-2">
-                <Server className="size-4 text-primary" />
-                <h2 className="text-sm font-semibold text-foreground">
-                  Fleet Status & Hotspots
-                </h2>
-                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <section
+            aria-labelledby="fleet-heading"
+            className={cn(CARD, "min-w-0 overflow-hidden lg:col-span-8")}
+          >
+            <div className={CARD_HEAD}>
+              <h2
+                id="fleet-heading"
+                className="text-sm font-medium text-foreground"
+              >
+                Fleet Status &amp; Hotspots{" "}
+                <span className="font-mono text-muted-foreground tabular-nums">
                   {nodes.length}
                 </span>
-              </div>
-              <Link
-                href="/nodes"
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-              >
-                <span>Manage all nodes</span>
-                <ArrowRight className="size-3" />
-              </Link>
-            </div>
-
-            {/* Health segment bar */}
-            {nodes.length > 0 && (
-              <div className="border-b border-border/40 px-4 py-2.5 sm:px-5">
-                <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground">
-                  <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-1">
-                      <span className="size-2 rounded-full bg-emerald-500" />
-                      {onlineNodes.length} Online
-                    </span>
-                    {degradedNodes.length > 0 && (
-                      <span className="flex items-center gap-1">
-                        <span className="size-2 rounded-full bg-amber-500" />
-                        {degradedNodes.length} Degraded
-                      </span>
-                    )}
-                    {offlineNodes.length > 0 && (
-                      <span className="flex items-center gap-1">
-                        <span className="size-2 rounded-full bg-destructive" />
-                        {offlineNodes.length} Offline
-                      </span>
-                    )}
-                  </div>
-                  <span>{nodes.length} registered</span>
-                </div>
-                <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                  {onlineNodes.length > 0 && (
-                    <div
-                      style={{
-                        width: `${(onlineNodes.length / nodes.length) * 100}%`,
-                      }}
-                      className="bg-emerald-500"
-                    />
-                  )}
-                  {degradedNodes.length > 0 && (
-                    <div
-                      style={{
-                        width: `${(degradedNodes.length / nodes.length) * 100}%`,
-                      }}
-                      className="bg-amber-500"
-                    />
-                  )}
-                  {offlineNodes.length > 0 && (
-                    <div
-                      style={{
-                        width: `${(offlineNodes.length / nodes.length) * 100}%`,
-                      }}
-                      className="bg-destructive"
-                    />
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Fleet cards — master first, then alphabetical; see sortedNodes */}
-            <div className="p-4 sm:p-5">
-              {nodes.length > 0 ? (
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                  {sortedNodes.slice(0, FLEET_PREVIEW_COUNT).map((node) => (
-                    <NodeCard key={node.id} node={node} />
-                  ))}
-                </div>
-              ) : (
-                <div className="py-8 text-center text-xs text-muted-foreground">
-                  No edge nodes connected yet.
-                </div>
-              )}
-            </div>
-
-            {nodes.length > FLEET_PREVIEW_COUNT && (
-              <div className="border-t border-border/40 p-2.5 text-center">
+              </h2>
+              <div className="flex items-center gap-4 text-sm">
+                <Link
+                  href="/live"
+                  className="py-1 text-muted-foreground hover:text-foreground"
+                >
+                  Live traffic
+                </Link>
                 <Link
                   href="/nodes"
-                  className="font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
+                  className="py-1 font-medium text-foreground underline underline-offset-4"
                 >
-                  +{nodes.length - FLEET_PREVIEW_COUNT} more edge nodes in fleet
-                  →
+                  All nodes
                 </Link>
               </div>
+            </div>
+
+            {nodes.length > 0 && (
+              <p className="border-b border-border px-4 py-2 font-mono text-xs text-muted-foreground">
+                {[
+                  `${onlineNodes.length} online`,
+                  degradedNodes.length > 0 &&
+                    `${degradedNodes.length} degraded`,
+                  offlineNodes.length > 0 && `${offlineNodes.length} offline`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </p>
+            )}
+
+            {nodes.length > 0 ? (
+              <>
+                <FleetTiles nodes={previewNodes} />
+                {nodes.length > FLEET_PREVIEW_COUNT && (
+                  <div className="border-t border-border px-4 py-2.5">
+                    <Link
+                      href="/nodes"
+                      className="text-sm text-muted-foreground hover:text-foreground"
+                    >
+                      {nodes.length - FLEET_PREVIEW_COUNT} more nodes
+                    </Link>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="px-4 py-8 text-sm text-muted-foreground">
+                No edge nodes connected. Use Connect node to add the first one.
+              </p>
             )}
           </section>
 
-          {/* Right Column: Recent Activity & Audit Trail */}
-          <section className="flex flex-col rounded-lg border border-border bg-card lg:col-span-5">
-            <div className="flex items-center justify-between border-b border-border/60 px-4 py-3 sm:px-5">
-              <div className="flex items-center gap-2">
-                <ScrollText className="size-4 text-primary" />
-                <h2 className="text-sm font-semibold text-foreground">
-                  Recent Platform Activity
-                </h2>
-              </div>
+          <section
+            aria-labelledby="activity-heading"
+            className={cn(CARD, "min-w-0 lg:col-span-4")}
+          >
+            <div className={CARD_HEAD}>
+              <h2
+                id="activity-heading"
+                className="text-sm font-medium text-foreground"
+              >
+                Recent Platform Activity
+              </h2>
               <Link
                 href="/audit-logs"
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                className="py-1 text-sm font-medium text-foreground underline underline-offset-4"
               >
-                <span>Audit trail</span>
-                <ArrowRight className="size-3" />
+                Audit log
               </Link>
             </div>
 
-            <div className="px-4 py-3 sm:px-5">
-              {recentLogs.map((entry, index) => {
-                const isSuccess = entry.status === "success"
-                const isLast = index === recentLogs.length - 1
-                return (
-                  <div
-                    key={entry.id}
-                    className="grid grid-cols-[14px_1fr] gap-3"
-                  >
-                    <div className="flex flex-col items-center">
-                      <span
-                        className={cn(
-                          "mt-1.5 size-1.5 shrink-0 rounded-full",
-                          isSuccess ? "bg-emerald-500" : "bg-destructive"
+            {recentLogs.length > 0 ? (
+              <ol className="px-4 py-3">
+                {recentLogs.map((entry, index) => {
+                  const isLast = index === recentLogs.length - 1
+                  return (
+                    <li
+                      key={entry.id}
+                      className="grid grid-cols-[14px_1fr] gap-3"
+                    >
+                      <div className="flex flex-col items-center">
+                        <span
+                          className={cn(
+                            "mt-1.5 size-1.5 shrink-0 rounded-full",
+                            entry.status === "success"
+                              ? "bg-emerald-500"
+                              : "bg-destructive"
+                          )}
+                          title={entry.status}
+                        />
+                        {!isLast && (
+                          <span className="mt-1 w-px flex-1 bg-border" />
                         )}
-                      />
-                      {!isLast && (
-                        <span className="mt-1 w-px flex-1 bg-border" />
-                      )}
-                    </div>
-
-                    <div className={cn("min-w-0", isLast ? "pb-1" : "pb-4")}>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-mono text-xs font-medium text-foreground">
-                          {entry.action}
-                        </span>
-                        <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                          {formatRelativeTime(entry.timestamp)}
-                        </span>
                       </div>
-                      <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                        {entry.details ||
-                          `${entry.actor.name} on ${entry.target}`}
-                      </p>
-                    </div>
-                  </div>
-                )
-              })}
-
-              {recentLogs.length === 0 && (
-                <div className="flex flex-col items-center justify-center p-8 text-center">
-                  <ShieldCheck className="size-8 text-muted-foreground/60" />
-                  <p className="mt-2 text-xs font-medium text-foreground">
-                    All workloads operating normally
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    No recent mutation or warning events logged.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-auto border-t border-border/40 p-2.5 text-center">
-              <Link
-                href="/audit-logs"
-                className="font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
-              >
-                View complete audit log stream →
-              </Link>
-            </div>
+                      <div className={cn("min-w-0", isLast ? "pb-1" : "pb-4")}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate font-mono text-xs font-medium text-foreground">
+                            {entry.action}
+                          </span>
+                          <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                            {formatRelativeTime(entry.timestamp)}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                          {entry.details ||
+                            `${entry.actor.name} on ${entry.target}`}
+                        </p>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ol>
+            ) : (
+              <p className="px-4 py-8 text-sm text-muted-foreground">
+                No events recorded yet. Deploys, restarts and setting changes
+                appear here.
+              </p>
+            )}
           </section>
         </div>
       )}
 
-      {/* Dialogs for Quick Creation */}
       <AddNodeDialog open={addNodeOpen} onOpenChange={setAddNodeOpen} />
       <CreateProjectDialog
         open={createProjectOpen}

@@ -30,12 +30,12 @@ export function ProjectCard({ project, onDelete }: ProjectCardProps) {
   }[project.environment]
 
   return (
-    <div className="group relative flex flex-col justify-between rounded-lg border border-border bg-card p-4.5 shadow-xs transition-all hover:border-primary/50 hover:shadow-sm">
+    <div className="group relative flex flex-col justify-between rounded-md border border-border bg-card p-4.5 transition-colors hover:border-foreground">
       <div className="min-w-0">
         {/* Header */}
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded border border-border bg-muted/40 text-foreground">
+            <div className="flex size-8 shrink-0 items-center justify-center text-foreground">
               <FolderGit2 className="size-4 text-primary" />
             </div>
             <div className="min-w-0 flex-1">
@@ -128,7 +128,7 @@ export function ProjectCard({ project, onDelete }: ProjectCardProps) {
 
           <Link
             href={`/projects/${project.id}`}
-            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
+            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs font-medium text-primary transition-colors hover:bg-muted"
           >
             <span>View Services</span>
             <ArrowRight className="size-3" />

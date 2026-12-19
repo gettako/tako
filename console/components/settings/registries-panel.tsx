@@ -108,7 +108,7 @@ export function RegistriesPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Boxes}
           title="Private Container Registries"
@@ -157,7 +157,7 @@ export function RegistriesPanel() {
             {registries.map((reg) => (
               <div
                 key={reg.id}
-                className="flex flex-col justify-between space-y-3 rounded-lg border border-border bg-muted/10 p-4 transition-colors hover:border-border/80"
+                className="flex flex-col justify-between space-y-3 border-t border-border pt-3 transition-colors hover:border-border/80"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">

@@ -398,7 +398,7 @@ export function LoginForm({
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <div className="flex items-center gap-2 text-foreground">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <div className="flex size-8 items-center justify-center text-primary">
                 <TerminalIcon className="size-4" />
               </div>
               <DialogTitle className="text-lg">

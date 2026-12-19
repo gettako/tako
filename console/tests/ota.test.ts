@@ -63,10 +63,16 @@ describe("channel move", () => {
   })
 
   it("waits for confirmation when the move needs one", () => {
-    const move = { channel: "nightly" as const, allowed: true, requiresConfirmation: true }
+    const move = {
+      channel: "nightly" as const,
+      allowed: true,
+      requiresConfirmation: true,
+    }
     expect(channelMoveBlocked(move, false)).toBe(true)
     expect(channelMoveBlocked(move, true)).toBe(false)
-    expect(channelMoveBlocked({ channel: "stable", allowed: true }, false)).toBe(false)
+    expect(
+      channelMoveBlocked({ channel: "stable", allowed: true }, false)
+    ).toBe(false)
   })
 
   it("does not block a plain update", () => {

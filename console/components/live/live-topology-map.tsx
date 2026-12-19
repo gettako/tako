@@ -598,7 +598,7 @@ export function LiveTopologyMap({
       {/* Top Map Status Overlay */}
       <div className="absolute top-2 left-2 z-40 flex flex-wrap items-center gap-1.5 sm:top-3 sm:left-4 sm:gap-2">
         {/* Mobile Combined Status Pill (< sm) */}
-        <div className="flex items-center gap-1.5 rounded-md border border-border/80 bg-background/90 px-2 py-1 font-mono text-[10.5px] shadow-xs backdrop-blur-md sm:hidden">
+        <div className="flex items-center gap-1.5 rounded-md border border-border/80 bg-background/90 px-2 py-1 font-mono text-[10.5px] backdrop-blur-md sm:hidden">
           <span className="flex size-2">
             <span
               className={cn(
@@ -616,7 +616,7 @@ export function LiveTopologyMap({
 
         {/* Desktop status pill (sm+): state, node count and master in one line */}
         <div
-          className="hidden items-center gap-2 rounded-md border border-border/80 bg-background/90 px-2.5 py-1 text-xs shadow-xs backdrop-blur-md sm:flex"
+          className="hidden items-center gap-2 rounded-md border border-border/80 bg-background/90 px-2.5 py-1 text-xs backdrop-blur-md sm:flex"
           title="Green dot: node online. Red dot: node offline."
         >
           <span
@@ -657,7 +657,7 @@ export function LiveTopologyMap({
       <div className="absolute top-2 right-2 z-40 flex items-center gap-2 sm:top-3 sm:right-4">
         {/* Mobile Segmented View Switcher */}
         {onMobileViewChange && mobileView && (
-          <div className="flex items-center rounded-md border border-border/70 bg-background/90 p-0.5 font-mono text-[10.5px] shadow-xs backdrop-blur-md md:hidden">
+          <div className="flex items-center rounded-md border border-border/70 bg-background/90 p-0.5 font-mono text-[10.5px] backdrop-blur-md md:hidden">
             {(["map", "split", "log"] as const).map((view) => (
               <button
                 key={view}
@@ -666,7 +666,7 @@ export function LiveTopologyMap({
                 className={cn(
                   "rounded px-2 py-0.5 capitalize transition-colors",
                   mobileView === view
-                    ? "bg-primary font-bold text-primary-foreground"
+                    ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -685,7 +685,7 @@ export function LiveTopologyMap({
             <Button
               size="sm"
               variant="outline"
-              className="h-7 gap-1.5 rounded-md border-border/80 bg-background/90 px-2.5 font-mono text-xs shadow-xs backdrop-blur-md hover:border-emerald-500/50 hover:bg-background"
+              className="h-7 gap-1.5 rounded-md border-border/80 bg-background/90 px-2.5 font-mono text-xs backdrop-blur-md hover:border-emerald-500/50 hover:bg-background"
             >
               <Maximize2 className="size-3 text-emerald-500" />
               <span className="hidden sm:inline">Fullscreen</span>
@@ -996,7 +996,7 @@ export function LiveTopologyMap({
                   {/* Center glowing beacon dot */}
                   <span
                     className={cn(
-                      "relative size-2.5 rounded-full border border-background shadow-xs transition-transform duration-150 group-hover:scale-125",
+                      "relative size-2.5 rounded-full border border-background transition-transform duration-150 group-hover:scale-125",
                       isDead
                         ? "bg-red-500 shadow-[0_0_8px_#ef4444]"
                         : "bg-emerald-500 shadow-[0_0_8px_#10b981]"
@@ -1027,7 +1027,7 @@ export function LiveTopologyMap({
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[9.5px] font-medium shadow-2xs backdrop-blur-xs transition-all sm:text-[10.5px]",
                         isSelected
-                          ? "border-primary bg-card font-semibold text-foreground shadow-sm ring-2 ring-primary/40"
+                          ? "border-foreground bg-card font-semibold text-foreground ring-2 ring-border"
                           : isDead
                             ? "border-red-500/80 bg-red-950/90 text-red-200"
                             : "border-border/80 bg-background/90 text-foreground hover:border-foreground/40"
@@ -1041,7 +1041,7 @@ export function LiveTopologyMap({
                       />
                       <span>{geo.city}</span>
                       {isMaster ? (
-                        <span className="py-0.2 rounded bg-primary/20 px-1 font-mono text-[9px] font-bold text-primary">
+                        <span className="py-0.2 rounded bg-muted px-1 font-mono text-[9px] font-bold text-primary">
                           MASTER
                         </span>
                       ) : (
@@ -1142,7 +1142,7 @@ export function LiveTopologyMap({
 
                     {/* Metrics Grid */}
                     <div className="mt-2.5 grid grid-cols-2 gap-1.5 font-mono text-[11px]">
-                      <div className="rounded border border-border/60 bg-muted/30 p-1.5">
+                      <div className="border-t border-border pt-3">
                         <span className="text-[9.5px] text-muted-foreground">
                           Last heartbeat
                         </span>
@@ -1158,7 +1158,7 @@ export function LiveTopologyMap({
                         </div>
                       </div>
 
-                      <div className="rounded border border-border/60 bg-muted/30 p-1.5">
+                      <div className="border-t border-border pt-3">
                         <span className="flex items-center gap-1 text-[9.5px] text-muted-foreground">
                           <Cpu className="size-2.5" /> CPU Load
                         </span>
@@ -1167,7 +1167,7 @@ export function LiveTopologyMap({
                         </div>
                       </div>
 
-                      <div className="rounded border border-border/60 bg-muted/30 p-1.5">
+                      <div className="border-t border-border pt-3">
                         <span className="flex items-center gap-1 text-[9.5px] text-muted-foreground">
                           <Layers className="size-2.5" /> Containers
                         </span>
@@ -1178,7 +1178,7 @@ export function LiveTopologyMap({
                         </div>
                       </div>
 
-                      <div className="rounded border border-border/60 bg-muted/30 p-1.5">
+                      <div className="border-t border-border pt-3">
                         <span className="text-[9.5px] text-muted-foreground">
                           Role
                         </span>
@@ -1410,7 +1410,7 @@ export function LiveTopologyMap({
                       className={cn(
                         "py-0.2 rounded px-1.5 font-mono text-[9px] font-bold uppercase",
                         selectedNode.role === NODE_ROLE.MASTER
-                          ? "bg-primary/15 text-primary"
+                          ? "bg-muted text-primary"
                           : "bg-muted text-muted-foreground"
                       )}
                     >
@@ -1458,7 +1458,7 @@ export function LiveTopologyMap({
 
             {/* Telemetry Metrics Grid */}
             <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-xs">
-              <div className="rounded-lg border border-border/70 bg-muted/30 p-2.5">
+              <div className="border-t border-border pt-3">
                 <span className="text-[10px] text-muted-foreground">
                   Last heartbeat
                 </span>
@@ -1466,7 +1466,7 @@ export function LiveTopologyMap({
                   {selectedNode.lastHeartbeat}
                 </div>
               </div>
-              <div className="rounded-lg border border-border/70 bg-muted/30 p-2.5">
+              <div className="border-t border-border pt-3">
                 <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
                   <Cpu className="size-3" /> CPU Load
                 </span>
@@ -1476,7 +1476,7 @@ export function LiveTopologyMap({
                     : `${selectedNode.cpuPercent}%`}
                 </div>
               </div>
-              <div className="rounded-lg border border-border/70 bg-muted/30 p-2.5">
+              <div className="border-t border-border pt-3">
                 <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
                   <Layers className="size-3" /> Containers
                 </span>
@@ -1486,7 +1486,7 @@ export function LiveTopologyMap({
                     : `${selectedNode.runningContainers} active`}
                 </div>
               </div>
-              <div className="rounded-lg border border-border/70 bg-muted/30 p-2.5">
+              <div className="border-t border-border pt-3">
                 <span className="text-[10px] text-muted-foreground">
                   Memory Load
                 </span>

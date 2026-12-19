@@ -106,7 +106,7 @@ export default function PreviewErrorsPage() {
                   onClick={() => setMode(code)}
                   className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                     mode === code
-                      ? "bg-primary font-semibold text-primary-foreground"
+                      ? "bg-muted font-semibold text-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
                 >

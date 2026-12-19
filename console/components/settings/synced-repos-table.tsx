@@ -60,7 +60,7 @@ export function SyncedReposTable({
   }, [repos, searchQuery, selectedOrg])
 
   return (
-    <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+    <div className="space-y-4 rounded-md border border-border bg-card p-5 sm:p-6">
       <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-xs font-semibold text-foreground sm:text-sm">
@@ -101,10 +101,10 @@ export function SyncedReposTable({
       </div>
 
       {/* Repositories Table */}
-      <div className="overflow-hidden rounded-lg border border-border">
+      <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-border bg-muted/40 font-mono text-[11px] text-muted-foreground uppercase">
+          <table className="table-bleed w-full text-left text-xs">
+            <thead className="border-b border-border font-mono text-[11px] text-muted-foreground uppercase">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Repository</th>
                 <th className="px-4 py-2.5 font-semibold">Visibility</th>
