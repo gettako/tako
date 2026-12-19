@@ -5,7 +5,6 @@ import {
   addDockerRegistry,
   addUserInvite,
   checkSystemVersion,
-  connectGitProvider,
   createSnapshot,
   deleteDockerRegistry,
   deleteUser,
@@ -32,7 +31,6 @@ import {
 import type {
   BackupScheduleConfig,
   DockerRegistryConfig,
-  GitProviderConfig,
   PlatformSettings,
   S3BucketConfig,
 } from "@/types/platform"
@@ -206,18 +204,6 @@ export function useGitProviders() {
   return useQuery({
     queryKey: settingsKeys.gitProviders(),
     queryFn: () => getGitProviders(),
-  })
-}
-
-export function useConnectGitProvider() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (provider: Partial<GitProviderConfig>) =>
-      connectGitProvider(provider),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: settingsKeys.gitProviders() })
-    },
   })
 }
 
