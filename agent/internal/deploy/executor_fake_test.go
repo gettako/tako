@@ -628,3 +628,46 @@ func TestExecuteDeploy_PullFailureIsTheHeadlineError(t *testing.T) {
 		}
 	})
 }
+
+func TestExecuteDeploy_StalePreviewDoesNotOutrankCanonicalRoute(t *testing.T) {
+	dynDir := t.TempDir()
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", dynDir)
+	canonical := "web-10-0-0-1.sslip.io"
+	eng := newFakeDockerEngine()
+	deployRev := func(depID, commit string) {
+		exec := newTestExecutor(eng)
+		err := exec.ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
+			DeploymentId: depID, ServiceId: "srv-web", ServiceName: "web", CommitHash: commit,
+			Image: "nginx:alpine", Domains: []string{canonical},
+		}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The preview host carries no commit prefix, so the preview file falls back to the canonical host.
+	// The fake engine does not track created containers; list both revisions as running so their
+	// preview files are not pruned as orphans.
+	for _, c := range []string{"11111111", "22222222"} {
+		eng.containers = append(eng.containers, types.Container{
+			ID: "ctr-" + c, Names: []string{"/tako-app-web-" + c},
+			Labels: map[string]string{"tako.service.id": "srv-web", "tako.commit.prefix": c},
+		})
+	}
+	deployRev("dep-1", "11111111aaaa")
+	deployRev("dep-2", "22222222bbbb")
+
+	old, err := os.ReadFile(filepath.Join(dynDir, "web-11111111.yml"))
+	if err != nil {
+		t.Fatalf("old revision preview file missing: %v", err)
+	}
+	live, err := os.ReadFile(filepath.Join(dynDir, "web.yml"))
+	if err != nil {
+		t.Fatalf("canonical file missing: %v", err)
+	}
+	if !strings.Contains(string(old), "priority: 50") || !strings.Contains(string(live), "priority: 100") {
+		t.Fatalf("old revision must rank below the live canonical route.\nold:\n%s\nlive:\n%s", old, live)
+	}
+	if !strings.Contains(string(live), "-r0") && !strings.Contains(string(live), "22222222") {
+		t.Fatalf("canonical route must point at the newest revision:\n%s", live)
+	}
+}
