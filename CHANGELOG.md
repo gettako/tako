@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Switch channel from the console.** Update Platform has a Channel choice. Stable to nightly needs a confirmation; nightly to stable is refused when the latest release has an older database schema or agent protocol than the cluster runs, because an older program would open newer data. Either way a snapshot labelled with the channel and build comes first and the move stops if it cannot be taken, every node checks itself, and workers move one at a time with the master last, each restored to its previous channel if it does not come up. Builds now carry a schema version (the newest migration) and a protocol version (`api/proto/version`, guarded by a test over the `.proto` files). The installer's refusal points at the console.
 
 ### Fixed
+- **The installer no longer dies without a terminal.** Run from `curl | bash` with no controlling terminal (cron, CI, ssh without `-t`), it failed at the first prompt with `/dev/tty: No such device or address`. The prompts now take their defaults, and a worker install with no terminal says to pass `--master` and `--token` instead of guessing.
 - **Update availability on a stable cluster.** It read the latest-release endpoint, which hides pre-releases, so a cluster whose releases are all pre-releases always showed an unknown update status. It now reads the newest release including pre-releases and compares its commit with the running build.
 
 ## [0.3.1] - 2026-12-19
