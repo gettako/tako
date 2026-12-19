@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://gettako.dev
+    about: Guides and reference for installing and operating Tako.
+  - name: Report a security vulnerability
+    url: https://github.com/gettako/tako/blob/main/SECURITY.md
+    about: Please report vulnerabilities privately, never as a public issue.
