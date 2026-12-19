@@ -129,6 +129,125 @@
   --sidebar-ring: #db3e1f;
 }
 
+/*
+ * Flat slate tokens. A page opts in by wrapping itself in `.tk-page`, which
+ * remaps the shadcn variables below to them for everything inside. Menus and
+ * dialogs rendered in a portal keep the old palette until the page that opens
+ * them is migrated. Primary is a muted terracotta kept for the main action and
+ * focus; everything else is neutral except status tones.
+ */
+:root {
+  --tk-bg: #ffffff;
+  --tk-surface: #f8fafc;
+  --tk-line: #e2e8f0;
+  --tk-line-strong: #cbd5e1;
+  --tk-fg: #0f172a;
+  --tk-fg-muted: #475569;
+  --tk-primary: #a4533a;
+  --tk-primary-hover: #8f4730;
+  --tk-on-primary: #ffffff;
+  --tk-ring: #b0674d;
+  --tk-ok: #2f7050;
+  --tk-warn: #8f6200;
+  --tk-danger: #b0433b;
+  --tk-radius: 6px;
+}
+
+.dark {
+  --tk-bg: #0f172a;
+  --tk-surface: #131d33;
+  --tk-line: #24324a;
+  --tk-line-strong: #334560;
+  --tk-fg: #e2e8f0;
+  --tk-fg-muted: #94a3b8;
+  --tk-primary: #d4876a;
+  --tk-primary-hover: #e09a7f;
+  --tk-on-primary: #0f172a;
+  --tk-ring: #d4876a;
+  --tk-ok: #6fb592;
+  --tk-warn: #d7a550;
+  --tk-danger: #e58b84;
+}
+
+.tk-page {
+  --background: var(--tk-bg);
+  --foreground: var(--tk-fg);
+  --card: var(--tk-bg);
+  --card-foreground: var(--tk-fg);
+  --popover: var(--tk-bg);
+  --popover-foreground: var(--tk-fg);
+  --muted: var(--tk-surface);
+  --muted-foreground: var(--tk-fg-muted);
+  --secondary: var(--tk-surface);
+  --secondary-foreground: var(--tk-fg);
+  --accent: var(--tk-surface);
+  --accent-foreground: var(--tk-fg);
+  --border: var(--tk-line);
+  --input: var(--tk-line-strong);
+  --ring: var(--tk-ring);
+  --primary: var(--tk-primary);
+  --primary-foreground: var(--tk-on-primary);
+  --destructive: var(--tk-danger);
+  --destructive-foreground: var(--tk-on-primary);
+  --radius: var(--tk-radius);
+  /* Hard-coded palette classes in shared components resolve to calm tones. */
+  --color-emerald-400: var(--tk-ok);
+  --color-emerald-500: var(--tk-ok);
+  --color-emerald-600: var(--tk-ok);
+  --color-amber-400: var(--tk-warn);
+  --color-amber-500: var(--tk-warn);
+  --color-amber-600: var(--tk-warn);
+  --color-rose-400: var(--tk-danger);
+  --color-rose-500: var(--tk-danger);
+  --color-red-400: var(--tk-danger);
+  --color-red-500: var(--tk-danger);
+  --color-sky-400: var(--tk-fg-muted);
+  --color-sky-500: var(--tk-fg-muted);
+  --color-blue-400: var(--tk-fg-muted);
+  --color-blue-500: var(--tk-fg-muted);
+  /* Anything that is not a status tone falls back to neutral. */
+  --color-purple-400: var(--tk-fg-muted);
+  --color-purple-500: var(--tk-fg-muted);
+  --color-purple-600: var(--tk-fg-muted);
+  --color-violet-400: var(--tk-fg-muted);
+  --color-violet-500: var(--tk-fg-muted);
+  --color-violet-600: var(--tk-fg-muted);
+  --color-indigo-400: var(--tk-fg-muted);
+  --color-indigo-500: var(--tk-fg-muted);
+  --color-indigo-600: var(--tk-fg-muted);
+  --color-cyan-400: var(--tk-fg-muted);
+  --color-cyan-500: var(--tk-fg-muted);
+  --color-cyan-600: var(--tk-fg-muted);
+  --color-teal-400: var(--tk-fg-muted);
+  --color-teal-500: var(--tk-fg-muted);
+  --color-teal-600: var(--tk-fg-muted);
+  --color-pink-400: var(--tk-fg-muted);
+  --color-pink-500: var(--tk-fg-muted);
+  --color-pink-600: var(--tk-fg-muted);
+  --color-fuchsia-400: var(--tk-fg-muted);
+  --color-fuchsia-500: var(--tk-fg-muted);
+  --color-fuchsia-600: var(--tk-fg-muted);
+  --color-lime-400: var(--tk-fg-muted);
+  --color-lime-500: var(--tk-fg-muted);
+  --color-lime-600: var(--tk-fg-muted);
+  --color-orange-400: var(--tk-warn);
+  --color-orange-500: var(--tk-warn);
+  --color-orange-600: var(--tk-warn);
+  --color-yellow-400: var(--tk-warn);
+  --color-yellow-500: var(--tk-warn);
+  --color-yellow-600: var(--tk-warn);
+  color: var(--tk-fg);
+}
+
+/* Color is reserved for status; plain primary text stays neutral. */
+.tk-page .text-primary {
+  color: var(--tk-fg);
+}
+
+main:has(.tk-page) {
+  background: var(--tk-bg);
+}
+
 @layer base {
   *,
   ::before,
