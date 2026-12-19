@@ -13,7 +13,8 @@ Latest partial pass: 2026-12-19, cluster on `dev+6d218fc` (registry
 credentials, autoscaling retest, canonical route retest, password
 change, CLI reset-password, honest control-plane labels, stable
 release images). Latest manual check: 2026-12-19, passkey with real
-Bitwarden confirmed working by the maintainer (#144).
+Bitwarden confirmed working by the maintainer (#144), and the
+compose-from-git default path retested live on `nightly+febf185` (#147).
 
 ## Deploy sources
 
@@ -28,13 +29,12 @@ Bitwarden confirmed working by the maintainer (#144).
   explicitly: clone, build from the repository compose file, container
   healthy, health endpoint answering, disposable service removed after
   (2026-12-19, #142)
-- ❌ Compose-from-git with no compose path set fails: service creation
-  defaults the dockerfile field to "Dockerfile" and the agent uses that
-  field as the compose path, so it tries to run the Dockerfile as a
-  compose file (2026-12-19, #147). Fixed in code, needs retest on a live
-  cluster: new compose services keep the field empty so the agent
-  auto-detects the compose file, and legacy compose services holding the
-  old "Dockerfile" default are treated as unset.
+- ✅ Compose-from-git with no compose path set: created the way the
+  console creates it (type `docker-compose`, no path), the agent
+  auto-detects the repository compose file, builds, and the stack goes
+  live healthy; disposable service removed after (2026-12-19, #147).
+  The first fix missed the console's `docker-compose` type name and the
+  live retest caught it before this passed.
 - ✅ Pull an image from a private registry with stored credentials:
   image absent locally, pull authenticated, deployment live, image
   present afterwards (2026-12-19)
