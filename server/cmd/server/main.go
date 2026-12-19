@@ -27,6 +27,9 @@ import (
 // boots background orchestrator routines, and starts both the REST HTTP API
 // and the gRPC management server for worker node agents.
 func main() {
+	if len(os.Args) > 1 {
+		os.Exit(runCLI(os.Args[1:], os.Stdout, os.Stderr))
+	}
 	cfg := config.Load()
 
 	if err := api.ConfigureTrustedProxies(cfg.TrustedProxies); err != nil {
