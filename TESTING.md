@@ -9,9 +9,10 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-19, cluster on `dev+2ff80fb` (registry
+Latest partial pass: 2026-12-19, cluster on `dev+6d218fc` (registry
 credentials, autoscaling retest, canonical route retest, password
-change and CLI reset-password).
+change, CLI reset-password, honest control-plane labels, stable
+release images).
 
 ## Deploy sources
 
@@ -138,6 +139,15 @@ change and CLI reset-password).
   agent stopped for 35s in turn, Compose services went unhealthy and
   returned to healthy on their own within about 20s of reconnect,
   no redeploy, domains answering throughout (2026-12-18, #92)
+- ⚠️ Stable release images are public and pullable without login, and
+  the v0.3.1 server image boots standalone with `/health` answering
+  200; the installer refuses switching a recorded channel, combining
+  `--version` with `--nightly`, and a malformed `--version`
+  (2026-12-19, #127/#129). A full stable install on a fresh host is
+  not tested yet
+- ⬜ Updating a stable cluster from the console by pulling release
+  images: needs a stable cluster and a release newer than the one it
+  runs (#130)
 - ⬜ Manual rollback of an OTA cluster update
 - ⬜ Uninstall / unenroll a worker on a disposable host
 - ⬜ Move a service from one node to another (planned pain point for v1;
