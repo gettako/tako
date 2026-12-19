@@ -171,3 +171,25 @@ func TestInstallerRejectsBadChannelInput(t *testing.T) {
 		}
 	}
 }
+
+// Without a controlling terminal (curl | bash from cron, CI or ssh without -t) /dev/tty exists
+// as a device but cannot be opened. The prompts must take their defaults then, not die.
+func TestInstallerPromptsUseDefaultsWithoutATerminal(t *testing.T) {
+	if _, err := exec.LookPath("setsid"); err != nil {
+		t.Skip("setsid not available")
+	}
+	root := repoRootFromServerAPI(t)
+	script := `src=$(sed -n '/^have_tty()/,/^# 5\. Setup Source Code/p' "$1" | sed '$d')
+BOLD= NC=
+eval "$src"
+set -e
+prompt_input "Server IP" "10.0.0.5" IP
+prompt_secret "Password" "generated" PASS
+echo "IP=$IP PASS=$PASS"`
+	cmd := exec.Command("setsid", "-w", "bash", "-c", script, "x", filepath.Join(root, "install.sh"))
+	cmd.Stdin = nil // /dev/null
+	b, err := cmd.CombinedOutput()
+	if err != nil || !strings.Contains(string(b), "IP=10.0.0.5 PASS=generated") || strings.Contains(string(b), "/dev/tty") {
+		t.Fatalf("err %v, output:\n%s", err, b)
+	}
+}

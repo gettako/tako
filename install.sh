@@ -777,13 +777,17 @@ generate_random_secret() {
 }
 
 # Interactive Helpers
+# True when a terminal can really be opened. [[ -c /dev/tty ]] is true without one (curl | bash
+# from cron, CI or ssh without -t), and opening it then fails.
+have_tty() { { : </dev/tty; } 2>/dev/null; }
+
 prompt_input() {
   local prompt_text="$1"
   local default_val="$2"
   local var_name="$3"
   local input=""
 
-  if [[ -t 0 ]] || [[ -c /dev/tty ]]; then
+  if have_tty; then
     echo -en "${BOLD}${prompt_text} [${default_val}]: ${NC}" > /dev/tty
     read -r input < /dev/tty || true
   fi
@@ -800,7 +804,7 @@ prompt_secret() {
   local var_name="$3"
   local input=""
 
-  if [[ -t 0 ]] || [[ -c /dev/tty ]]; then
+  if have_tty; then
     echo -en "${BOLD}${prompt_text}: ${NC}" > /dev/tty
     read -rs input < /dev/tty || true
     echo "" > /dev/tty
@@ -894,6 +898,10 @@ if [[ $IS_AGENT -eq 1 ]]; then
   NODE_IP="${TAKO_PUBLIC_IP:-$PUBLIC_IP}"
   NODE_PRIVATE_IP="${TAKO_PRIVATE_IP:-$PRIVATE_IP}"
 
+  if [[ -z "$MASTER_URL" ]] && ! have_tty; then
+    echo -e "${RED}[ERROR] No terminal to ask for the master address. Pass --master <MASTER_IP:50051>, or copy the full install command from the console (Nodes > Add node).${NC}" >&2
+    exit 1
+  fi
   if [[ -z "$MASTER_URL" ]]; then
     prompt_input "Enter Master gRPC URL (<master-ip>:50051)" "${PUBLIC_IP}:50051" MASTER_URL
   fi
@@ -901,7 +909,7 @@ if [[ $IS_AGENT -eq 1 ]]; then
   if [[ -z "$AGENT_TOKEN" ]]; then
     prompt_secret "Enter Enrollment Token from Master Server" "" AGENT_TOKEN
     if [[ -z "$AGENT_TOKEN" ]]; then
-      echo -e "${RED}[ERROR] Enrollment Token is required for worker node.${NC}"
+      echo -e "${RED}[ERROR] Enrollment Token is required for worker node: pass --token <TOKEN> (or set TAKO_AGENT_TOKEN) when there is no terminal to ask on.${NC}"
       exit 1
     fi
   fi
