@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Stable images on GHCR.** Pushing a `v*` tag builds `ghcr.io/gettako/tako-server`, `tako-agent` and `tako-console` for amd64 and arm64 and publishes them under the tag, built as the `stable` channel with the tag's commit. Nothing is built on ordinary pushes. Run the workflow by hand with a tag name to publish images for a release made earlier.
+
 ## [0.3.1] - 2026-12-19
 
 ### Added
