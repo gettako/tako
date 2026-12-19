@@ -9,8 +9,9 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-19, cluster on `dev+64ff586` (registry,
-autoscaling, invite, password change, build cache invalidation).
+Latest partial pass: 2026-12-19, cluster on `dev+cd2ef4b` (registry
+credentials, autoscaling retest, canonical route retest, password
+change and CLI reset-password).
 
 ## Deploy sources
 
@@ -24,10 +25,10 @@ autoscaling, invite, password change, build cache invalidation).
 - ✅ Pull an image from a private registry with stored credentials:
   image absent locally, pull authenticated, deployment live, image
   present afterwards (2026-12-19)
-- ⚠️ Wrong registry credentials fail the deployment, but the headline
-  error is a misleading "no such container" after a health-check
-  timeout; the 401 is only mid-log, framed as pull skipped/offline
-  (2026-12-19, #117)
+- ✅ Wrong registry credentials fail the deployment fast with the real
+  error as the headline: "pull failed ... 401 Unauthorized", no
+  health-check timeout, no misleading no-such-container message
+  (retested 2026-12-19, #117)
 - ✅ Cancel a running build and queued deployments (#31)
 - ✅ Watch paths and tag triggers are stored and validated (#30);
   ⬜ watch-path filtering proven against a real webhook push
@@ -94,14 +95,16 @@ autoscaling, invite, password change, build cache invalidation).
 - ✅ Raw `.env` editor accepts `export KEY=value` lines (code landed
   2026-12-18, #85)
 - ✅ Cron jobs run on schedule; failing commands record exit codes
-- ❌ Autoscaling reacts to CPU pressure only in the database: under a
-  2-core burn the replicas field rose 1 → 2 in ~31s and 2 → 3 in
-  ~46s, and fell back 3 → 1 within ~77s of the burn stopping, but
-  the running container count stayed 1 throughout (2026-12-19, #116)
-- ❌ A superseded deployment keeps its container and a Traefik route
-  claiming the canonical host, so the canonical domain kept serving
-  the old version minutes after the new deployment went live
-  (2026-12-19, #119)
+- ⚠️ Autoscaling now starts and stops real containers, but the count
+  overshoots during transitions: under a 2-core burn replicas 2 ran
+  3 containers and replicas 3 ran 6-7; after the burn stopped the
+  field fell back to 1 while 3 containers were still running over a
+  minute later (retested 2026-12-19, #116 reopened)
+- ✅ A superseded deployment no longer outranks the live one: after
+  redeploying a different image the canonical domain served the new
+  version within ~10s and kept serving it on every check for two
+  minutes; the old container stays only as rollback retention
+  (retested 2026-12-19, #119)
 - ✅ Replicas > 1: traffic spreads across replicas (30 requests split
   10/11/9), scale back down to 1 works, and a killed replica leaves
   the load-balancer rotation: 30/30 requests returned 200 after one
@@ -156,9 +159,16 @@ autoscaling, invite, password change, build cache invalidation).
   reusing the invite token was rejected (2026-12-19)
 - ✅ Expired invite is rejected with "This invitation has expired"
   (2026-12-19)
-- ⚠️ Password change: wrong current password rejected, old password
-  stops working, new password works, but other existing sessions
-  stay valid after the change (2026-12-19, #118)
+- ✅ Password change: wrong current password rejected, old password
+  stops working, new password works, other existing sessions are
+  revoked (401) while the changing session stays signed in
+  (retested 2026-12-19, #118)
+- ✅ CLI reset-password: `tako-server user reset-password <email>
+  --generate` resets the password, signs out all sessions, and the
+  generated password logs in while the old one is rejected; unknown
+  email and missing arguments fail with clear errors, and without a
+  terminal or --generate it refuses instead of reading a password
+  from stdin (2026-12-19, #120)
 - ✅ Audit log records deploys, snapshots, restores, setting changes
 - ⬜ TOTP two-factor login end to end with a real code
 - ⬜ Passkey login with a real authenticator
@@ -225,8 +235,7 @@ autoscaling, invite, password change, build cache invalidation).
 - ✅ Build cache reuse and invalidation: second build of the same repo
   hit the layer cache (35s against 81s, 2026-12-18); changing a
   dependency file copied into the image produced a new image with the
-  new content on redeploy, no stale layer (2026-12-19; the canonical
-  domain still served the old container for a different reason, #119)
+  new content on redeploy, no stale layer (2026-12-19)
 - ⬜ GitLab, Bitbucket, or Gitea providers (not implemented)
 
 ## Validation and honesty checks
