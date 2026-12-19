@@ -153,3 +153,28 @@ func BuildComposeRoutes(srv db.Service, doms []db.ServiceDomain, extra []string)
 	}
 	return routes, nil
 }
+
+// PathRoute is a domain restricted to a path prefix. It is sent to the agent separately from the
+// plain domain list so the host is not also routed as a catch-all.
+type PathRoute struct {
+	Domain       string `json:"domain"`
+	Path         string `json:"path"`
+	InternalPath string `json:"internalPath,omitempty"`
+	EnableTLS    bool   `json:"enableTls"`
+}
+
+// pathRouteOf reports whether d is routed only under a path prefix. Compose services keep their
+// own routing and ignore paths.
+func pathRouteOf(d db.ServiceDomain, compose bool) (PathRoute, bool) {
+	path := strings.TrimRight(strings.TrimSpace(d.Path), "/")
+	if compose || path == "" {
+		return PathRoute{}, false
+	}
+	host := strings.TrimSpace(d.Domain)
+	return PathRoute{
+		Domain:       host,
+		Path:         path,
+		InternalPath: d.InternalPath,
+		EnableTLS:    d.Ssl != 0 && !strings.HasSuffix(host, ".sslip.io") && !strings.HasSuffix(host, ".nip.io"),
+	}, true
+}

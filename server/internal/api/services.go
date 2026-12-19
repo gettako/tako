@@ -637,11 +637,11 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			domainsByService := make(map[string][]string)
 			domainDetailsByService := make(map[string][]ServiceDomainResponse)
-			if rows, err := orch.DB().QueryContext(r.Context(), "SELECT service_id, id, domain, ssl, is_primary, port, path, target_service, certificate_type, created_at FROM service_domains"); err == nil {
+			if rows, err := orch.DB().QueryContext(r.Context(), "SELECT service_id, id, domain, ssl, is_primary, port, path, internal_path, target_service, certificate_type, created_at FROM service_domains"); err == nil {
 				for rows.Next() {
 					var sID string
 					var d db.ServiceDomain
-					if err := rows.Scan(&sID, &d.ID, &d.Domain, &d.Ssl, &d.IsPrimary, &d.Port, &d.Path, &d.TargetService, &d.CertificateType, &d.CreatedAt); err == nil {
+					if err := rows.Scan(&sID, &d.ID, &d.Domain, &d.Ssl, &d.IsPrimary, &d.Port, &d.Path, &d.InternalPath, &d.TargetService, &d.CertificateType, &d.CreatedAt); err == nil {
 						domainsByService[sID] = append(domainsByService[sID], d.Domain)
 						domainDetailsByService[sID] = append(domainDetailsByService[sID], ServiceDomainResponse{
 							ID:            d.ID,
@@ -650,6 +650,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 							Primary:       d.IsPrimary != 0,
 							Port:          d.Port,
 							Path:          d.Path,
+							InternalPath:  d.InternalPath,
 							TargetService: d.TargetService,
 							CreatedAt:     d.CreatedAt.Format(time.RFC3339),
 						})
@@ -780,6 +781,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					Primary:       d.IsPrimary != 0,
 					Port:          d.Port,
 					Path:          d.Path,
+					InternalPath:  d.InternalPath,
 					TargetService: d.TargetService,
 					CreatedAt:     d.CreatedAt.Format(time.RFC3339),
 				})
@@ -1207,9 +1209,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						port = 80
 					}
 					target, _ := orchestrator.ResolveDomainTarget(srv, d.TargetService)
-					path := d.Path
-					if path == "" {
-						path = "/"
+					path, internalPath, perr := normalizeDomainPaths(d.Path, d.InternalPath)
+					if perr != nil {
+						continue
 					}
 					sslVal := int64(1)
 					if d.SSL != nil && !*d.SSL {
@@ -1227,6 +1229,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						IsPrimary:       isPri,
 						Port:            port,
 						Path:            path,
+						InternalPath:    internalPath,
 						CertificateType: "letsencrypt",
 						TargetService:   target,
 					})
@@ -1248,6 +1251,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					Primary:       d.IsPrimary != 0,
 					Port:          d.Port,
 					Path:          d.Path,
+					InternalPath:  d.InternalPath,
 					TargetService: d.TargetService,
 					CreatedAt:     d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 				}

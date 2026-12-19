@@ -61,9 +61,19 @@ type DeploymentConfigSnapshot struct {
 	HealthCheckTimeout      int64  `json:"healthCheckTimeout,omitempty"`
 	HealthCheckRetries      int64  `json:"healthCheckRetries,omitempty"`
 	HealthCheckInitialDelay int64  `json:"healthCheckInitialDelay,omitempty"`
+	// Env holds the service env vars exactly as stored (secrets stay encrypted). nil means the
+	// snapshot predates env capture, so a rollback leaves the current env untouched.
+	Env []SnapshotEnvVar `json:"env,omitempty"`
 }
 
-func marshalDeploymentConfigSnapshot(srv db.Service) string {
+// SnapshotEnvVar is one stored env var inside a DeploymentConfigSnapshot.
+type SnapshotEnvVar struct {
+	Key      string `json:"key"`
+	Value    string `json:"value"`
+	IsSecret int64  `json:"isSecret,omitempty"`
+}
+
+func (o *Orchestrator) marshalDeploymentConfigSnapshot(ctx context.Context, srv db.Service) string {
 	snap := DeploymentConfigSnapshot{
 		Image:                   srv.Image,
 		CommitHash:              srv.CommitHash,
@@ -75,6 +85,12 @@ func marshalDeploymentConfigSnapshot(srv db.Service) string {
 		HealthCheckTimeout:      srv.HealthCheckTimeout,
 		HealthCheckRetries:      srv.HealthCheckRetries,
 		HealthCheckInitialDelay: srv.HealthCheckInitialDelay,
+	}
+	if envDB, err := o.queries.ListServiceEnvVars(ctx, srv.ID); err == nil {
+		snap.Env = make([]SnapshotEnvVar, 0, len(envDB))
+		for _, ev := range envDB {
+			snap.Env = append(snap.Env, SnapshotEnvVar{Key: ev.Key, Value: ev.Value, IsSecret: ev.IsSecret})
+		}
 	}
 	b, _ := json.Marshal(snap)
 	return string(b)
@@ -854,6 +870,8 @@ type ServiceRouteSyncPayload struct {
 	HealthCheckPath string   `json:"healthCheckPath,omitempty"`
 	// Routes is set for Compose services and replaces Domains/TargetPort on the agent.
 	Routes []ComposeRoute `json:"routes,omitempty"`
+	// PathRoutes are domains restricted to a path prefix; they are not in Domains.
+	PathRoutes []PathRoute `json:"pathRoutes,omitempty"`
 }
 
 // SyncServiceRoutes pushes the service's current domains and maintenance state directly to the
@@ -872,16 +890,27 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 	enableTLS := false
 	targetPort := 0
 
+	compose := strings.TrimSpace(srv.ComposeFile) != ""
+	var pathRoutes []PathRoute
 	for _, d := range domainsDB {
 		trimmed := strings.TrimSpace(d.Domain)
 		if trimmed == "" {
 			continue
 		}
-		domainList = append(domainList, trimmed)
+		pr, isPath := pathRouteOf(d, compose)
+		if isPath {
+			pathRoutes = append(pathRoutes, pr)
+			enableTLS = enableTLS || pr.EnableTLS
+		} else {
+			domainList = append(domainList, trimmed)
+		}
 		if d.IsPrimary != 0 && d.Port > 0 {
 			targetPort = int(d.Port)
 		} else if targetPort == 0 && d.Port > 0 {
 			targetPort = int(d.Port)
+		}
+		if isPath {
+			continue
 		}
 		if d.Ssl != 0 && !strings.HasSuffix(trimmed, ".sslip.io") && !strings.HasSuffix(trimmed, ".nip.io") {
 			enableTLS = true
@@ -924,6 +953,7 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 	payload := ServiceRouteSyncPayload{
 		ServiceName:     srv.Slug,
 		Domains:         domainList,
+		PathRoutes:      pathRoutes,
 		TargetPort:      targetPort,
 		EnableTLS:       enableTLS,
 		MaintenanceMode: srv.MaintenanceMode != 0,
@@ -1080,7 +1110,7 @@ func (o *Orchestrator) triggerDeploy(ctx context.Context, serviceID, branch, com
 	// Run deployment pipeline asynchronously with updated service object
 	srv.CommitHash = targetCommit
 	srv.Branch = targetBranch // this deploy only; the service keeps its configured branch
-	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ?, trigger = 'manual' WHERE id = ?", marshalDeploymentConfigSnapshot(srv), depID)
+	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ?, trigger = 'manual' WHERE id = ?", o.marshalDeploymentConfigSnapshot(ctx, srv), depID)
 	o.startPipeline(srv, depID, previewDomain, previewURL, onStart)
 
 	return &dep, nil
@@ -1103,7 +1133,13 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		// Gather domains
 		domainsDB, _ := o.queries.ListServiceDomains(bgCtx, srv.ID)
 		domainList := make([]string, 0, len(domainsDB)+2)
+		var pathRoutes []PathRoute
+		composeSrv := strings.TrimSpace(srv.ComposeFile) != ""
 		for _, d := range domainsDB {
+			if pr, ok := pathRouteOf(d, composeSrv); ok {
+				pathRoutes = append(pathRoutes, pr)
+				continue
+			}
 			domainList = append(domainList, d.Domain)
 		}
 
@@ -1409,6 +1445,10 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				envMap["_TAKO_DOMAIN_ROUTES"] = string(b)
 			}
 		}
+		if len(pathRoutes) > 0 {
+			b, _ := json.Marshal(pathRoutes)
+			envMap["_TAKO_PATH_ROUTES"] = string(b)
+		}
 		replicas := srv.Replicas
 		if replicas < 1 {
 			replicas = 1
@@ -1533,7 +1573,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 						srv.CommitHash = curDep.CommitHash
 					}
 					// Refresh config snapshot upon reaching live so commit/branch resolved during clone are recorded.
-					_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET config_snapshot = ? WHERE id = ?", marshalDeploymentConfigSnapshot(srv), depID)
+					_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET config_snapshot = ? WHERE id = ?", o.marshalDeploymentConfigSnapshot(bgCtx, srv), depID)
 				}
 
 				o.DispatchDeploymentNotification(bgCtx, DeploymentNotificationData{
@@ -1929,6 +1969,9 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 				srv.HealthCheckRetries = snap.HealthCheckRetries
 			}
 			srv.HealthCheckInitialDelay = snap.HealthCheckInitialDelay
+			if snap.Env != nil {
+				o.restoreServiceEnv(ctx, srv.ID, snap.Env)
+			}
 		}
 	}
 
@@ -2016,10 +2059,25 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 		},
 	})
 
-	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ?, trigger = ? WHERE id = ?", marshalDeploymentConfigSnapshot(srv), trigger, newDepID)
+	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ?, trigger = ? WHERE id = ?", o.marshalDeploymentConfigSnapshot(ctx, srv), trigger, newDepID)
 	o.startPipeline(srv, newDepID, previewDomain, previewURL, nil)
 
 	return &dep, nil
+}
+
+// restoreServiceEnv replaces the service's env vars with a rollback target's snapshot so the
+// rollback deployment runs with the env that was healthy, not the one that just failed.
+func (o *Orchestrator) restoreServiceEnv(ctx context.Context, serviceID string, env []SnapshotEnvVar) {
+	_ = o.queries.DeleteServiceEnvVars(ctx, serviceID)
+	for _, ev := range env {
+		_, _ = o.queries.CreateServiceEnvVar(ctx, db.CreateServiceEnvVarParams{
+			ID:        "env-" + randomHex(8),
+			ServiceID: serviceID,
+			Key:       ev.Key,
+			Value:     ev.Value,
+			IsSecret:  ev.IsSecret,
+		})
+	}
 }
 
 func randomHex(n int) string {

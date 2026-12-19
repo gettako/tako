@@ -501,6 +501,9 @@ func (d *Daemon) consumeDockerEvents(ctx context.Context) {
 			if event.Action == "die" || event.Action == "oom" || event.Action == "start" {
 				log.Printf("[tako-agent] docker event: %s on container %s", event.Action, event.Actor.ID[:12])
 			}
+			if event.Action == "die" || event.Action == "start" {
+				d.syncReplicaRouting(ctx, event.Actor.Attributes)
+			}
 			if event.Action == "oom" {
 				d.containerEvents.push(&takov1.ContainerEvent{
 					ContainerName: event.Actor.Attributes["name"],
@@ -509,6 +512,40 @@ func (d *Daemon) consumeDockerEvents(ctx context.Context) {
 				})
 			}
 		}
+	}
+}
+
+// syncReplicaRouting keeps a multi-replica service's load balancer in step with which replicas
+// run: a replica that died (docker kill, crash) stops receiving requests until it runs again.
+func (d *Daemon) syncReplicaRouting(ctx context.Context, attrs map[string]string) {
+	serviceName, depID := attrs["tako.service.name"], attrs["tako.deployment.id"]
+	if attrs["tako.replica.index"] == "" || serviceName == "" || depID == "" {
+		return
+	}
+	all, err := d.dockerCli.ListContainers(ctx, true)
+	if err != nil {
+		return
+	}
+	var names []string
+	running := map[string]bool{}
+	for _, c := range all {
+		if c.Labels["tako.deployment.id"] != depID || c.Labels["tako.replica.index"] == "" || len(c.Names) == 0 {
+			continue
+		}
+		name := strings.TrimPrefix(c.Names[0], "/")
+		names = append(names, name)
+		running[name] = c.State == "running"
+	}
+	sort.Strings(names)
+	dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
+	if dynamicDir == "" {
+		dynamicDir = "/etc/tako/traefik/dynamic"
+	}
+	wrote, err := traefik.SyncServerHosts(dynamicDir, serviceName, names, func(h string) bool { return running[h] })
+	if err != nil {
+		log.Printf("[tako-agent] replica routing sync for %s failed: %v", serviceName, err)
+	} else if wrote {
+		log.Printf("[tako-agent] replica routing for %s updated after %s on %s", serviceName, attrs["name"], depID)
 	}
 }
 
@@ -1107,6 +1144,8 @@ type routeSyncPayload struct {
 	HealthCheckPath string   `json:"healthCheckPath,omitempty"`
 	// Routes is set for Compose services and replaces Domains/TargetPort.
 	Routes []traefik.ComposeRoute `json:"routes,omitempty"`
+	// PathRoutes are domains restricted to a path prefix, kept out of Domains.
+	PathRoutes []traefik.PathRoute `json:"pathRoutes,omitempty"`
 }
 
 // ApplyRouteSyncAction decodes a sync-routes action payload and writes or removes the
@@ -1125,7 +1164,7 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 		return fmt.Errorf("sync-routes requires a serviceName")
 	}
 
-	if len(payload.Domains) == 0 && len(payload.Routes) == 0 {
+	if len(payload.Domains) == 0 && len(payload.Routes) == 0 && len(payload.PathRoutes) == 0 {
 		return traefik.RemoveDynamicConfig(dynamicDir, serviceName)
 	}
 
@@ -1175,6 +1214,7 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 		ContainerName:   containerHost,
 		ContainerNames:  containerHosts,
 		Domains:         payload.Domains,
+		PathRoutes:      payload.PathRoutes,
 		TargetPort:      targetPort,
 		EnableTLS:       payload.EnableTLS,
 		Network:         "tako-network",

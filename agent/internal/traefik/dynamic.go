@@ -5,15 +5,22 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
+
+// normalizePath returns p with a single leading slash and no trailing slash ("" becomes "/").
+func normalizePath(p string) string {
+	p = "/" + strings.Trim(strings.TrimSpace(p), "/")
+	return p
+}
 
 // WriteDynamicConfig generates and saves a Traefik v3 dynamic YAML routing file.
 // - Production custom domains (cfg.EnableTLS=true): HTTPS router + HTTP→HTTPS redirect router.
 // - Preview sslip.io domains (cfg.EnableTLS=false): plain HTTP router only.
 // The backend URL always uses the actual Docker container hostname: tako-app-<serviceName>.
 func WriteDynamicConfig(dir string, cfg RouteConfig) error {
-	if dir == "" || len(cfg.Domains) == 0 || cfg.TargetPort <= 0 {
+	if dir == "" || (len(cfg.Domains) == 0 && len(cfg.PathRoutes) == 0) || cfg.TargetPort <= 0 {
 		return nil
 	}
 
@@ -110,11 +117,58 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		}
 	}
 
+	// Path-restricted routers outrank the host catch-all routers above.
+	var pathMiddlewares strings.Builder
+	needsRedirect := len(tlsDomains) > 0
+	for i, pr := range cfg.PathRoutes {
+		host, path := strings.TrimSpace(pr.Domain), normalizePath(pr.Path)
+		if host == "" || path == "/" {
+			continue
+		}
+		rule := fmt.Sprintf("Host(`%s`) && PathPrefix(`%s`)", host, path)
+		priority := 200 + len(path)
+		var mws []string
+		internal := normalizePath(pr.InternalPath)
+		if internal != path {
+			mwName := fmt.Sprintf("%s-path%d", configName, i)
+			if internal == "/" {
+				pathMiddlewares.WriteString(fmt.Sprintf("    %s:\n      stripPrefix:\n        prefixes:\n          - \"%s\"\n", mwName, path))
+			} else {
+				pathMiddlewares.WriteString(fmt.Sprintf("    %s:\n      replacePathRegex:\n        regex: \"^%s(/.*)?$\"\n        replacement: \"%s$1\"\n", mwName, regexp.QuoteMeta(path), internal))
+			}
+			mws = append(mws, mwName)
+		}
+		writeRouter := func(name string, entry string, tls bool, extra []string) {
+			b.WriteString(fmt.Sprintf("    %s:\n      rule: \"%s\"\n      entryPoints:\n        - %s\n      priority: %d\n", name, rule, entry, priority))
+			if tls {
+				b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
+			}
+			b.WriteString(fmt.Sprintf("      service: %s\n", configName))
+			all := append(append([]string{}, extra...), cfg.Middlewares...)
+			if len(all) > 0 {
+				b.WriteString("      middlewares:\n")
+				for _, m := range all {
+					b.WriteString(fmt.Sprintf("        - %s\n", m))
+				}
+			}
+		}
+		if pr.EnableTLS && cfg.EnableTLS && !IsWildcardDomain(host) {
+			writeRouter(fmt.Sprintf("%s-path%d-secure", configName, i), "websecure", true, mws)
+			b.WriteString(fmt.Sprintf("    %s-path%d-web:\n      rule: \"%s\"\n      entryPoints:\n        - web\n      priority: %d\n      middlewares:\n        - %s-redirect-ssl\n      service: %s\n", configName, i, rule, priority, configName, configName))
+			needsRedirect = true
+		} else {
+			writeRouter(fmt.Sprintf("%s-path%d", configName, i), "web", false, mws)
+		}
+	}
+
 	// Middleware definitions (must be after all routers)
-	if len(tlsDomains) > 0 {
+	if needsRedirect || pathMiddlewares.Len() > 0 {
 		b.WriteString("  middlewares:\n")
-		b.WriteString(fmt.Sprintf("    %s-redirect-ssl:\n", configName))
-		b.WriteString("      redirectScheme:\n        scheme: https\n        permanent: true\n")
+		if needsRedirect {
+			b.WriteString(fmt.Sprintf("    %s-redirect-ssl:\n", configName))
+			b.WriteString("      redirectScheme:\n        scheme: https\n        permanent: true\n")
+		}
+		b.WriteString(pathMiddlewares.String())
 	}
 
 	// Service backend — MUST use the actual Docker container hostname

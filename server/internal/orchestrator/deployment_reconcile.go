@@ -204,7 +204,7 @@ func (o *Orchestrator) resolveInterrupted(ctx context.Context, nodeID, depID str
 			_, _ = o.db.ExecContext(ctx, "UPDATE services SET commit_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", dep.CommitHash, srv.ID)
 			srv.CommitHash = dep.CommitHash
 		}
-		_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ? WHERE id = ?", marshalDeploymentConfigSnapshot(srv), depID)
+		_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ? WHERE id = ?", o.marshalDeploymentConfigSnapshot(ctx, srv), depID)
 	} else {
 		// A failed deployment only takes the service down if nothing else is serving it.
 		var serving int

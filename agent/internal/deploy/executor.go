@@ -172,6 +172,19 @@ func (e *Executor) ExecuteDeployWithCallback(
 		}
 	}
 
+	// Domains restricted to a path prefix arrive separately so they never act as host catch-alls.
+	var pathRoutes []traefik.PathRoute
+	if raw := strings.TrimSpace(req.GetEnvVars()["_TAKO_PATH_ROUTES"]); raw != "" {
+		if err := json.Unmarshal([]byte(raw), &pathRoutes); err != nil {
+			return fmt.Errorf("invalid _TAKO_PATH_ROUTES: %w", err)
+		}
+		for _, pr := range pathRoutes {
+			if pr.EnableTLS {
+				hasCustomDomain = true
+			}
+		}
+	}
+
 	// Separate preview domain (sslip.io / nip.io / xip.io) from canonical/custom domains
 	var previewDomains []string
 	var canonicalDomains []string
@@ -516,6 +529,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 				ContainerNames:  replicaNames,
 				Domains:         canonicalDomains,
 				TargetPort:      targetPort,
+				PathRoutes:      pathRoutes,
 				EnableTLS:       hasCustomDomain,
 				Network:         "tako-network",
 				MaintenanceMode: req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true",
