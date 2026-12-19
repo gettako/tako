@@ -14,13 +14,25 @@ import {
 export function serviceStatusReason(
   service: Pick<
     ProjectService,
-    "status" | "targetNodeId" | "lastDeployment" | "oomKills"
+    | "status"
+    | "targetNodeId"
+    | "lastDeployment"
+    | "oomKills"
+    | "containerState"
+    | "containerHealth"
   >,
   nodes: Pick<ClusterNode, "id" | "name" | "status">[]
 ): string | null {
   const node = nodes.find((n) => n.id === service.targetNodeId)
   if (node?.status === NODE_STATUS.OFFLINE) {
     return `${node.name} is offline`
+  }
+
+  if (service.containerState === "restarting") {
+    return "Container is restarting"
+  }
+  if (service.containerHealth === "unhealthy") {
+    return "Health check is failing"
   }
 
   if (service.status !== SERVICE_STATUS.RUNNING) {

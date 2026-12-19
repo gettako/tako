@@ -270,6 +270,9 @@ export interface ProjectService {
   /** OOM kills in the last 24 hours and when the latest happened. */
   oomKills?: number
   lastOomAt?: string
+  /** Docker state and health of the running container, when the agent reports them. */
+  containerState?: string
+  containerHealth?: string
   projectId: string
   name: string
   slug: string

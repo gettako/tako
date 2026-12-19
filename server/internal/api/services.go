@@ -119,6 +119,10 @@ type ServiceUsageResponse struct {
 	MemoryLimitMB int64   `json:"memoryLimitMb"`
 	NetworkRxKBps float64 `json:"networkRxKbps"`
 	NetworkTxKBps float64 `json:"networkTxKbps"`
+	// ContainerState and ContainerHealth are the Docker state ("restarting") and health status
+	// ("unhealthy") of the running container, empty when the agent does not report them.
+	ContainerState  string `json:"containerState,omitempty"`
+	ContainerHealth string `json:"containerHealth,omitempty"`
 }
 
 // ServiceAutoScalingResponse models autoscaling parameters and triggers for horizontal replica management.
@@ -149,6 +153,8 @@ type ServiceDomainResponse struct {
 	Ingress string `json:"ingress,omitempty"`
 	// Warning is set when the domain is saved but cannot serve traffic yet.
 	Warning string `json:"warning,omitempty"`
+	// DNS is the lookup made when the domain was added. Set on create only.
+	DNS *DomainDNS `json:"dns,omitempty"`
 }
 
 // ComposeServiceResponse is one service of a Compose stack that a domain can target.
@@ -667,7 +673,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					if err := rows.Scan(&id, &sID, &key, &val, &isSecret); err == nil {
 						maskedVal := val
 						if isSecret == 1 || strings.Contains(strings.ToUpper(key), "PASSWORD") {
-							maskedVal = "••••••••"
+							maskedVal = secretMask
 						}
 						envVarsByService[sID] = append(envVarsByService[sID], ServiceEnvVarResponse{
 							ID:       id,
@@ -725,11 +731,13 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				if !hasNode || node.Status != "offline" {
 					if pt, ok := orch.GetLatestServiceTelemetry(s.ID, s.Slug); ok {
 						usage = &ServiceUsageResponse{
-							CPUPercent:    pt.CPUPercent,
-							MemoryUsedMB:  pt.MemoryUsedMB,
-							MemoryLimitMB: pt.MemoryLimitMB,
-							NetworkRxKBps: pt.NetworkRxKBps,
-							NetworkTxKBps: pt.NetworkTxKBps,
+							CPUPercent:      pt.CPUPercent,
+							MemoryUsedMB:    pt.MemoryUsedMB,
+							MemoryLimitMB:   pt.MemoryLimitMB,
+							NetworkRxKBps:   pt.NetworkRxKBps,
+							NetworkTxKBps:   pt.NetworkTxKBps,
+							ContainerState:  pt.State,
+							ContainerHealth: pt.Health,
 						}
 					}
 				}
@@ -793,7 +801,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				envVars = append(envVars, ServiceEnvVarResponse{
 					ID:       ev.ID,
 					Key:      ev.Key,
-					Value:    ev.Value,
+					Value:    maskIfSecret(ev.Value, ev.IsSecret == 1),
 					IsSecret: ev.IsSecret == 1,
 				})
 			}
@@ -801,11 +809,13 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			var usage *ServiceUsageResponse
 			if pt, ok := orch.GetLatestServiceTelemetry(srv.ID, srv.Slug); ok && node.Status != "offline" {
 				usage = &ServiceUsageResponse{
-					CPUPercent:    pt.CPUPercent,
-					MemoryUsedMB:  pt.MemoryUsedMB,
-					MemoryLimitMB: pt.MemoryLimitMB,
-					NetworkRxKBps: pt.NetworkRxKBps,
-					NetworkTxKBps: pt.NetworkTxKBps,
+					CPUPercent:      pt.CPUPercent,
+					MemoryUsedMB:    pt.MemoryUsedMB,
+					MemoryLimitMB:   pt.MemoryLimitMB,
+					NetworkRxKBps:   pt.NetworkRxKBps,
+					NetworkTxKBps:   pt.NetworkTxKBps,
+					ContainerState:  pt.State,
+					ContainerHealth: pt.Health,
 				}
 			}
 
@@ -814,9 +824,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				Usage:         usage,
 			})
 			applyOOM(&sResp, orch.OOMSummaries(r.Context())[srv.ID])
-			if u, ok := GetUserFromContext(r.Context()); !ok || u.Role != "admin" {
-				sResp.ConnectionString = maskConnectionString(sResp.ConnectionString)
-			}
+			sResp.ConnectionString = maskConnectionString(sResp.ConnectionString)
 			if node.Name != "" {
 				sResp.NodeName = node.Name
 			}
@@ -1174,6 +1182,14 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			if req.EnvVars != nil {
+				kept := map[string]string{}
+				if existing, listErr := orch.Queries().ListServiceEnvVars(r.Context(), id); listErr == nil {
+					for _, ev := range existing {
+						if ev.IsSecret == 1 {
+							kept[ev.Key] = ev.Value
+						}
+					}
+				}
 				_ = orch.Queries().DeleteServiceEnvVars(r.Context(), id)
 				for _, v := range *req.EnvVars {
 					if v.Key == "" {
@@ -1183,7 +1199,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					valToStore := v.Value
 					if v.IsSecret {
 						isSec = 1
-						if enc, err := security.Encrypt(v.Value); err == nil {
+						if old, ok := kept[v.Key]; ok && v.Value == secretMask {
+							valToStore = old
+						} else if enc, err := security.Encrypt(v.Value); err == nil {
 							valToStore = enc
 						}
 					}
@@ -1262,7 +1280,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				envResponses[i] = ServiceEnvVarResponse{
 					ID:       ev.ID,
 					Key:      ev.Key,
-					Value:    ev.Value,
+					Value:    maskIfSecret(ev.Value, ev.IsSecret != 0),
 					IsSecret: ev.IsSecret != 0,
 				}
 			}
@@ -1345,6 +1363,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		// Domains
 		r.Get("/{id}/domains", handleListServiceDomains(orch))
 		r.Post("/{id}/domains", handleCreateServiceDomain(orch))
+		r.Post("/{id}/domains/dns-check", handleCheckServiceDomainDNS(orch))
 		r.Delete("/{id}/domains/{domainId}", handleDeleteServiceDomain(orch))
 		r.Patch("/{id}/domains/{domainId}/primary", handleSetServiceDomainPrimary(orch))
 

@@ -70,6 +70,14 @@ type ServiceTelemetryPoint struct {
 	NetworkTxKBps  float64   `json:"networkTxKbps"`
 	DiskReadBytes  int64     `json:"diskReadBytes"`
 	DiskWriteBytes int64     `json:"diskWriteBytes"`
+	// State and Health are the Docker container state and health status, empty from older agents.
+	State  string `json:"state,omitempty"`
+	Health string `json:"health,omitempty"`
+}
+
+// Troubled reports a container that is restarting or failing its health check.
+func (p ServiceTelemetryPoint) Troubled() bool {
+	return p.State == "restarting" || p.Health == "unhealthy"
 }
 
 // TelemetryStore caches real-time container metrics and a rolling window of history for dashboard charts.
@@ -106,6 +114,8 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 			NetworkTxKBps:  c.GetNetworkTxKbps(),
 			DiskReadBytes:  c.GetDiskReadBytes(),
 			DiskWriteBytes: c.GetDiskWriteBytes(),
+			State:          c.GetState(),
+			Health:         c.GetHealth(),
 		}
 
 		keys := make(map[string]struct{})
@@ -125,7 +135,15 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 		}
 
 		for k := range keys {
+			// With several replicas, a troubled one is not hidden by a healthy one in the same batch.
+			if prev, ok := t.latest[k]; ok && prev.Timestamp.Equal(now) && prev.Troubled() && !pt.Troubled() {
+				pt.State, pt.Health = prev.State, prev.Health
+			}
 			t.latest[k] = pt
+			if c.GetState() == "restarting" {
+				// No stats while restarting: keep zeros out of the charts.
+				continue
+			}
 			hist := t.history[k]
 			hist = append(hist, pt)
 			if len(hist) > 300 {

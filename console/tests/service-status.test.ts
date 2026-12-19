@@ -31,6 +31,15 @@ const svc = (over: Record<string, unknown>) =>
   }) as Parameters<typeof serviceStatusReason>[0]
 
 describe("serviceStatusReason", () => {
+  it("reports a restarting container and a failing health check", () => {
+    expect(
+      serviceStatusReason(svc({ containerState: "restarting" }), nodes)
+    ).toBe("Container is restarting")
+    expect(
+      serviceStatusReason(svc({ containerHealth: "unhealthy" }), nodes)
+    ).toBe("Health check is failing")
+  })
+
   it("says nothing for a healthy service", () => {
     expect(serviceStatusReason(svc({}), nodes)).toBeNull()
   })

@@ -1072,6 +1072,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/services/{id}/domains/dns-check:
+    post:
+      summary: Check a domain's DNS
+      description: Looks the domain up from the server and reports whether it resolves to this service's node, resolves elsewhere, or does not resolve yet, with the A record to create. Changes nothing.
+      operationId: checkServiceDomainDns
+      tags:
+      - Domains
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - domain
+              properties:
+                domain:
+                  type: string
+                  example: app.example.com
+      responses:
+        '200':
+          description: DNS lookup result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [resolves_here, resolves_elsewhere, unresolved]
+                  resolvedIps:
+                    type: array
+                    items:
+                      type: string
+                  record:
+                    type: string
+        '400':
+          description: Invalid domain
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/domains/{domainId}:
     delete:
       summary: Remove custom domain
@@ -5261,6 +5309,20 @@ components:
         warning:
           type: string
           description: Set when a domain was just added but cannot serve traffic yet, for example because its server has no active ingress.
+        dns:
+          type: object
+          description: DNS lookup made when the domain was added. Reported only, adding the domain is never blocked on it.
+          properties:
+            status:
+              type: string
+              enum: [resolves_here, resolves_elsewhere, unresolved]
+            resolvedIps:
+              type: array
+              items:
+                type: string
+            record:
+              type: string
+              description: The A record to create, for example `A app.example.com 203.0.113.5`.
         path_prefix:
           type: string
           default: ''

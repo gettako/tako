@@ -9,7 +9,12 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// handleListServiceEnvVars retrieves service environment variables, decrypting secrets and optionally masking them.
+// secretMask is returned in place of every secret value. Secrets are write-only:
+// no endpoint returns the stored value, and sending the mask back on save keeps
+// the stored value unchanged.
+const secretMask = "••••••••"
+
+// handleListServiceEnvVars lists service environment variables. Secret values are never returned.
 func handleListServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "id")
@@ -19,14 +24,14 @@ func handleListServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFunc 
 			return
 		}
 
-		reveal := r.URL.Query().Get("reveal") == "true"
 		res := make([]ServiceEnvVarResponse, 0, len(envDB))
 		serviceKeyMap := make(map[string]bool, len(envDB))
 		for _, ev := range envDB {
-			decrypted, _ := security.Decrypt(ev.Value)
-			val := decrypted
-			if ev.IsSecret == 1 && !reveal {
-				val = "••••••••"
+			val := ev.Value
+			if ev.IsSecret == 1 {
+				val = secretMask
+			} else {
+				val, _ = security.Decrypt(ev.Value)
 			}
 			serviceKeyMap[ev.Key] = true
 			res = append(res, ServiceEnvVarResponse{
@@ -43,10 +48,9 @@ func handleListServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFunc 
 				if projEnvs, errP := orch.Queries().ListProjectEnvVars(r.Context(), srv.ProjectID); errP == nil {
 					for _, pev := range projEnvs {
 						if !serviceKeyMap[pev.Key] {
-							decrypted, _ := security.Decrypt(pev.Value)
-							val := decrypted
-							if pev.IsSecret == 1 && !reveal {
-								val = "••••••••"
+							val := secretMask
+							if pev.IsSecret != 1 {
+								val, _ = security.Decrypt(pev.Value)
 							}
 							res = append(res, ServiceEnvVarResponse{
 								ID:        pev.ID,
@@ -86,6 +90,16 @@ func handleUpdateServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 			return
 		}
 
+		// Secrets are write-only: a secret sent back as the mask keeps its stored value.
+		kept := map[string]string{}
+		if existing, listErr := orch.Queries().ListServiceEnvVars(r.Context(), id); listErr == nil {
+			for _, ev := range existing {
+				if ev.IsSecret == 1 {
+					kept[ev.Key] = ev.Value
+				}
+			}
+		}
+
 		// Delete existing
 		_ = orch.Queries().DeleteServiceEnvVars(r.Context(), id)
 
@@ -98,7 +112,9 @@ func handleUpdateServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 			valToStore := v.Value
 			if v.IsSecret {
 				isSec = 1
-				if enc, err := security.Encrypt(v.Value); err == nil {
+				if old, ok := kept[v.Key]; ok && v.Value == secretMask {
+					valToStore = old
+				} else if enc, err := security.Encrypt(v.Value); err == nil {
 					valToStore = enc
 				}
 			}
@@ -113,7 +129,7 @@ func handleUpdateServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 				res = append(res, ServiceEnvVarResponse{
 					ID:       ev.ID,
 					Key:      ev.Key,
-					Value:    v.Value,
+					Value:    maskIfSecret(v.Value, v.IsSecret),
 					IsSecret: ev.IsSecret == 1,
 				})
 			}
@@ -161,4 +177,11 @@ func handleUpdateServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 
 		RespondJSON(w, http.StatusOK, res)
 	}
+}
+
+func maskIfSecret(value string, secret bool) string {
+	if secret {
+		return secretMask
+	}
+	return value
 }

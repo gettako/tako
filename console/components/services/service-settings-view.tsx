@@ -10,8 +10,6 @@ import {
   Cpu,
   Database,
   Edit2,
-  Eye,
-  EyeOff,
   Globe,
   Loader2,
   Play,
@@ -43,16 +41,20 @@ import {
 import {
   Field,
   FieldError,
+  FieldDescription,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { MoveServiceDialog } from "@/components/services/move-service-dialog"
 import { useUpdateServiceEnvVars } from "@/hooks/use-env"
 import {
+  applyEnvPaste,
   formatRawEnv,
   normalizeEnvVarsPayload,
   parseRawEnv,
+  previewEnvPaste,
 } from "@/services/env.service"
 import {
   SearchableSelect,
@@ -72,6 +74,11 @@ import {
 import { useZodForm } from "@/hooks/use-zod-form"
 import { getServiceContainers, resolveDomainContainer } from "@/lib/container"
 import {
+  checkDomainDns,
+  type DomainDnsResult,
+} from "@/services/services.service"
+import {
+  describeDomainDns,
   domainEntryPoint,
   domainInternalPath,
   domainUrl,
@@ -92,6 +99,7 @@ import {
   ClusterNode,
   ProjectService,
   SERVICE_STATUS,
+  SERVICE_TYPE,
   ServiceBackupConfig,
   ServiceDomain,
   ServiceResourceSpecs,
@@ -219,6 +227,12 @@ export function ServiceSettingsView({
     service.restartPolicy
   )
   const [gitBranch, setGitBranch] = React.useState(service.gitBranch)
+  const isComposeService = service.type === SERVICE_TYPE.COMPOSE
+  const [gitRepo, setGitRepo] = React.useState(service.gitRepo ?? "")
+  // A compose service keeps the path of its compose file in the repository here.
+  const [composePath, setComposePath] = React.useState(
+    service.dockerfileContent ?? ""
+  )
   const [autoDeploy, setAutoDeploy] = React.useState(true)
   const [registryId, setRegistryId] = React.useState(service.registryId || "")
   const [triggerType, setTriggerType] = React.useState<"push" | "tag">(
@@ -271,6 +285,10 @@ export function ServiceSettingsView({
     setErrors: setDomainErrors,
   } = useZodForm(domainRouteSchema)
   const [addDomainDialogOpen, setAddDomainDialogOpen] = React.useState(false)
+  const [domainDns, setDomainDns] = React.useState<{
+    domain: string
+    dns: DomainDnsResult
+  } | null>(null)
   const [forceHttps, setForceHttps] = React.useState(true)
   const [http3Enabled, setHttp3Enabled] = React.useState(true)
 
@@ -330,9 +348,14 @@ export function ServiceSettingsView({
   const [envRawText, setEnvRawText] = React.useState(() =>
     (service.envVars || []).map((e) => `${e.key}=${e.value}`).join("\n")
   )
-  const [revealedSecrets, setRevealedSecrets] = React.useState<
-    Record<number, boolean>
-  >({})
+  const [pasteText, setPasteText] = React.useState<string | null>(null)
+  const pastePreview = React.useMemo(
+    () =>
+      pasteText === null
+        ? null
+        : previewEnvPaste(envVars, parseRawEnv(pasteText, envVars)),
+    [pasteText, envVars]
+  )
   const [envSaveError, setEnvSaveError] = React.useState<string | null>(null)
   const isSavingEnvRef = React.useRef(false)
 
@@ -470,6 +493,9 @@ export function ServiceSettingsView({
           | "on-failure"
           | "unless-stopped",
         gitBranch,
+        ...(isComposeService
+          ? { gitRepo, dockerfileContent: composePath.trim() }
+          : {}),
         registryId,
         triggerType,
         watchPaths: parsedWatchPaths,
@@ -559,6 +585,11 @@ export function ServiceSettingsView({
     setDomains(updated)
     resetNewDomainForm()
     setAddDomainDialogOpen(false)
+    // Reported only: the domain is already added whatever the lookup says.
+    setDomainDns(null)
+    checkDomainDns(service.id, host)
+      .then((dns) => setDomainDns({ domain: host, dns }))
+      .catch(() => setDomainDns(null))
     addAuditLog({
       action: "Domain Added",
       category: "config",
@@ -609,7 +640,8 @@ export function ServiceSettingsView({
     isSavingEnvRef.current = true
     setEnvSaveError(null)
     try {
-      const sourceItems = envMode === "raw" ? parseRawEnv(envRawText) : envVars
+      const sourceItems =
+        envMode === "raw" ? parseRawEnv(envRawText, envVars) : envVars
       const normalized = normalizeEnvVarsPayload(sourceItems)
       const saved = await updateEnvMutation.mutateAsync(normalized)
       setEnvVars(saved)
@@ -990,6 +1022,38 @@ export function ServiceSettingsView({
                   />
                 </Field>
 
+                {isComposeService && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Field>
+                      <FieldLabel className="text-xs">Repository</FieldLabel>
+                      <Input
+                        value={gitRepo}
+                        onChange={(e) => setGitRepo(e.target.value)}
+                        placeholder="owner/repo"
+                        className="font-mono text-xs"
+                      />
+                      {!gitRepo.trim() && (
+                        <FieldDescription className="text-[11px]">
+                          Without a repository, a redeploy reuses the images
+                          already on the node and pulls no code.
+                        </FieldDescription>
+                      )}
+                    </Field>
+                    <Field>
+                      <FieldLabel className="text-xs">
+                        Compose file path
+                      </FieldLabel>
+                      <Input
+                        value={composePath}
+                        onChange={(e) => setComposePath(e.target.value)}
+                        placeholder="docker-compose.yml"
+                        disabled={!gitRepo.trim()}
+                        className="font-mono text-xs"
+                      />
+                    </Field>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field>
                     <FieldLabel className="text-xs">
@@ -1201,6 +1265,19 @@ export function ServiceSettingsView({
                     <span>Add Domain</span>
                   </Button>
                 </div>
+
+                {domainDns && (
+                  <output
+                    className={cn(
+                      "block rounded-md border px-3 py-2 text-xs",
+                      domainDns.dns.status === "resolves_here"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                        : "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    )}
+                  >
+                    {describeDomainDns(domainDns.domain, domainDns.dns)}
+                  </output>
+                )}
 
                 <div className="space-y-2.5">
                   {domains.map((dom) => {
@@ -1671,11 +1748,7 @@ export function ServiceSettingsView({
                       <span className="font-mono text-muted-foreground">=</span>
                       <div className="relative flex-1">
                         <Input
-                          type={
-                            item.isSecret && !revealedSecrets[idx]
-                              ? "password"
-                              : "text"
-                          }
+                          type={item.isSecret ? "password" : "text"}
                           value={item.value}
                           onChange={(e) => {
                             const next = [...envVars]
@@ -1683,26 +1756,8 @@ export function ServiceSettingsView({
                             setEnvVars(next)
                           }}
                           placeholder="VALUE"
-                          className="pr-8 font-mono text-xs"
+                          className="font-mono text-xs"
                         />
-                        {item.isSecret && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRevealedSecrets((prev) => ({
-                                ...prev,
-                                [idx]: !prev[idx],
-                              }))
-                            }
-                            className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                          >
-                            {revealedSecrets[idx] ? (
-                              <EyeOff className="size-3.5" />
-                            ) : (
-                              <Eye className="size-3.5" />
-                            )}
-                          </button>
-                        )}
                       </div>
                       <Button
                         type="button"
@@ -1718,21 +1773,104 @@ export function ServiceSettingsView({
                     </div>
                   ))}
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setEnvVars([
-                        ...envVars,
-                        { key: "", value: "", isSecret: false },
-                      ])
-                    }
-                    className="gap-1.5 font-mono text-xs"
-                  >
-                    <Plus className="size-3.5" />
-                    <span>Add Variable</span>
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setEnvVars([
+                          ...envVars,
+                          { key: "", value: "", isSecret: false },
+                        ])
+                      }
+                      className="gap-1.5 font-mono text-xs"
+                    >
+                      <Plus className="size-3.5" />
+                      <span>Add Variable</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setPasteText(pasteText === null ? "" : null)
+                      }
+                      className="font-mono text-xs"
+                    >
+                      Paste .env
+                    </Button>
+                  </div>
+
+                  {pasteText !== null && pastePreview && (
+                    <div className="space-y-3 rounded-md border border-border p-3">
+                      <Textarea
+                        value={pasteText}
+                        onChange={(e) => setPasteText(e.target.value)}
+                        placeholder={"KEY=value\nOTHER=value"}
+                        aria-label="Pasted .env"
+                        className="min-h-32 font-mono"
+                      />
+                      {pasteText.trim() !== "" && (
+                        <ul className="space-y-1 font-mono text-xs">
+                          {pastePreview.added.map((item) => (
+                            <li
+                              key={item.key}
+                              className="text-emerald-600 dark:text-emerald-400"
+                            >
+                              + {item.key}
+                            </li>
+                          ))}
+                          {pastePreview.overwritten.map((item) => (
+                            <li
+                              key={item.key}
+                              className="text-amber-600 dark:text-amber-400"
+                            >
+                              ~ {item.key} (overwrites)
+                            </li>
+                          ))}
+                          {pastePreview.unchanged.map((item) => (
+                            <li
+                              key={item.key}
+                              className="text-muted-foreground"
+                            >
+                              = {item.key}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setPasteText(null)}
+                          className="text-xs"
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={
+                            pastePreview.added.length +
+                              pastePreview.overwritten.length ===
+                            0
+                          }
+                          onClick={() => {
+                            setEnvVars(applyEnvPaste(envVars, pastePreview))
+                            setPasteText(null)
+                          }}
+                          className="text-xs"
+                        >
+                          Add{" "}
+                          {pastePreview.added.length +
+                            pastePreview.overwritten.length}{" "}
+                          to list
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <CodeEditor

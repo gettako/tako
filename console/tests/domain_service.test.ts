@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, mock } from "bun:test"
 
 import { getDomainConfig } from "../services/domain.service"
+import { describeDomainDns } from "../lib/domain"
 
 describe("getDomainConfig", () => {
   const originalFetch = global.fetch
@@ -69,5 +70,34 @@ describe("getDomainConfig", () => {
 
     const config = await getDomainConfig()
     expect(config.sslAutoRenew).toBe(false)
+  })
+})
+
+describe("describeDomainDns", () => {
+  it("says where a domain points and which record to create", () => {
+    expect(
+      describeDomainDns("a.example.com", {
+        status: "resolves_here",
+        resolvedIps: ["203.0.113.5"],
+      })
+    ).toBe("a.example.com resolves to this node.")
+    expect(
+      describeDomainDns("a.example.com", {
+        status: "resolves_elsewhere",
+        resolvedIps: ["198.51.100.1"],
+        record: "A a.example.com 203.0.113.5",
+      })
+    ).toBe(
+      "a.example.com resolves to 198.51.100.1, not this node. Create A a.example.com 203.0.113.5."
+    )
+    expect(
+      describeDomainDns("a.example.com", {
+        status: "unresolved",
+        resolvedIps: [],
+        record: "A a.example.com 203.0.113.5",
+      })
+    ).toBe(
+      "a.example.com does not resolve yet. Create A a.example.com 203.0.113.5."
+    )
   })
 })

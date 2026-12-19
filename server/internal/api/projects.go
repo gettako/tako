@@ -377,13 +377,11 @@ func handleListProjectEnvVars(orch *orchestrator.Orchestrator) http.HandlerFunc 
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-		reveal := r.URL.Query().Get("reveal") == "true"
 		res := make([]ProjectEnvVarResponse, 0, len(vars))
 		for _, v := range vars {
-			decrypted, _ := security.Decrypt(v.Value)
-			val := decrypted
-			if v.IsSecret == 1 && !reveal {
-				val = "••••••••"
+			val := secretMask
+			if v.IsSecret != 1 {
+				val, _ = security.Decrypt(v.Value)
 			}
 			res = append(res, ProjectEnvVarResponse{
 				ID:        v.ID,
@@ -416,6 +414,16 @@ func handleUpdateProjectEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 			return
 		}
 
+		// Secrets are write-only: a secret sent back as the mask keeps its stored value.
+		kept := map[string]string{}
+		if existing, listErr := orch.Queries().ListProjectEnvVars(r.Context(), id); listErr == nil {
+			for _, ev := range existing {
+				if ev.IsSecret == 1 {
+					kept[ev.Key] = ev.Value
+				}
+			}
+		}
+
 		_ = orch.Queries().DeleteProjectEnvVars(r.Context(), id)
 
 		res := make([]ProjectEnvVarResponse, 0, len(reqVars))
@@ -427,7 +435,9 @@ func handleUpdateProjectEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 			valToStore := v.Value
 			if v.IsSecret {
 				isSec = 1
-				if enc, err := security.Encrypt(v.Value); err == nil {
+				if old, ok := kept[v.Key]; ok && v.Value == secretMask {
+					valToStore = old
+				} else if enc, err := security.Encrypt(v.Value); err == nil {
 					valToStore = enc
 				}
 			}
@@ -443,7 +453,7 @@ func handleUpdateProjectEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 					ID:        ev.ID,
 					ProjectID: ev.ProjectID,
 					Key:       ev.Key,
-					Value:     v.Value,
+					Value:     maskIfSecret(v.Value, v.IsSecret),
 					IsSecret:  ev.IsSecret == 1,
 				})
 			}
