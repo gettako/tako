@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
 ### Added
 - **Edit a node's label and location in a dialog.** *Actions, Edit label and location* on the node page (or click the location under the node name) opens a dialog with a mini map to click or drag a pin, latitude and longitude fields, and the label shown for the node on the Live map. The label can be set without a position, and *Remove from map* keeps it. Replaces the Map location card on the node page. The API accepts `PUT /api/v1/nodes/{id}/location` with only `city` to change the label, and the node response carries `label`. The node's own name is not editable here: the agent reports its name every time it reconnects, so a rename would not stick.
 - **Visitor countries on Live.** An admin can turn on *Visitor countries* so each request is drawn from the country it came from instead of at the node. The server resolves the country offline from a DB-IP Lite Country database built into the image (CC BY 4.0, credit shown on the map); only the country code is sent to the browser and no address is stored. Off by default, and not offered when the image has no database. `GET /api/v1/ingress/visitor-country` reports the state, and access log entries carry `country` when it is on. Behind a proxy, set Traefik `forwardedHeaders.trustedIPs` so the logged address is the visitor's.
