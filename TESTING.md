@@ -54,7 +54,7 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
   domain with path `/api` and `internalPath` `/` served `/api/` from
   the app root, `/other` and `/` returned 404 from the ingress, and
   `internalPath` persisted across reload (2026-12-19, #112; Compose
-  services ignore domain paths by design). Fixed in code; live retest pending
+  services ignore domain paths by design).
 - ✅ Maintenance mode on a live domain: enabling returns 503 on the
   canonical and custom domains, disabling restores 200 and healthy
   status (2026-12-18)
@@ -71,7 +71,7 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
   env snapshot: a deploy broken by an env change failed its health
   check, the rollback deployment passed health check and went live,
   env values were restored to the previous snapshot, service status
-  ended healthy, and no further deployments looped (2026-12-19, #113). Fixed in code; live retest pending
+  ended healthy, and no further deployments looped (2026-12-19, #113).
 - ✅ Concurrent deploys to the same service queue serially instead of
   colliding: three parallel triggers ran one after another, each
   superseding the previous, final deployment live (2026-12-18)
@@ -90,8 +90,7 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
   10/11/9), scale back down to 1 works, and a killed replica leaves
   the load-balancer rotation: 30/30 requests returned 200 after one
   of three replicas was killed, and again 30/30 after 15s
-  (2026-12-19, #111). Fixed in code; live
-  retest pending
+  (2026-12-19, #111)
 
 ## Resource limits
 
