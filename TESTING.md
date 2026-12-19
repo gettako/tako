@@ -214,8 +214,9 @@ release images).
 - ✅ Image service with a persistent volume and bind mount; data survives
   redeploy
 - ✅ Multi-port publishing, including UDP and TLS ports alongside HTTP
-- ❌ One host port already in use silently cancelled all port mappings
-  (#37, fixed in code, needs a retest)
+- ✅ One host port already in use drops only that binding and says so
+  in the deployment log, keeping the other mappings live
+  (retested 2026-12-19 on a clean stable install, #37)
 - ⚠️ Database services (Postgres, MySQL, Redis, Mongo) create containers
   and volumes; early builds failed them with an HTTP health probe against
   the database port (#10)
@@ -250,10 +251,10 @@ release images).
 
 ## Validation and honesty checks
 
-- ❌ Negative or absurd CPU/RAM limits were accepted without validation,
-  silently meaning unlimited (#15)
-- ❌ Invalid cron schedules were accepted as active and then never ran,
-  with no error (#16)
+- ✅ Negative or absurd CPU/RAM limits are rejected with a clear error
+  (retested 2026-12-19 on a clean stable install, #15)
+- ✅ Invalid cron schedules are rejected with the field and bounds named
+  (retested 2026-12-19 on a clean stable install, #16)
 - ✅ Trigger type and tag pattern are validated; invalid values rejected
 - ✅ Unknown compose domain target rejected with a clear error
 - ✅ No hardcoded status anywhere it was checked: version identity,
