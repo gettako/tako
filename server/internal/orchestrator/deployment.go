@@ -528,6 +528,10 @@ func EffectiveDockerfile(s db.Service) string {
 // based on deployment source so image-only workloads report "image" and compose stacks report "compose".
 func NormalizeServiceType(rawType, image, repository, composeFile string) string {
 	t := strings.ToLower(strings.TrimSpace(rawType))
+	if t == "docker-compose" {
+		// The console's name for a compose service; the server calls it "compose".
+		return "compose"
+	}
 	if t == "database" {
 		return "database"
 	}
