@@ -65,3 +65,25 @@ export function isValidGitRepositoryUrl(value: string): boolean {
     SCP_SSH_REPO_RE.test(trimmed)
   )
 }
+
+type StoredRecord = Record<string, unknown>
+
+/**
+ * Keeps only GitHub App connections and the repositories that belong to them.
+ * Token-based connections were never validated, so any that an older console
+ * saved are dropped along with the repositories attached to them.
+ */
+export function keepGitHubAppConnections(
+  providers: StoredRecord[],
+  repos: StoredRecord[]
+): { providers: StoredRecord[]; repos: StoredRecord[] } {
+  const isApp = (provider: StoredRecord) =>
+    provider.authMethod === "github_app" || provider.authMethod === "app"
+  const dropped = new Set(
+    providers.filter((p) => !isApp(p)).map((p) => String(p.id))
+  )
+  return {
+    providers: providers.filter(isApp),
+    repos: repos.filter((repo) => !dropped.has(String(repo.providerId))),
+  }
+}

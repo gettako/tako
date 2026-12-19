@@ -197,7 +197,7 @@ export function GitPanel() {
         <SettingsSectionHeader
           icon={FolderGit2}
           title="Git Providers & Continuous Integration"
-          description="Connect GitHub Apps or Personal Access Tokens to automatically trigger container builds on code push."
+          description="Connect a GitHub App to trigger container builds on code push."
           action={
             <div className="flex items-center gap-2">
               <Button
@@ -388,7 +388,6 @@ export function GitPanel() {
       <GitConnectModal
         open={connectModalOpen}
         onOpenChange={setConnectModalOpen}
-        onSuccess={setSetupSuccessMessage}
         onError={setSetupErrorMessage}
       />
 

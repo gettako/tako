@@ -202,12 +202,6 @@ export async function getGitProviders(): Promise<GitProviderConfig[]> {
   }
 }
 
-export async function connectGitProvider(
-  provider: Partial<GitProviderConfig>
-): Promise<void> {
-  await apiPost("/git/providers", provider)
-}
-
 export async function disconnectGitProvider(id: string): Promise<void> {
   await apiDelete(`/git/providers/${id}`)
 }

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, mock } from "bun:test"
 import {
   buildGitHubCloneUrl,
   isValidGitRepositoryUrl,
+  keepGitHubAppConnections,
   normalizeRepositoryUrl,
 } from "../lib/git"
 import { createService } from "../services/services.service"
@@ -114,5 +115,32 @@ describe("createService repository normalization (#12)", () => {
     expect(capturedBody?.repository).toBe(
       "https://github.com/octocat/hello-world.git"
     )
+  })
+})
+
+describe("git connections (#148)", () => {
+  it("drops token connections and their repositories, keeps GitHub App ones", () => {
+    const { providers, repos } = keepGitHubAppConnections(
+      [
+        { id: "git-gh-gettako", authMethod: "github_app" },
+        { id: "git-github-abc", authMethod: "pat" },
+        { id: "git-gitlab-def", authMethod: "pat" },
+      ],
+      [
+        { id: "r1", providerId: "git-gh-gettako" },
+        { id: "r2", providerId: "git-github-abc" },
+        { id: "r3", providerId: "git-gitlab-def" },
+        { id: "r4", providerId: "git-github-app" },
+      ]
+    )
+    expect(providers.map((p) => p.id)).toEqual(["git-gh-gettako"])
+    expect(repos.map((r) => r.id)).toEqual(["r1", "r4"])
+  })
+
+  it("returns nothing when there are no connections", () => {
+    expect(keepGitHubAppConnections([], [])).toEqual({
+      providers: [],
+      repos: [],
+    })
   })
 })

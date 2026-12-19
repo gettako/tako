@@ -27,6 +27,7 @@ import {
   type ApiSystemVersion,
   type ApiUser,
 } from "@/lib/api"
+import { keepGitHubAppConnections } from "@/lib/git"
 import { toApiPortMappings } from "@/lib/ports"
 import { getAuditLogs, createAuditLog } from "@/services/audit.service"
 import {
@@ -67,7 +68,6 @@ import {
   updateUserRole as serviceUpdateUserRole,
   deleteUser as serviceDeleteUser,
   getGitProviders,
-  connectGitProvider as serviceConnectGitProvider,
   disconnectGitProvider as serviceDisconnectGitProvider,
   getSyncedRepos,
   syncGitRepos as serviceSyncGitRepos,
@@ -249,7 +249,6 @@ interface PlatformDataContextType {
   fetchDeploymentLogs: (deploymentId: string) => Promise<DeploymentLogEntry[]>
 
   toggleNodeStatus: (id: string) => Promise<void>
-  connectGitProvider: (provider?: unknown) => Promise<void>
 
   addAuditLog: (entry: Omit<AuditLogEntry, "id" | "timestamp">) => Promise<void>
   updateSettings: (updates: Partial<PlatformSettings>) => Promise<void>
@@ -744,20 +743,23 @@ export function PlatformDataProvider({
         : undefined,
     })
 
-    const providerList = Array.isArray(raw.git_providers)
-      ? (raw.git_providers as Record<string, unknown>[])
-      : []
+    const { providers: providerList, repos: repoList } =
+      keepGitHubAppConnections(
+        Array.isArray(raw.git_providers)
+          ? (raw.git_providers as Record<string, unknown>[])
+          : [],
+        Array.isArray(raw.synced_repos)
+          ? (raw.synced_repos as Record<string, unknown>[])
+          : []
+      )
     setGitProviders(
       providerList.map((provider, index) => ({
         id: String(provider.id || `git-${index}`),
-        type: (provider.type as GitProviderConfig["type"]) || "github",
+        type: "github",
         name: String(provider.name || ""),
         username: String(provider.username || ""),
         connected: Boolean(provider.connected),
-        connectionType:
-          provider.authMethod === "github_app" || provider.authMethod === "app"
-            ? "app"
-            : "pat",
+        connectionType: "app",
         avatarUrl: provider.avatarUrl ? String(provider.avatarUrl) : undefined,
         connectedAt: String(provider.connectedAt || ""),
         installUrl: provider.installUrl
@@ -775,9 +777,6 @@ export function PlatformDataProvider({
       }))
     )
 
-    const repoList = Array.isArray(raw.synced_repos)
-      ? (raw.synced_repos as Record<string, unknown>[])
-      : []
     setSyncedRepos(
       repoList.map((repo, index) => ({
         id: String(repo.id || `repo-${index}`),
@@ -1515,112 +1514,6 @@ export function PlatformDataProvider({
     [refreshSettings]
   )
 
-  const connectGitProvider = React.useCallback(
-    async (providerInput?: unknown) => {
-      const input = (providerInput || {}) as {
-        id?: string
-        type?: "github" | "gitlab" | "gitea"
-        name?: string
-        username?: string
-        connected?: boolean
-        connectionType?: "app" | "pat"
-        token?: string
-      }
-
-      if (input.connectionType === "app" && !input.token) {
-        await startGitHubAppSetup(
-          input.name || "Tako Deployer",
-          input.username || ""
-        )
-        return
-      }
-
-      const id =
-        input.id || `git-${input.type || "github"}-${Date.now().toString(36)}`
-      const newProv: GitProviderConfig = {
-        id,
-        type: input.type || "github",
-        name:
-          input.name ||
-          `${(input.type || "github").toUpperCase()} (${input.username || "connected"})`,
-        username: input.username || "operator",
-        connected: true,
-        connectionType: input.connectionType || "pat",
-        connectedAt: new Date().toISOString(),
-      }
-
-      const existingRaw = await apiGet<Record<string, unknown>>(
-        "/settings"
-      ).catch(() => ({}) as Record<string, unknown>)
-      const storedProviders = Array.isArray(existingRaw.git_providers)
-        ? (existingRaw.git_providers as Record<string, unknown>[])
-        : []
-
-      const updatedProviders = [
-        ...storedProviders.filter((p) => String(p.id) !== id),
-        {
-          id: newProv.id,
-          type: newProv.type,
-          name: newProv.name,
-          username: newProv.username,
-          connected: true,
-          authMethod: newProv.connectionType,
-          connectedAt: newProv.connectedAt,
-        },
-      ]
-
-      await persistSetting("git_providers", updatedProviders)
-
-      // Seed synced repositories for this newly connected provider
-      const storedRepos = Array.isArray(existingRaw.synced_repos)
-        ? (existingRaw.synced_repos as Record<string, unknown>[])
-        : []
-
-      const hostDomain =
-        newProv.type === "gitlab"
-          ? "gitlab.com"
-          : newProv.type === "gitea"
-            ? "gitea.com"
-            : "github.com"
-
-      const sampleRepos = [
-        {
-          id: `repo-${newProv.username}-edge-api`,
-          providerId: newProv.id,
-          name: "edge-api",
-          fullName: `${newProv.username}/edge-api`,
-          defaultBranch: "main",
-          private: true,
-          isPrivate: true,
-          htmlUrl: `https://${hostDomain}/${newProv.username}/edge-api`,
-          autoDeploy: true,
-          updatedAt: new Date().toISOString(),
-        },
-        {
-          id: `repo-${newProv.username}-worker-agent`,
-          providerId: newProv.id,
-          name: "worker-agent",
-          fullName: `${newProv.username}/worker-agent`,
-          defaultBranch: "main",
-          private: false,
-          isPrivate: false,
-          htmlUrl: `https://${hostDomain}/${newProv.username}/worker-agent`,
-          autoDeploy: false,
-          updatedAt: new Date().toISOString(),
-        },
-      ]
-
-      const mergedRepos = [
-        ...storedRepos.filter((r) => String(r.providerId) !== newProv.id),
-        ...sampleRepos,
-      ]
-
-      await persistSetting("synced_repos", mergedRepos)
-      await refreshSettings()
-    },
-    [startGitHubAppSetup, persistSetting, refreshSettings]
-  )
-
   const disconnectGitProvider = React.useCallback(
     async (id: string) => {
       if (id === "git-github-app" || id.includes("github-app")) {
@@ -2050,7 +1943,6 @@ export function PlatformDataProvider({
       deploymentLogs,
       fetchServiceDeployments,
       fetchDeploymentLogs,
-      connectGitProvider,
       addAuditLog,
       updateSettings,
       users,
@@ -2131,7 +2023,6 @@ export function PlatformDataProvider({
       deploymentLogs,
       fetchServiceDeployments,
       fetchDeploymentLogs,
-      connectGitProvider,
       addAuditLog,
       updateSettings,
       users,
