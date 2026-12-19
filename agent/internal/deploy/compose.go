@@ -169,9 +169,43 @@ func (e *Executor) executeComposeDeploy(
 		runner = defaultComposeRunner
 	}
 
+	// With a repository the stack is built from the checked-out source and the repository's own
+	// compose file wins over the stored one, which stays on disk for stop/start/remove.
+	upFile, upDir, build := composePath, projectDir, false
+	if repoURL := normalizeRepoURL(req.GetRepository()); repoURL != "" {
+		srcDir := filepath.Join(projectDir, "src")
+		if _, err := syncComposeRepo(ctx, repoURL, req.GetBranch(), req.GetCommitHash(), srcDir, sendLog); err != nil {
+			return fmt.Errorf("git repository checkout failed: %w", err)
+		}
+		repoFile, err := findComposeFile(srcDir, req.GetDockerfile())
+		switch {
+		case err == nil:
+			content, readErr := os.ReadFile(repoFile)
+			if readErr != nil {
+				return fmt.Errorf("failed to read compose file from repository: %w", readErr)
+			}
+			if err := os.WriteFile(composePath, content, 0o644); err != nil {
+				return fmt.Errorf("failed to write compose file: %w", err)
+			}
+			upFile, upDir = repoFile, filepath.Dir(repoFile)
+			sendLog("Build", fmt.Sprintf("Using %s from the repository", strings.TrimPrefix(repoFile, srcDir+string(filepath.Separator))), false)
+		case strings.TrimSpace(req.GetDockerfile()) != "":
+			sendLog("Build", err.Error(), true)
+			return err
+		default:
+			// No compose file committed: run the stored one against the checkout.
+			upFile, upDir = composePath, srcDir
+			sendLog("Build", "No compose file in the repository, using the stored compose file", false)
+		}
+		build = true
+	}
+
 	sendLog("Deploy", fmt.Sprintf("Deploying Docker Compose stack %s...", projectName), false)
-	args := []string{"-p", projectName, "-f", composePath, "--env-file", envPath, "up", "-d", "--remove-orphans"}
-	if err := runner(ctx, projectDir, args, func(line string) {
+	args := []string{"-p", projectName, "-f", upFile, "--env-file", envPath, "up", "-d", "--remove-orphans"}
+	if build {
+		args = append(args, "--build")
+	}
+	if err := runner(ctx, upDir, args, func(line string) {
 		sendLog("Deploy", line, false)
 	}); err != nil {
 		sendLog("Deploy", fmt.Sprintf("Docker Compose deployment failed: %v", err), true)

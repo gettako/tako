@@ -342,3 +342,20 @@ export async function testServiceHealthCheck(
 }> {
   return apiPost(`/services/${serviceId}/health-check/test`, { path, port })
 }
+
+export interface DomainDnsResult {
+  status: "resolves_here" | "resolves_elsewhere" | "unresolved"
+  resolvedIps: string[]
+  record?: string
+}
+
+/** Looks the domain up from the server and compares it with the service's node. */
+export function checkDomainDns(
+  serviceId: string,
+  domain: string
+): Promise<DomainDnsResult> {
+  return apiPost<DomainDnsResult>(
+    `/services/${encodeURIComponent(serviceId)}/domains/dns-check`,
+    { domain }
+  )
+}

@@ -1,0 +1,109 @@
+package deploy
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+)
+
+func gitIn(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com"}, args...)...)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func TestComposeDeployFromRepository(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	base := t.TempDir()
+	t.Setenv("TAKO_COMPOSE_DIR", base)
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+
+	repo := t.TempDir()
+	gitIn(t, repo, "init", "-q", "-b", "main")
+	writeRepo := func(compose string) string {
+		if err := os.MkdirAll(filepath.Join(repo, "deploy"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(repo, "deploy", "stack.yml"), []byte(compose), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		gitIn(t, repo, "add", "-A")
+		gitIn(t, repo, "commit", "-q", "-m", "update stack")
+		return gitIn(t, repo, "rev-parse", "HEAD")
+	}
+	first := writeRepo("services:\n  web:\n    build: .\n")
+
+	var args [][]string
+	var dirs []string
+	ex := &Executor{composeRunner: func(_ context.Context, dir string, a []string, _ func(string)) error {
+		dirs = append(dirs, dir)
+		args = append(args, append([]string(nil), a...))
+		return nil
+	}}
+	var logs []string
+	deploy := func(compose, path string) error {
+		return ex.ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
+			DeploymentId: "dep-git-1",
+			ServiceName:  "git-stack",
+			Repository:   repo,
+			Branch:       "main",
+			Dockerfile:   path,
+			EnvVars:      map[string]string{"_TAKO_COMPOSE_FILE": compose},
+		}, func(c *takov1.DeployLogChunk) { logs = append(logs, c.Step+": "+c.Message) })
+	}
+
+	if err := deploy("services:\n  web:\n    image: stored\n", "deploy/stack.yml"); err != nil {
+		t.Fatalf("deploy: %v", err)
+	}
+	joined := strings.Join(args[0], " ")
+	if !strings.Contains(joined, "up -d --remove-orphans --build") || !strings.Contains(joined, filepath.Join("src", "deploy", "stack.yml")) {
+		t.Fatalf("expected a build from the repository compose file, got %v", args[0])
+	}
+	if !strings.HasSuffix(dirs[0], filepath.Join("src", "deploy")) {
+		t.Fatalf("compose should run next to its file, got %q", dirs[0])
+	}
+	if !strings.Contains(strings.Join(logs, "\n"), "Clone: HEAD commit "+first) {
+		t.Fatalf("the cloned commit must be logged for the server to record it:\n%s", strings.Join(logs, "\n"))
+	}
+
+	// A second deploy updates the checkout in place.
+	marker := filepath.Join(base, "tako-app-git-stack", "src", "data.txt")
+	if err := os.WriteFile(marker, []byte("keep"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	second := writeRepo("services:\n  web:\n    build: .\n    ports: ['80']\n")
+	logs = nil
+	if err := deploy("services:\n  web:\n    image: stored\n", "deploy/stack.yml"); err != nil {
+		t.Fatalf("redeploy: %v", err)
+	}
+	if _, err := os.Stat(marker); err != nil {
+		t.Fatalf("untracked file lost on redeploy: %v", err)
+	}
+	if !strings.Contains(strings.Join(logs, "\n"), "HEAD commit "+second) {
+		t.Fatalf("redeploy did not pick up the new commit:\n%s", strings.Join(logs, "\n"))
+	}
+	written, _ := os.ReadFile(filepath.Join(base, "tako-app-git-stack", "compose.yml"))
+	if !strings.Contains(string(written), "ports") {
+		t.Fatalf("lifecycle compose.yml should follow the repository file, got %q", written)
+	}
+
+	// A configured path that does not exist fails instead of falling back.
+	if err := deploy("services:\n  web:\n    image: stored\n", "missing.yml"); err == nil {
+		t.Fatal("expected an error for a compose path missing from the repository")
+	}
+	// Path traversal is refused.
+	if _, err := findComposeFile(t.TempDir(), "../etc/passwd"); err == nil {
+		t.Fatal("expected traversal to be refused")
+	}
+}

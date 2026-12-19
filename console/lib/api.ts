@@ -163,6 +163,9 @@ export interface ApiServiceUsage {
   memoryLimitMb: number
   networkRxKbps: number
   networkTxKbps: number
+  /** Docker state ("restarting") and health ("unhealthy"), absent from older agents. */
+  containerState?: string
+  containerHealth?: string
 }
 
 export interface ApiServiceAutoScaling {

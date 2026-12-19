@@ -75,6 +75,10 @@ message ContainerTelemetry {
   double network_tx_kbps = 9;
   int64 disk_read_bytes = 10;
   int64 disk_write_bytes = 11;
+  // Docker state: running, restarting, ... Empty from agents that do not report it.
+  string state = 12;
+  // Docker health status: healthy, unhealthy, starting, or empty without a health check.
+  string health = 13;
 }
 
 message HeartbeatRequest {
