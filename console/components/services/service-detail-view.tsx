@@ -40,6 +40,7 @@ import { ServiceOverviewTab } from "@/components/services/service-overview-tab"
 import { ServiceSettingsView } from "@/components/services/service-settings-view"
 import { ServiceTerminalTab } from "@/components/services/service-terminal-tab"
 import { ServiceVolumeBackupsTab } from "@/components/services/service-volume-backups-tab"
+import { serviceStatusReason } from "@/lib/service-status"
 import { usePlatformData } from "@/context/platform-data-context"
 import { activeStatusDotClass } from "@/lib/status"
 import { copyToClipboard } from "@/lib/clipboard"
@@ -304,6 +305,12 @@ export function ServiceDetailView({
                 active
               </span>
             </div>
+
+            {service && serviceStatusReason(service, nodes) && (
+              <p className="mt-1.5 text-xs text-destructive">
+                {serviceStatusReason(service, nodes)}
+              </p>
+            )}
 
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs text-muted-foreground">
               {targetNode && (
