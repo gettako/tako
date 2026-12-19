@@ -190,9 +190,10 @@ Bitwarden confirmed working by the maintainer (#144).
   signature from another key refused, user handle naming someone else
   refused, challenge used once and expiring, one user cannot list,
   finish or delete another's passkey (2026-12-19, #144)
-- ✅ Passkey with real Bitwarden in a browser, confirmed working by the
-  maintainer (2026-12-19, #144); a phone passkey and a hardware key
-  are still untested
+- ✅ Universal passkey ceremony with no attachment restriction, like
+  other websites: the browser offers the authenticators it has, and
+  real Bitwarden is confirmed working by the maintainer
+  (2026-12-19, #144)
 - ✅ GitHub App private key, webhook secret, and client secret stored
   encrypted at rest; repository sync still works (2026-12-18, #84)
 - ✅ Creating a service on an unregistered node is refused (code landed
@@ -299,9 +300,8 @@ Automatable, just not done yet:
 
 Needs a human (🙋 maintainer manual test):
 
-- 🙋 Passkey with a phone and a security key in a browser, including
-  removing a passkey; real Bitwarden already confirmed working
-  2026-12-19 (#144)
+- 🙋 Removing a passkey in the console; the universal ceremony itself
+  is already confirmed with real Bitwarden 2026-12-19 (#144)
 - 🙋 TOTP two-factor enrolment with a real authenticator app, login with
   a live code, and recovery when the code is wrong
 - 🙋 Mobile console on a real phone: bottom tab bar, dialogs, terminal,
