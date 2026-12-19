@@ -121,6 +121,11 @@ export function BackupsPanel() {
   const updateBackupScheduleMutation = useUpdateBackupSchedule()
 
   const s3Buckets = settings.s3Buckets ?? EMPTY_BUCKETS
+  // With no bucket a snapshot lives on the disk it protects.
+  const localOnlyNote =
+    s3Buckets.length === 0
+      ? " Snapshots kept on this server protect against mistakes, not against losing the server. Add a bucket under S3 Object Storage to keep a copy elsewhere."
+      : ""
   const currentSchedule = settings.backupSchedule || {
     enabled: true,
     frequency: "daily",
@@ -247,7 +252,7 @@ export function BackupsPanel() {
         <SettingsSectionHeader
           icon={Archive}
           title="Cluster State Backups & Snapshots"
-          description="Automated encrypted snapshots covering registered edge nodes, project manifests, and telemetry records."
+          description={`Automated encrypted snapshots covering registered edge nodes, project manifests, and telemetry records.${localOnlyNote}`}
           action={
             <Button
               type="button"
