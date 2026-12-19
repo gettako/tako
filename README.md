@@ -71,7 +71,7 @@ deployment.
 | **Routing** | Traefik per node, automatic HTTPS with Let's Encrypt, several domains per service |
 | **Operate** | Live build and runtime logs, node and service metrics, OOM-kill detection, web terminal, cron jobs and workers |
 | **Data** | Managed databases, encrypted environment variables, S3 snapshots of the control plane |
-| **Teams** | Roles, invite links, passkeys, 2FA, audit log, alerts to Discord, Slack, email and Telegram |
+| **Teams** | Roles, invite links, passkeys, 2FA, audit log, deployment alerts to Discord, Slack and Telegram |
 | **Updates** | Rolling update from the console, one node at a time, with checks and rollback |
 
 ## How it works

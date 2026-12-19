@@ -113,7 +113,7 @@ export function SettingsNav({
       {
         id: SETTINGS_SECTION.NOTIFICATIONS,
         label: "Notifications",
-        description: "Discord, Slack, Email & Telegram",
+        description: "Discord, Slack & Telegram",
         icon: Bell,
       },
       {

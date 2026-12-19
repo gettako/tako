@@ -68,7 +68,9 @@ request resolves to the proxy's country, or to none.
 
 ## Alerts
 
-Deploy failures and node events can notify Discord, Slack, email or
-Telegram. Configure channels under **Settings → Notifications**, and
-check the audit log in the console for a history of operator actions
-and system events.
+Deployment results (live, failed and rolled back) are sent to Discord,
+Slack or Telegram. Configure channels under **Settings → Notifications**
+and use **Send Test Alert** to check each one; a test with no channel
+configured fails instead of reporting success. Node outages, security
+events and backup failures are not sent yet. The audit log in the
+console keeps a history of operator actions and system events.
