@@ -851,23 +851,23 @@ export function ProfileSecurityTab() {
         )}
       </div>
 
-      {/* 3. Hardware Passkeys (WebAuthn) Card */}
+      {/* 3. Passkeys (WebAuthn) Card */}
       <div className="space-y-4 rounded-md border border-border bg-card p-5 ">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
               <Fingerprint className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
-                Hardware Passkeys (WebAuthn)
+                Passkeys (WebAuthn)
               </h2>
               <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[10px] font-medium text-primary">
                 <span>{passkeys.length} Registered</span>
               </span>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Phishing-resistant cryptographic credentials using biometric
-              sensors (Touch ID, Windows Hello) or physical hardware tokens
-              (YubiKey).
+              Phishing-resistant sign-in with a password manager, this
+              device, a phone, or a security key. Your browser offers
+              whichever authenticators you have.
             </p>
           </div>
 
@@ -891,11 +891,11 @@ export function ProfileSecurityTab() {
           <div className="rounded-lg border border-dashed border-border p-8 text-center">
             <Fingerprint className="mx-auto mb-2 size-8 text-muted-foreground opacity-50" />
             <p className="text-xs font-medium text-foreground">
-              No Hardware Passkeys Registered
+              No Passkeys Registered
             </p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Add a Touch ID or YubiKey credential to log in seamlessly without
-              passwords.
+              Add a passkey from your password manager, device, phone, or
+              security key to sign in without a password.
             </p>
           </div>
         ) : (
@@ -943,10 +943,9 @@ export function ProfileSecurityTab() {
         <div className="flex items-start gap-3 border-t border-border pt-3">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
           <div className="text-[11px] leading-relaxed text-muted-foreground">
-            Passkeys stored in Apple Secure Enclave, Android StrongBox, or
-            YubiKey hardware tokens never transmit private keys over the
-            network, providing mathematically verifiable protection against
-            phishing, SIM-swapping, and session hijacking.
+            The private key stays with your authenticator, whether that is
+            a password manager, this device, a phone, or a security key.
+            Tako only stores the public key and verifies each signature.
           </div>
         </div>
       </div>
