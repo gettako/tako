@@ -248,3 +248,93 @@ func TestMaintenanceMode_StopsTrafficAndRestoresRealHealth(t *testing.T) {
 		t.Fatalf("expected second route sync to disable maintenanceMode, got: %s", actions[1])
 	}
 }
+
+func TestDomainPathRouting_PersistsInternalPathAndSyncsPathRoute(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatalf("OpenDB failed: %v", err)
+	}
+	defer dbConn.Close()
+	if err := store.Migrate(dbConn); err != nil {
+		t.Fatalf("Migrate failed: %v", err)
+	}
+	orch := orchestrator.New(dbConn, events.NewBus(), "test-secret")
+	router := newTestRouter(t, dbConn, orch)
+	ctx := context.Background()
+
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{NodeId: "node-path", Name: "node-path", IpAddress: "10.0.0.51"})
+	taskChan := make(chan *takov1.MasterTask, 10)
+	sess := orch.RegisterAgentSession("node-path", taskChan)
+	defer orch.UnregisterAgentSession("node-path")
+
+	actions := make(chan string, 10)
+	go func() {
+		for task := range taskChan {
+			if ca := task.GetContainerAction(); ca != nil {
+				actions <- ca.GetAction()
+				sess.HandleResult(&takov1.AgentTaskResult{
+					TaskId: task.GetTaskId(),
+					Result: &takov1.AgentTaskResult_ContainerActionResult{
+						ContainerActionResult: &takov1.ContainerActionResponse{Success: true, Message: "ok"},
+					},
+				})
+			}
+		}
+	}()
+	defer close(taskChan)
+
+	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{
+		ProjectID: "proj-path", NodeID: "node-path", Name: "Path App", Slug: "path-app",
+		Type: "app", Image: "nginx:alpine", Ports: []int32{8080},
+	})
+	if err != nil {
+		t.Fatalf("CreateService failed: %v", err)
+	}
+	_ = orch.Queries().UpdateServiceStatus(ctx, db.UpdateServiceStatusParams{ID: srv.ID, Status: "healthy"})
+
+	body, _ := json.Marshal(map[string]any{"domain": "api.path.example.com", "port": 8080, "path": "/api/", "internalPath": "/"})
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/domains", bytes.NewReader(body)))
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/services/"+srv.ID+"/domains", nil))
+	var list []ServiceDomainResponse
+	_ = json.NewDecoder(rec.Body).Decode(&list)
+	if len(list) != 1 || list[0].Path != "/api" || list[0].InternalPath != "/" {
+		t.Fatalf("expected path=/api internalPath=/ after list round-trip, got %+v", list)
+	}
+
+	var payload struct {
+		Domains    []string `json:"domains"`
+		PathRoutes []struct {
+			Domain, Path string
+			InternalPath string `json:"internalPath"`
+		} `json:"pathRoutes"`
+	}
+	select {
+	case a := <-actions:
+		if err := json.Unmarshal([]byte(strings.TrimPrefix(a, "sync-routes:")), &payload); err != nil {
+			t.Fatalf("bad payload %q: %v", a, err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("no sync-routes action")
+	}
+	for _, d := range payload.Domains {
+		if d == "api.path.example.com" {
+			t.Fatalf("path-restricted domain must not be a host catch-all: %v", payload.Domains)
+		}
+	}
+	if len(payload.PathRoutes) != 1 || payload.PathRoutes[0].Domain != "api.path.example.com" || payload.PathRoutes[0].Path != "/api" {
+		t.Fatalf("expected one path route for /api, got %+v", payload.PathRoutes)
+	}
+
+	body, _ = json.Marshal(map[string]any{"domain": "bad.path.example.com", "path": "api"})
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srv.ID+"/domains", bytes.NewReader(body)))
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for path without leading slash, got %d", rec.Code)
+	}
+}

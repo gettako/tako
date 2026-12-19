@@ -53,7 +53,7 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 - ❌ Domain path routing does not restrict paths and strip-prefix is
   dropped: a domain with path `/api` also served `/other`, the prefix
   was not stripped, and `internalPath` was not persisted
-  (2026-12-18, #112)
+  (2026-12-18, #112). Fixed in code; live retest pending
 - ✅ Maintenance mode on a live domain: enabling returns 503 on the
   canonical and custom domains, disabling restores 200 and healthy
   status (2026-12-18)
@@ -70,7 +70,7 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
   not loop, and traffic keeps being served by the previous live
   container, but the rollback deployment itself fails its health check
   because it inherits the broken env; service status ends in error
-  (2026-12-18, #113)
+  (2026-12-18, #113). Fixed in code; live retest pending
 - ✅ Concurrent deploys to the same service queue serially instead of
   colliding: three parallel triggers ran one after another, each
   superseding the previous, final deployment live (2026-12-18)
@@ -88,7 +88,8 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 - ⚠️ Replicas > 1: traffic spreads across replicas (30 requests split
   10/11/9) and scale back down to 1 works, but a killed replica stays
   in the load-balancer rotation returning 502 for about a third of
-  requests until a redeploy (2026-12-18, #111)
+  requests until a redeploy (2026-12-18, #111). Fixed in code; live
+  retest pending
 
 ## Resource limits
 

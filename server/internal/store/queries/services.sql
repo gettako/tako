@@ -45,9 +45,9 @@ SELECT * FROM service_domains WHERE service_id = ?;
 
 -- name: CreateServiceDomain :one
 INSERT INTO service_domains (
-    id, service_id, domain, ssl, is_primary, port, path, certificate_type, target_service
+    id, service_id, domain, ssl, is_primary, port, path, certificate_type, target_service, internal_path
 ) VALUES (
-    ?, ?, ?, ?, ?, ?, ?, ?, ?
+    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 ) RETURNING *;
 
 -- name: DeleteServiceDomains :exec

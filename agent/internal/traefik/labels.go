@@ -25,10 +25,20 @@ type RouteConfig struct {
 	Network             string
 	Middlewares         []string
 	PathPrefix          string
+	PathRoutes          []PathRoute
 	MaintenanceMode     bool
 	HealthCheckPath     string
 	HealthCheckInterval int
 	HealthCheckTimeout  int
+}
+
+// PathRoute routes requests for one domain under Path to the service. InternalPath is what the
+// service sees in place of Path; "" or "/" strips the prefix, and equal to Path leaves it as is.
+type PathRoute struct {
+	Domain       string `json:"domain"`
+	Path         string `json:"path"`
+	InternalPath string `json:"internalPath,omitempty"`
+	EnableTLS    bool   `json:"enableTls"`
 }
 
 // SanitizeName cleans up service name for Traefik router/service identifiers.
