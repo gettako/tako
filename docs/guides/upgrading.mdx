@@ -10,8 +10,10 @@ A node runs one of two channels, chosen at install time and kept afterwards:
 
 The installer refuses to move a node to the other channel. Take a [snapshot](/guides/backups) before every update and read the [release notes](https://github.com/gettako/tako/releases) or the [commit history](https://github.com/gettako/tako/commits/main) for changes that affect you.
 
+**Update Platform** in the console works on both channels. A nightly node builds the latest commit on `main`. A stable node pulls the images of the latest release, recreates its containers in the same order and checks each one, and puts the previous release back if one does not come up.
+
 <Note>
-  **Update Platform** in the console works on nightly installs. A stable install has no source checkout, so the node check reports that it cannot update from git; updating a stable install from the console is not available yet. Until it is, set the new tag on the image lines of `/opt/tako/docker-compose.yml` (and `version=` in `/opt/tako/channel`), then run `docker compose pull && docker compose up -d` there.
+  A stable node on a release from before this existed cannot take the update from the console: its updater only knows how to build from git. Update it once by hand: set the new tag on the Tako image lines of `/opt/tako/docker-compose.yml` and `version=` in `/opt/tako/channel`, then run `docker compose pull && docker compose up -d` there. From then on the console can update it.
 </Note>
 
 ## Before you update
@@ -34,9 +36,9 @@ A stopping agent also waits up to five minutes for running deployments to finish
 
 ## Update the whole cluster
 
-In the console open **Settings → Update Platform** and keep **Whole cluster** selected. Tako reads the latest commit on `main`, takes a database snapshot and updates one node at a time, workers first and the master last. On each node the new version is built while the old one keeps running, then the services are restarted in order and checked: the server must answer its health check, and the agent must reach the master again on the new build.
+In the console open **Settings → Update Platform** and keep **Whole cluster** selected. Tako reads the latest commit on `main` (the latest release on a stable cluster), takes a database snapshot and updates one node at a time, workers first and the master last. On each node the new version is built while the old one keeps running, then the services are restarted in order and checked: the server must answer its health check, and the agent must reach the master again on the new build.
 
-Before anything starts, every selected node is checked: the git checkout and `origin` are reachable, Docker and Compose answer, the build cache can be read, and there is about 3 GB free for the build. If any node fails, nothing is touched and the dialog names the node and the reason.
+Before anything starts, every selected node is checked: Docker and Compose answer, the build cache can be read, there is about 3 GB free, and the node can reach what it updates from: the git checkout and `origin` on nightly, `ghcr.io` on stable. If any node fails, nothing is touched and the dialog names the node and the reason.
 
 If a node fails a check, Tako puts that node's previous containers and source back and stops; the nodes after it are not touched and the dialog says what failed and shows the last lines of that node's updater log, so you do not need a shell on the node to see why. A node that is offline is skipped and listed. A rollback restores containers, not the database: the snapshot id is shown for that case.
 

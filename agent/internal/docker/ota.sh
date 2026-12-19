@@ -1,9 +1,11 @@
 #!/bin/sh
-# Ordered, gated update of this node's Tako containers from git, with rollback to the previous
-# local images. Runs on the host (the agent launches it through a helper container) so it
+# Ordered, gated update of this node's Tako containers, with rollback to the previous build.
+# A nightly node builds the target commit from its git checkout; a stable node pulls the images
+# of the target release tag. Runs on the host (the agent launches it through a helper container) so it
 # survives the agent and the server being recreated.
 #
-# In:  TARGET (commit), SERVICES (compose services in update order), STATUS_FILE.
+# In:  TARGET (commit), TAG (release tag, stable nodes only), SERVICES (compose services in
+#      update order), STATUS_FILE.
 # Out: STATUS_FILE, a one-line JSON: state is fetching, building, restarting, verifying,
 #      rolling_back, done, rolled_back or failed. Exit 0 only for done.
 set -u
@@ -17,6 +19,8 @@ STABLE=${OTA_STABLE_SECONDS:-20}
 HEALTH_WAIT=${OTA_HEALTH_SECONDS:-90}
 CONFIRM_WAIT=${OTA_CONFIRM_SECONDS:-240}
 PREV=""
+TAG=${TAG:-}
+COMPOSE=$DIR/docker-compose.yml
 
 mkdir -p "$DIR/update" "$(dirname "$STATUS")"
 
@@ -77,6 +81,56 @@ gate() {
 		;;
 	esac
 }
+
+# The channel the installer recorded; an install that predates the record and has a checkout is nightly.
+CHANNEL=$(sed -n 's/^channel=//p' "$DIR/channel" 2>/dev/null | head -n 1)
+[ -n "$CHANNEL" ] || { [ -d "$SRC/.git" ] && CHANNEL=nightly; }
+WANT=nightly
+[ -z "$TAG" ] || WANT=stable
+[ "$CHANNEL" = "$WANT" ] || { status failed "this node runs the ${CHANNEL:-unknown} channel but the update is for $WANT"; exit 1; }
+
+# set_tag points the Tako image lines of the compose file at release $1.
+set_tag() {
+	sed -E "s#(image: ghcr\.io/gettako/tako-(server|console|agent):)[^[:space:]]+#\1$1#" "$COMPOSE.rollback" >"$COMPOSE.new" && mv "$COMPOSE.new" "$COMPOSE"
+}
+
+rollback_stable() { # reason
+	status rolling_back "$1; restoring $PREV"
+	cp "$COMPOSE.rollback" "$COMPOSE"
+	if (cd "$DIR" && docker compose up -d --no-build --no-deps $SERVICES) >>"$LOG" 2>&1; then
+		status rolled_back "$1; restored $PREV"
+		exit 1
+	fi
+	status failed "$1; restoring the previous release also failed, fix it on the node"
+	exit 2
+}
+
+if [ "$WANT" = stable ]; then
+	FULL=$TARGET
+	PREV=$(sed -n 's/^version=//p' "$DIR/channel" 2>/dev/null | head -n 1)
+	[ -n "$PREV" ] || { status failed "no release recorded in $DIR/channel"; exit 1; }
+	if [ "$PREV" = "$TAG" ]; then
+		status done "already running $TAG"
+		exit 0
+	fi
+	status fetching "pulling $TAG; containers keep running"
+	for s in $SERVICES; do
+		docker pull "ghcr.io/gettako/tako-$s:$TAG" >>"$LOG" 2>&1 ||
+			{ status failed "could not pull tako-$s:$TAG; nothing was restarted and $PREV is still running"; exit 1; }
+	done
+	cp "$COMPOSE" "$COMPOSE.rollback"
+	set_tag "$TAG" || { cp "$COMPOSE.rollback" "$COMPOSE"; status failed "could not point the compose file at $TAG; nothing was restarted"; exit 1; }
+	for s in $SERVICES; do
+		status restarting "recreating $s"
+		[ "$s" = agent ] && rm -f "$CONFIRM"
+		(cd "$DIR" && docker compose up -d --no-build --no-deps "$s") >>"$LOG" 2>&1 || rollback_stable "recreating $s failed"
+		status verifying "waiting for $s to prove itself"
+		gate "$s" || rollback_stable "$s did not become healthy on $TAG"
+	done
+	printf 'channel=stable\nversion=%s\n' "$TAG" >"$DIR/channel"
+	status done "now running $TAG"
+	exit 0
+fi
 
 PREV=$(git -C "$SRC" rev-parse HEAD 2>/dev/null) || { status failed "no git checkout at $SRC"; exit 1; }
 status fetching "fetching origin"

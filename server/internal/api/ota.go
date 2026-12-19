@@ -40,6 +40,7 @@ type OTANode struct {
 type OTARun struct {
 	ID         string    `json:"id"`
 	Target     string    `json:"target"`
+	Tag        string    `json:"tag,omitempty"` // the release being installed on a stable cluster
 	SnapshotID string    `json:"snapshotId,omitempty"`
 	State      string    `json:"state"` // running, succeeded or failed
 	Message    string    `json:"message,omitempty"`
@@ -181,6 +182,12 @@ func (c *otaCoordinator) Preflight(ctx context.Context, only []string) ([]Prefli
 // it must be connected, since only its agent can update the control plane; workers that are
 // offline are skipped and reported.
 func (c *otaCoordinator) Start(ctx context.Context, target, snapshotID, serverCommit string, only []string) (*OTARun, error) {
+	return c.StartRelease(ctx, "", target, snapshotID, serverCommit, only)
+}
+
+// StartRelease is Start for a stable cluster: target is the commit of release tag, which each
+// node pulls as an image instead of building the commit.
+func (c *otaCoordinator) StartRelease(ctx context.Context, tag, target, snapshotID, serverCommit string, only []string) (*OTARun, error) {
 	nodes, err := c.host.Nodes(ctx)
 	if err != nil {
 		return nil, err
@@ -209,7 +216,7 @@ func (c *otaCoordinator) Start(ctx context.Context, target, snapshotID, serverCo
 	}
 	sort.Slice(workers, func(i, j int) bool { return workers[i].Name < workers[j].Name })
 
-	run := &OTARun{ID: fmt.Sprintf("ota-%d", time.Now().UnixMilli()), Target: target, SnapshotID: snapshotID, State: "running", StartedAt: time.Now().UTC()}
+	run := &OTARun{ID: fmt.Sprintf("ota-%d", time.Now().UnixMilli()), Target: target, Tag: tag, SnapshotID: snapshotID, State: "running", StartedAt: time.Now().UTC()}
 	for _, w := range workers {
 		n := OTANode{NodeID: w.ID, Name: w.Name, From: w.Commit, State: otaPending}
 		switch {
@@ -322,6 +329,9 @@ func (c *otaCoordinator) execute(ctx context.Context) {
 func (c *otaCoordinator) start(ctx context.Context, i int) bool {
 	c.mu.Lock()
 	n, target := c.run.Nodes[i], c.run.Target
+	if c.run.Tag != "" {
+		target = c.run.Tag + "@" + target // the agent tells the two apart by the @
+	}
 	c.mu.Unlock()
 
 	if _, err := c.host.Dispatch(ctx, n.NodeID, target, "ota-update"); err != nil {

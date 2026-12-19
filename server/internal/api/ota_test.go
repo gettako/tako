@@ -17,6 +17,7 @@ type fakeHost struct {
 	mu        sync.Mutex
 	nodes     []otaNodeInfo
 	dispatch  []string                         // "node:action"
+	targets   []string                         // what each ota-update was told to update to
 	status    map[string]string                // node -> the verdict its updater left
 	preflight map[string]string                // node -> why its preflight fails
 	onUpdate  func(h *fakeHost, nodeID string) // what a node does once told to update
@@ -28,9 +29,12 @@ func (h *fakeHost) Nodes(context.Context) ([]otaNodeInfo, error) {
 	return append([]otaNodeInfo(nil), h.nodes...), nil
 }
 
-func (h *fakeHost) Dispatch(_ context.Context, id, _, action string) (string, error) {
+func (h *fakeHost) Dispatch(_ context.Context, id, target, action string) (string, error) {
 	h.mu.Lock()
 	h.dispatch = append(h.dispatch, id+":"+action)
+	if action == "ota-update" {
+		h.targets = append(h.targets, target)
+	}
 	h.mu.Unlock()
 	switch action {
 	case "ota-preflight":

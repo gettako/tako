@@ -16,6 +16,23 @@ var otaScript string
 var preflightScript string
 
 var commitPattern = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
+var tagPattern = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$`)
+
+// parseOTATarget splits an update target: a commit for a node that builds from source, or
+// <release tag>@<commit> for a node that pulls release images.
+func parseOTATarget(target string) (tag, commit string, err error) {
+	commit = target
+	if i := strings.Index(target, "@"); i >= 0 {
+		tag, commit = target[:i], target[i+1:]
+		if !tagPattern.MatchString(tag) {
+			return "", "", fmt.Errorf("invalid release tag %q", tag)
+		}
+	}
+	if !commitPattern.MatchString(commit) {
+		return "", "", fmt.Errorf("invalid commit %q", commit)
+	}
+	return tag, commit, nil
+}
 
 // OTAStatusFile is where the updater on this node reports progress. On the master it sits in the
 // server's data directory so the restarted server can read how its own update ended.
@@ -29,22 +46,23 @@ func OTAStatusFile(master bool) string {
 // otaCommand builds the helper's shell command: it drops the script on the host and runs it there,
 // so quoting of the script never matters. The master updates server and console before its own
 // agent, which is last because it is the one that has to reach the new server.
-func otaCommand(commit string, master bool) (string, error) {
-	if !commitPattern.MatchString(commit) {
-		return "", fmt.Errorf("invalid commit %q", commit)
+func otaCommand(target string, master bool) (string, error) {
+	tag, commit, err := parseOTATarget(target)
+	if err != nil {
+		return "", err
 	}
 	services := "agent"
 	if master {
 		services = "server console agent"
 	}
 	b64 := base64.StdEncoding.EncodeToString([]byte(otaScript))
-	return fmt.Sprintf(`sync; mkdir -p /host/opt/tako/update; echo %s | base64 -d >/host/opt/tako/update/ota.sh && chroot /host env TARGET=%s SERVICES="%s" STATUS_FILE=%s sh /opt/tako/update/ota.sh`,
-		b64, commit, services, OTAStatusFile(master)), nil
+	return fmt.Sprintf(`sync; mkdir -p /host/opt/tako/update; echo %s | base64 -d >/host/opt/tako/update/ota.sh && chroot /host env TARGET=%s TAG=%s SERVICES="%s" STATUS_FILE=%s sh /opt/tako/update/ota.sh`,
+		b64, commit, tag, services, OTAStatusFile(master)), nil
 }
 
-// OTAUpdate starts the gated, rollback-capable update of this node to commit.
-func (c *Client) OTAUpdate(ctx context.Context, commit string, master bool) error {
-	cmd, err := otaCommand(commit, master)
+// OTAUpdate starts the gated, rollback-capable update of this node to target (see parseOTATarget).
+func (c *Client) OTAUpdate(ctx context.Context, target string, master bool) error {
+	cmd, err := otaCommand(target, master)
 	if err != nil {
 		return err
 	}

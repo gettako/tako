@@ -89,8 +89,11 @@ func compareWithMain(ctx context.Context, commit string) mainComparison {
 
 // mainHead returns the commit at the head of main, or "" when GitHub cannot say. The compare
 // response lists commits oldest first and only one page of them, so its last entry is not the head.
-func mainHead(ctx context.Context) string {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, githubAPI+"/repos/gettako/tako/commits/main", nil)
+func mainHead(ctx context.Context) string { return commitOf(ctx, "main") }
+
+// commitOf returns the commit a branch or tag points at, or "" when GitHub cannot say.
+func commitOf(ctx context.Context, ref string) string {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, githubAPI+"/repos/gettako/tako/commits/"+url.PathEscape(ref), nil)
 	if err != nil {
 		return ""
 	}

@@ -58,10 +58,11 @@ func getCurrentVersion() string {
 	return buildinfo.String()
 }
 
-// fetchLatestGitHubRelease queries GitHub API for latest release metadata.
+// fetchLatestGitHubRelease returns the newest release, pre-releases included: /releases/latest
+// hides them, and every release so far is one.
 func fetchLatestGitHubRelease(ctx context.Context) (string, string, string, error) {
 	client := &http.Client{Timeout: 4 * time.Second}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/repos/gettako/tako/releases/latest", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, githubAPI+"/repos/gettako/tako/releases?per_page=1", nil)
 	if err != nil {
 		return "", "", "", err
 	}
@@ -78,16 +79,28 @@ func fetchLatestGitHubRelease(ctx context.Context) (string, string, string, erro
 		return "", "", "", fmt.Errorf("github api returned status %d", resp.StatusCode)
 	}
 
-	var gh struct {
+	var releases []struct {
 		TagName string `json:"tag_name"`
 		HTMLURL string `json:"html_url"`
 		Body    string `json:"body"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&gh); err != nil {
+	if err := json.NewDecoder(resp.Body).Decode(&releases); err != nil {
 		return "", "", "", err
 	}
+	if len(releases) == 0 {
+		return "", "", "", nil
+	}
+	return releases[0].TagName, releases[0].HTMLURL, releases[0].Body, nil
+}
 
-	return gh.TagName, gh.HTMLURL, gh.Body, nil
+// latestReleaseTarget is the newest release tag and the commit it points at, or "" for the
+// commit when either cannot be read.
+func latestReleaseTarget(ctx context.Context) (tag, commit string) {
+	tag, _, _, err := fetchLatestGitHubRelease(ctx)
+	if err != nil || tag == "" {
+		return "", ""
+	}
+	return tag, commitOf(ctx, tag)
 }
 
 func truncateNotes(body string) string {
@@ -115,11 +128,18 @@ func getOrCheckSystemVersion(ctx context.Context) SystemVersionResponse {
 	var incoming []CommitSummary
 
 	if buildinfo.Channel == "stable" {
-		// Stable builds are not published yet (#70), so there is no release to compare with.
 		releaseURL = "https://github.com/gettako/tako/releases"
 		if tag, url, body, err := fetchLatestGitHubRelease(ctx); err == nil && tag != "" {
 			latest, releaseURL = tag, url
 			releaseNotes = truncateNotes(body)
+			// The images of a release carry its commit, so equal commits mean the release is running.
+			if commit := commitOf(ctx, tag); commit != "" && buildinfo.Commit != "" {
+				if sameCommit(buildinfo.Commit, commit) {
+					status = updateUpToDate
+				} else {
+					status = updateAvailable
+				}
+			}
 		}
 	} else {
 		cmp := compareWithMain(ctx, buildinfo.Commit)
