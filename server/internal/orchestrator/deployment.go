@@ -1038,6 +1038,11 @@ func (o *Orchestrator) TriggerDeployWithParams(ctx context.Context, serviceID, b
 }
 
 func (o *Orchestrator) triggerDeploy(ctx context.Context, serviceID, branch, commitHash string, onStart func()) (*db.Deployment, error) {
+	return o.triggerDeployAs(ctx, serviceID, branch, commitHash, "manual", "Manual deployment trigger", onStart)
+}
+
+// triggerDeployAs is triggerDeploy with the deployment's trigger and commit message set by the caller.
+func (o *Orchestrator) triggerDeployAs(ctx context.Context, serviceID, branch, commitHash, trigger, message string, onStart func()) (*db.Deployment, error) {
 	srv, err := o.queries.GetServiceByID(ctx, serviceID)
 	if err != nil {
 		return nil, fmt.Errorf("service not found: %w", err)
@@ -1084,7 +1089,7 @@ func (o *Orchestrator) triggerDeploy(ctx context.Context, serviceID, branch, com
 		ID:            depID,
 		ServiceID:     srv.ID,
 		CommitHash:    targetCommit,
-		CommitMessage: "Manual deployment trigger",
+		CommitMessage: message,
 		Branch:        targetBranch,
 		Author:        "system",
 		Status:        "queued",
@@ -1110,7 +1115,7 @@ func (o *Orchestrator) triggerDeploy(ctx context.Context, serviceID, branch, com
 	// Run deployment pipeline asynchronously with updated service object
 	srv.CommitHash = targetCommit
 	srv.Branch = targetBranch // this deploy only; the service keeps its configured branch
-	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ?, trigger = 'manual' WHERE id = ?", o.marshalDeploymentConfigSnapshot(ctx, srv), depID)
+	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ?, trigger = ? WHERE id = ?", o.marshalDeploymentConfigSnapshot(ctx, srv), trigger, depID)
 	o.startPipeline(srv, depID, previewDomain, previewURL, onStart)
 
 	return &dep, nil
@@ -1454,6 +1459,13 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			replicas = 1
 		}
 		envMap["_TAKO_REPLICAS"] = fmt.Sprintf("%d", replicas)
+		// An autoscale deploy only changes the replica count, so it replaces the live revision
+		// instead of adding another one next to it.
+		var depTrigger string
+		_ = o.db.QueryRowContext(bgCtx, "SELECT trigger FROM deployments WHERE id = ?", depID).Scan(&depTrigger)
+		if depTrigger == "autoscale" {
+			envMap["_TAKO_REPLACE_LIVE"] = "true"
+		}
 		var activeRegistry *db.Registry
 		if srv.RegistryID != "" {
 			if reg, err := o.queries.GetRegistryByID(bgCtx, srv.RegistryID); err == nil {

@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"gettako.dev/tako/agent/internal/traefik"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
@@ -718,4 +719,75 @@ func TestExecuteDeploy_ScalingRemovesReplicasOfThePreviousCount(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestExecuteDeploy_AutoscaleReplacesTheLiveRevision(t *testing.T) {
+	dynDir := t.TempDir()
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", dynDir)
+	eng := newFakeDockerEngine()
+	deploy := func(depID, replicas string, replaceLive bool) {
+		env := map[string]string{"_TAKO_REPLICAS": replicas}
+		if replaceLive {
+			env["_TAKO_REPLACE_LIVE"] = "true"
+		}
+		err := newTestExecutor(eng).ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
+			DeploymentId: depID, ServiceId: "srv-web", ServiceName: "web", Image: "nginx:alpine",
+			Domains: []string{"web-10-0-0-1.sslip.io"}, EnvVars: env,
+		}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	running := func(commit string, n int) {
+		for i := 0; i < n; i++ {
+			name := fmt.Sprintf("tako-app-web-%s-r%d", commit, i)
+			eng.containers = append(eng.containers, types.Container{
+				ID: "id-" + name, Names: []string{"/" + name},
+				Labels: map[string]string{"tako.service.id": "srv-web", "tako.commit.prefix": commit},
+			})
+		}
+	}
+
+	// Revision A (2 replicas) is live and an older real deploy B is kept for rollback.
+	running("bbbbbbbb", 1)
+	running("aaaaaaaa", 2)
+	deploy("dep-aaaaaaaa1", "2", false)
+	if hosts := strings.Join(readHosts(t, dynDir), ","); !strings.Contains(hosts, "tako-app-web-aaaaaaaa-r0") {
+		t.Fatalf("setup: canonical route should list revision A, got %q", hosts)
+	}
+
+	// Autoscale to 3 creates revision C and must retire A, not B.
+	running("cccccccc", 3)
+	eng.removedIDs = nil
+	deploy("dep-cccccccc1", "3", true)
+
+	removed := map[string]bool{}
+	for _, id := range eng.removedIDs {
+		removed[id] = true
+	}
+	for _, want := range []string{"id-tako-app-web-aaaaaaaa-r0", "id-tako-app-web-aaaaaaaa-r1"} {
+		if !removed[want] {
+			t.Errorf("expected the replaced revision container %s to be removed, removed: %v", want, eng.removedIDs)
+		}
+	}
+	for _, keep := range []string{"id-tako-app-web-bbbbbbbb-r0", "id-tako-app-web-cccccccc-r0"} {
+		if removed[keep] {
+			t.Errorf("%s must stay, removed: %v", keep, eng.removedIDs)
+		}
+	}
+
+	// Without the flag a normal deploy keeps the previous revision for rollback.
+	eng.removedIDs = nil
+	running("dddddddd", 1)
+	deploy("dep-dddddddd1", "1", false)
+	for _, id := range eng.removedIDs {
+		if strings.HasPrefix(id, "id-tako-app-web-cccccccc") {
+			t.Errorf("a normal deploy must not remove the previous revision, removed: %v", eng.removedIDs)
+		}
+	}
+}
+
+func readHosts(t *testing.T, dir string) []string {
+	t.Helper()
+	return traefik.ServerHosts(dir, "web")
 }

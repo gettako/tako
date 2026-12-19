@@ -277,6 +277,9 @@ func TestFeature_AutoscalingDeploysTheNewReplicaCountOnTheSameCommit(t *testing.
 		if got := d.GetEnvVars()["_TAKO_REPLICAS"]; got != "2" {
 			t.Errorf("expected the deploy to ask for 2 replicas, got %q", got)
 		}
+		if d.GetEnvVars()["_TAKO_REPLACE_LIVE"] != "true" {
+			t.Errorf("an autoscale deploy must ask the agent to replace the live revision, env: %v", d.GetEnvVars())
+		}
 		if d.GetCommitHash() != "abc123def456" {
 			t.Errorf("scaling must redeploy the live commit, got %q", d.GetCommitHash())
 		}

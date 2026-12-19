@@ -221,3 +221,41 @@ func isReplicaOf(name, containerName string) bool {
 	_, err := strconv.Atoi(idx)
 	return err == nil
 }
+
+// removeReplacedRevision removes the containers that served the service before an autoscale
+// deploy (prev, read from the canonical route before it was rewritten) once the new replicas
+// carry the traffic, together with their per-commit preview routes. Scaling changes only the
+// replica count, so keeping the old revision as well would add its containers to the new ones.
+func (e *Executor) removeReplacedRevision(ctx context.Context, prev, keep []string, serviceName, commit8, dynamicDir string, sendLog func(step, msg string, isError bool)) {
+	if e.dockerCli == nil || len(prev) == 0 {
+		return
+	}
+	all, err := e.dockerCli.ListContainers(ctx, true)
+	if err != nil {
+		return
+	}
+	set := func(names []string) map[string]bool {
+		m := make(map[string]bool, len(names))
+		for _, n := range names {
+			m[n] = true
+		}
+		return m
+	}
+	prevSet, keepSet := set(prev), set(keep)
+	stopTimeout := 10
+	for _, c := range all {
+		for _, n := range c.Names {
+			name := strings.TrimPrefix(n, "/")
+			if !prevSet[name] || keepSet[name] {
+				continue
+			}
+			_ = e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{Timeout: &stopTimeout})
+			_ = e.dockerCli.ContainerRemove(ctx, c.ID, container.RemoveOptions{Force: true})
+			if prefix := c.Labels["tako.commit.prefix"]; prefix != "" && prefix != commit8 {
+				_ = os.Remove(filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, prefix)))
+			}
+			sendLog("Deploy", fmt.Sprintf("Removed container %s: replaced by the new replicas", name), false)
+			break
+		}
+	}
+}
