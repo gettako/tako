@@ -48,7 +48,7 @@ import {
   generateLogsForDeployment,
   generateStepsForDeployment,
   STEP_KEYWORDS,
-} from "@/lib/deployment-mock"
+} from "@/lib/deployment-pipeline"
 import { cn } from "@/lib/utils"
 import { formatCommitHash } from "@/lib/adapters"
 import { ApiError } from "@/lib/api"
@@ -206,13 +206,8 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
 
   // Derive logs for the selected deployment
   const logsForSelectedDeployment = React.useMemo(() => {
-    return generateLogsForDeployment(
-      selectedDeployment,
-      service,
-      deploymentLogs,
-      isSelectedDeploying
-    )
-  }, [selectedDeployment, service, deploymentLogs, isSelectedDeploying])
+    return generateLogsForDeployment(selectedDeployment, deploymentLogs)
+  }, [selectedDeployment, deploymentLogs])
 
   // Filter logs based on step selection, log level, and search text
   const filteredLogs = React.useMemo(() => {
@@ -508,16 +503,22 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
             </div>
           </div>
 
-          <StepBadgeBar
-            steps={pipelineSteps}
-            activeStepName={selectedStepName}
-            onSelectStep={(stepName) => {
-              setSelectedStepName((prev) =>
-                prev === stepName ? null : stepName
-              )
-              setShowLogs(true)
-            }}
-          />
+          {pipelineSteps.length > 0 ? (
+            <StepBadgeBar
+              steps={pipelineSteps}
+              activeStepName={selectedStepName}
+              onSelectStep={(stepName) => {
+                setSelectedStepName((prev) =>
+                  prev === stepName ? null : stepName
+                )
+                setShowLogs(true)
+              }}
+            />
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              No pipeline steps were recorded for this deployment.
+            </p>
+          )}
         </div>
 
         {/* Integrated Terminal Log Viewer (shown when toggled or deploying) */}
@@ -638,7 +639,11 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
             >
               {filteredLogs.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
-                  <p>No log records matching current filter.</p>
+                  <p>
+                    {logsForSelectedDeployment.length === 0
+                      ? "No logs were recorded for this deployment."
+                      : "No log records matching current filter."}
+                  </p>
                   {selectedStepName && (
                     <button
                       type="button"

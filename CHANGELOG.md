@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Passkey login no longer accepts a bare credential id.** `POST /api/v1/auth/passkey/login` compared the posted id with a stored one and issued a session for the first user, with no challenge or signature, so anyone who learned a credential id could sign in as the admin. (#144)
 - **The installer no longer dies without a terminal.** Run from `curl | bash` with no controlling terminal (cron, CI, ssh without `-t`), it failed at the first prompt with `/dev/tty: No such device or address`. The prompts now take their defaults, and a worker install with no terminal says to pass `--master` and `--token` instead of guessing.
 - **Update availability on a stable cluster.** It read the latest-release endpoint, which hides pre-releases, so a cluster whose releases are all pre-releases always showed an unknown update status. It now reads the newest release including pre-releases and compares its commit with the running build.
+- **Deployment history no longer invents logs or steps.** For a deployment with no stored steps or logs, the console made up a build log (a Go syntax error for failed ones, a BuildKit transcript with a fixed 10:14 clock for successful ones) and a step list with invented durations. It now shows what the server recorded: steps from the stored step list or the stored log text, and "No logs were recorded for this deployment" when there are none. (#150)
 
 ## [0.3.1] - 2026-12-19
 
