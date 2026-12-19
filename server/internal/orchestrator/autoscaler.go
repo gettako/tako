@@ -287,10 +287,9 @@ func (o *Orchestrator) applyReplicas(ctx context.Context, serviceID string) {
 	if srv.Repository != "" {
 		commit = srv.CommitHash
 	}
-	dep, err := o.TriggerDeployWithParams(ctx, serviceID, "", commit)
+	_, err = o.triggerDeployAs(ctx, serviceID, "", commit, "autoscale",
+		fmt.Sprintf("Autoscale to %d replicas", srv.Replicas), nil)
 	if err != nil {
 		log.Printf("[autoscaler] could not redeploy %s after scaling: %v", srv.Name, err)
-		return
 	}
-	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET trigger = 'autoscale' WHERE id = ?", dep.ID)
 }

@@ -88,3 +88,18 @@ func SyncServerHosts(dir, configName string, candidates []string, running func(h
 	}
 	return true, os.Rename(tmp, path)
 }
+
+// ServerHosts returns the backend hosts <configName>.yml routes to, in file order.
+func ServerHosts(dir, configName string) []string {
+	raw, err := os.ReadFile(filepath.Join(dir, SanitizeName(configName)+".yml"))
+	if err != nil {
+		return nil
+	}
+	var hosts []string
+	for _, l := range strings.Split(string(raw), "\n") {
+		if m := serverURLLine.FindStringSubmatch(l); m != nil {
+			hosts = append(hosts, m[2])
+		}
+	}
+	return hosts
+}
