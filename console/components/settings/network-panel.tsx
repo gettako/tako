@@ -145,7 +145,7 @@ export function NetworkPanel() {
         <SettingsSectionHeader
           icon={Radio}
           title="Master gRPC Daemon Transport"
-          description="Control the core daemon listen interfaces and agent mesh authentication credentials."
+          description="Control the core daemon listen interfaces and agent authentication credentials."
         />
 
         <form onSubmit={handleSave} noValidate className="space-y-5">
@@ -238,7 +238,7 @@ export function NetworkPanel() {
               </div>
               <p className="mt-1 text-[11px] text-muted-foreground">
                 Node worker daemons require this token during the initial mTLS
-                handshake to authenticate and join the cluster mesh.
+                handshake to authenticate and join the cluster.
               </p>
             </Field>
 

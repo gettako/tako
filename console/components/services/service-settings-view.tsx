@@ -1987,7 +1987,7 @@ export function ServiceSettingsView({
                   Networking & Port Mappings
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Configure container port ingress forwarding and mesh
+                  Configure container port ingress forwarding and network
                   isolation.
                 </p>
               </div>
@@ -2124,7 +2124,7 @@ export function ServiceSettingsView({
                     </div>
                     <div className="text-[11px] text-muted-foreground">
                       When enabled, container ports are accessible from public
-                      edge router. When disabled, only internal cluster mesh can
+                      edge router. When disabled, only internal network traffic can
                       reach this container.
                     </div>
                   </div>

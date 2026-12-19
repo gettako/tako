@@ -89,7 +89,7 @@ export function SettingsView() {
       [SETTINGS_SECTION.BACKUPS]: "Backups",
       [SETTINGS_SECTION.DOMAIN]: "Domains",
       [SETTINGS_SECTION.NOTIFICATIONS]: "Notifications",
-      [SETTINGS_SECTION.NETWORK]: "Network & Mesh",
+      [SETTINGS_SECTION.NETWORK]: "Network",
       [SETTINGS_SECTION.MOBILE]: "Login app",
     }
     const sectionName = sectionTitles[activeSection]

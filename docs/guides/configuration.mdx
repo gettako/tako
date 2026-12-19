@@ -50,7 +50,7 @@ The worker daemon can be configured via environment variables or CLI flags passe
 | `--ca-fingerprint` | `TAKO_CA_FINGERPRINT` | *empty* | SHA-256 fingerprint of the master CA, from the console install command. The agent refuses any master that does not match. |
 | `--bootstrap-dir` | `TAKO_BOOTSTRAP_DIR` | *auto* | Directory with `ca.crt` and `enroll-token` shared by a co-located master. Used by the agent on the master; workers do not need it. |
 | `--node-name` | `TAKO_NODE_NAME` | `$HOSTNAME` | Human-readable name displayed in the console. |
-| `--role` | `TAKO_NODE_ROLE` | `worker` | Node role classification (`leader` or `worker`). |
+| `--role` | `TAKO_NODE_ROLE` | `worker` | Node role label: `leader` marks the master node, `worker` only runs commands. There is no election. |
 | `--ip-address` | `TAKO_IP_ADDRESS` | *auto-detected* | Private/internal IP address of the node. |
 | `--public-ip` | `TAKO_PUBLIC_IP` | *auto-detected* | Public IPv4 address probed via external echo endpoints. |
 | `--interval` | `TAKO_METRICS_INTERVAL` | `3s` | Interval for streaming heartbeat and telemetry metrics. |
