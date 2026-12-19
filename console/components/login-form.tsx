@@ -6,7 +6,6 @@ import {
   AlertCircleIcon,
   CheckIcon,
   CopyIcon,
-  FingerprintIcon,
   Loader2Icon,
   QrCodeIcon,
   TerminalIcon,
@@ -54,7 +53,7 @@ export function LoginForm({
   ...props
 }: React.ComponentProps<"form">) {
   const router = useRouter()
-  const { login, loginWithPasskey } = usePlatformData()
+  const { login } = usePlatformData()
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
   const [requiresTwoFactor, setRequiresTwoFactor] = React.useState(false)
@@ -63,9 +62,7 @@ export function LoginForm({
   const [isResetDialogOpen, setIsResetDialogOpen] = React.useState(false)
   const [isCopied, setIsCopied] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
-  const [isPasskeyLoading, setIsPasskeyLoading] = React.useState(false)
   const [formError, setFormError] = React.useState<string | null>(null)
-  const [passkeyStatus, setPasskeyStatus] = React.useState<string | null>(null)
   const [showQrSignIn, setShowQrSignIn] = React.useState(false)
 
   const resetCommand = `tako user reset-password ${email.trim() || "<email>"}`
@@ -122,78 +119,6 @@ export function LoginForm({
       setFormError(message)
     } finally {
       setIsSubmitting(false)
-    }
-  }
-
-  const handlePasskeyLogin = async () => {
-    setFormError(null)
-    setPasskeyStatus("Checking security key or biometric sensor...")
-    setIsPasskeyLoading(true)
-
-    let credentialId: string | undefined = undefined
-
-    if (typeof window !== "undefined" && window.PublicKeyCredential) {
-      try {
-        const challenge = new Uint8Array(32)
-        window.crypto.getRandomValues(challenge)
-
-        const cred = (await Promise.race([
-          navigator.credentials?.get({
-            publicKey: {
-              challenge,
-              timeout: 30000,
-              userVerification: "preferred",
-            },
-          }),
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error("Timeout")), 8000)
-          ),
-        ])) as PublicKeyCredential | null
-
-        if (cred && cred.id) {
-          credentialId = cred.id
-        }
-      } catch (err: unknown) {
-        const isAbort =
-          err instanceof DOMException &&
-          (err.name === "NotAllowedError" || err.name === "AbortError")
-        setPasskeyStatus(
-          isAbort
-            ? "Passkey request cancelled. Sign in with password or retry."
-            : "No response from security key. Sign in with password first."
-        )
-        setIsPasskeyLoading(false)
-        return
-      }
-    } else {
-      setPasskeyStatus(
-        "Passkeys are not supported in this browser environment."
-      )
-      setIsPasskeyLoading(false)
-      return
-    }
-
-    if (!credentialId) {
-      setPasskeyStatus(
-        "No credential ID received. Sign in with password first."
-      )
-      setIsPasskeyLoading(false)
-      return
-    }
-
-    try {
-      setPasskeyStatus("Authenticating with passkey...")
-      await loginWithPasskey(credentialId)
-      setPasskeyStatus("Authenticated successfully. Redirecting...")
-      router.push("/dashboard")
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Passkey authentication failed. Sign in with password first."
-      setPasskeyStatus(message)
-    } finally {
-      setIsPasskeyLoading(false)
     }
   }
 
@@ -341,7 +266,7 @@ export function LoginForm({
               <Field>
                 <Button
                   type="submit"
-                  disabled={isSubmitting || isPasskeyLoading}
+                  disabled={isSubmitting}
                   className="w-full"
                 >
                   {isSubmitting ? (
@@ -359,29 +284,8 @@ export function LoginForm({
                 <Button
                   variant="outline"
                   type="button"
-                  onClick={handlePasskeyLogin}
-                  disabled={isSubmitting || isPasskeyLoading}
-                  className="w-full"
-                >
-                  {isPasskeyLoading ? (
-                    <Loader2Icon className="mr-2 size-4 animate-spin" />
-                  ) : (
-                    <FingerprintIcon className="mr-2 size-4" />
-                  )}
-                  Sign in with Passkey
-                </Button>
-                {passkeyStatus && (
-                  <output className="mt-1 block text-center text-xs text-muted-foreground">
-                    {passkeyStatus}
-                  </output>
-                )}
-              </Field>
-              <Field>
-                <Button
-                  variant="outline"
-                  type="button"
                   onClick={() => setShowQrSignIn(true)}
-                  disabled={isSubmitting || isPasskeyLoading}
+                  disabled={isSubmitting}
                   className="w-full"
                 >
                   <QrCodeIcon className="mr-2 size-4" />

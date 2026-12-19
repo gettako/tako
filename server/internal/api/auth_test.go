@@ -147,86 +147,28 @@ func TestAuthLogin(t *testing.T) {
 		t.Fatalf("expected 200 for good password change, got %d", wGoodPwd.Code)
 	}
 
-	// Case 7: Passkeys
-	pkBody, _ := json.Marshal(map[string]string{"name": "MacBook Touch ID"})
-	reqPk := httptest.NewRequest(http.MethodPost, "/api/v1/auth/passkeys", bytes.NewReader(pkBody))
-	reqPk.Header.Set("Authorization", "Bearer "+resp.Token)
-	wPk := httptest.NewRecorder()
-	router.ServeHTTP(wPk, reqPk)
-	if wPk.Code != http.StatusCreated {
-		t.Fatalf("expected 201 for add passkey, got %d", wPk.Code)
-	}
-
-	var createdPk PasskeyItem
-	_ = json.Unmarshal(wPk.Body.Bytes(), &createdPk)
-
-	reqGetPk := httptest.NewRequest(http.MethodGet, "/api/v1/auth/passkeys", nil)
-	reqGetPk.Header.Set("Authorization", "Bearer "+resp.Token)
-	wGetPk := httptest.NewRecorder()
-	router.ServeHTTP(wGetPk, reqGetPk)
-	var passkeys []PasskeyItem
-	_ = json.Unmarshal(wGetPk.Body.Bytes(), &passkeys)
-	if len(passkeys) != 1 || passkeys[0].Name != "MacBook Touch ID" {
-		t.Errorf("unexpected passkeys: %+v", passkeys)
-	}
-
-	reqDelPk := httptest.NewRequest(http.MethodDelete, "/api/v1/auth/passkeys/"+createdPk.ID, nil)
-	reqDelPk.Header.Set("Authorization", "Bearer "+resp.Token)
-	wDelPk := httptest.NewRecorder()
-	router.ServeHTTP(wDelPk, reqDelPk)
-	if wDelPk.Code != http.StatusOK {
-		t.Fatalf("expected 200 for delete passkey, got %d", wDelPk.Code)
-	}
-
-	// Case 7b: Passkey Login Validation (Fix wrong passkey cannot login)
-	badPkLoginBody, _ := json.Marshal(PasskeyLoginRequest{CredentialID: "invalid-credential-id"})
-	reqBadPkLogin := httptest.NewRequest(http.MethodPost, "/api/v1/auth/passkey/login", bytes.NewReader(badPkLoginBody))
-	reqBadPkLogin.Header.Set("Content-Type", "application/json")
-	wBadPkLogin := httptest.NewRecorder()
-	router.ServeHTTP(wBadPkLogin, reqBadPkLogin)
-	if wBadPkLogin.Code != http.StatusUnauthorized {
-		t.Fatalf("expected 401 for wrong passkey login with no passkeys, got %d", wBadPkLogin.Code)
-	}
-
-	emptyPkLoginBody, _ := json.Marshal(PasskeyLoginRequest{CredentialID: ""})
-	reqEmptyPkLogin := httptest.NewRequest(http.MethodPost, "/api/v1/auth/passkey/login", bytes.NewReader(emptyPkLoginBody))
-	reqEmptyPkLogin.Header.Set("Content-Type", "application/json")
-	wEmptyPkLogin := httptest.NewRecorder()
-	router.ServeHTTP(wEmptyPkLogin, reqEmptyPkLogin)
-	if wEmptyPkLogin.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400 for empty passkey login, got %d", wEmptyPkLogin.Code)
-	}
-
-	// Register passkey with specific CredentialID
-	goodPkBody, _ := json.Marshal(map[string]string{
-		"name":         "YubiKey Hardware",
-		"credentialId": "cred-yubikey-12345",
-	})
-	reqGoodPk := httptest.NewRequest(http.MethodPost, "/api/v1/auth/passkeys", bytes.NewReader(goodPkBody))
-	reqGoodPk.Header.Set("Authorization", "Bearer "+resp.Token)
-	wGoodPk := httptest.NewRecorder()
-	router.ServeHTTP(wGoodPk, reqGoodPk)
-	if wGoodPk.Code != http.StatusCreated {
-		t.Fatalf("expected 201 for add passkey with credential ID, got %d", wGoodPk.Code)
-	}
-
-	// Attempt wrong passkey when passkeys exist in DB -> MUST BE 401
-	wBadPkLogin2 := httptest.NewRecorder()
-	reqBadPkLogin2 := httptest.NewRequest(http.MethodPost, "/api/v1/auth/passkey/login", bytes.NewReader(badPkLoginBody))
-	reqBadPkLogin2.Header.Set("Content-Type", "application/json")
-	router.ServeHTTP(wBadPkLogin2, reqBadPkLogin2)
-	if wBadPkLogin2.Code != http.StatusUnauthorized {
-		t.Fatalf("expected 401 for wrong passkey when passkeys exist, got %d", wBadPkLogin2.Code)
-	}
-
-	// Attempt valid passkey -> 200 OK
-	validPkLoginBody, _ := json.Marshal(PasskeyLoginRequest{CredentialID: "cred-yubikey-12345"})
-	reqValidPkLogin := httptest.NewRequest(http.MethodPost, "/api/v1/auth/passkey/login", bytes.NewReader(validPkLoginBody))
-	reqValidPkLogin.Header.Set("Content-Type", "application/json")
-	wValidPkLogin := httptest.NewRecorder()
-	router.ServeHTTP(wValidPkLogin, reqValidPkLogin)
-	if wValidPkLogin.Code != http.StatusOK {
-		t.Fatalf("expected 200 for valid passkey login, got %d", wValidPkLogin.Code)
+	// Case 7: Passkeys are off. Registering one and logging in with a bare credential id both
+	// answer 410, so a leaked credential id can no longer be turned into a session.
+	for _, tc := range []struct {
+		name, path string
+		body       any
+		token      bool
+	}{
+		{"register", "/api/v1/auth/passkeys", map[string]string{"name": "YubiKey", "credentialId": "cred-yubikey-12345"}, true},
+		{"login with any id", "/api/v1/auth/passkey/login", PasskeyLoginRequest{CredentialID: "cred-yubikey-12345"}, false},
+		{"login with no id", "/api/v1/auth/passkey/login", PasskeyLoginRequest{}, false},
+	} {
+		body, _ := json.Marshal(tc.body)
+		req := httptest.NewRequest(http.MethodPost, tc.path, bytes.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		if tc.token {
+			req.Header.Set("Authorization", "Bearer "+resp.Token)
+		}
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != http.StatusGone || strings.Contains(w.Body.String(), `"token"`) {
+			t.Fatalf("%s: expected 410 without a token, got %d %s", tc.name, w.Code, w.Body.String())
+		}
 	}
 
 	// Case 8: 2FA setup and verified enable
