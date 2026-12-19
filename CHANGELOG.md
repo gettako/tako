@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Reset a lost password from the host.** `tako user reset-password <email>` on the master asks for a new password (or prints a random one with `--generate`), signs the account out everywhere and records the reset in the audit log. The installer puts `tako` in `/usr/local/bin`; on an older master use `docker exec -it tako-server /app/tako-server user reset-password <email>`.
 
 ### Fixed
+- **The live deployment is the one the canonical host serves.** After a redeploy, the previous revision's per-commit route file kept the same canonical `sslip.io` host at the same priority, so Traefik could keep sending traffic to the old container while the new deployment showed `live`. Per-commit routes now rank below the service's own route, so the live deployment always wins. The old container still stays for rollback, as set by the preview retention. (#119)
 - **Changing a password signs out the account's other sessions.** A session opened before the change kept working, so a stolen or forgotten session survived a password change. The session that made the change stays signed in. (#118)
 
 ## [0.3.0] - 2026-12-19

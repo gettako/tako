@@ -250,6 +250,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 			TargetPort:     targetPort,
 			EnableTLS:      false,
 			Network:        "tako-network",
+			Priority:       traefik.PreviewPriority,
 		}
 		_ = traefik.WriteDynamicConfig(dynamicDir, previewCfg)
 		traefikLabels = traefik.GenerateLabels(previewCfg)

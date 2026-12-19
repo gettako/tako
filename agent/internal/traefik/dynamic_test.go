@@ -228,3 +228,27 @@ func TestSyncServerHosts_DropsAndRestoresDeadReplica(t *testing.T) {
 		t.Fatal("all replicas down must leave the config unchanged")
 	}
 }
+
+func TestWriteDynamicConfig_PreviewRanksBelowCanonical(t *testing.T) {
+	dir := t.TempDir()
+	host := "svc-1-2-3-4.sslip.io"
+	if err := traefik.WriteDynamicConfig(dir, traefik.RouteConfig{
+		ServiceName: "svc", ConfigName: "svc-aaaa1111", Domains: []string{host}, TargetPort: 80,
+		Priority: traefik.PreviewPriority,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := traefik.WriteDynamicConfig(dir, traefik.RouteConfig{
+		ServiceName: "svc", ConfigName: "svc", Domains: []string{host}, TargetPort: 80,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	preview, _ := os.ReadFile(filepath.Join(dir, "svc-aaaa1111.yml"))
+	canonical, _ := os.ReadFile(filepath.Join(dir, "svc.yml"))
+	if !strings.Contains(string(preview), "priority: 50") {
+		t.Errorf("preview route must rank below the canonical one:\n%s", preview)
+	}
+	if !strings.Contains(string(canonical), "priority: 100") {
+		t.Errorf("canonical route needs an explicit priority:\n%s", canonical)
+	}
+}

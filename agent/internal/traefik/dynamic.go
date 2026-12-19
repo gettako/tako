@@ -108,6 +108,11 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		b.WriteString(fmt.Sprintf("    %s-preview:\n", configName))
 		b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", httpRule))
 		b.WriteString("      entryPoints:\n        - web\n")
+		priority := cfg.Priority
+		if priority <= 0 {
+			priority = DefaultPriority
+		}
+		b.WriteString(fmt.Sprintf("      priority: %d\n", priority))
 		b.WriteString(fmt.Sprintf("      service: %s\n", configName))
 		if len(cfg.Middlewares) > 0 {
 			b.WriteString("      middlewares:\n")
