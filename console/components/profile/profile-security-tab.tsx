@@ -39,7 +39,7 @@ import {
   SelectOption,
 } from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
-import { usePasskeys, useAddPasskey, useRemovePasskey } from "@/hooks/use-auth"
+import { usePasskeys, useRemovePasskey } from "@/hooks/use-auth"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
 import { setupTwoFactor } from "@/services/auth.service"
@@ -85,40 +85,9 @@ export const twoFactorSchema = z.object({
     .regex(/^\d{6}$/, "Enter the 6-digit authenticator code."),
 })
 
-export const passkeySchema = z.object({
-  keyName: z
-    .string()
-    .trim()
-    .min(2, "Passkey label must be at least 2 characters.")
-    .max(60, "Passkey label must be 60 characters or fewer."),
-  keyType: z.enum(["touch_id", "yubikey", "security_key"]),
-})
-
-export const PASSKEY_TYPE_OPTIONS: SelectOption[] = [
-  {
-    value: "touch_id",
-    label: "Platform Biometric",
-    description: "Apple Touch ID / Face ID / Windows Hello",
-    badge: "BIOMETRIC",
-  },
-  {
-    value: "yubikey",
-    label: "Roaming Security Key",
-    description: "YubiKey 5 / FIDO2 NFC hardware authenticator",
-    badge: "FIDO2",
-  },
-  {
-    value: "security_key",
-    label: "Generic USB Hardware Key",
-    description: "Standard USB-A/C FIDO hardware token",
-    badge: "USB",
-  },
-]
-
 export function ProfileSecurityTab() {
   const { currentUser, updateTwoFactor, addAuditLog } = usePlatformData()
   const { data: passkeys = [] } = usePasskeys()
-  const addPasskeyMutation = useAddPasskey()
   const removePasskeyMutation = useRemovePasskey()
 
   // 1. Password state
@@ -208,17 +177,6 @@ export function ProfileSecurityTab() {
   }, [twoFactorModalOpen])
 
   // 3. Passkey state
-  const [addPasskeyModalOpen, setAddPasskeyModalOpen] = React.useState(false)
-  const [keyName, setKeyName] = React.useState("")
-  const [keyType, setKeyType] = React.useState<UserPasskey["type"]>("touch_id")
-  const [isRegistering, setIsRegistering] = React.useState(false)
-  const [registerSuccess, setRegisterSuccess] = React.useState(false)
-  const [registerError, setRegisterError] = React.useState<string | null>(null)
-  const {
-    errors: passkeyErrors,
-    validate: validatePasskey,
-    clearError: clearPasskeyError,
-  } = useZodForm(passkeySchema)
   const [deleteTarget, setDeleteTarget] = React.useState<UserPasskey | null>(
     null
   )
@@ -367,95 +325,6 @@ export function ProfileSecurityTab() {
       )
     } finally {
       setIsDisabling2FA(false)
-    }
-  }
-
-  const handleRegisterPasskey = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const valid = validatePasskey({ keyName, keyType })
-    if (!valid) return
-
-    setRegisterError(null)
-    setIsRegistering(true)
-
-    let credentialId: string | undefined = undefined
-    if (typeof window !== "undefined" && window.PublicKeyCredential) {
-      try {
-        const challenge = new Uint8Array(32)
-        window.crypto.getRandomValues(challenge)
-        const userId = new Uint8Array(16)
-        window.crypto.getRandomValues(userId)
-
-        const authenticatorAttachment =
-          keyType === "touch_id"
-            ? ("platform" as const)
-            : ("cross-platform" as const)
-
-        const cred = (await navigator.credentials?.create({
-          publicKey: {
-            challenge,
-            rp: {
-              name: "Tako Platform Console",
-              id: window.location.hostname || "localhost",
-            },
-            user: {
-              id: userId,
-              name: currentUser.email,
-              displayName: keyName.trim(),
-            },
-            pubKeyCredParams: [
-              { type: "public-key", alg: -7 },
-              { type: "public-key", alg: -257 },
-            ],
-            authenticatorSelection: {
-              authenticatorAttachment,
-              userVerification: "preferred",
-              residentKey: "preferred",
-            },
-            timeout: 60000,
-          },
-        })) as PublicKeyCredential | null
-
-        if (cred && cred.id) {
-          credentialId = cred.id
-        } else {
-          setIsRegistering(false)
-          setRegisterError("Passkey prompt was cancelled or dismissed.")
-          return
-        }
-      } catch (err: unknown) {
-        setIsRegistering(false)
-        const e = err as Error
-        if (e.name === "NotAllowedError" || e.name === "AbortError") {
-          setRegisterError("Passkey prompt was cancelled.")
-        } else {
-          setRegisterError(e.message || "Failed to create passkey.")
-        }
-        return
-      }
-    } else {
-      setIsRegistering(false)
-      setRegisterError("WebAuthn is not supported in this browser.")
-      return
-    }
-
-    try {
-      await addPasskeyMutation.mutateAsync({
-        name: keyName.trim(),
-        credentialId,
-      })
-      setIsRegistering(false)
-      setRegisterSuccess(true)
-
-      setTimeout(() => {
-        setRegisterSuccess(false)
-        setAddPasskeyModalOpen(false)
-        setKeyName("")
-      }, 1000)
-    } catch (err: unknown) {
-      setIsRegistering(false)
-      const e = err as Error
-      setRegisterError(e.message || "Failed to register passkey.")
     }
   }
 
@@ -972,22 +841,6 @@ export function ProfileSecurityTab() {
               (YubiKey).
             </p>
           </div>
-
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              setKeyName("")
-              setKeyType("touch_id")
-              setRegisterError(null)
-              setRegisterSuccess(false)
-              setAddPasskeyModalOpen(true)
-            }}
-            className="gap-1.5 text-xs"
-          >
-            <Plus className="size-3" />
-            <span>Register Passkey</span>
-          </Button>
         </div>
 
         {/* Passkeys List */}
@@ -1297,114 +1150,6 @@ export function ProfileSecurityTab() {
               {isDisabling2FA ? "Disabling..." : "Disable 2FA"}
             </Button>
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Register Passkey Modal */}
-      <Dialog
-        open={addPasskeyModalOpen}
-        onOpenChange={(open) => {
-          setAddPasskeyModalOpen(open)
-          if (!open) {
-            setRegisterError(null)
-            setRegisterSuccess(false)
-            setIsRegistering(false)
-          }
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Fingerprint className="size-4 shrink-0 text-primary" />
-              <span>Register Hardware Passkey</span>
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Enrol a new WebAuthn credential on this workstation or hardware
-              token.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form
-            onSubmit={handleRegisterPasskey}
-            noValidate
-            className="space-y-4 py-2 text-xs"
-          >
-            <Field data-invalid={Boolean(passkeyErrors.keyName)}>
-              <FieldLabel htmlFor="passkey-name" className="text-xs">
-                Passkey Label / Device Name
-              </FieldLabel>
-              <Input
-                id="passkey-name"
-                value={keyName}
-                onChange={(e) => {
-                  setKeyName(e.target.value)
-                  clearPasskeyError("keyName")
-                }}
-                placeholder="e.g. MacBook Pro Touch ID or YubiKey 5C"
-                aria-invalid={Boolean(passkeyErrors.keyName)}
-                aria-describedby={
-                  passkeyErrors.keyName ? "passkey-name-error" : undefined
-                }
-                required
-              />
-              <FieldError id="passkey-name-error" className="text-[11px]">
-                {passkeyErrors.keyName}
-              </FieldError>
-            </Field>
-
-            <Field data-invalid={Boolean(passkeyErrors.keyType)}>
-              <FieldLabel htmlFor="passkey-type" className="text-xs">
-                Authenticator Hardware Class
-              </FieldLabel>
-              <SearchableSelect
-                id="passkey-type"
-                value={keyType}
-                onChange={(val) => {
-                  setKeyType(val as UserPasskey["type"])
-                  clearPasskeyError("keyType")
-                }}
-                options={PASSKEY_TYPE_OPTIONS}
-                placeholder="Select authenticator class..."
-                searchPlaceholder="Search authenticator hardware..."
-              />
-              <FieldError id="passkey-type-error" className="text-[11px]">
-                {passkeyErrors.keyType}
-              </FieldError>
-            </Field>
-
-            {registerError && (
-              <div className="flex items-center gap-2 rounded-md border border-destructive/20 bg-destructive/10 p-2.5 text-xs font-medium text-destructive">
-                <AlertCircle className="size-3.5 shrink-0" />
-                <span>{registerError}</span>
-              </div>
-            )}
-
-            {registerSuccess && (
-              <div className="flex items-center gap-2 rounded-md border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-xs font-medium text-emerald-500">
-                <Check className="size-3.5" />
-                <span>Passkey registered and enrolled successfully!</span>
-              </div>
-            )}
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setAddPasskeyModalOpen(false)}
-                disabled={isRegistering}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={isRegistering || registerSuccess}
-              >
-                {isRegistering ? "Enrolling Key..." : "Prompt Authenticator"}
-              </Button>
-            </DialogFooter>
-          </form>
         </DialogContent>
       </Dialog>
 

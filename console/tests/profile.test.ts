@@ -6,9 +6,7 @@ import {
 import {
   DEFAULT_RECOVERY_CODES,
   DEFAULT_TOTP_SECRET,
-  passkeySchema,
   passwordSchema,
-  PASSKEY_TYPE_OPTIONS,
   twoFactorSchema,
 } from "../components/profile/profile-security-tab"
 import { PROFILE_TABS } from "../components/profile/profile-view"
@@ -305,76 +303,5 @@ describe("Profile Security 2FA TOTP Validation (twoFactorSchema)", () => {
     expect(uri.startsWith("otpauth://totp/Tako:")).toBe(true)
     expect(uri).toContain("secret=" + cleanSecret)
     expect(uri).toContain("issuer=Tako")
-  })
-})
-
-describe("Profile Security Passkey Validation (passkeySchema)", () => {
-  it("accepts valid hardware passkey registration data", () => {
-    expect(
-      passkeySchema.safeParse({
-        keyName: "MacBook Pro Touch ID",
-        keyType: "touch_id",
-      }).success
-    ).toBe(true)
-
-    expect(
-      passkeySchema.safeParse({
-        keyName: "Primary YubiKey 5C NFC",
-        keyType: "yubikey",
-      }).success
-    ).toBe(true)
-
-    expect(
-      passkeySchema.safeParse({
-        keyName: "Backup Security Key",
-        keyType: "security_key",
-      }).success
-    ).toBe(true)
-  })
-
-  it("enforces keyName length boundaries", () => {
-    expect(
-      passkeySchema.safeParse({
-        keyName: "K",
-        keyType: "touch_id",
-      }).success
-    ).toBe(false)
-
-    expect(
-      passkeySchema.safeParse({
-        keyName: "A".repeat(61),
-        keyType: "touch_id",
-      }).success
-    ).toBe(false)
-
-    expect(
-      passkeySchema.safeParse({
-        keyName: "My Key",
-        keyType: "touch_id",
-      }).success
-    ).toBe(true)
-  })
-
-  it("rejects unauthorized keyType enumerations", () => {
-    expect(
-      passkeySchema.safeParse({
-        keyName: "Invalid Token",
-        keyType: "bluetooth_key",
-      }).success
-    ).toBe(false)
-  })
-
-  it("verifies PASSKEY_TYPE_OPTIONS contains all 3 hardware classes with badges", () => {
-    expect(PASSKEY_TYPE_OPTIONS.length).toBe(3)
-    const types = PASSKEY_TYPE_OPTIONS.map((opt) => opt.value)
-    expect(types).toContain("touch_id")
-    expect(types).toContain("yubikey")
-    expect(types).toContain("security_key")
-
-    for (const opt of PASSKEY_TYPE_OPTIONS) {
-      expect(opt.badge).toBeDefined()
-      expect(opt.description).toBeDefined()
-      expect(opt.label).toBeDefined()
-    }
   })
 })

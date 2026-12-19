@@ -26,7 +26,7 @@ Environment variable values, registry passwords, webhook secrets, the GitHub App
 
 - Accounts have one of two roles: `admin` or `member`. Removing a node and reissuing the server certificate need an admin.
 - Console sessions use an HTTP-only cookie that lasts 24 hours. The server keeps only a hash of each session token, so signing in again is not needed after a restart or an update. Revoke one session, or all but the current one, under **Settings**; a revoked session stops working at once. Restoring a snapshot replaces the users and signs everyone out.
-- Accounts can add passkeys and two-factor authentication. Turn on 2FA for every admin.
+- Accounts can add two-factor authentication. Passkey sign-in is off until it verifies signatures. Turn on 2FA for every admin.
 - Invites fix the role at creation; the invitee cannot choose a higher one.
 - The admin password is shown once by the installer. Change it after the first sign-in. Changing a password signs the account out of every other session. If it is lost, see [Troubleshooting](/guides/troubleshooting#you-forgot-the-admin-password).
 
