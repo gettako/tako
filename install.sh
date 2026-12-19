@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Tako PaaS Universal Installer Script (Git Clone & Local Build)
+# Tako PaaS Universal Installer Script (stable images, or nightly from source)
 # https://gettako.dev
 #
 # Usage:
@@ -8,6 +8,11 @@
 #     curl -fsSL https://gettako.dev/install.sh | bash
 #     # Or when running from a cloned repo:
 #     ./install.sh
+#
+#   Channels (a node stays on the channel it was installed with):
+#     stable (default)  pulls the published images of the latest release; --version vX.Y.Z pins one
+#     --nightly         clones the repository, builds on the node and follows main
+#     A checkout run as ./install.sh, or --branch, also installs nightly.
 #
 #   Worker Node:
 #     curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent --token <TOKEN> --ca-fingerprint <SHA256> --master <MASTER_IP:50051>
@@ -149,10 +154,7 @@ services:
 ${traefik_block}
 
   agent:
-    build:
-      context: ${TAKO_SRC_DIR}
-      dockerfile: agent/Dockerfile
-    image: tako-agent:local
+$(tako_image_lines agent agent/Dockerfile "${TAKO_SRC_DIR:-}")
     container_name: tako-agent
     stop_grace_period: 6m
     restart: unless-stopped
@@ -182,6 +184,70 @@ networks:
   tako-network:
     external: true
 EOF
+}
+
+# ==============================================================================
+# Channels. stable pulls the images published for a release tag; nightly builds the
+# repository on the node. CHANNEL is resolved from the flags and the recorded state;
+# a caller that has not resolved it gets the source build.
+# ==============================================================================
+TAKO_IMAGE_PREFIX="${TAKO_IMAGE_PREFIX:-ghcr.io/gettako/tako}"
+TAKO_RELEASES_API="${TAKO_RELEASES_API:-https://api.github.com/repos/gettako/tako/releases?per_page=5}"
+
+# The image or build lines of one Tako service in a compose file.
+tako_image_lines() {
+  local name="$1" dockerfile="$2" context="$3"
+  if [[ "${CHANNEL:-nightly}" == "stable" ]]; then
+    printf '    image: %s-%s:%s\n' "$TAKO_IMAGE_PREFIX" "$name" "$TAKO_VERSION_TAG"
+  else
+    printf '    build:\n      context: %s\n      dockerfile: %s\n    image: tako-%s:local\n' "$context" "$dockerfile" "$name"
+  fi
+}
+
+# The newest release tag in a GitHub releases listing on stdin, pre-releases included.
+first_release_tag() {
+  grep -o '"tag_name": *"v[0-9][^"]*"' | head -n 1 | sed 's/.*"\(v[^"]*\)"/\1/'
+}
+
+valid_version_tag() {
+  [[ "$1" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+}
+
+# The channel this directory was installed with: the state file, else nightly for an
+# install that predates it and has a source checkout, else nothing.
+recorded_channel() {
+  local dir="$1"
+  if [[ -f "${dir}/channel" ]]; then
+    sed -n 's/^channel=//p' "${dir}/channel" | head -n 1
+  elif [[ -d "${dir}/src/.git" ]]; then
+    echo nightly
+  fi
+}
+
+# Gets the images of the given services: pulled at the release tag on stable, built from the
+# checkout on nightly. A failed pull stops the install; it never falls back to a source build.
+fetch_tako_images() {
+  if [[ "$CHANNEL" == "stable" ]]; then
+    local svc
+    echo -e "\n${YELLOW}Pulling Tako ${TAKO_VERSION_TAG} images...${NC}"
+    for svc in "$@"; do
+      if ! docker pull "${TAKO_IMAGE_PREFIX}-${svc}:${TAKO_VERSION_TAG}"; then
+        echo -e "${RED}[ERROR] Could not pull ${TAKO_IMAGE_PREFIX}-${svc}:${TAKO_VERSION_TAG}.${NC}" >&2
+        echo "The release may not have images yet, or GHCR is unreachable. Try again later, pin another release with --version, or install from source with --nightly." >&2
+        exit 1
+      fi
+    done
+    record_channel "$TAKO_DIR" stable "$TAKO_VERSION_TAG"
+  else
+    echo -e "\n${YELLOW}Building Tako containers from source code...${NC}"
+    (cd "${TAKO_DIR}" && docker compose build --build-arg "TAKO_COMMIT=$(git -C "${TAKO_SRC_DIR}" rev-parse HEAD 2>/dev/null || true)" --build-arg "TAKO_CHANNEL=nightly" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)")
+    record_channel "$TAKO_DIR" nightly
+  fi
+}
+
+record_channel() {
+  local dir="$1" channel="$2" version="${3:-}"
+  { echo "channel=${channel}"; [[ -z "$version" ]] || echo "version=${version}"; } > "${dir}/channel"
 }
 
 # ==============================================================================
@@ -380,6 +446,8 @@ EXPOSE_GRPC=0
 SKIP_PORT_CHECK="${TAKO_SKIP_PORT_CHECK:-0}"
 NO_TRAEFIK="${TAKO_NO_TRAEFIK:-0}"
 ENABLE_TRAEFIK=0
+REQUESTED_CHANNEL="${TAKO_CHANNEL:-}"
+TAKO_VERSION_TAG="${TAKO_VERSION:-}"
 
 # Parse command line flags
 while [[ $# -gt 0 ]]; do
@@ -402,6 +470,15 @@ while [[ $# -gt 0 ]]; do
       ;;
     --branch|-b)
       TAKO_BRANCH="$2"
+      REQUESTED_CHANNEL=nightly
+      shift 2
+      ;;
+    --nightly)
+      REQUESTED_CHANNEL=nightly
+      shift
+      ;;
+    --version)
+      TAKO_VERSION_TAG="$2"
       shift 2
       ;;
     --repo|-r)
@@ -479,6 +556,43 @@ if [[ "$NO_TRAEFIK" == "1" && "$ENABLE_TRAEFIK" == "1" ]]; then
   exit 1
 fi
 
+# Resolve the channel. A node keeps the channel it was installed with: asking for the
+# other one is refused, because switching needs the schema checks the installer cannot do.
+if [[ -n "$REQUESTED_CHANNEL" && "$REQUESTED_CHANNEL" != "stable" && "$REQUESTED_CHANNEL" != "nightly" ]]; then
+  echo -e "${RED}[ERROR] TAKO_CHANNEL must be stable or nightly, not '${REQUESTED_CHANNEL}'.${NC}" >&2
+  exit 1
+fi
+if [[ -n "$TAKO_VERSION_TAG" ]]; then
+  if [[ "$REQUESTED_CHANNEL" == "nightly" ]]; then
+    echo -e "${RED}[ERROR] --version pins a stable release; it cannot be combined with --nightly or --branch.${NC}" >&2
+    exit 1
+  fi
+  if ! valid_version_tag "$TAKO_VERSION_TAG"; then
+    echo -e "${RED}[ERROR] --version must look like v1.2.3, not '${TAKO_VERSION_TAG}'.${NC}" >&2
+    exit 1
+  fi
+  REQUESTED_CHANNEL=stable
+fi
+RECORDED_CHANNEL="$(recorded_channel "$TAKO_DIR")"
+if [[ -n "$REQUESTED_CHANNEL" && -n "$RECORDED_CHANNEL" && "$REQUESTED_CHANNEL" != "$RECORDED_CHANNEL" ]]; then
+  echo -e "${RED}[ERROR] ${TAKO_DIR} runs the ${RECORDED_CHANNEL} channel; this installer will not switch it to ${REQUESTED_CHANNEL}.${NC}" >&2
+  echo "A node's data follows its channel. To start over on the other one, uninstall with --purge (this deletes the data)." >&2
+  exit 1
+fi
+if [[ -n "$REQUESTED_CHANNEL" ]]; then
+  CHANNEL="$REQUESTED_CHANNEL"
+elif [[ -n "$RECORDED_CHANNEL" ]]; then
+  CHANNEL="$RECORDED_CHANNEL"
+elif [[ -f "./server/Dockerfile" && -f "./console/Dockerfile" ]]; then
+  CHANNEL=nightly
+else
+  CHANNEL=stable
+fi
+# A stable reinstall stays on the release it runs unless told otherwise.
+if [[ "$CHANNEL" == "stable" && -z "$TAKO_VERSION_TAG" && -f "${TAKO_DIR}/channel" && "$RECORDED_CHANNEL" == "stable" ]]; then
+  TAKO_VERSION_TAG="$(sed -n 's/^version=//p' "${TAKO_DIR}/channel" | head -n 1)"
+fi
+
 CONSOLE_BIND="$(normalize_bind_spec "$TAKO_CONSOLE_BIND" 3000)"
 HTTP_BIND="$(normalize_bind_spec "$TAKO_HTTP_BIND" 8080)"
 GRPC_BIND="$(normalize_bind_spec "$TAKO_GRPC_BIND" 50051)"
@@ -493,8 +607,13 @@ echo "   | |/ _\` | |/ / _ \\"
 echo "   | | (_| |   < (_) |"
 echo "   |_|\\__,_|_|\\_\\___/ "
 echo -e "${NC}"
-echo -e "${BOLD}Tako PaaS Installer (Source Clone & Local Build)${NC}"
-echo "Branch: ${TAKO_BRANCH} | Target Directory: ${TAKO_DIR}"
+if [[ "$CHANNEL" == "stable" ]]; then
+  echo -e "${BOLD}Tako PaaS Installer (stable release images)${NC}"
+  echo "Channel: stable | Target Directory: ${TAKO_DIR}"
+else
+  echo -e "${BOLD}Tako PaaS Installer (nightly, source clone & local build)${NC}"
+  echo "Channel: nightly | Branch: ${TAKO_BRANCH} | Target Directory: ${TAKO_DIR}"
+fi
 echo "--------------------------------------------------"
 
 # 1. Root & OS Verification
@@ -553,8 +672,10 @@ if [[ "$SKIP_PORT_CHECK" != "1" && "$NO_TRAEFIK" != "1" ]]; then
   echo -e "${GREEN}✓ Port preflight check passed.${NC}"
 fi
 
-# 2. Git Check & Auto-Installation
-if ! command -v git &> /dev/null; then
+# 2. Git Check & Auto-Installation (nightly builds from a clone; stable only pulls images)
+if [[ "$CHANNEL" == "stable" ]]; then
+  command -v curl &> /dev/null || { echo -e "${RED}[ERROR] curl is required to find the latest release. Install it, or pass --version vX.Y.Z.${NC}"; exit 1; }
+elif ! command -v git &> /dev/null; then
   echo -e "${YELLOW}Git not found. Installing git...${NC}"
   if command -v apt-get &> /dev/null; then
     apt-get update -qq && apt-get install -y -qq git
@@ -694,7 +815,18 @@ prompt_secret() {
 mkdir -p "${TAKO_DIR}/data"
 mkdir -p /etc/tako/traefik/dynamic
 
-if [[ -f "./server/Dockerfile" ]] && [[ -f "./console/Dockerfile" ]]; then
+TAKO_SRC_DIR=""
+if [[ "$CHANNEL" == "stable" ]]; then
+  if [[ -z "$TAKO_VERSION_TAG" ]]; then
+    TAKO_VERSION_TAG="$(curl -fsSL --max-time 20 "$TAKO_RELEASES_API" | first_release_tag || true)"
+  fi
+  if ! valid_version_tag "$TAKO_VERSION_TAG"; then
+    echo -e "${RED}[ERROR] Could not find the latest release (GitHub unreachable or rate limited).${NC}" >&2
+    echo "Pin one with --version vX.Y.Z, or install the nightly channel from source with --nightly." >&2
+    exit 1
+  fi
+  echo -e "${GREEN}✓ Stable release:${NC} ${TAKO_VERSION_TAG}"
+elif [[ -f "./server/Dockerfile" ]] && [[ -f "./console/Dockerfile" ]]; then
   TAKO_SRC_DIR="$(pwd)"
   echo -e "${GREEN}✓ Using existing local repository directory:${NC} ${TAKO_SRC_DIR}"
 else
@@ -799,8 +931,7 @@ EOF
 
   write_agent_compose "${TAKO_DIR}/docker-compose.yml"
 
-  echo -e "\n${YELLOW}Building Tako Agent container from source code...${NC}"
-  (cd "${TAKO_DIR}" && docker compose build --build-arg "TAKO_COMMIT=$(git -C "${TAKO_SRC_DIR}" rev-parse HEAD 2>/dev/null || true)" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)")
+  fetch_tako_images agent
 
   echo -e "\n${YELLOW}Starting Tako Worker Agent...${NC}"
   (cd "${TAKO_DIR}" && docker compose up -d)
@@ -825,7 +956,11 @@ EOF
     echo -e "${YELLOW}${BOLD}Ingress is OFF on this node (--no-traefik).${NC}"
     echo -e "${YELLOW}Domains and HTTPS are NOT routed to services on this node yet.${NC}"
     echo -e "To turn it on after the other proxy released ports 80/443 (the node is not enrolled again):"
-    echo -e "  ${BOLD}sudo TAKO_DIR=${TAKO_DIR} bash ${TAKO_SRC_DIR}/install.sh --enable-traefik${NC}"
+    if [[ -n "$TAKO_SRC_DIR" ]]; then
+      echo -e "  ${BOLD}sudo TAKO_DIR=${TAKO_DIR} bash ${TAKO_SRC_DIR}/install.sh --enable-traefik${NC}"
+    else
+      echo -e "  ${BOLD}curl -fsSL https://gettako.dev/install.sh | sudo TAKO_DIR=${TAKO_DIR} bash -s -- --enable-traefik${NC}"
+    fi
   fi
   echo -e "--------------------------------------------------"
   exit 0
@@ -911,10 +1046,7 @@ fi
 cat << EOF > "${TAKO_DIR}/docker-compose.yml"
 services:
   server:
-    build:
-      context: ${TAKO_SRC_DIR}
-      dockerfile: server/Dockerfile
-    image: tako-server:local
+$(tako_image_lines server server/Dockerfile "${TAKO_SRC_DIR:-}")
     container_name: tako-server
     restart: unless-stopped
     ports:
@@ -937,10 +1069,7 @@ services:
       - tako-network
 
   console:
-    build:
-      context: ${TAKO_SRC_DIR}/console
-      dockerfile: Dockerfile
-    image: tako-console:local
+$(tako_image_lines console Dockerfile "${TAKO_SRC_DIR:-}/console")
     container_name: tako-console
     restart: unless-stopped
     ports:
@@ -971,10 +1100,7 @@ services:
       - tako-network
 
   agent:
-    build:
-      context: ${TAKO_SRC_DIR}
-      dockerfile: agent/Dockerfile
-    image: tako-agent:local
+$(tako_image_lines agent agent/Dockerfile "${TAKO_SRC_DIR:-}")
     container_name: tako-agent
     stop_grace_period: 6m
     restart: unless-stopped
@@ -1004,8 +1130,7 @@ networks:
     external: true
 EOF
 
-echo -e "\n${YELLOW}Building Tako Master containers from local source code...${NC}"
-(cd "${TAKO_DIR}" && docker compose build --build-arg "TAKO_COMMIT=$(git -C "${TAKO_SRC_DIR}" rev-parse HEAD 2>/dev/null || true)" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)")
+fetch_tako_images server console agent
 
 echo -e "\n${YELLOW}Starting Tako Master stack...${NC}"
 (cd "${TAKO_DIR}" && docker compose up -d)
@@ -1013,7 +1138,11 @@ echo -e "\n${YELLOW}Starting Tako Master stack...${NC}"
 install_tako_cli || echo -e "${YELLOW}Could not install ${TAKO_CLI_PATH}; run: docker exec -it tako-server /app/tako-server user reset-password <email>${NC}"
 
 echo -e "\n=================================================="
-echo -e "${GREEN}${BOLD}✓ Tako Master Installed Successfully from Source!${NC}"
+if [[ "$CHANNEL" == "stable" ]]; then
+  echo -e "${GREEN}${BOLD}✓ Tako Master ${TAKO_VERSION_TAG} Installed Successfully!${NC}"
+else
+  echo -e "${GREEN}${BOLD}✓ Tako Master Installed Successfully from Source (nightly)!${NC}"
+fi
 echo -e "=================================================="
 echo -e "Console Dashboard : ${BOLD}http://${SERVER_IP}${NC} (local bind: http://${CONSOLE_BIND})"
 echo -e "Admin Email       : ${BOLD}${ADMIN_EMAIL}${NC}"

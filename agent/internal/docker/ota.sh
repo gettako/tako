@@ -95,7 +95,7 @@ done
 status building "building $FULL; containers keep running"
 git -C "$SRC" reset -q --hard "$FULL"
 if ! (cd "$DIR" && docker compose build \
-	--build-arg "TAKO_COMMIT=$FULL" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" $SERVICES) >>"$LOG" 2>&1; then
+	--build-arg "TAKO_COMMIT=$FULL" --build-arg "TAKO_CHANNEL=nightly" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" $SERVICES) >>"$LOG" 2>&1; then
 	git -C "$SRC" reset -q --hard "$PREV"
 	status failed "build failed; nothing was restarted and $PREV is still running"
 	exit 1
