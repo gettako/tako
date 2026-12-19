@@ -101,9 +101,7 @@ export function UserMenu() {
             </div>
             <div className="mt-2 flex items-center justify-between">
               <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary capitalize">
-                {currentUser?.role === "owner"
-                  ? "Cluster Owner"
-                  : "Operator Admin"}
+                {currentUser?.role === "admin" ? "Admin" : "Member"}
               </span>
               <span className="flex items-center gap-1 font-mono text-[10px] text-emerald-500">
                 <span className="size-1.5 rounded-full bg-emerald-500" />
