@@ -290,7 +290,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         <SettingsSectionHeader
           icon={Sliders}
           title="Tako Control Plane Specifications"
-          description="The single master, its gRPC transport and how many nodes are online."
+          description="State lives on one master; workers run its commands."
           action={
             <div
               className={cn(
