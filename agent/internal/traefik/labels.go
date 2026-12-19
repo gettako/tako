@@ -13,24 +13,34 @@ var nameSanitizer = regexp.MustCompile(`[^a-zA-Z0-9_\-]`)
 // RouteConfig specifies routing parameters for Traefik ingress, including domain names,
 // target ports, TLS termination resolver, middlewares, and health check intervals.
 type RouteConfig struct {
-	ServiceName         string
-	ConfigName          string
-	ContainerName       string
-	ContainerNames      []string
-	Domains             []string
-	TargetPort          int
-	EnableTLS           bool
-	ForceHTTPS          bool
-	CertResolver        string
-	Network             string
-	Middlewares         []string
-	PathPrefix          string
-	PathRoutes          []PathRoute
+	ServiceName    string
+	ConfigName     string
+	ContainerName  string
+	ContainerNames []string
+	Domains        []string
+	TargetPort     int
+	EnableTLS      bool
+	ForceHTTPS     bool
+	CertResolver   string
+	Network        string
+	Middlewares    []string
+	PathPrefix     string
+	PathRoutes     []PathRoute
+	// Priority ranks the plain HTTP router when several files claim the same host. 0 means
+	// DefaultPriority; per-commit preview files use PreviewPriority so they never outrank the
+	// canonical file of the live deployment.
+	Priority            int
 	MaintenanceMode     bool
 	HealthCheckPath     string
 	HealthCheckInterval int
 	HealthCheckTimeout  int
 }
+
+// DefaultPriority is the router priority of a service's own routing file.
+const DefaultPriority = 100
+
+// PreviewPriority is the router priority of a per-commit preview file, below DefaultPriority.
+const PreviewPriority = 50
 
 // PathRoute routes requests for one domain under Path to the service. InternalPath is what the
 // service sees in place of Path; "" or "/" strips the prefix, and equal to Path leaves it as is.
