@@ -24,15 +24,18 @@ Docker does not need to be pre-installed; the installer sets it up.
 curl -fsSL https://gettako.dev/install.sh | bash
 ```
 
-The installer clones the repository to `/opt/tako`, builds the images,
-and starts Traefik, `tako-server`, `tako-agent` and `tako-console`. It
+The installer pulls the images of the latest release from GHCR and
+starts Traefik, `tako-server`, `tako-agent` and `tako-console` from
+`/opt/tako`. Add `--version v0.3.1` to pin a release. To follow `main`
+instead, add `--nightly`: the installer then clones the repository and
+builds on the node. It
 asks for an admin email and password — press Enter at the password
 prompt to generate a random one. When it finishes it prints the console
 URL and the admin credentials. Save the password; it is shown once.
 
 <Note>
-  Building from source takes a few minutes on a small VPS. That is the
-  installer working, not hanging.
+  The nightly channel builds from source, which takes a few minutes on a
+  small VPS. That is the installer working, not hanging.
 </Note>
 
 ## 2. Open the console

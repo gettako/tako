@@ -3,7 +3,16 @@ title: "Upgrading"
 description: "Update the master and workers, and what to do before and after."
 ---
 
-TAKO has no tagged releases yet. Updates pull the latest `main`, so take a [snapshot](/guides/backups) first and check the [commit history](https://github.com/gettako/tako/commits/main) for changes that affect you.
+A node runs one of two channels, chosen at install time and kept afterwards:
+
+- **Stable** (the installer default) runs the images published for a release tag. `--version vX.Y.Z` pins one.
+- **Nightly** (`--nightly`) builds `main` on the node, so it follows every commit.
+
+The installer refuses to move a node to the other channel. Take a [snapshot](/guides/backups) before every update and read the [release notes](https://github.com/gettako/tako/releases) or the [commit history](https://github.com/gettako/tako/commits/main) for changes that affect you.
+
+<Note>
+  **Update Platform** in the console works on nightly installs. A stable install has no source checkout, so the node check reports that it cannot update from git; updating a stable install from the console is not available yet. Until it is, set the new tag on the image lines of `/opt/tako/docker-compose.yml` (and `version=` in `/opt/tako/channel`), then run `docker compose pull && docker compose up -d` there.
+</Note>
 
 ## Before you update
 
@@ -33,7 +42,7 @@ If a node fails a check, Tako puts that node's previous containers and source ba
 
 To try it on one node first, tick it under **Only these nodes**, or press the update button on its card in **Nodes**; the rest of the cluster is left alone. A node that shows **behind master** has a button for exactly that.
 
-## Update from the machine
+## Update a nightly install from the machine
 
 On the master:
 
@@ -41,6 +50,7 @@ On the master:
 cd /opt/tako/src && git fetch origin && git reset --hard origin/main
 cd /opt/tako && docker compose build \
   --build-arg TAKO_COMMIT=$(git -C src rev-parse HEAD) \
+  --build-arg TAKO_CHANNEL=nightly \
   --build-arg TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 docker compose up -d
 ```

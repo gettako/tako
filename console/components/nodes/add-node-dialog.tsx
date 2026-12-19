@@ -34,7 +34,7 @@ export function AddNodeDialog({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
-  const { settings, nodes } = usePlatformData()
+  const { settings, nodes, systemVersion } = usePlatformData()
   const generateTokenMutation = useGenerateEnrollToken()
   const [internalOpen, setInternalOpen] = React.useState(false)
   const isControlled = open !== undefined
@@ -73,8 +73,13 @@ export function AddNodeDialog({
     }
   }, [isOpen, token, isLoading, requestToken, nodes.length])
 
+  // A worker runs the channel of its master: stable is the installer default, a source build is not.
+  const channelFlag =
+    systemVersion?.channel && systemVersion.channel !== "stable"
+      ? " --nightly"
+      : ""
   const joinCommand = token
-    ? `curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent \\
+    ? `curl -fsSL https://gettako.dev/install.sh | bash -s --${channelFlag} --agent \\
   --token '${token}' \\
   --ca-fingerprint '${caFingerprint}' \\
   --master '${grpcHost}:${grpcPort}'`
