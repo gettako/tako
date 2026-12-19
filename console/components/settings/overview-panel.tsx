@@ -77,14 +77,14 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
   // Real Computed Cluster Metrics
   const onlineNodes = nodes.filter((n) => n.status === NODE_STATUS.ONLINE)
-  const leaderNode =
+  const masterNode =
     nodes.find(
       (n) => n.role === NODE_ROLE.MASTER && n.status === NODE_STATUS.ONLINE
     ) ||
     nodes.find((n) => n.role === NODE_ROLE.MASTER) ||
     onlineNodes[0] ||
     nodes[0]
-  const leaderIp = resolveClusterDnsTargetIp(nodes) || "Unavailable"
+  const masterIp = resolveClusterDnsTargetIp(nodes) || "Unavailable"
   const runningServices = services.filter(
     (s) =>
       s.status === SERVICE_STATUS.RUNNING ||
@@ -180,10 +180,10 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       subline:
         invites.length > 0
           ? `${invites.length} pending invite${invites.length === 1 ? "" : "s"}`
-          : "RBAC quorum fully configured",
+          : "No pending invites",
       status: invites.length > 0 ? "warning" : "healthy",
       statusText:
-        invites.length > 0 ? `${invites.length} Pending` : "Synchronized",
+        invites.length > 0 ? `${invites.length} Pending` : "Ready",
       actionLabel: "Manage team",
     },
     {
@@ -285,12 +285,12 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
   return (
     <div className="space-y-6">
-      {/* 1. Control Plane & Consensus Engine */}
+      {/* 1. Control plane */}
       <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
         <SettingsSectionHeader
           icon={Sliders}
           title="Tako Control Plane Specifications"
-          description="Real-time orchestrator runtime state, consensus topology, and leader election specifications."
+          description="The single master, its gRPC transport and how many nodes are online."
           action={
             <div
               className={cn(
@@ -302,7 +302,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             >
               <CheckCircle2 className="size-3" />
               <span>
-                {isClusterHealthy ? "Consensus Healthy" : "Degraded Quorum"}
+                {isClusterHealthy ? "All nodes online" : "Nodes offline"}
               </span>
             </div>
           }
@@ -312,13 +312,13 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         <div className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-muted/20 p-4 font-mono text-xs sm:grid-cols-4">
           <div className="space-y-1">
             <span className="block font-sans text-[11px] text-muted-foreground">
-              Consensus Mode
+              Control Plane
             </span>
             <span className="font-semibold text-foreground">
-              {nodes.length > 1 ? "Raft Multi-Node" : "Raft Single-Leader"}
+              Single master
             </span>
             <span className="block truncate text-[10px] text-muted-foreground">
-              Leader: {leaderNode?.name || "leader-01"}
+              {masterNode?.name || "No master"} · SQLite
             </span>
           </div>
 
@@ -337,27 +337,19 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
           <div className="space-y-1">
             <span className="block font-sans text-[11px] text-muted-foreground">
-              Leader Endpoint
+              Master Endpoint
             </span>
             <span className="block truncate font-semibold text-foreground">
-              {leaderIp}
-            </span>
-            <span className="block text-[10px] text-muted-foreground">
-              Direct Agent Stream
+              {masterIp}
             </span>
           </div>
 
           <div className="space-y-1">
             <span className="block font-sans text-[11px] text-muted-foreground">
-              Node Quorum
+              Nodes
             </span>
             <span className="font-semibold text-foreground">
               {onlineNodes.length} / {nodes.length} Online
-            </span>
-            <span className="block text-[10px] text-muted-foreground">
-              {onlineNodes.length === nodes.length
-                ? "Full Mesh Synchronized"
-                : "Partial Mesh Reconnecting"}
             </span>
           </div>
         </div>
@@ -532,7 +524,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           })}
         </div>
 
-        {/* Compact Workload & Quorum Summary Footer */}
+        {/* Compact workload summary footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
           <div className="flex items-center gap-2 font-mono text-[11px]">
             <Clock className="size-3.5 text-muted-foreground" />

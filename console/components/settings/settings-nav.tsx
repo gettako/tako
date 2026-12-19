@@ -67,7 +67,7 @@ export function SettingsNav({
       {
         id: SETTINGS_SECTION.OVERVIEW,
         label: "Overview",
-        description: "Cluster health, consensus & version",
+        description: "Cluster health & version",
         icon: LayoutDashboard,
       },
       {

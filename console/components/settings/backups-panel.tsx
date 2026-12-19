@@ -109,7 +109,7 @@ const FREQUENCY_OPTIONS: SelectOption[] = [
   {
     value: "weekly",
     label: "Weekly (Sundays)",
-    description: "Full Raft consensus & service state snapshot weekly",
+    description: "Weekly snapshot of the SQLite database and service state",
   },
 ]
 
