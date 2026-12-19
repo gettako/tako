@@ -4,7 +4,6 @@ export const DEFAULT_PORTS = {
   CONSOLE: 3000,
   TRAEFIK_WEB: 80,
   TRAEFIK_WEBSECURE: 443,
-  SMTP: 587,
 } as const
 
 export const STORAGE_KEYS = {
