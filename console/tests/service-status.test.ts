@@ -38,7 +38,11 @@ describe("serviceStatusReason", () => {
   it("names an offline node first", () => {
     expect(
       serviceStatusReason(
-        svc({ targetNodeId: "n2", status: "failed", lastDeployment: deploy("failed", "Build") }),
+        svc({
+          targetNodeId: "n2",
+          status: "failed",
+          lastDeployment: deploy("failed", "Build"),
+        }),
         nodes
       )
     ).toBe("edge-2 is offline")
@@ -46,24 +50,40 @@ describe("serviceStatusReason", () => {
 
   it("names the step a failed deploy stopped at", () => {
     expect(
-      serviceStatusReason(svc({ status: "failed", lastDeployment: deploy("failed", "Build") }), nodes)
+      serviceStatusReason(
+        svc({ status: "failed", lastDeployment: deploy("failed", "Build") }),
+        nodes
+      )
     ).toBe("Last deploy failed at Build")
     expect(
-      serviceStatusReason(svc({ status: "failed", lastDeployment: deploy("failed") }), nodes)
+      serviceStatusReason(
+        svc({ status: "failed", lastDeployment: deploy("failed") }),
+        nodes
+      )
     ).toBe("Last deploy failed")
   })
 
   it("does not blame a failed deploy while the service runs", () => {
     expect(
-      serviceStatusReason(svc({ lastDeployment: deploy("failed", "Build") }), nodes)
+      serviceStatusReason(
+        svc({ lastDeployment: deploy("failed", "Build") }),
+        nodes
+      )
     ).toBeNull()
   })
 
   it("reports rollbacks and memory kills", () => {
     expect(
-      serviceStatusReason(svc({ status: "stopped", lastDeployment: deploy("rolled_back") }), nodes)
+      serviceStatusReason(
+        svc({ status: "stopped", lastDeployment: deploy("rolled_back") }),
+        nodes
+      )
     ).toBe("Last deploy was rolled back")
-    expect(serviceStatusReason(svc({ oomKills: 1 }), nodes)).toBe("Out of memory 1 time in the last 24 hours")
-    expect(serviceStatusReason(svc({ oomKills: 3 }), nodes)).toContain("3 times")
+    expect(serviceStatusReason(svc({ oomKills: 1 }), nodes)).toBe(
+      "Out of memory 1 time in the last 24 hours"
+    )
+    expect(serviceStatusReason(svc({ oomKills: 3 }), nodes)).toContain(
+      "3 times"
+    )
   })
 })

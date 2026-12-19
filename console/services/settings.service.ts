@@ -268,10 +268,13 @@ export async function switchChannel(
   confirm = false
 ): Promise<ApiOtaRun> {
   const res = await withDeployDrain((force) =>
-    apiPost<{ run: ApiOtaRun }>(`/system/channel${force ? "?force=true" : ""}`, {
-      channel,
-      confirm,
-    })
+    apiPost<{ run: ApiOtaRun }>(
+      `/system/channel${force ? "?force=true" : ""}`,
+      {
+        channel,
+        confirm,
+      }
+    )
   )
   return res.run
 }
