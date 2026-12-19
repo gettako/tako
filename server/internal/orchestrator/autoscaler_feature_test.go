@@ -102,6 +102,13 @@ func TestFeature_AutoscalingScaleUpAndDownLifecycle(t *testing.T) {
 		t.Errorf("expected autoscaled_up audit log entry")
 	}
 
+	// Scaling is applied by redeploying the live revision, marked as an autoscale deployment.
+	var autoscaleDeps int
+	_ = orch.DB().QueryRowContext(ctx, "SELECT COUNT(*) FROM deployments WHERE service_id = ? AND trigger = 'autoscale'", srv.ID).Scan(&autoscaleDeps)
+	if autoscaleDeps != 1 {
+		t.Fatalf("expected 1 autoscale deployment after scaling up, got %d", autoscaleDeps)
+	}
+
 	// 5. Test Cooldown Window: evaluate immediately again with 90% CPU
 	// Should NOT scale up to 3 because cooldown window (1s) hasn't passed
 	orch.EvaluateAutoScaling(ctx)
@@ -125,6 +132,16 @@ func TestFeature_AutoscalingScaleUpAndDownLifecycle(t *testing.T) {
 			},
 		},
 	})
+
+	// While the scale-up deployment is still running, no further scale change is made.
+	_, _ = orch.DB().ExecContext(ctx, "UPDATE deployments SET status = 'deploying' WHERE service_id = ?", srv.ID)
+	_, _ = orch.DB().ExecContext(ctx, "UPDATE services SET status = 'live' WHERE id = ?", srv.ID)
+	orch.EvaluateAutoScaling(ctx)
+	if inFlight, _ := orch.Queries().GetServiceByID(ctx, srv.ID); inFlight.Replicas != 2 {
+		t.Fatalf("expected no scale change while a deployment is running, got %d", inFlight.Replicas)
+	}
+	_, _ = orch.DB().ExecContext(ctx, "UPDATE deployments SET status = 'live' WHERE service_id = ?", srv.ID)
+	_, _ = orch.DB().ExecContext(ctx, "UPDATE services SET status = 'live' WHERE id = ?", srv.ID)
 
 	// 8. Trigger evaluation -> Expect Scale Down: 2 -> 1
 	orch.EvaluateAutoScaling(ctx)
@@ -217,5 +234,53 @@ func TestFeature_AutoscalingMemoryMetric(t *testing.T) {
 	}
 	if updatedSrv.Replicas != 2 {
 		t.Fatalf("expected replicas to scale UP to 2 based on RAM, got %d", updatedSrv.Replicas)
+	}
+}
+
+func TestFeature_AutoscalingDeploysTheNewReplicaCountOnTheSameCommit(t *testing.T) {
+	orch, _, cleanup := setupTestOrchestrator(t)
+	defer cleanup()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	nodeID := "node-scale-deploy"
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{NodeId: nodeID, Name: "Scale Deploy", Role: "worker"})
+	tasks := make(chan *takov1.MasterTask, 10)
+	orch.RegisterAgentSession(nodeID, tasks)
+	defer orch.UnregisterAgentSession(nodeID)
+
+	srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{
+		ProjectID: "proj-scale-deploy", NodeID: nodeID, Name: "Scale Deploy", Slug: "scale-deploy",
+		Type: "app", Repository: "https://example.com/org/repo.git", Branch: "main",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = orch.DB().ExecContext(ctx, `UPDATE services SET status = 'live', commit_hash = 'abc123def456', replicas = 1,
+		auto_scaling_enabled = 1, min_replicas = 1, max_replicas = 3, target_cpu_percent = 70, cooldown_seconds = 1 WHERE id = ?`, srv.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = orch.Heartbeat(ctx, &takov1.HeartbeatRequest{
+		NodeId: nodeID, CpuPercent: 50,
+		Containers: []*takov1.ContainerTelemetry{{ServiceId: srv.ID, CpuPercent: 95, MemoryUsedMb: 64}},
+	})
+
+	orch.EvaluateAutoScaling(ctx)
+
+	select {
+	case task := <-tasks:
+		d := task.GetDeploy()
+		if d == nil {
+			t.Fatalf("expected a deploy task, got %+v", task)
+		}
+		if got := d.GetEnvVars()["_TAKO_REPLICAS"]; got != "2" {
+			t.Errorf("expected the deploy to ask for 2 replicas, got %q", got)
+		}
+		if d.GetCommitHash() != "abc123def456" {
+			t.Errorf("scaling must redeploy the live commit, got %q", d.GetCommitHash())
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("scaling did not dispatch a deploy to the agent")
 	}
 }

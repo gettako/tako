@@ -116,6 +116,10 @@ func (o *Orchestrator) evaluateAutoScaling(ctx context.Context) {
 		if hasScaled && now.Sub(lastScaled) < cooldownDuration {
 			continue
 		}
+		// A scale change is a redeploy; wait for the previous one so changes do not pile up.
+		if o.deploymentInFlight(ctx, c.id) {
+			continue
+		}
 
 		pt, hasData := o.GetLatestServiceTelemetry(c.id, c.slug)
 		if !hasData {
@@ -169,7 +173,6 @@ func (o *Orchestrator) evaluateAutoScaling(ctx context.Context) {
 		// Execute Scale Up
 		if shouldScaleUp && c.replicas < c.maxReplicas {
 			newReplicas := c.replicas + 1
-			// shortcut: multi-container dynamic load balancing in Traefik is pending ingress service mesh; currently updates database target replicas and emits cluster events.
 			_, err := o.db.ExecContext(ctx, "UPDATE services SET replicas = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", newReplicas, c.id)
 			if err == nil {
 				scaleCooldownsMu.Lock()
@@ -186,6 +189,7 @@ func (o *Orchestrator) evaluateAutoScaling(ctx context.Context) {
 
 				log.Printf("[autoscaler] scale UP service %s (%s): replicas %d -> %d (%s, cooldown: %ds)",
 					c.name, c.id, c.replicas, newReplicas, reason, c.cooldownSeconds)
+				o.applyReplicas(ctx, c.id)
 				_, _ = o.RecordAudit(ctx, AuditLogInput{
 					Action:     "autoscaled_up",
 					TargetType: "service",
@@ -231,6 +235,7 @@ func (o *Orchestrator) evaluateAutoScaling(ctx context.Context) {
 
 				log.Printf("[autoscaler] scale DOWN service %s (%s): replicas %d -> %d (%s, cooldown: %ds)",
 					c.name, c.id, c.replicas, newReplicas, reason, c.cooldownSeconds)
+				o.applyReplicas(ctx, c.id)
 				_, _ = o.RecordAudit(ctx, AuditLogInput{
 					Action:     "autoscaled_down",
 					TargetType: "service",
@@ -258,4 +263,34 @@ func (o *Orchestrator) evaluateAutoScaling(ctx context.Context) {
 			}
 		}
 	}
+}
+
+// deploymentInFlight reports whether the service has a deployment that has not finished yet.
+func (o *Orchestrator) deploymentInFlight(ctx context.Context, serviceID string) bool {
+	var n int
+	err := o.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM deployments WHERE service_id = ?
+		AND status IN ('queued', 'building', 'deploying') AND created_at > datetime('now', ?)`,
+		serviceID, staleDeploymentWindow).Scan(&n)
+	return err != nil || n > 0
+}
+
+// applyReplicas makes the running containers match the service's replica count by redeploying
+// the revision that is already live: containers and load-balancer servers are created from the
+// replica count at deploy time. A Git service is pinned to its current commit so scaling never
+// ships newer code.
+func (o *Orchestrator) applyReplicas(ctx context.Context, serviceID string) {
+	srv, err := o.queries.GetServiceByID(ctx, serviceID)
+	if err != nil {
+		return
+	}
+	commit := ""
+	if srv.Repository != "" {
+		commit = srv.CommitHash
+	}
+	dep, err := o.TriggerDeployWithParams(ctx, serviceID, "", commit)
+	if err != nil {
+		log.Printf("[autoscaler] could not redeploy %s after scaling: %v", srv.Name, err)
+		return
+	}
+	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET trigger = 'autoscale' WHERE id = ?", dep.ID)
 }
