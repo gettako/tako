@@ -189,6 +189,19 @@ EOF
 # Works for master and worker. Default keeps data so a reinstall restores the node;
 # --purge removes everything, including the database and CA on a master.
 # ==============================================================================
+TAKO_CLI_PATH="${TAKO_CLI_PATH:-/usr/local/bin/tako}"
+TAKO_CLI_MARK="# managed by the Tako installer"
+
+# Installs `tako`, a thin wrapper that runs tako-server's subcommands inside the master container.
+install_tako_cli() {
+  cat > "$TAKO_CLI_PATH" <<'CLI'
+#!/usr/bin/env bash
+# managed by the Tako installer
+exec docker exec -it tako-server /app/tako-server "$@"
+CLI
+  chmod 755 "$TAKO_CLI_PATH"
+}
+
 UNINSTALL=0
 PURGE=0
 ASSUME_YES=0
@@ -331,6 +344,10 @@ tako_uninstall() {
   else
     safe_rm_dir "${TAKO_DIR}/src"
     uninstall_run rm -f -- "${TAKO_DIR}/docker-compose.yml"
+  fi
+
+  if [[ "$mode" == "master" ]] && grep -qs "$TAKO_CLI_MARK" "$TAKO_CLI_PATH" 2>/dev/null; then
+    uninstall_run rm -f -- "$TAKO_CLI_PATH"
   fi
 
   echo -e "${GREEN}${BOLD}✓ Tako ${mode} uninstalled.${NC}"
@@ -993,6 +1010,8 @@ echo -e "\n${YELLOW}Building Tako Master containers from local source code...${N
 echo -e "\n${YELLOW}Starting Tako Master stack...${NC}"
 (cd "${TAKO_DIR}" && docker compose up -d)
 
+install_tako_cli || echo -e "${YELLOW}Could not install ${TAKO_CLI_PATH}; run: docker exec -it tako-server /app/tako-server user reset-password <email>${NC}"
+
 echo -e "\n=================================================="
 echo -e "${GREEN}${BOLD}✓ Tako Master Installed Successfully from Source!${NC}"
 echo -e "=================================================="
@@ -1002,6 +1021,7 @@ echo -e "Admin Password    : ${YELLOW}${BOLD}${ADMIN_PASSWORD}${NC}  ${RED}(Save
 echo -e "Working Dir       : ${BOLD}${TAKO_DIR}${NC}"
 echo -e "Credentials File  : ${BOLD}${TAKO_DIR}/.env (chmod 600)${NC}"
 echo -e "--------------------------------------------------"
+echo -e "Reset a password : ${BOLD}tako user reset-password <email>${NC}"
 echo -e "Service Control (Docker Compose):"
 echo -e "  Status : ${BOLD}cd ${TAKO_DIR} && docker compose ps${NC}"
 echo -e "  Logs   : ${BOLD}cd ${TAKO_DIR} && docker compose logs -f${NC}"
