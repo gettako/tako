@@ -89,6 +89,8 @@ import {
   updateTwoFactor as serviceUpdateTwoFactor,
   revokeSession as serviceRevokeSession,
   revokeAllOtherSessions as serviceRevokeAllOtherSessions,
+  loginWithPasskey as serviceLoginWithPasskey,
+  registerPasskey as serviceRegisterPasskey,
   removePasskey as serviceRemovePasskey,
 } from "@/services/auth.service"
 import {
@@ -198,6 +200,7 @@ interface PlatformDataContextType {
     password: string,
     totpCode?: string
   ) => Promise<{ requiresTwoFactor: boolean }>
+  loginWithPasskey: () => Promise<void>
   logout: () => Promise<void>
   refresh: () => Promise<void>
   refreshServices: () => Promise<void>
@@ -310,6 +313,7 @@ interface PlatformDataContextType {
   revokeSession: (id: string) => Promise<void>
   revokeAllOtherSessions: () => Promise<void>
   passkeys: UserPasskey[]
+  addPasskey: (name: string) => Promise<void>
   removePasskey: (id: string) => Promise<void>
 
   testS3Bucket: (bucket: Partial<S3BucketConfig>) => Promise<{
@@ -1077,6 +1081,27 @@ export function PlatformDataProvider({
     [loadCurrentUser, refreshAll]
   )
 
+  const loginWithPasskey = React.useCallback(async () => {
+    setError(null)
+    try {
+      await serviceLoginWithPasskey()
+      await loadCurrentUser()
+      setStatus("authenticated")
+      await refreshAll()
+    } catch (err) {
+      // Closing the browser prompt is not an error worth showing.
+      if (err instanceof DOMException && err.name === "NotAllowedError") {
+        throw err
+      }
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to authenticate with passkey"
+      )
+      throw err
+    }
+  }, [loadCurrentUser, refreshAll])
+
   const logout = React.useCallback(async () => {
     await serviceLogout()
     deployCloseRef.current?.()
@@ -1829,6 +1854,15 @@ export function PlatformDataProvider({
     await refreshSessions()
   }, [refreshSessions])
 
+  const addPasskey = React.useCallback(
+    async (name: string) => {
+      await serviceRegisterPasskey(name)
+      await refreshPasskeys()
+      await refreshAuditLogs()
+    },
+    [refreshPasskeys, refreshAuditLogs]
+  )
+
   const removePasskey = React.useCallback(
     async (id: string) => {
       await serviceRemovePasskey(id)
@@ -1983,6 +2017,7 @@ export function PlatformDataProvider({
       status,
       error,
       login,
+      loginWithPasskey,
       logout,
       refresh: refreshAll,
       nodesViewMode,
@@ -2050,6 +2085,7 @@ export function PlatformDataProvider({
       revokeSession,
       revokeAllOtherSessions,
       passkeys,
+      addPasskey,
       removePasskey,
       systemVersion,
       refreshSystemVersion,
@@ -2062,6 +2098,7 @@ export function PlatformDataProvider({
       status,
       error,
       login,
+      loginWithPasskey,
       logout,
       refreshAll,
       nodesViewMode,
@@ -2129,6 +2166,7 @@ export function PlatformDataProvider({
       revokeSession,
       revokeAllOtherSessions,
       passkeys,
+      addPasskey,
       removePasskey,
       systemVersion,
       refreshSystemVersion,

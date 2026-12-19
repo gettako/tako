@@ -147,30 +147,6 @@ func TestAuthLogin(t *testing.T) {
 		t.Fatalf("expected 200 for good password change, got %d", wGoodPwd.Code)
 	}
 
-	// Case 7: Passkeys are off. Registering one and logging in with a bare credential id both
-	// answer 410, so a leaked credential id can no longer be turned into a session.
-	for _, tc := range []struct {
-		name, path string
-		body       any
-		token      bool
-	}{
-		{"register", "/api/v1/auth/passkeys", map[string]string{"name": "YubiKey", "credentialId": "cred-yubikey-12345"}, true},
-		{"login with any id", "/api/v1/auth/passkey/login", PasskeyLoginRequest{CredentialID: "cred-yubikey-12345"}, false},
-		{"login with no id", "/api/v1/auth/passkey/login", PasskeyLoginRequest{}, false},
-	} {
-		body, _ := json.Marshal(tc.body)
-		req := httptest.NewRequest(http.MethodPost, tc.path, bytes.NewReader(body))
-		req.Header.Set("Content-Type", "application/json")
-		if tc.token {
-			req.Header.Set("Authorization", "Bearer "+resp.Token)
-		}
-		w := httptest.NewRecorder()
-		router.ServeHTTP(w, req)
-		if w.Code != http.StatusGone || strings.Contains(w.Body.String(), `"token"`) {
-			t.Fatalf("%s: expected 410 without a token, got %d %s", tc.name, w.Code, w.Body.String())
-		}
-	}
-
 	// Case 8: 2FA setup and verified enable
 	reqSetup2FA := httptest.NewRequest(http.MethodPost, "/api/v1/auth/2fa/setup", nil)
 	reqSetup2FA.Header.Set("Authorization", "Bearer "+resp.Token)

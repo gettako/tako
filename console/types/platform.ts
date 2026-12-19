@@ -456,10 +456,8 @@ export interface UserSession {
 export interface UserPasskey {
   id: string
   name: string
-  credentialId: string
   createdAt: string
   lastUsedAt: string
-  type: "touch_id" | "yubikey" | "security_key"
 }
 
 export interface PersonalAccessToken {
