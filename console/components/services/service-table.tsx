@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { serviceStatusReason } from "@/lib/service-status"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   SERVICE_STATUS,
@@ -29,7 +30,7 @@ interface ServiceTableProps {
 }
 
 export function ServiceTable({ services, onDelete }: ServiceTableProps) {
-  const { triggerDeploy, activeDeployingId } = usePlatformData()
+  const { triggerDeploy, activeDeployingId, nodes } = usePlatformData()
 
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-card">
@@ -115,6 +116,11 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                       {isDeploying ? "Deploying" : service.status}
                     </span>
                   </div>
+                  {serviceStatusReason(service, nodes) && (
+                    <p className="mt-1 text-[11px] text-destructive">
+                      {serviceStatusReason(service, nodes)}
+                    </p>
+                  )}
                 </td>
 
                 <td className="px-4 py-3 font-mono text-muted-foreground">

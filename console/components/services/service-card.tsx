@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { serviceStatusReason } from "@/lib/service-status"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   SERVICE_STATUS,
@@ -32,7 +33,8 @@ interface ServiceCardProps {
 }
 
 export function ServiceCard({ service, onDelete }: ServiceCardProps) {
-  const { triggerDeploy, activeDeployingId } = usePlatformData()
+  const { triggerDeploy, activeDeployingId, nodes } = usePlatformData()
+  const statusReason = serviceStatusReason(service, nodes)
   const isDeploying =
     activeDeployingId === service.id ||
     service.status === SERVICE_STATUS.DEPLOYING
@@ -119,6 +121,10 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
             </span>
           </div>
         </div>
+
+        {statusReason && (
+          <p className="mt-2 text-[11px] text-destructive">{statusReason}</p>
+        )}
 
         {/* Description */}
         <p
