@@ -573,6 +573,10 @@ func (e *Executor) ExecuteDeployWithCallback(
 		return err
 	}
 
+	// Routing already points at replicaNames; drop same-revision containers left over from a
+	// different replica count.
+	e.removeStaleReplicas(ctx, containerName, replicaNames, sendLog)
+
 	// Retention Pruning: enforce maximum number of retained preview deployments
 	e.pruneOldDeployments(ctx, req, dynamicDir, sendLog)
 

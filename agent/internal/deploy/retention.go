@@ -177,3 +177,47 @@ func (e *Executor) pruneOldDeployments(
 		}
 	}
 }
+
+// removeStaleReplicas removes containers of the same revision that the new replica set no longer
+// includes, so the running count follows the replica count: a service going from 3 replicas to 2
+// leaves no -r2, and one going from 1 to 2 leaves no unsuffixed container behind. keep holds the
+// names of the replicas just started.
+func (e *Executor) removeStaleReplicas(ctx context.Context, containerName string, keep []string, sendLog func(step, msg string, isError bool)) {
+	if e.dockerCli == nil {
+		return
+	}
+	all, err := e.dockerCli.ListContainers(ctx, true)
+	if err != nil {
+		return
+	}
+	keepSet := make(map[string]bool, len(keep))
+	for _, k := range keep {
+		keepSet[k] = true
+	}
+	stopTimeout := 10
+	for _, c := range all {
+		for _, n := range c.Names {
+			name := strings.TrimPrefix(n, "/")
+			if keepSet[name] || !isReplicaOf(name, containerName) {
+				continue
+			}
+			_ = e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{Timeout: &stopTimeout})
+			_ = e.dockerCli.ContainerRemove(ctx, c.ID, container.RemoveOptions{Force: true})
+			sendLog("Deploy", fmt.Sprintf("Removed container %s: the replica count changed", name), false)
+			break
+		}
+	}
+}
+
+// isReplicaOf reports whether name is containerName itself or one of its -r<N> replicas.
+func isReplicaOf(name, containerName string) bool {
+	if name == containerName {
+		return true
+	}
+	idx, ok := strings.CutPrefix(name, containerName+"-r")
+	if !ok || idx == "" {
+		return false
+	}
+	_, err := strconv.Atoi(idx)
+	return err == nil
+}
