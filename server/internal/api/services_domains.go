@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -150,9 +151,12 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			warning = fmt.Sprintf("Traefik on node %s is not running. %s will not receive traffic until it is back.", name, req.Domain)
 		}
 
+		dns := checkDomainDNS(r.Context(), created.Domain, serviceNodeIP(r.Context(), orch, srv.NodeID))
+
 		RespondJSON(w, http.StatusCreated, ServiceDomainResponse{
 			Ingress:       ingress,
 			Warning:       warning,
+			DNS:           &dns,
 			ID:            created.ID,
 			Domain:        created.Domain,
 			SSL:           created.Ssl != 0,
@@ -250,4 +254,41 @@ func normalizeDomainPaths(path, internalPath string) (string, string, error) {
 		return "", "", err
 	}
 	return path, internalPath, nil
+}
+
+// serviceNodeIP is the address a domain should point at for a service on nodeID.
+func serviceNodeIP(ctx context.Context, orch *orchestrator.Orchestrator, nodeID string) string {
+	node, err := orch.Queries().GetNodeByID(ctx, nodeID)
+	if err != nil {
+		return ""
+	}
+	if ip := strings.TrimSpace(node.PublicIp); ip != "" {
+		return ip
+	}
+	return strings.TrimSpace(node.IpAddress)
+}
+
+// handleCheckServiceDomainDNS looks up a domain and reports where it points compared with the
+// service's node. It changes nothing.
+func handleCheckServiceDomainDNS(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		srv, err := orch.Queries().GetServiceByID(r.Context(), chi.URLParam(r, "id"))
+		if err != nil {
+			RespondError(w, http.StatusNotFound, "service not found")
+			return
+		}
+		var req struct {
+			Domain string `json:"domain"`
+		}
+		if err := DecodeJSON(r, &req); err != nil {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+		domain := strings.TrimSpace(strings.ToLower(req.Domain))
+		if !isValidServiceDomain(domain) {
+			RespondError(w, http.StatusBadRequest, "invalid domain format")
+			return
+		}
+		RespondJSON(w, http.StatusOK, checkDomainDNS(r.Context(), domain, serviceNodeIP(r.Context(), orch, srv.NodeID)))
+	}
 }

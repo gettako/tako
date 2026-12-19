@@ -619,15 +619,15 @@ func TestDatabaseDefaultsRedisAuthAndMaskedList(t *testing.T) {
 		t.Fatalf("expected both DB services in list response")
 	}
 
-	// 4. GET /api/v1/services/{id} returns full credentials to admin
+	// 4. GET /api/v1/services/{id} masks credentials for admins too (secrets are write-only)
 	recDetail := doJSON(http.MethodGet, "/api/v1/services/"+redisSrv.ID, nil)
 	if recDetail.Code != http.StatusOK {
 		t.Fatalf("expected 200 for GET /services/{id}, got %d", recDetail.Code)
 	}
 	var detailSrv ServiceResponse
 	_ = json.NewDecoder(recDetail.Body).Decode(&detailSrv)
-	if detailSrv.ConnectionString != redisSrv.ConnectionString {
-		t.Fatalf("expected admin GET /services/{id} to receive full connectionString, got %q", detailSrv.ConnectionString)
+	if detailSrv.ConnectionString != "redis://:********@10.0.0.70:6379" || strings.Contains(recDetail.Body.String(), plainPass) {
+		t.Fatalf("expected admin GET /services/{id} to mask connectionString, got %q", detailSrv.ConnectionString)
 	}
 
 	// Direct maskConnectionString checks across all 4 DB engines

@@ -122,8 +122,6 @@ func (e *Executor) handleGitBuild(
 		dockerfileName = "Dockerfile"
 	}
 
-	sendLog("Clone", fmt.Sprintf("Cloning repository %s (branch: %s)...", redactCredentials(repoURL, repoURL), branch), false)
-
 	tmpDir, err := os.MkdirTemp("", "tako-repo-*")
 	if err != nil {
 		sendLog("Clone", fmt.Sprintf("Failed to create build temporary directory: %v", err), true)
@@ -131,63 +129,9 @@ func (e *Executor) handleGitBuild(
 	}
 	defer os.RemoveAll(tmpDir)
 
-	cloneArgs := []string{"clone", "--depth", "1"}
-	if branch != "" {
-		cloneArgs = append(cloneArgs, "--branch", branch)
-	}
-	cloneArgs = append(cloneArgs, "--", repoURL, tmpDir)
-
-	cmd := exec.CommandContext(ctx, "git", cloneArgs...)
-	// Prevent Git from hanging indefinitely on credential prompt if network or auth fails
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-	out, err := cmd.CombinedOutput()
+	actualHash, err := cloneRepo(ctx, repoURL, branch, commitHash, tmpDir, sendLog)
 	if err != nil {
-		outStr := redactCredentials(strings.TrimSpace(string(out)), repoURL)
-		sendLog("Clone", fmt.Sprintf("Git clone failed: %s (%v)", outStr, err), true)
-		return "", fmt.Errorf("git clone failed: %s (%w)", outStr, err)
-	}
-
-	sendLog("Clone", fmt.Sprintf("Successfully cloned %s", redactCredentials(repoURL, repoURL)), false)
-
-	if commitHash != "" {
-		checkoutCmd := exec.CommandContext(ctx, "git", "-C", tmpDir, "checkout", commitHash)
-		checkoutCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-		if err := checkoutCmd.Run(); err != nil {
-			// In shallow clone depth 1, commitHash might not be fetched yet. Fetch it explicitly.
-			fetchCmd := exec.CommandContext(ctx, "git", "-C", tmpDir, "fetch", "--depth", "1", "origin", commitHash)
-			fetchCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-			if err := fetchCmd.Run(); err == nil {
-				_ = exec.CommandContext(ctx, "git", "-C", tmpDir, "checkout", "FETCH_HEAD").Run()
-			} else {
-				// Fallback: unshallow and checkout
-				unshallowCmd := exec.CommandContext(ctx, "git", "-C", tmpDir, "fetch", "--unshallow")
-				unshallowCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-				_ = unshallowCmd.Run()
-				coCmd := exec.CommandContext(ctx, "git", "-C", tmpDir, "checkout", commitHash)
-				coCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-				_ = coCmd.Run()
-			}
-		}
-	}
-
-	// Extract actual commit metadata from repository
-	headCommitCmd := exec.CommandContext(ctx, "git", "-C", tmpDir, "rev-parse", "HEAD")
-	headCommitCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-	headCommitOut, _ := headCommitCmd.Output()
-	actualHash := strings.TrimSpace(string(headCommitOut))
-
-	msgCmd := exec.CommandContext(ctx, "git", "-C", tmpDir, "log", "-1", "--format=%s")
-	msgCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-	msgOut, _ := msgCmd.Output()
-	actualMsg := strings.TrimSpace(string(msgOut))
-
-	authorCmd := exec.CommandContext(ctx, "git", "-C", tmpDir, "log", "-1", "--format=%an")
-	authorCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-	authorOut, _ := authorCmd.Output()
-	actualAuthor := strings.TrimSpace(string(authorOut))
-
-	if actualHash != "" {
-		sendLog("Clone", fmt.Sprintf("HEAD commit %s: %s (by %s)", actualHash, actualMsg, actualAuthor), false)
+		return "", err
 	}
 
 	dockerfilePath := filepath.Join(tmpDir, dockerfileName)
@@ -282,6 +226,78 @@ func (e *Executor) handleGitBuild(
 
 	sendLog("Build", fmt.Sprintf("Successfully tagged %s", targetImage), false)
 	return actualHash, nil
+}
+
+// cloneRepo shallow-clones repoURL into dir, checks out commitHash when one is given and logs
+// the resulting HEAD commit. It returns the full hash of HEAD.
+func cloneRepo(ctx context.Context, repoURL, branch, commitHash, dir string, sendLog func(step, msg string, isError bool)) (string, error) {
+	sendLog("Clone", fmt.Sprintf("Cloning repository %s (branch: %s)...", redactCredentials(repoURL, repoURL), branch), false)
+
+	cloneArgs := []string{"clone", "--depth", "1"}
+	if branch != "" {
+		cloneArgs = append(cloneArgs, "--branch", branch)
+	}
+	cloneArgs = append(cloneArgs, "--", repoURL, dir)
+
+	cmd := exec.CommandContext(ctx, "git", cloneArgs...)
+	// Prevent Git from hanging indefinitely on credential prompt if network or auth fails
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		outStr := redactCredentials(strings.TrimSpace(string(out)), repoURL)
+		sendLog("Clone", fmt.Sprintf("Git clone failed: %s (%v)", outStr, err), true)
+		return "", fmt.Errorf("git clone failed: %s (%w)", outStr, err)
+	}
+
+	sendLog("Clone", fmt.Sprintf("Successfully cloned %s", redactCredentials(repoURL, repoURL)), false)
+
+	if commitHash != "" {
+		checkoutCmd := exec.CommandContext(ctx, "git", "-C", dir, "checkout", commitHash)
+		checkoutCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		if err := checkoutCmd.Run(); err != nil {
+			// In shallow clone depth 1, commitHash might not be fetched yet. Fetch it explicitly.
+			fetchCmd := exec.CommandContext(ctx, "git", "-C", dir, "fetch", "--depth", "1", "origin", commitHash)
+			fetchCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+			if err := fetchCmd.Run(); err == nil {
+				_ = exec.CommandContext(ctx, "git", "-C", dir, "checkout", "FETCH_HEAD").Run()
+			} else {
+				// Fallback: unshallow and checkout
+				unshallowCmd := exec.CommandContext(ctx, "git", "-C", dir, "fetch", "--unshallow")
+				unshallowCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+				_ = unshallowCmd.Run()
+				coCmd := exec.CommandContext(ctx, "git", "-C", dir, "checkout", commitHash)
+				coCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+				_ = coCmd.Run()
+			}
+		}
+	}
+
+	return logHeadCommit(ctx, dir, sendLog), nil
+}
+
+// logHeadCommit reports the HEAD commit of the checkout in dir in the "HEAD commit" form the
+// server parses to record the commit on the deployment, and returns its hash.
+func logHeadCommit(ctx context.Context, dir string, sendLog func(step, msg string, isError bool)) string {
+	headCommitCmd := exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "HEAD")
+	headCommitCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	headCommitOut, _ := headCommitCmd.Output()
+	actualHash := strings.TrimSpace(string(headCommitOut))
+
+	msgCmd := exec.CommandContext(ctx, "git", "-C", dir, "log", "-1", "--format=%s")
+	msgCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	msgOut, _ := msgCmd.Output()
+	actualMsg := strings.TrimSpace(string(msgOut))
+
+	authorCmd := exec.CommandContext(ctx, "git", "-C", dir, "log", "-1", "--format=%an")
+	authorCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	authorOut, _ := authorCmd.Output()
+	actualAuthor := strings.TrimSpace(string(authorOut))
+
+	if actualHash != "" {
+		sendLog("Clone", fmt.Sprintf("HEAD commit %s: %s (by %s)", actualHash, actualMsg, actualAuthor), false)
+	}
+
+	return actualHash
 }
 
 // createTarArchive packs the files in srcDir into an in-memory tar stream

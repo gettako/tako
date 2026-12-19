@@ -717,8 +717,22 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 			statCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 			defer cancel()
 
+			state, health := t.cont.State, containerHealth(t.cont.Status)
 			statsResp, err := c.cli.ContainerStats(statCtx, t.cont.ID, false)
 			if err != nil {
+				// A restarting container has no stats but its state is what the console needs.
+				if state == "restarting" {
+					mu.Lock()
+					results = append(results, &takov1.ContainerTelemetry{
+						ContainerId: t.cont.ID,
+						Name:        strings.TrimPrefix(t.cName, "/"),
+						ServiceId:   t.serviceID,
+						ServiceSlug: t.serviceSlug,
+						State:       state,
+						Health:      health,
+					})
+					mu.Unlock()
+				}
 				return
 			}
 
@@ -818,6 +832,8 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 				NetworkTxKbps:  txKbps,
 				DiskReadBytes:  diskRead,
 				DiskWriteBytes: diskWrite,
+				State:          state,
+				Health:         health,
 			}
 
 			mu.Lock()
@@ -828,6 +844,20 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 
 	wg.Wait()
 	return results, nil
+}
+
+// containerHealth reads the health status out of a container list "Status" such as
+// "Up 3 minutes (unhealthy)" or "Up 5 seconds (health: starting)". Empty without a health check.
+func containerHealth(status string) string {
+	switch {
+	case strings.Contains(status, "(unhealthy)"):
+		return "unhealthy"
+	case strings.Contains(status, "(healthy)"):
+		return "healthy"
+	case strings.Contains(status, "(health: starting)"):
+		return "starting"
+	}
+	return ""
 }
 
 // extractServiceSlug parses the canonical service identifier from a container name.

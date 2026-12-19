@@ -90,3 +90,18 @@ export function domainEntryPoint(
 ): string {
   return domain.entryPoint?.trim() || "unset"
 }
+
+export function describeDomainDns(
+  domain: string,
+  dns: { status: string; resolvedIps: string[]; record?: string }
+): string {
+  const record = dns.record ? ` Create ${dns.record}.` : ""
+  switch (dns.status) {
+    case "resolves_here":
+      return `${domain} resolves to this node.`
+    case "resolves_elsewhere":
+      return `${domain} resolves to ${dns.resolvedIps.join(", ")}, not this node.${record}`
+    default:
+      return `${domain} does not resolve yet.${record}`
+  }
+}

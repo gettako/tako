@@ -1,15 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  Check,
-  Copy,
-  AlertTriangle,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  Loader2,
-} from "lucide-react"
+import { Check, Copy, AlertTriangle, ExternalLink } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { ServiceMetricsChart } from "@/components/services/service-metrics-chart"
@@ -26,10 +18,8 @@ import {
   formatRelativeTime,
   formatCommitHash,
   formatHostExposureLabel,
-  isMaskedConnectionString,
 } from "@/lib/adapters"
 import { useServiceMetrics } from "@/hooks/use-services"
-import { getService } from "@/services/services.service"
 import { cn } from "@/lib/utils"
 import { domainsNotRouted } from "@/lib/ingress"
 import { getDeploymentStatusMeta } from "@/lib/status"
@@ -56,43 +46,7 @@ export function ServiceOverviewTab({
   onNavigateTab,
 }: ServiceOverviewTabProps) {
   const [copiedDomain, setCopiedDomain] = React.useState<string | null>(null)
-  const [revealedConnectionString, setRevealedConnectionString] =
-    React.useState<string | null>(null)
-  const [isRevealingSecret, setIsRevealingSecret] = React.useState(false)
-  const [revealError, setRevealError] = React.useState<string | null>(null)
-
-  const displayedConnectionString =
-    revealedConnectionString ?? service.connectionString ?? ""
-  const isConnectionMasked = isMaskedConnectionString(displayedConnectionString)
-
-  const handleRevealConnectionString = async () => {
-    if (revealedConnectionString) {
-      setRevealedConnectionString(null)
-      return
-    }
-    if (isRevealingSecret) return
-    setIsRevealingSecret(true)
-    setRevealError(null)
-    try {
-      const detail = await getService(service.id)
-      if (detail.connectionString) {
-        setRevealedConnectionString(detail.connectionString)
-        if (isMaskedConnectionString(detail.connectionString)) {
-          setRevealError(
-            "Admin permission is required to view unmasked database credentials."
-          )
-        }
-      }
-    } catch (err) {
-      setRevealError(
-        err instanceof Error && err.message
-          ? err.message
-          : "Failed to fetch service connection details."
-      )
-    } finally {
-      setIsRevealingSecret(false)
-    }
-  }
+  const displayedConnectionString = service.connectionString ?? ""
 
   const handleCopy = async (text: string, id: string) => {
     if (await copyToClipboard(text)) {
@@ -187,54 +141,7 @@ export function ServiceOverviewTab({
               <code className="break-all text-foreground">
                 {displayedConnectionString}
               </code>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  disabled={isRevealingSecret}
-                  onClick={() => void handleRevealConnectionString()}
-                  className="h-8 gap-1 text-xs"
-                >
-                  {isRevealingSecret ? (
-                    <Loader2 className="size-3 animate-spin" />
-                  ) : revealedConnectionString && !isConnectionMasked ? (
-                    <EyeOff className="size-3" />
-                  ) : (
-                    <Eye className="size-3" />
-                  )}
-                  <span>
-                    {revealedConnectionString && !isConnectionMasked
-                      ? "Hide"
-                      : "Reveal"}
-                  </span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  onClick={() =>
-                    void handleCopy(displayedConnectionString, "conn-string")
-                  }
-                  className="h-8 gap-1 text-xs"
-                >
-                  {copiedDomain === "conn-string" ? (
-                    <Check className="size-3 text-emerald-500" />
-                  ) : (
-                    <Copy className="size-3" />
-                  )}
-                  <span>
-                    {copiedDomain === "conn-string" ? "Copied" : "Copy"}
-                  </span>
-                </Button>
-              </div>
             </div>
-          )}
-
-          {revealError && (
-            <p className="border-t border-border px-4 py-2.5 text-xs text-amber-500">
-              {revealError}
-            </p>
           )}
         </section>
       )}

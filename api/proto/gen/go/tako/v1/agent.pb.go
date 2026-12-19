@@ -423,8 +423,12 @@ type ContainerTelemetry struct {
 	NetworkTxKbps  float64                `protobuf:"fixed64,9,opt,name=network_tx_kbps,json=networkTxKbps,proto3" json:"network_tx_kbps,omitempty"`
 	DiskReadBytes  int64                  `protobuf:"varint,10,opt,name=disk_read_bytes,json=diskReadBytes,proto3" json:"disk_read_bytes,omitempty"`
 	DiskWriteBytes int64                  `protobuf:"varint,11,opt,name=disk_write_bytes,json=diskWriteBytes,proto3" json:"disk_write_bytes,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Docker state: running, restarting, ... Empty from agents that do not report it.
+	State string `protobuf:"bytes,12,opt,name=state,proto3" json:"state,omitempty"`
+	// Docker health status: healthy, unhealthy, starting, or empty without a health check.
+	Health        string `protobuf:"bytes,13,opt,name=health,proto3" json:"health,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ContainerTelemetry) Reset() {
@@ -532,6 +536,20 @@ func (x *ContainerTelemetry) GetDiskWriteBytes() int64 {
 		return x.DiskWriteBytes
 	}
 	return 0
+}
+
+func (x *ContainerTelemetry) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *ContainerTelemetry) GetHealth() string {
+	if x != nil {
+		return x.Health
+	}
+	return ""
 }
 
 type HeartbeatRequest struct {
@@ -1206,7 +1224,7 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12#\n" +
 	"\rregistered_at\x18\x03 \x01(\tR\fregisteredAtJ\x04\b\x04\x10\x05R\n" +
-	"auth_token\"\x9e\x03\n" +
+	"auth_token\"\xcc\x03\n" +
 	"\x12ContainerTelemetry\x12!\n" +
 	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -1221,7 +1239,9 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\x0fnetwork_tx_kbps\x18\t \x01(\x01R\rnetworkTxKbps\x12&\n" +
 	"\x0fdisk_read_bytes\x18\n" +
 	" \x01(\x03R\rdiskReadBytes\x12(\n" +
-	"\x10disk_write_bytes\x18\v \x01(\x03R\x0ediskWriteBytes\"\x80\x06\n" +
+	"\x10disk_write_bytes\x18\v \x01(\x03R\x0ediskWriteBytes\x12\x14\n" +
+	"\x05state\x18\f \x01(\tR\x05state\x12\x16\n" +
+	"\x06health\x18\r \x01(\tR\x06health\"\x80\x06\n" +
 	"\x10HeartbeatRequest\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x1f\n" +
 	"\vcpu_percent\x18\x02 \x01(\x01R\n" +

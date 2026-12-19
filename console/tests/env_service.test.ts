@@ -4,7 +4,9 @@ import {
   formatRawEnv,
   getServiceEnvVars,
   normalizeEnvVarsPayload,
+  applyEnvPaste,
   parseRawEnv,
+  previewEnvPaste,
   updateServiceEnvVars,
 } from "../services/env.service"
 
@@ -151,6 +153,17 @@ describe("parseRawEnv", () => {
   it("returns an empty array for empty input", () => {
     expect(parseRawEnv("")).toEqual([])
   })
+
+  it("keeps a masked value secret when the variable is already stored as one", () => {
+    expect(
+      parseRawEnv("DB_PASS=••••••••\nPLAIN=x", [
+        { key: "DB_PASS", value: "••••••••", isSecret: true },
+      ])
+    ).toEqual([
+      { key: "DB_PASS", value: "••••••••", isSecret: true },
+      { key: "PLAIN", value: "x", isSecret: false },
+    ])
+  })
 })
 
 describe("formatRawEnv", () => {
@@ -189,6 +202,34 @@ describe("parseRawEnv export prefix", () => {
       ["DB_HOST", "db"],
       ["PORT", "80"],
       ["PLAIN", "1"],
+    ])
+  })
+})
+
+describe("previewEnvPaste", () => {
+  const current = [
+    { key: "A", value: "1", isSecret: false },
+    { key: "B", value: "2", isSecret: false },
+  ]
+  const pasted = [
+    { key: "A", value: "1", isSecret: false },
+    { key: "B", value: "changed", isSecret: false },
+    { key: "C", value: "3", isSecret: false },
+  ]
+
+  it("separates added, overwritten and unchanged keys", () => {
+    const preview = previewEnvPaste(current, pasted)
+    expect(preview.added.map((i) => i.key)).toEqual(["C"])
+    expect(preview.overwritten.map((i) => i.key)).toEqual(["B"])
+    expect(preview.unchanged.map((i) => i.key)).toEqual(["A"])
+  })
+
+  it("applies overwrites in place and appends new keys", () => {
+    const result = applyEnvPaste(current, previewEnvPaste(current, pasted))
+    expect(result.map((i) => `${i.key}=${i.value}`)).toEqual([
+      "A=1",
+      "B=changed",
+      "C=3",
     ])
   })
 })

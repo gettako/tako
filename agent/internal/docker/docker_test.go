@@ -346,3 +346,18 @@ func TestComposeServiceContainers(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 }
+
+func TestContainerHealth(t *testing.T) {
+	cases := map[string]string{
+		"Up 3 minutes (unhealthy)":        "unhealthy",
+		"Up 3 minutes (healthy)":          "healthy",
+		"Up 5 seconds (health: starting)": "starting",
+		"Up 3 minutes":                    "",
+		"Restarting (1) 4 seconds ago":    "",
+	}
+	for in, want := range cases {
+		if got := containerHealth(in); got != want {
+			t.Errorf("containerHealth(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
