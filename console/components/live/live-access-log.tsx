@@ -206,7 +206,7 @@ export function LiveAccessLog({
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 shadow-lg backdrop-blur-md">
-      <div className="flex flex-col gap-1.5 border-b border-border/80 bg-muted/40 p-2 sm:gap-2 sm:px-3 sm:py-2">
+      <div className="flex flex-col gap-1.5 border-b border-border/80 p-2 sm:gap-2 sm:px-3 sm:py-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <Globe className="size-3.5 text-muted-foreground" />
@@ -236,7 +236,7 @@ export function LiveAccessLog({
                     className={cn(
                       "rounded px-1.5 py-0.5 capitalize transition-colors",
                       mobileView === view
-                        ? "bg-primary font-bold text-primary-foreground"
+                        ? "bg-muted font-semibold text-foreground"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -315,7 +315,7 @@ export function LiveAccessLog({
                       ? "bg-red-500 font-bold text-white"
                       : status === "4xx"
                         ? "bg-amber-500 font-bold text-white"
-                        : "bg-primary font-semibold text-primary-foreground"
+                        : "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -333,7 +333,7 @@ export function LiveAccessLog({
                 className={cn(
                   "rounded px-1.5 py-0.5 text-[10px] font-medium uppercase transition-colors sm:px-2 sm:text-[11px]",
                   httpMethodFilter === method
-                    ? "bg-primary font-semibold text-primary-foreground"
+                    ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -348,7 +348,7 @@ export function LiveAccessLog({
             className={cn(
               "hidden shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors sm:inline-flex sm:text-[11px]",
               hideInternal
-                ? "border-primary/50 bg-primary/10 font-semibold text-primary"
+                ? "border-border bg-muted font-semibold text-primary"
                 : "border-border/70 bg-background/80 text-muted-foreground hover:text-foreground"
             )}
             title={

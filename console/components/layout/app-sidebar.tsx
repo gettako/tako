@@ -74,14 +74,14 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
                       ? "justify-center p-2.5"
                       : "justify-between px-3 py-2",
                     active
-                      ? "font-semibold text-primary-foreground shadow-xs"
+                      ? "font-semibold text-foreground"
                       : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
                   )}
                 >
                   {active && (
                     <motion.div
                       layoutId="sidebar-active-indicator"
-                      className="absolute inset-0 rounded-md bg-primary"
+                      className="absolute inset-0 rounded-md bg-muted"
                       transition={{
                         type: "spring",
                         stiffness: 450,
@@ -103,7 +103,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
                       className={cn(
                         "relative z-10 rounded px-1.5 py-0.5 font-mono text-[11px]",
                         active
-                          ? "bg-primary-foreground/20 text-primary-foreground"
+                          ? "bg-background text-foreground"
                           : "bg-muted text-muted-foreground"
                       )}
                     >

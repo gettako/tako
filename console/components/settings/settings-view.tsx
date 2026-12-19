@@ -142,7 +142,7 @@ export function SettingsView() {
           title="Cluster Platform Settings"
           description="Configure cluster-wide operators, storage buckets, Git continuous integration, TLS domains, and telemetry policies."
           badge={
-            <span className="hidden items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-primary sm:inline-flex">
               <SettingsIcon className="size-3 text-primary" />
               <span>Global Orchestrator</span>
             </span>

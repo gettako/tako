@@ -151,7 +151,7 @@ export function GitPanel() {
     <div className="space-y-6">
       {/* GitHub App setup feedback alerts */}
       {isProcessingCode && (
-        <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 p-3.5 text-xs text-primary">
+        <div className="flex items-center gap-2 border-t border-border pt-3 text-xs text-primary">
           <RefreshCw className="size-4 shrink-0 animate-spin" />
           <span>
             Finalizing GitHub App registration and exchanging manifest
@@ -193,7 +193,7 @@ export function GitPanel() {
       )}
 
       {/* 1. Connected Git Providers */}
-      <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={FolderGit2}
           title="Git Providers & Continuous Integration"
@@ -264,10 +264,10 @@ export function GitPanel() {
           {gitProviders.map((prov) => (
             <div
               key={prov.id}
-              className="flex items-center justify-between rounded-lg border border-border bg-muted/10 p-4"
+              className="flex items-center justify-between border-t border-border pt-3"
             >
               <div className="flex items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border bg-card">
+                <div className="flex size-10 shrink-0 items-center justify-center bg-card">
                   <GitHubIcon className="size-5 text-foreground" />
                 </div>
                 <div>

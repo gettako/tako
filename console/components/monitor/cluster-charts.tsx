@@ -1,15 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  Activity,
-  ArrowDownRight,
-  ArrowUpRight,
-  Cpu,
-  HardDrive,
-  Network,
-  Server,
-} from "lucide-react"
+import { Activity, ArrowDownRight, ArrowUpRight } from "lucide-react"
 
 import { TelemetryChart } from "@/components/monitor/telemetry-chart"
 import { Button } from "@/components/ui/button"
@@ -224,10 +216,9 @@ export function ClusterCharts({
   return (
     <div className="space-y-6">
       {/* Controls & Time Range Selector */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <Activity className="size-4 text-primary" />
             <h2 className="text-sm font-semibold text-foreground">
               Cluster Compute & Telemetry Trends
             </h2>
@@ -241,7 +232,7 @@ export function ClusterCharts({
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-lg border border-border bg-muted/30 p-1">
+        <div className="flex items-center gap-1">
           {(["15m", "1h", "6h", "24h"] as TimeRange[]).map((t) => (
             <Button
               key={t}
@@ -251,7 +242,7 @@ export function ClusterCharts({
               className={cn(
                 "h-6 px-2.5 font-mono text-[11px]",
                 range === t
-                  ? "bg-primary font-semibold text-primary-foreground shadow-xs"
+                  ? "bg-muted font-semibold text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -262,7 +253,7 @@ export function ClusterCharts({
       </div>
 
       {sanitizedData.length === 0 ? (
-        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/80 bg-muted/20 text-center">
+        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-md border border-border text-center">
           <Activity className="size-5 text-muted-foreground" />
           <p className="text-xs font-medium text-foreground">
             {isMetricsPending
@@ -277,11 +268,10 @@ export function ClusterCharts({
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* 1. CPU Utilization Trend */}
-          <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
+          <div className="flex flex-col overflow-hidden rounded-md border border-border bg-card p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <Cpu className="size-4 text-primary" />
                   <span className="text-xs font-semibold text-foreground">
                     Cluster CPU Utilization
                   </span>
@@ -295,7 +285,7 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <span className="rounded bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary">
+              <span className="rounded bg-muted px-2 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
                 {range} Window
               </span>
             </div>
@@ -315,7 +305,7 @@ export function ClusterCharts({
                   coords: cpuCoords,
                   line: cpuLine,
                   area: cpuArea,
-                  color: "#ff552e",
+                  color: "var(--color-foreground)",
                   gradientId: "cpuGradient",
                 },
               ]}
@@ -330,11 +320,10 @@ export function ClusterCharts({
           </div>
 
           {/* 2. RAM Memory Allocation */}
-          <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
+          <div className="flex flex-col overflow-hidden rounded-md border border-border bg-card p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <Server className="size-4 text-emerald-500" />
                   <span className="text-xs font-semibold text-foreground">
                     Cluster Memory Allocation
                   </span>
@@ -368,7 +357,7 @@ export function ClusterCharts({
                   coords: ramCoords,
                   line: ramLine,
                   area: ramArea,
-                  color: "#10b981",
+                  color: "var(--color-foreground)",
                   gradientId: "ramGradient",
                 },
               ]}
@@ -387,11 +376,10 @@ export function ClusterCharts({
           </div>
 
           {/* 3. Network Bandwidth (I/O Throughput) */}
-          <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
+          <div className="flex flex-col overflow-hidden rounded-md border border-border bg-card p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <Network className="size-4 text-sky-400" />
                   <span className="text-xs font-semibold text-foreground">
                     Network Throughput (I/O)
                   </span>
@@ -435,7 +423,7 @@ export function ClusterCharts({
                   coords: rxCoords,
                   line: rxLine,
                   area: rxArea,
-                  color: "#38bdf8",
+                  color: "var(--color-foreground)",
                   gradientId: "rxGradient",
                   gradientOpacity: 0.25,
                 },
@@ -443,7 +431,7 @@ export function ClusterCharts({
                   id: "tx",
                   coords: txCoords,
                   line: txLine,
-                  color: "#c084fc",
+                  color: "var(--color-muted-foreground)",
                 },
               ]}
             />
@@ -464,11 +452,10 @@ export function ClusterCharts({
           </div>
 
           {/* 4. Cluster Storage & Disk Operations */}
-          <div className="flex flex-col overflow-hidden rounded-lg border border-border bg-card p-4 shadow-xs last:odd:lg:col-span-2">
+          <div className="flex flex-col overflow-hidden rounded-md border border-border bg-card p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <HardDrive className="size-4 text-amber-500" />
                   <span className="text-xs font-semibold text-foreground">
                     Cluster Storage & Disk Operations
                   </span>
@@ -503,7 +490,7 @@ export function ClusterCharts({
                   coords: diskCoords,
                   line: diskLine,
                   area: diskArea,
-                  color: "#f59e0b",
+                  color: "var(--color-muted-foreground)",
                   gradientId: "diskGradient",
                   gradientOpacity: 0.3,
                 },

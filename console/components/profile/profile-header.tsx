@@ -22,11 +22,11 @@ export function ProfileHeader() {
   }
 
   return (
-    <div className="rounded-lg border border-border bg-card p-6 shadow-xs">
+    <div className="rounded-md border border-border bg-card p-6 ">
       <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           {/* Avatar Block */}
-          <div className="relative flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-border bg-primary/10 font-mono text-xl font-bold text-primary shadow-xs">
+          <div className="relative flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-border bg-muted font-mono text-xl font-bold text-primary ">
             <span>{initials}</span>
             <span
               className="absolute -right-0.5 -bottom-0.5 size-4 rounded-full border-2 border-card bg-emerald-500"
@@ -43,7 +43,7 @@ export function ProfileHeader() {
               <span className="font-mono text-xs text-muted-foreground">
                 @{currentUser.handle}
               </span>
-              <span className="rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary capitalize">
+              <span className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-primary capitalize">
                 {currentUser.role === "admin" ? "Admin" : "Member"}
               </span>
               {currentUser.twoFactorEnabled && (

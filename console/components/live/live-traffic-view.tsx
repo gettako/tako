@@ -337,7 +337,7 @@ export function LiveTrafficView() {
             className={cn(
               "h-8 gap-1 px-2 text-xs font-medium sm:px-2.5",
               isNocMode
-                ? "border-primary/50 bg-primary/10 font-semibold text-primary"
+                ? "border-border bg-muted font-semibold text-primary"
                 : "text-foreground hover:bg-muted"
             )}
             title={
@@ -473,9 +473,9 @@ export function LiveTrafficView() {
           >
             <div
               className={cn(
-                "h-10 w-1 rounded-full transition-all duration-150 group-focus-visible:bg-primary",
+                "h-10 w-1 rounded-full transition-all duration-150 group-focus-visible:bg-foreground",
                 isDraggingSide
-                  ? "h-14 bg-primary"
+                  ? "h-14 bg-foreground"
                   : "bg-muted-foreground/35 group-hover:h-14 group-hover:bg-muted-foreground/70"
               )}
             />
@@ -499,7 +499,7 @@ export function LiveTrafficView() {
               className={cn(
                 "rounded-full transition-all duration-150",
                 isDraggingSplitter
-                  ? "h-1.5 w-16 bg-primary shadow-xs"
+                  ? "h-1.5 w-16 bg-foreground"
                   : "h-1 w-10 bg-muted-foreground/35 group-hover:w-14 group-hover:bg-muted-foreground/70"
               )}
             />

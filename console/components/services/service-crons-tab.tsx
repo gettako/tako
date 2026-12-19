@@ -212,10 +212,10 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           onAction={() => setIsCreateOpen(true)}
         />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+        <div className="overflow-hidden rounded-md border border-border bg-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-muted/40 text-[11px] font-semibold text-muted-foreground uppercase">
+              <thead className="border-b border-border text-[11px] font-semibold text-muted-foreground uppercase">
                 <tr>
                   <th className="px-4 py-3">Task Name</th>
                   <th className="px-4 py-3">Schedule</th>

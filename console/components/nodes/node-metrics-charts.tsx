@@ -338,7 +338,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
   return (
     <div className="space-y-4">
       {/* Telemetry Header & Range Selector Toolbar */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-md border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
           <Activity className="size-4 shrink-0 text-primary" />
           <div>
@@ -358,7 +358,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
           </div>
         </div>
 
-        <div className="flex items-center rounded-md border border-border bg-muted/30 p-0.5 text-xs">
+        <div className="flex items-center border-t border-border pt-3 text-xs">
           {(["15m", "1h", "6h", "24h"] as TimeRange[]).map((r) => (
             <Button
               key={r}
@@ -372,7 +372,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
               className={cn(
                 "h-6 rounded px-2 font-mono text-[11px] transition-colors",
                 range === r
-                  ? "bg-card font-semibold text-foreground shadow-xs"
+                  ? "bg-card font-semibold text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -385,7 +385,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
       {/* 2-Column Responsive Charts Grid */}
       <div ref={containerRef} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* 1. CPU Utilization Chart */}
-        <div className="flex flex-col rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="flex flex-col rounded-md border border-border bg-card p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Cpu className="size-4 text-primary" />
@@ -426,12 +426,12 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 >
                   <stop
                     offset="0%"
-                    stopColor="var(--color-primary)"
+                    stopColor="var(--color-foreground)"
                     stopOpacity="0.28"
                   />
                   <stop
                     offset="100%"
-                    stopColor="var(--color-primary)"
+                    stopColor="var(--color-foreground)"
                     stopOpacity="0.0"
                   />
                 </linearGradient>
@@ -473,7 +473,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 <path
                   d={cpuLine}
                   fill="none"
-                  stroke="var(--color-primary)"
+                  stroke="var(--color-foreground)"
                   strokeWidth="1.25"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -498,7 +498,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                     cy={cpuCoords[activeIndex].y}
                     r="3.5"
                     fill="var(--color-background)"
-                    stroke="var(--color-primary)"
+                    stroke="var(--color-foreground)"
                     strokeWidth="1.5"
                   />
                 </g>
@@ -525,7 +525,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 2. RAM Memory Allocation Chart */}
-        <div className="flex flex-col rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="flex flex-col rounded-md border border-border bg-card p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Server className="size-4 text-emerald-500" />
@@ -574,8 +574,16 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                   x2="0"
                   y2="1"
                 >
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                  <stop
+                    offset="0%"
+                    stopColor="var(--color-foreground)"
+                    stopOpacity="0.28"
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor="var(--color-foreground)"
+                    stopOpacity="0.0"
+                  />
                 </linearGradient>
               </defs>
 
@@ -615,7 +623,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 <path
                   d={ramLine}
                   fill="none"
-                  stroke="#10b981"
+                  stroke="var(--color-foreground)"
                   strokeWidth="1.25"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -640,7 +648,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                     cy={ramCoords[activeIndex].y}
                     r="3.5"
                     fill="var(--color-background)"
-                    stroke="#10b981"
+                    stroke="var(--color-foreground)"
                     strokeWidth="1.5"
                   />
                 </g>
@@ -667,7 +675,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 3. Network Throughput (I/O) Chart */}
-        <div className="flex flex-col rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="flex flex-col rounded-md border border-border bg-card p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Network className="size-4 text-sky-400" />
@@ -713,8 +721,16 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                   x2="0"
                   y2="1"
                 >
-                  <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.2" />
-                  <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.0" />
+                  <stop
+                    offset="0%"
+                    stopColor="var(--color-foreground)"
+                    stopOpacity="0.2"
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor="var(--color-foreground)"
+                    stopOpacity="0.0"
+                  />
                 </linearGradient>
               </defs>
 
@@ -752,7 +768,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 <path
                   d={rxLine}
                   fill="none"
-                  stroke="#38bdf8"
+                  stroke="var(--color-foreground)"
                   strokeWidth="1.25"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -762,7 +778,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 <path
                   d={txLine}
                   fill="none"
-                  stroke="#c084fc"
+                  stroke="var(--color-muted-foreground)"
                   strokeWidth="1.25"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -787,7 +803,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                     cy={rxCoords[activeIndex].y}
                     r="3.5"
                     fill="var(--color-background)"
-                    stroke="#38bdf8"
+                    stroke="var(--color-foreground)"
                     strokeWidth="1.5"
                   />
                   {txCoords[activeIndex] && (
@@ -796,7 +812,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                       cy={txCoords[activeIndex].y}
                       r="3.5"
                       fill="var(--color-background)"
-                      stroke="#c084fc"
+                      stroke="var(--color-muted-foreground)"
                       strokeWidth="1.5"
                     />
                   )}
@@ -824,7 +840,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 4. Disk I/O (Read / Write) & Pool Chart */}
-        <div className="flex flex-col rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div className="flex flex-col rounded-md border border-border bg-card p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <HardDrive className="size-4 text-amber-500" />
@@ -868,8 +884,16 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                   x2="0"
                   y2="1"
                 >
-                  <stop offset="0%" stopColor="#f97316" stopOpacity="0.2" />
-                  <stop offset="100%" stopColor="#f97316" stopOpacity="0.0" />
+                  <stop
+                    offset="0%"
+                    stopColor="var(--color-foreground)"
+                    stopOpacity="0.2"
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor="var(--color-foreground)"
+                    stopOpacity="0.0"
+                  />
                 </linearGradient>
               </defs>
 
@@ -909,7 +933,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 <path
                   d={diskReadLine}
                   fill="none"
-                  stroke="#f59e0b"
+                  stroke="var(--color-muted-foreground)"
                   strokeWidth="1.25"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -919,7 +943,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 <path
                   d={diskWriteLine}
                   fill="none"
-                  stroke="#f97316"
+                  stroke="var(--color-foreground)"
                   strokeWidth="1.25"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -944,7 +968,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                     cy={diskReadCoords[activeIndex].y}
                     r="3.5"
                     fill="var(--color-background)"
-                    stroke="#f59e0b"
+                    stroke="var(--color-muted-foreground)"
                     strokeWidth="1.5"
                   />
                   {diskWriteCoords[activeIndex] && (
@@ -953,7 +977,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                       cy={diskWriteCoords[activeIndex].y}
                       r="3.5"
                       fill="var(--color-background)"
-                      stroke="#f97316"
+                      stroke="var(--color-foreground)"
                       strokeWidth="1.5"
                     />
                   )}
@@ -981,7 +1005,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 5. Swap Space Chart (jika ada / conditional) */}
-        <div className="flex flex-col rounded-lg border border-border bg-card p-4 shadow-xs lg:col-span-2">
+        <div className="flex flex-col rounded-md border border-border bg-card p-4 lg:col-span-2">
           {hasSwap ? (
             <>
               <div className="flex items-start justify-between">
@@ -1026,12 +1050,12 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                     >
                       <stop
                         offset="0%"
-                        stopColor="#6366f1"
+                        stopColor="var(--color-foreground)"
                         stopOpacity="0.25"
                       />
                       <stop
                         offset="100%"
-                        stopColor="#6366f1"
+                        stopColor="var(--color-foreground)"
                         stopOpacity="0.0"
                       />
                     </linearGradient>
@@ -1044,7 +1068,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                     <path
                       d={swapLine}
                       fill="none"
-                      stroke="#6366f1"
+                      stroke="var(--color-foreground)"
                       strokeWidth="1.25"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -1056,7 +1080,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
           ) : (
             <div className="flex flex-col justify-between gap-3 py-2 sm:flex-row sm:items-center">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/30">
+                <div className="flex size-9 shrink-0 items-center justify-center">
                   <Database className="size-4 text-muted-foreground" />
                 </div>
                 <div>

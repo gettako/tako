@@ -127,7 +127,7 @@ export function BreadcrumbDropdown({
                   className={cn(
                     "flex items-center justify-between gap-2.5 rounded px-2.5 py-1.5 text-xs transition-colors",
                     active
-                      ? "bg-primary/10 font-semibold text-primary"
+                      ? "bg-muted font-semibold text-foreground"
                       : "text-foreground hover:bg-muted"
                   )}
                 >

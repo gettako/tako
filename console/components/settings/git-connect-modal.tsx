@@ -181,7 +181,7 @@ export function GitConnectModal({
             className={cn(
               "border-b-2 px-3 py-2 transition-colors",
               connectTab === "app"
-                ? "border-primary font-semibold text-primary"
+                ? "border-foreground font-semibold text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
@@ -193,7 +193,7 @@ export function GitConnectModal({
             className={cn(
               "border-b-2 px-3 py-2 transition-colors",
               connectTab === "pat"
-                ? "border-primary font-semibold text-primary"
+                ? "border-foreground font-semibold text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
@@ -257,7 +257,7 @@ export function GitConnectModal({
                     className={cn(
                       "rounded border px-2.5 py-1.5 text-xs transition-colors",
                       accountType === "org"
-                        ? "border-primary bg-primary/10 font-semibold text-primary"
+                        ? "border-foreground bg-muted font-semibold text-primary"
                         : "border-border bg-card text-muted-foreground hover:bg-muted"
                     )}
                   >
@@ -272,7 +272,7 @@ export function GitConnectModal({
                     className={cn(
                       "rounded border px-2.5 py-1.5 text-xs transition-colors",
                       accountType === "personal"
-                        ? "border-primary bg-primary/10 font-semibold text-primary"
+                        ? "border-foreground bg-muted font-semibold text-primary"
                         : "border-border bg-card text-muted-foreground hover:bg-muted"
                     )}
                   >
@@ -315,7 +315,7 @@ export function GitConnectModal({
                 </p>
               )}
 
-              <div className="space-y-1 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs">
+              <div className="space-y-1 rounded-lg border border-border bg-muted p-3 text-xs">
                 <span className="block font-semibold text-primary">
                   Permissions Automatically Configured:
                 </span>
@@ -346,7 +346,7 @@ export function GitConnectModal({
                       )
                     }
                   }}
-                  className="w-full gap-2 border-primary/40 text-xs text-primary hover:bg-primary/10"
+                  className="w-full gap-2 border-border text-xs text-primary hover:bg-muted"
                 >
                   <ExternalLink className="size-3.5" />
                   <span>Launch GitHub 1-Click App Registration</span>
@@ -370,7 +370,7 @@ export function GitConnectModal({
                       className={cn(
                         "rounded border px-2.5 py-1.5 font-mono text-xs uppercase transition-colors",
                         patProvider === prov
-                          ? "border-primary bg-primary/10 font-semibold text-primary"
+                          ? "border-foreground bg-muted font-semibold text-primary"
                           : "border-border bg-card text-muted-foreground hover:bg-muted"
                       )}
                     >

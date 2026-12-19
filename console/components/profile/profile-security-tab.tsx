@@ -469,7 +469,7 @@ export function ProfileSecurityTab() {
   return (
     <div className="space-y-6">
       {/* 1. Password Change Card (Split 2 Columns) */}
-      <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-xs">
+      <div className="space-y-4 rounded-md border border-border bg-card p-5 ">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -682,7 +682,7 @@ export function ProfileSecurityTab() {
           </form>
 
           {/* Right Column: Live Security Requirements & Checklist */}
-          <div className="flex flex-col justify-between space-y-4 rounded-lg border border-border bg-muted/20 p-4 lg:col-span-5">
+          <div className="flex flex-col justify-between space-y-4 border-t border-border pt-3 lg:col-span-5">
             <div className="space-y-3">
               <div>
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
@@ -800,7 +800,7 @@ export function ProfileSecurityTab() {
       </div>
 
       {/* 2. Two-Factor Authentication (TOTP) Card */}
-      <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-xs">
+      <div className="space-y-4 rounded-md border border-border bg-card p-5 ">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -866,7 +866,7 @@ export function ProfileSecurityTab() {
         {currentUser.twoFactorEnabled ? (
           <div className="space-y-4 pt-1">
             {/* Recovery Codes Grid */}
-            <div className="space-y-3 rounded-md border border-border bg-muted/20 p-4">
+            <div className="space-y-3 border-t border-border pt-3">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
@@ -954,7 +954,7 @@ export function ProfileSecurityTab() {
       </div>
 
       {/* 3. Hardware Passkeys (WebAuthn) Card */}
-      <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-xs">
+      <div className="space-y-4 rounded-md border border-border bg-card p-5 ">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -962,7 +962,7 @@ export function ProfileSecurityTab() {
               <h2 className="text-sm font-semibold text-foreground">
                 Hardware Passkeys (WebAuthn)
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-medium text-primary">
+              <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[10px] font-medium text-primary">
                 <span>{passkeys.length} Registered</span>
               </span>
             </div>
@@ -1007,7 +1007,7 @@ export function ProfileSecurityTab() {
             {passkeys.map((passkey) => (
               <div
                 key={passkey.id}
-                className="flex items-start justify-between rounded-lg border border-border bg-muted/20 p-4 transition-colors hover:border-primary/40"
+                className="flex items-start justify-between border-t border-border pt-3 transition-colors hover:border-foreground "
               >
                 <div className="flex items-start gap-3">
                   <div className="rounded-md border border-border bg-card p-2 text-primary">
@@ -1022,7 +1022,7 @@ export function ProfileSecurityTab() {
                       <span className="text-xs font-semibold text-foreground">
                         {passkey.name}
                       </span>
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary capitalize">
+                      <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-primary capitalize">
                         {passkey.type === "touch_id"
                           ? "Biometric"
                           : "Hardware Token"}
@@ -1054,7 +1054,7 @@ export function ProfileSecurityTab() {
         )}
 
         {/* Informational Security Callout */}
-        <div className="flex items-start gap-3 rounded-md border border-border bg-muted/10 p-3.5">
+        <div className="flex items-start gap-3 border-t border-border pt-3">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
           <div className="text-[11px] leading-relaxed text-muted-foreground">
             Passkeys stored in Apple Secure Enclave, Android StrongBox, or
@@ -1081,8 +1081,8 @@ export function ProfileSecurityTab() {
 
           <div className="space-y-4 py-2 text-xs">
             {/* Themed QR Code Display */}
-            <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-muted/20 p-4">
-              <div className="flex size-44 items-center justify-center rounded-lg border border-border bg-white p-2.5 shadow-xs">
+            <div className="flex flex-col items-center justify-center border-t border-border pt-3">
+              <div className="flex size-44 items-center justify-center rounded-lg border border-border bg-white p-2.5 ">
                 {qrCodeUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img

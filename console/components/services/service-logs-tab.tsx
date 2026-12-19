@@ -191,8 +191,8 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
   const clearLogs = () => setLogs([])
 
   return (
-    <div className="flex h-[560px] w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 shadow-lg backdrop-blur-md">
-      <div className="flex flex-col gap-2 border-b border-border/80 bg-muted/40 px-3 py-2 xl:flex-row xl:items-center xl:justify-between">
+    <div className="flex h-[560px] w-full flex-col overflow-hidden rounded-md border border-border bg-card">
+      <div className="flex flex-col gap-2 border-b border-border/80 px-3 py-2 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex items-center gap-2">
           <ScrollText className="size-4 text-primary" />
           <span className="font-mono text-xs font-bold tracking-tight text-foreground">
@@ -224,7 +224,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             />
           </div>
 
-          <div className="flex w-full items-center rounded-md border border-border/70 bg-background/80 p-0.5 sm:w-auto">
+          <div className="flex w-full items-center gap-0.5 sm:w-auto">
             {["all", "error", "warn", "info"].map((level) => (
               <button
                 key={level}
@@ -237,7 +237,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
                       ? "bg-red-500 font-bold text-white"
                       : level === "warn"
                         ? "bg-amber-500 font-bold text-white"
-                        : "bg-primary font-semibold text-primary-foreground"
+                        : "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >

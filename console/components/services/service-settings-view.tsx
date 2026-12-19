@@ -1015,7 +1015,7 @@ export function ServiceSettingsView({
                         onClick={() => setAutoDeploy(!autoDeploy)}
                         className={cn(
                           "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
-                          autoDeploy ? "bg-primary" : "bg-muted"
+                          autoDeploy ? "bg-foreground" : "bg-muted"
                         )}
                       >
                         <span
@@ -1030,7 +1030,7 @@ export function ServiceSettingsView({
                 </div>
 
                 {/* Deploy Triggers (Monorepo Watch Paths & Tag Releases) */}
-                <div className="space-y-4 rounded-md border border-border/80 bg-muted/20 p-4">
+                <div className="space-y-4 border-t border-border pt-4">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <span className="text-xs font-semibold text-foreground">
@@ -1043,7 +1043,7 @@ export function ServiceSettingsView({
                     </div>
                     <fieldset
                       aria-label="Deploy trigger type"
-                      className="inline-flex rounded-md border border-border bg-background p-0.5"
+                      className="inline-flex gap-0.5"
                     >
                       <button
                         type="button"
@@ -1051,7 +1051,7 @@ export function ServiceSettingsView({
                         className={cn(
                           "rounded px-2.5 py-1 text-xs font-medium transition-colors",
                           triggerType === "push"
-                            ? "bg-primary text-primary-foreground"
+                            ? "bg-muted font-semibold text-foreground"
                             : "text-muted-foreground hover:text-foreground"
                         )}
                       >
@@ -1063,7 +1063,7 @@ export function ServiceSettingsView({
                         className={cn(
                           "rounded px-2.5 py-1 text-xs font-medium transition-colors",
                           triggerType === "tag"
-                            ? "bg-primary text-primary-foreground"
+                            ? "bg-muted font-semibold text-foreground"
                             : "text-muted-foreground hover:text-foreground"
                         )}
                       >
@@ -1214,7 +1214,7 @@ export function ServiceSettingsView({
                     return (
                       <div
                         key={dom.id}
-                        className="flex flex-col gap-2 rounded border border-border bg-muted/20 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-2 border-t border-border pt-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="flex min-w-0 flex-1 flex-col gap-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1222,7 +1222,7 @@ export function ServiceSettingsView({
                               {url}
                             </span>
                             {dom.isPrimary && (
-                              <span className="py-0.2 rounded bg-primary/10 px-1.5 font-mono text-[10px] font-semibold text-primary uppercase">
+                              <span className="py-0.2 rounded bg-muted px-1.5 font-mono text-[10px] font-semibold text-foreground uppercase">
                                 Primary
                               </span>
                             )}
@@ -1298,8 +1298,8 @@ export function ServiceSettingsView({
                 <span className="text-xs font-semibold text-foreground">
                   Edge Proxy Configuration
                 </span>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="flex items-center justify-between rounded border border-border p-3 text-xs">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between text-xs">
                     <div>
                       <div className="font-medium text-foreground">
                         Force HTTPS Redirect
@@ -1314,7 +1314,7 @@ export function ServiceSettingsView({
                       onClick={() => setForceHttps(!forceHttps)}
                       className={cn(
                         "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
-                        forceHttps ? "bg-primary" : "bg-muted"
+                        forceHttps ? "bg-foreground" : "bg-muted"
                       )}
                     >
                       <span
@@ -1326,7 +1326,7 @@ export function ServiceSettingsView({
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between rounded border border-border p-3 text-xs">
+                  <div className="flex items-center justify-between border-t border-border pt-4 text-xs">
                     <div>
                       <div className="font-medium text-foreground">
                         HTTP/3 QUIC Acceleration
@@ -1372,7 +1372,7 @@ export function ServiceSettingsView({
 
               <div className="space-y-5">
                 {/* CPU Limits */}
-                <div className="space-y-3 rounded border border-border/80 bg-muted/10 p-4">
+                <div className="space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Cpu className="size-4 text-primary" />
@@ -1436,7 +1436,7 @@ export function ServiceSettingsView({
                 </div>
 
                 {/* RAM Limits */}
-                <div className="space-y-3 rounded border border-border/80 bg-muted/10 p-4">
+                <div className="space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Server className="size-4 text-emerald-500" />
@@ -1544,7 +1544,7 @@ export function ServiceSettingsView({
 
                 {/* Host Capacity Preview */}
                 {targetNode && (
-                  <div className="rounded border border-border bg-card p-3.5 text-xs">
+                  <div className="border-t border-border pt-4 text-xs first:border-t-0 first:pt-0">
                     <span className="font-semibold text-foreground">
                       Assigned Node Capacity ({targetNode.name})
                     </span>
@@ -1626,7 +1626,7 @@ export function ServiceSettingsView({
                 </div>
 
                 {/* Mode switch */}
-                <div className="flex rounded-md border border-border bg-muted/30 p-0.5 font-mono text-xs">
+                <div className="flex gap-0.5 font-mono text-xs">
                   <button
                     type="button"
                     onClick={() => setEnvMode("kv")}
@@ -1854,7 +1854,7 @@ export function ServiceSettingsView({
                   {volumes.map((vol, idx) => (
                     <div
                       key={idx}
-                      className="grid grid-cols-1 gap-2 rounded-md border border-border bg-muted/20 p-3 sm:grid-cols-12 sm:items-center"
+                      className="grid grid-cols-1 gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0 sm:grid-cols-12 sm:items-center"
                     >
                       <select
                         aria-label={`Volume type ${idx + 1}`}
@@ -2001,7 +2001,7 @@ export function ServiceSettingsView({
                   {portMappings.map((pm, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between rounded border border-border bg-muted/20 p-3 font-mono text-xs"
+                      className="flex items-center justify-between border-t border-border pt-4 font-mono text-xs first:border-t-0 first:pt-0"
                     >
                       <div className="flex items-center gap-3">
                         <span>
@@ -2049,7 +2049,7 @@ export function ServiceSettingsView({
                 )}
 
                 {/* Add Port Form using shadcn Field, Input, and SearchableSelect */}
-                <div className="flex flex-col gap-2.5 rounded border border-border/80 bg-muted/10 p-3 sm:flex-row sm:items-end">
+                <div className="flex flex-col gap-2.5 border-t border-border pt-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-end">
                   <Field className="flex-1">
                     <FieldLabel className="text-[11px]">Host Port</FieldLabel>
                     <Input
@@ -2116,7 +2116,7 @@ export function ServiceSettingsView({
               </div>
 
               {/* Ingress Isolation */}
-              <div className="rounded border border-border p-4">
+              <div className="border-t border-border pt-4 first:border-t-0 first:pt-0">
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-xs font-semibold text-foreground">
@@ -2124,8 +2124,8 @@ export function ServiceSettingsView({
                     </div>
                     <div className="text-[11px] text-muted-foreground">
                       When enabled, container ports are accessible from public
-                      edge router. When disabled, only internal network traffic can
-                      reach this container.
+                      edge router. When disabled, only internal network traffic
+                      can reach this container.
                     </div>
                   </div>
                   <button
@@ -2134,7 +2134,7 @@ export function ServiceSettingsView({
                     onClick={() => setIsPublicIngress(!isPublicIngress)}
                     className={cn(
                       "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
-                      isPublicIngress ? "bg-primary" : "bg-muted"
+                      isPublicIngress ? "bg-foreground" : "bg-muted"
                     )}
                   >
                     <span
@@ -2162,7 +2162,7 @@ export function ServiceSettingsView({
                 </p>
               </div>
 
-              <div className="flex items-center justify-between rounded border border-border p-3.5 text-xs">
+              <div className="flex items-center justify-between border-t border-border pt-4 text-xs first:border-t-0 first:pt-0">
                 <div>
                   <div className="font-semibold text-foreground">
                     Enable Periodic Health Checks
@@ -2313,8 +2313,8 @@ export function ServiceSettingsView({
 
           {/* Panel: Backups & S3 Storage (Table & Modal Workflow) */}
           {activeSection === "backups" && (
-            <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
-              <div className="flex flex-col gap-2 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-4 rounded-md border border-border bg-card p-5 sm:p-6">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-base font-bold text-foreground">
                     Database & Container Backups
@@ -2377,22 +2377,22 @@ export function ServiceSettingsView({
                   </Button>
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-lg border border-border">
+                <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="border-b border-border bg-muted/40 font-mono text-[11px] text-muted-foreground uppercase">
+                    <table className="table-bleed w-full text-left text-xs whitespace-nowrap">
+                      <thead className="border-b border-border font-mono text-[11px] text-muted-foreground uppercase">
                         <tr>
-                          <th className="px-4 py-3 font-medium">Status</th>
-                          <th className="px-4 py-3 font-medium">Plan Name</th>
-                          <th className="px-4 py-3 font-medium">
+                          <th className="px-3 py-3 font-medium">Status</th>
+                          <th className="px-3 py-3 font-medium">Plan Name</th>
+                          <th className="px-3 py-3 font-medium">
                             Container & Type
                           </th>
-                          <th className="px-4 py-3 font-medium">Schedule</th>
-                          <th className="px-4 py-3 font-medium">
+                          <th className="px-3 py-3 font-medium">Schedule</th>
+                          <th className="px-3 py-3 font-medium">
                             S3 Destination
                           </th>
-                          <th className="px-4 py-3 font-medium">Retention</th>
-                          <th className="px-4 py-3 text-right font-medium">
+                          <th className="px-3 py-3 font-medium">Retention</th>
+                          <th className="px-3 py-3 text-right font-medium">
                             Actions
                           </th>
                         </tr>
@@ -2413,7 +2413,7 @@ export function ServiceSettingsView({
                               key={plan.id}
                               className="transition-colors hover:bg-muted/20"
                             >
-                              <td className="px-4 py-3">
+                              <td className="px-3 py-3">
                                 <button
                                   type="button"
                                   aria-label={`Toggle plan ${plan.name}`}
@@ -2434,15 +2434,15 @@ export function ServiceSettingsView({
                                 </button>
                               </td>
 
-                              <td className="px-4 py-3 font-semibold text-foreground">
+                              <td className="px-3 py-3 font-semibold text-foreground">
                                 <div className="flex items-center gap-1.5">
                                   <span>{plan.name}</span>
                                 </div>
                               </td>
 
-                              <td className="px-4 py-3 font-mono text-[11px]">
+                              <td className="px-3 py-3 font-mono text-[11px]">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="max-w-[140px] truncate text-foreground">
+                                  <span className="max-w-[96px] truncate text-foreground">
                                     {plan.targetContainer}
                                   </span>
                                   <span className="rounded bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground uppercase">
@@ -2451,17 +2451,17 @@ export function ServiceSettingsView({
                                 </div>
                               </td>
 
-                              <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">
+                              <td className="px-3 py-3 font-mono text-[11px] text-muted-foreground">
                                 <div className="flex items-center gap-1">
                                   <Clock className="size-3 text-muted-foreground" />
                                   <span>{plan.cronSchedule}</span>
                                 </div>
                               </td>
 
-                              <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">
+                              <td className="px-3 py-3 font-mono text-[11px] text-muted-foreground">
                                 <div className="flex items-center gap-1">
                                   <Cloud className="size-3 shrink-0 text-primary" />
-                                  <span className="max-w-[160px] truncate">
+                                  <span className="max-w-[96px] truncate">
                                     {targetBucket
                                       ? targetBucket.name
                                       : "Local controller disk"}
@@ -2469,11 +2469,11 @@ export function ServiceSettingsView({
                                 </div>
                               </td>
 
-                              <td className="px-4 py-3 text-muted-foreground">
+                              <td className="px-3 py-3 text-muted-foreground">
                                 {plan.retentionDays}d
                               </td>
 
-                              <td className="px-4 py-3 text-right">
+                              <td className="px-3 py-3 text-right">
                                 <div className="flex items-center justify-end gap-1.5">
                                   <Button
                                     type="button"
@@ -2552,7 +2552,7 @@ export function ServiceSettingsView({
               </div>
 
               <div className="space-y-4">
-                <div className="flex flex-col gap-3 rounded border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="text-xs font-bold text-foreground">
                       Move to another project
@@ -2573,7 +2573,7 @@ export function ServiceSettingsView({
                   </Button>
                 </div>
 
-                <div className="flex flex-col gap-3 rounded border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="text-xs font-bold text-foreground">
                       Force Recreate Container
@@ -2596,7 +2596,7 @@ export function ServiceSettingsView({
                   </Button>
                 </div>
 
-                <div className="flex flex-col gap-3 rounded border border-destructive/30 bg-destructive/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="text-xs font-bold text-destructive">
                       Delete this Service

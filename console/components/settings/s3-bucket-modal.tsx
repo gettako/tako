@@ -252,7 +252,7 @@ function S3BucketFormContent({
     <>
       <DialogHeader>
         <div className="flex items-center gap-2">
-          <div className="flex size-7 items-center justify-center rounded-sm bg-primary/10 text-primary">
+          <div className="flex size-7 items-center justify-center text-primary">
             <HardDrive className="size-4" />
           </div>
           <DialogTitle className="text-base font-semibold text-foreground">
@@ -282,7 +282,7 @@ function S3BucketFormContent({
               key={preset.name}
               type="button"
               onClick={() => handleApplyPreset(preset)}
-              className="flex items-center justify-center rounded border border-border/80 bg-background/80 px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:bg-muted/50 hover:text-foreground"
+              className="flex items-center justify-center rounded border border-border/80 bg-background/80 px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:bg-muted/50 hover:text-foreground"
             >
               {preset.name}
             </button>

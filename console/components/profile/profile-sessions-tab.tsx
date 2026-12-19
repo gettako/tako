@@ -110,7 +110,7 @@ export function ProfileSessionsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-xs">
+      <div className="space-y-4 rounded-md border border-border bg-card p-5 ">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -163,10 +163,10 @@ export function ProfileSessionsTab() {
 
         {/* Current Active Session Card */}
         {currentSession && (
-          <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
+          <div className="space-y-2 border-t border-border pt-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="rounded-md border border-primary/30 bg-primary/10 p-2 text-primary">
+                <div className="border-t border-border pt-3 text-primary">
                   {getDeviceIcon(currentSession.device, currentSession.browser)}
                 </div>
                 <div>
@@ -217,7 +217,7 @@ export function ProfileSessionsTab() {
                   className="flex items-center justify-between p-3.5 transition-colors hover:bg-muted/20"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="rounded-md border border-border bg-muted/40 p-2 text-muted-foreground">
+                    <div className="border-t border-border pt-3 text-muted-foreground">
                       {getDeviceIcon(session.device, session.browser)}
                     </div>
                     <div>

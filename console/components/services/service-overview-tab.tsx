@@ -2,41 +2,25 @@
 
 import * as React from "react"
 import {
-  Activity,
   Check,
-  CheckCircle2,
   Copy,
-  Cpu,
-  Database,
   AlertTriangle,
   ExternalLink,
   Eye,
   EyeOff,
-  GitBranch,
-  Globe,
   Loader2,
-  Lock,
-  RotateCw,
-  Server,
-  ShieldCheck,
-  ShieldOff,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { ServiceMetricsChart } from "@/components/services/service-metrics-chart"
-import { getServiceContainers, resolveDomainContainer } from "@/lib/container"
+import { resolveDomainContainer } from "@/lib/container"
 import {
   domainEntryPoint,
   domainInternalPath,
   domainUrl,
   normalizePath,
 } from "@/lib/domain"
-import {
-  ClusterNode,
-  NODE_STATUS,
-  Project,
-  ProjectService,
-} from "@/types/platform"
+import { ClusterNode, Project, ProjectService } from "@/types/platform"
 import { copyToClipboard } from "@/lib/clipboard"
 import {
   formatRelativeTime,
@@ -48,6 +32,8 @@ import { useServiceMetrics } from "@/hooks/use-services"
 import { getService } from "@/services/services.service"
 import { cn } from "@/lib/utils"
 import { domainsNotRouted } from "@/lib/ingress"
+import { getDeploymentStatusMeta } from "@/lib/status"
+import { NODE_STATUS } from "@/types/platform"
 
 interface ServiceOverviewTabProps {
   service: ProjectService
@@ -115,27 +101,7 @@ export function ServiceOverviewTab({
     }
   }
 
-  const serviceContainers = getServiceContainers(service)
-  const mainContainer =
-    serviceContainers.find((container) => container.isMain) ??
-    serviceContainers[0]
-  const mainContainerPort = mainContainer?.ports[0]
-
-  const domains = service.domains || [
-    {
-      id: "default-dom",
-      domain: `${service.slug}.edge.gettako.dev`,
-      path: "/",
-      internalPath: "/",
-      entryPoint: "websecure",
-      https: true,
-      sslStatus: "active" as const,
-      targetContainer: mainContainer?.name,
-      targetPort: mainContainerPort?.port ?? 443,
-      targetProtocol: mainContainerPort?.protocol ?? "tcp",
-      isPrimary: true,
-    },
-  ]
+  const domains = service.domains ?? []
 
   const { data: metricsHistory } = useServiceMetrics(service.id, "1h")
   const latestSample = React.useMemo(() => {
@@ -145,11 +111,13 @@ export function ServiceOverviewTab({
     return metricsHistory[metricsHistory.length - 1]
   }, [metricsHistory])
 
-  const specs = service.resourceSpecs || {
-    cpuReservation: 0.25,
-    cpuLimit: 1.0,
-    memoryReservationMb: 256,
-    memoryLimitMb: service.metrics.memoryLimitMb || 1024,
+  // Reservations and CPU limit are only shown when the server reported them.
+  const reportedSpecs = service.resourceSpecs
+  const specs = reportedSpecs || {
+    cpuReservation: 0,
+    cpuLimit: 0,
+    memoryReservationMb: 0,
+    memoryLimitMb: service.metrics.memoryLimitMb || 0,
     replicas: 1,
   }
 
@@ -175,41 +143,47 @@ export function ServiceOverviewTab({
         )
       : (latestSample?.memoryPercent ?? 0)
 
+  const deployment = service.lastDeployment
+  const deploymentMeta = getDeploymentStatusMeta(deployment.status)
+
+  const cardHead =
+    "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3"
+  const cardTitle = "text-sm font-medium text-foreground"
+  const cardLink =
+    "py-1 text-sm font-medium text-foreground underline underline-offset-4"
+
   return (
     <div className="space-y-6">
-      {/* Host Exposure & Database Connection Summary */}
       {(service.databaseType || service.connectionString) && (
-        <div className="space-y-3 rounded-lg border border-border bg-card p-4 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Database className="size-4 text-primary" />
-              <span className="text-xs font-semibold text-foreground">
-                Database Connection
-                {service.databaseType
-                  ? ` (${service.databaseType}${service.databaseVersion ? ` ${service.databaseVersion}` : ""})`
-                  : ""}
-              </span>
-            </div>
-
+        <section
+          aria-labelledby="db-heading"
+          className="rounded-md border border-border bg-card"
+        >
+          <div className={cardHead}>
+            <h2 id="db-heading" className={cardTitle}>
+              Database Connection
+              {service.databaseType && (
+                <span className="font-normal text-muted-foreground">
+                  {" "}
+                  {service.databaseType}
+                  {service.databaseVersion ? ` ${service.databaseVersion}` : ""}
+                </span>
+              )}
+            </h2>
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
+                "inline-flex items-center gap-1.5 text-xs",
                 service.publishToHost
-                  ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
-                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                  ? "text-amber-500"
+                  : "text-muted-foreground"
               )}
             >
-              {service.publishToHost ? (
-                <Globe className="size-3" />
-              ) : (
-                <Lock className="size-3" />
-              )}
               <span>{formatHostExposureLabel(service.publishToHost)}</span>
             </span>
           </div>
 
           {displayedConnectionString && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 font-mono text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-xs">
               <code className="break-all text-foreground">
                 {displayedConnectionString}
               </code>
@@ -220,7 +194,7 @@ export function ServiceOverviewTab({
                   size="xs"
                   disabled={isRevealingSecret}
                   onClick={() => void handleRevealConnectionString()}
-                  className="h-7 gap-1 font-mono text-[11px]"
+                  className="h-8 gap-1 text-xs"
                 >
                   {isRevealingSecret ? (
                     <Loader2 className="size-3 animate-spin" />
@@ -242,7 +216,7 @@ export function ServiceOverviewTab({
                   onClick={() =>
                     void handleCopy(displayedConnectionString, "conn-string")
                   }
-                  className="h-7 gap-1 font-mono text-[11px]"
+                  className="h-8 gap-1 text-xs"
                 >
                   {copiedDomain === "conn-string" ? (
                     <Check className="size-3 text-emerald-500" />
@@ -258,131 +232,94 @@ export function ServiceOverviewTab({
           )}
 
           {revealError && (
-            <p className="text-[11px] text-amber-500">{revealError}</p>
+            <p className="border-t border-border px-4 py-2.5 text-xs text-amber-500">
+              {revealError}
+            </p>
           )}
-        </div>
+        </section>
       )}
 
-      {/* 4 Key Telemetry Metrics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* CPU */}
-        <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-            <span>CPU Allocation</span>
-            <Cpu className="size-4 text-primary" />
-          </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold text-foreground">
-              {effectiveCpuPercent}%
-            </span>
-            <span className="font-mono text-xs text-muted-foreground">
-              of {specs.cpuLimit} vCPU limit
-            </span>
-          </div>
-          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+      <section
+        aria-label="Resource usage"
+        className="grid grid-cols-2 divide-x divide-border overflow-hidden rounded-md border border-border bg-card lg:grid-cols-4"
+      >
+        <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
+          <span className="text-xs text-muted-foreground">CPU Allocation</span>
+          <span className="font-mono text-2xl font-medium text-foreground tabular-nums">
+            {effectiveCpuPercent}%
+          </span>
+          <div className="h-1 w-full overflow-hidden rounded-full bg-border">
             <div
               className={cn(
-                "h-full transition-all duration-500",
-                effectiveCpuPercent > 80 ? "bg-destructive" : "bg-primary"
+                "h-full rounded-full",
+                effectiveCpuPercent > 80
+                  ? "bg-destructive"
+                  : "bg-muted-foreground"
               )}
               style={{ width: `${Math.min(100, effectiveCpuPercent)}%` }}
             />
           </div>
-          <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
-            <span>Reserved: {specs.cpuReservation} vCPU</span>
-            <span>Limit: {specs.cpuLimit} vCPU</span>
-          </div>
+          <span className="font-mono text-xs text-muted-foreground">
+            {reportedSpecs &&
+              `limit ${specs.cpuLimit} vCPU${specs.cpuReservation ? `, reserved ${specs.cpuReservation}` : ""}`}
+          </span>
         </div>
 
-        {/* Memory */}
-        <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-            <span>Memory Usage</span>
-            <Server className="size-4 text-emerald-500" />
-          </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold text-foreground">
-              {effectiveMemoryMb} MB
-            </span>
-            <span className="font-mono text-xs text-muted-foreground">
-              ({memoryPercent}%)
-            </span>
-          </div>
-          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
+          <span className="text-xs text-muted-foreground">Memory Usage</span>
+          <span className="font-mono text-2xl font-medium text-foreground tabular-nums">
+            {effectiveMemoryMb}
+            <span className="text-base text-muted-foreground"> MB</span>
+          </span>
+          <div className="h-1 w-full overflow-hidden rounded-full bg-border">
             <div
               className={cn(
-                "h-full transition-all duration-500",
-                memoryPercent > 85 ? "bg-destructive" : "bg-emerald-500"
+                "h-full rounded-full",
+                memoryPercent > 85 ? "bg-destructive" : "bg-muted-foreground"
               )}
               style={{ width: `${memoryPercent}%` }}
             />
           </div>
-          <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
-            <span>Reserved: {specs.memoryReservationMb} MB</span>
-            <span>Max: {effectiveMemoryLimitMb || specs.memoryLimitMb} MB</span>
-          </div>
-          {service.oomKills ? (
-            <p className="mt-2 flex items-start gap-1.5 text-[11px] text-destructive">
-              <AlertTriangle className="mt-0.5 size-3 shrink-0" />
-              <span>
-                Killed {service.oomKills}× for exceeding its memory limit in the
-                last 24 hours, last {formatRelativeTime(service.lastOomAt)}.
-                Raise the limit in Settings or find the leak.
-              </span>
-            </p>
-          ) : null}
+          <span className="font-mono text-xs text-muted-foreground">
+            {effectiveMemoryLimitMb > 0 &&
+              `${memoryPercent}% of ${effectiveMemoryLimitMb} MB`}
+          </span>
         </div>
 
-        {/* Network Ingress */}
-        <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-            <span>Network Ingress</span>
-            <Activity className="size-4 text-primary" />
-          </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold text-foreground">
-              {service.metrics.networkRxMb} MB
-            </span>
-            <span className="font-mono text-xs text-muted-foreground">
-              cumulative RX
-            </span>
-          </div>
-          <div className="mt-2.5 flex items-center gap-2 font-mono text-xs text-muted-foreground">
-            <span className="size-2 rounded-full bg-emerald-500" />
-            <span>Active ingress stream via edge proxy</span>
-          </div>
-          <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
-            <span>Proto: TCP / HTTP3</span>
-            <span>Zero-drop buffer</span>
-          </div>
+        <div className="flex flex-col gap-1.5 border-t border-border px-4 py-4 sm:px-5 lg:border-t-0">
+          <span className="text-xs text-muted-foreground">Network Ingress</span>
+          <span className="font-mono text-2xl font-medium text-foreground tabular-nums">
+            {service.metrics.networkRxMb}
+            <span className="text-base text-muted-foreground"> MB</span>
+          </span>
+          <span className="font-mono text-xs text-muted-foreground">
+            cumulative RX
+          </span>
         </div>
 
-        {/* Network Egress */}
-        <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-            <span>Network Egress</span>
-            <Activity className="size-4 text-emerald-500" />
-          </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold text-foreground">
-              {service.metrics.networkTxMb} MB
-            </span>
-            <span className="font-mono text-xs text-muted-foreground">
-              cumulative TX
-            </span>
-          </div>
-          <div className="mt-2.5 flex items-center gap-2 font-mono text-xs text-muted-foreground">
-            <span className="size-2 rounded-full bg-emerald-500" />
-            <span>High-throughput edge egress</span>
-          </div>
-          <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
-            <span>Packets: Healthy</span>
-            <span>MTU: 1500 (Clean)</span>
-          </div>
+        <div className="flex flex-col gap-1.5 border-t border-border px-4 py-4 sm:px-5 lg:border-t-0">
+          <span className="text-xs text-muted-foreground">Network Egress</span>
+          <span className="font-mono text-2xl font-medium text-foreground tabular-nums">
+            {service.metrics.networkTxMb}
+            <span className="text-base text-muted-foreground"> MB</span>
+          </span>
+          <span className="font-mono text-xs text-muted-foreground">
+            cumulative TX
+          </span>
         </div>
-      </div>
+      </section>
 
-      {/* Live Resource Utilization Trend Chart */}
+      {service.oomKills ? (
+        <p className="flex items-start gap-2 text-sm text-destructive">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <span>
+            Killed {service.oomKills}× for exceeding its memory limit in the
+            last 24 hours, last {formatRelativeTime(service.lastOomAt)}. Raise
+            the limit in Settings or find the leak.
+          </span>
+        </p>
+      ) : null}
+
       <ServiceMetricsChart
         serviceId={service.id}
         serviceSlug={service.slug}
@@ -390,322 +327,275 @@ export function ServiceOverviewTab({
         memoryLimitMb={specs.memoryLimitMb}
       />
 
-      {/* Two Column Grid: Endpoints & Deployment Snapshot */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Endpoints & Domains */}
-        <div className="rounded-lg border border-border bg-card p-5 shadow-xs">
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2">
-              <Globe className="size-4 text-primary" />
-              <h2 className="text-sm font-semibold text-foreground">
-                Routing & Ingress Endpoints
-              </h2>
-            </div>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <section
+          aria-labelledby="endpoints-heading"
+          className="min-w-0 rounded-md border border-border bg-card"
+        >
+          <div className={cardHead}>
+            <h2 id="endpoints-heading" className={cardTitle}>
+              Routing &amp; Ingress Endpoints
+            </h2>
             <button
               type="button"
               onClick={() => onNavigateTab("settings")}
-              className="text-xs font-medium text-primary hover:underline"
+              className={cardLink}
             >
               Configure in Settings
             </button>
           </div>
 
-          <div className="mt-4 space-y-3">
-            {domains.map((dom) => {
-              const secure = dom.https ?? true
-              const path = normalizePath(dom.path)
-              const internalPath = domainInternalPath(dom)
-              const entryPoint = domainEntryPoint(dom)
-              const targetContainer = resolveDomainContainer(service, dom)
-              const url = domainUrl(dom)
-              const notRouted = domainsNotRouted(targetNode)
+          {domains.length > 0 ? (
+            <ul className="divide-y divide-border px-4">
+              {domains.map((dom) => {
+                const secure = dom.https ?? true
+                const path = normalizePath(dom.path)
+                const internalPath = domainInternalPath(dom)
+                const entryPoint = domainEntryPoint(dom)
+                const targetContainer = resolveDomainContainer(service, dom)
+                const url = domainUrl(dom)
+                const notRouted = domainsNotRouted(targetNode)
 
-              return (
-                <div
-                  key={dom.id}
-                  className="flex flex-col gap-2 rounded border border-border/80 bg-muted/20 p-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate font-mono text-xs font-semibold text-foreground">
-                        {url}
-                      </span>
-                      {dom.isPrimary && (
-                        <span className="py-0.2 rounded bg-primary/10 px-1.5 font-mono text-[10px] font-medium text-primary uppercase">
-                          Primary
+                return (
+                  <li
+                    key={dom.id}
+                    className="flex items-start justify-between gap-3 py-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <span className="font-mono text-sm font-medium break-all text-foreground">
+                          {url}
                         </span>
-                      )}
-                      <span
-                        className={cn(
-                          "rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase",
-                          notRouted
-                            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                            : secure
-                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                              : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                        {dom.isPrimary && (
+                          <span className="text-xs text-muted-foreground">
+                            Primary
+                          </span>
                         )}
-                      >
-                        {notRouted ? "Not routed" : secure ? "HTTPS" : "HTTP"}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
-                      {!notRouted && (
                         <span
                           className={cn(
-                            "flex items-center gap-1",
-                            secure ? "text-emerald-500" : "text-amber-500"
+                            "inline-flex items-center gap-1 text-xs",
+                            notRouted || !secure
+                              ? "text-amber-500"
+                              : "text-muted-foreground"
                           )}
                         >
-                          {secure ? (
-                            <ShieldCheck className="size-3" />
-                          ) : (
-                            <ShieldOff className="size-3" />
-                          )}
-                          <span>{secure ? "TLS active" : "TLS disabled"}</span>
+                          {notRouted ? "Not routed" : secure ? "HTTPS" : "HTTP"}
                         </span>
-                      )}
-                      <span>Path: {path}</span>
-                      <span>→ {internalPath}</span>
-                      <span>Entry: {entryPoint}</span>
-                      <span>Container: {targetContainer?.name ?? "unset"}</span>
-                      <span>
-                        Port: {dom.targetPort}/{dom.targetProtocol ?? "tcp"}
-                      </span>
+                      </div>
+                      <p className="mt-1 font-mono text-xs text-muted-foreground">
+                        {path} to {internalPath}, {entryPoint}, container{" "}
+                        {targetContainer?.name ?? "unset"}, port{" "}
+                        {dom.targetPort}/{dom.targetProtocol ?? "tcp"}
+                      </p>
                     </div>
-                  </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      onClick={() => handleCopy(url, dom.id)}
-                      title={
-                        copiedDomain === dom.id
-                          ? "Copied full URL"
-                          : "Copy full URL"
-                      }
-                      aria-label={
-                        copiedDomain === dom.id
-                          ? "Copied full URL"
-                          : "Copy full URL"
-                      }
-                    >
-                      {copiedDomain === dom.id ? (
-                        <Check className="size-3.5 text-emerald-500" />
-                      ) : (
-                        <Copy className="size-3.5 text-muted-foreground" />
-                      )}
-                    </Button>
-                    {!notRouted && (
-                      <a
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                        title="Open endpoint in new tab"
+                    <div className="flex shrink-0 items-center">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => handleCopy(url, dom.id)}
+                        title={
+                          copiedDomain === dom.id
+                            ? "Copied full URL"
+                            : "Copy full URL"
+                        }
+                        aria-label={
+                          copiedDomain === dom.id
+                            ? "Copied full URL"
+                            : "Copy full URL"
+                        }
                       >
-                        <ExternalLink className="size-3.5" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
+                        {copiedDomain === dom.id ? (
+                          <Check className="size-3.5 text-emerald-500" />
+                        ) : (
+                          <Copy className="size-3.5 text-muted-foreground" />
+                        )}
+                      </Button>
+                      {!notRouted && (
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                          title="Open endpoint in new tab"
+                          aria-label="Open endpoint in new tab"
+                        >
+                          <ExternalLink className="size-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="px-4 py-6 text-sm text-muted-foreground">
+              No domains attached. Add one in Settings to route traffic here.
+            </p>
+          )}
 
-            {/* Container Ports Mapping */}
-            <div className="rounded border border-border/80 bg-muted/10 p-3">
-              <div className="font-mono text-xs font-medium text-foreground">
+          {service.portMappings.length > 0 && (
+            <div className="border-t border-border">
+              <h3 className="px-4 pt-3 text-sm font-medium text-foreground">
                 Container Port Mappings
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
+              </h3>
+              <ul className="mt-1 divide-y divide-border px-4 font-mono text-xs">
                 {service.portMappings.map((pm, idx) => (
-                  <div
+                  <li
                     key={idx}
-                    className="flex items-center gap-1.5 rounded border border-border bg-card px-2.5 py-1 font-mono text-xs text-foreground"
+                    className="flex items-center justify-between py-2 text-foreground"
                   >
-                    <span className="text-muted-foreground">Host</span>
-                    <span className="font-bold text-primary">{pm.host}</span>
-                    <span className="text-muted-foreground">→</span>
-                    <span className="text-muted-foreground">Container</span>
-                    <span className="font-bold text-emerald-500">
-                      {pm.container}
+                    <span className="tabular-nums">
+                      {pm.host} to {pm.container}
                     </span>
-                    <span className="py-0.2 rounded bg-muted px-1 text-[10px] text-muted-foreground uppercase">
+                    <span className="text-muted-foreground uppercase">
                       {pm.protocol}
                     </span>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
-          </div>
-        </div>
+          )}
+        </section>
 
-        {/* Active Deployment Snapshot */}
-        <div className="rounded-lg border border-border bg-card p-5 shadow-xs">
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2">
-              <RotateCw className="size-4 text-emerald-500" />
-              <h2 className="text-sm font-semibold text-foreground">
-                Current Active Deployment
-              </h2>
-            </div>
+        <section
+          aria-labelledby="deployment-heading"
+          className="min-w-0 rounded-md border border-border bg-card"
+        >
+          <div className={cardHead}>
+            <h2 id="deployment-heading" className={cardTitle}>
+              Current Active Deployment
+            </h2>
             <button
               type="button"
               onClick={() => onNavigateTab("deployments")}
-              className="text-xs font-medium text-primary hover:underline"
+              className={cardLink}
             >
-              View Pipeline & Logs
+              View Pipeline &amp; Logs
             </button>
           </div>
 
-          <div className="mt-4 space-y-3.5">
-            <div className="rounded border border-border/80 bg-muted/20 p-3.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-emerald-500" />
+          <div className="space-y-2 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <div className="flex items-center gap-2">
+                <span
+                  className="font-mono text-sm font-medium text-foreground"
+                  title={deployment.commitHash}
+                >
+                  commit {formatCommitHash(deployment.commitHash)}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span
-                    className="font-mono text-xs font-bold text-foreground"
-                    title={service.lastDeployment.commitHash}
-                  >
-                    commit {formatCommitHash(service.lastDeployment.commitHash)}
-                  </span>
-                  <span className="py-0.2 rounded bg-emerald-500/10 px-1.5 font-mono text-[10px] font-medium text-emerald-500 uppercase">
-                    Live
-                  </span>
-                </div>
-                <span className="font-mono text-xs text-muted-foreground">
-                  {service.lastDeployment.startedAt}
+                    className={cn(
+                      "size-2 rounded-full",
+                      deploymentMeta.dotClass
+                    )}
+                  />
+                  {deploymentMeta.label}
                 </span>
               </div>
-
-              <p className="mt-2 font-mono text-xs text-foreground">
-                {service.lastDeployment.message}
-              </p>
-
-              <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-border/60 pt-2.5 font-mono text-[11px] text-muted-foreground">
-                <span>Trigger: {service.lastDeployment.triggerBy}</span>
-                <span>•</span>
-                <span>Build Duration: {service.lastDeployment.duration}</span>
-                <span>•</span>
-                <span className="text-emerald-500">Zero-downtime switch</span>
-              </div>
+              <span className="font-mono text-xs text-muted-foreground">
+                {deployment.startedAt}
+              </span>
             </div>
-
-            {/* Quick Runtime Spec Summary */}
-            <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded border border-border/70 bg-card p-2.5">
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  Git Repository
-                </span>
-                <div className="mt-1 flex items-center gap-1.5 truncate font-mono font-medium text-foreground">
-                  <GitBranch className="size-3 shrink-0 text-primary" />
-                  <span className="truncate">{service.gitBranch}</span>
-                </div>
-              </div>
-
-              <div className="rounded border border-border/70 bg-card p-2.5">
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  Restart Policy
-                </span>
-                <div className="mt-1 font-mono font-medium text-foreground">
-                  {service.restartPolicy}
-                </div>
-              </div>
-            </div>
+            <p className="font-mono text-xs text-foreground">
+              {deployment.message}
+            </p>
+            <p className="font-mono text-xs text-muted-foreground">
+              Trigger: {deployment.triggerBy}, build duration:{" "}
+              {deployment.duration}
+            </p>
           </div>
-        </div>
+
+          <dl className="grid grid-cols-2 divide-x divide-border border-t border-border text-xs">
+            <div className="px-4 py-3">
+              <dt className="text-muted-foreground">Git Repository</dt>
+              <dd className="mt-1 truncate font-mono font-medium text-foreground">
+                {service.gitBranch}
+              </dd>
+            </div>
+            <div className="px-4 py-3">
+              <dt className="text-muted-foreground">Restart Policy</dt>
+              <dd className="mt-1 font-mono font-medium text-foreground">
+                {service.restartPolicy}
+              </dd>
+            </div>
+          </dl>
+        </section>
       </div>
 
-      {/* Recent Activity Feed */}
-      <div className="rounded-lg border border-border bg-card p-5 shadow-xs">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <div className="flex items-center gap-2">
-            <Activity className="size-4 text-primary" />
-            <h2 className="text-sm font-semibold text-foreground">
-              Recent Container Activity & Lifecycle
-            </h2>
-          </div>
-          <span className="font-mono text-xs text-muted-foreground">
-            Live event stream
-          </span>
+      <section
+        aria-labelledby="activity-heading"
+        className="rounded-md border border-border bg-card"
+      >
+        <div className={cardHead}>
+          <h2 id="activity-heading" className={cardTitle}>
+            Recent Container Activity &amp; Lifecycle
+          </h2>
         </div>
 
-        <div className="mt-3 divide-y divide-border/60 font-mono text-xs">
-          <div className="flex items-center justify-between py-2.5">
-            <div className="flex items-center gap-2.5">
-              <span className="size-2 rounded-full bg-emerald-500" />
-              <span className="font-medium text-foreground">
-                Container Health Check Passed
-              </span>
-              <span className="text-muted-foreground">
-                (HTTP GET /healthz returned 200 OK)
-              </span>
-            </div>
-            <span className="text-[11px] text-muted-foreground">
-              2 mins ago
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between py-2.5">
-            <div className="flex items-center gap-2.5">
+        <ul className="divide-y divide-border px-4 font-mono text-xs">
+          <li className="flex items-center justify-between gap-3 py-2.5">
+            <span className="flex min-w-0 items-center gap-2.5">
               <span
                 className={cn(
-                  "size-2 rounded-full",
+                  "size-2 shrink-0 rounded-full",
                   targetNode?.status === NODE_STATUS.OFFLINE
                     ? "bg-destructive"
                     : targetNode?.status === NODE_STATUS.DEGRADED
                       ? "bg-amber-500"
-                      : "bg-emerald-500"
+                      : "bg-muted-foreground"
                 )}
               />
               <span className="font-medium text-foreground">
-                gRPC Bi-directional Heartbeat Ping
+                gRPC Heartbeat
               </span>
-              <span className="text-muted-foreground">
-                (last heartbeat from {targetNode?.name}:{" "}
-                {targetNode?.lastHeartbeat || "unknown"})
+              <span className="truncate text-muted-foreground">
+                last from {targetNode?.name ?? "unknown node"}
               </span>
-            </div>
-            <span className="text-[11px] text-muted-foreground">
-              5 mins ago
             </span>
-          </div>
+            <span className="shrink-0 text-muted-foreground">
+              {targetNode?.lastHeartbeat || "unknown"}
+            </span>
+          </li>
 
-          <div className="flex items-center justify-between py-2.5">
-            <div className="flex items-center gap-2.5">
-              <span className="size-2 rounded-full bg-emerald-500" />
+          <li className="flex items-center justify-between gap-3 py-2.5">
+            <span className="flex min-w-0 items-center gap-2.5">
+              <span
+                className={cn(
+                  "size-2 shrink-0 rounded-full",
+                  deploymentMeta.dotClass
+                )}
+              />
               <span className="font-medium text-foreground">
-                Deployment Completed Successfully
+                Deployment {deploymentMeta.label}
               </span>
               <span
-                className="text-muted-foreground"
-                title={service.lastDeployment.commitHash}
+                className="truncate text-muted-foreground"
+                title={deployment.commitHash}
               >
-                (commit {formatCommitHash(service.lastDeployment.commitHash)})
+                commit {formatCommitHash(deployment.commitHash)}
               </span>
-            </div>
-            <span className="text-[11px] text-muted-foreground">
-              {service.lastDeployment.startedAt}
             </span>
-          </div>
+            <span className="shrink-0 text-muted-foreground">
+              {deployment.startedAt}
+            </span>
+          </li>
 
-          <div className="flex items-center justify-between py-2.5">
-            <div className="flex items-center gap-2.5">
-              <span className="size-2 rounded-full bg-muted-foreground" />
+          <li className="flex items-center justify-between gap-3 py-2.5">
+            <span className="flex min-w-0 items-center gap-2.5">
+              <span className="size-2 shrink-0 rounded-full bg-muted-foreground" />
               <span className="font-medium text-foreground">
-                Container Configuration Synchronized
+                Container Configuration
               </span>
-              <span className="text-muted-foreground">
-                ({service.envVars.length} environment variables loaded)
+              <span className="truncate text-muted-foreground">
+                {service.envVars.length} environment variables loaded
               </span>
-            </div>
-            <span className="text-[11px] text-muted-foreground">
-              1 hour ago
             </span>
-          </div>
-        </div>
-      </div>
+          </li>
+        </ul>
+      </section>
     </div>
   )
 }

@@ -50,7 +50,7 @@ export function VisitorCountryToggle() {
       onClick={() => mutation.mutate(!on)}
       className={cn(
         "h-8 gap-1 px-2 text-xs font-medium sm:px-2.5",
-        on && "border-primary/50 bg-primary/10 font-semibold text-primary"
+        on && "border-border bg-muted font-semibold text-primary"
       )}
       title={
         on

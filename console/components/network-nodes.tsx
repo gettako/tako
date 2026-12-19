@@ -124,9 +124,7 @@ export function NetworkNodesAnimation({
       <div className="mb-4 flex items-center justify-between px-1">
         <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
           <RadioIcon className="size-3.5 animate-pulse text-primary" />
-          <span className="font-semibold text-foreground">
-            gRPC agent link
-          </span>
+          <span className="font-semibold text-foreground">gRPC agent link</span>
           <span className="hidden sm:inline">• Outbound Reverse Stream</span>
         </div>
 
@@ -155,8 +153,8 @@ export function NetworkNodesAnimation({
                 }}
                 className={`absolute z-20 flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 transition-all duration-200 select-none ${
                   isHovered
-                    ? "scale-105 border-primary bg-white shadow-md ring-2 shadow-primary/15 ring-primary/20 dark:border-primary dark:bg-card"
-                    : "border-zinc-200/90 bg-white/95 text-zinc-900 shadow-xs backdrop-blur-sm hover:border-zinc-400 dark:border-border/70 dark:bg-background/85 dark:text-foreground dark:hover:border-foreground/40"
+                    ? "scale-105 border-foreground bg-white shadow-md ring-2 shadow-primary/15 ring-border dark:border-primary dark:bg-card"
+                    : "border-zinc-200/90 bg-white/95 text-zinc-900 backdrop-blur-sm hover:border-zinc-400 dark:border-border/70 dark:bg-background/85 dark:text-foreground dark:hover:border-foreground/40"
                 }`}
               >
                 <Flag
@@ -171,7 +169,7 @@ export function NetworkNodesAnimation({
                     <span className="text-xs font-semibold text-zinc-900 dark:text-foreground">
                       {agent.city}
                     </span>
-                    <span className="size-1.5 animate-pulse rounded-full bg-primary" />
+                    <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
                   </div>
                   <div className="flex items-center gap-1.5 font-mono text-[9px] text-zinc-500 dark:text-muted-foreground">
                     <span className="flex items-center text-muted-foreground">
@@ -197,7 +195,7 @@ export function NetworkNodesAnimation({
             }}
             className="absolute z-20 flex flex-col items-center select-none"
           >
-            <div className="relative flex items-center gap-2.5 rounded-lg border border-primary/40 bg-white/95 px-3 py-1.5 shadow-xs backdrop-blur-sm dark:border-primary/30 dark:bg-background/85">
+            <div className="relative flex items-center gap-2.5 rounded-lg border border-border bg-white/95 px-3 py-1.5 backdrop-blur-sm dark:border-border dark:bg-background/85">
               <Flag
                 src={MASTER_HUB.flag}
                 alt={`${MASTER_HUB.country} flag`}
@@ -210,7 +208,7 @@ export function NetworkNodesAnimation({
                   <span className="text-xs font-bold tracking-tight text-zinc-900 dark:text-foreground">
                     {MASTER_HUB.name}
                   </span>
-                  <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 font-mono text-[8.5px] font-bold text-primary">
+                  <span className="inline-flex items-center rounded-full bg-muted px-1.5 py-0.5 font-mono text-[8.5px] font-bold text-primary">
                     MASTER
                   </span>
                 </div>
@@ -231,7 +229,7 @@ export function NetworkNodesAnimation({
       {/* Bottom Bar: Architecture Overview */}
       <div className="mt-4 flex items-center justify-between px-1 font-mono text-[11px] text-muted-foreground">
         <div className="flex items-center gap-2">
-          <span className="size-1.5 rounded-full bg-primary" />
+          <span className="size-1.5 rounded-full bg-emerald-500" />
           <span className="font-medium text-foreground">Topology:</span>
           <span>Global Edge Network Topology</span>
         </div>

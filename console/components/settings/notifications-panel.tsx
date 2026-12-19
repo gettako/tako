@@ -234,7 +234,7 @@ export function NotificationsPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Bell}
           title="Notification Channels & Telemetry Alerts"
@@ -268,7 +268,7 @@ export function NotificationsPanel() {
         <form onSubmit={handleSave} noValidate className="space-y-5">
           <FieldGroup className="gap-4">
             {/* Global Dispatch Switch */}
-            <div className="flex items-center justify-between rounded-md border border-border bg-muted/20 p-3">
+            <div className="flex items-center justify-between border-t border-border pt-3">
               <div>
                 <span className="block text-xs font-semibold text-foreground">
                   Global Notification Dispatch
@@ -343,7 +343,7 @@ export function NotificationsPanel() {
               </Field>
 
               {/* Email / SMTP Channel */}
-              <div className="space-y-3 rounded-lg border border-border bg-muted/10 p-3.5">
+              <div className="space-y-3 border-t border-border pt-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
@@ -439,7 +439,7 @@ export function NotificationsPanel() {
               </div>
 
               {/* Telegram Bot */}
-              <div className="space-y-3 rounded-lg border border-border bg-muted/10 p-3.5">
+              <div className="space-y-3 border-t border-border pt-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">

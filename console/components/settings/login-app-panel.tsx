@@ -44,7 +44,7 @@ export function LoginAppPanel({ masterUrl }: LoginAppPanelProps) {
   return (
     <div className="space-y-6">
       {/* 1. Pairing */}
-      <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Smartphone}
           title="TAKO Mobile App"
@@ -57,7 +57,7 @@ export function LoginAppPanel({ masterUrl }: LoginAppPanelProps) {
           }
         />
 
-        <div className="space-y-4 rounded-lg border border-border bg-muted/10 p-4">
+        <div className="space-y-4 border-t border-border pt-3">
           <ol className="space-y-2 text-xs leading-relaxed text-muted-foreground">
             {PAIRING_STEPS.map((step, index) => (
               <li key={step} className="flex gap-2.5">
@@ -81,7 +81,7 @@ export function LoginAppPanel({ masterUrl }: LoginAppPanelProps) {
       </div>
 
       {/* 2. Paired devices */}
-      <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={ShieldCheck}
           title="Paired Devices"
@@ -113,7 +113,7 @@ export function LoginAppPanel({ masterUrl }: LoginAppPanelProps) {
             {PAIRED_DEVICES.map((device) => (
               <div
                 key={device.id}
-                className="flex items-center gap-3 rounded-lg border border-border bg-muted/10 p-4 transition-colors hover:border-border/80"
+                className="flex items-center gap-3 border-t border-border pt-3 transition-colors hover:border-border/80"
               >
                 <Smartphone className="size-4 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1 space-y-1">

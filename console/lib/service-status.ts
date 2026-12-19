@@ -29,9 +29,7 @@ export function serviceStatusReason(
       const step = last.steps?.find(
         (s) => s.status === DEPLOYMENT_STEP_STATUS.FAILED
       )
-      return step
-        ? `Last deploy failed at ${step.name}`
-        : "Last deploy failed"
+      return step ? `Last deploy failed at ${step.name}` : "Last deploy failed"
     }
     if (last?.status === DEPLOYMENT_STATUS.ROLLED_BACK) {
       return "Last deploy was rolled back"

@@ -186,7 +186,7 @@ export function DomainPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Globe}
           title="Cluster Domain & Ingress Routing"
@@ -240,7 +240,7 @@ export function DomainPanel() {
             </Field>
 
             {/* DNS Instructions Card */}
-            <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
+            <div className="space-y-3 border-t border-border pt-3">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <span className="block text-xs font-semibold text-foreground">
@@ -380,7 +380,7 @@ export function DomainPanel() {
 
             {/* Let's Encrypt TLS Automation */}
             <div className="space-y-4 border-t border-border pt-2">
-              <div className="flex items-center justify-between rounded-md border border-border bg-muted/20 p-3">
+              <div className="flex items-center justify-between border-t border-border pt-3">
                 <div>
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                     <ShieldCheck className="size-3.5 text-emerald-500" />
@@ -412,7 +412,7 @@ export function DomainPanel() {
                     className={cn(
                       "w-full cursor-pointer space-y-1 rounded-md border p-3 text-left transition-all",
                       dnsProvider === "http01"
-                        ? "border-primary bg-primary/5 text-foreground"
+                        ? "border-foreground bg-muted text-foreground"
                         : "border-border bg-card text-muted-foreground hover:bg-muted/30"
                     )}
                   >
@@ -436,7 +436,7 @@ export function DomainPanel() {
                     className={cn(
                       "w-full cursor-pointer space-y-1 rounded-md border p-3 text-left transition-all",
                       dnsProvider === "cloudflare"
-                        ? "border-primary bg-primary/5 text-foreground"
+                        ? "border-foreground bg-muted text-foreground"
                         : "border-border bg-card text-muted-foreground hover:bg-muted/30"
                     )}
                   >
@@ -495,7 +495,7 @@ export function DomainPanel() {
 
               {/* Certificate Telemetry Summary */}
               <div className="grid grid-cols-1 gap-3 pt-1 text-xs sm:grid-cols-3">
-                <div className="space-y-1 rounded-lg border border-border bg-muted/10 p-3">
+                <div className="space-y-1 border-t border-border pt-3">
                   <span className="block font-mono text-[10px] text-muted-foreground">
                     CERT RESOLVER
                   </span>
@@ -507,7 +507,7 @@ export function DomainPanel() {
                   </div>
                 </div>
 
-                <div className="space-y-1 rounded-lg border border-border bg-muted/10 p-3">
+                <div className="space-y-1 border-t border-border pt-3">
                   <span className="block font-mono text-[10px] text-muted-foreground">
                     AUTO-RENEWAL PERIOD
                   </span>
@@ -519,7 +519,7 @@ export function DomainPanel() {
                   </div>
                 </div>
 
-                <div className="space-y-1 rounded-lg border border-border bg-muted/10 p-3">
+                <div className="space-y-1 border-t border-border pt-3">
                   <span className="block font-mono text-[10px] text-muted-foreground">
                     ACTIVE CHALLENGE
                   </span>

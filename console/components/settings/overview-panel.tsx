@@ -221,8 +221,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           ? `${invites.length} pending invite${invites.length === 1 ? "" : "s"}`
           : "No pending invites",
       status: invites.length > 0 ? "warning" : "healthy",
-      statusText:
-        invites.length > 0 ? `${invites.length} Pending` : "Ready",
+      statusText: invites.length > 0 ? `${invites.length} Pending` : "Ready",
       actionLabel: "Manage team",
     },
     {
@@ -325,7 +324,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   return (
     <div className="space-y-6">
       {/* 1. Control plane */}
-      <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Sliders}
           title="Tako Control Plane Specifications"
@@ -348,14 +347,12 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         />
 
         {/* Telemetry Metrics Grid */}
-        <div className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-muted/20 p-4 font-mono text-xs sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 border-y border-border py-4 font-mono text-xs sm:grid-cols-4">
           <div className="space-y-1">
             <span className="block font-sans text-[11px] text-muted-foreground">
               Control Plane
             </span>
-            <span className="font-semibold text-foreground">
-              Single master
-            </span>
+            <span className="font-semibold text-foreground">Single master</span>
             <span className="block truncate text-[10px] text-muted-foreground">
               {masterNode?.name || "No master"} · SQLite
             </span>
@@ -394,11 +391,8 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         </div>
 
         {/* Platform Version & Updates Banner */}
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-primary">
-              <ArrowUpCircle className="size-4" />
-            </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-foreground">
@@ -406,7 +400,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   {systemVersion?.currentVersion || "unknown"}
                 </span>
                 {systemVersion?.updateAvailable ? (
-                  <span className="rounded border border-primary/20 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
+                  <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
                     Update Available
                     {systemVersion.commitsBehind
                       ? ` (${systemVersion.commitsBehind} commits behind)`
@@ -458,7 +452,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
       {/* 2. Proactive Attention Notice (subsystems that need action, if any) */}
       {attentionItems.length > 0 && (
-        <div className="space-y-2.5 rounded-lg border border-amber-500/20 bg-amber-500/5 p-4">
+        <div className="space-y-2.5 rounded-md border border-border bg-card p-4">
           <div className="flex items-center gap-2.5 text-xs">
             <Info className="size-4 shrink-0 text-amber-500" />
             <span className="text-foreground">
@@ -471,13 +465,13 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               cluster is fully configured.
             </span>
           </div>
-          <div className="divide-y divide-amber-500/15 overflow-hidden rounded-md border border-amber-500/20 bg-background/50">
+          <div className="divide-y divide-border">
             {attentionItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onNavigateToTab?.(item.id)}
-                className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs transition-colors hover:bg-amber-500/5"
+                className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs transition-colors hover:bg-muted"
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="size-1.5 shrink-0 rounded-full bg-amber-500" />
@@ -499,7 +493,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       )}
 
       {/* 3. Platform Configuration & Subsystem Matrix (8 Domains) */}
-      <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+      <div className="space-y-4 rounded-md border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Server}
           title="Platform Subsystem & Configuration Readiness"
@@ -511,7 +505,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           }
         />
 
-        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-2">
           {subsystemItems.map((item) => {
             const Icon = item.icon
             return (
@@ -520,10 +514,10 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 type="button"
                 onClick={() => onNavigateToTab?.(item.id)}
                 aria-label={`Configure ${item.title}`}
-                className="group flex w-full items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 text-left transition-colors hover:border-primary/40 hover:bg-muted/10 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                className="group flex w-full items-center justify-between gap-4 bg-card p-4 text-left transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <div className="flex min-w-0 items-start gap-3.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-primary transition-colors group-hover:border-primary/30 group-hover:bg-primary/10">
+                  <div className="flex size-9 shrink-0 items-center justify-center text-primary transition-colors group-hover:border-foreground group-hover:bg-muted">
                     <Icon className="size-4" />
                   </div>
                   <div className="min-w-0 space-y-1">
@@ -555,7 +549,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   </div>
                 </div>
 
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/20 text-muted-foreground transition-all group-hover:border-primary/40 group-hover:bg-primary/10 group-hover:text-primary">
+                <div className="flex size-8 shrink-0 items-center justify-center text-muted-foreground transition-all group-hover:border-foreground group-hover:bg-muted group-hover:text-primary">
                   <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
               </button>
@@ -599,7 +593,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           </DialogHeader>
 
           <div className="space-y-3 py-2 text-xs">
-            <div className="flex items-center justify-between rounded-lg border border-border bg-muted/20 p-3">
+            <div className="flex items-center justify-between border-t border-border pt-3">
               <div>
                 <span className="block font-mono text-[10px] text-muted-foreground">
                   CURRENT VERSION
@@ -648,7 +642,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                     className={cn(
                       "flex flex-col items-start rounded-md border p-2 text-left transition-colors",
                       updateTarget === item.id
-                        ? "border-primary bg-primary/10 text-primary"
+                        ? "border-foreground bg-muted text-primary"
                         : "border-border bg-muted/20 text-muted-foreground hover:bg-muted/40"
                     )}
                   >
@@ -685,7 +679,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                         className={cn(
                           "rounded-md border p-2 text-left text-[11px] font-semibold capitalize transition-colors",
                           selected
-                            ? "border-primary bg-primary/10 text-primary"
+                            ? "border-foreground bg-muted text-primary"
                             : "border-border bg-muted/20 text-foreground hover:bg-muted/40"
                         )}
                       >
@@ -713,7 +707,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               </div>
             )}
 
-            <div className="space-y-1.5 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs">
+            <div className="space-y-1.5 border-t border-border pt-3 text-xs">
               <div className="flex items-center gap-1.5 font-semibold text-primary">
                 <ShieldCheck className="size-3.5 shrink-0" />
                 <span>Snapshot first, checked per node</span>
@@ -737,7 +731,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   {systemVersion.commitsBehind ?? systemVersion.incoming.length}
                   )
                 </span>
-                <ul className="max-h-32 space-y-1 overflow-y-auto rounded-md border border-border bg-muted/20 p-2">
+                <ul className="max-h-32 space-y-1 overflow-y-auto border-t border-border pt-3">
                   {systemVersion.incoming.map((c) => (
                     <li key={c.sha} className="flex gap-2 text-[11px]">
                       <span className="shrink-0 font-mono text-muted-foreground">

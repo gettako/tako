@@ -37,7 +37,7 @@ export function OtaProgress({
   reconnecting: boolean
 }) {
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3 text-xs">
+    <div className="space-y-2 border-t border-border pt-3 text-xs">
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold text-foreground">
           Update to {run.target.slice(0, 7)}

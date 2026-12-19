@@ -1,16 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  Activity,
-  Cpu,
-  Layers,
-  Maximize2,
-  Pause,
-  Play,
-  RefreshCw,
-  Server,
-} from "lucide-react"
+import { Activity, Maximize2, Pause, Play, RefreshCw } from "lucide-react"
 
 import { PageHeader } from "@/components/layout/page-header"
 import { ClusterCharts } from "@/components/monitor/cluster-charts"
@@ -108,14 +99,13 @@ export function ClusterMonitorView() {
 
       <div className="space-y-6">
         {/* Cluster Aggregate KPIs */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
           {/* Total Cluster CPU */}
-          <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
+          <div className="bg-card p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
                 Cluster Compute
               </span>
-              <Cpu className="size-4 text-primary" />
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
               <span className="text-2xl font-bold text-foreground">
@@ -133,7 +123,7 @@ export function ClusterMonitorView() {
                     ? "bg-destructive"
                     : avgCpuPercent > 60
                       ? "bg-amber-500"
-                      : "bg-primary"
+                      : "bg-muted-foreground"
                 )}
                 style={{ width: `${avgCpuPercent}%` }}
               />
@@ -147,12 +137,11 @@ export function ClusterMonitorView() {
           </div>
 
           {/* Total Cluster Memory */}
-          <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
+          <div className="bg-card p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
                 Cluster Memory
               </span>
-              <Server className="size-4 text-emerald-500" />
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
               <span className="text-2xl font-bold text-foreground">
@@ -170,7 +159,7 @@ export function ClusterMonitorView() {
                     ? "bg-destructive"
                     : avgMemoryPercent > 60
                       ? "bg-amber-500"
-                      : "bg-emerald-500"
+                      : "bg-muted-foreground"
                 )}
                 style={{ width: `${avgMemoryPercent}%` }}
               />
@@ -184,12 +173,11 @@ export function ClusterMonitorView() {
           </div>
 
           {/* Running Containers */}
-          <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
+          <div className="bg-card p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
                 Supervised Containers
               </span>
-              <Layers className="size-4 text-primary" />
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
               <span className="text-2xl font-bold text-foreground">
@@ -201,10 +189,9 @@ export function ClusterMonitorView() {
             </div>
           </div>
           {/* Node health */}
-          <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
+          <div className="bg-card p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="font-medium text-foreground">Nodes</span>
-              <Activity className="size-4 text-emerald-500" />
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
               <span className="text-2xl font-bold text-foreground">
@@ -225,7 +212,7 @@ export function ClusterMonitorView() {
             </div>
             <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                className="h-full rounded-full bg-muted-foreground transition-all duration-300"
                 style={{
                   width: `${(onlineNodes.length / nodes.length) * 100}%`,
                 }}
