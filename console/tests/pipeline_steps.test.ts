@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test"
 import {
   generateLogsForDeployment,
   generateStepsForDeployment,
-} from "@/lib/deployment-mock"
+} from "@/lib/deployment-pipeline"
 import type {
   DeploymentLogEntry,
   DeploymentRecord,
@@ -165,6 +165,90 @@ describe("generateStepsForDeployment", () => {
   })
 })
 
+describe("deployments without recorded data", () => {
+  const finished: DeploymentRecord = {
+    id: "dep-9",
+    serviceId: "srv-1",
+    status: "success",
+    triggerBy: "user",
+    commitHash: "a60ddda7",
+    duration: "40s",
+    startedAt: "10:00:00",
+    message: "Ready",
+  }
+  const failed: DeploymentRecord = {
+    ...finished,
+    id: "dep-10",
+    status: "failed",
+  }
+
+  it("returns no steps instead of inventing a pipeline", () => {
+    expect(generateStepsForDeployment(finished, false, "node-1")).toEqual([])
+    expect(generateStepsForDeployment(failed, false, "node-1")).toEqual([])
+  })
+
+  it("returns no logs instead of inventing a build log", () => {
+    expect(generateLogsForDeployment(finished, [])).toEqual([])
+    expect(generateLogsForDeployment(failed, [])).toEqual([])
+    expect(
+      generateLogsForDeployment({ ...finished, rawLogs: "  \n" }, [])
+    ).toEqual([])
+  })
+
+  it("never shows an invented timestamp or build error", () => {
+    const text = JSON.stringify([
+      generateStepsForDeployment(finished, false, "node-1"),
+      generateLogsForDeployment(failed, []),
+    ])
+    expect(text).not.toContain("10:14")
+    expect(text).not.toContain("syntax error")
+    expect(text).not.toContain("mTLS")
+  })
+
+  it("derives historical steps from stored log text", () => {
+    const steps = generateStepsForDeployment(
+      {
+        ...failed,
+        rawLogs: `[02:23:53] [Queued] Deployment started
+[02:23:54] [Clone] Cloned repository
+[02:23:58] [Build] error: dockerfile parse failed`,
+      },
+      false,
+      "node-1"
+    )
+    expect(steps[0].status).toBe("success")
+    expect(steps[1].status).toBe("success")
+    expect(steps[2].status).toBe("failed")
+    expect(steps[3].status).toBe("skipped")
+  })
+
+  it("marks steps the server did not record instead of calling them done", () => {
+    const steps = generateStepsForDeployment(
+      {
+        ...finished,
+        steps: [{ name: "Build", status: "success", duration: "12s" }],
+      },
+      false,
+      "node-1"
+    )
+    expect(steps.find((s) => s.name === "Build")?.status).toBe("success")
+    const clone = steps.find((s) => s.name === "Clone")
+    expect(clone?.status).toBe("skipped")
+    expect(clone?.description).toBe("No record for this step")
+  })
+
+  it("shows a brand-new deployment as running its first step with no fake clock", () => {
+    const steps = generateStepsForDeployment(
+      { ...finished, status: "building" },
+      true,
+      "node-1"
+    )
+    expect(steps[0].status).toBe("running")
+    expect(steps[0].startedAt).toBeUndefined()
+    expect(steps[1].status).toBe("pending")
+  })
+})
+
 describe("generateLogsForDeployment", () => {
   const dummyService = {
     id: "srv-1",
@@ -195,7 +279,7 @@ describe("generateLogsForDeployment", () => {
 [02:23:57] [Live] Service is live and ready!`,
     }
 
-    const logs = generateLogsForDeployment(depWithRaw, dummyService, [], false)
+    const logs = generateLogsForDeployment(depWithRaw, [])
     expect(logs.length).toBe(5)
     expect(logs[0].step).toBe("Build")
     expect(logs[0].timestamp).toBe("02:23:53")
