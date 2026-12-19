@@ -9,7 +9,7 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-19, cluster on `dev+cd2ef4b` (registry
+Latest partial pass: 2026-12-19, cluster on `dev+2ff80fb` (registry
 credentials, autoscaling retest, canonical route retest, password
 change and CLI reset-password).
 
@@ -95,11 +95,11 @@ change and CLI reset-password).
 - ✅ Raw `.env` editor accepts `export KEY=value` lines (code landed
   2026-12-18, #85)
 - ✅ Cron jobs run on schedule; failing commands record exit codes
-- ⚠️ Autoscaling now starts and stops real containers, but the count
-  overshoots during transitions: under a 2-core burn replicas 2 ran
-  3 containers and replicas 3 ran 6-7; after the burn stopped the
-  field fell back to 1 while 3 containers were still running over a
-  minute later (retested 2026-12-19, #116 reopened)
+- ✅ Autoscaling starts and stops real containers and the count
+  converges to the replicas field: under a 2-core burn replicas 2
+  settled at exactly 2 containers after one rolling-overlap sample,
+  and back at replicas 1 it settled at exactly 1 within ~10s;
+  containers never exceeded maxReplicas (retested 2026-12-19, #116)
 - ✅ A superseded deployment no longer outranks the live one: after
   redeploying a different image the canonical domain served the new
   version within ~10s and kept serving it on every check for two
