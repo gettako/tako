@@ -156,14 +156,6 @@ type storedUser2FA struct {
 	PendingEnc string `json:"pendingEnc,omitempty"`
 }
 
-type PasskeyItem struct {
-	ID           string `json:"id"`
-	Name         string `json:"name"`
-	CredentialID string `json:"credentialId,omitempty"`
-	CreatedAt    string `json:"createdAt"`
-	LastUsedAt   string `json:"lastUsedAt,omitempty"`
-}
-
 type SessionItem struct {
 	ID         string `json:"id"`
 	UserID     string `json:"userId"`
@@ -242,6 +234,7 @@ func registerAuthRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	r.Route("/auth", func(r chi.Router) {
 		// Public auth endpoints
 		r.Post("/login", handleLogin(orch))
+		r.Post("/passkey/login/options", handlePasskeyLoginOptions(orch))
 		r.Post("/passkey/login", handlePasskeyLogin(orch))
 		r.Post("/invite/accept", handleAcceptInvite(orch))
 		r.Post("/logout", handleLogout(orch))
@@ -256,6 +249,7 @@ func registerAuthRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			r.Post("/2fa/setup", handleSetup2FA(orch))
 			r.Put("/2fa", handleUpdate2FA(orch))
 			r.Get("/passkeys", handleGetPasskeys(orch))
+			r.Post("/passkeys/options", handlePasskeyRegisterOptions(orch))
 			r.Post("/passkeys", handleAddPasskey(orch))
 			r.Delete("/passkeys/{id}", handleDeletePasskey(orch))
 			r.Get("/sessions", handleGetSessions(orch))
@@ -694,86 +688,6 @@ func handleUpdate2FA(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			"success": true,
 			"enabled": false,
 		})
-	}
-}
-
-func handleGetPasskeys(orch *orchestrator.Orchestrator) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		passkeys := []PasskeyItem{}
-		if s, err := orch.Queries().GetSetting(r.Context(), "user_passkeys"); err == nil {
-			_ = json.Unmarshal([]byte(s.Value), &passkeys)
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(w).Encode(passkeys)
-	}
-}
-
-// passkeysDisabledMessage explains why passkey registration and login answer 410.
-const passkeysDisabledMessage = "Passkey sign-in is turned off. It never verified a signature, so a credential id alone could log in."
-
-// respondPasskeysDisabled answers a passkey registration or login attempt.
-//
-// Passkeys are off until registration stores a public key and login checks a signed,
-// server-issued challenge. The old flow trusted a bare credential id, which is an identifier
-// and not a secret.
-func respondPasskeysDisabled(w http.ResponseWriter) {
-	RespondError(w, http.StatusGone, passkeysDisabledMessage)
-}
-
-func handleAddPasskey(orch *orchestrator.Orchestrator) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		respondPasskeysDisabled(w)
-	}
-}
-
-type PasskeyLoginRequest struct {
-	CredentialID string `json:"credentialId"`
-}
-
-func handlePasskeyLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		respondPasskeysDisabled(w)
-	}
-}
-
-func handleDeletePasskey(orch *orchestrator.Orchestrator) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		id := chi.URLParam(r, "id")
-		if id == "" {
-			http.Error(w, `{"error":"ID is required"}`, http.StatusBadRequest)
-			return
-		}
-
-		passkeys := []PasskeyItem{}
-		if s, err := orch.Queries().GetSetting(r.Context(), "user_passkeys"); err == nil {
-			_ = json.Unmarshal([]byte(s.Value), &passkeys)
-		}
-
-		filtered := make([]PasskeyItem, 0, len(passkeys))
-		for _, pk := range passkeys {
-			if pk.ID != id {
-				filtered = append(filtered, pk)
-			}
-		}
-
-		data, _ := json.Marshal(filtered)
-		_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-			Key:   "user_passkeys",
-			Value: string(data),
-		})
-
-		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-			Action:     "remove_passkey",
-			TargetType: "user_security",
-			TargetID:   id,
-			TargetName: id,
-		})
-
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(w).Encode(map[string]bool{"success": true})
 	}
 }
 

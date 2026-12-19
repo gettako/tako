@@ -11,6 +11,13 @@ import {
   type ApiSession,
   type ApiTwoFactorSetupResponse,
 } from "@/lib/api"
+import {
+  creationOptionsFromJson,
+  credentialToJson,
+  requestOptionsFromJson,
+  type CreationJson,
+  type RequestJson,
+} from "@/lib/webauthn"
 import { persistSetting } from "@/services/settings.service"
 import {
   USER_ROLE,
@@ -226,14 +233,56 @@ export function formatSessionError(error: unknown): string {
 
 export async function getPasskeys(): Promise<UserPasskey[]> {
   const data = await apiGet<ApiPasskey[]>("/auth/passkeys")
-  return data.map((passkey, index) => ({
+  return data.map((passkey) => ({
     id: passkey.id,
     name: passkey.name,
-    credentialId: passkey.credentialId || "",
     createdAt: passkey.createdAt,
     lastUsedAt: passkey.lastUsedAt || "Never",
-    type: index % 2 === 0 ? "touch_id" : "security_key",
   }))
+}
+
+interface PasskeyOptions<T> {
+  sessionId: string
+  options: { publicKey: T }
+}
+
+function getPasskeyRegisterOptions() {
+  return apiPost<PasskeyOptions<CreationJson>>("/auth/passkeys/options", {})
+}
+
+/** Runs the browser prompt for a new passkey and stores it. Which authenticator answers is up to the browser. */
+export async function registerPasskey(name: string): Promise<void> {
+  const { sessionId, options } = await getPasskeyRegisterOptions()
+  const credential = (await navigator.credentials.create({
+    publicKey: creationOptionsFromJson(options.publicKey),
+  })) as PublicKeyCredential | null
+  if (!credential) throw new Error("No passkey was created.")
+  await apiPost("/auth/passkeys", {
+    sessionId,
+    name,
+    credential: credentialToJson(credential),
+  })
+}
+
+function getPasskeyLoginOptions() {
+  return apiPost<PasskeyOptions<RequestJson>>("/auth/passkey/login/options", {})
+}
+
+/** Asks the browser for a passkey, then trades the signed answer for a session. */
+export async function loginWithPasskey(): Promise<{ token: string }> {
+  const { sessionId, options } = await getPasskeyLoginOptions()
+  const credential = (await navigator.credentials.get({
+    publicKey: requestOptionsFromJson(options.publicKey),
+  })) as PublicKeyCredential | null
+  if (!credential) throw new Error("No passkey was selected.")
+  const res = await apiPost<{ token: string }>("/auth/passkey/login", {
+    sessionId,
+    credential: credentialToJson(credential),
+  })
+  if (res?.token) {
+    setAuthToken(res.token)
+  }
+  return res
 }
 
 export async function removePasskey(id: string): Promise<void> {

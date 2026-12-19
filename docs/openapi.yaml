@@ -2497,10 +2497,32 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/auth/passkey/login/options:
+    post:
+      summary: Start a passkey login
+      description: Returns a one-use challenge made by the server, valid for five minutes, and the WebAuthn request options. The Origin header must be the console origin. No username is needed; the authenticator picks its credential for this site.
+      operationId: passkeyLoginOptions
+      tags:
+      - Auth
+      security: []
+      responses:
+        '200':
+          description: Challenge and options
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessionId:
+                    type: string
+                  options:
+                    type: object
+        '400':
+          description: Missing or insecure Origin
   /api/v1/auth/passkey/login:
     post:
-      summary: Passkey authentication login (disabled)
-      description: Always answers 410. Passkey sign-in is off until login verifies a signed, server-issued challenge against a stored public key.
+      summary: Finish a passkey login
+      description: Verifies the signed assertion against the stored public key and signs in the credential's owner. A bare credential id, an unknown credential, a wrong signature, a reused or expired challenge all answer 401.
       operationId: loginPasskey
       tags:
       - Auth
@@ -2511,9 +2533,20 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+              - sessionId
+              - credential
+              properties:
+                sessionId:
+                  type: string
+                credential:
+                  type: object
+                  description: The PublicKeyCredential from navigator.credentials.get, in JSON form.
       responses:
-        '410':
-          description: Passkey sign-in is turned off
+        '200':
+          description: Signed in
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
   /api/v1/auth/logout:
     post:
       summary: Terminate session
@@ -2650,7 +2683,7 @@ paths:
   /api/v1/auth/passkeys:
     get:
       summary: List passkeys
-      description: Lists all registered WebAuthn / FIDO2 security keys and passkeys.
+      description: Lists the signed-in user's own passkeys. Credential ids are never returned.
       operationId: listPasskeys
       tags:
       - Auth
@@ -2660,8 +2693,8 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
     post:
-      summary: Register passkey (disabled)
-      description: Always answers 410. Registration is off until it stores a verified public key.
+      summary: Register passkey
+      description: Verifies the attestation and stores the public key under the signed-in user.
       operationId: addPasskey
       tags:
       - Auth
@@ -2671,11 +2704,48 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+              - sessionId
+              - name
+              - credential
+              properties:
+                sessionId:
+                  type: string
+                name:
+                  type: string
+                credential:
+                  type: object
+                  description: The PublicKeyCredential from navigator.credentials.create, in JSON form.
       responses:
+        '201':
+          description: Passkey registered
+        '400':
+          $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
-        '410':
-          description: Passkey registration is turned off
+  /api/v1/auth/passkeys/options:
+    post:
+      summary: Start registering a passkey
+      description: Returns a one-use challenge and the WebAuthn creation options for the signed-in user. No authenticator attachment is requested, so platform keys, security keys and password managers are all offered. Credentials are discoverable.
+      operationId: passkeyRegisterOptions
+      tags:
+      - Auth
+      responses:
+        '200':
+          description: Challenge and options
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessionId:
+                    type: string
+                  options:
+                    type: object
+        '400':
+          description: Missing or insecure Origin
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
   /api/v1/auth/passkeys/{id}:
     delete:
       summary: Delete passkey

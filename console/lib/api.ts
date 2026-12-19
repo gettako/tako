@@ -350,7 +350,6 @@ export interface ApiSession {
 export interface ApiPasskey {
   id: string
   name: string
-  credentialId?: string
   createdAt: string
   lastUsedAt?: string
 }

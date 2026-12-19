@@ -181,7 +181,16 @@ release images).
   from stdin (2026-12-19, #120)
 - ✅ Audit log records deploys, snapshots, restores, setting changes
 - ⬜ TOTP two-factor login end to end with a real code
-- ⬜ Passkey login with a real authenticator
+- ✅ Passkey ceremonies against a software authenticator shaped like
+  Bitwarden's (ES256, "none" attestation, discoverable, user verified,
+  backup flags, no attachment) in automated tests, not a live browser:
+  register, sign in as the credential's owner rather than the first
+  user, bare credential id refused, unregistered credential refused,
+  signature from another key refused, user handle naming someone else
+  refused, challenge used once and expiring, one user cannot list,
+  finish or delete another's passkey (2026-12-19, #144)
+- 🙋 Passkey register and login with real Bitwarden in a browser (not
+  tested live), plus a phone passkey and a hardware key
 - ✅ GitHub App private key, webhook secret, and client secret stored
   encrypted at rest; repository sync still works (2026-12-18, #84)
 - ✅ Creating a service on an unregistered node is refused (code landed
@@ -288,8 +297,8 @@ Automatable, just not done yet:
 
 Needs a human (🙋 maintainer manual test):
 
-- 🙋 Passkey registration and login with a real authenticator
-  (phone or security key), including removing a passkey
+- 🙋 Passkey registration and login with real Bitwarden, a phone and a
+  security key in a browser, including removing a passkey (#144)
 - 🙋 TOTP two-factor enrolment with a real authenticator app, login with
   a live code, and recovery when the code is wrong
 - 🙋 Mobile console on a real phone: bottom tab bar, dialogs, terminal,
