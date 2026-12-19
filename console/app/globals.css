@@ -131,9 +131,8 @@
 
 /*
  * Flat slate tokens. The shadcn variables are remapped to them app-wide, so
- * portaled menus and dialogs match the pages. Primary is a muted terracotta
- * kept for the main action and focus; everything else is neutral except
- * status tones.
+ * portaled menus and dialogs match the pages. Primary is monochrome slate;
+ * color is reserved for status tones.
  */
 :root {
   --tk-bg: #ffffff;
@@ -142,10 +141,10 @@
   --tk-line-strong: #cbd5e1;
   --tk-fg: #0f172a;
   --tk-fg-muted: #475569;
-  --tk-primary: #a4533a;
-  --tk-primary-hover: #8f4730;
+  --tk-primary: #0f172a;
+  --tk-primary-hover: #1e293b;
   --tk-on-primary: #ffffff;
-  --tk-ring: #b0674d;
+  --tk-ring: #64748b;
   --tk-ok: #2f7050;
   --tk-warn: #8f6200;
   --tk-danger: #b0433b;
@@ -159,10 +158,10 @@
   --tk-line-strong: #334560;
   --tk-fg: #e2e8f0;
   --tk-fg-muted: #94a3b8;
-  --tk-primary: #d4876a;
-  --tk-primary-hover: #e09a7f;
+  --tk-primary: #e2e8f0;
+  --tk-primary-hover: #f1f5f9;
   --tk-on-primary: #0f172a;
-  --tk-ring: #d4876a;
+  --tk-ring: #94a3b8;
   --tk-ok: #6fb592;
   --tk-warn: #d7a550;
   --tk-danger: #e58b84;
