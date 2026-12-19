@@ -50,10 +50,11 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 - ⚠️ Domain behaviour on a node without Traefik: not-routed status and
   API rejection landed in code; live cutover proof still pending
 - ✅ Fleet RAM total is reported correctly across nodes (#43)
-- ❌ Domain path routing does not restrict paths and strip-prefix is
-  dropped: a domain with path `/api` also served `/other`, the prefix
-  was not stripped, and `internalPath` was not persisted
-  (2026-12-18, #112). Fixed in code; live retest pending
+- ✅ Domain path routing restricts paths and strips the prefix: a
+  domain with path `/api` and `internalPath` `/` served `/api/` from
+  the app root, `/other` and `/` returned 404 from the ingress, and
+  `internalPath` persisted across reload (2026-12-19, #112; Compose
+  services ignore domain paths by design). Fixed in code; live retest pending
 - ✅ Maintenance mode on a live domain: enabling returns 503 on the
   canonical and custom domains, disabling restores 200 and healthy
   status (2026-12-18)
@@ -66,11 +67,11 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 
 - ✅ Manual rollback to a previous deployment, ~10s, no non-200 responses
   observed during the swap; roll-forward likewise (2026-12-18)
-- ⚠️ Automatic rollback on health-check failure triggers once and does
-  not loop, and traffic keeps being served by the previous live
-  container, but the rollback deployment itself fails its health check
-  because it inherits the broken env; service status ends in error
-  (2026-12-18, #113). Fixed in code; live retest pending
+- ✅ Automatic rollback on health-check failure restores the previous
+  env snapshot: a deploy broken by an env change failed its health
+  check, the rollback deployment passed health check and went live,
+  env values were restored to the previous snapshot, service status
+  ended healthy, and no further deployments looped (2026-12-19, #113). Fixed in code; live retest pending
 - ✅ Concurrent deploys to the same service queue serially instead of
   colliding: three parallel triggers ran one after another, each
   superseding the previous, final deployment live (2026-12-18)
@@ -85,10 +86,11 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 - ✅ Raw `.env` editor accepts `export KEY=value` lines (code landed
   2026-12-18, #85)
 - ✅ Cron jobs run on schedule; failing commands record exit codes
-- ⚠️ Replicas > 1: traffic spreads across replicas (30 requests split
-  10/11/9) and scale back down to 1 works, but a killed replica stays
-  in the load-balancer rotation returning 502 for about a third of
-  requests until a redeploy (2026-12-18, #111). Fixed in code; live
+- ✅ Replicas > 1: traffic spreads across replicas (30 requests split
+  10/11/9), scale back down to 1 works, and a killed replica leaves
+  the load-balancer rotation: 30/30 requests returned 200 after one
+  of three replicas was killed, and again 30/30 after 15s
+  (2026-12-19, #111). Fixed in code; live
   retest pending
 
 ## Resource limits
