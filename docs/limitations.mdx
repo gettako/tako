@@ -53,9 +53,10 @@ install anything.
 
 ---
 
-### 7. Upgrades Are Not Versioned Yet
-- **Current state**: TAKO has no tagged releases. The installer and the in-console update build from `main`.
-- **Recommended Strategy**: Snapshot before every update and read the commit history on GitHub before you pull.
+### 7. Pre-1.0 Releases and Channels
+- **Current state**: Releases are tagged and published as images on GHCR. The installer installs the latest one by default (the **stable** channel) and `--version vX.Y.Z` pins a release. `--nightly` builds `main` on the node instead. **Update Platform** in the console updates a node on its own channel, and the installer refuses to move an installed node to the other channel.
+- **Limitation**: TAKO is pre-1.0, so any release can change behavior or the database in ways that need your attention, and nothing promises compatibility between releases. A nightly node follows every commit on `main` and can break at any time. A node cannot switch channels in place; starting over on the other one means uninstalling with `--purge`, which deletes its data.
+- **Recommended Strategy**: Run stable, snapshot before every update and read the [release notes](https://github.com/gettako/tako/releases) first. See [Upgrading](/guides/upgrading).
 
 ---
 

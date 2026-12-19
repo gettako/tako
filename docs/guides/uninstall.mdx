@@ -24,7 +24,7 @@ Works on a master or a worker (detected automatically) and does not need the con
 curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --uninstall
 ```
 
-By default it removes containers, images, the Docker network and generated routes, and **keeps your data**: `/opt/tako/data`, `/opt/tako/.env`, TLS certificates and service volumes. Running the installer again restores the node.
+By default it removes containers, images, the Docker network and generated routes, and **keeps your data**: `/opt/tako/data`, `/opt/tako/.env`, TLS certificates and service volumes. Running the installer again restores the node. The recorded channel (`/opt/tako/channel`) is kept too, so the reinstall has to use the same one: the installer refuses to put a stable node back as nightly or the reverse unless you uninstall with `--purge`.
 
 | Flag | Effect |
 | :--- | :--- |
