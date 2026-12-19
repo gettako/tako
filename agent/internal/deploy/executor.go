@@ -228,6 +228,13 @@ func (e *Executor) ExecuteDeployWithCallback(
 		dynamicDir = "/etc/tako/traefik/dynamic"
 	}
 
+	// Read before this deploy rewrites the canonical route: these are the replicas an autoscale
+	// deploy replaces.
+	var replacedHosts []string
+	if req.GetEnvVars()["_TAKO_REPLACE_LIVE"] == "true" {
+		replacedHosts = traefik.ServerHosts(dynamicDir, serviceName)
+	}
+
 	replicas := parseDesiredReplicas(req.GetEnvVars())
 	replicaNames := make([]string, 0, replicas)
 	if replicas == 1 {
@@ -576,6 +583,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 	// Routing already points at replicaNames; drop same-revision containers left over from a
 	// different replica count.
 	e.removeStaleReplicas(ctx, containerName, replicaNames, sendLog)
+	e.removeReplacedRevision(ctx, replacedHosts, replicaNames, serviceName, commit8, dynamicDir, sendLog)
 
 	// Retention Pruning: enforce maximum number of retained preview deployments
 	e.pruneOldDeployments(ctx, req, dynamicDir, sendLog)
