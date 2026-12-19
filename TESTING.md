@@ -9,6 +9,8 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
+Latest partial pass: 2026-12-19, cluster on `dev+64ff586` (registry,
+autoscaling, invite, password change, build cache invalidation).
 
 ## Deploy sources
 
@@ -19,7 +21,13 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 - ✅ Deploy from a Dockerfile / public git URL
 - ✅ Deploy a prebuilt image
 - ✅ Deploy a Compose stack, including multi-container stacks with a database
-- ⬜ Pull an image from a private registry with stored credentials
+- ✅ Pull an image from a private registry with stored credentials:
+  image absent locally, pull authenticated, deployment live, image
+  present afterwards (2026-12-19)
+- ⚠️ Wrong registry credentials fail the deployment, but the headline
+  error is a misleading "no such container" after a health-check
+  timeout; the 401 is only mid-log, framed as pull skipped/offline
+  (2026-12-19, #117)
 - ✅ Cancel a running build and queued deployments (#31)
 - ✅ Watch paths and tag triggers are stored and validated (#30);
   ⬜ watch-path filtering proven against a real webhook push
@@ -86,6 +94,14 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 - ✅ Raw `.env` editor accepts `export KEY=value` lines (code landed
   2026-12-18, #85)
 - ✅ Cron jobs run on schedule; failing commands record exit codes
+- ❌ Autoscaling reacts to CPU pressure only in the database: under a
+  2-core burn the replicas field rose 1 → 2 in ~31s and 2 → 3 in
+  ~46s, and fell back 3 → 1 within ~77s of the burn stopping, but
+  the running container count stayed 1 throughout (2026-12-19, #116)
+- ❌ A superseded deployment keeps its container and a Traefik route
+  claiming the canonical host, so the canonical domain kept serving
+  the old version minutes after the new deployment went live
+  (2026-12-19, #119)
 - ✅ Replicas > 1: traffic spreads across replicas (30 requests split
   10/11/9), scale back down to 1 works, and a killed replica leaves
   the load-balancer rotation: 30/30 requests returned 200 after one
@@ -135,7 +151,14 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 
 ## Accounts and security
 
-- ✅ Invite tokens are single-use; member role is refused admin settings
+- ✅ Invite flow end to end: invited member accepted, logged in,
+  listed services, was refused an admin-only action with 403, and
+  reusing the invite token was rejected (2026-12-19)
+- ✅ Expired invite is rejected with "This invitation has expired"
+  (2026-12-19)
+- ⚠️ Password change: wrong current password rejected, old password
+  stops working, new password works, but other existing sessions
+  stay valid after the change (2026-12-19, #118)
 - ✅ Audit log records deploys, snapshots, restores, setting changes
 - ⬜ TOTP two-factor login end to end with a real code
 - ⬜ Passkey login with a real authenticator
@@ -199,9 +222,11 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
   organization accounts
 - ✅ Repository picker in the create-service dialog lists the synced
   repositories per account (#56)
-- ⚠️ Build cache reuse across deploys: second build of the same repo
-  hit the layer cache and finished in 35s against 81s for the first;
-  cache invalidation on dependency changes not yet proven (2026-12-18)
+- ✅ Build cache reuse and invalidation: second build of the same repo
+  hit the layer cache (35s against 81s, 2026-12-18); changing a
+  dependency file copied into the image produced a new image with the
+  new content on redeploy, no stale layer (2026-12-19; the canonical
+  domain still served the old container for a different reason, #119)
 - ⬜ GitLab, Bitbucket, or Gitea providers (not implemented)
 
 ## Validation and honesty checks
@@ -221,11 +246,6 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 
 Automatable, just not done yet:
 
-- ⬜ Pull and deploy an image from a private registry with stored
-  credentials, including a wrong-credential failure that reports honestly
-- ⬜ Autoscaling reacting to CPU or memory pressure, and scaling back
-- ⬜ Build cache invalidation on dependency changes (reuse proven
-  2026-12-18)
 - ⬜ Watch-path filtering against a real webhook push: a push touching
   only unwatched paths must not deploy
 - ⬜ Full `--no-traefik` → `--enable-traefik` cutover on a live host,
@@ -241,8 +261,6 @@ Automatable, just not done yet:
 - ⬜ Certificate renewal near expiry, and recovery when ACME fails
 - ⬜ Monorepo service built from a subdirectory; git submodules in the
   cloned repository
-- ⬜ Password change and its effect on existing sessions
-- ⬜ Invite flow end to end for a second human account, including expiry
 - ⬜ Notification delivery to a real Discord and Telegram webhook on
   deploy success and failure
 - ⬜ ARM64 node joining the cluster and running a service
