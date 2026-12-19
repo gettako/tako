@@ -671,3 +671,51 @@ func TestExecuteDeploy_StalePreviewDoesNotOutrankCanonicalRoute(t *testing.T) {
 		t.Fatalf("canonical route must point at the newest revision:\n%s", live)
 	}
 }
+
+func TestExecuteDeploy_ScalingRemovesReplicasOfThePreviousCount(t *testing.T) {
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+	base := "tako-app-web-aaaa1111"
+	other := "tako-app-web-bbbb2222"
+	cases := []struct {
+		name     string
+		running  []string
+		replicas string
+		removed  []string
+	}{
+		{"1 to 2 removes the unsuffixed container", []string{base}, "2", []string{base}},
+		{"3 to 2 removes the third replica", []string{base + "-r0", base + "-r1", base + "-r2"}, "2", []string{base + "-r2"}},
+		{"2 to 1 removes both suffixed replicas", []string{base + "-r0", base + "-r1"}, "1", []string{base + "-r0", base + "-r1"}},
+		{"another revision is left to retention", []string{other}, "2", nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			eng := newFakeDockerEngine()
+			for _, n := range tc.running {
+				eng.containers = append(eng.containers, types.Container{
+					ID: "id-" + n, Names: []string{"/" + n},
+					Labels: map[string]string{"tako.service.id": "srv-web", "tako.commit.prefix": strings.TrimPrefix(strings.SplitN(n, "-r", 2)[0], "tako-app-web-")},
+				})
+			}
+			exec := newTestExecutor(eng)
+			err := exec.ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
+				DeploymentId: "dep-scale", ServiceId: "srv-web", ServiceName: "web", CommitHash: "aaaa1111ffff",
+				Image: "nginx:alpine", EnvVars: map[string]string{"_TAKO_REPLICAS": tc.replicas},
+			}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			removedByID := map[string]bool{}
+			for _, id := range eng.removedIDs {
+				removedByID[id] = true
+			}
+			for _, n := range tc.removed {
+				if !removedByID["id-"+n] {
+					t.Errorf("expected %s to be removed, removed: %v", n, eng.removedIDs)
+				}
+			}
+			if len(tc.removed) == 0 && removedByID["id-"+other] {
+				t.Errorf("a different revision must not be removed by scaling, removed: %v", eng.removedIDs)
+			}
+		})
+	}
+}
