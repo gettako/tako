@@ -1,0 +1,100 @@
+name: Bug report
+description: Report something that does not work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please use a lowercase title that describes the problem, without a type prefix — for example "compose deploy fails when the compose file is not at the repository root". The label already says it is a bug.
+
+        Do not report security vulnerabilities here; see [SECURITY.md](https://github.com/gettako/tako/blob/main/SECURITY.md) for the private channel.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest sequence that triggers it, starting from a state someone else can recreate.
+      placeholder: |
+        1. Create a service from ...
+        2. Deploy it
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - server (master)
+        - agent (worker node)
+        - console (web UI)
+        - installer / deploy scripts
+        - documentation
+        - not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Update channel
+      options:
+        - stable
+        - nightly
+        - built from source
+        - not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tako version or commit
+      description: Shown in the console under Settings, for example v0.3.1 or nightly+cc74efc.
+      placeholder: "nightly+cc74efc"
+    validations:
+      required: true
+  - type: dropdown
+    id: topology
+    attributes:
+      label: Cluster shape
+      options:
+        - master only
+        - master with worker nodes
+        - not applicable
+    validations:
+      required: true
+  - type: dropdown
+    id: service-type
+    attributes:
+      label: Service type involved
+      options:
+        - git repository (Dockerfile)
+        - git repository (Compose)
+        - prebuilt image
+        - database service
+        - not applicable
+  - type: input
+    id: host
+    attributes:
+      label: Host OS and architecture
+      placeholder: "Ubuntu 24.04, amd64"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant deployment or container logs. Redact tokens, passwords, private domains, and IP addresses before pasting.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+        - label: This is not a security vulnerability (those go through SECURITY.md).
+          required: true

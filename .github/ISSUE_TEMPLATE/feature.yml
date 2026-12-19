@@ -1,0 +1,45 @@
+name: Feature request
+description: Suggest an improvement or a new capability
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please use a lowercase title that describes the capability, without a type prefix — for example "move a service to another node". The label already says it is an enhancement.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: The pain you hit today, in your own setup. Concrete beats abstract.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like Tako to do?
+      description: The behavior you want, not necessarily how to build it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds you use today
+      description: How you get by without it, and what that costs you.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - server (master)
+        - agent (worker node)
+        - console (web UI)
+        - installer / deploy scripts
+        - documentation
+        - not sure
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
