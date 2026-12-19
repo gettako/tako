@@ -31,7 +31,10 @@ Bitwarden confirmed working by the maintainer (#144).
 - ❌ Compose-from-git with no compose path set fails: service creation
   defaults the dockerfile field to "Dockerfile" and the agent uses that
   field as the compose path, so it tries to run the Dockerfile as a
-  compose file (2026-12-19, #147)
+  compose file (2026-12-19, #147). Fixed in code, needs retest on a live
+  cluster: new compose services keep the field empty so the agent
+  auto-detects the compose file, and legacy compose services holding the
+  old "Dockerfile" default are treated as unset.
 - ✅ Pull an image from a private registry with stored credentials:
   image absent locally, pull authenticated, deployment live, image
   present afterwards (2026-12-19)

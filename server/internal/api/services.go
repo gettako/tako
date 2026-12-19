@@ -400,7 +400,7 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		Repository:          s.Repository,
 		Branch:              s.Branch,
 		CommitHash:          s.CommitHash,
-		Dockerfile:          s.Dockerfile,
+		Dockerfile:          orchestrator.EffectiveDockerfile(s),
 		BuildCommand:        s.BuildCommand,
 		ComposeFile:         s.ComposeFile,
 		ComposeServices:     composeServiceResponses(s.ComposeFile),

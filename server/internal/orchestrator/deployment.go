@@ -367,6 +367,11 @@ func (o *Orchestrator) UpdateService(ctx context.Context, id string, p UpdateSer
 		memLimit = *p.MemoryLimitMB
 	}
 
+	dockerfile := fallbackVal(p.Dockerfile, srv.Dockerfile)
+	if p.Dockerfile != nil && NormalizeServiceType(srv.Type, srv.Image, srv.Repository, srv.ComposeFile) == "compose" {
+		dockerfile = *p.Dockerfile
+	}
+
 	_, err = o.db.ExecContext(ctx, `
 		UPDATE services SET
 			name = ?,
@@ -387,7 +392,7 @@ func (o *Orchestrator) UpdateService(ctx context.Context, id string, p UpdateSer
 		fallbackVal(p.Repository, srv.Repository),
 		fallbackVal(p.Branch, srv.Branch),
 		fallbackVal(p.CommitHash, srv.CommitHash),
-		fallbackVal(p.Dockerfile, srv.Dockerfile),
+		dockerfile,
 		fallbackVal(p.BuildCommand, srv.BuildCommand),
 		fallbackVal(p.Image, srv.Image),
 		fallbackVal(p.Replicas, srv.Replicas),
@@ -507,6 +512,18 @@ func (o *Orchestrator) UpdateService(ctx context.Context, id string, p UpdateSer
 	return &updated, nil
 }
 
+const defaultDockerfile = "Dockerfile"
+
+// EffectiveDockerfile returns the dockerfile field as the agent should read it. For a compose
+// service the field is the compose file path and empty means auto-detect, so the "Dockerfile"
+// default that compose services were created with is treated as unset.
+func EffectiveDockerfile(s db.Service) string {
+	if s.Dockerfile == defaultDockerfile && NormalizeServiceType(s.Type, s.Image, s.Repository, s.ComposeFile) == "compose" {
+		return ""
+	}
+	return s.Dockerfile
+}
+
 // NormalizeServiceType normalizes generic service types ("", "app", "docker", "dockerfile")
 // based on deployment source so image-only workloads report "image" and compose stacks report "compose".
 func NormalizeServiceType(rawType, image, repository, composeFile string) string {
@@ -586,8 +603,8 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 	if p.Branch == "" {
 		p.Branch = "main"
 	}
-	if p.Dockerfile == "" {
-		p.Dockerfile = "Dockerfile"
+	if p.Dockerfile == "" && p.Type != "compose" {
+		p.Dockerfile = defaultDockerfile
 	}
 
 	// 1-Click Database Provisioning Defaults
@@ -1511,7 +1528,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			Repository:    o.AuthenticatedCloneURL(bgCtx, srv.Repository),
 			Branch:        srv.Branch,
 			CommitHash:    srv.CommitHash,
-			Dockerfile:    srv.Dockerfile,
+			Dockerfile:    EffectiveDockerfile(srv),
 			BuildCommand:  srv.BuildCommand,
 			Image:         srv.Image,
 			Ports:         ports,
