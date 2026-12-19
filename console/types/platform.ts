@@ -344,10 +344,6 @@ export interface PlatformSettings {
   timezone?: string
   maintenanceWindow?: string
   slackWebhookUrl?: string
-  emailAlertsEnabled?: boolean
-  alertEmail?: string
-  notifyOnOutage?: boolean
-  notifyOnDeployFail?: boolean
   githubConnected?: boolean
   githubRepo?: string
   githubAppId?: string
@@ -366,16 +362,10 @@ export interface PlatformSettings {
   backupRetentionCount?: number
   ipAllowlist?: string
   sessionTimeoutMinutes?: number
-  // SMTP & Telegram
-  smtpHost?: string
-  smtpPort?: number
-  smtpUser?: string
-  smtpPassword?: string
+  // Telegram
   telegramEnabled?: boolean
   telegramBotToken?: string
   telegramChatId?: string
-  notifyOnSecurityAlert?: boolean
-  notifyOnBackupFailure?: boolean
   // Domain & Ingress
   clusterDomain?: string
   dnsProvider?: "http01" | "cloudflare"

@@ -989,7 +989,6 @@ func handleTestS3(orch *orchestrator.Orchestrator) http.HandlerFunc {
 type TestNotificationRequest struct {
 	WebhookURL       string `json:"webhookUrl,omitempty"`
 	SlackWebhookURL  string `json:"slackWebhookUrl,omitempty"`
-	AlertEmail       string `json:"alertEmail,omitempty"`
 	TelegramBotToken string `json:"telegramBotToken,omitempty"`
 	TelegramChatID   string `json:"telegramChatId,omitempty"`
 }
@@ -999,6 +998,34 @@ type NotificationChannelResult struct {
 	OK         bool   `json:"ok"`
 	StatusCode int    `json:"statusCode,omitempty"`
 	Error      string `json:"error,omitempty"`
+}
+
+// telegramAPIBase is a variable so tests can point the Telegram test at a local server.
+var telegramAPIBase = "https://api.telegram.org"
+
+const redactedSettingValue = "••••••••"
+
+// storedTelegramToken returns the saved bot token when the console sends back the masked
+// placeholder it received from the settings API.
+func storedTelegramToken(ctx context.Context, orch *orchestrator.Orchestrator, sent string) string {
+	if sent != redactedSettingValue {
+		return sent
+	}
+	row, err := orch.Queries().GetSetting(ctx, "platform_settings")
+	if err != nil {
+		return ""
+	}
+	var cfg struct {
+		TelegramBotToken string `json:"telegramBotToken"`
+	}
+	if json.Unmarshal([]byte(row.Value), &cfg) != nil {
+		return ""
+	}
+	token, err := security.Decrypt(cfg.TelegramBotToken)
+	if err != nil {
+		return cfg.TelegramBotToken
+	}
+	return token
 }
 
 func dispatchTestWebhook(ctx context.Context, client *http.Client, channel, targetURL string, payload any) NotificationChannelResult {
@@ -1049,7 +1076,7 @@ func handleTestNotifications(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		_ = json.NewDecoder(r.Body).Decode(&req)
 
 		client := &http.Client{Timeout: 4 * time.Second}
-		results := make([]NotificationChannelResult, 0, 2)
+		results := make([]NotificationChannelResult, 0, 3)
 
 		if strings.TrimSpace(req.WebhookURL) != "" {
 			res := dispatchTestWebhook(r.Context(), client, "Discord Webhook", strings.TrimSpace(req.WebhookURL), map[string]any{
@@ -1073,21 +1100,20 @@ func handleTestNotifications(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			results = append(results, res)
 		}
 
+		telegramToken := storedTelegramToken(r.Context(), orch, strings.TrimSpace(req.TelegramBotToken))
+		if telegramToken != "" && strings.TrimSpace(req.TelegramChatID) != "" {
+			res := dispatchTestWebhook(r.Context(), client, "Telegram Bot", telegramAPIBase+"/bot"+telegramToken+"/sendMessage", map[string]any{
+				"chat_id": strings.TrimSpace(req.TelegramChatID),
+				"text":    "Tako test alert: this chat will receive deployment results.",
+			})
+			res.Error = strings.ReplaceAll(res.Error, telegramToken, "[token]")
+			results = append(results, res)
+		}
+
 		if len(results) == 0 {
-			results = append(results, NotificationChannelResult{
-				Channel: "Synthetic Broadcast Pipeline",
-				OK:      true,
-			})
-			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-				Action:     "test_notifications",
-				TargetType: "notifications",
-				TargetID:   "outbound_webhooks",
-				TargetName: "Synthetic Broadcast Pipeline",
-			})
-			RespondJSON(w, http.StatusOK, map[string]any{
-				"ok":      true,
-				"message": "Synthetic test alert dispatched via Synthetic Broadcast Pipeline.",
-				"results": results,
+			RespondJSON(w, http.StatusBadRequest, map[string]any{
+				"ok":    false,
+				"error": "No notification channel is configured. Add a Discord webhook, a Slack webhook or a Telegram bot, then test again.",
 			})
 			return
 		}

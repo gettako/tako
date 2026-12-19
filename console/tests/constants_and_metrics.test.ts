@@ -35,7 +35,6 @@ describe("API Client & Domain Constants Specification", () => {
     expect(DEFAULT_PORTS.CONSOLE).toBe(3000)
     expect(DEFAULT_PORTS.TRAEFIK_WEB).toBe(80)
     expect(DEFAULT_PORTS.TRAEFIK_WEBSECURE).toBe(443)
-    expect(DEFAULT_PORTS.SMTP).toBe(587)
   })
 
   it("defines persistent storage keys, events, and API base", () => {

@@ -293,20 +293,71 @@ func TestSettingsS3AndNotificationTestEndpoints(t *testing.T) {
 		}
 	})
 
-	t.Run("Notifications_Test_Synthetic", func(t *testing.T) {
-		// Empty body -> dispatches via synthetic broadcast pipeline
+	t.Run("Notifications_Test_Without_Channel_Fails", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/settings/notifications/test", bytes.NewReader([]byte("{}")))
 		req.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
 
-		if w.Code != http.StatusOK {
-			t.Fatalf("expected 200 OK, got %d", w.Code)
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 when no channel is configured, got %d: %s", w.Code, w.Body.String())
 		}
-		var resp map[string]any
+		var resp struct {
+			OK      bool   `json:"ok"`
+			Error   string `json:"error"`
+			Message string `json:"message"`
+		}
 		_ = json.NewDecoder(w.Body).Decode(&resp)
-		if resp["ok"] != true {
-			t.Errorf("expected ok=true, got %v", resp["ok"])
+		if resp.OK || resp.Message != "" || !strings.Contains(resp.Error, "No notification channel") {
+			t.Fatalf("a test with nothing configured must fail and say why, got %+v", resp)
+		}
+	})
+
+	t.Run("Notifications_Test_Telegram", func(t *testing.T) {
+		var gotPath, gotChat string
+		telegram := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			gotPath = r.URL.Path
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			gotChat, _ = body["chat_id"].(string)
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer telegram.Close()
+		prev := telegramAPIBase
+		telegramAPIBase = telegram.URL
+		defer func() { telegramAPIBase = prev }()
+
+		post := func(body TestNotificationRequest) (int, struct {
+			OK      bool                        `json:"ok"`
+			Results []NotificationChannelResult `json:"results"`
+		}) {
+			payload, _ := json.Marshal(body)
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/settings/notifications/test", bytes.NewReader(payload))
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			var out struct {
+				OK      bool                        `json:"ok"`
+				Results []NotificationChannelResult `json:"results"`
+			}
+			_ = json.NewDecoder(w.Body).Decode(&out)
+			return w.Code, out
+		}
+
+		code, out := post(TestNotificationRequest{TelegramBotToken: "123:abc", TelegramChatID: "-100200"})
+		if code != http.StatusOK || !out.OK || len(out.Results) != 1 || out.Results[0].Channel != "Telegram Bot" || !out.Results[0].OK {
+			t.Fatalf("telegram test: %d %+v", code, out)
+		}
+		if gotPath != "/bot123:abc/sendMessage" || gotChat != "-100200" {
+			t.Fatalf("telegram request went to %q for chat %q", gotPath, gotChat)
+		}
+
+		telegram.Close()
+		code, out = post(TestNotificationRequest{TelegramBotToken: "123:abc", TelegramChatID: "-100200"})
+		if code != http.StatusBadGateway || out.OK || len(out.Results) != 1 || out.Results[0].Error == "" {
+			t.Fatalf("unreachable telegram must fail: %d %+v", code, out)
+		}
+		if strings.Contains(out.Results[0].Error, "123:abc") {
+			t.Fatalf("the bot token leaked into the error: %q", out.Results[0].Error)
 		}
 	})
 
