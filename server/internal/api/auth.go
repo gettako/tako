@@ -710,62 +710,21 @@ func handleGetPasskeys(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
+// passkeysDisabledMessage explains why passkey registration and login answer 410.
+const passkeysDisabledMessage = "Passkey sign-in is turned off. It never verified a signature, so a credential id alone could log in."
+
+// respondPasskeysDisabled answers a passkey registration or login attempt.
+//
+// Passkeys are off until registration stores a public key and login checks a signed,
+// server-issued challenge. The old flow trusted a bare credential id, which is an identifier
+// and not a secret.
+func respondPasskeysDisabled(w http.ResponseWriter) {
+	RespondError(w, http.StatusGone, passkeysDisabledMessage)
+}
+
 func handleAddPasskey(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req struct {
-			ID           string `json:"id,omitempty"`
-			Name         string `json:"name"`
-			CredentialID string `json:"credentialId,omitempty"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Name) == "" {
-			http.Error(w, `{"error":"Passkey name is required"}`, http.StatusBadRequest)
-			return
-		}
-
-		passkeys := []PasskeyItem{}
-		if s, err := orch.Queries().GetSetting(r.Context(), "user_passkeys"); err == nil {
-			_ = json.Unmarshal([]byte(s.Value), &passkeys)
-		}
-
-		credID := strings.TrimSpace(req.CredentialID)
-		if credID == "" {
-			credID = strings.TrimSpace(req.ID)
-		}
-
-		id := strings.TrimSpace(req.ID)
-		if id == "" {
-			if credID != "" {
-				id = credID
-			} else {
-				id = fmt.Sprintf("pk-%d", time.Now().UnixMilli())
-			}
-		}
-
-		newItem := PasskeyItem{
-			ID:           id,
-			Name:         strings.TrimSpace(req.Name),
-			CredentialID: credID,
-			CreatedAt:    time.Now().UTC().Format(time.RFC3339),
-			LastUsedAt:   "Just now",
-		}
-		passkeys = append(passkeys, newItem)
-
-		data, _ := json.Marshal(passkeys)
-		_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-			Key:   "user_passkeys",
-			Value: string(data),
-		})
-
-		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-			Action:     "add_passkey",
-			TargetType: "user_security",
-			TargetID:   newItem.ID,
-			TargetName: newItem.Name,
-		})
-
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(w).Encode(newItem)
+		respondPasskeysDisabled(w)
 	}
 }
 
@@ -775,116 +734,7 @@ type PasskeyLoginRequest struct {
 
 func handlePasskeyLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req PasskeyLoginRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusBadRequest)
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "Invalid request payload"})
-			return
-		}
-
-		req.CredentialID = strings.TrimSpace(req.CredentialID)
-		if req.CredentialID == "" {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusBadRequest)
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "Credential ID is required"})
-			return
-		}
-
-		clientIP := extractRequestIP(r)
-		rateLimitKey := clientIP + ":passkey:" + req.CredentialID
-		if globalLoginTracker.isBlocked(rateLimitKey) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusTooManyRequests)
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "Too many failed login attempts. Please try again later."})
-			return
-		}
-
-		passkeys := []PasskeyItem{}
-		if s, err := orch.Queries().GetSetting(r.Context(), "user_passkeys"); err == nil {
-			_ = json.Unmarshal([]byte(s.Value), &passkeys)
-		}
-
-		if len(passkeys) == 0 {
-			globalLoginTracker.recordFailure(rateLimitKey)
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "No registered passkey found on this server. Please sign in with password and add a passkey in Profile."})
-			return
-		}
-
-		matchedIndex := -1
-		for i, pk := range passkeys {
-			if pk.ID == req.CredentialID || (pk.CredentialID != "" && pk.CredentialID == req.CredentialID) {
-				matchedIndex = i
-				break
-			}
-		}
-
-		if matchedIndex == -1 {
-			globalLoginTracker.recordFailure(rateLimitKey)
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "Invalid passkey or passkey not registered"})
-			return
-		}
-
-		// Update LastUsedAt for the matched passkey
-		passkeys[matchedIndex].LastUsedAt = "Just now"
-		if data, err := json.Marshal(passkeys); err == nil {
-			_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-				Key:   "user_passkeys",
-				Value: string(data),
-			})
-		}
-
-		users, err := orch.Queries().ListUsers(r.Context())
-		if err != nil || len(users) == 0 {
-			globalLoginTracker.recordFailure(rateLimitKey)
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "User not found"})
-			return
-		}
-
-		globalLoginTracker.reset(rateLimitKey)
-
-		targetUser := users[0]
-		avatar := ""
-		if targetUser.AvatarUrl.Valid {
-			avatar = targetUser.AvatarUrl.String
-		}
-
-		twoFactorEnabled := isUser2FAEnabled(r.Context(), orch, targetUser.ID)
-		token := "tako_tk_" + randomHexID(24)
-		if fullUser, err := orch.Queries().GetUserByID(r.Context(), targetUser.ID); err == nil {
-			orch.RegisterUserSession(token, fullUser, sessionMeta(r))
-		}
-		setSessionCookie(w, r, token)
-
-		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-			Action:     "login_passkey",
-			TargetType: "user",
-			TargetID:   targetUser.ID,
-			TargetName: targetUser.Name,
-		})
-
-		resp := LoginResponse{
-			Token: token,
-			User: AuthUserResponse{
-				ID:               targetUser.ID,
-				Name:             targetUser.Name,
-				Email:            targetUser.Email,
-				Role:             targetUser.Role,
-				AvatarURL:        avatar,
-				TwoFactorEnabled: twoFactorEnabled,
-				CreatedAt:        targetUser.CreatedAt.Format(time.RFC3339),
-			},
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(w).Encode(resp)
+		respondPasskeysDisabled(w)
 	}
 }
 

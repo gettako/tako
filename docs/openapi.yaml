@@ -2499,8 +2499,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/auth/passkey/login:
     post:
-      summary: Passkey authentication login
-      description: Completes WebAuthn / FIDO2 Passkey assertion to authenticate an administrator.
+      summary: Passkey authentication login (disabled)
+      description: Always answers 410. Passkey sign-in is off until login verifies a signed, server-issued challenge against a stored public key.
       operationId: loginPasskey
       tags:
       - Auth
@@ -2512,10 +2512,8 @@ paths:
             schema:
               type: object
       responses:
-        '200':
-          description: Authentication successful
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
+        '410':
+          description: Passkey sign-in is turned off
   /api/v1/auth/logout:
     post:
       summary: Terminate session
@@ -2662,8 +2660,8 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
     post:
-      summary: Register passkey
-      description: Registers a new FIDO2 / WebAuthn passkey for passwordless authentication.
+      summary: Register passkey (disabled)
+      description: Always answers 410. Registration is off until it stores a verified public key.
       operationId: addPasskey
       tags:
       - Auth
@@ -2674,12 +2672,10 @@ paths:
             schema:
               type: object
       responses:
-        '200':
-          description: Passkey registered successfully
-        '400':
-          $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '410':
+          description: Passkey registration is turned off
   /api/v1/auth/passkeys/{id}:
     delete:
       summary: Delete passkey

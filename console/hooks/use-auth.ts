@@ -2,12 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  addPasskey,
   getCurrentUser,
   getPasskeys,
   getSessions,
   login,
-  loginWithPasskey,
   logout,
   removePasskey,
   revokeAllOtherSessions,
@@ -111,23 +109,6 @@ export function usePasskeys() {
   })
 }
 
-export function useAddPasskey() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({
-      name,
-      credentialId,
-    }: {
-      name: string
-      credentialId?: string
-    }) => addPasskey(name, credentialId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: authKeys.passkeys() })
-    },
-  })
-}
-
 export function useRemovePasskey() {
   const queryClient = useQueryClient()
 
@@ -152,17 +133,6 @@ export function useLogin() {
       password: string
       totpCode?: string
     }) => login(email, password, totpCode),
-    onSuccess: () => {
-      queryClient.invalidateQueries()
-    },
-  })
-}
-
-export function useLoginWithPasskey() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (credentialId?: string) => loginWithPasskey(credentialId),
     onSuccess: () => {
       queryClient.invalidateQueries()
     },

@@ -172,18 +172,6 @@ export async function login(
   return res
 }
 
-export async function loginWithPasskey(
-  credentialId?: string
-): Promise<{ token: string }> {
-  const res = await apiPost<{ token: string }>("/auth/passkey/login", {
-    credentialId: credentialId || "",
-  })
-  if (res?.token) {
-    setAuthToken(res.token)
-  }
-  return res
-}
-
 export async function logout(): Promise<void> {
   try {
     await apiPost("/auth/logout")
@@ -246,13 +234,6 @@ export async function getPasskeys(): Promise<UserPasskey[]> {
     lastUsedAt: passkey.lastUsedAt || "Never",
     type: index % 2 === 0 ? "touch_id" : "security_key",
   }))
-}
-
-export async function addPasskey(
-  name: string,
-  credentialId?: string
-): Promise<void> {
-  await apiPost("/auth/passkeys", { name, credentialId })
 }
 
 export async function removePasskey(id: string): Promise<void> {
