@@ -733,6 +733,7 @@ export function adaptSnapshot(snapshot: ApiSnapshot): ClusterSnapshot {
         : snapshot.status === "failed"
           ? "failed"
           : "in_progress",
+    label: snapshot.label,
     createdAt: formatRelativeTime(snapshot.createdAt),
   }
 }

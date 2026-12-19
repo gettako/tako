@@ -292,6 +292,8 @@ export interface ApiSnapshot {
   sizeMb: number
   checksum: string
   status: string
+  /** Why it was taken, for example "before moving from nightly+a1b2c3d to stable". */
+  label?: string
   createdAt: string
 }
 
@@ -384,10 +386,39 @@ export interface ApiOtaNode {
 export interface ApiOtaRun {
   id: string
   target: string
+  tag?: string
+  /** Set when the run moves the cluster to this channel. */
+  channel?: "stable" | "nightly"
   snapshotId?: string
   state: "running" | "succeeded" | "failed"
   message?: string
   nodes: ApiOtaNode[]
+}
+
+export type ApiChannel = "stable" | "nightly"
+
+/** Whether the cluster may move to a channel, and the build it would install. */
+export interface ApiChannelOption {
+  channel: ApiChannel
+  current?: boolean
+  allowed: boolean
+  requiresConfirmation?: boolean
+  /** Why the move is refused, or what it costs. */
+  reason?: string
+  target?: {
+    label: string
+    tag?: string
+    commit: string
+    schemaVersion: number
+    protocolVersion: number
+  }
+}
+
+export interface ApiChannelInfo {
+  channel: ApiChannel
+  schemaVersion: number
+  protocolVersion: number
+  options: ApiChannelOption[]
 }
 
 export interface ApiSystemVersion {

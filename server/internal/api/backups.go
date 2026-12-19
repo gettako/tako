@@ -39,6 +39,7 @@ type ClusterBackupSnapshot struct {
 	Checksum  string  `json:"checksum"`
 	Status    string  `json:"status"`
 	Source    string  `json:"source,omitempty"`
+	Label     string  `json:"label,omitempty"` // why it was taken, for example the channel and build it was taken on
 	CreatedAt string  `json:"createdAt"`
 }
 
@@ -123,6 +124,12 @@ func registerBackupRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 // ExecuteSnapshot performs an online SQLite snapshot via VACUUM INTO, archives it to .tar.gz,
 // optionally syncs with default S3 destination, and updates cluster_settings.
 func ExecuteSnapshot(ctx context.Context, orch *orchestrator.Orchestrator) (*ClusterBackupSnapshot, error) {
+	return ExecuteLabeledSnapshot(ctx, orch, "")
+}
+
+// ExecuteLabeledSnapshot is ExecuteSnapshot with a label that is kept in the snapshot list and the
+// audit log, so a snapshot taken before a risky step says what it was taken before.
+func ExecuteLabeledSnapshot(ctx context.Context, orch *orchestrator.Orchestrator, label string) (*ClusterBackupSnapshot, error) {
 	start := time.Now()
 	now := start.UTC()
 	dateStr := now.Format("2006-01-02-150405")
@@ -187,6 +194,7 @@ func ExecuteSnapshot(ctx context.Context, orch *orchestrator.Orchestrator) (*Clu
 		SizeMb:    float64(int(sizeMb*100)) / 100,
 		Checksum:  checksum,
 		Status:    "completed",
+		Label:     label,
 		CreatedAt: now.Format(time.RFC3339),
 	}
 
@@ -237,6 +245,7 @@ func ExecuteSnapshot(ctx context.Context, orch *orchestrator.Orchestrator) (*Clu
 			"sizeMb":     snapshot.SizeMb,
 			"checksum":   checksum,
 			"durationMs": durationMs,
+			"label":      label,
 		},
 	})
 

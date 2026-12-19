@@ -8,6 +8,8 @@ import {
   type ApiRegistry,
   type ApiSnapshot,
   type ApiOtaRun,
+  type ApiChannel,
+  type ApiChannelInfo,
   type ApiSystemVersion,
   type ApiUser,
 } from "@/lib/api"
@@ -251,6 +253,24 @@ export async function startOta(nodeIds: string[] = []): Promise<ApiOtaRun> {
   const res = await withDeployDrain((force) =>
     apiPost<{ run: ApiOtaRun }>(`/system/ota${force ? "?force=true" : ""}`, {
       nodeIds,
+    })
+  )
+  return res.run
+}
+
+export async function getChannelInfo(): Promise<ApiChannelInfo> {
+  return apiGet<ApiChannelInfo>("/system/channel")
+}
+
+/** Moves every node to channel after a labelled snapshot; confirm is needed for stable to nightly. */
+export async function switchChannel(
+  channel: ApiChannel,
+  confirm = false
+): Promise<ApiOtaRun> {
+  const res = await withDeployDrain((force) =>
+    apiPost<{ run: ApiOtaRun }>(`/system/channel${force ? "?force=true" : ""}`, {
+      channel,
+      confirm,
     })
   )
   return res.run

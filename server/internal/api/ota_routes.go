@@ -27,7 +27,7 @@ func (c otaCluster) Nodes(ctx context.Context) ([]otaNodeInfo, error) {
 	out := make([]otaNodeInfo, 0, len(nodes))
 	for _, n := range nodes {
 		out = append(out, otaNodeInfo{
-			ID: n.ID, Name: n.Name, Commit: n.AgentCommit,
+			ID: n.ID, Name: n.Name, Commit: n.AgentCommit, Channel: n.AgentChannel,
 			Master:    n.Role == "master" || n.Role == "leader",
 			Connected: c.orch.GetAgentSession(n.ID) != nil,
 		})
@@ -52,6 +52,8 @@ func otaDataDir() string {
 func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	coord := newOTACoordinator(otaCluster{orch}, otaDataDir())
 	coord.Resume(context.Background())
+
+	registerChannelRoutes(r, orch, coord)
 
 	// GET /api/v1/system/ota: the latest run, or null.
 	r.Get("/ota", func(w http.ResponseWriter, r *http.Request) {

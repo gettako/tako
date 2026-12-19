@@ -5,7 +5,9 @@
 # survives the agent and the server being recreated.
 #
 # In:  TARGET (commit), TAG (release tag, stable nodes only), SERVICES (compose services in
-#      update order), STATUS_FILE.
+#      update order), STATUS_FILE, SWITCH (set when the update moves the node to the other
+#      channel: stable to nightly clones the source and builds it, nightly to stable pulls the
+#      release; without it a node refuses an update for a channel it does not run).
 # Out: STATUS_FILE, a one-line JSON: state is fetching, building, restarting, verifying,
 #      rolling_back, done, rolled_back or failed. Exit 0 only for done.
 set -u
@@ -87,16 +89,45 @@ CHANNEL=$(sed -n 's/^channel=//p' "$DIR/channel" 2>/dev/null | head -n 1)
 [ -n "$CHANNEL" ] || { [ -d "$SRC/.git" ] && CHANNEL=nightly; }
 WANT=nightly
 [ -z "$TAG" ] || WANT=stable
-[ "$CHANNEL" = "$WANT" ] || { status failed "this node runs the ${CHANNEL:-unknown} channel but the update is for $WANT"; exit 1; }
+if [ "$CHANNEL" != "$WANT" ] && { [ -z "${SWITCH:-}" ] || [ -z "$CHANNEL" ]; }; then
+	status failed "this node runs the ${CHANNEL:-unknown} channel but the update is for $WANT"
+	exit 1
+fi
 
 # set_tag points the Tako image lines of the compose file at release $1.
 set_tag() {
 	sed -E "s#(image: ghcr\.io/gettako/tako-(server|console|agent):)[^[:space:]]+#\1$1#" "$COMPOSE.rollback" >"$COMPOSE.new" && mv "$COMPOSE.new" "$COMPOSE"
 }
 
+# The two compose forms. A stable file names release images; a nightly one builds from $SRC,
+# the console from its subdirectory. Both rewrite $COMPOSE.rollback, the copy of the file as it was.
+to_nightly_compose() {
+	awk -v src="$SRC" '
+	/^    image: ghcr\.io\/gettako\/tako-(server|console|agent):/ {
+		name = $0; sub(/^    image: ghcr\.io\/gettako\/tako-/, "", name); sub(/:.*/, "", name)
+		ctx = src; df = name "/Dockerfile"
+		if (name == "console") { ctx = src "/console"; df = "Dockerfile" }
+		print "    build:"; print "      context: " ctx; print "      dockerfile: " df
+		print "    image: tako-" name ":local"; next }
+	{ print }' "$COMPOSE.rollback" >"$COMPOSE.new" && mv "$COMPOSE.new" "$COMPOSE"
+}
+
+to_stable_compose() { # tag
+	awk -v tag="$1" '
+	/^    build:$/ || /^      context: / || /^      dockerfile: / { next }
+	/^    image: tako-(server|console|agent):local$/ {
+		name = $0; sub(/^    image: tako-/, "", name); sub(/:local$/, "", name)
+		print "    image: ghcr.io/gettako/tako-" name ":" tag; next }
+	{ print }' "$COMPOSE.rollback" >"$COMPOSE.new" && mv "$COMPOSE.new" "$COMPOSE"
+}
+
 rollback_stable() { # reason
 	status rolling_back "$1; restoring $PREV"
 	cp "$COMPOSE.rollback" "$COMPOSE"
+	# A node that came from source gets its previous images back under the name its file uses.
+	for s in $SERVICES; do
+		docker image inspect "tako-$s:rollback" >/dev/null 2>&1 && docker tag "tako-$s:rollback" "tako-$s:local" >>"$LOG" 2>&1
+	done
 	if (cd "$DIR" && docker compose up -d --no-build --no-deps $SERVICES) >>"$LOG" 2>&1; then
 		status rolled_back "$1; restored $PREV"
 		exit 1
@@ -104,6 +135,63 @@ rollback_stable() { # reason
 	status failed "$1; restoring the previous release also failed, fix it on the node"
 	exit 2
 }
+
+# Moving to the other channel: the same ordered, gated recreate, with the compose file rewritten
+# for the new channel and put back if anything fails. The channel file changes only at the end.
+if [ "$CHANNEL" != "$WANT" ]; then
+	FULL=$TARGET
+	if [ "$WANT" = stable ]; then
+		PREV=$(git -C "$SRC" rev-parse HEAD 2>/dev/null) || { status failed "no git checkout at $SRC"; exit 1; }
+		status fetching "pulling $TAG; containers keep running"
+		for s in $SERVICES; do
+			docker pull "ghcr.io/gettako/tako-$s:$TAG" >>"$LOG" 2>&1 ||
+				{ status failed "could not pull tako-$s:$TAG; nothing was restarted and the node still runs $PREV on nightly"; exit 1; }
+		done
+		for s in $SERVICES; do
+			docker tag "tako-$s:local" "tako-$s:rollback" >>"$LOG" 2>&1 || true
+		done
+		cp "$COMPOSE" "$COMPOSE.rollback"
+		to_stable_compose "$TAG" || { cp "$COMPOSE.rollback" "$COMPOSE"; status failed "could not rewrite the compose file for $TAG; nothing was restarted"; exit 1; }
+	else
+		PREV=$(sed -n 's/^version=//p' "$DIR/channel" 2>/dev/null | head -n 1)
+		[ -n "$PREV" ] || PREV=unknown
+		status fetching "getting the source; containers keep running"
+		if [ -d "$SRC/.git" ]; then
+			git -C "$SRC" fetch -q origin >>"$LOG" 2>&1 || { status failed "git fetch failed; nothing was restarted"; exit 1; }
+		else
+			rm -rf "$SRC.new"
+			git clone -q "${TAKO_REPO:-https://github.com/gettako/tako.git}" "$SRC.new" >>"$LOG" 2>&1 &&
+				rm -rf "$SRC" && mv "$SRC.new" "$SRC" ||
+				{ status failed "could not clone the source; nothing was restarted and $PREV is still running"; exit 1; }
+		fi
+		FULL=$(git -C "$SRC" rev-parse "$TARGET^{commit}" 2>/dev/null) || { status failed "commit $TARGET is not on origin; nothing was restarted"; exit 1; }
+		git -C "$SRC" reset -q --hard "$FULL"
+		cp "$COMPOSE" "$COMPOSE.rollback"
+		to_nightly_compose || { cp "$COMPOSE.rollback" "$COMPOSE"; status failed "could not rewrite the compose file for the source build; nothing was restarted"; exit 1; }
+		status building "building $FULL; containers keep running"
+		if ! (cd "$DIR" && docker compose build \
+			--build-arg "TAKO_COMMIT=$FULL" --build-arg "TAKO_CHANNEL=nightly" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" $SERVICES) >>"$LOG" 2>&1; then
+			cp "$COMPOSE.rollback" "$COMPOSE"
+			status failed "build failed; nothing was restarted and $PREV is still running"
+			exit 1
+		fi
+	fi
+	for s in $SERVICES; do
+		status restarting "recreating $s"
+		[ "$s" = agent ] && rm -f "$CONFIRM"
+		(cd "$DIR" && docker compose up -d --no-build --no-deps "$s") >>"$LOG" 2>&1 || rollback_stable "recreating $s failed"
+		status verifying "waiting for $s to prove itself"
+		gate "$s" || rollback_stable "$s did not become healthy on the $WANT channel"
+	done
+	if [ "$WANT" = stable ]; then
+		printf 'channel=stable\nversion=%s\n' "$TAG" >"$DIR/channel"
+		status done "now on the stable channel, running $TAG"
+	else
+		printf 'channel=nightly\n' >"$DIR/channel"
+		status done "now on the nightly channel, running $FULL"
+	fi
+	exit 0
+fi
 
 if [ "$WANT" = stable ]; then
 	FULL=$TARGET
