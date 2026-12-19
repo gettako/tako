@@ -12,7 +12,8 @@ Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 Latest partial pass: 2026-12-19, cluster on `dev+6d218fc` (registry
 credentials, autoscaling retest, canonical route retest, password
 change, CLI reset-password, honest control-plane labels, stable
-release images).
+release images). Latest manual check: 2026-12-19, passkey with real
+Bitwarden confirmed working by the maintainer (#144).
 
 ## Deploy sources
 
@@ -189,8 +190,9 @@ release images).
   signature from another key refused, user handle naming someone else
   refused, challenge used once and expiring, one user cannot list,
   finish or delete another's passkey (2026-12-19, #144)
-- 🙋 Passkey register and login with real Bitwarden in a browser (not
-  tested live), plus a phone passkey and a hardware key
+- ✅ Passkey with real Bitwarden in a browser, confirmed working by the
+  maintainer (2026-12-19, #144); a phone passkey and a hardware key
+  are still untested
 - ✅ GitHub App private key, webhook secret, and client secret stored
   encrypted at rest; repository sync still works (2026-12-18, #84)
 - ✅ Creating a service on an unregistered node is refused (code landed
@@ -297,8 +299,9 @@ Automatable, just not done yet:
 
 Needs a human (🙋 maintainer manual test):
 
-- 🙋 Passkey registration and login with real Bitwarden, a phone and a
-  security key in a browser, including removing a passkey (#144)
+- 🙋 Passkey with a phone and a security key in a browser, including
+  removing a passkey; real Bitwarden already confirmed working
+  2026-12-19 (#144)
 - 🙋 TOTP two-factor enrolment with a real authenticator app, login with
   a live code, and recovery when the code is wrong
 - 🙋 Mobile console on a real phone: bottom tab bar, dialogs, terminal,
