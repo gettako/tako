@@ -83,3 +83,17 @@ The console restarts during a control plane update and takes a minute or two. If
 ## Removing a node fails with "agent is offline"
 
 Cleaning up a machine needs its agent online. Detach the node instead, then run `install.sh --uninstall` on the machine. See [Removing Tako](/guides/uninstall).
+
+## You forgot the admin password
+
+On the master, run:
+
+```bash
+tako user reset-password admin@example.com
+```
+
+It asks for the new password twice (at least 8 characters), signs that account out everywhere, and records the reset in the audit log. Add `--generate` to get a random password printed once instead. The `tako` command is installed by the installer; on a master installed before it existed, run the same thing directly:
+
+```bash
+docker exec -it tako-server /app/tako-server user reset-password admin@example.com
+```

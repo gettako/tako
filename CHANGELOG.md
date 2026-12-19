@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Reset a lost password from the host.** `tako user reset-password <email>` on the master asks for a new password (or prints a random one with `--generate`), signs the account out everywhere and records the reset in the audit log. The installer puts `tako` in `/usr/local/bin`; on an older master use `docker exec -it tako-server /app/tako-server user reset-password <email>`.
+
+### Fixed
+- **Changing a password signs out the account's other sessions.** A session opened before the change kept working, so a stolen or forgotten session survived a password change. The session that made the change stays signed in. (#118)
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

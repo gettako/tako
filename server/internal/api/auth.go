@@ -546,11 +546,15 @@ func handleChangePassword(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
+		// A stolen or forgotten session must not outlive the password it was opened with.
+		revoked := orch.RevokeOtherUserSessions(dbUser.ID, extractAuthToken(r))
+
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "change_password",
 			TargetType: "user",
 			TargetID:   dbUser.ID,
 			TargetName: dbUser.Name,
+			Metadata:   map[string]interface{}{"sessionsRevoked": revoked},
 		})
 
 		w.Header().Set("Content-Type", "application/json")
