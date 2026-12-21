@@ -1,71 +1,87 @@
 ---
 title: "Limitations"
-description: "The honest trade-offs, so you can judge whether TAKO fits your infrastructure."
+description: "The trade-offs, so you can judge whether TAKO fits your infrastructure."
 ---
 
-TAKO is early and deliberately small. These are the trade-offs that
-come with that, stated plainly so you can judge the fit before you
-install anything.
+TAKO is early and deliberately small. These are the trade-offs, stated
+plainly so you can judge the fit before you install anything.
 
----
+## One master
 
-### 1. Single-Master Architecture (SQLite WAL)
-- **Single-Writer Model**: State lives in an embedded **SQLite** database (WAL mode) on the master node, so there is no PostgreSQL or Redis to operate.
-- **No consensus protocol**: There is no Raft, quorum or leader election. The `leader` node role is only the label of the master.
-- **Limitation**: Only one master can write at a time. There is no active-active multi-master mode; if the master dies, management is down until you restore it (running containers keep serving).
-- **Recommended Strategy**: Schedule the built-in S3 snapshots of the SQLite database. A replacement master can be restored from the latest snapshot; see [Backups](/guides/backups).
+State lives in an embedded SQLite database (WAL mode) on the master, so
+there is no PostgreSQL or Redis to operate. There is also no Raft, quorum
+or leader election: the `leader` node role is only the master's label, and
+there is no active-active mode. If the master dies, management is down
+until you restore it. Running containers keep serving.
 
----
+Schedule the built-in S3 snapshots. A replacement master can be restored
+from the latest one; see [Backups](/guides/backups).
 
-### 2. Standard Docker-Centric Orchestration (Non-Kubernetes)
-- **Direct Container Management**: TAKO orchestrates containers directly through the local Docker Engine API on each agent node.
-- **Limitation**: TAKO intentionally avoids Kubernetes abstractions (such as Pods, StatefulSets, DaemonSets, Helm charts, or CRDs).
-- **When to Choose Alternatives**: If your organization has strict compliance requirements mandating the CNCF/Kubernetes ecosystem, or requires complex multi-cluster service meshes (e.g., Istio, Linkerd), a pure Kubernetes platform is the appropriate choice.
+## Docker, not Kubernetes
 
----
+TAKO talks to the Docker Engine API on each agent node directly. There are
+no Pods, StatefulSets, Helm charts or CRDs. If your organization requires
+the Kubernetes ecosystem or a service mesh, use a Kubernetes platform.
 
-### 3. Stateful Storage & Shared Volume Limitations
-- **Node-Local Storage**: Persistent container volumes are stored on the local disk of the node hosting the container.
-- **Limitation**: If a container is rescheduled or manually migrated to a different physical node, its local persistent volume does not automatically replicate across machines.
-- **Recommended Strategy**: For stateful applications requiring high availability across multiple physical nodes, leverage external S3-compatible object storage (e.g., AWS S3, Cloudflare R2, MinIO) or mount a distributed filesystem at the OS level (such as NFS, AWS EFS, or Ceph).
+## Volumes stay on their node
 
----
+Persistent volumes live on the local disk of the node running the
+container. Move the container to another node and the volume does not
+follow. For data that must survive across nodes, use S3-compatible object
+storage or mount a distributed filesystem (NFS, EFS, Ceph) yourself.
 
-### 4. Global Multi-Node Ingress Load Balancing
-- **Per-Node Traefik Ingress**: Every TAKO node runs an independent local Traefik instance managing routes for containers residing on that specific node.
-- **Limitation**: Traefik on Node A does not automatically proxy or load-balance incoming HTTP requests to containers running on Node B.
-- **Recommended Strategy**: If you run multiple replicas of a service across separate nodes and wish to balance traffic under a single domain name, place an external load balancing layer in front of the nodes:
-  - **Cloudflare Load Balancing / DNS Round-Robin**
-  - **Upstream Hardware or Cloud Load Balancer** (HAProxy, AWS ALB, NGINX)
+## No load balancing across nodes
 
----
+Every node runs its own Traefik for the containers on that node. Node A
+does not proxy traffic to containers on node B. If you run replicas on
+several nodes behind one domain, put a load balancer in front: Cloudflare
+Load Balancing, DNS round-robin, or your provider's load balancer.
 
-### 5. Node Operating System Requirements
-- **Kernel Requirements**: `tako-server` and `tako-agent` require a modern Linux environment with cgroups v2 and Docker Engine support.
-- **Limitation**: Production nodes cannot run natively on Windows Server or macOS (although the TAKO Console and CLI tooling can run on any operating system for local development).
+## Linux only
 
----
+`tako-server` and `tako-agent` need Linux with cgroups v2 and Docker
+Engine. Nodes cannot run on Windows Server or macOS.
 
-### 6. One Internal CA, No Rotation Tooling Yet
-- **Current state**: Agent connections use mutual TLS, signed by a single CA on the master. The CA lasts ten years and there is no command to rotate it. The server certificate can be regenerated through the API (`POST /api/v1/nodes/server-cert/regenerate`), but there is no console button for it yet.
-- **Consequence**: If the CA is lost (database gone, no snapshot), every agent node has to be enrolled again. If the encryption secret in `.env` changes, the stored CA key can no longer be read.
-- **Recommended Strategy**: Keep [snapshots](/guides/backups) and a copy of `/opt/tako/.env`. Still limit port `50051` to your agent nodes where you can.
+## One internal CA, no rotation yet
 
----
+Agent connections use mutual TLS, signed by a single CA on the master. The
+CA lasts ten years and there is no command to rotate it. The server
+certificate can be regenerated through the API
+(`POST /api/v1/nodes/server-cert/regenerate`), but there is no console
+button for it yet.
 
-### 7. Pre-1.0 Releases and Channels
-- **Current state**: Releases are tagged and published as images on GHCR. The installer installs the latest one by default (the **stable** channel) and `--version vX.Y.Z` pins a release. `--nightly` builds `main` on the node instead. **Update Platform** in the console updates the cluster on its own channel, and moves the whole cluster to the other one after a snapshot. The installer refuses to move an installed node.
-- **Limitation**: TAKO is pre-1.0, so any release can change behavior or the database in ways that need your attention, and nothing promises compatibility between releases. A nightly node follows every commit on `main` and can break at any time. Moving from stable to nightly needs a confirmation and closes the way back until a release catches up with the database. Moving from nightly to stable is refused while the latest release has an older database schema or agent protocol than the cluster runs.
-- **Recommended Strategy**: Run stable, snapshot before every update and read the [release notes](https://github.com/gettako/tako/releases) first. See [Upgrading](/guides/upgrading).
+If the CA is lost (database gone, no snapshot), every agent node has to be
+enrolled again. If the encryption secret in `.env` changes, the stored CA
+key can no longer be read. Keep snapshots and a copy of `/opt/tako/.env`,
+and limit port `50051` to your agent nodes where you can.
 
----
+## Pre-1.0 releases
 
-### Decision Matrix
+Releases are tagged and published as images on GHCR. The installer
+installs the latest one by default (the **stable** channel);
+`--version vX.Y.Z` pins a release and `--nightly` builds `main` on the
+node instead. **Update Platform** in the console updates the cluster on
+its own channel, and moves the whole cluster to the other one after a
+snapshot. The installer refuses to move an installed node.
 
-| Scenario | Suitable for TAKO? | Alternative Solutions |
+Any release can change behavior or the database in ways that need your
+attention. Nothing promises compatibility between releases. A nightly
+node follows every commit on `main` and can break at any time. Moving from
+stable to nightly needs a confirmation and closes the way back until a
+release catches up with the database. Moving from nightly to stable is
+refused while the latest release has an older database schema or agent
+protocol than the cluster runs.
+
+Run stable, snapshot before every update, and read the
+[release notes](https://github.com/gettako/tako/releases) first. See
+[Upgrading](/guides/upgrading).
+
+## Fit
+
+| Scenario | Fit | Look at instead |
 | :--- | :---: | :--- |
-| Single VPS or a small fleet of servers | **Good fit** | Coolify, Dokploy |
-| Web applications, APIs, background workers | **Good fit** | Render, Heroku |
-| Small, cheap VPS instances | **Good fit** | Dokploy |
-| Thousands of servers requiring active-active multi-region masters | Not Recommended | Kubernetes (EKS/GKE), Nomad |
-| Absolute requirement for Kubernetes CRDs / Helm charts | Not Recommended | K3s, Talos Linux, Kubernetes |
+| Single server or a small fleet | **Good** | Coolify, Dokploy |
+| Web applications, APIs, background workers | **Good** | Render, Heroku |
+| Small, cheap servers | **Good** | Dokploy |
+| Thousands of servers, active-active multi-region | Not recommended | Kubernetes, Nomad |
+| Kubernetes CRDs or Helm charts required | Not recommended | K3s, Talos, Kubernetes |
