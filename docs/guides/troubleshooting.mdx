@@ -78,7 +78,7 @@ To see what is using a port: `sudo ss -ltnup | grep :<PORT>`.
 
 ## The console cannot be reached after an update
 
-The console restarts during a control plane update and takes a minute or two. If it stays down, check `cd /opt/tako && docker compose ps` and the server logs.
+The console restarts during a master update and takes a minute or two. If it stays down, check `cd /opt/tako && docker compose ps` and the server logs.
 
 ## Removing a node fails with "agent is offline"
 

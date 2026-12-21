@@ -1,11 +1,11 @@
 ---
 title: "Architecture"
-description: "How the control plane, agents and Traefik routing fit together."
+description: "How the master, agents and Traefik routing fit together."
 ---
 
 ## Architectural Overview
 
-TAKO splits into a **control plane** on the master node and an **agent** on every node, including the master itself.
+Tako splits into a **master** (`tako-server`) and an **agent** on every node, including the master itself.
 
 ```mermaid
 flowchart TD
@@ -52,7 +52,7 @@ flowchart TD
 
 ## Core Components
 
-### 1. Control Plane (`tako-server`)
+### 1. Master (`tako-server`)
 Written in **Go**, `tako-server` holds all platform state:
 - **REST API (`:8080`)**: Used by the console and by API clients to manage projects, services, deployments, nodes, users and audit logs.
 - **gRPC Server (`:50051`)**: Holds the persistent bidirectional streams agents dial in on. Connections use **mutual TLS**: the server presents a certificate from its internal CA and requires a node certificate on every call except enrollment (see [Agent security](#agent-security)).
@@ -68,7 +68,7 @@ A standalone **Go** daemon on every managed node:
 ### 3. Operator Console (`tako-console`)
 A modern web application built with **Next.js 16**, **React 19**, **Tailwind CSS**, and **Base UI / shadcn**:
 - **API proxy**: Next.js API routes (`/api/v1/[...path]`) proxy browser requests to `tako-server`, so the browser only talks to the console origin.
-- **Live telemetry**: Node CPU, RAM, disk and network metrics, container states and deployment progress, streamed from the server.
+- **Live metrics**: Node CPU, RAM, disk and network metrics, container states and deployment progress, streamed from the server.
 
 ---
 

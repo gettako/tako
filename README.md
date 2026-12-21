@@ -48,7 +48,7 @@ On a Linux server (x86_64 or arm64) with root access:
 curl -fsSL https://gettako.dev/install.sh | bash
 ```
 
-The installer sets up Docker, Traefik, the control plane and the console, then
+The installer sets up Docker, Traefik, the master and the console, then
 prints the console URL and your first-login credentials.
 
 Add an agent node from **Nodes → Add Node** in the console, or run the command it

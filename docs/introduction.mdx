@@ -27,7 +27,7 @@ other way around.
   See [Architecture](/architecture#agent-security).
 - **No database to operate.** All state lives in an embedded SQLite
   database (WAL mode) on the master. There is no PostgreSQL, Redis or
-  message broker to run alongside the control plane, and backups are
+  message broker to run alongside the master, and backups are
   single-file snapshots.
 - **Local routing per node.** Every node runs Traefik, which watches a
   local directory of route files the agent writes. Deploys and rollbacks
@@ -38,8 +38,8 @@ other way around.
 
 | Component | What it does |
 | :--- | :--- |
-| `tako-server` | Go control plane on the master: REST API (`:8080`), gRPC server for agents (`:50051`), SQLite state, scheduler |
-| `tako-agent` | Go daemon on every node: talks to the local Docker engine, writes Traefik routes, streams logs and telemetry |
+| `tako-server` | Go master: REST API (`:8080`), gRPC server for agents (`:50051`), SQLite state, scheduler |
+| `tako-agent` | Go agent on every node: talks to the local Docker engine, writes Traefik routes, streams logs and metrics |
 | `tako-console` | Next.js operator interface (`:3000`), proxies `/api/v1` to the server |
 
 ## What you can do with it
@@ -61,7 +61,7 @@ other way around.
     Install the master and deploy your first application.
   </Card>
   <Card title="Architecture" icon="diagram-project" href="/architecture">
-    How the control plane, agents and Traefik routing fit together.
+    How the master, agents and Traefik routing fit together.
   </Card>
   <Card title="Deployments" icon="server" href="/guides/deployments">
     Git, images, environment variables, health checks and rollbacks.

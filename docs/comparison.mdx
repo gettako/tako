@@ -18,11 +18,11 @@ maintainer's own description, not a neutral benchmark.
 
 | Architectural Aspect | Coolify (v4) | Dokploy | Tako |
 | :--- | :--- | :--- | :--- |
-| **Control Plane Language & Framework** | PHP 8.3+ / Laravel 11 (Blade + Livewire + Alpine.js) | TypeScript / Next.js (React Server Components + API Routes) | **Go** (`tako-server`) + **Next.js 16** (`tako-console`) |
+| **Master Language & Framework** | PHP 8.3+ / Laravel 11 (Blade + Livewire + Alpine.js) | TypeScript / Next.js (React Server Components + API Routes) | **Go** (`tako-server`) + **Next.js 16** (`tako-console`) |
 | **Agent on Each Node** | No dedicated daemon (executes remote Docker commands via SSH) | Native Docker Swarm Worker daemon | **Standalone Go Agent** (`tako-agent`) |
 | **Metadata Database** | PostgreSQL 15 | PostgreSQL | **Embedded SQLite WAL** (Zero external DB ops) |
 | **Cache & Queue Broker** | Redis 7 | Internal Node.js runtime / PostgreSQL | **Internal Go Channels & Goroutines** |
-| **Real-time Protocol & Telemetry** | WebSockets (Laravel Reverb / Soketi) | Next.js Server-Sent Events / WebSockets | **gRPC Bidirectional Streaming** (`StreamTasks`, `StreamTelemetry`) |
+| **Real-time Protocol & Metrics** | WebSockets (Laravel Reverb / Soketi) | Next.js Server-Sent Events / WebSockets | **gRPC Bidirectional Streaming** (`StreamTasks`, `StreamTelemetry`) |
 | **Multi-Server Communication Model** | **SSH Push Model**: Master initiates SSH into port 22 on target servers | **Docker Swarm Overlay**: Nodes join a Docker Swarm cluster | **Outbound-Only gRPC**: Agent dials out to Master; **0 inbound ports** on agent nodes |
 | **Node Firewall Security** | Requires inbound SSH port (22) open to public / master | Requires Swarm ports (`2377`, `7946`, `4789`) open | **Agent nodes can sit behind NAT / Firewall** |
 | **Reverse Proxy & Ingress** | Traefik (HTTP & TCP routing via Docker labels) | Traefik (Docker Swarm provider) | Traefik (Local dynamic file provider via `/etc/tako/traefik/dynamic`) |
@@ -38,7 +38,7 @@ maintainer's own description, not a neutral benchmark.
   - Extensive "one-click" open-source template library (WordPress, Ghost, databases, message queues).
   - No need to install third-party daemon binaries on target servers beyond standard Docker and SSH.
 * **Trade-offs**:
-  - **Heavier control plane**: PHP-FPM, PostgreSQL, Redis and a WebSocket daemon all run on the master before any of your applications do.
+  - **Heavier master**: PHP-FPM, PostgreSQL, Redis and a WebSocket daemon all run on the master before any of your applications do.
   - **SSH Security Surface**: The master server must securely store root SSH private keys for every worker. If the master server is compromised, all connected worker machines are exposed.
   - **Isolated Multi-Server Traffic**: Adding servers does not configure automatic load balancing; each server operates independently and requires an external load balancer (such as Cloudflare).
 
@@ -79,7 +79,7 @@ flowchart TD
 - **Choose Coolify if**: You want an extensive library of pre-packaged application templates (WordPress, Strapi, MinIO), have VPS instances with at least 2 GB+ RAM, and are comfortable managing SSH key access across servers.
 - **Choose Dokploy if**: You want native Docker Swarm replica distribution across multiple servers and prefer a full-stack TypeScript ecosystem.
 - **Choose Tako if**:
-  - You want a lean control plane on small, cheap VPS instances.
+  - You want a lean master on small, cheap VPS instances.
   - Network security is paramount: agent nodes must not open any inbound ports and no SSH private keys may reside on the master server.
   - You want health-checked deployments with automatic rollback and live logs/metrics.
-  - You do not want to operate PostgreSQL/Redis just to power the control plane.
+  - You do not want to operate PostgreSQL/Redis just to power the master.

@@ -26,11 +26,11 @@ The installer refuses to move an installed node to the other channel; the consol
 
 Open **Settings → Overview** and choose **Update Platform**. **Whole cluster** updates Tako itself, with the checks described below; **Traefik ingress** restarts the ingress container on every node, keeping certificates and routes. A single node can also be updated from its card in **Nodes**.
 
-Running application containers keep serving while the control plane restarts.
+Running application containers keep serving while the master restarts.
 
 ### Running deployments
 
-An update restarts the agent, Traefik or the control plane, which would cut a build or deploy in half. While any deployment is queued, building or deploying, the update is refused and lists them. Wait for them to finish, or confirm **Update anyway**.
+An update restarts the agent, Traefik or the master, which would cut a build or deploy in half. While any deployment is queued, building or deploying, the update is refused and lists them. Wait for them to finish, or confirm **Update anyway**.
 
 A stopping agent also waits up to five minutes for running deployments to finish (`TAKO_SHUTDOWN_GRACE`). That needs `stop_grace_period: 6m` on the `tako-agent` service, which new installs have; on an existing node add it to `/opt/tako/docker-compose.yml`. If a deployment is interrupted anyway, the master marks it live or failed within seconds of the agent coming back.
 
