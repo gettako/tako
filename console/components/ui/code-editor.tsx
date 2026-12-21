@@ -45,10 +45,6 @@ export function CodeEditor({
 }: CodeEditorProps) {
   const [copied, setCopied] = React.useState(false)
 
-  const textareaRef = React.useRef<HTMLTextAreaElement>(null)
-  const preRef = React.useRef<HTMLPreElement>(null)
-  const lineNumbersRef = React.useRef<HTMLDivElement>(null)
-
   const highlightedHtml = React.useMemo(() => {
     try {
       const langKey =
@@ -71,20 +67,6 @@ export function CodeEditor({
     const split = (value || "").split("\n")
     return split.length === 0 ? [""] : split
   }, [value])
-
-  const handleScroll = React.useCallback(() => {
-    const textarea = textareaRef.current
-    if (!textarea) return
-    const { scrollTop, scrollLeft } = textarea
-
-    if (preRef.current) {
-      preRef.current.scrollTop = scrollTop
-      preRef.current.scrollLeft = scrollLeft
-    }
-    if (lineNumbersRef.current) {
-      lineNumbersRef.current.scrollTop = scrollTop
-    }
-  }, [])
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Tab") {
@@ -185,69 +167,67 @@ export function CodeEditor({
         </div>
       </div>
 
-      {/* Editor Body */}
+      {/* Editor Body: one scroll container. The gutter and the highlighted layer
+          sit in normal flow, the textarea lies over them at the same size, so
+          nothing needs scroll syncing. */}
       <div
+        data-slot="code-editor-scroll"
         className={cn(
-          "relative flex flex-1 overflow-hidden font-mono text-[11.5px] leading-relaxed",
+          "relative flex-1 overflow-auto font-mono text-xs leading-[20px]",
           minHeight,
           maxHeight
         )}
       >
-        {/* Line Numbers Gutter */}
-        {showLineNumbers && (
-          <div
-            ref={lineNumbersRef}
-            aria-hidden="true"
-            className="w-10 shrink-0 overflow-hidden border-r border-border/60 bg-muted/20 py-3 pr-2.5 text-right font-mono text-xs leading-[20px] text-muted-foreground/45 select-none dark:bg-muted/10"
-          >
-            {lines.map((_, i) => (
-              <div key={i} className="h-[20px]">
-                {i + 1}
-              </div>
-            ))}
+        <div className={cn("flex w-max min-w-full", minHeight)}>
+          {showLineNumbers && (
+            <div
+              data-slot="code-editor-gutter"
+              aria-hidden="true"
+              className="sticky left-0 z-10 w-10 shrink-0 border-r border-border bg-muted py-3 pr-2.5 text-right text-muted-foreground select-none"
+            >
+              {lines.map((_, i) => (
+                <div key={i} className="h-[20px]">
+                  {i + 1}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="relative flex-1">
+            <pre
+              aria-hidden="true"
+              className="syntax-highlighter pointer-events-none m-0 px-3.5 py-3 font-mono text-xs leading-[20px] text-foreground select-none"
+              style={{
+                tabSize: 2,
+                whiteSpace: "pre",
+                fontVariantLigatures: "none",
+              }}
+              dangerouslySetInnerHTML={{
+                __html: highlightedHtml + (value.endsWith("\n") ? "\n " : ""),
+              }}
+            />
+
+            <textarea
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={placeholder}
+              readOnly={readOnly}
+              spellCheck={false}
+              wrap="off"
+              className="absolute inset-0 block size-full resize-none overflow-hidden border-0 bg-transparent px-3.5 py-3 font-mono text-xs leading-[20px] text-transparent caret-foreground selection:bg-primary/25 selection:text-foreground focus:outline-none"
+              style={{
+                tabSize: 2,
+                whiteSpace: "pre",
+                fontVariantLigatures: "none",
+              }}
+            />
           </div>
-        )}
-
-        {/* Code Viewport with Syntax-Highlighted Pre & Interactive Textarea */}
-        <div className="relative flex-1 overflow-hidden">
-          {/* Highlighted text layer underneath */}
-          <pre
-            ref={preRef}
-            aria-hidden="true"
-            className="syntax-highlighter pointer-events-none absolute inset-0 m-0 overflow-hidden px-3.5 py-3 font-mono text-[11.5px] leading-[20px] text-foreground select-none"
-            style={{
-              tabSize: 2,
-              whiteSpace: "pre",
-              fontVariantLigatures: "none",
-            }}
-            dangerouslySetInnerHTML={{
-              __html: highlightedHtml + (value.endsWith("\n") ? "\n " : ""),
-            }}
-          />
-
-          {/* Interactive textarea layer on top */}
-          <textarea
-            ref={textareaRef}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onScroll={handleScroll}
-            onKeyDown={handleKeyDown}
-            placeholder={placeholder}
-            readOnly={readOnly}
-            spellCheck={false}
-            wrap="off"
-            className="relative block h-full w-full resize-none border-0 bg-transparent px-3.5 py-3 font-mono text-[11.5px] leading-[20px] text-transparent caret-foreground selection:bg-primary/25 selection:text-foreground focus:outline-none"
-            style={{
-              tabSize: 2,
-              whiteSpace: "pre",
-              fontVariantLigatures: "none",
-            }}
-          />
         </div>
       </div>
 
       {/* Footer Hints */}
-      <div className="flex items-center justify-between border-t border-border/60 bg-muted/15 px-3 py-1.5 font-mono text-[10.5px] text-muted-foreground">
+      <div className="flex items-center justify-between border-t border-border/60 bg-muted/15 px-3 py-1.5 font-mono text-xs text-muted-foreground">
         <span>
           {language === "dotenv"
             ? "KEY=VALUE format (supports # comments)"
