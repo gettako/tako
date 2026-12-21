@@ -63,7 +63,7 @@ const domainSchema = z
   })
 
 export function DomainPanel() {
-  const { nodes } = usePlatformData()
+  const { nodes, settings, updateSettings } = usePlatformData()
   const { data: initialDomainConfig } = useDomainConfig()
   const updateDomainMutation = useUpdateDomainConfig()
   const verifyDomainMutation = useVerifyDomain()
@@ -554,6 +554,24 @@ export function DomainPanel() {
             </div>
           </FieldGroup>
         </form>
+      </div>
+
+      <div className="flex items-center justify-between gap-4 border border-border bg-card tk-enter p-5 sm:p-6">
+        <label
+          htmlFor="placeholder-branding"
+          className="text-sm font-medium text-foreground"
+        >
+          Show Tako on the page for undeployed domains
+        </label>
+        <input
+          id="placeholder-branding"
+          type="checkbox"
+          checked={settings.placeholderBranding !== false}
+          onChange={(e) =>
+            updateSettings({ placeholderBranding: e.target.checked })
+          }
+          className="size-4 cursor-pointer accent-primary"
+        />
       </div>
     </div>
   )
