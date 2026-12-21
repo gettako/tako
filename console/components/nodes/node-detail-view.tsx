@@ -160,7 +160,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         <EmptyState
           icon={Server}
           title="Node Not Found"
-          description="The requested edge node could not be located in the current cluster topology."
+          description="That node is not in this cluster."
           actionLabel="Return to Nodes"
           onAction={() => window.location.assign("/nodes")}
         />

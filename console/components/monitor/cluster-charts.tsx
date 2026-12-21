@@ -183,15 +183,14 @@ export function ClusterCharts({
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
-              Cluster Compute & Telemetry Trends
+              Cluster CPU and memory
             </h2>
             <span className="tk-label bg-muted px-1.5 py-0.5 text-muted-foreground">
               {nodes.length} Nodes Aggregated
             </span>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Time-series telemetry sampled over continuous gRPC edge node
-            connections.
+            Metrics reported by the agents.
           </p>
         </div>
 
@@ -220,11 +219,11 @@ export function ClusterCharts({
           <Activity className="size-5 text-muted-foreground" />
           <p className="text-xs font-medium text-foreground">
             {isMetricsPending
-              ? "Loading cluster telemetry…"
-              : "No telemetry samples yet"}
+              ? "Loading cluster metrics…"
+              : "No metric samples yet"}
           </p>
           <p className="max-w-xs text-xs text-muted-foreground">
-            Charts will populate once the control plane reports metrics for this
+            Charts appear once the master has metrics for this
             time window.
           </p>
         </div>

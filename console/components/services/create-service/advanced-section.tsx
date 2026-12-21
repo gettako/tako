@@ -90,7 +90,7 @@ export function AdvancedSection({
           <Field data-invalid={Boolean(errors.description)}>
             <FieldLabel className="text-xs">Description (optional)</FieldLabel>
             <Input
-              placeholder="Brief workload summary for team telemetry..."
+              placeholder="What this service does..."
               value={form.description}
               onChange={(e) => {
                 set({ description: e.target.value })

@@ -4,7 +4,7 @@ import { LoginView } from "@/components/login-view"
 
 export const metadata: Metadata = {
   title: "Sign In",
-  description: "Sign in to Tako edge platform.",
+  description: "Sign in to Tako.",
 }
 
 export default function LoginPage() {

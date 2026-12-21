@@ -397,7 +397,7 @@ export function NodeCard({
           <Link
             href={`/nodes/${node.id}`}
             className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline"
-            title="Inspect node telemetry"
+            title="Inspect node"
           >
             <span>Manage</span>
             <ChevronRight className="size-3 transition-transform group-hover:translate-x-0.5" />

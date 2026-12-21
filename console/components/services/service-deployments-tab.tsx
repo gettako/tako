@@ -794,7 +794,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                   <div className="text-xs leading-relaxed text-amber-500 dark:text-amber-400">
-                    Rollback will instruct the edge agent on{" "}
+                    Rollback tells the agent on{" "}
                     <strong>{service.targetNodeId}</strong> to swap ingress
                     traffic to container image{" "}
                     <strong title={rollbackTarget.commitHash}>

@@ -241,8 +241,8 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         <Activity className="size-5 text-muted-foreground" />
         <p className="text-xs font-medium text-foreground">
           {isMetricsPending
-            ? "Loading node telemetry…"
-            : "No telemetry samples yet"}
+            ? "Loading node metrics…"
+            : "No metric samples yet"}
         </p>
         <p className="max-w-xs text-xs text-muted-foreground">
           Charts fill in once this node reports metrics for the selected window.
@@ -260,7 +260,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-foreground">
-                Node Resource Telemetry
+                Node resources
               </h2>
               <span className="tk-label inline-flex items-center gap-1 bg-muted px-1.5 py-0.5 text-muted-foreground">
                 <span className="size-1.5 animate-pulse bg-emerald-500" />

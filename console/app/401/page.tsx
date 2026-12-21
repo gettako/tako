@@ -5,7 +5,7 @@ import { ErrorView } from "@/components/error/error-view"
 export const metadata: Metadata = {
   title: "401 - Authentication Required",
   description:
-    "Authentication is required to access this edge cluster control plane.",
+    "Sign in to continue.",
 }
 
 export default function UnauthorizedRoutePage() {
@@ -13,7 +13,7 @@ export default function UnauthorizedRoutePage() {
     <ErrorView
       statusCode="401"
       title="Authentication Required"
-      description="No valid cryptographic session token was detected. Please authenticate to establish a secure handshake with the Tako control plane."
+      description="You are not signed in, or your session has expired."
     />
   )
 }

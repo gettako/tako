@@ -138,7 +138,7 @@ export function SettingsView() {
       <div className="border-b border-border pb-5">
         <PageHeader
           title="Cluster Platform Settings"
-          description="Configure cluster-wide operators, storage buckets, Git continuous integration, TLS domains, and telemetry policies."
+          description="Operators, storage buckets, Git, TLS domains and agent settings."
           badge={
             <span className="hidden items-center gap-1.5 border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-primary sm:inline-flex">
               <SettingsIcon className="size-3 text-primary" />

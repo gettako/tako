@@ -55,7 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex h-screen w-full items-center justify-center bg-background p-6">
         <div className="max-w-md space-y-2 border border-destructive/30 bg-card tk-enter p-5 text-center">
           <p className="text-sm font-semibold text-foreground">
-            Control plane unavailable
+            Master unavailable
           </p>
           <p className="text-xs text-muted-foreground">
             {error || "The Tako server did not respond."}

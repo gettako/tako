@@ -7,7 +7,7 @@ export default function UnauthorizedPage() {
       <ErrorView
         statusCode="401"
         title="Authentication Required"
-        description="No valid cryptographic session token was detected. Please authenticate to establish a secure handshake with the Tako control plane."
+        description="You are not signed in, or your session has expired."
       />
     </>
   )

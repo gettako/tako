@@ -261,7 +261,7 @@ function S3BucketFormContent({
         </div>
         <DialogDescription className="text-xs text-muted-foreground">
           Configure an S3-compatible object storage destination for build
-          artifacts, container layers, and telemetry logs.
+          artifacts and container layers.
         </DialogDescription>
       </DialogHeader>
 

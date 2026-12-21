@@ -112,7 +112,7 @@ export function RegistriesPanel() {
         <SettingsSectionHeader
           icon={Boxes}
           title="Private Container Registries"
-          description="Credentials used by remote edge agents when pulling private Dockerfile base layers or compose images."
+          description="Credentials agents use when pulling private images."
           action={
             <Button
               type="button"
@@ -215,7 +215,7 @@ export function RegistriesPanel() {
             </DialogTitle>
             <DialogDescription className="text-xs">
               Provide credentials for pulling private images directly during
-              edge node builds.
+              node builds.
             </DialogDescription>
           </DialogHeader>
 

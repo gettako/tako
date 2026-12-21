@@ -354,7 +354,7 @@ export function DashboardView() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-xl leading-7 font-bold text-foreground">
-            Cluster Telemetry &amp; Control
+            Cluster
           </h1>
           <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
             <span
@@ -394,14 +394,14 @@ export function DashboardView() {
       >
         <Metric
           href="/nodes"
-          label="Edge Fleet"
+          label="Nodes"
           value={`${onlineNodes.length}`}
           total={`${nodes.length}`}
           note={`${totalCores} vCPU, ${totalMemory} GB RAM`}
         />
         <Metric
           href="/projects"
-          label="Workloads & Services"
+          label="Services"
           value={`${runningServices.length}`}
           total={`${services.length}`}
           note={serviceNote}
@@ -425,8 +425,8 @@ export function DashboardView() {
       {!hasData && (
         <EmptyState
           icon={Server}
-          title="No edge nodes yet"
-          description="Connect an edge agent, then create a project to deploy services onto it."
+          title="No nodes yet"
+          description="Connect a node, then create a project to deploy services onto it."
           actionLabel="Connect node"
           onAction={() => setAddNodeOpen(true)}
         />
@@ -439,7 +439,7 @@ export function DashboardView() {
               id="failed-heading"
               className="text-sm font-semibold text-destructive"
             >
-              Workload Degradation: {plural(failedServices.length, "service")}{" "}
+              Failed services: {plural(failedServices.length, "service")}{" "}
               in failed state
             </h2>
             {failedServices.length > 3 && (
@@ -491,7 +491,7 @@ export function DashboardView() {
                 id="fleet-heading"
                 className="text-sm font-semibold text-foreground"
               >
-                Fleet Status &amp; Hotspots{" "}
+                Nodes{" "}
                 <span className="font-mono text-muted-foreground tabular-nums">
                   {nodes.length}
                 </span>
@@ -541,7 +541,7 @@ export function DashboardView() {
               </>
             ) : (
               <p className="px-4 py-8 text-sm text-muted-foreground">
-                No edge nodes connected. Use Connect node to add the first one.
+                No nodes connected. Use Connect node to add the first one.
               </p>
             )}
           </section>

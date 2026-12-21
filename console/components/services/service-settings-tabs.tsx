@@ -41,13 +41,13 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
   {
     id: "general",
     label: "General",
-    description: "Identity, edge node & restart policy",
+    description: "Identity, node & restart policy",
     icon: Settings,
   },
   {
     id: "domains",
     label: "Domains & Routing",
-    description: "Hosts, paths, TLS & edge entrypoints",
+    description: "Hosts, paths, TLS & entrypoints",
     icon: Globe,
   },
   {

@@ -252,7 +252,7 @@ export function BackupsPanel() {
         <SettingsSectionHeader
           icon={Archive}
           title="Cluster State Backups & Snapshots"
-          description={`Automated encrypted snapshots covering registered edge nodes, project manifests, and telemetry records.${localOnlyNote}`}
+          description={`Snapshots of the master database: nodes, projects, services and metric history.${localOnlyNote}`}
           action={
             <Button
               type="button"
@@ -291,8 +291,7 @@ export function BackupsPanel() {
                   Automated Cluster State Snapshots
                 </span>
                 <p className="text-xs text-muted-foreground">
-                  Automatically bundle control plane metadata and push encrypted
-                  archives to S3.
+                  Bundle the master database and push it to S3 on a schedule.
                 </p>
               </div>
               <input
@@ -558,9 +557,8 @@ export function BackupsPanel() {
                 {selectedSnapshot?.filename}
               </div>
               <p className="text-xs font-medium text-destructive">
-                Warning: Restoring will overwrite control plane database
-                metadata and re-synchronize active services to this snapshot
-                state.
+                Warning: Restoring will overwrite the master database
+                and return services to this snapshot.
               </p>
               <div className="pt-2">
                 <label

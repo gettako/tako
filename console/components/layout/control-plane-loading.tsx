@@ -30,7 +30,7 @@ export function ControlPlaneLoading({
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 text-foreground select-none">
       <output className="sr-only" aria-live="polite">
-        Connecting to control plane.
+        Connecting to the master.
       </output>
 
       <div className="absolute top-4 right-4 z-20 sm:top-6 sm:right-6">
@@ -46,7 +46,7 @@ export function ControlPlaneLoading({
         <TakoLogo className="size-12" />
 
         <h1 className="mt-6 text-xl leading-7 font-bold text-foreground">
-          Connecting to control plane
+          Connecting to the master
         </h1>
 
         <div
@@ -58,7 +58,7 @@ export function ControlPlaneLoading({
           <div className="mt-6 border-t border-border pt-4 text-center text-xs text-muted-foreground">
             <p>Taking longer than usual.</p>
             <p className="mt-0.5">
-              Check that the Tako daemon is running and its ports are
+              Check that the Tako master is running and its ports are
               reachable.
             </p>
             <button

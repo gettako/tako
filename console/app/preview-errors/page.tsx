@@ -35,7 +35,7 @@ export default function PreviewErrorsPage() {
           <ErrorView
             statusCode="401"
             title="Authentication Required"
-            description="No valid cryptographic session token was detected. Please authenticate to establish a secure handshake with the Tako control plane."
+            description="You are not signed in, or your session has expired."
           />
         )
       case "403":
@@ -43,7 +43,7 @@ export default function PreviewErrorsPage() {
           <ErrorView
             statusCode="403"
             title="Access Forbidden"
-            description="Your current role or session token lacks authorization to access this edge cluster resource or control plane subsystem. Contact your cluster administrator if you require escalated permissions."
+            description="Your role does not allow this. Ask an admin if you need more access."
           />
         )
       case "404":
@@ -51,19 +51,19 @@ export default function PreviewErrorsPage() {
           <ErrorView
             statusCode="404"
             title="Page or Resource Not Found"
-            description="The requested path does not match any registered edge endpoints, container services, or telemetry streams. It may have been deleted, moved, or entered incorrectly."
+            description="It may have been deleted, moved, or typed incorrectly."
           />
         )
       case "500":
         return (
           <ErrorView
             statusCode="500"
-            title="Internal System Fault"
-            description="An unhandled exception occurred in the platform runtime pipeline. Edge daemon processes and active container workloads remain isolated and operational."
+            title="Internal Server Error"
+            description="Something failed in the console. Containers on your nodes keep running."
             diagnosticInfo={{
-              digest: "ERR_500_DAEMON_TIMEOUT",
+              digest: "ERR_500",
               message:
-                "Internal execution timeout occurred during telemetry state reconciliation.",
+                "The request timed out.",
               stack: includeStackTrace ? sampleStackTrace : undefined,
             }}
           />
@@ -73,11 +73,11 @@ export default function PreviewErrorsPage() {
           <ErrorView
             statusCode="503"
             title="Cluster Node Unavailable"
-            description="The target edge cluster node is temporarily draining active connections or undergoing scheduled rolling maintenance. Autonomous local containers remain running."
+            description="The master or a node is not answering right now. Containers keep running."
             diagnosticInfo={{
               digest: "NODE_DRAIN_IN_PROGRESS",
               message:
-                "Edge daemon reported state: DRAINING_ACTIVE_TRAFFIC (node-sg01).",
+                "Try again in a moment.",
             }}
           />
         )

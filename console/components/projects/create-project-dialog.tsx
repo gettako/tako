@@ -69,7 +69,7 @@ export const ENVIRONMENT_OPTIONS: SelectOption[] = [
   {
     value: PROJECT_ENVIRONMENT.PRODUCTION,
     label: "Production",
-    description: "Live edge cluster workload",
+    description: "Services on your nodes",
   },
   {
     value: PROJECT_ENVIRONMENT.STAGING,
@@ -174,7 +174,7 @@ export function CreateProjectDialog({
           </div>
           <DialogDescription>
             Group related services, manage environment scopes, and coordinate
-            edge node deployment targets.
+            node deployment targets.
           </DialogDescription>
         </DialogHeader>
 

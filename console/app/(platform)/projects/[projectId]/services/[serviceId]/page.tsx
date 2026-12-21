@@ -11,7 +11,7 @@ export async function generateMetadata({
   return {
     title: `Service Details · ${serviceId}`,
     description:
-      "Edge service telemetry, container status, and deployment controls.",
+      "Service metrics, containers and deployments.",
   }
 }
 

@@ -23,7 +23,7 @@ export default function GlobalError({
         <ErrorView
           statusCode="500"
           title="Critical Root Layout Fault"
-          description="A fatal error prevented the core platform shell from initializing. Edge nodes and running container workloads continue normal autonomous operation."
+          description="The console failed to load. Containers on your nodes keep running."
           diagnosticInfo={{
             digest: error.digest,
             message: error.message,

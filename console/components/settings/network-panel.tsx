@@ -244,7 +244,7 @@ export function NetworkPanel() {
 
             <Field data-invalid={Boolean(errors.interval)}>
               <FieldLabel className="text-xs">
-                Agent Telemetry Heartbeat Interval (seconds)
+                Agent heartbeat interval (seconds)
               </FieldLabel>
               <Input
                 type="number"
@@ -291,7 +291,7 @@ export function NetworkPanel() {
                 </FieldError>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Only connections matching these CIDR blocks can access the
-                  gRPC control plane interface.
+                  agent connection.
                 </p>
               </Field>
 
@@ -350,11 +350,11 @@ export function NetworkPanel() {
           </div>
           <div>
             Master Server:{" "}
-            <span className="text-foreground">Golang gRPC Server</span>
+            <span className="text-foreground">Tako server (Go)</span>
           </div>
           <div>
             Node Agent:{" "}
-            <span className="text-foreground">Golang Edge Daemon</span>
+            <span className="text-foreground">Tako agent (Go)</span>
           </div>
           <div>
             Transport Protocol:{" "}
@@ -365,9 +365,9 @@ export function NetworkPanel() {
             <span className="text-foreground">Dockerfile & Docker Compose</span>
           </div>
           <div>
-            Telemetry:{" "}
+            Metrics:{" "}
             <span className="text-foreground">
-              Push-based bi-directional streams
+              Agents report to the master
             </span>
           </div>
         </div>

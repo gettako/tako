@@ -10,7 +10,7 @@ export async function generateMetadata({
   const { projectId } = await params
   return {
     title: `Project Details · ${projectId}`,
-    description: "Project services and edge workloads.",
+    description: "Project services.",
   }
 }
 

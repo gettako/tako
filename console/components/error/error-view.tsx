@@ -82,7 +82,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     statusColorClass: "text-destructive",
     defaultDigest: "AUTH_ROLE_INSUFFICIENT_SCOPE",
     defaultMessage:
-      "Security policy disallows access to this control plane subsystem for the authenticated identity.",
+      "Your role does not allow this.",
     primaryAction: "dashboard",
   },
   "404": {
@@ -94,7 +94,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     statusColorClass: "text-amber-500 dark:text-amber-400",
     defaultDigest: "ROUTE_NOT_REGISTERED",
     defaultMessage:
-      "Specified URI endpoint does not resolve to an active edge route.",
+      "That address does not match anything here.",
     primaryAction: "dashboard",
   },
   "500": {
@@ -104,9 +104,9 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "500 Internal Server Error",
     statusColorClass: "text-destructive",
-    defaultDigest: "SYS_FAULT_DAEMON_TIMEOUT",
+    defaultDigest: "SERVER_ERROR",
     defaultMessage:
-      "Internal execution error occurred in daemon telemetry pipeline.",
+      "Something failed on the server.",
     primaryAction: "reset",
   },
   "503": {
@@ -116,7 +116,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "503 Service Unavailable",
     statusColorClass: "text-amber-500 dark:text-amber-400",
-    defaultDigest: "CLUSTER_EDGE_DRAINING",
+    defaultDigest: "NODE_UNAVAILABLE",
     defaultMessage:
       "Target cluster node is currently unreachable, draining traffic, or undergoing maintenance.",
     primaryAction: "reset",
@@ -184,7 +184,7 @@ export function ErrorView({
 
   const handleCopyDiagnostic = async () => {
     const lines = [
-      "=== TAKO TELEMETRY INCIDENT REPORT ===",
+      "=== TAKO INCIDENT REPORT ===",
       `STATUS_CODE : ${statusCode}`,
       `ERROR_TITLE : ${title}`,
       `ENDPOINT_URI: ${displayPath}`,
@@ -275,7 +275,7 @@ export function ErrorView({
             <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5 font-semibold text-foreground">
                 <Terminal className="size-3.5 text-primary" />
-                INCIDENT TELEMETRY LOG
+                INCIDENT LOG
               </span>
               <span className="tk-label text-muted-foreground">
                 tako_runtime_v2
@@ -494,12 +494,12 @@ export function ErrorView({
               title={
                 copiedReport
                   ? "Report copied"
-                  : "Copy incident report for support or telemetry tracing"
+                  : "Copy incident report"
               }
               aria-label={
                 copiedReport
                   ? "Report copied"
-                  : "Copy incident report for support or telemetry tracing"
+                  : "Copy incident report"
               }
             >
               {copiedReport ? (
@@ -542,7 +542,7 @@ export function ErrorView({
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
-                      Edge Nodes
+                      Nodes
                     </div>
                     <div className="text-xs text-muted-foreground">
                       Inspect cluster compute nodes
@@ -565,7 +565,7 @@ export function ErrorView({
                       Projects & Services
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      Container deployments & edge configs
+                      Deployments & node config
                     </div>
                   </div>
                 </div>

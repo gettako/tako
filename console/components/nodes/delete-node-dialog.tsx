@@ -81,7 +81,7 @@ export function DeleteNodeDialog({
                 <span>Cannot Delete Master Node</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
-                The master node is required for cluster orchestration and
+                The master node is required to manage the cluster and
                 operations.
               </DialogDescription>
             </DialogHeader>
@@ -92,7 +92,7 @@ export function DeleteNodeDialog({
                   <strong className="text-foreground">{node.name}</strong> is
                   currently designated as the cluster master. Removing the
                   master node will cause complete loss of cluster management and
-                  telemetry synchronization.
+                  metrics.
                 </p>
               </div>
 
