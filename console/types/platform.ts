@@ -268,11 +268,25 @@ export interface ServiceMetrics {
   networkTxMb: number;
 }
 
+/** Docker inspect data of one running container; exitCode, finishedAt and oomKilled describe the last exit. */
+export interface ContainerRuntime {
+  name: string;
+  state?: string;
+  health?: string;
+  restartCount: number;
+  exitCode: number;
+  startedAt?: string;
+  finishedAt?: string;
+  oomKilled: boolean;
+}
+
 export interface ProjectService {
   id: string;
   /** OOM kills in the last 24 hours and when the latest happened. */
   oomKills?: number;
   lastOomAt?: string;
+  /** Restart count and last exit of each running container, per container for Compose. */
+  containerRuntime?: ContainerRuntime[];
   /** Docker state and health of the running container, when the agent reports them. */
   containerState?: string;
   containerHealth?: string;

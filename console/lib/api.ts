@@ -171,6 +171,18 @@ export interface ApiServiceUsage {
   containerHealth?: string;
 }
 
+/** Docker inspect data of one running container; exitCode, finishedAt and oomKilled describe the last exit. */
+export interface ApiContainerRuntime {
+  name: string;
+  state?: string;
+  health?: string;
+  restartCount: number;
+  exitCode: number;
+  startedAt?: string;
+  finishedAt?: string;
+  oomKilled: boolean;
+}
+
 export interface ApiServiceAutoScaling {
   enabled: boolean;
   minReplicas: number;
@@ -217,6 +229,7 @@ export interface ApiService {
   /** Times the kernel killed the service for exceeding its memory limit in the last 24 hours. */
   oomKills?: number;
   lastOomAt?: string;
+  containers?: ApiContainerRuntime[];
   autoScaling?: ApiServiceAutoScaling;
   envVars?: ApiServiceEnvVar[];
   volumes?: ApiServiceVolume[];

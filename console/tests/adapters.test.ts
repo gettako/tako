@@ -186,6 +186,18 @@ describe("Data Adapters", () => {
     });
     expect(killed.oomKills).toBe(3);
     expect(killed.lastOomAt).toBe("2026-12-18T10:00:00Z");
+
+    expect(adapted.containerRuntime).toBeUndefined();
+    const runtime = {
+      name: "tako-app-api-1",
+      restartCount: 3,
+      exitCode: 137,
+      finishedAt: "2026-12-18T10:00:00Z",
+      oomKilled: false,
+    };
+    expect(
+      adaptService({ ...rawService, containers: [runtime] }).containerRuntime
+    ).toEqual([runtime]);
   });
 
   it("adapts ApiDeployment accurately", () => {

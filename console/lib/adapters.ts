@@ -609,6 +609,7 @@ export function adaptService(service: ApiService): ProjectService {
     containerState: usage?.containerState || undefined,
     containerHealth: usage?.containerHealth || undefined,
     lastOomAt: service.lastOomAt || undefined,
+    containerRuntime: service.containers?.length ? service.containers : undefined,
     lastDeployment: service.lastDeployment
       ? adaptDeployment(service.lastDeployment)
       : emptyDeployment(service.id),
