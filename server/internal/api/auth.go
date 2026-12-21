@@ -456,13 +456,19 @@ func handleUpdateProfile(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			http.Error(w, `{"error":"No authenticated user found"}`, http.StatusNotFound)
 			return
 		}
+		// The console echoes back the avatar URL it holds. An uploaded avatar is served from
+		// our own path and lives in user_avatars, so it is never stored as the external URL.
+		storedAvatar := req.AvatarURL
+		if strings.HasPrefix(storedAvatar, "/api/v1/auth/users/") {
+			storedAvatar = targetUser.AvatarUrl.String
+		}
 		updated, err := orch.Queries().UpdateUserProfile(r.Context(), db.UpdateUserProfileParams{
 			ID:    targetUser.ID,
 			Name:  req.Name,
 			Email: req.Email,
 			AvatarUrl: sql.NullString{
-				String: req.AvatarURL,
-				Valid:  req.AvatarURL != "",
+				String: storedAvatar,
+				Valid:  storedAvatar != "",
 			},
 		})
 		if err != nil {
@@ -486,7 +492,7 @@ func handleUpdateProfile(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			Name:             updated.Name,
 			Email:            updated.Email,
 			Role:             updated.Role,
-			AvatarURL:        req.AvatarURL,
+			AvatarURL:        userAvatarURL(r.Context(), orch, updated.ID, storedAvatar),
 			TwoFactorEnabled: twoFactorEnabled,
 			CreatedAt:        updated.CreatedAt.Format(time.RFC3339),
 		})
