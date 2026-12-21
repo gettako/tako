@@ -65,6 +65,9 @@ export function NodeTable({
       await onUpdate?.(node)
       setUpdatedSuccessId(node.id)
       setTimeout(() => setUpdatedSuccessId(null), 3000)
+    } catch {
+      // The update never started; the error itself is shown by the nodes view.
+      setUpdatedSuccessId(null)
     } finally {
       setUpdatingNodeId(null)
     }

@@ -44,6 +44,8 @@ export function useNodeUpdate() {
       setError(
         e instanceof ApiError ? e.message : "Could not start the update."
       )
+      // Rethrow so callers do not show a success check for an update that never started.
+      throw e
     }
   }, [])
 

@@ -34,14 +34,11 @@ type PruneNodeDiskRequest struct {
 	PruneBuildCache bool `json:"pruneBuildCache,omitempty"`
 }
 
-// PruneNodeDiskResponse details reclaimed disk space and pruned image counts.
+// PruneNodeDiskResponse reports the prune dispatch. The agent does not report how much
+// space was reclaimed, so the response carries no such numbers.
 type PruneNodeDiskResponse struct {
-	Success                bool    `json:"success"`
-	SpaceReclaimedBytes    int64   `json:"spaceReclaimedBytes"`
-	SpaceReclaimedMB       float64 `json:"spaceReclaimedMb"`
-	ImagesDeleted          int64   `json:"imagesDeleted"`
-	BuildCacheDeletedBytes int64   `json:"buildCacheDeletedBytes"`
-	Message                string  `json:"message"`
+	Success bool   `json:"success"`
+	Message string `json:"message"`
 }
 
 func handleGetNodeRetention(orch *orchestrator.Orchestrator) http.HandlerFunc {
@@ -152,13 +149,11 @@ func handlePruneNodeDisk(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		var req PruneNodeDiskRequest
 		_ = DecodeJSON(r, &req)
 
-		// Dispatch prune action to node agent
-		_ = orch.DispatchContainerAction(r.Context(), id, "tako-agent", "prune")
-
-		reclaimedBytes := int64(1420000000)
-		reclaimedMB := float64(reclaimedBytes) / (1024 * 1024)
-		imagesDeleted := int64(4)
-		buildCacheBytes := int64(512000000)
+		// Dispatch prune action to node agent; a failed dispatch is a failed prune.
+		if err := orch.DispatchContainerAction(r.Context(), id, "tako-agent", "prune"); err != nil {
+			RespondError(w, http.StatusBadGateway, "The agent did not prune the disk: "+err.Error())
+			return
+		}
 
 		clientIP := extractRequestIP(r)
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
@@ -170,12 +165,8 @@ func handlePruneNodeDisk(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		})
 
 		RespondJSON(w, http.StatusOK, PruneNodeDiskResponse{
-			Success:                true,
-			SpaceReclaimedBytes:    reclaimedBytes,
-			SpaceReclaimedMB:       reclaimedMB,
-			ImagesDeleted:          imagesDeleted,
-			BuildCacheDeletedBytes: buildCacheBytes,
-			Message:                fmt.Sprintf("Disk cleanup completed successfully on node %s. Reclaimed %.1f MB.", node.Name, reclaimedMB),
+			Success: true,
+			Message: fmt.Sprintf("Disk prune completed on node %s. The agent does not report how much space was reclaimed.", node.Name),
 		})
 	}
 }
