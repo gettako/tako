@@ -1,6 +1,6 @@
 ---
-title: "Removing Tako"
-description: "Remove an agent node from the console, or uninstall Tako from a master or agent machine."
+title: "Uninstall"
+description: "Remove an agent node from the console, or uninstall TAKO from a master or agent machine."
 ---
 
 ## Remove an agent node from the console
@@ -9,7 +9,7 @@ Open **Nodes**, choose the node and select **Remove**. You pick what happens to 
 
 | Option | What it does |
 | :--- | :--- |
-| **Remove node and clean up the machine** | The agent stops and removes the deployed service containers, then the Tako agent and Traefik. Service volumes and data stay on disk unless you tick **Also delete service volumes and Tako data**. |
+| **Remove node and clean up the machine** | The agent stops and removes the deployed service containers, then the TAKO agent and Traefik. Service volumes and data stay on disk unless you tick **Also delete service volumes and TAKO data**. |
 | **Detach only** | Removes the node (and its service records) from the cluster. Containers keep running on the machine but are no longer managed. |
 
 Cleaning up needs the agent to be online. If the node is offline the console only offers **Detach**, and shows the command to run on the machine. Removing a node revokes its certificate immediately.

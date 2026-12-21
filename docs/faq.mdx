@@ -1,0 +1,69 @@
+---
+title: "FAQ"
+description: "Short answers to the questions people ask before installing TAKO."
+---
+
+## Do I need more than one server?
+
+No. One server runs the master, the console and your applications. Add
+agent nodes when you want more machines; see [Nodes](/guides/nodes).
+
+## What does the master need?
+
+1 CPU and 1 GB RAM is enough for the master itself; your applications need
+whatever they need on top. Ubuntu, Debian, Rocky Linux and Arch are the
+tested families, on x86_64 or arm64. The full list is in the
+[Quickstart](/quickstart#requirements).
+
+## Which ports have to be open?
+
+`80/tcp` and `443/tcp` on nodes that serve traffic, `50051/tcp` on the
+master for agents, and `3000/tcp` on the master for the console until you
+put it behind a domain. Agent nodes need no inbound management port: the
+agent dials out to the master over mutual TLS.
+
+## Does TAKO use SSH to manage my servers?
+
+No. A small Go agent on each server connects out to the master. There are
+no SSH keys stored on the master and no port 22 to expose. See
+[Architecture](/architecture).
+
+## What can I deploy?
+
+GitHub repositories through a GitHub App, Dockerfiles, Compose stacks and
+pre-built images, including private registries. Releases are
+health-checked, with automatic rollback when a check fails. See
+[Deployments](/guides/deployments).
+
+## Where does the state live?
+
+In an embedded SQLite database on the master. There is no PostgreSQL or
+Redis to run next to TAKO, and backups are single-file snapshots you can
+send to S3-compatible storage. See [Backups](/guides/backups).
+
+## Is it production-ready?
+
+TAKO is pre-1.0 and actively developed. It runs the maintainer's own
+production services across four nodes, but expect breaking changes: take a
+snapshot before every update and read the
+[changelog](https://github.com/gettako/tako/blob/main/CHANGELOG.md). The
+trade-offs are stated plainly in [Limitations](/limitations).
+
+## How does it compare with Coolify or Dokploy?
+
+Short version: TAKO is smaller, agents dial out instead of being managed
+over SSH, and there is no external database to operate. The long version
+is the [Comparison](/comparison).
+
+## What does it cost?
+
+Nothing. TAKO is free and open source under
+[Apache 2.0](https://github.com/gettako/tako/blob/main/LICENSE). You pay
+only for your own servers.
+
+## Where do I get help?
+
+Start with [Troubleshooting](/guides/troubleshooting). Bugs and feature
+requests go to [GitHub issues](https://github.com/gettako/tako/issues);
+security reports are private, as described in
+[SECURITY.md](https://github.com/gettako/tako/blob/main/SECURITY.md).

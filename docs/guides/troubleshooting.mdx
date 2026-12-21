@@ -52,7 +52,7 @@ Another proxy owns the ports. Stop it, or install the agent without Traefik: add
 
 ## A domain shows "Not routed" or cannot be added
 
-The service runs on a node without Traefik (**No ingress**), so Tako cannot route a domain there. Enable Traefik on the node (`curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik`), or route the hostname in the ingress that owns ports `80` and `443`. Domains that were added before stay listed and can be removed.
+The service runs on a node without Traefik (**No ingress**), so TAKO cannot route a domain there. Enable Traefik on the node (`curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik`), or route the hostname in the ingress that owns ports `80` and `443`. Domains that were added before stay listed and can be removed.
 
 ## A service keeps restarting but looks healthy
 
@@ -82,7 +82,7 @@ The console restarts during a master update and takes a minute or two. If it sta
 
 ## Removing a node fails with "agent is offline"
 
-Cleaning up a machine needs its agent online. Detach the node instead, then run `install.sh --uninstall` on the machine. See [Removing Tako](/guides/uninstall).
+Cleaning up a machine needs its agent online. Detach the node instead, then run `install.sh --uninstall` on the machine. See [Uninstall](/guides/uninstall).
 
 ## You forgot the admin password
 

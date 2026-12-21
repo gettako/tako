@@ -18,8 +18,8 @@ install anything.
 ---
 
 ### 2. Standard Docker-Centric Orchestration (Non-Kubernetes)
-- **Direct Container Management**: Tako orchestrates containers directly through the local Docker Engine API on each agent node.
-- **Limitation**: Tako intentionally avoids Kubernetes abstractions (such as Pods, StatefulSets, DaemonSets, Helm charts, or CRDs).
+- **Direct Container Management**: TAKO orchestrates containers directly through the local Docker Engine API on each agent node.
+- **Limitation**: TAKO intentionally avoids Kubernetes abstractions (such as Pods, StatefulSets, DaemonSets, Helm charts, or CRDs).
 - **When to Choose Alternatives**: If your organization has strict compliance requirements mandating the CNCF/Kubernetes ecosystem, or requires complex multi-cluster service meshes (e.g., Istio, Linkerd), a pure Kubernetes platform is the appropriate choice.
 
 ---
@@ -32,7 +32,7 @@ install anything.
 ---
 
 ### 4. Global Multi-Node Ingress Load Balancing
-- **Per-Node Traefik Ingress**: Every Tako node runs an independent local Traefik instance managing routes for containers residing on that specific node.
+- **Per-Node Traefik Ingress**: Every TAKO node runs an independent local Traefik instance managing routes for containers residing on that specific node.
 - **Limitation**: Traefik on Node A does not automatically proxy or load-balance incoming HTTP requests to containers running on Node B.
 - **Recommended Strategy**: If you run multiple replicas of a service across separate nodes and wish to balance traffic under a single domain name, place an external load balancing layer in front of the nodes:
   - **Cloudflare Load Balancing / DNS Round-Robin**
@@ -42,7 +42,7 @@ install anything.
 
 ### 5. Node Operating System Requirements
 - **Kernel Requirements**: `tako-server` and `tako-agent` require a modern Linux environment with cgroups v2 and Docker Engine support.
-- **Limitation**: Production nodes cannot run natively on Windows Server or macOS (although the Tako Console and CLI tooling can run on any operating system for local development).
+- **Limitation**: Production nodes cannot run natively on Windows Server or macOS (although the TAKO Console and CLI tooling can run on any operating system for local development).
 
 ---
 
@@ -62,7 +62,7 @@ install anything.
 
 ### Decision Matrix
 
-| Scenario | Suitable for Tako? | Alternative Solutions |
+| Scenario | Suitable for TAKO? | Alternative Solutions |
 | :--- | :---: | :--- |
 | Single VPS or a small fleet of servers | **Good fit** | Coolify, Dokploy |
 | Web applications, APIs, background workers | **Good fit** | Render, Heroku |
