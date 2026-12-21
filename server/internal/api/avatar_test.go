@@ -192,3 +192,24 @@ func TestAvatarDeletedWithUser(t *testing.T) {
 		t.Fatalf("avatar of a deleted user must be gone, got %d", w.Code)
 	}
 }
+
+func TestProfileSaveDoesNotStoreTheServedAvatarPath(t *testing.T) {
+	e := newAvatarEnv(t)
+	up := e.do(http.MethodPut, "/api/v1/auth/avatar", "member-token", "image/png", encodePNG(t, 64, 64))
+	var body struct {
+		AvatarURL string `json:"avatarUrl"`
+	}
+	_ = json.NewDecoder(up.Body).Decode(&body)
+
+	// The console sends back whatever avatarUrl it holds when it saves the profile.
+	payload, _ := json.Marshal(map[string]string{"name": "Mira", "email": "mira@example.com", "avatarUrl": body.AvatarURL})
+	if w := e.do(http.MethodPut, "/api/v1/auth/profile", "member-token", "application/json", payload); w.Code != http.StatusOK {
+		t.Fatalf("profile save: %d %s", w.Code, w.Body.String())
+	}
+	e.do(http.MethodDelete, "/api/v1/auth/avatar", "member-token", "", nil)
+
+	list := e.do(http.MethodGet, "/api/v1/auth/users", "admin-token", "", nil)
+	if strings.Contains(list.Body.String(), "/avatar") {
+		t.Fatalf("a removed avatar must not linger through the profile save: %s", list.Body.String())
+	}
+}
