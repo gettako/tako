@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   FolderGit2,
   Layers,
+  Pencil,
   Trash2,
 } from "lucide-react"
 
@@ -16,10 +17,11 @@ import { cn } from "@/lib/utils"
 
 interface ProjectCardProps {
   project: Project
+  onEdit?: (project: Project) => void
   onDelete?: (project: Project) => void
 }
 
-export function ProjectCard({ project, onDelete }: ProjectCardProps) {
+export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
   const envStyles = {
     production:
       "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
@@ -102,6 +104,21 @@ export function ProjectCard({ project, onDelete }: ProjectCardProps) {
         </span>
 
         <div className="flex items-center gap-1">
+          {onEdit && (
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              onClick={(e) => {
+                e.stopPropagation()
+                onEdit(project)
+              }}
+              className="size-7 text-muted-foreground transition-colors hover:text-foreground"
+              title="Edit project"
+              aria-label="Edit project"
+            >
+              <Pencil className="size-3.5" />
+            </Button>
+          )}
           {onDelete && (
             <Button
               size="icon-xs"

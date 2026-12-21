@@ -6,6 +6,8 @@ import {
   deleteProject,
   getProject,
   getProjects,
+  updateProject,
+  type UpdateProjectInput,
   type CreateProjectInput,
 } from "@/services/projects.service"
 
@@ -35,6 +37,18 @@ export function useCreateProject() {
 
   return useMutation({
     mutationFn: (input: CreateProjectInput) => createProject(input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: projectKeys.all })
+    },
+  })
+}
+
+export function useUpdateProject() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateProjectInput }) =>
+      updateProject(id, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: projectKeys.all })
     },

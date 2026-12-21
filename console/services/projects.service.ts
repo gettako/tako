@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost, type ApiProject } from "@/lib/api"
+import { apiDelete, apiGet, apiPatch, apiPost, type ApiProject } from "@/lib/api"
 import { adaptProject } from "@/lib/adapters"
 import type { Project } from "@/types/platform"
 
@@ -28,4 +28,14 @@ export async function createProject(
 
 export async function deleteProject(id: string): Promise<void> {
   await apiDelete(`/projects/${id}`)
+}
+
+export type UpdateProjectInput = Partial<CreateProjectInput>
+
+export async function updateProject(
+  id: string,
+  input: UpdateProjectInput
+): Promise<Project> {
+  const updated = await apiPatch<ApiProject>(`/projects/${id}`, input)
+  return adaptProject(updated)
 }
