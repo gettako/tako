@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header"
 import { FolderGit2, Plus, Search } from "lucide-react"
 
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
+import { EditProjectDialog } from "@/components/projects/edit-project-dialog"
 import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog"
 import { ProjectCard } from "@/components/projects/project-card"
 import { ProjectTable } from "@/components/projects/project-table"
@@ -25,6 +26,7 @@ export function ProjectsView() {
   }
 
   const [createProjectOpen, setCreateProjectOpen] = React.useState(false)
+  const [projectToEdit, setProjectToEdit] = React.useState<Project | null>(null)
   const [projectToDelete, setProjectToDelete] = React.useState<Project | null>(
     null
   )
@@ -108,6 +110,7 @@ export function ProjectsView() {
             <ProjectCard
               key={project.id}
               project={project}
+              onEdit={setProjectToEdit}
               onDelete={setProjectToDelete}
             />
           ))}
@@ -115,6 +118,7 @@ export function ProjectsView() {
       ) : (
         <ProjectTable
           projects={filteredProjects}
+          onEdit={setProjectToEdit}
           onDelete={setProjectToDelete}
         />
       )}
@@ -122,6 +126,11 @@ export function ProjectsView() {
       <CreateProjectDialog
         open={createProjectOpen}
         onOpenChange={setCreateProjectOpen}
+      />
+      <EditProjectDialog
+        project={projectToEdit}
+        open={!!projectToEdit}
+        onOpenChange={(open) => !open && setProjectToEdit(null)}
       />
       <DeleteProjectDialog
         project={projectToDelete}
