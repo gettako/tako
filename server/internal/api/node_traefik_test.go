@@ -130,6 +130,18 @@ func TestNodeTraefikConfigurationAPI(t *testing.T) {
 	}
 
 	// 4b. POST /api/v1/nodes/{id}/traefik/upgrade -> dispatches upgrade sequence and returns 200/202
+	upTasks := make(chan *takov1.MasterTask, 4)
+	upSess := orch.RegisterAgentSession(nodeID, upTasks)
+	defer orch.UnregisterAgentSession(nodeID)
+	go func() {
+		for task := range upTasks {
+			upSess.HandleResult(&takov1.AgentTaskResult{
+				TaskId: task.GetTaskId(),
+				Result: &takov1.AgentTaskResult_ContainerActionResult{ContainerActionResult: &takov1.ContainerActionResponse{Success: true}},
+			})
+		}
+	}()
+	defer close(upTasks)
 	upgradeReq := httptest.NewRequest(http.MethodPost, "/api/v1/nodes/"+nodeID+"/traefik/upgrade", nil)
 	upgradeW := httptest.NewRecorder()
 	router.ServeHTTP(upgradeW, upgradeReq)
