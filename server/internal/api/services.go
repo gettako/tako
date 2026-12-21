@@ -623,6 +623,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				})
 			}
 
+			orch.RequestPlaceholderSync(srv.NodeID)
 			RespondJSON(w, http.StatusCreated, mapServiceToResponse(*srv, req.Domains, envVars))
 		})
 
@@ -855,6 +856,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
+			orch.RequestPlaceholderSync(srv.NodeID)
 
 			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 				Action:     "delete_service",
@@ -1171,12 +1173,18 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				containerName := "tako-app-" + srv.Slug
 				if targetStatus == "stopped" || action == "stop" {
 					_ = orch.DispatchContainerAction(r.Context(), srv.NodeID, containerName, "stop")
+					// A stopped service keeps no route, so its domains fall back to the placeholder
+					// instead of Traefik's bare 502.
+					_ = orch.RemoveServiceRoutes(r.Context(), id)
 				} else if targetStatus == "healthy" || targetStatus == "running" {
 					dispatchAction := "restart"
 					if srv.Status == "stopped" || action == "start" {
 						dispatchAction = "start"
 					}
 					_ = orch.DispatchContainerAction(r.Context(), srv.NodeID, containerName, dispatchAction)
+					if srv.Status == "stopped" && orch.HasLiveDeployment(r.Context(), id) {
+						_ = orch.SyncServiceRoutes(r.Context(), id)
+					}
 				}
 				srv.Status = targetStatus
 			}
@@ -1252,6 +1260,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						TargetService:   target,
 					})
 				}
+				orch.RequestPlaceholderSync(srv.NodeID)
 				if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
 					_ = orch.SyncServiceRoutes(r.Context(), id)
 				}

@@ -322,6 +322,9 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			if key == "domain_settings" {
 				_ = SyncConsoleTraefikConfig(r.Context(), orch)
 			}
+			if key == "domain_settings" || key == "platform_settings" {
+				orch.RequestPlaceholderSyncAll(r.Context())
+			}
 
 			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 				Action:     "update_setting",
@@ -370,6 +373,10 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			if _, hasDomainSettings := batch["domain_settings"]; hasDomainSettings {
 				_ = SyncConsoleTraefikConfig(r.Context(), orch)
+			}
+			_, hasPlatform := batch["platform_settings"]
+			if _, hasDomainSettings := batch["domain_settings"]; hasDomainSettings || hasPlatform {
+				orch.RequestPlaceholderSyncAll(r.Context())
 			}
 
 			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
