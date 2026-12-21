@@ -94,7 +94,7 @@ test.describe("Node map location", () => {
 
     // Label only: the position fields are cleared, so only the label is sent.
     dialog = await open()
-    await dialog.getByRole("button", { name: "Remove from map" }).click()
+    await dialog.getByRole("button", { name: "Reset to automatic" }).click()
     await expect(dialog).toBeHidden()
     expect(sent.deletes()).toBe(1)
 

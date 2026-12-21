@@ -261,7 +261,7 @@ paths:
     put:
       summary: Place node on the map
       description: |-
-        Sets where the node appears on the world map in the console. Nothing is derived from the node's IP address: a node has no position until one is set. Send only `city` to change the label without touching the position. Admin only.
+        Sets where the node appears on the world map in the console and makes the location manual: the automatic country lookup never changes it again. Send only `city` to change the label without touching the position. Admin only.
       operationId: setNodeLocation
       tags:
       - Nodes
@@ -291,8 +291,8 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundError'
     delete:
-      summary: Remove node from the map
-      description: Clears the node's position and city label. The node is listed as not placed until a new position is set. Admin only.
+      summary: Reset node location to automatic
+      description: Clears the node's position and label and returns it to the automatic country of its public IP (`locationSource` `auto`). Admin only.
       operationId: clearNodeLocation
       tags:
       - Nodes
@@ -4472,6 +4472,13 @@ components:
           label:
             type: string
             description: Label shown for the node on the map. Can be set without a position.
+          locationCountry:
+            type: string
+            description: ISO country code the node's public IP resolves to in the bundled offline database. Absent for a private or unresolved address. Only kept up to date while `locationSource` is `auto`.
+          locationSource:
+            type: string
+            enum: [auto, manual]
+            description: '`manual` once the node was placed or labelled by hand; automatic resolution then never changes it.'
           services:
             type: array
             items:

@@ -50,6 +50,7 @@ UPDATE nodes SET
     latitude = ?,
     longitude = ?,
     location_city = ?,
+    location_source = 'manual',
     updated_at = CURRENT_TIMESTAMP
 WHERE id = ?;
 
@@ -57,5 +58,13 @@ WHERE id = ?;
 UPDATE nodes SET
     latitude = NULL,
     longitude = NULL,
+    location_city = '',
+    location_source = 'auto',
     updated_at = CURRENT_TIMESTAMP
 WHERE id = ?;
+
+-- name: UpdateNodeCountry :exec
+UPDATE nodes SET
+    location_country = ?,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = ? AND location_source = 'auto';

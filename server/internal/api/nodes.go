@@ -48,6 +48,11 @@ type NodeResponse struct {
 	Location *NodeLocationJSON `json:"location,omitempty"`
 	// Label is the name shown for the node on the map. It needs no position.
 	Label string `json:"label,omitempty"`
+	// LocationCountry is the ISO country code the node's public IP resolves to in the offline
+	// database; empty for a private or unresolved address.
+	LocationCountry string `json:"locationCountry,omitempty"`
+	// LocationSource is "auto" until the user places or labels the node, then "manual".
+	LocationSource string `json:"locationSource"`
 }
 
 // NodeLocationJSON is a node's position on the world map and an optional city label.
@@ -107,20 +112,22 @@ func mapNodeToResponseEnriched(n db.Node, servicesCount int, agentConnected bool
 			NetworkRxKBps: n.NetworkRxKbps,
 			NetworkTxKBps: n.NetworkTxKbps,
 		},
-		ServicesCount:  servicesCount,
-		AgentConnected: agentConnected,
-		AgentVersion:   agentLabel(n),
-		AgentCommit:    n.AgentCommit,
-		AgentChannel:   n.AgentChannel,
-		AgentBuild:     buildinfo.Compare(n.AgentCommit, n.AgentBuildTime),
-		DockerVersion:  n.DockerVersion,
-		OS:             n.Os,
-		KernelVersion:  n.KernelVersion,
-		Uptime:         n.Uptime,
-		LastHeartbeat:  lastHB,
-		IngressStatus:  n.IngressStatus,
-		Location:       nodeLocation(n),
-		Label:          n.LocationCity,
+		ServicesCount:   servicesCount,
+		AgentConnected:  agentConnected,
+		AgentVersion:    agentLabel(n),
+		AgentCommit:     n.AgentCommit,
+		AgentChannel:    n.AgentChannel,
+		AgentBuild:      buildinfo.Compare(n.AgentCommit, n.AgentBuildTime),
+		DockerVersion:   n.DockerVersion,
+		OS:              n.Os,
+		KernelVersion:   n.KernelVersion,
+		Uptime:          n.Uptime,
+		LastHeartbeat:   lastHB,
+		IngressStatus:   n.IngressStatus,
+		Location:        nodeLocation(n),
+		Label:           n.LocationCity,
+		LocationCountry: n.LocationCountry,
+		LocationSource:  n.LocationSource,
 	}
 }
 
@@ -554,6 +561,8 @@ func handleClearNodeLocation(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusInternalServerError, "failed to clear node location")
 			return
 		}
+		// Back to automatic: resolve the country again now instead of at the next heartbeat.
+		orch.ResolveNodeCountryNow(r.Context(), id)
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "node_location_cleared",
 			TargetType: "node",
