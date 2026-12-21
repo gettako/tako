@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-21
+
 ### Added
 - **Stable installs update from the console.** Update Platform on a stable cluster reads the latest release, resolves its commit, and each node pulls that release's images, recreates its containers in order and checks each one, with the previous release restored if one does not come up. A node only takes an update for its own channel, and its check looks at `ghcr.io` instead of a git remote. A node still on a release whose updater only builds from git needs one manual update first (see Upgrading).
 - **The installer installs stable by default.** `install.sh` pulls the release images from GHCR and no longer clones or builds. `--version vX.Y.Z` pins a release and `--nightly` keeps the source build that follows `main`; running `./install.sh` from a checkout or passing `--branch` is nightly too. The channel is recorded in `/opt/tako/channel`, and the installer refuses to move a node to the other channel. A failed pull stops the install instead of falling back to a build. Builds from source now report the `nightly` channel instead of `dev`, and the console's add-node command carries `--nightly` when the master is not stable.
