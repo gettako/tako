@@ -24,10 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A Traefik upgrade the agent never received was reported as done.** An offline agent now answers 409, a rejected dispatch 502, and only an accepted upgrade is audited. (#162)
 - **Selected and hovered cards follow the theme accent** instead of a black border.
 - **Placeholder routes broke a node with a dotted sslip.io domain.** `app.1.2.3.4.sslip.io` and the canonical `app-1-2-3-4.sslip.io` produced the same router name, so the placeholder file held duplicate keys and Traefik rejected the whole file, which kept new routes on that node from loading. Router names are now unique per domain. (#176)
+- **Node names survive an agent restart.** Registration overwrote the display name with the agent's own id or hostname every time, so renamed nodes reverted after each update. It now fills in the name only while the node has none (empty or still its id) and keeps refreshing the other metadata. (#190)
 
 ### Known issues
 - Compose services do not report restart count or last exit yet; image services do. (#171)
-- Renaming a node does not stick: when its agent registers again, the name is overwritten with the node id. Rename it again after an agent restart or update. (#190)
 
 ## [0.4.0] - 2026-12-21
 
