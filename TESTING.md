@@ -10,10 +10,13 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 Latest partial pass: 2026-12-21, three-node cluster on
-`nightly+403a9c3` (v0.4.0): third worker joined, project editing,
-node OS logo, node detail honesty, code editor scroll, Traefik upgrade
-confirmation, compose own-network routing; avatar upload failed on
-this cluster (#165, migration number collision). Previous partial
+`nightly+8db95ea`: placeholder page for undeployed domains (partial,
+#176 reopened), inline Compose domain target (#182), Traefik upgrade
+refusal (#162 partial). Earlier the same day on `nightly+403a9c3`
+(v0.4.0): third worker joined, project editing, node OS logo, node
+detail honesty, code editor scroll, Traefik upgrade confirmation,
+compose own-network routing; avatar upload failed on this cluster
+(#165, migration number collision). Previous partial
 pass: 2026-12-19, cluster on `dev+6d218fc` (registry credentials,
 autoscaling retest, canonical route retest, password change, CLI
 reset-password, honest control-plane labels, stable release images).
@@ -88,10 +91,20 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   its web container: container attached to both its own network and
   `tako-network` on deploy, domain answered 200 instead of 502;
   disposable service removed after (2026-12-21, #157)
-- ❌ Domain passed inline at Compose service creation skips
-  targetService validation and generates a route to a container that
-  does not exist, so the domain returns 502 while the service reports
-  healthy (2026-12-21, #182)
+- ✅ Domain passed inline at Compose service creation gets its target
+  or is refused: a single-service stack stores that container as
+  targetService, a multi-service stack without a target is refused
+  with the services to choose from (2026-12-21, #182; the earlier
+  same-day failure generated a route to a container that does not
+  exist and returned 502 while the service reported healthy)
+- ⚠️ Placeholder page for domains nothing is serving: undeployed and
+  stopped domains answer 503 with Retry-After and noindex naming only
+  the domain, JSON clients get JSON, the ACME challenge path is left
+  to Traefik, a live service outranks it, and the Tako credit can be
+  hidden from settings; but on a node whose services carry an
+  explicit dotted sslip.io domain the generated placeholder file has
+  duplicate router names, Traefik rejects the whole file, and new
+  routes stop loading (2026-12-21, #176 reopened)
 - ✅ WebSocket behind a Tako domain: upgrade handshake returns 101 and
   an echo frame round-trips through the ingress (2026-12-18)
 - ✅ Large upload through the ingress: 50 MB POST body received intact
@@ -163,8 +176,11 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   and network rx/tx (2026-12-21, #160)
 - ⚠️ Traefik upgrade opens a confirmation dialog stating the pinned
   image pull, container recreate, and brief ingress interruption, and
-  can be cancelled; the node's current Traefik version is still not
-  shown before confirming (2026-12-21, #162)
+  can be cancelled; an upgrade the agent never received is refused
+  (offline agent 409, rejected dispatch 502, audit only after the
+  agent accepts, verified from deployed code and tests, not by
+  killing a production agent); the node's current Traefik version is
+  still not shown before confirming (2026-12-21, #162)
 - ✅ Commit-based build identity on master and agents; update check against
   the upstream branch
 - ✅ One-click OTA update of a two-node cluster, worker before master,
