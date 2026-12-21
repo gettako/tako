@@ -152,7 +152,7 @@ export function ServiceOverviewTab({
       >
         <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
           <span className="text-xs text-muted-foreground">CPU Allocation</span>
-          <span className="font-mono text-2xl font-medium text-foreground tabular-nums">
+          <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {effectiveCpuPercent}%
           </span>
           <div className="h-1 w-full overflow-hidden rounded-full bg-border">
@@ -174,7 +174,7 @@ export function ServiceOverviewTab({
 
         <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
           <span className="text-xs text-muted-foreground">Memory Usage</span>
-          <span className="font-mono text-2xl font-medium text-foreground tabular-nums">
+          <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {effectiveMemoryMb}
             <span className="text-base text-muted-foreground"> MB</span>
           </span>
@@ -195,7 +195,7 @@ export function ServiceOverviewTab({
 
         <div className="flex flex-col gap-1.5 border-t border-border px-4 py-4 sm:px-5 lg:border-t-0">
           <span className="text-xs text-muted-foreground">Network Ingress</span>
-          <span className="font-mono text-2xl font-medium text-foreground tabular-nums">
+          <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {service.metrics.networkRxMb}
             <span className="text-base text-muted-foreground"> MB</span>
           </span>
@@ -206,7 +206,7 @@ export function ServiceOverviewTab({
 
         <div className="flex flex-col gap-1.5 border-t border-border px-4 py-4 sm:px-5 lg:border-t-0">
           <span className="text-xs text-muted-foreground">Network Egress</span>
-          <span className="font-mono text-2xl font-medium text-foreground tabular-nums">
+          <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {service.metrics.networkTxMb}
             <span className="text-base text-muted-foreground"> MB</span>
           </span>

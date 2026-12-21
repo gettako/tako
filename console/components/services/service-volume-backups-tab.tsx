@@ -443,12 +443,12 @@ export function ServiceVolumeBackupsTab({
                     <span className="font-mono text-xs font-semibold text-foreground">
                       {cfg.volumeSource} &rarr; {cfg.volumeTarget}
                     </span>
-                    <span className="rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground uppercase">
+                    <span className="rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-xs text-muted-foreground uppercase">
                       {cfg.volumeType}
                     </span>
                     <span
                       className={cn(
-                        "rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium",
+                        "rounded-full border px-2 py-0.5 font-mono text-xs font-medium",
                         cfg.enabled
                           ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
                           : "border-border bg-muted/50 text-muted-foreground"
@@ -457,7 +457,7 @@ export function ServiceVolumeBackupsTab({
                       {cfg.enabled ? "Enabled" : "Paused"}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="size-3" />
                       {cfg.cronSchedule}
@@ -520,7 +520,7 @@ export function ServiceVolumeBackupsTab({
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Archive className="size-4 text-primary" />
             <span>Volume Backup History</span>
-            <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+            <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
               {backups.length}
             </span>
           </h2>
@@ -680,7 +680,7 @@ export function ServiceVolumeBackupsTab({
                           setVolumeTarget(vol.target)
                         }}
                         className={cn(
-                          "rounded border px-2 py-1 font-mono text-[11px] transition-colors",
+                          "rounded border px-2 py-1 font-mono text-xs transition-colors",
                           volumeSource === vol.source &&
                             volumeTarget === vol.target
                             ? "border-foreground bg-muted text-foreground"
@@ -880,7 +880,7 @@ export function ServiceVolumeBackupsTab({
                 Target: {restoreTarget.volumeSource} &rarr;{" "}
                 {restoreTarget.volumeTarget}
               </p>
-              <p className="font-mono text-[11px]">
+              <p className="font-mono text-xs">
                 Archive: {restoreTarget.filename} (
                 {formatBackupBytes(restoreTarget.sizeBytes)})
               </p>

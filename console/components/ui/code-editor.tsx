@@ -127,7 +127,7 @@ export function CodeEditor({
               {title}
             </span>
           )}
-          <span className="rounded border border-border/80 bg-background/80 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground uppercase">
+          <span className="rounded border border-border/80 bg-background/80 px-1.5 py-0.5 font-mono text-xs text-muted-foreground uppercase">
             {language}
           </span>
           {statusInfo && (
@@ -198,7 +198,7 @@ export function CodeEditor({
           <div
             ref={lineNumbersRef}
             aria-hidden="true"
-            className="w-10 shrink-0 overflow-hidden border-r border-border/60 bg-muted/20 py-3 pr-2.5 text-right font-mono text-[11px] leading-[20px] text-muted-foreground/45 select-none dark:bg-muted/10"
+            className="w-10 shrink-0 overflow-hidden border-r border-border/60 bg-muted/20 py-3 pr-2.5 text-right font-mono text-xs leading-[20px] text-muted-foreground/45 select-none dark:bg-muted/10"
           >
             {lines.map((_, i) => (
               <div key={i} className="h-[20px]">

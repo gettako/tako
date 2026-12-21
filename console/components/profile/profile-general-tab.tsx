@@ -319,7 +319,7 @@ export function ProfileGeneralTab() {
                     Privilege boundary and authority level.
                   </p>
                 </div>
-                <span className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-primary capitalize">
+                <span className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-primary capitalize">
                   {currentUser.role === "admin" ? "Admin" : "Member"}
                 </span>
               </div>
@@ -344,7 +344,7 @@ export function ProfileGeneralTab() {
 
             {/* Quick Status Info */}
             <div className="space-y-2 border-t border-border pt-3 text-xs">
-              <div className="flex items-center justify-between font-mono text-[11px]">
+              <div className="flex items-center justify-between font-mono text-xs">
                 <span className="text-muted-foreground">Security State:</span>
                 {currentUser.twoFactorEnabled ? (
                   <span className="inline-flex items-center gap-1 font-medium text-emerald-500">
@@ -358,13 +358,13 @@ export function ProfileGeneralTab() {
                   </span>
                 )}
               </div>
-              <div className="flex items-center justify-between font-mono text-[11px]">
+              <div className="flex items-center justify-between font-mono text-xs">
                 <span className="text-muted-foreground">Active Sessions:</span>
                 <span className="font-medium text-foreground">
                   {sessions.length} device(s)
                 </span>
               </div>
-              <div className="flex items-center justify-between font-mono text-[11px]">
+              <div className="flex items-center justify-between font-mono text-xs">
                 <span className="text-muted-foreground">Member Since:</span>
                 <span className="text-foreground">{currentUser.createdAt}</span>
               </div>

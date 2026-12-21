@@ -98,7 +98,7 @@ export function NodeCard({
               >
                 {node.name}
               </Link>
-              <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
                 <span className="truncate">{node.os}</span>
                 {loc.display && (
                   <>
@@ -117,7 +117,7 @@ export function NodeCard({
         </div>
 
         {/* Network & Agent Connection Strip */}
-        <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[11px]">
+        <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-xs">
           {/* Copyable IP Pill */}
           <button
             type="button"
@@ -354,7 +354,7 @@ export function NodeCard({
       </div>
 
       {/* Footer Info & Quick Actions */}
-      <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2.5 font-mono text-[11px] text-muted-foreground">
+      <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2.5 font-mono text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
           {/* Workload */}
           <div

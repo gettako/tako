@@ -331,7 +331,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           action={
             <div
               className={cn(
-                "inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-[11px] font-medium",
+                "inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs font-medium",
                 isClusterHealthy
                   ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
                   : "border-amber-500/30 bg-amber-500/10 text-amber-500"
@@ -399,18 +399,18 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   {systemVersion?.currentVersion || "unknown"}
                 </span>
                 {systemVersion?.updateAvailable ? (
-                  <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
+                  <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
                     Update Available
                     {systemVersion.commitsBehind
                       ? ` (${systemVersion.commitsBehind} commits behind)`
                       : ""}
                   </span>
                 ) : systemVersion?.updateStatus === "up_to_date" ? (
-                  <span className="rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-500">
+                  <span className="rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-500">
                     Up to date
                   </span>
                 ) : (
-                  <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+                  <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
                     Update status unknown
                   </span>
                 )}
@@ -481,7 +481,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                     — {item.statusText}
                   </span>
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-medium text-amber-500">
+                <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-amber-500">
                   <span>Review</span>
                   <ArrowRight className="size-3" />
                 </span>
@@ -526,7 +526,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                       </span>
                       <span
                         className={cn(
-                          "rounded px-1.5 py-0.5 font-mono text-[10px] font-medium",
+                          "rounded px-1.5 py-0.5 font-mono text-xs font-medium",
                           item.status === "healthy" &&
                             "border border-emerald-500/30 bg-emerald-500/10 text-emerald-500",
                           item.status === "warning" &&
@@ -558,13 +558,13 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
         {/* Compact workload summary footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2 font-mono text-[11px]">
+          <div className="flex items-center gap-2 font-mono text-xs">
             <Clock className="size-3.5 text-muted-foreground" />
             <span>
               Telemetry Heartbeat: {settings.telemetryIntervalSec || 5}s stream
             </span>
           </div>
-          <div className="font-mono text-[11px]">
+          <div className="font-mono text-xs">
             <span>Active Workload: </span>
             <span className="font-semibold text-foreground">
               {runningServices.length} containers
@@ -594,7 +594,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           <div className="space-y-3 py-2 text-xs">
             <div className="flex items-center justify-between border-t border-border pt-3">
               <div>
-                <span className="block font-mono text-[10px] text-muted-foreground">
+                <span className="block font-mono text-xs text-muted-foreground">
                   CURRENT VERSION
                 </span>
                 <span className="font-mono font-semibold text-foreground">
@@ -603,7 +603,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               </div>
               <span className="font-mono text-xs text-muted-foreground">→</span>
               <div className="text-right">
-                <span className="block font-mono text-[10px] text-muted-foreground">
+                <span className="block font-mono text-xs text-muted-foreground">
                   TARGET VERSION
                 </span>
                 <span className="font-mono font-semibold text-primary">

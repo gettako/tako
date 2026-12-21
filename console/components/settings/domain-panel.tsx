@@ -327,7 +327,7 @@ export function DomainPanel() {
                   )}
                 >
                   <CheckCircle2 className="size-3.5 shrink-0" />
-                  <span className="font-mono text-[11px] leading-relaxed">
+                  <span className="font-mono text-xs leading-relaxed">
                     {verificationResult.message}
                   </span>
                 </div>
@@ -496,7 +496,7 @@ export function DomainPanel() {
               {/* Certificate Telemetry Summary */}
               <div className="grid grid-cols-1 gap-3 pt-1 text-xs sm:grid-cols-3">
                 <div className="space-y-1 border-t border-border pt-3">
-                  <span className="block font-mono text-[10px] text-muted-foreground">
+                  <span className="block font-mono text-xs text-muted-foreground">
                     CERT RESOLVER
                   </span>
                   <div className="font-mono font-semibold text-foreground">
@@ -508,7 +508,7 @@ export function DomainPanel() {
                 </div>
 
                 <div className="space-y-1 border-t border-border pt-3">
-                  <span className="block font-mono text-[10px] text-muted-foreground">
+                  <span className="block font-mono text-xs text-muted-foreground">
                     AUTO-RENEWAL PERIOD
                   </span>
                   <div className="font-mono font-semibold text-foreground">
@@ -520,7 +520,7 @@ export function DomainPanel() {
                 </div>
 
                 <div className="space-y-1 border-t border-border pt-3">
-                  <span className="block font-mono text-[10px] text-muted-foreground">
+                  <span className="block font-mono text-xs text-muted-foreground">
                     ACTIVE CHALLENGE
                   </span>
                   <div className="font-mono font-semibold text-foreground">

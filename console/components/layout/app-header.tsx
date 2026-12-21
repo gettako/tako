@@ -101,7 +101,7 @@ export function AppHeader({
         >
           <Search className="size-3.5" />
           <span className="hidden md:inline">Search console...</span>
-          <kbd className="pointer-events-none hidden h-5 items-center rounded border border-border bg-muted/40 px-1.5 font-mono text-[10px] font-medium text-muted-foreground sm:inline-flex">
+          <kbd className="pointer-events-none hidden h-5 items-center rounded border border-border bg-muted/40 px-1.5 font-mono text-xs font-medium text-muted-foreground sm:inline-flex">
             ⌘K
           </kbd>
         </Button>

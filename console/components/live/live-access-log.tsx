@@ -210,10 +210,10 @@ export function LiveAccessLog({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <Globe className="size-3.5 text-muted-foreground" />
-            <span className="font-mono text-[10.5px] font-semibold whitespace-nowrap sm:text-[11px]">
+            <span className="font-mono text-[10.5px] font-semibold whitespace-nowrap sm:text-xs">
               Traefik access log
             </span>
-            <span className="rounded bg-muted px-1 font-mono text-[9px] text-muted-foreground">
+            <span className="rounded bg-muted px-1 font-mono text-xs text-muted-foreground">
               {filteredHttpLogs.length}
             </span>
             <span
@@ -227,7 +227,7 @@ export function LiveAccessLog({
 
           <div className="flex items-center gap-1">
             {onMobileViewChange && mobileView === "log" && (
-              <div className="mr-1 flex items-center rounded-md border border-border/70 bg-background/90 p-0.5 font-mono text-[10px] md:hidden">
+              <div className="mr-1 flex items-center rounded-md border border-border/70 bg-background/90 p-0.5 font-mono text-xs md:hidden">
                 {(["map", "split", "log"] as const).map((view) => (
                   <button
                     key={view}
@@ -368,7 +368,7 @@ export function LiveAccessLog({
               placeholder="Filter path, IP, host..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-6.5 w-full rounded border-border/70 bg-background/80 pr-5 pl-6 font-mono text-[10.5px] text-foreground shadow-2xs placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:h-7 sm:pr-6 sm:pl-6.5 sm:text-[11px]"
+              className="h-6.5 w-full rounded border-border/70 bg-background/80 pr-5 pl-6 font-mono text-[10.5px] text-foreground shadow-2xs placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:h-7 sm:pr-6 sm:pl-6.5 sm:text-xs"
             />
             {searchQuery && (
               <button

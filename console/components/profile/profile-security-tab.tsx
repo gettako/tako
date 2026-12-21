@@ -375,7 +375,7 @@ export function ProfileSecurityTab() {
               <h2 className="text-sm font-semibold text-foreground">
                 Login Password
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-500">
+              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
                 <ShieldCheck className="size-3" />
                 <span>Policy Enforced</span>
               </span>
@@ -491,7 +491,7 @@ export function ProfileSecurityTab() {
               {/* Password Strength Meter */}
               {newPassword.length > 0 && (
                 <div className="mt-2 space-y-1.5">
-                  <div className="flex items-center justify-between font-mono text-[11px]">
+                  <div className="flex items-center justify-between font-mono text-xs">
                     <span className="text-muted-foreground">Strength:</span>
                     <span
                       className={
@@ -707,12 +707,12 @@ export function ProfileSecurityTab() {
                 Two-Factor Authentication (TOTP)
               </h2>
               {currentUser.twoFactorEnabled ? (
-                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-500">
+                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
                   <ShieldCheck className="size-3" />
                   <span>Active</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-amber-500">
+                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-medium text-amber-500">
                   <ShieldAlert className="size-3" />
                   <span>Disabled</span>
                 </span>
@@ -860,7 +860,7 @@ export function ProfileSecurityTab() {
               <h2 className="text-sm font-semibold text-foreground">
                 Passkeys (WebAuthn)
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[10px] font-medium text-primary">
+              <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs font-medium text-primary">
                 <span>{passkeys.length} Registered</span>
               </span>
             </div>
@@ -915,7 +915,7 @@ export function ProfileSecurityTab() {
                         {passkey.name}
                       </span>
                     </div>
-                    <div className="space-y-0.5 font-mono text-[11px] text-muted-foreground">
+                    <div className="space-y-0.5 font-mono text-xs text-muted-foreground">
                       <p>
                         Registered on {passkey.createdAt} • Used:{" "}
                         {passkey.lastUsedAt}
@@ -981,7 +981,7 @@ export function ProfileSecurityTab() {
                   </div>
                 )}
               </div>
-              <span className="mt-2.5 font-mono text-[11px] text-muted-foreground">
+              <span className="mt-2.5 font-mono text-xs text-muted-foreground">
                 Tako ({currentUser.email})
               </span>
             </div>

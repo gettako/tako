@@ -58,7 +58,7 @@ export function MobileNavigation({
         <nav className="mt-4 space-y-4">
           {sidebarNavigationGroups.map((group) => (
             <div key={group.title} className="space-y-1">
-              <div className="px-3 pb-1 font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+              <div className="px-3 pb-1 font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                 {group.title}
               </div>
               {group.items.map((item) => {

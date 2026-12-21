@@ -195,7 +195,7 @@ export function RegistriesPanel() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-border/50 pt-2 font-mono text-[11px] text-muted-foreground">
+                <div className="flex items-center justify-between border-t border-border/50 pt-2 font-mono text-xs text-muted-foreground">
                   <span>ID: {reg.id}</span>
                   <span>{reg.createdAt}</span>
                 </div>

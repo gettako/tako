@@ -48,7 +48,7 @@ export function AdvancedSection({
           <span className="block text-xs font-semibold text-foreground">
             Advanced
           </span>
-          <span className="block truncate font-mono text-[11px] text-muted-foreground">
+          <span className="block truncate font-mono text-xs text-muted-foreground">
             {advancedSummary(form)}
           </span>
         </span>

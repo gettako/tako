@@ -91,10 +91,10 @@ export function DeploymentHistoryTable({
           <h3 className="text-sm font-semibold tracking-tight text-foreground">
             All Deployments
           </h3>
-          <span className="rounded-full border border-border/80 bg-muted/60 px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+          <span className="rounded-full border border-border/80 bg-muted/60 px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
             {deployments.length}
           </span>
-          <span className="hidden font-mono text-[11px] text-muted-foreground md:inline">
+          <span className="hidden font-mono text-xs text-muted-foreground md:inline">
             • Click row to inspect pipeline
           </span>
         </div>
@@ -102,7 +102,7 @@ export function DeploymentHistoryTable({
         {/* Quick Filter Search & Actions */}
         <div className="flex flex-wrap items-center gap-2">
           <fieldset
-            className="order-3 flex max-w-full min-w-0 basis-full [scrollbar-width:none] items-center overflow-x-auto rounded-md border border-border bg-background p-0.5 font-mono text-[11px] sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
+            className="order-3 flex max-w-full min-w-0 basis-full [scrollbar-width:none] items-center overflow-x-auto rounded-md border border-border bg-background p-0.5 font-mono text-xs sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
             aria-label="Filter deployments by status"
           >
             {DEPLOYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
@@ -169,7 +169,7 @@ export function DeploymentHistoryTable({
       {/* Table Structure */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-border font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+          <thead className="border-b border-border font-mono text-xs tracking-wider text-muted-foreground uppercase">
             <tr>
               <th className="w-[180px] px-4 py-3 font-semibold">Commit</th>
               <th className="px-4 py-3 font-semibold">Message & Trigger</th>
@@ -264,12 +264,12 @@ export function DeploymentHistoryTable({
                               : dep.commitHash}
                           </span>
                           {dep.isRollback && (
-                            <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0 font-mono text-[10px] font-medium text-amber-500 uppercase">
+                            <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0 font-mono text-xs font-medium text-amber-500 uppercase">
                               Rollback
                             </span>
                           )}
                         </div>
-                        <span className="truncate font-mono text-[11px] text-muted-foreground">
+                        <span className="truncate font-mono text-xs text-muted-foreground">
                           by {dep.triggerBy}
                         </span>
                       </button>
@@ -286,7 +286,7 @@ export function DeploymentHistoryTable({
                         <p className="truncate font-mono text-xs font-medium text-foreground group-hover:text-primary">
                           {dep.message}
                         </p>
-                        <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                        <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
                           <GitBranch className="size-3 shrink-0 text-muted-foreground/70" />
                           <span>{dep.branch || "main"}</span>
                         </div>
@@ -303,7 +303,7 @@ export function DeploymentHistoryTable({
                       >
                         <div
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
+                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium",
                             statusMeta.badgeClass
                           )}
                         >
@@ -368,7 +368,7 @@ export function DeploymentHistoryTable({
                             size="xs"
                             disabled={cancellingId === dep.id}
                             onClick={() => onCancelDeployment(dep)}
-                            className="h-7 gap-1 border-rose-500/40 font-mono text-[11px] text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+                            className="h-7 gap-1 border-rose-500/40 font-mono text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                           >
                             {cancellingId === dep.id ? (
                               <Loader2 className="size-3 animate-spin" />
@@ -382,7 +382,7 @@ export function DeploymentHistoryTable({
                             </span>
                           </Button>
                         ) : isCurrentActive ? (
-                          <div className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-500">
+                          <div className="inline-flex items-center gap-1 font-mono text-xs font-medium text-emerald-500">
                             <CheckCircle2 className="size-3.5" />
                             <span className="hidden lg:inline">Active</span>
                           </div>
@@ -400,7 +400,7 @@ export function DeploymentHistoryTable({
                                   : `Cannot rollback to a ${statusMeta.label.toLowerCase()} deployment`
                             }
                             onClick={() => onRequestRollback(dep)}
-                            className="h-7 gap-1 font-mono text-[11px] text-foreground hover:border-primary hover:text-primary"
+                            className="h-7 gap-1 font-mono text-xs text-foreground hover:border-primary hover:text-primary"
                           >
                             <RotateCcw className="size-3 text-muted-foreground" />
                             <span className="hidden sm:inline">Rollback</span>

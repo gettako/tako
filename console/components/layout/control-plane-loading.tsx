@@ -138,7 +138,7 @@ export function ControlPlaneLoading({
         </div>
 
         {/* Telemetry Link Specs Pill */}
-        <div className="mt-6 flex items-center justify-center gap-3 rounded-lg border border-border/80 bg-muted/20 px-3.5 py-1.5 font-mono text-[11px] text-muted-foreground">
+        <div className="mt-6 flex items-center justify-center gap-3 rounded-lg border border-border/80 bg-muted/20 px-3.5 py-1.5 font-mono text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <Radio
               className="size-3 animate-pulse text-primary"

@@ -554,7 +554,7 @@ function S3BucketFormContent({
             {testResultText && (
               <div
                 className={cn(
-                  "mt-2 rounded p-2 font-mono text-[11px]",
+                  "mt-2 rounded p-2 font-mono text-xs",
                   testStatus === "success" &&
                     "border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
                   testStatus === "error" &&

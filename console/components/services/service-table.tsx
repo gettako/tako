@@ -35,7 +35,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-card">
       <table className="w-full text-left text-xs">
-        <thead className="border-b border-border font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+        <thead className="border-b border-border font-mono text-xs tracking-wider text-muted-foreground uppercase">
           <tr>
             <th className="px-4 py-3">Service</th>
             <th className="px-4 py-3">Type</th>
@@ -80,7 +80,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                       >
                         {service.name}
                       </Link>
-                      <div className="font-mono text-[11px] text-muted-foreground">
+                      <div className="font-mono text-xs text-muted-foreground">
                         {service.slug}
                       </div>
                     </div>
@@ -88,7 +88,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                 </td>
 
                 <td className="px-4 py-3">
-                  <span className="rounded bg-muted px-2 py-0.5 font-mono text-[11px] tracking-wider uppercase">
+                  <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs tracking-wider uppercase">
                     {service.type === SERVICE_TYPE.DOCKERFILE
                       ? "Dockerfile"
                       : service.type === SERVICE_TYPE.IMAGE
@@ -101,7 +101,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   className="px-4 py-3"
                   aria-label={`Status ${service.status}`}
                 >
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px]">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs">
                     {isDeploying ? (
                       <Loader2 className="size-3 animate-spin text-primary" />
                     ) : (

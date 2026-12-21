@@ -47,7 +47,7 @@ export function ProjectCard({ project, onDelete }: ProjectCardProps) {
                 {project.name}
               </Link>
               <div
-                className="truncate font-mono text-[11px] text-muted-foreground"
+                className="truncate font-mono text-xs text-muted-foreground"
                 title={project.slug}
               >
                 {project.slug}
@@ -57,7 +57,7 @@ export function ProjectCard({ project, onDelete }: ProjectCardProps) {
 
           <span
             className={cn(
-              "shrink-0 rounded border px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase",
+              "shrink-0 rounded border px-2 py-0.5 font-mono text-xs tracking-wider uppercase",
               envStyles
             )}
           >
@@ -97,7 +97,7 @@ export function ProjectCard({ project, onDelete }: ProjectCardProps) {
 
       {/* Footer */}
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
-        <span className="font-mono text-[11px] text-muted-foreground">
+        <span className="font-mono text-xs text-muted-foreground">
           Updated {project.updatedAt}
         </span>
 

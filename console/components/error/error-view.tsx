@@ -328,10 +328,10 @@ export function ErrorView({
               <div className="flex items-center justify-between border-b border-border px-3 py-2">
                 <div className="flex items-center gap-2">
                   <Code2 className="size-3.5 text-primary" />
-                  <span className="font-mono text-[11px] font-semibold tracking-wider text-foreground uppercase">
+                  <span className="font-mono text-xs font-semibold tracking-wider text-foreground uppercase">
                     Developer Stack Trace
                   </span>
-                  <span className="rounded-xs bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-amber-500">
+                  <span className="rounded-xs bg-amber-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-amber-500">
                     DEV MODE
                   </span>
                 </div>
@@ -394,7 +394,7 @@ export function ErrorView({
               </div>
 
               {stackExpanded && (
-                <div className="max-h-64 overflow-x-auto overflow-y-auto p-3 font-mono text-[11px] leading-relaxed select-text">
+                <div className="max-h-64 overflow-x-auto overflow-y-auto p-3 font-mono text-xs leading-relaxed select-text">
                   <pre className="text-muted-foreground">
                     {diagnosticInfo.stack.split("\n").map((line, idx) => {
                       const isProjectFile =

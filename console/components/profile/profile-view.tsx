@@ -108,7 +108,7 @@ export function ProfileView() {
                 {tab.badge !== undefined && (
                   <span
                     className={cn(
-                      "rounded-full px-1.5 py-0.5 font-mono text-[10px]",
+                      "rounded-full px-1.5 py-0.5 font-mono text-xs",
                       isActive
                         ? "bg-muted font-semibold text-primary"
                         : "bg-muted text-muted-foreground"

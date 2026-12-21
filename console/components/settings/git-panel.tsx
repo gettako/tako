@@ -276,17 +276,17 @@ export function GitPanel() {
                       {prov.name}
                     </span>
                     {prov.connected ? (
-                      <span className="py-0.2 inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 font-mono text-[10px] text-emerald-500">
+                      <span className="py-0.2 inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 font-mono text-xs text-emerald-500">
                         <CheckCircle2 className="size-2.5" />
                         <span>Connected</span>
                       </span>
                     ) : (
-                      <span className="py-0.2 rounded bg-muted px-1.5 font-mono text-[10px] text-muted-foreground">
+                      <span className="py-0.2 rounded bg-muted px-1.5 font-mono text-xs text-muted-foreground">
                         Disconnected
                       </span>
                     )}
                   </div>
-                  <span className="block font-mono text-[11px] text-muted-foreground">
+                  <span className="block font-mono text-xs text-muted-foreground">
                     Account: @{prov.username} • via{" "}
                     {prov.connectionType.toUpperCase()}
                   </span>

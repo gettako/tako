@@ -198,7 +198,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
           <span className="font-mono text-xs font-bold tracking-tight text-foreground">
             SERVICE LOG STREAM
           </span>
-          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
             {filteredLogs.length} lines
           </span>
           <span
@@ -207,7 +207,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
               streamActive ? "animate-pulse bg-emerald-500" : "bg-amber-500"
             )}
           />
-          <span className="font-mono text-[10px] text-muted-foreground uppercase">
+          <span className="font-mono text-xs text-muted-foreground uppercase">
             {streamActive ? "live" : canStream ? "paused" : "idle"}
           </span>
         </div>
@@ -253,7 +253,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
               placeholder="Search logs..."
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="h-7 w-full rounded border-border/70 bg-background/80 pr-6 pl-6.5 font-mono text-[11px] text-foreground shadow-2xs placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:w-44"
+              className="h-7 w-full rounded border-border/70 bg-background/80 pr-6 pl-6.5 font-mono text-xs text-foreground shadow-2xs placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:w-44"
             />
             {searchQuery && (
               <button

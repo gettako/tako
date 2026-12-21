@@ -309,7 +309,7 @@ export function AuditLogsView() {
       ) : (
         <div className="overflow-x-auto rounded-md border border-border bg-card">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-border font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+            <thead className="border-b border-border font-mono text-xs tracking-wider text-muted-foreground uppercase">
               <tr>
                 <th className="px-4 py-3">Event & Status</th>
                 <th className="px-4 py-3">Target Resource</th>
@@ -361,7 +361,7 @@ export function AuditLogsView() {
                             </button>
                             <span
                               className={cn(
-                                "shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider uppercase",
+                                "shrink-0 rounded px-1.5 py-0.5 font-mono text-xs font-semibold tracking-wider uppercase",
                                 entry.category === "deployment"
                                   ? "border border-border bg-muted text-primary"
                                   : entry.category === "node"
@@ -517,7 +517,7 @@ export function AuditLogsView() {
 
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="font-mono text-[11px] font-semibold text-muted-foreground uppercase">
+                  <span className="font-mono text-xs font-semibold text-muted-foreground uppercase">
                     Cryptographic Event Signature & Payload
                   </span>
                 </div>

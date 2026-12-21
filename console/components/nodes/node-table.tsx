@@ -73,7 +73,7 @@ export function NodeTable({
   return (
     <div className="overflow-x-auto rounded-md border border-border bg-card">
       <table className="w-full text-left text-xs whitespace-nowrap">
-        <thead className="border-b border-border font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+        <thead className="border-b border-border font-mono text-xs tracking-wider text-muted-foreground uppercase">
           <tr>
             <th className="px-2.5 py-3">Node</th>
             <th className="px-2.5 py-3">Role</th>
@@ -108,7 +108,7 @@ export function NodeTable({
                       >
                         {node.name}
                       </Link>
-                      <div className="font-mono text-[11px] text-muted-foreground">
+                      <div className="font-mono text-xs text-muted-foreground">
                         {loc.display ? `${loc.display} • ${node.os}` : node.os}
                       </div>
                     </div>
@@ -126,7 +126,7 @@ export function NodeTable({
                   className="px-2.5 py-3"
                   aria-label={`Status ${node.status}`}
                 >
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px]">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs">
                     <span
                       className={cn(
                         "size-1.5 rounded-full",

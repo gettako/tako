@@ -75,7 +75,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
               >
                 {service.name}
               </Link>
-              <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
                 <span className="shrink-0 capitalize">
                   {service.type === SERVICE_TYPE.DOCKERFILE
                     ? "Dockerfile"
@@ -98,7 +98,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
           {/* Status Badge */}
           <div
             className={cn(
-              "flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors",
+              "flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-xs font-medium transition-colors",
               isRunning
                 ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                 : isDeploying
@@ -172,7 +172,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
         </div>
 
         {/* Last Deployment Meta */}
-        <div className="mt-2.5 flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+        <div className="mt-2.5 flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
           <GitCommit className="size-3 shrink-0 text-muted-foreground" />
           <span
             className="font-semibold text-foreground"

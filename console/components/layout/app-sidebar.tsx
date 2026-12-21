@@ -52,7 +52,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
         {sidebarNavigationGroups.map((group, groupIdx) => (
           <div key={group.title} className="space-y-1">
             {!isCollapsed ? (
-              <div className="px-2.5 pb-1 font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+              <div className="px-2.5 pb-1 font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                 {group.title}
               </div>
             ) : groupIdx > 0 ? (
@@ -101,7 +101,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
                   {!isCollapsed && badge && (
                     <span
                       className={cn(
-                        "relative z-10 rounded px-1.5 py-0.5 font-mono text-[11px]",
+                        "relative z-10 rounded px-1.5 py-0.5 font-mono text-xs",
                         active
                           ? "bg-background text-foreground"
                           : "bg-muted text-muted-foreground"

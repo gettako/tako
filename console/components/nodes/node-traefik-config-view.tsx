@@ -243,7 +243,7 @@ export function NodeTraefikConfigView({
             <h3 className="text-sm font-semibold text-foreground">
               Traefik Ingress & Configuration Manager
             </h3>
-            <span className="rounded bg-muted px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+            <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
               v3.x File Provider
             </span>
           </div>
@@ -336,10 +336,10 @@ export function NodeTraefikConfigView({
         {/* Left Column: File Explorer (Tree) */}
         <div className="rounded-md border border-border bg-card p-3 lg:col-span-4 xl:col-span-3">
           <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
-            <span className="font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+            <span className="font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Files Explorer
             </span>
-            <span className="font-mono text-[10px] text-muted-foreground">
+            <span className="font-mono text-xs text-muted-foreground">
               {files.length} {files.length === 1 ? "file" : "files"}
             </span>
           </div>
@@ -469,12 +469,12 @@ export function NodeTraefikConfigView({
                       : `/etc/tako/traefik/dynamic/${selectedFileName}`)}
                 </span>
                 {isDirty && (
-                  <span className="py-0.2 rounded bg-amber-500/10 px-1.5 font-mono text-[10px] font-medium text-amber-500">
+                  <span className="py-0.2 rounded bg-amber-500/10 px-1.5 font-mono text-xs font-medium text-amber-500">
                     Unsaved
                   </span>
                 )}
               </div>
-              <div className="mt-0.5 flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
+              <div className="mt-0.5 flex items-center gap-3 font-mono text-xs text-muted-foreground">
                 <span>
                   {selectedFileName === "traefik.yml"
                     ? "Static Core Spec (Read/Write)"

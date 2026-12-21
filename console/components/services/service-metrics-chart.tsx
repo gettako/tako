@@ -253,7 +253,7 @@ export function ServiceMetricsChart({
                   setRange(r)
                 }}
                 className={cn(
-                  "h-6 rounded px-2 font-mono text-[11px] transition-colors",
+                  "h-6 rounded px-2 font-mono text-xs transition-colors",
                   range === r
                     ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -367,7 +367,7 @@ export function ServiceMetricsChart({
                     textAnchor="end"
                     fill="var(--color-muted-foreground)"
                     fontSize="9"
-                    fontFamily="monospace"
+                    fontFamily="var(--font-mono), monospace"
                   >
                     {val}
                   </text>
@@ -451,7 +451,7 @@ export function ServiceMetricsChart({
         {/* Hover Tooltip floating badge */}
         {activePoint && activeCoord && (
           <div
-            className="pointer-events-none absolute top-1 rounded-md border border-border/80 bg-popover/95 px-2.5 py-1.5 font-mono text-[11px] text-popover-foreground"
+            className="pointer-events-none absolute top-1 rounded-md border border-border/80 bg-popover/95 px-2.5 py-1.5 font-mono text-xs text-popover-foreground"
             style={{
               left: `${Math.max(
                 48,

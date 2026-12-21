@@ -307,7 +307,7 @@ export function S3StorageSection({
                             )}
                           </div>
 
-                          <div className="mt-0.5 flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
+                          <div className="mt-0.5 flex items-center gap-2 font-mono text-xs text-muted-foreground">
                             <span>{b.bucket}</span>
                             <span>•</span>
                             <span>{b.region}</span>
@@ -318,17 +318,17 @@ export function S3StorageSection({
                       {/* Right Status Badge */}
                       <div className="flex items-center gap-2">
                         {currentTest === "testing" ? (
-                          <span className="inline-flex items-center gap-1 rounded border border-muted bg-muted/40 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                          <span className="inline-flex items-center gap-1 rounded border border-muted bg-muted/40 px-2 py-0.5 font-mono text-xs text-muted-foreground">
                             <Loader2 className="size-3 animate-spin text-primary" />
                             <span>Checking Handshake...</span>
                           </span>
                         ) : currentTest === "success" ? (
-                          <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+                          <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
                             <Check className="size-3 text-emerald-500" />
                             <span>Bucket OK (200)</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+                          <span className="inline-flex items-center gap-1.5 rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
                             <span className="size-1.5 rounded-full bg-emerald-500" />
                             <span>Connected</span>
                           </span>

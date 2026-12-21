@@ -87,7 +87,7 @@ export function CreateServiceDropdown({
           aria-orientation="vertical"
           className="absolute top-full right-0 z-50 mt-1 w-80 animate-in rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md fade-in-50 zoom-in-95"
         >
-          <div className="px-2 py-1 font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <div className="px-2 py-1 font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
             Deployment Model
           </div>
 
@@ -106,7 +106,7 @@ export function CreateServiceDropdown({
                 <span className="text-xs font-semibold text-foreground">
                   Application
                 </span>
-                <span className="rounded-sm bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
+                <span className="rounded-sm bg-primary/10 px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
                   Single Container
                 </span>
               </div>
@@ -132,7 +132,7 @@ export function CreateServiceDropdown({
                 <span className="text-xs font-semibold text-foreground">
                   Container Image
                 </span>
-                <span className="rounded-sm bg-sky-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-sky-600 dark:text-sky-400">
+                <span className="rounded-sm bg-sky-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-sky-600 dark:text-sky-400">
                   Pre-built OCI
                 </span>
               </div>
@@ -158,7 +158,7 @@ export function CreateServiceDropdown({
                 <span className="text-xs font-semibold text-foreground">
                   Docker Compose
                 </span>
-                <span className="rounded-sm bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                <span className="rounded-sm bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-600 dark:text-emerald-400">
                   Compose Stack
                 </span>
               </div>

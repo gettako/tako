@@ -206,7 +206,7 @@ export function UsersPanel() {
         <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
           <div className="overflow-x-auto">
             <table className="table-bleed w-full text-left text-xs">
-              <thead className="border-b border-border font-mono text-[11px] text-muted-foreground uppercase">
+              <thead className="border-b border-border font-mono text-xs text-muted-foreground uppercase">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Operator</th>
                   <th className="px-4 py-3 font-semibold">Assigned Role</th>
@@ -247,7 +247,7 @@ export function UsersPanel() {
                               <span className="block font-semibold text-foreground">
                                 {user.name}
                               </span>
-                              <span className="font-mono text-[11px] text-muted-foreground">
+                              <span className="font-mono text-xs text-muted-foreground">
                                 {user.email}
                               </span>
                             </div>
@@ -256,7 +256,7 @@ export function UsersPanel() {
 
                         <td className="px-4 py-3">
                           {isOwner ? (
-                            <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-primary uppercase">
+                            <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-primary uppercase">
                               <Shield className="size-3" />
                               Owner
                             </span>
@@ -280,19 +280,19 @@ export function UsersPanel() {
 
                         <td className="px-4 py-3">
                           {user.twoFactorEnabled ? (
-                            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-500">
+                            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-500">
                               <span className="size-1.5 rounded-full bg-emerald-500" />
                               <span>2FA Active</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
                               <span className="size-1.5 rounded-full bg-muted-foreground" />
                               <span>Not Configured</span>
                             </span>
                           )}
                         </td>
 
-                        <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">
+                        <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
                           {user.createdAt}
                         </td>
 
@@ -332,7 +332,7 @@ export function UsersPanel() {
           <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
             <div className="overflow-x-auto">
               <table className="table-bleed w-full text-left text-xs">
-                <thead className="border-b border-border font-mono text-[11px] text-muted-foreground uppercase">
+                <thead className="border-b border-border font-mono text-xs text-muted-foreground uppercase">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold">
                       Recipient Email

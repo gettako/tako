@@ -452,7 +452,7 @@ export function ServiceTerminalTab({
           <span className="font-mono text-xs font-bold tracking-tight text-foreground">
             SERVICE TERMINAL
           </span>
-          <span className="hidden rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline">
+          <span className="hidden rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground sm:inline">
             {selectedContainer}
           </span>
           <span
@@ -465,7 +465,7 @@ export function ServiceTerminalTab({
                   : "bg-primary/80"
             )}
           />
-          <span className="font-mono text-[10px] text-muted-foreground uppercase">
+          <span className="font-mono text-xs text-muted-foreground uppercase">
             {isReconnecting
               ? "reconnecting"
               : wsConnected

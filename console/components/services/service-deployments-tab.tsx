@@ -395,7 +395,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               </div>
 
               {selectedDeployment.isRollback && (
-                <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0 font-mono text-[10px] font-medium text-amber-500 uppercase">
+                <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0 font-mono text-xs font-medium text-amber-500 uppercase">
                   Rollback
                 </span>
               )}
@@ -427,7 +427,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   if (isDeploying || triggerDeployMutation.isPending) return
                   triggerDeployMutation.mutate()
                 }}
-                className="gap-1.5 font-mono text-[11px] font-semibold text-primary-foreground"
+                className="gap-1.5 font-mono text-xs font-semibold text-primary-foreground"
               >
                 <Rocket className="size-3.5" />
                 <span>Deploy Workload</span>
@@ -440,7 +440,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 variant="outline"
                 size="sm"
                 onClick={handleSelectActiveProduction}
-                className="gap-1 font-mono text-[11px] text-foreground hover:border-primary hover:text-primary"
+                className="gap-1 font-mono text-xs text-foreground hover:border-primary hover:text-primary"
                 title="Return to currently active production release"
               >
                 <span>Jump to Active</span>
@@ -454,7 +454,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               size="sm"
               onClick={() => setShowLogs((prev) => !prev)}
               className={cn(
-                "gap-1.5 font-mono text-[11px] transition-colors",
+                "gap-1.5 font-mono text-xs transition-colors",
                 showLogs
                   ? "border-foreground bg-muted text-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -470,13 +470,13 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
         <div className="mt-3.5">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <span className="font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+              <span className="font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                 Pipeline Stages
               </span>
               <button
                 type="button"
                 onClick={() => setShowWebhookInfo(true)}
-                className="inline-flex items-center gap-1 font-mono text-[11px] text-primary hover:underline"
+                className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline"
                 title="View Git webhook auto-deploy settings"
               >
                 <Zap className="size-3 text-amber-500" />
@@ -484,7 +484,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               </button>
             </div>
 
-            <div className="flex items-center gap-3 font-mono text-[11px]">
+            <div className="flex items-center gap-3 font-mono text-xs">
               <span className="text-muted-foreground">
                 Duration:{" "}
                 <strong className="text-foreground">
@@ -536,7 +536,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 </span>
 
                 {selectedStepName && (
-                  <span className="font-mono text-[10px] text-muted-foreground">
+                  <span className="font-mono text-xs text-muted-foreground">
                     Stage: {selectedStepName}
                   </span>
                 )}
@@ -550,7 +550,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                     variant="destructive"
                     size="xs"
                     onClick={handleJumpToError}
-                    className="h-7 gap-1 px-2 font-mono text-[11px]"
+                    className="h-7 gap-1 px-2 font-mono text-xs"
                   >
                     <AlertTriangle className="size-3" />
                     <span>Jump to Error</span>
@@ -564,12 +564,12 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                     value={logSearch}
                     onChange={(e) => setLogSearch(e.target.value)}
                     placeholder="Search logs..."
-                    className="h-7 bg-background pl-7 font-mono text-[11px] placeholder:text-muted-foreground"
+                    className="h-7 bg-background pl-7 font-mono text-xs placeholder:text-muted-foreground"
                   />
                 </div>
 
                 {/* Level Filter Tabs */}
-                <div className="flex gap-0.5 font-mono text-[10px]">
+                <div className="flex gap-0.5 font-mono text-xs">
                   {(["all", "info", "warn", "error"] as const).map((lvl) => (
                     <button
                       key={lvl}
@@ -594,7 +594,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   size="xs"
                   onClick={() => setAutoScroll((prev) => !prev)}
                   className={cn(
-                    "h-7 px-2 font-mono text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground",
+                    "h-7 px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground",
                     autoScroll && "border-primary/50 text-primary"
                   )}
                 >
@@ -607,7 +607,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   variant="outline"
                   size="xs"
                   onClick={handleCopyLogs}
-                  className="h-7 px-2 font-mono text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="h-7 px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                   title={copiedLog ? "Copied logs" : "Copy logs"}
                   aria-label={copiedLog ? "Copied logs" : "Copy logs"}
                 >
@@ -624,7 +624,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   variant="outline"
                   size="xs"
                   onClick={handleDownloadLogs}
-                  className="h-7 px-2 font-mono text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="h-7 px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                   title="Download log file"
                 >
                   <Download className="size-3" />
@@ -873,7 +873,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           </DialogHeader>
 
           <div className="space-y-3 py-2 text-xs">
-            <div className="space-y-1.5 rounded-md border border-border bg-muted/20 p-3 font-mono text-[11px]">
+            <div className="space-y-1.5 rounded-md border border-border bg-muted/20 p-3 font-mono text-xs">
               <span className="text-muted-foreground">
                 Incoming Webhook Endpoint:
               </span>
@@ -887,7 +887,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               CI, or local git hooks without opening the console:
             </p>
 
-            <div className="rounded bg-zinc-950 p-2.5 font-mono text-[11px] text-zinc-300">
+            <div className="rounded bg-zinc-950 p-2.5 font-mono text-xs text-zinc-300">
               curl -X POST https://api.tako.internal/v1/webhooks/deploy/
               {service.id} \
               <br />

@@ -139,7 +139,7 @@ function PairingPanel({ masterUrl }: { masterUrl: string }) {
               )}
               aria-hidden
             />
-            <span className="font-mono text-[11px] text-muted-foreground">
+            <span className="font-mono text-xs text-muted-foreground">
               {expired
                 ? "CODE EXPIRED"
                 : `EXPIRES IN ${formatCountdown(secondsLeft)}`}
@@ -151,7 +151,7 @@ function PairingPanel({ masterUrl }: { masterUrl: string }) {
           <ol className="flex flex-col gap-3">
             {STEPS.map((step, index) => (
               <li key={step} className="flex items-start gap-2.5">
-                <span className="mt-px flex size-5 shrink-0 items-center justify-center border border-border bg-muted font-mono text-[11px] text-muted-foreground">
+                <span className="mt-px flex size-5 shrink-0 items-center justify-center border border-border bg-muted font-mono text-xs text-muted-foreground">
                   {index + 1}
                 </span>
                 <span className="text-[13px] leading-snug">{step}</span>
@@ -160,7 +160,7 @@ function PairingPanel({ masterUrl }: { masterUrl: string }) {
           </ol>
 
           <div className="flex flex-col gap-2.5 border-t border-border pt-3.5">
-            <span className="font-mono text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+            <span className="font-mono text-xs font-medium tracking-wider text-muted-foreground uppercase">
               Can&apos;t scan?
             </span>
             <p className="text-xs leading-relaxed text-muted-foreground">
@@ -186,10 +186,10 @@ function PairingPanel({ masterUrl }: { masterUrl: string }) {
               </Button>
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] text-muted-foreground">
+              <span className="font-mono text-xs text-muted-foreground">
                 MASTER
               </span>
-              <span className="truncate font-mono text-[11px] text-muted-foreground">
+              <span className="truncate font-mono text-xs text-muted-foreground">
                 {masterUrl}
               </span>
             </div>

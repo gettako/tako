@@ -125,7 +125,7 @@ export function GlobalCommandPalette() {
                     <span className="font-medium">
                       {item.commandLabel ?? item.name}
                     </span>
-                    <span className="ml-auto font-mono text-[11px] text-muted-foreground/60">
+                    <span className="ml-auto font-mono text-xs text-muted-foreground/60">
                       {item.href}
                     </span>
                   </CommandItem>

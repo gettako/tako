@@ -108,7 +108,7 @@ export function ClusterMonitorView() {
               </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
-              <span className="text-2xl font-bold text-foreground">
+              <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
                 {avgCpuPercent}%
               </span>
               <span className="text-xs text-muted-foreground">
@@ -128,7 +128,7 @@ export function ClusterMonitorView() {
                 style={{ width: `${avgCpuPercent}%` }}
               />
             </div>
-            <div className="mt-3 flex justify-between font-mono text-[11px] text-muted-foreground">
+            <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
               <span>Aggregated across</span>
               <span className="font-medium text-foreground">
                 {nodes.length} {nodes.length === 1 ? "Node" : "Nodes"}
@@ -144,7 +144,7 @@ export function ClusterMonitorView() {
               </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
-              <span className="text-2xl font-bold text-foreground">
+              <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
                 {avgMemoryPercent}%
               </span>
               <span className="text-xs text-muted-foreground">
@@ -164,7 +164,7 @@ export function ClusterMonitorView() {
                 style={{ width: `${avgMemoryPercent}%` }}
               />
             </div>
-            <div className="mt-3 flex justify-between font-mono text-[11px] text-muted-foreground">
+            <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
               <span>Total Used Approx</span>
               <span className="font-medium text-foreground">
                 {((totalMemoryGb * avgMemoryPercent) / 100).toFixed(0)} GB
@@ -180,7 +180,7 @@ export function ClusterMonitorView() {
               </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
-              <span className="text-2xl font-bold text-foreground">
+              <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
                 {totalContainers}
               </span>
               <span className="text-xs text-muted-foreground">
@@ -194,7 +194,7 @@ export function ClusterMonitorView() {
               <span className="font-medium text-foreground">Nodes</span>
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
-              <span className="text-2xl font-bold text-foreground">
+              <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
                 {onlineNodes.length}/{nodes.length}
               </span>
               <span
@@ -218,7 +218,7 @@ export function ClusterMonitorView() {
                 }}
               />
             </div>
-            <div className="mt-3 flex justify-between font-mono text-[11px] text-muted-foreground">
+            <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
               <span>Agents connected</span>
               <span className="font-medium text-foreground">
                 {nodes.filter((n) => n.agentConnected).length}

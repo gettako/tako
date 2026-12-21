@@ -23,7 +23,7 @@ export function NodePicker({
         <FieldLabel className="text-xs font-medium text-foreground">
           Target Node
         </FieldLabel>
-        <span className="font-mono text-[11px] text-muted-foreground">
+        <span className="font-mono text-xs text-muted-foreground">
           {nodes.length} {nodes.length === 1 ? "node" : "nodes"} connected
         </span>
       </div>
@@ -59,7 +59,7 @@ export function NodePicker({
                 </div>
                 <span
                   className={cn(
-                    "shrink-0 rounded-sm border px-1.5 py-0.5 font-mono text-[9px] tracking-wider uppercase",
+                    "shrink-0 rounded-sm border px-1.5 py-0.5 font-mono text-xs tracking-wider uppercase",
                     node.role === NODE_ROLE.MASTER
                       ? "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
                       : "border-border bg-muted text-muted-foreground"
@@ -71,7 +71,7 @@ export function NodePicker({
               <div className="mt-1.5 text-[11px] text-muted-foreground">
                 {node.location.name}
               </div>
-              <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 font-mono text-[10px]">
+              <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 font-mono text-xs">
                 <span>CPU {node.cpuPercent}%</span>
                 <span>RAM {node.memoryPercent}%</span>
                 <span>{node.lastHeartbeat}</span>

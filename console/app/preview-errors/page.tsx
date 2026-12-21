@@ -92,7 +92,7 @@ export default function PreviewErrorsPage() {
       <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2">
         {showToolbar ? (
           <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-border/80 bg-card/95 px-3.5 py-2 shadow-lg backdrop-blur-md sm:rounded-full sm:py-1.5">
-            <div className="flex items-center gap-1.5 border-r border-border/80 pr-2 font-mono text-[11px] font-semibold text-foreground">
+            <div className="flex items-center gap-1.5 border-r border-border/80 pr-2 font-mono text-xs font-semibold text-foreground">
               <SlidersHorizontal className="size-3 text-primary" />
               <span>Status</span>
             </div>

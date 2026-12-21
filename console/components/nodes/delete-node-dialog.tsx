@@ -97,7 +97,7 @@ export function DeleteNodeDialog({
               </div>
 
               <div className="space-y-1.5">
-                <span className="block font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
+                <span className="block font-mono text-xs tracking-wide text-muted-foreground uppercase">
                   Node identifier
                 </span>
                 <div className="rounded border border-border/80 bg-muted/20 px-3 py-2">
@@ -138,7 +138,7 @@ export function DeleteNodeDialog({
 
             <div className="space-y-4 text-xs">
               <fieldset className="space-y-2" disabled={isDeleting}>
-                <legend className="mb-1 font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
+                <legend className="mb-1 font-mono text-xs tracking-wide text-muted-foreground uppercase">
                   What should happen to the machine?
                 </legend>
                 <label
@@ -230,14 +230,14 @@ export function DeleteNodeDialog({
                   <p className="text-muted-foreground">
                     To clean up an offline machine, run this on it:
                   </p>
-                  <code className="block font-mono text-[11px] break-all text-foreground">
+                  <code className="block font-mono text-xs break-all text-foreground">
                     {manualUninstallCommand(false)}
                   </code>
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <span className="block font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
+                <span className="block font-mono text-xs tracking-wide text-muted-foreground uppercase">
                   Node identifier
                 </span>
                 <div className="rounded border border-border/80 bg-muted/20 px-3 py-2 font-mono text-xs">

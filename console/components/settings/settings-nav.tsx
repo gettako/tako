@@ -169,7 +169,7 @@ export function SettingsNav({
                 {item.badge !== undefined && (
                   <span
                     className={cn(
-                      "py-0.2 rounded px-1.5 font-mono text-[10px]",
+                      "py-0.2 rounded px-1.5 font-mono text-xs",
                       isActive
                         ? "bg-background text-foreground"
                         : "bg-muted text-muted-foreground"
@@ -194,7 +194,7 @@ export function SettingsNav({
       >
         <div className="flex items-center justify-between px-2 py-1.5">
           {!isCollapsed && (
-            <span className="truncate font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+            <span className="truncate font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Cluster Settings
             </span>
           )}
@@ -280,7 +280,7 @@ export function SettingsNav({
               {!isCollapsed && item.badge !== undefined && (
                 <span
                   className={cn(
-                    "relative z-10 ml-2 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px]",
+                    "relative z-10 ml-2 shrink-0 rounded px-1.5 py-0.5 font-mono text-xs",
                     isActive
                       ? "bg-background text-foreground"
                       : "border border-border/50 bg-muted text-muted-foreground"
