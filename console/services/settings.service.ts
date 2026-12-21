@@ -2,7 +2,6 @@ import { withDeployDrain } from "@/lib/drain"
 import {
   apiDelete,
   apiGet,
-  apiPatch,
   apiPost,
   apiPut,
   type ApiRegistry,
@@ -188,11 +187,11 @@ export async function revokeUserInvite(id: string): Promise<void> {
 }
 
 export async function updateUserRole(id: string, role: string): Promise<void> {
-  await apiPatch(`/users/${id}/role`, { role })
+  await apiPut(`/auth/users/${id}/role`, { role })
 }
 
 export async function deleteUser(id: string): Promise<void> {
-  await apiDelete(`/users/${id}`)
+  await apiDelete(`/auth/users/${id}`)
 }
 
 export async function getGitProviders(): Promise<GitProviderConfig[]> {
