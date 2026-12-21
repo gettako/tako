@@ -103,27 +103,61 @@ func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !p.hideBrand.Load() {
 		brand = `<footer>Tako</footer>`
 	}
-	_, _ = fmt.Fprintf(w, pageHTML, html.EscapeString(shown), html.EscapeString(shown), html.EscapeString(statusLine(state)), brand)
+	mark, dot := markUndeployed, "#ff552e"
+	if state == "stopped" {
+		mark, dot = markStopped, "#a8a29e"
+	}
+	_, _ = pageTemplate.WriteString(w, map[string]string{
+		"{{title}}":  html.EscapeString(shown),
+		"{{domain}}": html.EscapeString(shown),
+		"{{status}}": html.EscapeString(statusLine(state)),
+		"{{dot}}":    dot,
+		"{{mark}}":   mark,
+		"{{brand}}":  brand,
+	})
 }
 
-// pageHTML is white on purpose: one look, no theme switching, no scripts, nothing to click.
-// The mark is the current Tako logo (the hexagon in docs/logo) redrawn inline in its own colours.
-const pageHTML = `<!doctype html>
+// The mark is the current Tako logo (the hexagon in docs/logo) drawn inline as a pale watermark.
+// What the logo is missing says why the domain is empty: no centre square while nothing is
+// deployed, a grey corner dot once the site has been stopped.
+const markPath = `<path d="M183 22 345 108v172L183 375 23 285V108Zm0 0v168m0 10L23 288m160-88 162 85" fill="none" stroke="#ffe9e1" stroke-width="22" stroke-linejoin="round"/><circle cx="183" cy="22" r="24" fill="#ffe9e1"/><circle cx="23" cy="288" r="24" fill="#ffe9e1"/>`
+
+const (
+	markUndeployed = `<svg viewBox="0 0 370 400" aria-hidden="true">` + markPath + `<circle cx="343" cy="287" r="24" fill="#d1fae5"/></svg>`
+	markStopped    = `<svg viewBox="0 0 370 400" aria-hidden="true">` + markPath + `<rect x="150" y="165" width="68" height="70" rx="10" fill="#ffe9e1"/><circle cx="343" cy="287" r="24" fill="#e7e5e4"/></svg>`
+)
+
+// pageTemplate is white on purpose: one look, no theme switching, no scripts, nothing to click.
+type htmlTemplate string
+
+func (t htmlTemplate) WriteString(w http.ResponseWriter, vars map[string]string) (int, error) {
+	out := string(t)
+	for k, v := range vars {
+		out = strings.ReplaceAll(out, k, v)
+	}
+	return fmt.Fprint(w, out)
+}
+
+const pageTemplate htmlTemplate = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>%s</title>
+<title>{{title}}</title>
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#1c1917;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{box-sizing:border-box;width:100%%;max-width:30rem;padding:24px}
-svg{display:block;width:34px;height:36px;margin-bottom:28px}
-h1{margin:0 0 .5rem;font:500 1.375rem/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
-p{margin:0;color:#57534e}
-footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #e7e5e4;font-size:.75rem;color:#78716c}
-</style></head><body><main>
-<svg viewBox="0 0 370 400" aria-hidden="true"><path d="M183 22 345 108v172L183 375 23 285V108Zm0 0v168m0 10L23 288m160-88 162 85" fill="none" stroke="#ff552e" stroke-width="24" stroke-linejoin="round"/><rect x="150" y="165" width="68" height="70" rx="10" fill="#ff552e"/><circle cx="183" cy="22" r="24" fill="#ff552e"/><circle cx="23" cy="288" r="24" fill="#ff552e"/><circle cx="343" cy="287" r="24" fill="#10b981"/></svg>
-<h1>%s</h1>
-<p>%s</p>
-%s
+body{margin:0;min-height:100vh;display:grid;place-items:center;overflow:hidden;position:relative;background:#fff radial-gradient(#0000000f 1px,transparent 1.2px) 0 0/14px 14px;color:#1c1917;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+body::before{content:"";position:fixed;left:0;top:0;width:100%;height:4px;background:#ff552e}
+main{box-sizing:border-box;width:100%;max-width:38rem;padding:24px;position:relative;z-index:1}
+h1{margin:0;font:500 clamp(1.25rem,5vw,1.75rem)/1.25 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.chip{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:5px 14px 5px 11px;border:1px solid #e7e5e4;border-radius:999px;background:#fff;font-size:.875rem;color:#44403c}
+.chip i{flex:none;width:7px;height:7px;border-radius:50%;background:{{dot}}}
+footer{margin-top:3rem;font-size:.75rem;color:#78716c}
+svg{position:fixed;right:24px;bottom:-72px;width:300px;height:324px}
+@media(max-width:560px){svg{display:none}}
+</style></head><body>
+{{mark}}
+<main>
+<h1>{{domain}}</h1>
+<p class="chip"><i></i>{{status}}</p>
+{{brand}}
 </main></body></html>
 `
