@@ -11,7 +11,6 @@ import {
   LayoutDashboard,
   PanelLeftClose,
   PanelLeftOpen,
-  Radio,
   Users,
 } from "lucide-react"
 
@@ -27,7 +26,6 @@ export const SETTINGS_SECTION = {
   BACKUPS: "backups",
   DOMAIN: "domain",
   NOTIFICATIONS: "notifications",
-  NETWORK: "network",
 } as const
 
 export type SettingsSection =
@@ -113,12 +111,6 @@ export function SettingsNav({
         label: "Notifications",
         description: "Discord, Slack & Telegram",
         icon: Bell,
-      },
-      {
-        id: SETTINGS_SECTION.NETWORK,
-        label: "Daemon & Security",
-        description: "gRPC mTLS, token & IP allowlist",
-        icon: Radio,
       },
     ],
     [pendingInvitesCount, bucketsCount, registriesCount]
