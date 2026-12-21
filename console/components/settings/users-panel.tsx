@@ -46,7 +46,7 @@ import {
 } from "@/hooks/use-settings"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
-import { getInitials } from "@/lib/user"
+import { UserAvatar } from "@/components/ui/user-avatar"
 import { PlatformUser, PlatformUserInvite, UserRole } from "@/types/platform"
 
 const inviteSchema = z.object({
@@ -240,9 +240,12 @@ export function UsersPanel() {
                           aria-label={`Operator ${user.name}`}
                         >
                           <div className="flex items-center gap-3">
-                            <div className="flex size-8 shrink-0 items-center justify-center font-mono text-xs font-semibold text-foreground">
-                              {getInitials(user.name)}
-                            </div>
+                            <UserAvatar
+                              id={user.id}
+                              name={user.name}
+                              avatarUrl={user.avatarUrl}
+                              className="size-8 text-xs"
+                            />
                             <div>
                               <span className="block font-semibold text-foreground">
                                 {user.name}

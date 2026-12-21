@@ -29,12 +29,9 @@ test.describe("No third-party requests", () => {
       // lookup fired after that, so wait for it instead of for network idle.
       await page.waitForTimeout(2500)
 
-      // Avatars come from api.dicebear.com / avatars.githubusercontent.com
-      // and are not about nodes; everything else is a failure.
+      // A linked GitHub account's photo may come from GitHub; nothing else may leave.
       const unexpected = foreign.filter(
-        (url) =>
-          !url.startsWith("https://api.dicebear.com/") &&
-          !url.startsWith("https://avatars.githubusercontent.com/")
+        (url) => !url.startsWith("https://avatars.githubusercontent.com/")
       )
       expect(unexpected).toEqual([])
     })

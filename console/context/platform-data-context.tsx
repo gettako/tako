@@ -85,6 +85,8 @@ import {
   login as serviceLogin,
   logout as serviceLogout,
   updateCurrentUser as serviceUpdateCurrentUser,
+  uploadAvatar as serviceUploadAvatar,
+  removeAvatar as serviceRemoveAvatar,
   updatePassword as serviceUpdatePassword,
   updateTwoFactor as serviceUpdateTwoFactor,
   revokeSession as serviceRevokeSession,
@@ -299,6 +301,8 @@ interface PlatformDataContextType {
 
   currentUser: CurrentUserProfile
   updateCurrentUser: (updates: Partial<CurrentUserProfile>) => Promise<void>
+  /** Uploads a new avatar, or removes it when called with null. */
+  setAvatar: (image: Blob | null) => Promise<void>
   updatePassword: (
     currentPassword: string,
     newPassword: string
@@ -1708,6 +1712,18 @@ export function PlatformDataProvider({
     [currentUser]
   )
 
+  const setAvatar = React.useCallback(
+    async (image: Blob | null) => {
+      const avatarUrl = image ? await serviceUploadAvatar(image) : undefined
+      if (!image) await serviceRemoveAvatar()
+      setCurrentUser((current) => ({ ...current, avatarUrl }))
+      setUsers((list) =>
+        list.map((u) => (u.id === currentUser.id ? { ...u, avatarUrl } : u))
+      )
+    },
+    [currentUser.id]
+  )
+
   const updatePassword = React.useCallback(
     async (currentPassword: string, newPassword: string) => {
       await serviceUpdatePassword(currentPassword, newPassword)
@@ -1964,6 +1980,7 @@ export function PlatformDataProvider({
       reloadTraefik,
       currentUser,
       updateCurrentUser,
+      setAvatar,
       updatePassword,
       updateTwoFactor,
       sessions,
@@ -2044,6 +2061,7 @@ export function PlatformDataProvider({
       reloadTraefik,
       currentUser,
       updateCurrentUser,
+      setAvatar,
       updatePassword,
       updateTwoFactor,
       sessions,
