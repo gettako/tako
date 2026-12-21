@@ -4,8 +4,6 @@ import {
   TIMEZONE_OPTIONS,
 } from "../components/profile/profile-general-tab"
 import {
-  DEFAULT_RECOVERY_CODES,
-  DEFAULT_TOTP_SECRET,
   passwordSchema,
   twoFactorSchema,
 } from "../components/profile/profile-security-tab"
@@ -283,25 +281,4 @@ describe("Profile Security 2FA TOTP Validation (twoFactorSchema)", () => {
     )
   })
 
-  it("verifies default backup recovery codes format and count", () => {
-    expect(DEFAULT_RECOVERY_CODES.length).toBe(8)
-    const codeFormatRegex = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/
-    for (const code of DEFAULT_RECOVERY_CODES) {
-      expect(codeFormatRegex.test(code)).toBe(true)
-    }
-  })
-
-  it("verifies DEFAULT_TOTP_SECRET adheres strictly to RFC 4648 Base32 specification", () => {
-    // Secret must only contain A-Z and 2-7 (no 0, 1, 8, 9)
-    const cleanSecret = DEFAULT_TOTP_SECRET.replace(/-/g, "")
-    expect(cleanSecret.length).toBeGreaterThanOrEqual(16)
-    expect(/^[A-Z2-7]+$/.test(cleanSecret)).toBe(true)
-
-    // Verify URI format accepted by Google Authenticator & 1Password
-    const email = "operator@gettako.dev"
-    const uri = `otpauth://totp/Tako:${encodeURIComponent(email)}?secret=${cleanSecret}&issuer=Tako&algorithm=SHA1&digits=6&period=30`
-    expect(uri.startsWith("otpauth://totp/Tako:")).toBe(true)
-    expect(uri).toContain("secret=" + cleanSecret)
-    expect(uri).toContain("issuer=Tako")
-  })
 })
