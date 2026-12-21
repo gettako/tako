@@ -410,10 +410,39 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/nodes/{id}/traefik/version:
+    get:
+      summary: Traefik version on a node
+      description: The Traefik tag running on the node and the tag this release pins. Both are empty when the node's agent is not connected.
+      operationId: getNodeTraefikVersion
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  current:
+                    type: string
+                  pinned:
+                    type: string
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/nodes/{id}/traefik/upgrade:
     post:
       summary: Upgrade node Traefik container
-      description: Pulls latest Traefik container image and performs zero-downtime rolling restart while preserving ACME SSL certificates and dynamic configurations.
+      description: Pulls the Traefik image pinned by this Tako release and recreates the container. Ingress on the node is briefly interrupted; ACME certificates and dynamic configuration are preserved. Answers 409 when the node's agent is not connected.
       operationId: upgradeNodeTraefik
       tags:
       - Nodes
