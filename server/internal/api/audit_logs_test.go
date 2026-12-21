@@ -86,7 +86,7 @@ func TestAuditLogsAPI(t *testing.T) {
 	}
 }
 
-func TestAuditLogsIPAndAvatarRecording(t *testing.T) {
+func TestAuditLogsIPRecordingAndNoThirdPartyAvatar(t *testing.T) {
 	db, err := store.OpenDB(":memory:")
 	if err != nil {
 		t.Fatalf("OpenDB failed: %v", err)
@@ -137,13 +137,10 @@ func TestAuditLogsIPAndAvatarRecording(t *testing.T) {
 		t.Errorf("expected IP '203.0.113.50', got '%s'", logs[0].IPAddress)
 	}
 
-	// Verify AvatarURL was generated with Dicebear seed
-	if logs[0].Actor.AvatarURL == "" {
-		t.Errorf("expected non-empty AvatarURL for actor")
-	}
-	expectedDicebearPrefix := "https://api.dicebear.com/10.x/big-smile/png?seed="
-	if len(logs[0].Actor.AvatarURL) < len(expectedDicebearPrefix) || logs[0].Actor.AvatarURL[:len(expectedDicebearPrefix)] != expectedDicebearPrefix {
-		t.Errorf("expected AvatarURL to start with %s, got %s", expectedDicebearPrefix, logs[0].Actor.AvatarURL)
+	// Without an uploaded avatar the actor has no image URL: the console draws initials and
+	// nothing points at a third party.
+	if logs[0].Actor.AvatarURL != "" {
+		t.Errorf("expected no AvatarURL without an upload, got %s", logs[0].Actor.AvatarURL)
 	}
 
 	// 3. Direct POST /api/v1/audit-logs with X-Real-IP
