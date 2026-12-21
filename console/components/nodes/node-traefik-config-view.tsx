@@ -12,7 +12,6 @@ import {
   FolderOpen,
   Plus,
   RefreshCw,
-  RotateCw,
   Save,
   Server,
   Trash2,
@@ -35,7 +34,6 @@ import {
   useNodeTraefikFile,
   useNodeTraefikFiles,
   useNodeTraefikVersion,
-  useReloadNodeTraefik,
   useSaveNodeTraefikFile,
   useUpgradeNodeTraefik,
 } from "@/hooks/use-domain";
@@ -91,7 +89,6 @@ export function NodeTraefikConfigView({
 
   const saveFileMutation = useSaveNodeTraefikFile(node.id);
   const deleteFileMutation = useDeleteNodeTraefikFile(node.id);
-  const reloadMutation = useReloadNodeTraefik(node.id);
   const traefikVersion = useNodeTraefikVersion(node.id, node.agentConnected);
   const runningVersion = traefikVersion.data?.current ?? "";
   const pinnedVersion = traefikVersion.data?.pinned ?? "";
@@ -100,7 +97,6 @@ export function NodeTraefikConfigView({
   const upgradeTraefikMutation = useUpgradeNodeTraefik(node.id);
 
   const [saveSuccess, setSaveSuccess] = React.useState(false);
-  const [reloadSuccess, setReloadSuccess] = React.useState(false);
   const [upgradeSuccess, setUpgradeSuccess] = React.useState(false);
   const [upgradeConfirmOpen, setUpgradeConfirmOpen] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -115,7 +111,6 @@ export function NodeTraefikConfigView({
 
   const isDirty = fileContent !== savedContent;
   const isSaving = saveFileMutation.isPending;
-  const isReloading = reloadMutation.isPending;
   const isUpgradingTraefik = upgradeTraefikMutation.isPending;
 
   const handleUpgradeTraefik = async () => {
@@ -161,25 +156,6 @@ export function NodeTraefikConfigView({
       );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save file";
-      setErrorMessage(msg);
-    }
-  };
-
-  const handleReload = async () => {
-    setErrorMessage(null);
-    try {
-      await reloadMutation.mutateAsync();
-      setReloadSuccess(true);
-      setTimeout(() => setReloadSuccess(false), 3000);
-
-      onAuditLog?.(
-        "Traefik Reload Dispatched",
-        node.name,
-        `Reloaded Traefik dynamic provider and ingress routers on ${node.ipAddress}`,
-      );
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Failed to reload Traefik";
       setErrorMessage(msg);
     }
   };
@@ -257,7 +233,8 @@ export function NodeTraefikConfigView({
           </div>
           <p className="text-xs text-muted-foreground">
             Manage static entrypoints and live dynamic routing configurations
-            deployed on this node.
+            deployed on this node. Traefik watches the dynamic directory and
+            applies saved changes on its own.
           </p>
         </div>
 
@@ -274,23 +251,6 @@ export function NodeTraefikConfigView({
               className={cn("size-3.5", isLoadingList && "animate-spin")}
             />
             <span>Refresh</span>
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleReload}
-            disabled={isReloading}
-            className="gap-1.5 text-xs text-foreground hover:bg-muted"
-            title="Trigger Traefik dynamic provider reload"
-          >
-            <RotateCw
-              className={cn(
-                "size-3.5",
-                isReloading && "animate-spin text-primary",
-              )}
-            />
-            <span>{reloadSuccess ? "Reloaded!" : "Reload Traefik"}</span>
           </Button>
 
           <Button

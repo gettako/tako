@@ -112,37 +112,6 @@ interface ServiceSettingsViewProps {
   nodes: ClusterNode[]
 }
 
-const RESTART_POLICY_OPTIONS: SelectOption[] = [
-  {
-    value: "always",
-    label: "always",
-    description: "Always restart container upon exit",
-  },
-  {
-    value: "unless-stopped",
-    label: "unless-stopped",
-    description: "Restart unless manually stopped",
-  },
-  {
-    value: "on-failure",
-    label: "on-failure",
-    description: "Restart only if container exits with non-zero error",
-  },
-]
-
-const OOM_OPTIONS: SelectOption[] = [
-  {
-    value: "kill",
-    label: "Kill container and restart",
-    description: "Default cgroup OOM action upon memory exhaustion",
-  },
-  {
-    value: "throttle",
-    label: "Throttle execution & alert",
-    description: "Constrain CPU without terminating container",
-  },
-]
-
 const PROTOCOL_OPTIONS: SelectOption[] = [
   { value: "tcp", label: "TCP" },
   { value: "udp", label: "UDP" },
@@ -218,14 +187,9 @@ export function ServiceSettingsView({
     React.useState<SettingsSection>("general")
   const [saveSuccess, setSaveSuccess] = React.useState<string | null>(null)
 
-  // General state
+  // General state. Slug, description, assigned node, and restart policy are not
+  // editable here: the backend PATCH does not accept them.
   const [name, setName] = React.useState(service.name)
-  const [slug, setSlug] = React.useState(service.slug)
-  const [description, setDescription] = React.useState(service.description)
-  const [targetNodeId, setTargetNodeId] = React.useState(service.targetNodeId)
-  const [restartPolicy, setRestartPolicy] = React.useState(
-    service.restartPolicy
-  )
   const [gitBranch, setGitBranch] = React.useState(service.gitBranch)
   const isComposeService = service.type === SERVICE_TYPE.COMPOSE
   const [gitRepo, setGitRepo] = React.useState(service.gitRepo ?? "")
@@ -271,6 +235,9 @@ export function ServiceSettingsView({
     domain: string
     dns: DomainDnsResult
   } | null>(null)
+  const [domainDeleteError, setDomainDeleteError] = React.useState<
+    string | null
+  >(null)
 
   const selectedDomainContainer =
     serviceContainers.find(
@@ -321,6 +288,9 @@ export function ServiceSettingsView({
       }
     )
   })
+  const [specsSaveError, setSpecsSaveError] = React.useState<string | null>(
+    null
+  )
 
   // Env vars state
   const [envMode, setEnvMode] = React.useState<"kv" | "raw">("kv")
@@ -376,6 +346,9 @@ export function ServiceSettingsView({
   )
   const [healthRetries, setHealthRetries] = React.useState(
     service.healthCheck?.retries?.toString() || "3"
+  )
+  const [healthSaveError, setHealthSaveError] = React.useState<string | null>(
+    null
   )
   const [testingHealth, setTestingHealth] = React.useState(false)
   const [healthTestResult, setHealthTestResult] = React.useState<string | null>(
@@ -437,22 +410,15 @@ export function ServiceSettingsView({
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
   const [moveDialogOpen, setMoveDialogOpen] = React.useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = React.useState("")
+  const [deleteError, setDeleteError] = React.useState<string | null>(null)
+  const [isDeleting, setIsDeleting] = React.useState(false)
 
   const triggerFeedback = (section: string) => {
     setSaveSuccess(section)
     setTimeout(() => setSaveSuccess(null), 2500)
   }
 
-  // Node options for select
-  const nodeOptions: SelectOption[] = React.useMemo(() => {
-    return nodes.map((n) => ({
-      value: n.id,
-      label: `${n.name} (${n.ipAddress})`,
-      description: `${n.location.name} (${n.role})`,
-    }))
-  }, [nodes])
-
-  const targetNode = nodes.find((n) => n.id === targetNodeId)
+  const targetNode = nodes.find((n) => n.id === service.targetNodeId)
 
   // Handle saving General settings
   const handleSaveGeneral = async () => {
@@ -464,13 +430,6 @@ export function ServiceSettingsView({
     try {
       await updateService(service.id, {
         name,
-        slug,
-        description,
-        targetNodeId,
-        restartPolicy: restartPolicy as
-          | "always"
-          | "on-failure"
-          | "unless-stopped",
         gitBranch,
         ...(isComposeService
           ? { gitRepo, dockerfileContent: composePath.trim() }
@@ -485,7 +444,7 @@ export function ServiceSettingsView({
         category: "config",
         actor: { name: "operator@tako.internal", type: "user" },
         target: `${service.name} (${service.id})`,
-        details: `Updated general settings, restart policy, and deploy triggers (${triggerType})`,
+        details: `Updated general settings and deploy triggers (${triggerType})`,
         status: "success",
       })
       triggerFeedback("general")
@@ -580,22 +539,42 @@ export function ServiceSettingsView({
     triggerFeedback("domains")
   }
 
-  const handleDeleteDomain = (domId: string) => {
+  const handleDeleteDomain = async (domId: string) => {
     const updated = domains.filter((d) => d.id !== domId)
+    setDomainDeleteError(null)
+    try {
+      await updateService(service.id, { domains: updated })
+    } catch (err) {
+      setDomainDeleteError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to delete the domain."
+      )
+      return
+    }
     setDomains(updated)
-    updateService(service.id, { domains: updated })
     triggerFeedback("domains")
   }
 
   // Handle saving Specs
-  const handleSaveSpecs = () => {
-    updateService(service.id, {
-      resourceSpecs: specs,
-      metrics: {
-        ...service.metrics,
-        memoryLimitMb: specs.memoryLimitMb,
-      },
-    })
+  const handleSaveSpecs = async () => {
+    setSpecsSaveError(null)
+    try {
+      await updateService(service.id, {
+        resourceSpecs: specs,
+        metrics: {
+          ...service.metrics,
+          memoryLimitMb: specs.memoryLimitMb,
+        },
+      })
+    } catch (err) {
+      setSpecsSaveError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to save compute specs."
+      )
+      return
+    }
     addAuditLog({
       action: "Resource Specs Updated",
       category: "config",
@@ -670,7 +649,7 @@ export function ServiceSettingsView({
   }
 
   // Handle adding port mapping
-  const handleAddPort = () => {
+  const handleAddPort = async () => {
     const host = Number.parseInt(newHostPort, 10)
     const container = Number.parseInt(newContainerPort, 10)
     const candidate = {
@@ -686,18 +665,37 @@ export function ServiceSettingsView({
     }
     setPortError(null)
     const updated = [...portMappings, candidate]
+    try {
+      await updateService(service.id, { portMappings: updated })
+    } catch (err) {
+      setPortError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to add the port mapping."
+      )
+      return
+    }
     setPortMappings(updated)
-    updateService(service.id, { portMappings: updated })
     setNewHostPort("")
     setNewContainerPort("")
     setNewHostIp("")
     triggerFeedback("networking")
   }
 
-  const handleDeletePort = (idx: number) => {
+  const handleDeletePort = async (idx: number) => {
     const updated = portMappings.filter((_, i) => i !== idx)
+    setPortError(null)
+    try {
+      await updateService(service.id, { portMappings: updated })
+    } catch (err) {
+      setPortError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to delete the port mapping."
+      )
+      return
+    }
     setPortMappings(updated)
-    updateService(service.id, { portMappings: updated })
     triggerFeedback("networking")
   }
 
@@ -723,7 +721,7 @@ export function ServiceSettingsView({
   }
 
   // Handle saving health check
-  const handleSaveHealth = () => {
+  const handleSaveHealth = async () => {
     const check = {
       enabled: healthEnabled,
       path: healthPath,
@@ -732,7 +730,17 @@ export function ServiceSettingsView({
       timeoutSec: Number.parseInt(healthTimeout, 10) || 3,
       retries: Number.parseInt(healthRetries, 10) || 3,
     }
-    updateService(service.id, { healthCheck: check })
+    setHealthSaveError(null)
+    try {
+      await updateService(service.id, { healthCheck: check })
+    } catch (err) {
+      setHealthSaveError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to save health settings."
+      )
+      return
+    }
     triggerFeedback("health")
   }
 
@@ -861,9 +869,21 @@ export function ServiceSettingsView({
   const [isNavCollapsed, setIsNavCollapsed] = React.useState(false)
 
   // Handle delete service
-  const handleConfirmDelete = () => {
-    if (deleteConfirmText !== service.name) return
-    deleteService(service.id)
+  const handleConfirmDelete = async () => {
+    if (deleteConfirmText !== service.name || isDeleting) return
+    setDeleteError(null)
+    setIsDeleting(true)
+    try {
+      await deleteService(service.id)
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to delete the service."
+      )
+      setIsDeleting(false)
+      return
+    }
     addAuditLog({
       action: "Service Deleted",
       category: "config",
@@ -901,63 +921,17 @@ export function ServiceSettingsView({
                   General Service Settings
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Identity, orchestration node target, and container runtime
-                  restart policy.
+                  Service name, container registry, and deploy triggers.
                 </p>
               </div>
 
               <FieldGroup className="gap-4">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field>
-                    <FieldLabel className="text-xs">Service Name</FieldLabel>
-                    <Input
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="text-xs"
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel className="text-xs">Service Slug</FieldLabel>
-                    <Input
-                      value={slug}
-                      onChange={(e) => setSlug(e.target.value)}
-                      className="font-mono text-xs"
-                    />
-                  </Field>
-                </div>
-
                 <Field>
-                  <FieldLabel className="text-xs">Description</FieldLabel>
+                  <FieldLabel className="text-xs">Service Name</FieldLabel>
                   <Input
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
                     className="text-xs"
-                  />
-                </Field>
-
-                <Field>
-                  <FieldLabel className="text-xs">
-                    Assigned node
-                  </FieldLabel>
-                  <SearchableSelect
-                    value={targetNodeId}
-                    onChange={(val) => setTargetNodeId(val)}
-                    options={nodeOptions}
-                    placeholder="Select node..."
-                    searchPlaceholder="Search nodes..."
-                  />
-                </Field>
-
-                <Field>
-                  <FieldLabel className="text-xs">
-                    Container Restart Policy
-                  </FieldLabel>
-                  <SearchableSelect
-                    value={restartPolicy}
-                    onChange={(val) => setRestartPolicy(val as any)}
-                    options={RESTART_POLICY_OPTIONS}
-                    placeholder="Select restart policy..."
-                    searchPlaceholder="Search policy..."
                   />
                 </Field>
 
@@ -1127,7 +1101,7 @@ export function ServiceSettingsView({
 
               <div className="flex items-center justify-between border-t border-border pt-4">
                 <span className="font-mono text-xs text-muted-foreground">
-                  Target Node: {targetNode?.name || targetNodeId}
+                  Target Node: {targetNode?.name || service.targetNodeId}
                 </span>
                 <Button
                   type="button"
@@ -1215,6 +1189,12 @@ export function ServiceSettingsView({
                   >
                     {describeDomainDns(domainDns.domain, domainDns.dns)}
                   </output>
+                )}
+
+                {domainDeleteError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {domainDeleteError}
+                  </p>
                 )}
 
                 <div className="space-y-2.5">
@@ -1319,8 +1299,7 @@ export function ServiceSettingsView({
                   Compute Specs (CPU & RAM per Container)
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Configure resource reservations, hard upper limits, horizontal
-                  replica count, and OOM killer policies.
+                  Configure hard CPU and memory limits and the replica count.
                 </p>
               </div>
 
@@ -1340,30 +1319,6 @@ export function ServiceSettingsView({
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field>
-                      <FieldLabel className="text-xs">
-                        CPU Reservation (vCPU)
-                      </FieldLabel>
-                      <Input
-                        type="number"
-                        step="0.05"
-                        min="0.1"
-                        max="16"
-                        value={specs.cpuReservation}
-                        onChange={(e) =>
-                          setSpecs({
-                            ...specs,
-                            cpuReservation:
-                              Number.parseFloat(e.target.value) || 0.1,
-                          })
-                        }
-                        className="font-mono text-xs"
-                      />
-                      <span className="text-xs text-muted-foreground">
-                        Guaranteed minimum compute resources
-                      </span>
-                    </Field>
-
                     <Field>
                       <FieldLabel className="text-xs">
                         CPU Hard Limit (vCPU)
@@ -1406,30 +1361,6 @@ export function ServiceSettingsView({
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field>
                       <FieldLabel className="text-xs">
-                        Memory Reservation (MB)
-                      </FieldLabel>
-                      <Input
-                        type="number"
-                        step="64"
-                        min="64"
-                        max="65536"
-                        value={specs.memoryReservationMb}
-                        onChange={(e) =>
-                          setSpecs({
-                            ...specs,
-                            memoryReservationMb:
-                              Number.parseInt(e.target.value, 10) || 128,
-                          })
-                        }
-                        className="font-mono text-xs"
-                      />
-                      <span className="text-xs text-muted-foreground">
-                        Soft memory limit committed by host cgroup
-                      </span>
-                    </Field>
-
-                    <Field>
-                      <FieldLabel className="text-xs">
                         Memory Hard Limit (MB)
                       </FieldLabel>
                       <Input
@@ -1448,13 +1379,13 @@ export function ServiceSettingsView({
                         className="font-mono text-xs"
                       />
                       <span className="text-xs text-muted-foreground">
-                        OOM killer trigger threshold
+                        Maximum memory the container may use
                       </span>
                     </Field>
                   </div>
                 </div>
 
-                {/* Replicas & OOM Behavior using shadcn Field and SearchableSelect */}
+                {/* Replicas */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field>
                     <FieldLabel className="text-xs">
@@ -1476,23 +1407,6 @@ export function ServiceSettingsView({
                     <span className="text-xs text-muted-foreground">
                       Containers spread across the node
                     </span>
-                  </Field>
-
-                  <Field>
-                    <FieldLabel className="text-xs">
-                      OOM Killer Action
-                    </FieldLabel>
-                    <SearchableSelect
-                      value={specs.oomPolicy || "kill"}
-                      onChange={(val) =>
-                        setSpecs({
-                          ...specs,
-                          oomPolicy: val as "kill" | "throttle",
-                        })
-                      }
-                      options={OOM_OPTIONS}
-                      placeholder="Select OOM action..."
-                    />
                   </Field>
                 </div>
 
@@ -1516,7 +1430,7 @@ export function ServiceSettingsView({
                         </span>
                       </div>
                       <div>
-                        <span>Reserved CPU:</span>{" "}
+                        <span>CPU limit share:</span>{" "}
                         <span className="font-bold text-primary">
                           {(
                             ((specs.cpuLimit * specs.replicas) /
@@ -1527,7 +1441,7 @@ export function ServiceSettingsView({
                         </span>
                       </div>
                       <div>
-                        <span>Reserved RAM:</span>{" "}
+                        <span>RAM limit share:</span>{" "}
                         <span className="font-bold text-emerald-500">
                           {(
                             ((specs.memoryLimitMb * specs.replicas) /
@@ -1541,6 +1455,12 @@ export function ServiceSettingsView({
                   </div>
                 )}
               </div>
+
+              {specsSaveError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {specsSaveError}
+                </p>
+              )}
 
               <div className="flex items-center justify-end border-t border-border pt-4">
                 <Button
@@ -2152,8 +2072,8 @@ export function ServiceSettingsView({
                     Enable Periodic Health Checks
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    The agent restarts containers after
-                    consecutive probe failures.
+                    After consecutive probe failures the container is marked
+                    unhealthy. Probes do not restart it.
                   </div>
                 </div>
                 <button
@@ -2270,6 +2190,12 @@ export function ServiceSettingsView({
                     )}
                   </div>
                 </FieldGroup>
+              )}
+
+              {healthSaveError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {healthSaveError}
+                </p>
               )}
 
               <div className="flex items-center justify-end border-t border-border pt-4">
@@ -2524,29 +2450,6 @@ export function ServiceSettingsView({
                     className="text-xs"
                   >
                     Move service
-                  </Button>
-                </div>
-
-                <div className="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <div className="text-xs font-bold text-foreground">
-                      Force Recreate Container
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      Destroys and recreates all running container instances
-                      from local image cache.
-                    </div>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      alert("Container recreation dispatched via gRPC.")
-                    }
-                    className="text-xs"
-                  >
-                    Recreate Instances
                   </Button>
                 </div>
 
@@ -2952,6 +2855,12 @@ export function ServiceSettingsView({
                 className="font-mono text-xs"
               />
             </div>
+
+            {deleteError && (
+              <p role="alert" className="text-xs text-destructive">
+                {deleteError}
+              </p>
+            )}
           </div>
 
           <DialogFooter className="gap-2">
@@ -2959,9 +2868,11 @@ export function ServiceSettingsView({
               type="button"
               variant="outline"
               size="sm"
+              disabled={isDeleting}
               onClick={() => {
                 setDeleteDialogOpen(false)
                 setDeleteConfirmText("")
+                setDeleteError(null)
               }}
               className="text-xs"
             >
@@ -2971,11 +2882,11 @@ export function ServiceSettingsView({
               type="button"
               variant="destructive"
               size="sm"
-              disabled={deleteConfirmText !== service.name}
+              disabled={deleteConfirmText !== service.name || isDeleting}
               onClick={handleConfirmDelete}
               className="text-xs"
             >
-              Permanently Delete
+              {isDeleting ? "Deleting..." : "Permanently Delete"}
             </Button>
           </DialogFooter>
         </DialogContent>

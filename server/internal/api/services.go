@@ -1197,7 +1197,18 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					if srv.Status == "stopped" || action == "start" {
 						dispatchAction = "start"
 					}
-					_ = orch.DispatchContainerAction(r.Context(), srv.NodeID, containerName, dispatchAction)
+					dispatchErr := orch.DispatchContainerAction(r.Context(), srv.NodeID, containerName, dispatchAction)
+					if action == "restart" && dispatchErr != nil {
+						// The restart did not happen, so the service is not healthy:
+						// put the previous status back and say so.
+						_ = orch.Queries().UpdateServiceStatus(r.Context(), db.UpdateServiceStatusParams{
+							ID:     id,
+							Status: srv.Status,
+						})
+						orch.RequestPlaceholderSync(srv.NodeID)
+						RespondError(w, http.StatusBadGateway, "The agent did not restart the service: "+dispatchErr.Error())
+						return
+					}
 					if srv.Status == "stopped" && orch.HasLiveDeployment(r.Context(), id) {
 						_ = orch.SyncServiceRoutes(r.Context(), id)
 					}

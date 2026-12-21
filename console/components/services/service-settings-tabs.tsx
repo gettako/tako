@@ -41,7 +41,7 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
   {
     id: "general",
     label: "General",
-    description: "Identity, node & restart policy",
+    description: "Name, registry & deploy triggers",
     icon: Settings,
   },
   {
@@ -77,7 +77,7 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
   {
     id: "health",
     label: "Health Checks",
-    description: "Liveness probes & auto-healing",
+    description: "Liveness probes",
     icon: HeartPulse,
   },
   {
@@ -89,7 +89,7 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
   {
     id: "danger",
     label: "Danger Zone",
-    description: "Container recreation & deletion",
+    description: "Move or delete this service",
     icon: AlertTriangle,
   },
 ]

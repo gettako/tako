@@ -79,7 +79,6 @@ func handleGetNodeTraefik(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			DynamicConfigDir:    "/etc/tako/traefik/dynamic",
 			CertResolver:        "letsencrypt",
 			MetricsEnabled:      true,
-			LastReloadedAt:      time.Now().UTC().Format(time.RFC3339),
 			ActiveRoutersCount:  servicesCount,
 			ActiveServicesCount: servicesCount,
 		}
@@ -158,7 +157,8 @@ func handleUpdateNodeTraefik(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			req.CertResolver = "letsencrypt"
 		}
 		req.NodeID = id
-		req.LastReloadedAt = time.Now().UTC().Format(time.RFC3339)
+		// Nothing here reloads Traefik, so never stamp a reload time.
+		req.LastReloadedAt = ""
 
 		// Count active services on this node
 		servicesCount := 0
@@ -202,6 +202,9 @@ func handleUpdateNodeTraefik(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
+// handleReloadNodeTraefik dispatches nothing: Traefik's file provider watches the dynamic
+// config directory and applies changes on its own, so there is no reload to trigger. The
+// route stays for existing callers and says so instead of claiming a reload happened.
 func handleReloadNodeTraefik(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "id")
@@ -215,35 +218,9 @@ func handleReloadNodeTraefik(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		now := time.Now().UTC().Format(time.RFC3339)
-		key := fmt.Sprintf("node_traefik_%s", id)
-		if setting, err := orch.Queries().GetSetting(r.Context(), key); err == nil && setting.Value != "" {
-			var cfg NodeTraefikConfig
-			if err := json.Unmarshal([]byte(setting.Value), &cfg); err == nil {
-				cfg.LastReloadedAt = now
-				if b, err := json.Marshal(cfg); err == nil {
-					_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-						Key:   key,
-						Value: string(b),
-					})
-				}
-			}
-		}
-
-		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-			Action:     "reload_node_traefik",
-			TargetType: "node",
-			TargetID:   id,
-			TargetName: node.Name,
-			Metadata: map[string]interface{}{
-				"node_ip": node.IpAddress,
-			},
-		})
-
 		RespondJSON(w, http.StatusOK, map[string]any{
-			"success":    true,
-			"message":    fmt.Sprintf("Traefik routing rules successfully reloaded on %s", node.Name),
-			"reloadedAt": now,
+			"reloaded": false,
+			"message":  fmt.Sprintf("No reload was dispatched to %s: Traefik's file provider watches the dynamic config directory and applies changes automatically.", node.Name),
 		})
 	}
 }

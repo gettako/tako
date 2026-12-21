@@ -63,6 +63,9 @@ export function NodeCard({
       await onUpdate?.(node)
       setUpdateSuccess(true)
       setTimeout(() => setUpdateSuccess(false), 3000)
+    } catch {
+      // The update never started; the error itself is shown by the nodes view.
+      setUpdateSuccess(false)
     } finally {
       setIsUpdating(false)
     }
