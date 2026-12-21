@@ -7,9 +7,7 @@ import {
   Copy,
   Globe,
   Loader2,
-  RefreshCw,
   Save,
-  ShieldCheck,
 } from "lucide-react"
 import { z } from "zod"
 
@@ -26,7 +24,6 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { resolveClusterDnsTargetIp } from "@/lib/domain"
 import {
   useDomainConfig,
-  useReloadTraefik,
   useUpdateDomainConfig,
   useVerifyDomain,
 } from "@/hooks/use-domain"
@@ -35,44 +32,31 @@ import { copyToClipboard } from "@/lib/clipboard"
 import { isValidHostname, isValidIpv4 } from "@/lib/validation"
 import { cn } from "@/lib/utils"
 
-const domainSchema = z
-  .object({
-    domain: z
-      .string()
-      .trim()
-      .min(1, "Cluster domain is required.")
-      .refine(isValidHostname, "Enter a valid domain name."),
-    customIp: z
-      .string()
-      .trim()
-      .refine(
-        (value) => !value || isValidIpv4(value),
-        "Enter a valid IPv4 address."
-      ),
-    dnsProvider: z.enum(["http01", "cloudflare"]),
-    cloudflareToken: z.string().trim(),
-  })
-  .superRefine((values, context) => {
-    if (values.dnsProvider === "cloudflare" && !values.cloudflareToken) {
-      context.addIssue({
-        code: "custom",
-        path: ["cloudflareToken"],
-        message: "Cloudflare API token is required for DNS-01.",
-      })
-    }
-  })
+const domainSchema = z.object({
+  domain: z
+    .string()
+    .trim()
+    .min(1, "Console domain is required.")
+    .refine(isValidHostname, "Enter a valid domain name."),
+  customIp: z
+    .string()
+    .trim()
+    .refine(
+      (value) => !value || isValidIpv4(value),
+      "Enter a valid IPv4 address."
+    ),
+})
 
 export function DomainPanel() {
   const { nodes, settings, updateSettings } = usePlatformData()
   const { data: initialDomainConfig } = useDomainConfig()
   const updateDomainMutation = useUpdateDomainConfig()
   const verifyDomainMutation = useVerifyDomain()
-  const reloadTraefikMutation = useReloadTraefik()
 
   const fallbackDomainConfig = React.useMemo(
     () => ({
-      domain: "cluster.gettako.dev",
-      sslActive: true,
+      domain: "",
+      sslActive: false,
       sslAutoRenew: true,
       dnsProvider: "http01" as const,
       cloudflareApiToken: "",
@@ -88,15 +72,6 @@ export function DomainPanel() {
   const detectedLeaderIp = resolveClusterDnsTargetIp(nodes) || "Pending node IP"
 
   const [domain, setDomain] = React.useState(domainConfig.domain)
-  const [sslAutoRenew, setSslAutoRenew] = React.useState(
-    domainConfig.sslAutoRenew
-  )
-  const [dnsProvider, setDnsProvider] = React.useState<"http01" | "cloudflare">(
-    domainConfig.dnsProvider
-  )
-  const [cloudflareToken, setCloudflareToken] = React.useState(
-    domainConfig.cloudflareApiToken || ""
-  )
   const [showCustomIp, setShowCustomIp] = React.useState(
     Boolean(domainConfig.customDnsIp)
   )
@@ -106,9 +81,6 @@ export function DomainPanel() {
   React.useEffect(() => {
     if (initialDomainConfig) {
       setDomain(initialDomainConfig.domain)
-      setSslAutoRenew(initialDomainConfig.sslAutoRenew)
-      setDnsProvider(initialDomainConfig.dnsProvider)
-      setCloudflareToken(initialDomainConfig.cloudflareApiToken || "")
       setCustomIp(initialDomainConfig.customDnsIp || "")
       setShowCustomIp(Boolean(initialDomainConfig.customDnsIp))
     }
@@ -129,7 +101,6 @@ export function DomainPanel() {
   const [copiedIp, setCopiedIp] = React.useState(false)
 
   const isVerifying = verifyDomainMutation.isPending
-  const isReloadingTraefik = reloadTraefikMutation.isPending
   const isSaving = updateDomainMutation.isPending
 
   const effectiveIp = customIp.trim() || detectedLeaderIp
@@ -152,14 +123,6 @@ export function DomainPanel() {
     }
   }
 
-  const handleReloadTraefik = async () => {
-    try {
-      await reloadTraefikMutation.mutateAsync()
-    } catch {
-      // silently handle
-    }
-  }
-
   const handleCopyIp = async () => {
     if (await copyToClipboard(effectiveIp)) {
       setCopiedIp(true)
@@ -169,16 +132,12 @@ export function DomainPanel() {
 
   const handleSaveDomain = async (e: React.FormEvent) => {
     e.preventDefault()
-    const valid = validate({ domain, customIp, dnsProvider, cloudflareToken })
+    const valid = validate({ domain, customIp })
     if (!valid) return
 
     await updateDomainMutation.mutateAsync({
       domain: domain.trim(),
-      sslAutoRenew,
-      dnsProvider,
-      cloudflareApiToken: cloudflareToken.trim(),
       customDnsIp: customIp.trim(),
-      lastCheckedAt: "Just now",
     })
     setSaved(true)
     setTimeout(() => setSaved(false), 3000)
@@ -189,25 +148,8 @@ export function DomainPanel() {
       <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Globe}
-          title="Cluster Domain & Ingress Routing"
-          description="The console domain, automatic Let's Encrypt certificates, and DNS challenge providers."
-          action={
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleReloadTraefik}
-              disabled={isReloadingTraefik}
-              className="gap-1.5 text-xs"
-            >
-              <RefreshCw
-                className={cn("size-3", isReloadingTraefik && "animate-spin")}
-              />
-              <span>
-                {isReloadingTraefik ? "Reloading..." : "Reload Traefik"}
-              </span>
-            </Button>
-          }
+          title="Console Domain"
+          description="The domain this console answers on. Traefik gets its Let's Encrypt certificate over HTTP-01."
         />
 
         <form onSubmit={handleSaveDomain} noValidate className="space-y-5">
@@ -215,10 +157,10 @@ export function DomainPanel() {
             {/* Domain input */}
             <Field data-invalid={Boolean(errors.domain)}>
               <FieldLabel className="text-xs">
-                Primary Cluster Ingress Domain
+                Console domain
               </FieldLabel>
               <Input
-                placeholder="e.g. edge.gettako.dev or cluster.company.com"
+                placeholder="e.g. tako.example.com"
                 value={domain}
                 onChange={(e) => {
                   setDomain(e.target.value)
@@ -234,8 +176,8 @@ export function DomainPanel() {
                 {errors.domain}
               </FieldError>
               <p className="mt-1 text-xs text-muted-foreground">
-                All service subdomains and console API endpoints
-                resolve under this namespace.
+                Point this domain at the master node. Service domains are
+                set per service.
               </p>
             </Field>
 
@@ -370,170 +312,11 @@ export function DomainPanel() {
                       {errors.customIp}
                     </FieldError>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Leave blank to use the detected master node IP (
-                      {detectedLeaderIp}).
+                      Only changes the target shown above. Leave blank to use
+                      the detected master node IP ({detectedLeaderIp}).
                     </p>
                   </Field>
                 )}
-              </div>
-            </div>
-
-            {/* Let's Encrypt TLS Automation */}
-            <div className="space-y-4 border-t border-border pt-2">
-              <div className="flex items-center justify-between border-t border-border pt-3">
-                <div>
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                    <ShieldCheck className="size-3.5 text-emerald-500" />
-                    <span>Automatic Let&apos;s Encrypt TLS Certificates</span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Automatically provisions and renews SSL/TLS certificates via
-                    Traefik ACME before expiration.
-                  </p>
-                </div>
-                <input
-                  type="checkbox"
-                  aria-label="Toggle automatic Let's Encrypt TLS"
-                  checked={sslAutoRenew}
-                  onChange={(e) => setSslAutoRenew(e.target.checked)}
-                  className="size-4 cursor-pointer accent-primary"
-                />
-              </div>
-
-              {/* ACME DNS Challenge Provider */}
-              <div className="space-y-2">
-                <span className="block text-xs font-semibold text-foreground">
-                  ACME DNS Challenge Provider
-                </span>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setDnsProvider("http01")}
-                    className={cn(
-                      "w-full cursor-pointer space-y-1 border p-3 text-left transition-all",
-                      dnsProvider === "http01"
-                        ? "border-primary bg-primary/10 text-foreground"
-                        : "border-border bg-card text-muted-foreground hover:bg-muted/30"
-                    )}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-foreground">
-                        HTTP-01 Challenge
-                      </span>
-                      {dnsProvider === "http01" && (
-                        <CheckCircle2 className="size-3.5 text-primary" />
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Standard verification on port 80. Recommended for direct
-                      public subdomains.
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDnsProvider("cloudflare")}
-                    className={cn(
-                      "w-full cursor-pointer space-y-1 border p-3 text-left transition-all",
-                      dnsProvider === "cloudflare"
-                        ? "border-primary bg-primary/10 text-foreground"
-                        : "border-border bg-card text-muted-foreground hover:bg-muted/30"
-                    )}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-foreground">
-                        Cloudflare DNS-01 Challenge
-                      </span>
-                      {dnsProvider === "cloudflare" && (
-                        <CheckCircle2 className="size-3.5 text-primary" />
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Required for Wildcard Certificates (
-                      <code>*.gettako.dev</code>) via Cloudflare API.
-                    </p>
-                  </button>
-                </div>
-
-                {dnsProvider === "cloudflare" && (
-                  <Field
-                    data-invalid={Boolean(errors.cloudflareToken)}
-                    className="max-w-md pt-2"
-                  >
-                    <FieldLabel className="text-xs">
-                      Cloudflare API Token
-                    </FieldLabel>
-                    <Input
-                      type="password"
-                      value={cloudflareToken}
-                      onChange={(e) => {
-                        setCloudflareToken(e.target.value)
-                        clearError("cloudflareToken")
-                      }}
-                      placeholder="Enter Cloudflare Zone:DNS API Token"
-                      aria-invalid={Boolean(errors.cloudflareToken)}
-                      aria-describedby={
-                        errors.cloudflareToken
-                          ? "cloudflare-token-error"
-                          : undefined
-                      }
-                      className="font-mono text-xs"
-                    />
-                    <FieldError
-                      id="cloudflare-token-error"
-                      className="text-xs"
-                    >
-                      {errors.cloudflareToken}
-                    </FieldError>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Token permissions required: <code>Zone:DNS:Edit</code> and{" "}
-                      <code>Zone:Zone:Read</code>.
-                    </p>
-                  </Field>
-                )}
-              </div>
-
-              {/* Certificate Telemetry Summary */}
-              <div className="grid grid-cols-1 gap-3 pt-1 text-xs sm:grid-cols-3">
-                <div className="space-y-1 border-t border-border pt-3">
-                  <span className="block font-mono text-xs text-muted-foreground">
-                    CERT RESOLVER
-                  </span>
-                  <div className="font-mono font-semibold text-foreground">
-                    Traefik Let&apos;s Encrypt
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    Port 80 / 443 Ingress
-                  </div>
-                </div>
-
-                <div className="space-y-1 border-t border-border pt-3">
-                  <span className="block font-mono text-xs text-muted-foreground">
-                    AUTO-RENEWAL PERIOD
-                  </span>
-                  <div className="font-mono font-semibold text-foreground">
-                    Every 60 Days
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    Zero downtime renewal
-                  </div>
-                </div>
-
-                <div className="space-y-1 border-t border-border pt-3">
-                  <span className="block font-mono text-xs text-muted-foreground">
-                    ACTIVE CHALLENGE
-                  </span>
-                  <div className="font-mono font-semibold text-foreground">
-                    {dnsProvider === "cloudflare"
-                      ? "Cloudflare DNS-01"
-                      : "HTTP-01 Challenge"}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {dnsProvider === "cloudflare"
-                      ? "Supports wildcard certificates"
-                      : "Requires open HTTP port"}
-                  </div>
-                </div>
               </div>
             </div>
 
