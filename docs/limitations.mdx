@@ -12,7 +12,7 @@ install anything.
 ### 1. Single-Master Architecture (SQLite WAL)
 - **Single-Writer Model**: State lives in an embedded **SQLite** database (WAL mode) on the master node, so there is no PostgreSQL or Redis to operate.
 - **No consensus protocol**: There is no Raft, quorum or leader election. The `leader` node role is only the label of the master.
-- **Limitation**: Only one master can write at a time. There is no active-active multi-master mode; if the master dies, the control plane is down until you restore it (running containers keep serving).
+- **Limitation**: Only one master can write at a time. There is no active-active multi-master mode; if the master dies, management is down until you restore it (running containers keep serving).
 - **Recommended Strategy**: Schedule the built-in S3 snapshots of the SQLite database. A replacement master can be restored from the latest snapshot; see [Backups](/guides/backups).
 
 ---

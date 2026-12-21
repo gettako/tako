@@ -11,7 +11,7 @@ Most people never touch these — the installer writes a working configuration t
 
 ## 1. Master Server Configuration (`tako-server`)
 
-The control plane reads configuration from the environment upon startup.
+The master reads configuration from the environment at startup.
 
 | Environment Variable | Default Value | Description |
 | :--- | :--- | :--- |
@@ -53,7 +53,7 @@ The agent can be configured via environment variables or CLI flags passed to the
 | `--role` | `TAKO_NODE_ROLE` | `worker` | Node role label: `leader` marks the master node, `worker` only runs commands. There is no election. |
 | `--ip-address` | `TAKO_IP_ADDRESS` | *auto-detected* | Private/internal IP address of the node. |
 | `--public-ip` | `TAKO_PUBLIC_IP` | *auto-detected* | Public IPv4 address probed via external echo endpoints. |
-| `--interval` | `TAKO_METRICS_INTERVAL` | `3s` | Interval for streaming heartbeat and telemetry metrics. |
+| `--interval` | `TAKO_METRICS_INTERVAL` | `3s` | Interval for heartbeat and metrics. |
 | `--state-file` | `TAKO_STATE_FILE` | `/tmp/tako-agent.json` | Path where local node registration state is persisted. |
 | *N/A* | `TAKO_TRAEFIK_DYNAMIC_DIR`| `/etc/tako/traefik/dynamic` | Directory where Traefik dynamic YAML routes are written. |
 
