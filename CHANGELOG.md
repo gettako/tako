@@ -5,14 +5,16 @@ All notable changes to TAKO will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-21
 
 ### Added
 - **A page for domains with nothing behind them.** A domain attached to a service that has not been deployed, or that is stopped, answers with a plain 503 page that names only the domain, instead of Traefik's bare error. It sends `Retry-After` and `noindex`, and clients that ask for JSON get JSON. Each domain gets its own low-priority route, so a running service always answers first; the console's own domain is left out, and certificates can be ordered before the first deploy. *Settings, Domain* can hide the small Tako credit on the page. (#176)
 - **Nodes are placed automatically.** A node's public IP is looked up in the bundled offline country database on each heartbeat and its pin sits at that country's centre with its flag. Placing or labelling a node by hand makes it manual and the lookup never changes it again, even when its IP changes; *Reset to automatic* in the location dialog undoes that. A private or unknown address gets no pin. (#102)
+- **Restart count and last exit on a service.** Image services report each container's restart count, exit code, start time and whether it was OOM-killed. Compose containers are not reported yet, so a Compose service shows none of this. (#171)
 - **Traefik version on a node.** The node's Traefik page shows the version it runs, the upgrade dialog says what changes, and the button is disabled when the node already runs the version this release pins. (#162)
 
 ### Changed
+- **Plain words in the console and docs.** The Nodes page is titled Nodes. Edge node and edge agent are node and agent, telemetry is metrics, control plane is master, and the audit log no longer calls itself immutable, because nothing makes it so. Worker is agent everywhere a user reads it; the `TAKO_NODE_ROLE=worker` value is unchanged. Snapshot copy no longer claims encrypted archives; only the stored S3 credentials are encrypted.
 - Stopping a service removes its own routes so its domains fall back to that page, and starting it restores them. A service whose container crashes still gets Traefik's 502.
 - The page for undeployed domains is a plain white page with the Tako mark, the domain in a monospace font and one line that says either that nothing has been deployed yet or that the site has been stopped. It has no scripts, links or dark variant.
 
@@ -20,7 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Profile picture upload failed on clusters that had already used schema version 18.** A migration adds the missing `user_avatars` table there. (#165)
 - **A Compose service created with a domain had no route.** The domain now gets its only compose service as target, or the request is refused with the services to choose from. (#182)
 - **A Traefik upgrade the agent never received was reported as done.** An offline agent now answers 409, a rejected dispatch 502, and only an accepted upgrade is audited. (#162)
+- **Selected and hovered cards follow the theme accent** instead of a black border.
 - **Placeholder routes broke a node with a dotted sslip.io domain.** `app.1.2.3.4.sslip.io` and the canonical `app-1-2-3-4.sslip.io` produced the same router name, so the placeholder file held duplicate keys and Traefik rejected the whole file, which kept new routes on that node from loading. Router names are now unique per domain. (#176)
+
+### Known issues
+- Compose services do not report restart count or last exit yet; image services do. (#171)
+- Renaming a node does not stick: when its agent registers again, the name is overwritten with the node id. Rename it again after an agent restart or update. (#190)
 
 ## [0.4.0] - 2026-12-21
 
