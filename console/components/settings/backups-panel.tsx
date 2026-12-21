@@ -54,7 +54,6 @@ const backupScheduleSchema = z
     frequency: z.enum(["hourly", "daily", "weekly"]),
     timeUtc: z.string().trim(),
     retentionDays: z.string().trim(),
-    bucketId: z.string().trim(),
   })
   .superRefine((values, context) => {
     if (!values.enabled) return
@@ -82,14 +81,6 @@ const backupScheduleSchema = z
           message: "Retention must be between 1 and 3650 days.",
         })
       }
-    }
-
-    if (!values.bucketId) {
-      context.addIssue({
-        code: "custom",
-        path: ["bucketId"],
-        message: "Select a destination storage bucket.",
-      })
     }
   })
 
@@ -127,31 +118,11 @@ export function BackupsPanel() {
       ? " Snapshots kept on this server protect against mistakes, not against losing the server. Add a bucket under S3 Object Storage to keep a copy elsewhere."
       : ""
   const currentSchedule = settings.backupSchedule || {
-    enabled: true,
-    frequency: "daily",
-    timeUtc: "03:00",
+    enabled: false,
+    frequency: "daily" as const,
+    timeUtc: "02:00",
     retentionDays: 14,
-    destinationBucketId: s3Buckets[0]?.id || "",
   }
-
-  const resolvedDefaultBucketId = React.useMemo(() => {
-    if (
-      currentSchedule.destinationBucketId &&
-      s3Buckets.some((b) => b.id === currentSchedule.destinationBucketId)
-    ) {
-      return currentSchedule.destinationBucketId
-    }
-    return s3Buckets.find((b) => b.isDefault)?.id || s3Buckets[0]?.id || ""
-  }, [currentSchedule.destinationBucketId, s3Buckets])
-
-  const bucketOptions: SelectOption[] = React.useMemo(() => {
-    return s3Buckets.map((b) => ({
-      value: b.id,
-      label: `${b.name} (${b.bucket})`,
-      description: `Region: ${b.region} • Endpoint: ${b.endpoint}`,
-      badge: b.isDefault ? "DEFAULT" : undefined,
-    }))
-  }, [s3Buckets])
 
   // Schedule Form State
   const [enabled, setEnabled] = React.useState(currentSchedule.enabled)
@@ -162,15 +133,6 @@ export function BackupsPanel() {
   const [retentionDays, setRetentionDays] = React.useState(
     String(currentSchedule.retentionDays)
   )
-  const [bucketId, setBucketId] = React.useState(resolvedDefaultBucketId)
-  React.useEffect(() => {
-    if (
-      !bucketId ||
-      (s3Buckets.length > 0 && !s3Buckets.some((b) => b.id === bucketId))
-    ) {
-      setBucketId(resolvedDefaultBucketId)
-    }
-  }, [bucketId, resolvedDefaultBucketId, s3Buckets])
   const { errors, validate, clearError } = useZodForm(backupScheduleSchema)
   const [scheduleSaved, setScheduleSaved] = React.useState(false)
 
@@ -195,7 +157,6 @@ export function BackupsPanel() {
       frequency,
       timeUtc,
       retentionDays,
-      bucketId,
     })
     if (!valid) return
 
@@ -204,7 +165,6 @@ export function BackupsPanel() {
       frequency,
       timeUtc,
       retentionDays: Number(retentionDays),
-      destinationBucketId: bucketId,
     })
     setScheduleSaved(true)
     setTimeout(() => setScheduleSaved(false), 2000)
@@ -368,34 +328,11 @@ export function BackupsPanel() {
               </Field>
             </div>
 
-            {/* Destination Bucket Selector */}
-            <Field data-invalid={Boolean(errors.bucketId)}>
-              <FieldLabel className="text-xs">
-                Destination Storage Bucket
-              </FieldLabel>
-              <SearchableSelect
-                value={bucketId}
-                onChange={(val) => {
-                  setBucketId(val)
-                  clearError("bucketId")
-                }}
-                options={bucketOptions}
-                disabled={!enabled || s3Buckets.length === 0}
-                placeholder={
-                  s3Buckets.length === 0
-                    ? "No S3 buckets configured"
-                    : "Select destination S3 bucket..."
-                }
-                searchPlaceholder="Search storage bucket..."
-              />
-              <FieldError id="backup-bucket-error" className="text-xs">
-                {errors.bucketId}
-              </FieldError>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Snapshots are encrypted using AES-256 GCM before streaming to
-                remote S3 storage.
-              </p>
-            </Field>
+            <p className="text-xs text-muted-foreground">
+              {s3Buckets.length === 0
+                ? "Snapshots stay on this server until a bucket is added under S3 Object Storage."
+                : "A copy goes to the default S3 bucket. Snapshots are not encrypted, so keep that bucket private. Retention deletes local copies only; copies already in S3 stay there."}
+            </p>
 
             <div className="flex justify-end pt-2">
               <Button type="submit" size="sm" className="gap-1.5 text-xs">
