@@ -381,7 +381,7 @@ export function RegistriesPanel() {
             </DialogTitle>
             <DialogDescription className="pt-1 text-xs leading-relaxed">
               Are you sure you want to remove &ldquo;{registryToDelete?.name}
-              &rdquo;? Worker daemons will no longer be able to pull images
+              &rdquo;? Agents will no longer be able to pull images
               using these credentials.
             </DialogDescription>
           </DialogHeader>

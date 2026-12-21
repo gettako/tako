@@ -1,20 +1,20 @@
 ---
 title: "Quickstart"
-description: "Install the TAKO master, add a worker, and deploy your first application."
+description: "Install the Tako master, add an agent node, and deploy your first application."
 ---
 
 ## Requirements
 
 - A Linux server, x86_64 or arm64, with root access. Ubuntu, Debian,
   Rocky Linux and Arch are the tested families.
-- 1 CPU and 1 GB RAM is enough for the master; workers need less. Your
+- 1 CPU and 1 GB RAM is enough for the master; agent nodes need less. Your
   applications need whatever they need on top of that.
 - Ports:
-  - `80/tcp` and `443/tcp` on every node that serves traffic (Traefik). A worker can
+  - `80/tcp` and `443/tcp` on every node that serves traffic (Traefik). An agent node can
     join without them using `--no-traefik`; see [Managing Nodes](/guides/nodes).
   - `3000/tcp` on the master for the console, until you put it behind a domain
   - `50051/tcp` on the master for agents. The connection is mutual TLS,
-    but limit it to your worker IPs or a private network where you can.
+    but limit it to your agent node IPs or a private network where you can.
 
 Docker does not need to be pre-installed; the installer sets it up.
 
@@ -43,7 +43,7 @@ Go to `http://<SERVER_IP>:3000` and sign in with the admin account from
 the installer. You should see the master node online with live CPU, RAM
 and network metrics.
 
-## 3. Add a worker (optional)
+## 3. Add an agent node (optional)
 
 One server is enough to start. To spread workloads across more machines,
 open **Nodes → Add Node** in the console and run the command it gives
@@ -56,7 +56,7 @@ curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent \
 
 The token works once and expires after an hour. The fingerprint tells
 the agent which master to trust. The agent dials out to the master on
-its own, with no inbound ports and no SSH access needed on the worker.
+its own, with no inbound ports and no SSH access needed on the agent node.
 Within a few seconds the node shows as **Online** in the console.
 
 ## 4. Deploy your first service
@@ -84,5 +84,5 @@ the domain over HTTPS once DNS resolves.
 
 ## Removing a node or Tako
 
-Remove a worker from **Nodes**, or uninstall a machine with
+Remove an agent node from **Nodes**, or uninstall a machine with
 `install.sh --uninstall`. See [Removing Tako](/guides/uninstall).

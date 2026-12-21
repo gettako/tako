@@ -237,7 +237,7 @@ export function NetworkPanel() {
                 </Button>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                Node worker daemons require this token during the initial mTLS
+                Agents require this token during the initial mTLS
                 handshake to authenticate and join the cluster.
               </p>
             </Field>

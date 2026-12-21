@@ -92,7 +92,7 @@ export function AuditLogsView() {
     {
       value: "system",
       label: "System & CI Pipelines",
-      description: "Automated cron and security workers",
+      description: "Cron jobs and security tasks",
     },
   ]
 

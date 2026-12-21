@@ -22,12 +22,12 @@ flowchart TD
         LocalApps["Workload Containers"]
     end
 
-    subgraph Worker["Worker Node"]
+    subgraph Worker["Agent Node"]
         WorkerEdge["Traefik Ingress"]
         WorkerAgent["tako-agent"]
         WorkerDocker["Docker Engine"]
         WorkerRoutes["/etc/tako/traefik/dynamic"]
-        WorkerApps["Workload Containers"]
+        WorkerApps["App Containers"]
     end
 
     Browser -->|"HTTPS"| Edge
@@ -61,7 +61,7 @@ Written in **Go**, `tako-server` holds all platform state:
 
 ### 2. Agent (`tako-agent`)
 A standalone **Go** daemon on every managed node:
-- **Outbound-Only gRPC Connection**: The agent initiates all network connections out to the master server. This eliminates the need to expose inbound management ports on worker firewalls or manage shared SSH keys.
+- **Outbound-Only gRPC Connection**: The agent initiates all network connections out to the master server. This eliminates the need to expose inbound management ports on agent nodes or manage shared SSH keys.
 - **Docker Engine Manager**: Communicates directly with the local Docker daemon over the UNIX socket (`/var/run/docker.sock`) to pull images, build containers, and verify health checks.
 - **Traefik Dynamic Provider**: Writes routing configurations directly to the local `/etc/tako/traefik/dynamic` directory.
 
