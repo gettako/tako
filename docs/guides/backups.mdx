@@ -10,10 +10,9 @@ lives in one embedded SQLite database on the master. Backing up TAKO
 means snapshotting that file.
 
 <Warning>
-  Snapshots cover **cluster state only**. Persistent container volumes
-  on your nodes are **not** backed up by TAKO. Back up application data
-  (database dumps, uploaded files) with your own tooling or an external
-  backup service.
+  Cluster snapshots cover **master state only**, not container volumes.
+  Volumes have their own per-service backups in the console; anything
+  outside a backed-up volume is still yours to back up.
 </Warning>
 
 ---
@@ -30,7 +29,7 @@ VACUUM INTO '/data/backups/temp-<snapshot-id>.db'
 1. **Online snapshot**: The server runs SQLite's `VACUUM INTO`, which produces a consistent copy while the database stays in use.
 2. **Archive Compression**: The snapshot is compressed into a timestamped `.tar.gz` archive (e.g., `tako-cluster-snapshot-2026-11-05-040000.tar.gz`).
 3. **Integrity Checksum**: A SHA-256 cryptographic hash is generated and verified.
-4. **S3 Cloud Sync**: If a default S3 bucket is configured, the archive is uploaded immediately using AWS SigV4.
+4. **S3 copy**: If a default S3 bucket is configured, the archive is uploaded using AWS SigV4. The archive is **not encrypted**, so keep that bucket private. Retention deletes local copies only; copies already in S3 stay there.
 5. **Audit Record**: Snapshot metadata (size in MB, duration in ms, checksum) is recorded in cluster audit logs.
 
 ---
