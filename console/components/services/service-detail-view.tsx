@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
-  ChevronDown,
   Copy,
   Layers,
   Loader2,
@@ -59,7 +58,6 @@ export function ServiceDetailView({
     nodes,
     currentUser,
     triggerDeploy,
-    cancelDeploy,
     activeDeployingId,
     updateService,
     addAuditLog,
@@ -88,9 +86,7 @@ export function ServiceDetailView({
   const [isRestarting, setIsRestarting] = React.useState(false)
   const [restartSuccess, setRestartSuccess] = React.useState(false)
   const [isStartingDeploy, setIsStartingDeploy] = React.useState(false)
-  const [isDeployMenuOpen, setIsDeployMenuOpen] = React.useState(false)
   const [copiedNodeIp, setCopiedNodeIp] = React.useState(false)
-  const deployMenuRef = React.useRef<HTMLDivElement>(null)
 
   const handleCopyNodeIp = async (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -101,31 +97,6 @@ export function ServiceDetailView({
       setTimeout(() => setCopiedNodeIp(false), 2000)
     }
   }
-
-  React.useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        deployMenuRef.current &&
-        !deployMenuRef.current.contains(event.target as Node)
-      ) {
-        setIsDeployMenuOpen(false)
-      }
-    }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setIsDeployMenuOpen(false)
-      }
-    }
-
-    if (isDeployMenuOpen) {
-      document.addEventListener("mousedown", handleClickOutside)
-      document.addEventListener("keydown", handleKeyDown)
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside)
-      document.removeEventListener("keydown", handleKeyDown)
-    }
-  }, [isDeployMenuOpen])
 
   const tabBarRef = useScrollActiveTab<HTMLDivElement>(activeTab)
 
@@ -166,14 +137,11 @@ export function ServiceDetailView({
 
   const actorName = currentUser.email || currentUser.name || "admin@gettako.dev"
 
-  const handleTriggerDeploy = async (options?: {
-    clearCache?: boolean
-    simulateError?: boolean
-  }) => {
+  const handleTriggerDeploy = async () => {
     if (isDeploying || isStartingDeploy) return
     setIsStartingDeploy(true)
     try {
-      await triggerDeploy(service.id, options)
+      await triggerDeploy(service.id)
     } finally {
       setIsStartingDeploy(false)
     }
@@ -376,69 +344,20 @@ export function ServiceDetailView({
             <span>{isRunning ? "Stop Service" : "Start Service"}</span>
           </Button>
 
-          {isDeploying ? (
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => cancelDeploy(service.id)}
-              className="order-first col-span-2 h-11 gap-1.5 text-sm sm:order-none sm:h-9"
-            >
-              <span>Cancel Deployment</span>
-            </Button>
-          ) : (
-            <div
-              className="relative order-first col-span-2 flex gap-px sm:order-none sm:inline-flex"
-              ref={deployMenuRef}
-            >
-              <Button
-                type="button"
-                disabled={isStartingDeploy}
-                onClick={() => void handleTriggerDeploy()}
-                className="h-11 flex-1 gap-1.5 text-sm sm:h-9 sm:flex-none"
-              >
-                <span>{isStartingDeploy ? "Starting..." : "Deploy Now"}</span>
-              </Button>
-              <Button
-                type="button"
-                disabled={isStartingDeploy}
-                onClick={() => setIsDeployMenuOpen((prev) => !prev)}
-                className="h-11 px-3 sm:h-9 sm:px-2"
-                aria-label="Deployment options"
-                aria-expanded={isDeployMenuOpen}
-              >
-                <ChevronDown className="size-4" />
-              </Button>
-
-              {isDeployMenuOpen && (
-                <div className="absolute top-full right-0 z-50 mt-1 w-56 border border-border bg-popover p-1 text-popover-foreground">
-                  <button
-                    type="button"
-                    disabled={isStartingDeploy}
-                    title="Purge layers and re-download"
-                    onClick={() => {
-                      setIsDeployMenuOpen(false)
-                      void handleTriggerDeploy({ clearCache: true })
-                    }}
-                    className="flex min-h-10 w-full items-center px-2.5 py-2 text-left text-sm text-foreground hover:bg-muted"
-                  >
-                    Rebuild (--no-cache)
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isStartingDeploy}
-                    title="Test error detection and jump"
-                    onClick={() => {
-                      setIsDeployMenuOpen(false)
-                      void handleTriggerDeploy({ simulateError: true })
-                    }}
-                    className="flex min-h-10 w-full items-center px-2.5 py-2 text-left text-sm text-destructive hover:bg-muted"
-                  >
-                    Simulate Build Error
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+          <Button
+            type="button"
+            disabled={isDeploying || isStartingDeploy}
+            onClick={() => void handleTriggerDeploy()}
+            className="order-first col-span-2 h-11 gap-1.5 text-sm sm:order-none sm:h-9"
+          >
+            <span>
+              {isDeploying
+                ? "Deploying..."
+                : isStartingDeploy
+                  ? "Starting..."
+                  : "Deploy Now"}
+            </span>
+          </Button>
         </div>
       </header>
 

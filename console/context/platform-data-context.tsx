@@ -235,11 +235,7 @@ interface PlatformDataContextType {
   updateService: (id: string, updates: Record<string, unknown>) => Promise<void>
   deleteService: (id: string) => Promise<void>
 
-  triggerDeploy: (
-    serviceId: string,
-    options?: { clearCache?: boolean; simulateError?: boolean }
-  ) => Promise<void>
-  cancelDeploy: (serviceId?: string) => Promise<void>
+  triggerDeploy: (serviceId: string) => Promise<void>
   stopWatchingDeploy: () => void
   triggerRollback: (
     serviceId: string,
@@ -1267,18 +1263,8 @@ export function PlatformDataProvider({
     setActiveDeployingId(null)
   }, [])
 
-  const cancelDeploy = React.useCallback(
-    async (_serviceId?: string) => {
-      stopWatchingDeploy()
-    },
-    [stopWatchingDeploy]
-  )
-
   const triggerDeploy = React.useCallback(
-    async (
-      serviceId: string,
-      _options?: { clearCache?: boolean; simulateError?: boolean }
-    ) => {
+    async (serviceId: string) => {
       const response = await apiPost<{
         deploymentId: string
         status: string
@@ -1946,7 +1932,6 @@ export function PlatformDataProvider({
       updateService,
       deleteService,
       triggerDeploy,
-      cancelDeploy,
       stopWatchingDeploy,
       triggerRollback,
       activeDeployingId,
@@ -2027,7 +2012,6 @@ export function PlatformDataProvider({
       updateService,
       deleteService,
       triggerDeploy,
-      cancelDeploy,
       stopWatchingDeploy,
       triggerRollback,
       activeDeployingId,
