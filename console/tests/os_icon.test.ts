@@ -1,3 +1,5 @@
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "bun:test"
 import { resolveOsInfo, DockerIcon, OsIcon } from "@/components/ui/os-icon"
 
@@ -31,10 +33,16 @@ describe("OS and Container Brand Icons", () => {
     expect(resolveOsInfo("arch").color).toBe("#1793D1")
 
     expect(resolveOsInfo("openSUSE Leap 15.5").label).toBe("openSUSE")
-    expect(resolveOsInfo("suse").color).toBe("#73BA25")
+    expect(resolveOsInfo("opensuse-tumbleweed").color).toBe("#73BA25")
 
     expect(resolveOsInfo("FreeBSD 14.0").label).toBe("FreeBSD")
     expect(resolveOsInfo("freebsd").color).toBe("#AB2B28")
+
+    expect(resolveOsInfo("SUSE Linux Enterprise Server 15 SP5").label).toBe(
+      "SUSE Linux Enterprise"
+    )
+    expect(resolveOsInfo("sles").label).toBe("SUSE Linux Enterprise")
+    expect(resolveOsInfo("NixOS 24.05 (Uakari)").label).toBe("NixOS")
 
     expect(resolveOsInfo("Darwin 23.4.0").label).toBe("macOS")
     expect(resolveOsInfo("macos").color).toBe("#A2AAAD")
@@ -42,6 +50,13 @@ describe("OS and Container Brand Icons", () => {
     // Fallback
     expect(resolveOsInfo("unknown-os").label).toBe("Linux")
     expect(resolveOsInfo(undefined).label).toBe("Linux")
+  })
+
+  it("names the full OS string in the icon's accessible label", () => {
+    const html = renderToStaticMarkup(
+      createElement(OsIcon, { os: "Ubuntu 26.04 LTS" })
+    )
+    expect(html).toContain("<title>Ubuntu 26.04 LTS</title>")
   })
 
   it("exports valid OsIcon and DockerIcon components", () => {

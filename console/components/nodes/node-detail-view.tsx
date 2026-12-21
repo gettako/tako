@@ -53,6 +53,7 @@ import {
 import { copyToClipboard } from "@/lib/clipboard"
 import { activeStatusDotClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
+import { OsIcon } from "@/components/ui/os-icon"
 import {
   NODE_ROLE,
   NODE_STATUS,
@@ -325,7 +326,10 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 </Button>
               </div>
               <span>•</span>
-              <span className="font-mono">OS: {node.os}</span>
+              <span className="inline-flex items-center gap-1.5 font-mono">
+                <OsIcon os={node.os} className="size-3.5" />
+                {node.os}
+              </span>
               <span>•</span>
               <span className="font-mono">Uptime: {node.uptime}</span>
             </div>

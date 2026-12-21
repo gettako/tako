@@ -99,13 +99,7 @@ export function NodeCard({
                 {node.name}
               </Link>
               <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-                <span className="truncate">{node.os}</span>
-                {loc.display && (
-                  <>
-                    <span className="text-muted-foreground/50">•</span>
-                    <span className="truncate">{loc.display}</span>
-                  </>
-                )}
+                {loc.display && <span className="truncate">{loc.display}</span>}
               </div>
             </div>
           </div>
