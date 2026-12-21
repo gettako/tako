@@ -25,27 +25,29 @@ import (
 )
 
 type fakeDockerEngine struct {
-	mu               sync.Mutex
-	containers       []types.Container
-	createdConfigs   []*container.Config
-	createdHosts     []*container.HostConfig
-	createdNames     []string
-	stoppedIDs       []string
-	removedIDs       []string
-	startedIDs       []string
-	pulledImages     []string
-	builtOpts        []types.ImageBuildOptions
-	cachedImages     map[string]bool
-	pullErr          error
-	buildErr         error
-	buildStreamBody  string
-	createErr        error
-	startErrSeq      []error
-	startCalls       int
-	inspectFn        func(id string, call int) (types.ContainerJSON, error)
-	inspectCalls     map[string]int
-	listErr          error
-	nextContainerSeq int
+	mu                sync.Mutex
+	containers        []types.Container
+	createdConfigs    []*container.Config
+	createdHosts      []*container.HostConfig
+	createdNames      []string
+	stoppedIDs        []string
+	removedIDs        []string
+	startedIDs        []string
+	pulledImages      []string
+	builtOpts         []types.ImageBuildOptions
+	cachedImages      map[string]bool
+	pullErr           error
+	buildErr          error
+	buildStreamBody   string
+	createErr         error
+	startErrSeq       []error
+	startCalls        int
+	inspectFn         func(id string, call int) (types.ContainerJSON, error)
+	inspectCalls      map[string]int
+	listErr           error
+	networkConnects   []string
+	networkConnectErr error
+	nextContainerSeq  int
 }
 
 func newFakeDockerEngine() *fakeDockerEngine {
@@ -64,6 +66,13 @@ func (f *fakeDockerEngine) ListContainers(_ context.Context, _ bool) ([]types.Co
 	out := make([]types.Container, len(f.containers))
 	copy(out, f.containers)
 	return out, nil
+}
+
+func (f *fakeDockerEngine) NetworkConnect(_ context.Context, networkID, containerID string, _ *network.EndpointSettings) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.networkConnects = append(f.networkConnects, networkID+"<-"+containerID)
+	return f.networkConnectErr
 }
 
 func (f *fakeDockerEngine) ImagePull(_ context.Context, refStr string, _ image.PullOptions) (io.ReadCloser, error) {

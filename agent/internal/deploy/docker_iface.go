@@ -23,6 +23,7 @@ type dockerEngine interface {
 	ContainerCreate(ctx context.Context, config *container.Config, hostConfig *container.HostConfig, networkingConfig *network.NetworkingConfig, platform *ocispec.Platform, containerName string) (container.CreateResponse, error)
 	ContainerStart(ctx context.Context, containerID string, options container.StartOptions) error
 	ContainerInspect(ctx context.Context, containerID string) (types.ContainerJSON, error)
+	NetworkConnect(ctx context.Context, networkID, containerID string, config *network.EndpointSettings) error
 }
 
 type dockerClientAdapter struct {
@@ -43,6 +44,10 @@ func (a *dockerClientAdapter) ImageInspectWithRaw(ctx context.Context, imageID s
 
 func (a *dockerClientAdapter) ImageBuild(ctx context.Context, buildContext io.Reader, options types.ImageBuildOptions) (types.ImageBuildResponse, error) {
 	return a.cli.RawClient().ImageBuild(ctx, buildContext, options)
+}
+
+func (a *dockerClientAdapter) NetworkConnect(ctx context.Context, networkID, containerID string, config *network.EndpointSettings) error {
+	return a.cli.RawClient().NetworkConnect(ctx, networkID, containerID, config)
 }
 
 func (a *dockerClientAdapter) ContainerStop(ctx context.Context, containerID string, options container.StopOptions) error {

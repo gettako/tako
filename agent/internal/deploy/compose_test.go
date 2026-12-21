@@ -2,6 +2,7 @@ package deploy
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"github.com/docker/docker/api/types"
+	"github.com/docker/docker/api/types/network"
 )
 
 func TestExecutorComposeDeployAndLifecycleActions(t *testing.T) {
@@ -249,5 +251,48 @@ func TestExecutorComposeDeployRoutesDomainsToTargetServices(t *testing.T) {
 	bad := `[{"targetService":"ghost","targetPort":3000,"domains":["x.example.com"]}]`
 	if err := exec.ExecuteDeployWithCallback(context.Background(), req(bad), nil); err == nil || !strings.Contains(err.Error(), "ghost") {
 		t.Fatalf("missing target must fail the deploy explicitly, got %v", err)
+	}
+}
+
+func TestExecutorComposeDeployAttachesRouteTargetsToTakoNetwork(t *testing.T) {
+	t.Setenv("TAKO_COMPOSE_DIR", t.TempDir())
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+
+	lbl := func(svc string) map[string]string {
+		return map[string]string{"com.docker.compose.project": "tako-app-stack", "com.docker.compose.service": svc}
+	}
+	onTako := types.SummaryNetworkSettings{Networks: map[string]*network.EndpointSettings{"tako-network": {}}}
+	eng := &fakeDockerEngine{containers: []types.Container{
+		// Only on its own compose networks: Traefik cannot reach it.
+		{Names: []string{"/tako-app-stack-app-1"}, Labels: lbl("app"),
+			NetworkSettings: &types.SummaryNetworkSettings{Networks: map[string]*network.EndpointSettings{"stack_internal": {}}}},
+		// Already attached: must not be reconnected.
+		{Names: []string{"/tako-app-stack-web-1"}, Labels: lbl("web"), NetworkSettings: &onTako},
+		// Not a route target: left alone.
+		{Names: []string{"/tako-app-stack-db-1"}, Labels: lbl("db")},
+	}}
+	exec := &Executor{
+		dockerCli:     eng,
+		composeRunner: func(context.Context, string, []string, func(string)) error { return nil },
+	}
+	routes := `[{"targetService":"app","targetPort":3000,"domains":["a.example.com"]},` +
+		`{"targetService":"web","targetPort":80,"domains":["b.example.com"]}]`
+	req := &takov1.DeployRequest{
+		DeploymentId: "dep-n", ServiceId: "srv-n", ServiceName: "stack",
+		EnvVars: map[string]string{"_TAKO_COMPOSE_FILE": "services:\n  app:\n    image: x\n", "_TAKO_DOMAIN_ROUTES": routes},
+	}
+	if err := exec.ExecuteDeployWithCallback(context.Background(), req, nil); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"tako-network<-tako-app-stack-app-1"}
+	if strings.Join(eng.networkConnects, ",") != strings.Join(want, ",") {
+		t.Fatalf("network connects = %v, want %v", eng.networkConnects, want)
+	}
+
+	// A failed attach must fail the deploy instead of leaving a 502 behind.
+	eng.networkConnects = nil
+	eng.networkConnectErr = errors.New("boom")
+	if err := exec.ExecuteDeployWithCallback(context.Background(), req, nil); err == nil || !strings.Contains(err.Error(), "tako-network") {
+		t.Fatalf("expected an attach failure, got %v", err)
 	}
 }
