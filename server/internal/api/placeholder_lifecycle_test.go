@@ -133,6 +133,11 @@ func TestPlaceholderFollowsTheServiceLifecycle(t *testing.T) {
 		t.Errorf("route removal does not name the service: %s", lastWithPrefix(got, "sync-routes:"))
 	}
 
+	log.waitFor(t, "placeholder list marking the domain stopped", func(a []string) bool {
+		p := lastWithPrefix(a, "sync-placeholders:")
+		return strings.Contains(p, `"stopped":[`) && strings.Contains(p[strings.Index(p, `"stopped":[`):], "shop.example.com")
+	})
+
 	// Starting puts them back.
 	patch(map[string]string{"action": "start"})
 	log.waitFor(t, "routes restored on start", func(a []string) bool {

@@ -9,8 +9,15 @@ import (
 )
 
 func get(p *Page, host, accept, method string) *httptest.ResponseRecorder {
+	return getState(p, host, accept, method, "")
+}
+
+func getState(p *Page, host, accept, method, state string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, "http://"+host+"/some/path?x=1", nil)
 	req.Host = host
+	if state != "" {
+		req.Header.Set(stateHeader, state)
+	}
 	if accept != "" {
 		req.Header.Set("Accept", accept)
 	}
@@ -99,5 +106,41 @@ func TestHeadHasNoBody(t *testing.T) {
 	w := get(New(), "a.example.com", "text/html", http.MethodHead)
 	if w.Code != http.StatusServiceUnavailable || w.Body.Len() != 0 {
 		t.Errorf("HEAD: %d, %d body bytes", w.Code, w.Body.Len())
+	}
+}
+
+func TestStatusLineFollowsTheState(t *testing.T) {
+	undeployed := getState(New(), "a.example.com", "text/html", http.MethodGet, "").Body.String()
+	stopped := getState(New(), "a.example.com", "text/html", http.MethodGet, "stopped").Body.String()
+	if !strings.Contains(undeployed, "Nothing has been deployed here yet.") || strings.Contains(undeployed, "stopped") {
+		t.Errorf("undeployed page:\n%s", undeployed)
+	}
+	if !strings.Contains(stopped, "This site has been stopped.") || strings.Contains(stopped, "deployed here") {
+		t.Errorf("stopped page:\n%s", stopped)
+	}
+	// An unknown value from a client is the plain default, not an echo.
+	odd := getState(New(), "a.example.com", "text/html", http.MethodGet, "<b>x</b>").Body.String()
+	if strings.Contains(odd, "<b>x</b>") || !strings.Contains(odd, "Nothing has been deployed here yet.") {
+		t.Errorf("unknown state:\n%s", odd)
+	}
+	var j map[string]string
+	_ = json.Unmarshal(getState(New(), "a.example.com", "application/json", http.MethodGet, "stopped").Body.Bytes(), &j)
+	if j["state"] != "stopped" || j["domain"] != "a.example.com" {
+		t.Errorf("json = %v", j)
+	}
+}
+
+func TestPageIsPlainAndWhite(t *testing.T) {
+	body := get(New(), "a.example.com", "text/html", http.MethodGet).Body.String()
+	for _, banned := range []string{"<script", "<a ", "<button", "<form", "<input", "prefers-color-scheme", "animation", "transition", "@keyframes", "http://", "https://"} {
+		if strings.Contains(body, banned) {
+			t.Errorf("page contains %q", banned)
+		}
+	}
+	if !strings.Contains(body, "background:#fff") || !strings.Contains(body, "<svg") {
+		t.Error("white background and the inline mark are required")
+	}
+	if !strings.Contains(body, "monospace") {
+		t.Error("the domain is set in a monospace font")
 	}
 }

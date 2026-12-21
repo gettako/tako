@@ -1194,6 +1194,8 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					}
 				}
 				srv.Status = targetStatus
+				// The placeholder says "stopped" or "not deployed" by the service's state.
+				orch.RequestPlaceholderSync(srv.NodeID)
 			}
 
 			if req.EnvVars != nil {
