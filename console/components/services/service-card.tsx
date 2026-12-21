@@ -9,6 +9,7 @@ import {
   GitCommit,
   Loader2,
   Package,
+  Pin,
   RotateCw,
   Server,
   Trash2,
@@ -73,6 +74,12 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
                 className="block truncate text-sm font-semibold text-foreground transition-colors hover:text-primary hover:underline"
                 title={service.name}
               >
+                {service.pinned && (
+                  <Pin
+                    className="mr-1 inline size-3 -translate-y-px text-primary"
+                    aria-label="Pinned"
+                  />
+                )}
                 {service.name}
               </Link>
               <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">

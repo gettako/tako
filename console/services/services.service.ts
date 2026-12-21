@@ -152,6 +152,17 @@ export async function moveService(
   return adaptService(moved)
 }
 
+/** Sets the pin state and/or operator note of a service. Only the fields passed change. */
+export async function updateServiceOps(
+  id: string,
+  ops: { pinned?: boolean; notes?: string }
+): Promise<{ pinned: boolean; notes: string }> {
+  return apiPatch<{ pinned: boolean; notes: string }>(
+    `/services/${encodeURIComponent(id)}/ops`,
+    ops
+  )
+}
+
 export async function updateService(
   id: string,
   updates: Partial<ProjectService> & Record<string, unknown>

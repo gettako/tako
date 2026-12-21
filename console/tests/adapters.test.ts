@@ -187,6 +187,16 @@ describe("Data Adapters", () => {
     expect(killed.oomKills).toBe(3);
     expect(killed.lastOomAt).toBe("2026-12-18T10:00:00Z");
 
+    expect(adapted.pinned).toBeUndefined();
+    expect(adapted.notes).toBeUndefined();
+    const marked = adaptService({
+      ...rawService,
+      pinned: true,
+      notes: "binds legacy data, check env before redeploying",
+    });
+    expect(marked.pinned).toBe(true);
+    expect(marked.notes).toBe("binds legacy data, check env before redeploying");
+
     expect(adapted.containerRuntime).toBeUndefined();
     const runtime = {
       name: "tako-app-api-1",

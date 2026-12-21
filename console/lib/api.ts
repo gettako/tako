@@ -228,6 +228,8 @@ export interface ApiService {
   usage?: ApiServiceUsage;
   /** Times the kernel killed the service for exceeding its memory limit in the last 24 hours. */
   oomKills?: number;
+  pinned?: boolean;
+  notes?: string;
   lastOomAt?: string;
   containers?: ApiContainerRuntime[];
   autoScaling?: ApiServiceAutoScaling;

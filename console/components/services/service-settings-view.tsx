@@ -48,6 +48,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { MoveServiceDialog } from "@/components/services/move-service-dialog"
+import { ServiceOperatorNotes } from "@/components/services/service-operator-notes"
 import { useUpdateServiceEnvVars } from "@/hooks/use-env"
 import {
   applyEnvPaste,
@@ -1123,6 +1124,12 @@ export function ServiceSettingsView({
                   )}
                 </Button>
               </div>
+            </div>
+          )}
+
+          {activeSection === "general" && (
+            <div className="mt-6">
+              <ServiceOperatorNotes service={service} />
             </div>
           )}
 
