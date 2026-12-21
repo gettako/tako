@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A page for domains with nothing behind them.** A domain attached to a service that has not been deployed, or that is stopped, answers with a plain 503 page that names only the domain, instead of Traefik's bare error. It sends `Retry-After` and `noindex`, and clients that ask for JSON get JSON. Each domain gets its own low-priority route, so a running service always answers first; the console's own domain is left out, and certificates can be ordered before the first deploy. *Settings, Domain* can hide the small Tako credit on the page. (#176)
+
+### Changed
+- Stopping a service removes its own routes so its domains fall back to that page, and starting it restores them. A service whose container crashes still gets Traefik's 502.
+
 ## [0.4.0] - 2026-12-21
 
 ### Added
