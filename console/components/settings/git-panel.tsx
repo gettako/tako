@@ -35,7 +35,6 @@ export function GitPanel() {
     gitProviders,
     syncedRepos,
     syncGitRepos,
-    toggleRepoAutoDeploy,
     disconnectGitProvider,
     completeGitHubAppSetup,
   } = usePlatformData()
@@ -381,7 +380,6 @@ export function GitPanel() {
       {/* 2. Synced Repositories Section */}
       <SyncedReposTable
         repos={syncedRepos}
-        onToggleAutoDeploy={toggleRepoAutoDeploy}
       />
 
       {/* Connect Git Provider Dialog */}
