@@ -103,7 +103,7 @@ export function OtaProgress({
       )}
       {reconnecting && (
         <p className="text-xs text-amber-500">
-          The control plane is restarting. This page keeps checking.
+          The master is restarting. This page keeps checking.
         </p>
       )}
     </div>

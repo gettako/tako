@@ -44,8 +44,8 @@ export function NodesView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Edge Infrastructure Nodes"
-        description="Manage physical and cloud servers running the Tako Golang edge telemetry agent."
+        title="Nodes"
+        description="Servers running the Tako agent. One master, the rest connect out to it."
         primary={{
           label: "Connect Node",
           icon: Plus,
@@ -124,9 +124,9 @@ export function NodesView() {
       ) : nodes.length === 0 ? (
         <EmptyState
           icon={Server}
-          title="No Edge Nodes Connected"
-          description="Your cluster currently has no connected edge agents. Run the installation script on your remote host to enroll one."
-          actionLabel="Connect Edge Node"
+          title="No nodes connected"
+          description="No agent is connected yet. Run the installation script on a server to add one."
+          actionLabel="Connect node"
           onAction={() => setAddNodeOpen(true)}
         />
       ) : filteredNodes.length === 0 ? (

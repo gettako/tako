@@ -85,7 +85,7 @@ const INVITE_ROLE_OPTIONS: SelectOption[] = [
     value: "member",
     label: "Member (Read & Deploy)",
     badge: "DEV",
-    description: "Can deploy branch containers and view operational telemetry",
+    description: "Can deploy services and view metrics",
   },
   {
     value: "admin",
@@ -188,7 +188,7 @@ export function UsersPanel() {
         <SettingsSectionHeader
           icon={Users}
           title="Team Members & Permissions"
-          description="Manage operators who can deploy services, configure cluster settings, and inspect node telemetry."
+          description="Manage operators who can deploy services, change settings, and inspect nodes."
           action={
             <Button
               type="button"
@@ -591,7 +591,7 @@ export function UsersPanel() {
               Are you sure you want to remove{" "}
               <strong className="text-foreground">{userToDelete?.name}</strong>{" "}
               ({userToDelete?.email}) from the cluster? They will immediately
-              lose access to deployment pipelines and gRPC telemetry streams.
+              lose access to deployments and metrics.
             </DialogDescription>
           </DialogHeader>
 

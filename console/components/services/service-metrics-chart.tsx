@@ -301,11 +301,11 @@ export function ServiceMetricsChart({
       <div ref={containerRef} className="relative w-full px-4 py-4">
         {isLoading && points.length === 0 ? (
           <div className="flex h-44 w-full items-center justify-center font-mono text-xs text-muted-foreground">
-            Loading telemetry metrics stream...
+            Loading metrics...
           </div>
         ) : points.length === 0 ? (
           <div className="flex h-44 w-full items-center justify-center font-mono text-xs text-muted-foreground">
-            No telemetry data recorded yet for this service.
+            No metrics recorded yet for this service.
           </div>
         ) : (
           <svg

@@ -390,7 +390,7 @@ export function LiveTopologyMap({
     () =>
       buildNodeSelectOptions(nodes, {
         label: "All Nodes (Unfocus)",
-        description: "View full cluster topology",
+        description: "View the full map",
       }),
     [nodes]
   )

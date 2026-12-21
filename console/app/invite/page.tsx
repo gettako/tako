@@ -88,7 +88,7 @@ function InviteFormContent() {
             Accept Invitation
           </h1>
           <p className="text-sm text-muted-foreground">
-            Join the Tako cluster control plane as an authorized operator.
+            Join this Tako cluster.
           </p>
         </div>
 

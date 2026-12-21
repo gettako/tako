@@ -133,7 +133,7 @@ export function NodeTraefikConfigView({
       );
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : "Failed to upgrade Traefik engine";
+        err instanceof Error ? err.message : "Failed to upgrade Traefik";
       setErrorMessage(msg);
     }
   };
@@ -257,7 +257,7 @@ export function NodeTraefikConfigView({
           </div>
           <p className="text-xs text-muted-foreground">
             Manage static entrypoints and live dynamic routing configurations
-            deployed on this edge node.
+            deployed on this node.
           </p>
         </div>
 
@@ -321,7 +321,7 @@ export function NodeTraefikConfigView({
                 ? "Upgrade dispatched"
                 : isUpgradingTraefik
                   ? "Upgrading..."
-                  : "Upgrade Traefik Engine"}
+                  : "Upgrade Traefik"}
             </span>
           </Button>
 

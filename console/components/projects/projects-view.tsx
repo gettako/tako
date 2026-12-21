@@ -43,7 +43,7 @@ export function ProjectsView() {
     <div className="space-y-6">
       <PageHeader
         title="Projects & Workload Environments"
-        description="Organize edge services into isolated projects, environments, and deployment pipelines."
+        description="Projects group services, environments and deployments."
         primary={{
           label: "Create Project",
           icon: Plus,
@@ -92,7 +92,7 @@ export function ProjectsView() {
         <EmptyState
           icon={FolderGit2}
           title="No Projects Configured"
-          description="Projects help you organize services, manage environment credentials, and deploy across edge nodes."
+          description="Projects group services and their environment variables, and deploy them to your nodes."
           actionLabel="Create First Project"
           onAction={() => setCreateProjectOpen(true)}
         />

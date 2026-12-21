@@ -333,7 +333,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Sliders}
-          title="Tako Control Plane Specifications"
+          title="Tako master"
           description="State lives on one master; workers run its commands."
           action={
             <div
@@ -356,7 +356,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         <div className="grid grid-cols-2 gap-4 border-y border-border py-4 font-mono text-xs sm:grid-cols-4">
           <div className="space-y-1">
             <span className="block font-sans text-xs text-muted-foreground">
-              Control Plane
+              Master
             </span>
             <span className="font-semibold text-foreground">Single master</span>
             <span className="block truncate text-xs text-muted-foreground">
@@ -568,7 +568,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           <div className="flex items-center gap-2 font-mono text-xs">
             <Clock className="size-3.5 text-muted-foreground" />
             <span>
-              Telemetry Heartbeat: {settings.telemetryIntervalSec || 5}s stream
+              Agent heartbeat every {settings.telemetryIntervalSec || 5}s
             </span>
           </div>
           <div className="font-mono text-xs">
@@ -578,7 +578,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             </span>
             <span> across </span>
             <span className="font-semibold text-foreground">
-              {onlineNodes.length} edge hosts
+              {onlineNodes.length} nodes online
             </span>
           </div>
         </div>
@@ -593,7 +593,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               <span>Update Tako Platform Core</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Initiate an automated rolling update across the Tako control plane
+              Update the master and nodes
               and connected worker agents.
             </DialogDescription>
           </DialogHeader>
@@ -806,7 +806,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               <div className="flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-500">
                 <CheckCircle2 className="size-4 shrink-0" />
                 <span>
-                  Update dispatched successfully! Control plane and nodes are
+                  Update dispatched. The master and nodes are
                   reloading.
                 </span>
               </div>

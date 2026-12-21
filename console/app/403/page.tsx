@@ -5,7 +5,7 @@ import { ErrorView } from "@/components/error/error-view"
 export const metadata: Metadata = {
   title: "403 - Access Forbidden",
   description:
-    "Security policy disallows access to this control plane subsystem.",
+    "Your role does not allow this.",
 }
 
 export default function ForbiddenRoutePage() {
@@ -13,7 +13,7 @@ export default function ForbiddenRoutePage() {
     <ErrorView
       statusCode="403"
       title="Access Forbidden"
-      description="Your current role or session token lacks authorization to access this edge cluster resource or control plane subsystem. Contact your cluster administrator if you require escalated permissions."
+      description="Your role does not allow this. Ask an admin if you need more access."
     />
   )
 }

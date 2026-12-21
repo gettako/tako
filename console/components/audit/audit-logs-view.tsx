@@ -53,16 +53,16 @@ export function AuditLogsView() {
     {
       value: "deployment",
       label: "Deployment Events",
-      description: "Container builds and orchestration",
+      description: "Builds and deployments",
     },
     {
       value: "node",
       label: "Node & Agent Events",
-      description: "Edge agent heartbeats and registrations",
+      description: "Agent heartbeats and registrations",
     },
     {
       value: "project",
-      label: "Project Workloads",
+      label: "Projects",
       description: "Project creation and updates",
     },
     {
@@ -86,7 +86,7 @@ export function AuditLogsView() {
     },
     {
       value: "agent",
-      label: "Edge Agent Daemons",
+      label: "Agents",
       description: "Automated tako-agent communications",
     },
     {
@@ -165,7 +165,7 @@ export function AuditLogsView() {
       <div className="space-y-6">
         <PageHeader
           title="Audit Logs & Security Trail"
-          description="Immutable log of deployment actions, edge agent connections, and security events."
+          description="Deployments, agent connections and security events."
         />
         <div className="flex h-64 items-center justify-center border border-border bg-card tk-enter">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
@@ -182,7 +182,7 @@ export function AuditLogsView() {
       <div className="space-y-6">
         <PageHeader
           title="Audit Logs & Security Trail"
-          description="Immutable log of deployment actions, edge agent connections, and security events."
+          description="Deployments, agent connections and security events."
         />
         <EmptyState
           icon={ScrollText}
@@ -198,7 +198,7 @@ export function AuditLogsView() {
       <div className="space-y-6">
         <PageHeader
           title="Audit Logs & Security Trail"
-          description="Immutable log of deployment actions, edge agent connections, and security events."
+          description="Deployments, agent connections and security events."
         />
 
         <EmptyState
@@ -214,7 +214,7 @@ export function AuditLogsView() {
     <div className="space-y-6">
       <PageHeader
         title="Audit Logs & Security Trail"
-        description="Immutable log of gRPC deployment dispatches, edge node registrations, and security mutations."
+        description="Deployments, node registrations and security changes."
         primary={{
           label: exportNotice ? "CSV Exported" : "Export CSV",
           icon: exportNotice ? Check : Download,
@@ -518,7 +518,7 @@ export function AuditLogsView() {
               <div>
                 <div className="mb-2 flex items-center justify-between">
                   <span className="tk-label text-muted-foreground">
-                    Cryptographic Event Signature & Payload
+                    Event details
                   </span>
                 </div>
 

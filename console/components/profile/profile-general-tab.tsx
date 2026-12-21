@@ -278,7 +278,7 @@ export function ProfileGeneralTab() {
                   searchPlaceholder="Search timezone..."
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Applied to timestamp displays across cluster telemetry
+                  Applied to timestamps across the console
                   streams, logs, and node heartbeats.
                 </p>
                 <FieldError

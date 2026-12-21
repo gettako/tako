@@ -190,7 +190,7 @@ export function DomainPanel() {
         <SettingsSectionHeader
           icon={Globe}
           title="Cluster Domain & Ingress Routing"
-          description="Configure the primary control plane domain, automatic Let's Encrypt TLS issuance, and DNS challenge providers."
+          description="The console domain, automatic Let's Encrypt certificates, and DNS challenge providers."
           action={
             <Button
               type="button"
@@ -234,7 +234,7 @@ export function DomainPanel() {
                 {errors.domain}
               </FieldError>
               <p className="mt-1 text-xs text-muted-foreground">
-                All edge service subdomains and control plane API endpoints
+                All service subdomains and console API endpoints
                 resolve under this namespace.
               </p>
             </Field>

@@ -34,7 +34,7 @@ export function ProfileActivityTab() {
               </span>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Immutable ledger of control plane actions, credentials access, and
+              History of actions, credential access, and
               cluster configuration dispatches.
             </p>
           </div>

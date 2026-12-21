@@ -10,7 +10,7 @@ export async function generateMetadata({
   const { nodeId } = await params
   return {
     title: `Node Details · ${nodeId}`,
-    description: `Edge telemetry metrics, container workloads, and daemon state for ${nodeId}.`,
+    description: `Metrics, containers and agent state for ${nodeId}.`,
   }
 }
 

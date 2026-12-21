@@ -94,7 +94,7 @@ export function AddNodeDialog({
         <DialogHeader>
           <div className="flex items-center gap-2">
             <Server className="size-5 text-primary" />
-            <DialogTitle>Connect Edge Node</DialogTitle>
+            <DialogTitle>Connect node</DialogTitle>
           </div>
           <DialogDescription>
             The token below authorizes one agent to enroll with this control

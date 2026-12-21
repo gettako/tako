@@ -19,8 +19,8 @@ export default function ErrorPage({
   return (
     <ErrorView
       statusCode="500"
-      title="Internal System Fault"
-      description="An unhandled exception occurred in the platform runtime pipeline. Edge daemon processes and active container workloads remain isolated and operational."
+      title="Internal Server Error"
+      description="Something failed in the console. Containers on your nodes keep running."
       diagnosticInfo={{
         digest: error.digest,
         message: error.message,

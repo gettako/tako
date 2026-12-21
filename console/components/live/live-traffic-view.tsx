@@ -342,12 +342,12 @@ export function LiveTrafficView() {
             )}
             title={
               isNocMode
-                ? "Exit NOC View (Restore Split Telemetry)"
-                : "NOC Wallboard View (Full Topology Map)"
+                ? "Exit full-screen map"
+                : "Full-screen map"
             }
           >
             <Tv className="size-3.5" />
-            <span className="hidden md:inline">NOC View</span>
+            <span className="hidden md:inline">Full-screen</span>
           </Button>
 
           <VisitorCountryToggle />
@@ -378,8 +378,8 @@ export function LiveTrafficView() {
             className="h-8 gap-1 px-2 text-xs font-medium text-foreground hover:bg-muted sm:px-2.5"
             title={
               isStreaming
-                ? "Pause real-time telemetry stream"
-                : "Resume real-time telemetry stream"
+                ? "Pause live updates"
+                : "Resume live updates"
             }
           >
             {isStreaming ? (
@@ -491,8 +491,8 @@ export function LiveTrafficView() {
               "group relative z-30 flex h-3.5 w-full shrink-0 cursor-row-resize touch-none items-center justify-center py-0.5 select-none xl:hidden",
               isDraggingSplitter && "cursor-row-resize"
             )}
-            title="Drag to resize telemetry log height (double click to snap)"
-            aria-label="Drag to resize telemetry log height"
+            title="Drag to resize the log (double click to snap)"
+            aria-label="Drag to resize the log"
           >
             {/* Tactile drag pill */}
             <div

@@ -5,7 +5,7 @@ import { ProjectsView } from "@/components/projects/projects-view"
 export const metadata: Metadata = {
   title: "Projects",
   description:
-    "Organize edge services into isolated projects, environments, and deployment pipelines.",
+    "Projects group services, environments and deployments.",
 }
 
 export default function ProjectsPage() {

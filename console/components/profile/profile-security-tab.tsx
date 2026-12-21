@@ -239,7 +239,7 @@ export function ProfileSecurityTab() {
   }
 
   const handleDownloadCodes = () => {
-    const content = `Tako Edge Infrastructure - 2FA Emergency Recovery Codes\nAccount: ${currentUser.email}\nGenerated: ${new Date().toISOString()}\n\n${recoveryCodes.join("\n")}\n\nKeep these codes in an encrypted vault or safe offline location.`
+    const content = `Tako - 2FA Emergency Recovery Codes\nAccount: ${currentUser.email}\nGenerated: ${new Date().toISOString()}\n\n${recoveryCodes.join("\n")}\n\nKeep these codes in an encrypted vault or safe offline location.`
     const blob = new Blob([content], { type: "text/plain" })
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a")

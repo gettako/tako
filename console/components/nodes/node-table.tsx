@@ -344,7 +344,7 @@ export function NodeTable({
                         )}
                         title={
                           node.role === NODE_ROLE.MASTER
-                            ? "Master control plane node cannot be deleted"
+                            ? "The master node cannot be deleted"
                             : "Remove node"
                         }
                         aria-label={
@@ -359,8 +359,8 @@ export function NodeTable({
                     <Link
                       href={`/nodes/${node.id}`}
                       className="inline-flex size-7 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
-                      title="Inspect node telemetry"
-                      aria-label={`Inspect ${node.name} telemetry`}
+                      title="Inspect node"
+                      aria-label={`Inspect ${node.name}`}
                     >
                       <ChevronRight className="size-4" />
                     </Link>

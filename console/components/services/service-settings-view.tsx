@@ -973,13 +973,13 @@ export function ServiceSettingsView({
 
                 <Field>
                   <FieldLabel className="text-xs">
-                    Assigned Edge Node
+                    Assigned node
                   </FieldLabel>
                   <SearchableSelect
                     value={targetNodeId}
                     onChange={(val) => setTargetNodeId(val)}
                     options={nodeOptions}
-                    placeholder="Select edge node..."
+                    placeholder="Select node..."
                     searchPlaceholder="Search nodes..."
                   />
                 </Field>
@@ -1219,10 +1219,10 @@ export function ServiceSettingsView({
             <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
               <div className="border-b border-border pb-4">
                 <h2 className="text-sm font-semibold text-foreground">
-                  Domains & Edge Routing
+                  Domains & routing
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Manage hostnames, public and internal paths, edge entrypoints,
+                  Manage hostnames, public and internal paths, entrypoints,
                   and TLS termination.
                 </p>
               </div>
@@ -1373,7 +1373,7 @@ export function ServiceSettingsView({
               {/* Edge Proxy Options */}
               <div className="space-y-3 pt-2">
                 <span className="text-xs font-semibold text-foreground">
-                  Edge Proxy Configuration
+                  Proxy configuration
                 </span>
                 <div className="space-y-4">
                   <div className="flex items-center justify-between text-xs">
@@ -1409,7 +1409,7 @@ export function ServiceSettingsView({
                         HTTP/3 QUIC Acceleration
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        Low-latency UDP edge transport
+                        Serve HTTP/3 over UDP
                       </div>
                     </div>
                     <button
@@ -1597,7 +1597,7 @@ export function ServiceSettingsView({
                       className="font-mono text-xs"
                     />
                     <span className="text-xs text-muted-foreground">
-                      Load balanced across target edge node cores
+                      Containers spread across the node
                     </span>
                   </Field>
 
@@ -2258,17 +2258,17 @@ export function ServiceSettingsView({
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-xs font-semibold text-foreground">
-                      Public Edge Ingress
+                      Public access
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      When enabled, container ports are accessible from public
-                      edge router. When disabled, only internal network traffic
+                      When enabled, container ports are accessible from
+                      the internet. When disabled, only internal network traffic
                       can reach this container.
                     </div>
                   </div>
                   <button
                     type="button"
-                    aria-label="Toggle public edge ingress"
+                    aria-label="Toggle public access"
                     onClick={() => setIsPublicIngress(!isPublicIngress)}
                     className={cn(
                       "relative inline-flex h-5 w-9 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
@@ -2295,8 +2295,8 @@ export function ServiceSettingsView({
                   Container Health Check Probes
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Define HTTP or TCP liveness probes executed by local edge
-                  daemon.
+                  Define HTTP or TCP health checks run by the agent on the
+                  node.
                 </p>
               </div>
 
@@ -2306,7 +2306,7 @@ export function ServiceSettingsView({
                     Enable Periodic Health Checks
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    Edge agent automatically restarts degraded containers upon
+                    The agent restarts containers after
                     consecutive probe failures.
                   </div>
                 </div>
@@ -2684,7 +2684,7 @@ export function ServiceSettingsView({
                   Danger Zone
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Irreversible control plane operations. Proceed with extreme
+                  Irreversible operations. Proceed with extreme
                   caution.
                 </p>
               </div>
@@ -2740,8 +2740,8 @@ export function ServiceSettingsView({
                       Delete this Service
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      Permanently unlinks service manifests, stops edge
-                      containers, and deletes telemetry records.
+                      Deletes the service, stops its
+                      containers, and deletes its metric history.
                     </div>
                   </div>
                   <Button
@@ -2776,7 +2776,7 @@ export function ServiceSettingsView({
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Route a public host and path to a declared container port through
-              a configured edge entrypoint.
+              a configured entrypoint.
             </DialogDescription>
           </DialogHeader>
 
@@ -3026,8 +3026,8 @@ export function ServiceSettingsView({
                   <div className="text-xs font-medium text-foreground">
                     {selectedEdgeEntryPoint
                       ? newDomainHttps
-                        ? "TLS terminated at edge"
-                        : "Unencrypted edge route"
+                        ? "TLS terminated by Traefik"
+                        : "Unencrypted route"
                       : "No entrypoint selected"}
                   </div>
                   <div className="text-xs text-muted-foreground">
@@ -3103,7 +3103,7 @@ export function ServiceSettingsView({
             <div className="border border-destructive/30 bg-destructive/5 px-3 py-3">
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Deleting this service stops all running containers, removes its
-                routes and domains, and deletes telemetry history. This action
+                routes and domains, and deletes metric history. This action
                 cannot be undone.
               </p>
             </div>
