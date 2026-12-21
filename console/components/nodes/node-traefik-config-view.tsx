@@ -96,6 +96,7 @@ export function NodeTraefikConfigView({
   const [saveSuccess, setSaveSuccess] = React.useState(false)
   const [reloadSuccess, setReloadSuccess] = React.useState(false)
   const [upgradeSuccess, setUpgradeSuccess] = React.useState(false)
+  const [upgradeConfirmOpen, setUpgradeConfirmOpen] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
 
   // Dynamic directory collapse toggle
@@ -112,6 +113,7 @@ export function NodeTraefikConfigView({
   const isUpgradingTraefik = upgradeTraefikMutation.isPending
 
   const handleUpgradeTraefik = async () => {
+    setUpgradeConfirmOpen(false)
     setErrorMessage(null)
     try {
       await upgradeTraefikMutation.mutateAsync()
@@ -121,7 +123,7 @@ export function NodeTraefikConfigView({
       onAuditLog?.(
         "Traefik Upgrade Dispatched",
         node.name,
-        `Triggered zero-downtime container upgrade for Traefik on ${node.ipAddress}`
+        `Dispatched the Traefik upgrade to ${node.ipAddress}; the agent pulls the pinned image and recreates the container`
       )
     } catch (err: unknown) {
       const msg =
@@ -288,10 +290,14 @@ export function NodeTraefikConfigView({
           <Button
             size="sm"
             variant="outline"
-            onClick={handleUpgradeTraefik}
-            disabled={isUpgradingTraefik}
+            onClick={() => setUpgradeConfirmOpen(true)}
+            disabled={isUpgradingTraefik || !node.agentConnected}
             className="gap-1.5 text-xs text-foreground hover:border-foreground hover:bg-muted"
-            title="Pull latest Traefik container image and perform rolling zero-downtime update while keeping SSL certs intact"
+            title={
+              node.agentConnected
+                ? "Pull the Traefik image pinned by this Tako release and recreate the container"
+                : "The agent on this node is not connected"
+            }
           >
             {isUpgradingTraefik ? (
               <RefreshCw className="size-3.5 animate-spin text-primary" />
@@ -302,7 +308,7 @@ export function NodeTraefikConfigView({
             )}
             <span>
               {upgradeSuccess
-                ? "Upgraded!"
+                ? "Upgrade dispatched"
                 : isUpgradingTraefik
                   ? "Upgrading..."
                   : "Upgrade Traefik Engine"}
@@ -535,6 +541,37 @@ export function NodeTraefikConfigView({
           </div>
         </div>
       </div>
+
+      <Dialog open={upgradeConfirmOpen} onOpenChange={setUpgradeConfirmOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Upgrade Traefik on {node.name}?</DialogTitle>
+            <DialogDescription>
+              The agent pulls the Traefik image pinned by this Tako release and
+              recreates the container. Ingress on this node is briefly
+              interrupted while it restarts. Certificates and dynamic
+              configuration are kept.
+            </DialogDescription>
+          </DialogHeader>
+          {isDirty && (
+            <p className="text-xs text-amber-600">
+              Unsaved edits in the editor are not applied by the upgrade.
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setUpgradeConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="button" onClick={handleUpgradeTraefik}>
+              Upgrade Traefik
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog: Create New Dynamic Config File */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>

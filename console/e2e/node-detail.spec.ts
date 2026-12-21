@@ -72,5 +72,19 @@ test.describe("Node detail page", () => {
     // Switch to Traefik Config tab without crashing
     await page.getByRole("button", { name: /Traefik/i }).click()
     await expect(page.getByText(/Traefik/i).first()).toBeVisible()
+
+    // The upgrade asks first and does not claim latest or zero-downtime.
+    let upgrades = 0
+    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/traefik/upgrade**`, (route) => {
+      upgrades++
+      return route.fulfill({ status: 200, contentType: "application/json", body: "{}" })
+    })
+    await page.getByRole("button", { name: /Upgrade Traefik Engine/ }).click()
+    const dialog = page.getByRole("dialog")
+    await expect(dialog.getByText(/briefly interrupted/)).toBeVisible()
+    await expect(dialog.getByText(/zero-downtime|latest/i)).toHaveCount(0)
+    expect(upgrades).toBe(0)
+    await dialog.getByRole("button", { name: "Cancel" }).click()
+    expect(upgrades).toBe(0)
   })
 })
