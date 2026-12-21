@@ -98,6 +98,9 @@ func (e *Executor) ExecuteDeployWithCallback(
 	if rawCompose := req.GetEnvVars()["_TAKO_COMPOSE_FILE"]; strings.TrimSpace(rawCompose) != "" {
 		return e.executeComposeDeploy(ctx, req, serviceName, rawCompose, sendLog)
 	}
+	if req.GetEnvVars()["_TAKO_COMPOSE_FROM_GIT"] == "1" {
+		return e.executeComposeDeploy(ctx, req, serviceName, "", sendLog)
+	}
 
 	commit8 := req.GetCommitHash()
 	if len(commit8) > 8 {

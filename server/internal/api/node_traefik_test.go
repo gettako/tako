@@ -162,7 +162,7 @@ func TestNodeTraefikConfigurationAPI(t *testing.T) {
 		t.Fatalf("expected 404 Not Found for missing node, got %d", notFoundW.Code)
 	}
 
-	// 6. Verify audit log was recorded for update and reload
+	// 6. Verify audit log was recorded for the update; reload dispatches nothing and writes none
 	auditReq := httptest.NewRequest(http.MethodGet, "/api/v1/audit-logs", nil)
 	auditW := httptest.NewRecorder()
 	router.ServeHTTP(auditW, auditReq)
@@ -172,17 +172,16 @@ func TestNodeTraefikConfigurationAPI(t *testing.T) {
 	var logs []AuditLogResponse
 	_ = json.Unmarshal(auditW.Body.Bytes(), &logs)
 	hasUpdate := false
-	hasReload := false
 	for _, l := range logs {
 		if l.Action == "update_node_traefik_config" {
 			hasUpdate = true
 		}
 		if l.Action == "reload_node_traefik" {
-			hasReload = true
+			t.Errorf("reload dispatched nothing, so it must not write an audit log")
 		}
 	}
-	if !hasUpdate || !hasReload {
-		t.Errorf("expected audit logs for update (%v) and reload (%v)", hasUpdate, hasReload)
+	if !hasUpdate {
+		t.Errorf("expected audit log for update")
 	}
 }
 

@@ -95,20 +95,11 @@ func TestNodeRetentionAndPruneAPI(t *testing.T) {
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
 
-		if rec.Code != http.StatusOK {
-			t.Fatalf("expected 200 OK, got %d", rec.Code)
-		}
-
-		var res api.PruneNodeDiskResponse
-		_ = json.NewDecoder(rec.Body).Decode(&res)
-		if !res.Success {
-			t.Errorf("expected prune success true")
-		}
-		if res.SpaceReclaimedBytes <= 0 {
-			t.Errorf("expected reclaimed bytes > 0, got %d", res.SpaceReclaimedBytes)
-		}
-		if res.ImagesDeleted <= 0 {
-			t.Errorf("expected imagesDeleted > 0, got %d", res.ImagesDeleted)
+		// No agent is connected in this test, so the prune cannot happen and
+		// the handler must say so instead of inventing reclaimed bytes.
+		if rec.Code != http.StatusBadGateway {
+			t.Fatalf("expected 502 when the agent cannot prune, got %d: %s", rec.Code, rec.Body.String())
 		}
 	})
+
 }
