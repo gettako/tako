@@ -361,3 +361,21 @@ func TestContainerHealth(t *testing.T) {
 		}
 	}
 }
+
+func TestComposeProjectSlug(t *testing.T) {
+	cases := []struct {
+		name   string
+		labels map[string]string
+		want   string
+	}{
+		{"tako compose project", map[string]string{"com.docker.compose.project": "tako-app-my-stack"}, "my-stack"},
+		{"someone else's compose project", map[string]string{"com.docker.compose.project": "blog"}, ""},
+		{"no compose label", map[string]string{"tako.service.name": "web"}, ""},
+		{"nil labels", nil, ""},
+	}
+	for _, tc := range cases {
+		if got := composeProjectSlug(tc.labels); got != tc.want {
+			t.Errorf("%s: composeProjectSlug = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
