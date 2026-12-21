@@ -55,7 +55,7 @@ export function TelemetryChart({
     <div className="relative mt-4 w-full overflow-hidden">
       <svg
         viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-        className="h-44 w-full overflow-hidden select-none"
+        className="h-auto w-full overflow-hidden select-none"
         onMouseLeave={() => onHover(null)}
       >
         <defs>
@@ -109,7 +109,7 @@ export function TelemetryChart({
                 x={CHART_PADDING.left - 6}
                 y={y + 3}
                 textAnchor="end"
-                className="fill-muted-foreground font-mono text-[9px]"
+                className="fill-muted-foreground font-mono text-xs"
               >
                 {tick.label}
               </text>
@@ -200,7 +200,7 @@ export function TelemetryChart({
               x={CHART_PADDING.left}
               y={CHART_HEIGHT - 8}
               textAnchor="start"
-              className="fill-muted-foreground font-mono text-[10px]"
+              className="fill-muted-foreground font-mono text-xs"
             >
               {data[0]?.time}
             </text>
@@ -208,7 +208,7 @@ export function TelemetryChart({
               x={CHART_WIDTH / 2}
               y={CHART_HEIGHT - 8}
               textAnchor="middle"
-              className="fill-muted-foreground font-mono text-[10px]"
+              className="fill-muted-foreground font-mono text-xs"
             >
               {data[Math.floor(data.length / 2)]?.time}
             </text>
@@ -216,7 +216,7 @@ export function TelemetryChart({
               x={CHART_WIDTH - CHART_PADDING.right}
               y={CHART_HEIGHT - 8}
               textAnchor="end"
-              className="fill-muted-foreground font-mono text-[10px]"
+              className="fill-muted-foreground font-mono text-xs"
             >
               {data[data.length - 1]?.time}
             </text>
