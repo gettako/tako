@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { BookOpen, ExternalLink, LogOut, Settings, User } from "lucide-react"
 
 import { usePlatformData } from "@/context/platform-data-context"
-import { getInitials } from "@/lib/user"
+import { UserAvatar } from "@/components/ui/user-avatar"
 import { cn } from "@/lib/utils"
 
 export function UserMenu() {
@@ -54,8 +54,6 @@ export function UserMenu() {
     }
   }
 
-  const initials = getInitials(currentUser?.name, "SI")
-
   return (
     <div ref={menuRef} className="relative">
       <button
@@ -69,9 +67,13 @@ export function UserMenu() {
           open && "border-primary ring-2 ring-primary/20"
         )}
       >
-        <span className="font-mono text-xs font-bold text-foreground">
-          {initials}
-        </span>
+        <UserAvatar
+          id={currentUser?.id}
+          name={currentUser?.name}
+          avatarUrl={currentUser?.avatarUrl}
+          fallback="SI"
+          className="size-full text-xs"
+        />
         <span
           className="absolute -right-0.5 -bottom-0.5 size-2.5 border-2 border-background bg-emerald-500"
           title="Cluster Admin Online"
@@ -87,9 +89,13 @@ export function UserMenu() {
           {/* User Profile Header */}
           <div className="border-b border-border px-3 py-2.5">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-9 shrink-0 items-center justify-center border border-border bg-muted font-mono text-xs font-bold text-primary">
-                {initials}
-              </div>
+              <UserAvatar
+                id={currentUser?.id}
+                name={currentUser?.name}
+                avatarUrl={currentUser?.avatarUrl}
+                fallback="SI"
+                className="size-9 border border-border text-xs"
+              />
               <div className="flex min-w-0 flex-col">
                 <span className="truncate text-xs font-bold text-foreground">
                   {currentUser?.name || "Supian M"}

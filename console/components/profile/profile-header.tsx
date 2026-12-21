@@ -1,18 +1,58 @@
 "use client"
 
 import * as React from "react"
-import { Check, Clock, Copy, Globe, Mail, ShieldCheck } from "lucide-react"
+import {
+  Camera,
+  Check,
+  Clock,
+  Copy,
+  Globe,
+  Mail,
+  ShieldCheck,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { usePlatformData } from "@/context/platform-data-context"
 import { copyToClipboard } from "@/lib/clipboard"
-import { getInitials } from "@/lib/user"
+import { UserAvatar } from "@/components/ui/user-avatar"
+import { imageToAvatarBlob } from "@/lib/avatar"
 
 export function ProfileHeader() {
-  const { currentUser } = usePlatformData()
+  const { currentUser, setAvatar } = usePlatformData()
   const [copiedId, setCopiedId] = React.useState(false)
+  const [avatarBusy, setAvatarBusy] = React.useState(false)
+  const [avatarError, setAvatarError] = React.useState<string | null>(null)
+  const fileRef = React.useRef<HTMLInputElement>(null)
 
-  const initials = getInitials(currentUser.name, "OP")
+  const changeAvatar = async (file: File | undefined) => {
+    if (!file) return
+    setAvatarBusy(true)
+    setAvatarError(null)
+    try {
+      await setAvatar(await imageToAvatarBlob(file))
+    } catch (error) {
+      setAvatarError(
+        error instanceof Error ? error.message : "Could not upload the image."
+      )
+    } finally {
+      setAvatarBusy(false)
+      if (fileRef.current) fileRef.current.value = ""
+    }
+  }
+
+  const removeAvatar = async () => {
+    setAvatarBusy(true)
+    setAvatarError(null)
+    try {
+      await setAvatar(null)
+    } catch (error) {
+      setAvatarError(
+        error instanceof Error ? error.message : "Could not remove the image."
+      )
+    } finally {
+      setAvatarBusy(false)
+    }
+  }
 
   const handleCopyId = async () => {
     if (await copyToClipboard(currentUser.id)) {
@@ -26,12 +66,48 @@ export function ProfileHeader() {
       <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           {/* Avatar Block */}
-          <div className="relative flex size-16 shrink-0 items-center justify-center border-2 border-border bg-muted font-mono text-xl font-bold text-primary">
-            <span>{initials}</span>
-            <span
-              className="absolute -right-0.5 -bottom-0.5 size-4 border-2 border-card bg-emerald-500"
-              title="Operator Active & Verified"
+          <div className="flex shrink-0 flex-col items-start gap-1.5">
+            <UserAvatar
+              id={currentUser.id}
+              name={currentUser.name}
+              avatarUrl={currentUser.avatarUrl}
+              fallback="OP"
+              className="size-16 border border-border text-xl"
             />
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              aria-label="Choose a profile picture"
+              onChange={(e) => void changeAvatar(e.target.files?.[0])}
+            />
+            <div className="flex items-center gap-2 text-xs">
+              <button
+                type="button"
+                disabled={avatarBusy}
+                onClick={() => fileRef.current?.click()}
+                className="inline-flex items-center gap-1 text-primary hover:underline disabled:opacity-50"
+              >
+                <Camera className="size-3" />
+                {avatarBusy ? "Saving..." : "Change"}
+              </button>
+              {currentUser.avatarUrl && (
+                <button
+                  type="button"
+                  disabled={avatarBusy}
+                  onClick={() => void removeAvatar()}
+                  className="text-muted-foreground hover:text-destructive hover:underline disabled:opacity-50"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+            {avatarError && (
+              <p role="alert" className="max-w-40 text-xs text-destructive">
+                {avatarError}
+              </p>
+            )}
           </div>
 
           {/* Profile Identity Details */}

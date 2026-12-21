@@ -4,6 +4,7 @@ import {
   apiGet,
   apiPost,
   apiPut,
+  apiRequest,
   setAuthToken,
   type ApiCurrentUser,
   type ApiLoginResponse,
@@ -287,4 +288,18 @@ export async function loginWithPasskey(): Promise<{ token: string }> {
 
 export async function removePasskey(id: string): Promise<void> {
   await apiDelete(`/auth/passkeys/${id}`)
+}
+
+/** Uploads the avatar (a 256x256 JPEG) and returns the URL it is served from. */
+export async function uploadAvatar(image: Blob): Promise<string> {
+  const res = await apiRequest<{ avatarUrl: string }>("/auth/avatar", {
+    method: "PUT",
+    headers: { "Content-Type": image.type || "image/jpeg" },
+    body: image,
+  })
+  return res.avatarUrl
+}
+
+export async function removeAvatar(): Promise<void> {
+  await apiDelete("/auth/avatar")
 }
