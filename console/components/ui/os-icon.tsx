@@ -10,9 +10,11 @@ import {
   siFedora,
   siFreebsd,
   siLinux,
+  siNixos,
   siOpensuse,
   siRedhat,
   siRockylinux,
+  siSuse,
   siUbuntu,
   type SimpleIcon,
 } from "simple-icons"
@@ -59,8 +61,14 @@ export function resolveOsInfo(osString?: string): OsInfo {
   if (raw.includes("arch")) {
     return { icon: siArchlinux, color: "#1793D1", label: "Arch Linux" }
   }
-  if (raw.includes("suse") || raw.includes("opensuse")) {
+  if (raw.includes("opensuse")) {
     return { icon: siOpensuse, color: "#73BA25", label: "openSUSE" }
+  }
+  if (raw.includes("suse") || raw.includes("sles")) {
+    return { icon: siSuse, color: "#0C322C", label: "SUSE Linux Enterprise" }
+  }
+  if (raw.includes("nixos")) {
+    return { icon: siNixos, color: "#5277C3", label: "NixOS" }
   }
   if (raw.includes("freebsd") || raw.includes("bsd")) {
     return { icon: siFreebsd, color: "#AB2B28", label: "FreeBSD" }
@@ -92,7 +100,7 @@ export function OsIcon({
   ...props
 }: OsIconProps) {
   const info = React.useMemo(() => resolveOsInfo(os), [os])
-  const iconTitle = title ?? (os ? `${info.label} (${os})` : info.label)
+  const iconTitle = title ?? (os || info.label)
 
   return (
     <svg
