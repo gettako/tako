@@ -237,7 +237,7 @@ export function S3StorageSection({
             ) : (
               <div className="mt-1 flex items-center gap-1.5 font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                 <span className="size-1.5 animate-pulse bg-emerald-500" />
-                <span>All Reachable ({buckets.length})</span>
+                <span>{buckets.length} configured, not tested</span>
               </div>
             )}
           </div>
@@ -328,9 +328,9 @@ export function S3StorageSection({
                             <span>Bucket OK (200)</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-                            <span className="size-1.5 bg-emerald-500" />
-                            <span>Connected</span>
+                          <span className="inline-flex items-center gap-1.5 border border-border bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
+                            <span className="size-1.5 bg-muted-foreground/50" />
+                            <span>Not tested</span>
                           </span>
                         )}
                       </div>

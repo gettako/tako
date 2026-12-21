@@ -13,13 +13,9 @@ import { GitHubIcon } from "@/components/settings/git-connect-modal"
 
 interface SyncedReposTableProps {
   repos: SyncedGitRepo[]
-  onToggleAutoDeploy: (repoId: string) => void
 }
 
-export function SyncedReposTable({
-  repos,
-  onToggleAutoDeploy,
-}: SyncedReposTableProps) {
+export function SyncedReposTable({ repos }: SyncedReposTableProps) {
   const [searchQuery, setSearchQuery] = React.useState("")
   const [selectedOrg, setSelectedOrg] = React.useState("all")
 
@@ -67,8 +63,8 @@ export function SyncedReposTable({
             Synced Repositories ({filteredRepos.length})
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Repositories synchronized from connected Git integrations available
-            for service deployments.
+            Repositories synchronized from connected Git integrations.
+            Auto deploy is set per service, not per repository.
           </p>
         </div>
 
@@ -110,16 +106,13 @@ export function SyncedReposTable({
                 <th className="px-4 py-2.5 font-semibold">Visibility</th>
                 <th className="px-4 py-2.5 font-semibold">Default Branch</th>
                 <th className="px-4 py-2.5 font-semibold">Last Synced</th>
-                <th className="px-4 py-2.5 text-right font-semibold">
-                  Auto Deploy on Push
-                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border font-mono text-xs">
               {filteredRepos.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={4}
                     className="px-4 py-8 text-center font-sans text-xs text-muted-foreground"
                   >
                     No repositories match your search filter.
@@ -168,23 +161,6 @@ export function SyncedReposTable({
                       {repo.updatedAt}
                     </td>
 
-                    <td
-                      className="px-4 py-3 text-right"
-                      aria-label="Auto Deploy on Push"
-                    >
-                      <label className="inline-flex cursor-pointer items-center gap-2">
-                        <span className="font-sans text-xs text-muted-foreground">
-                          {repo.autoDeploy ? "Enabled" : "Disabled"}
-                        </span>
-                        <input
-                          type="checkbox"
-                          aria-label={`Toggle auto deploy for ${repo.name}`}
-                          checked={repo.autoDeploy}
-                          onChange={() => onToggleAutoDeploy(repo.id)}
-                          className="size-3.5 cursor-pointer accent-primary"
-                        />
-                      </label>
-                    </td>
                   </tr>
                 ))
               )}

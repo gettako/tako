@@ -512,7 +512,7 @@ function mapSettings(
       secretKey: String(bucket.secretAccessKey || bucket.secretKey || ""),
       forcePathStyle: Boolean(bucket.forcePathStyle),
       isDefault: Boolean(bucket.isDefault),
-      status: "connected",
+      status: "untested",
     })),
     backupSchedule: {
       ...DEFAULT_SETTINGS.backupSchedule!,
