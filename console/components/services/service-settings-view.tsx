@@ -233,7 +233,6 @@ export function ServiceSettingsView({
   const [composePath, setComposePath] = React.useState(
     service.dockerfileContent ?? ""
   )
-  const [autoDeploy, setAutoDeploy] = React.useState(true)
   const [registryId, setRegistryId] = React.useState(service.registryId || "")
   const [triggerType, setTriggerType] = React.useState<"push" | "tag">(
     service.triggerType === "tag" ? "tag" : "push"
@@ -356,7 +355,6 @@ export function ServiceSettingsView({
   const [newProtocol, setNewProtocol] = React.useState<"tcp" | "udp">("tcp")
   const [newHostIp, setNewHostIp] = React.useState("")
   const [portError, setPortError] = React.useState<string | null>(null)
-  const [isPublicIngress, setIsPublicIngress] = React.useState(true)
 
   // Health checks state
   const [healthEnabled, setHealthEnabled] = React.useState(
@@ -1045,32 +1043,6 @@ export function ServiceSettingsView({
                       onChange={(e) => setGitBranch(e.target.value)}
                       className="font-mono text-xs"
                     />
-                  </Field>
-                  <Field>
-                    <FieldLabel className="text-xs">
-                      Auto Deploy on Git Push
-                    </FieldLabel>
-                    <div className="flex h-9 items-center justify-between border border-border bg-muted/20 px-3">
-                      <span className="font-mono text-xs text-foreground">
-                        {autoDeploy ? "Enabled" : "Disabled"}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Toggle auto deploy on git push"
-                        onClick={() => setAutoDeploy(!autoDeploy)}
-                        className={cn(
-                          "relative inline-flex h-5 w-9 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
-                          autoDeploy ? "bg-primary" : "bg-muted"
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "pointer-events-none inline-block size-4 transform bg-white transition-transform",
-                            autoDeploy ? "translate-x-4" : "translate-x-0"
-                          )}
-                        />
-                      </button>
-                    </div>
                   </Field>
                 </div>
 
@@ -2173,37 +2145,6 @@ export function ServiceSettingsView({
                 </div>
               </div>
 
-              {/* Ingress Isolation */}
-              <div className="border-t border-border pt-4 first:border-t-0 first:pt-0">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-semibold text-foreground">
-                      Public access
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      When enabled, container ports are accessible from
-                      the internet. When disabled, only internal network traffic
-                      can reach this container.
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Toggle public access"
-                    onClick={() => setIsPublicIngress(!isPublicIngress)}
-                    className={cn(
-                      "relative inline-flex h-5 w-9 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
-                      isPublicIngress ? "bg-primary" : "bg-muted"
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "pointer-events-none inline-block size-4 transform bg-white transition-transform",
-                        isPublicIngress ? "translate-x-4" : "translate-x-0"
-                      )}
-                    />
-                  </button>
-                </div>
-              </div>
             </div>
           )}
 

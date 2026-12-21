@@ -468,27 +468,9 @@ function S3BucketFormContent({
 
           {/* Toggles: Force Path Style and Default Target */}
           <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between border border-border bg-muted/20 p-2.5">
-              <div className="pr-2">
-                <label
-                  htmlFor="s3-force-path-style"
-                  className="cursor-pointer text-xs font-semibold text-foreground"
-                >
-                  Force Path Style (MinIO compatibility)
-                </label>
-                <p className="text-xs text-muted-foreground">
-                  Use path-style URLs (endpoint/bucket) rather than
-                  virtual-hosted URLs.
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                id="s3-force-path-style"
-                checked={forcePathStyle}
-                onChange={(e) => setForcePathStyle(e.target.checked)}
-                className="size-4 cursor-pointer accent-primary"
-              />
-            </div>
+            <p className="text-xs text-muted-foreground">
+              Tako always uses path-style URLs (endpoint/bucket).
+            </p>
 
             <div className="flex items-center justify-between border border-border bg-muted/20 p-2.5">
               <div className="pr-2">

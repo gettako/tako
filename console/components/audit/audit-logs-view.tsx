@@ -525,12 +525,7 @@ export function AuditLogsView() {
                 <CodeHighlighter
                   language="json"
                   code={JSON.stringify(
-                    {
-                      ...selectedEntry,
-                      transport: "grpc_mtls_v1",
-                      signature: `sha256:${selectedEntry.id.replace("aud-", "")}89b1429f002`,
-                      server_node: "tako-master-sg01",
-                    },
+                    { ...selectedEntry },
                     null,
                     2
                   )}
