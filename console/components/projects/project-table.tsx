@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowRight, CheckCircle2, FolderGit2, Trash2 } from "lucide-react"
+import { ArrowRight, CheckCircle2, FolderGit2, Pencil, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Project } from "@/types/platform"
@@ -10,10 +10,11 @@ import { cn } from "@/lib/utils"
 
 interface ProjectTableProps {
   projects: Project[]
+  onEdit?: (project: Project) => void
   onDelete?: (project: Project) => void
 }
 
-export function ProjectTable({ projects, onDelete }: ProjectTableProps) {
+export function ProjectTable({ projects, onEdit, onDelete }: ProjectTableProps) {
   const envStyles = {
     production:
       "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
@@ -102,6 +103,19 @@ export function ProjectTable({ projects, onDelete }: ProjectTableProps) {
                     <span>View</span>
                     <ArrowRight className="size-3" />
                   </Link>
+
+                  {onEdit && (
+                    <Button
+                      size="icon-xs"
+                      variant="ghost"
+                      onClick={() => onEdit(project)}
+                      className="size-7 text-muted-foreground transition-colors hover:text-foreground"
+                      title="Edit project"
+                      aria-label="Edit project"
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
+                  )}
 
                   {onDelete && (
                     <Button

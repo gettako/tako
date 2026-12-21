@@ -3,8 +3,9 @@
 import * as React from "react"
 import Link from "next/link"
 import { PageHeader } from "@/components/layout/page-header"
-import { ArrowLeft, FolderGit2, Layers, Search, Trash2 } from "lucide-react"
+import { ArrowLeft, FolderGit2, Layers, Pencil, Search, Trash2 } from "lucide-react"
 
+import { EditProjectDialog } from "@/components/projects/edit-project-dialog"
 import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog"
 import { CreateServiceDialog } from "@/components/services/create-service-dialog"
 import { CreateServiceDropdown } from "@/components/services/create-service-dropdown"
@@ -52,6 +53,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
 
   const [createServiceOpen, setCreateServiceOpen] = React.useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
+  const [editDialogOpen, setEditDialogOpen] = React.useState(false)
   const [createServiceType, setCreateServiceType] = React.useState<ServiceType>(
     SERVICE_TYPE.DOCKERFILE
   )
@@ -158,6 +160,12 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
           </span>
         }
         secondary={[
+          {
+            label: "Edit Project",
+            icon: Pencil,
+            onClick: () => setEditDialogOpen(true),
+            title: "Edit project",
+          },
           {
             label: "Delete Project",
             icon: Trash2,
@@ -389,6 +397,11 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
         open={createServiceOpen}
         onOpenChange={setCreateServiceOpen}
         initialType={createServiceType}
+      />
+      <EditProjectDialog
+        project={project}
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
       />
       <DeleteProjectDialog
         project={project}

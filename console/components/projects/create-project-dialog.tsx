@@ -35,7 +35,7 @@ import {
   ProjectEnvironment,
 } from "@/types/platform"
 
-const createProjectSchema = z.object({
+export const projectFieldsSchema = z.object({
   name: z
     .string()
     .trim()
@@ -59,10 +59,13 @@ const createProjectSchema = z.object({
     PROJECT_ENVIRONMENT.STAGING,
     PROJECT_ENVIRONMENT.PREVIEW,
   ]),
+})
+
+const createProjectSchema = projectFieldsSchema.extend({
   selectedNode: z.string().trim().min(1, "Select a target node."),
 })
 
-const ENVIRONMENT_OPTIONS: SelectOption[] = [
+export const ENVIRONMENT_OPTIONS: SelectOption[] = [
   {
     value: PROJECT_ENVIRONMENT.PRODUCTION,
     label: "Production",
