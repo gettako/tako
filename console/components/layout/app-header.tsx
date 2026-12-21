@@ -49,7 +49,7 @@ export function AppHeader({
         >
           <Link
             href="/dashboard"
-            className="shrink-0 font-semibold tracking-wider text-foreground uppercase transition-colors hover:text-primary"
+            className="tk-label shrink-0 text-foreground transition-colors hover:text-primary"
           >
             Tako
           </Link>
@@ -97,11 +97,11 @@ export function AppHeader({
           title="Search console (⌘K)"
           aria-label="Search console"
           aria-keyshortcuts="Meta+K Control+K"
-          className="h-11 min-w-11 gap-2 px-0 text-xs font-normal text-muted-foreground hover:text-foreground max-sm:border-transparent max-sm:bg-transparent max-sm:shadow-none max-sm:hover:bg-muted sm:h-8 sm:min-w-0 sm:px-2.5 max-sm:dark:border-transparent max-sm:dark:bg-transparent max-sm:dark:hover:bg-muted/50"
+          className="h-11 min-w-11 gap-2 px-0 text-xs font-normal text-muted-foreground hover:text-foreground max-sm:border-transparent max-sm:bg-transparent max-sm:hover:bg-muted sm:h-8 sm:min-w-0 sm:px-2.5 max-sm:dark:border-transparent max-sm:dark:bg-transparent max-sm:dark:hover:bg-muted/50"
         >
           <Search className="size-3.5" />
           <span className="hidden md:inline">Search console...</span>
-          <kbd className="pointer-events-none hidden h-5 items-center rounded border border-border bg-muted/40 px-1.5 font-mono text-xs font-medium text-muted-foreground sm:inline-flex">
+          <kbd className="pointer-events-none hidden h-5 items-center border border-border bg-muted/40 px-1.5 font-mono text-xs font-medium text-muted-foreground sm:inline-flex">
             ⌘K
           </kbd>
         </Button>

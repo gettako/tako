@@ -22,14 +22,14 @@ export function ProfileHeader() {
   }
 
   return (
-    <div className="rounded-md border border-border bg-card p-6 ">
+    <div className="border border-border bg-card tk-card p-6">
       <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           {/* Avatar Block */}
-          <div className="relative flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-border bg-muted font-mono text-xl font-bold text-primary ">
+          <div className="relative flex size-16 shrink-0 items-center justify-center border-2 border-border bg-muted font-mono text-xl font-bold text-primary">
             <span>{initials}</span>
             <span
-              className="absolute -right-0.5 -bottom-0.5 size-4 rounded-full border-2 border-card bg-emerald-500"
+              className="absolute -right-0.5 -bottom-0.5 size-4 border-2 border-card bg-emerald-500"
               title="Operator Active & Verified"
             />
           </div>
@@ -37,17 +37,17 @@ export function ProfileHeader() {
           {/* Profile Identity Details */}
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-foreground">
+              <h1 className="text-xl leading-7 font-bold text-foreground">
                 {currentUser.name}
               </h1>
               <span className="font-mono text-xs text-muted-foreground">
                 @{currentUser.handle}
               </span>
-              <span className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-primary capitalize">
+              <span className="border border-border bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-primary capitalize">
                 {currentUser.role === "admin" ? "Admin" : "Member"}
               </span>
               {currentUser.twoFactorEnabled && (
-                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
+                <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
                   <ShieldCheck className="size-3" />
                   <span>2FA Enforced</span>
                 </span>

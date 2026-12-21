@@ -79,7 +79,7 @@ export function GlobalCommandPalette() {
                 <span className="font-medium text-foreground">
                   Switch to {isDark ? "light" : "dark"} theme
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Toggle console color scheme
                 </span>
               </div>
@@ -104,7 +104,7 @@ export function GlobalCommandPalette() {
                 <span className="font-medium text-foreground">
                   Open documentation
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   docs.gettako.dev in a new tab
                 </span>
               </div>

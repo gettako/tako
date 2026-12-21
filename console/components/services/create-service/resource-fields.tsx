@@ -28,7 +28,7 @@ function Presets({
           aria-pressed={current === value}
           onClick={() => onPick(value)}
           className={cn(
-            "rounded-md border px-2.5 py-1 font-mono text-xs transition-colors",
+            "border px-2.5 py-1 font-mono text-xs transition-colors",
             choiceClass(current === value)
           )}
         >
@@ -66,7 +66,7 @@ export function ResourceFields({
         />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field data-invalid={Boolean(errors.cpuLimit)}>
-            <FieldLabel className="text-[11px] text-muted-foreground">
+            <FieldLabel className="text-xs text-muted-foreground">
               Custom CPU Limit
             </FieldLabel>
             <Input
@@ -87,12 +87,12 @@ export function ResourceFields({
               }
               className="h-8 font-mono text-xs"
             />
-            <FieldError id="service-cpu-limit-error" className="text-[11px]">
+            <FieldError id="service-cpu-limit-error" className="text-xs">
               {errors.cpuLimit}
             </FieldError>
           </Field>
           <Field data-invalid={Boolean(errors.cpuReservation)}>
-            <FieldLabel className="text-[11px] text-muted-foreground">
+            <FieldLabel className="text-xs text-muted-foreground">
               Guaranteed Reservation
             </FieldLabel>
             <Input
@@ -118,7 +118,7 @@ export function ResourceFields({
             />
             <FieldError
               id="service-cpu-reservation-error"
-              className="text-[11px]"
+              className="text-xs"
             >
               {errors.cpuReservation}
             </FieldError>
@@ -145,7 +145,7 @@ export function ResourceFields({
         />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field data-invalid={Boolean(errors.memoryLimitMb)}>
-            <FieldLabel className="text-[11px] text-muted-foreground">
+            <FieldLabel className="text-xs text-muted-foreground">
               Custom Memory Limit (MB)
             </FieldLabel>
             <Input
@@ -168,12 +168,12 @@ export function ResourceFields({
               }
               className="h-8 font-mono text-xs"
             />
-            <FieldError id="service-memory-limit-error" className="text-[11px]">
+            <FieldError id="service-memory-limit-error" className="text-xs">
               {errors.memoryLimitMb}
             </FieldError>
           </Field>
           <Field data-invalid={Boolean(errors.memoryReservationMb)}>
-            <FieldLabel className="text-[11px] text-muted-foreground">
+            <FieldLabel className="text-xs text-muted-foreground">
               Memory Reservation (MB)
             </FieldLabel>
             <Input
@@ -200,7 +200,7 @@ export function ResourceFields({
             />
             <FieldError
               id="service-memory-reservation-error"
-              className="text-[11px]"
+              className="text-xs"
             >
               {errors.memoryReservationMb}
             </FieldError>

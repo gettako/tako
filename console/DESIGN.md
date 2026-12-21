@@ -3,19 +3,22 @@ version: alpha
 name: Tako
 description: High-performance edge infrastructure, agent telemetry, and self-hosted control plane design system.
 colors:
-  primary: "#ff552e"
+  primary: "#c7512f"
   on-primary: "#ffffff"
-  primary-container: "#e04600"
-  secondary: "#18181b"
-  on-secondary: "#f4f4f5"
-  tertiary: "#10b981"
+  primary-container: "#a93f22"
+  primary-tint: "#fbeee9"
+  primary-dark: "#e07856"
+  secondary: "#171412"
+  on-secondary: "#faf7f5"
+  tertiary: "#2f7050"
   on-tertiary: "#ffffff"
-  neutral: "#0b0c14"
+  neutral: "#020617"
   neutral-light: "#ffffff"
-  surface: "#15161f"
-  surface-muted: "#20212a"
-  border: "#242633"
-  destructive: "#b91c1c"
+  surface: "#faf7f5"
+  surface-muted: "#0f172a"
+  border: "#e7dfda"
+  muted: "#6b625c"
+  destructive: "#b42318"
   on-destructive: "#ffffff"
 typography:
   headline-display:
@@ -64,10 +67,6 @@ typography:
     lineHeight: 1.4
 rounded:
   none: 0px
-  sm: 2px
-  md: 4px
-  lg: 6px
-  full: 9999px
 spacing:
   xs: 4px
   sm: 8px
@@ -80,7 +79,7 @@ components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.none}"
     padding: 12px
     height: 40px
   button-primary-hover:
@@ -89,40 +88,40 @@ components:
   button-secondary:
     backgroundColor: "{colors.secondary}"
     textColor: "{colors.on-secondary}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.none}"
     padding: 12px
     height: 40px
   button-destructive:
     backgroundColor: "{colors.destructive}"
     textColor: "{colors.on-destructive}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.none}"
     padding: 12px
     height: 40px
   input-field:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-secondary}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.none}"
     padding: 10px
     height: 40px
   telemetry-badge:
     backgroundColor: "{colors.surface-muted}"
     textColor: "{colors.tertiary}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.none}"
     padding: 4px
   card-panel:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-secondary}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.none}"
     padding: 24px
   card-ground-dark:
     backgroundColor: "{colors.neutral}"
     textColor: "{colors.on-secondary}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.none}"
     padding: 24px
   card-ground-light:
     backgroundColor: "{colors.neutral-light}"
     textColor: "{colors.secondary}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.none}"
     padding: 24px
   divider:
     backgroundColor: "{colors.border}"
@@ -145,15 +144,14 @@ The visual direction draws from the iconic Japanese Tako (octopus) vermilion cor
 
 ## Colors
 
-The color palette is rooted in deep neutral carbon foundations, structured boundary accents, and an iconic Tako vermilion coral primary balanced by emerald status telemetry.
+Light is pure white with warm neutrals; dark is slate. Tako terracotta is used sparingly: the L corners on panels, the primary button, the active menu marker, links and the focus ring. It never fills large areas.
 
-- **Primary (#ff552e):** Electric Tangerine Coral (derived from `oklch(0.64 0.22 42)` / `oklch(0.58 0.22 41)`). Represents the modern, high-energy signature identity of Tako without conflicting with error or destructive states. Used for primary interactive controls, active navigation items, and focus indicators.
-- **Secondary (#18181b):** Deep slate and zinc tone. Used for subtle panels, structural subheadings, secondary interactive surfaces, and utilitarian borders.
-- **Tertiary (#10b981):** Pure emerald signal. Serves as the dedicated telemetry status driver for healthy nodes, active streams, and low-latency metrics.
-- **Neutral (#0b0c14 & #ffffff):** Deep midnight obsidian carbon (`#0b0c14`) for dark mode foundations and crisp, balanced neutral white for light mode backgrounds.
-- **Destructive (#b91c1c):** Deep crimson red for error states, offline edge nodes, and irreversible control plane operations.
+- **Light:** background and cards `#ffffff`, text `#171412`, muted text `#6b625c`, border `#e7dfda`, hover and table header surface `#faf7f5`.
+- **Dark:** background `#020617` (slate-950), cards and panels `#0f172a` (slate-900), border `#1e293b` (slate-800), text `#f1f5f9`, muted text `#94a3b8`.
+- **Tako:** `#c7512f`, hover `#a93f22`, in dark `#e07856`. The tint `#fbeee9` is only for active or selected states.
+- **Status:** green (ok), yellow (warn) and red `#b42318` (danger) stay separate from Tako and are never swapped with it.
 
-All color pairings are tested and enforced to satisfy WCAG AA contrast ratios (4.5:1 minimum for regular text, 3:1 for large display elements).
+Text pairs meet WCAG AA (4.5:1, 3:1 for large text). The primary button uses dark text in dark mode because white on `#e07856` does not reach 4.5:1.
 
 ## Typography
 
@@ -162,6 +160,8 @@ Typography prioritizes legibility, tabular data alignment, and clear visual hier
 - **Interface Sans (Inter):** Configured via Next.js Font Optimization as `--font-sans`. Used for body copy, table content, form labels, small labels, and interactive button text. Font weights are Regular (400), Medium (500), Semi-Bold (600), and Bold (700).
 - **Headings (Plus Jakarta Sans):** Configured as `--font-heading`, weights 600 and 700, letter-spacing -0.02em. Used for page titles, panel and card titles, and large dashboard numbers, which also use tabular figures.
 - **Telemetry Mono (Iosevka):** Configured as `--font-mono`, self-hosted Iosevka Regular (latin subset, `app/fonts`), never below 12px. Used for agent node IDs, latency readouts, timestamps, IP addresses, terminal logs, and system metrics. Tabular figures and fixed-pitch metrics ensure data tables remain aligned under dynamic updates.
+
+Scale: page title Plus Jakarta Sans 20/28 700; card and panel title 14/20 600; large metric 28px tabular; body Inter 14/20; tables and sidebar Inter 13; meta Inter 12.5 muted; small uppercase label Iosevka 11, tracking 0.08em; log, hash and host Iosevka 12.5/18; buttons Inter 13.5 500. Icons are Lucide, stroke 1.5 up to 16px and 1.75 from 20px.
 
 ## Layout
 
@@ -174,25 +174,29 @@ Layout architecture combines fluid-responsive containment with structured modula
 
 ## Elevation & Depth
 
-Elevation is established through clean tonal layering and 1px structural borders rather than heavy, floating drop shadows.
-
-- **Ground Plane:** Clean neutral page background (`#0b0c14` in dark mode, `#ffffff` in light mode).
-- **Layer 1 (Cards & Sidebars):** Slightly elevated surface (`#15161f` in dark mode, `#ffffff` card with `#f4f4f5` muted border in light mode).
-- **Layer 2 (Overlays & Dialogs):** Modals, popovers, and floating dropdowns use distinct borders (`oklch(1 0 0 / 10%)` or `border-border`) paired with high-contrast backdrop scrims.
-- **Borders & Dividers:** Crisp hairline dividers separate distinct information groups without heavy blur or layered glass effects.
+Everything is flat: no shadows, no gradients, no glow, no blur. Layers are told apart by tone and a 1px border.
 
 ## Shapes
 
-Shapes communicate technical precision and architectural reliability.
+No radius anywhere (`--tk-radius: 0`): cards, buttons, inputs, badges, dialogs, avatars and status dots are square. Spinners are the only circles.
 
-- **Corner Radii:** In accordance with the shadcn base-vega configuration (`--radius: 0` base with micro-radii tokens), corners are sharp or subtly softened (`sm: 2px`, `md: 4px`, `lg: 6px`).
-- **Forbidden Pill Default:** Pill shapes are reserved exclusively for compact status badges (`telemetry-badge` or live node indicators). Standard inputs, cards, dialogs, and action buttons maintain crisp, engineered rectangular geometries.
+- **Corner marks:** every card, panel and dialog (`.tk-card`) carries four L marks, 12x12px, 2px thick, in Tako, drawn over the 1px border by a pseudo-element that ignores the pointer and does not affect layout. They grow to 16px in 150ms on hover or focus inside. Never on chips, badges, table rows or buttons. Panels that clip or scroll their content keep the marks just inside the border.
+
+## Motion
+
+Animation explains a change of state and nothing else. One easing, `cubic-bezier(0.2, 0, 0, 1)`; durations 120ms (hover, focus, color), 180ms (dropdown, dialog, tab, panel entrance) and at most 240ms (page and chart transitions). Exit is faster than enter. Only opacity and transform animate. No bounce, spring, parallax or moving backgrounds.
+
+- Panels enter with fade and 4px rise; stagger is 30ms and stops at the sixth.
+- The active menu marker and tab underline slide to the selection.
+- Running deploys pulse their status dot slowly; finished or failed stop and change color. Completed steps draw their check once, 200ms.
+- Chart lines and bars ease over 240ms. Metric numbers show the real value with no count-up.
+- `prefers-reduced-motion` disables all of it.
 
 ## Components
 
 The system provides consistent token definitions for atomic UI primitives integrated with Tailwind CSS v4 and shadcn UI:
 
-- **Button Primary (`button-primary`):** Tako coral vermilion background with high-contrast white text, 40px height, 12px horizontal padding, and subtle 2px corner radius.
+- **Button Primary (`button-primary`):** Tako terracotta background with high-contrast text, 40px height, 12px horizontal padding, and square corners.
 - **Button Secondary (`button-secondary`):** Muted slate/surface background with neutral foreground, ideal for cancellation, secondary navigation, and filter toggles.
 - **Button Destructive (`button-destructive`):** Deep crimson action surface for deleting nodes, dropping tokens, or terminating agent tunnels.
 - **Input Field (`input-field`):** Dark/light adaptable surface with visible 1px borders, explicit focus rings (`outline-ring/50`), and consistent 40px height for keyboard navigation.

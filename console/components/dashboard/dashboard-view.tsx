@@ -24,7 +24,7 @@ import { NODE_STATUS, SERVICE_STATUS, type ClusterNode } from "@/types/platform"
 
 const FLEET_PREVIEW_COUNT = 6
 
-const CARD = "rounded-md border border-border bg-card"
+const CARD = "border border-border bg-card tk-card"
 const CARD_HEAD =
   "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3"
 
@@ -64,9 +64,9 @@ function plural(count: number, noun: string): string {
 
 function Meter({ percent }: { percent: number }) {
   return (
-    <div className="h-1 w-full overflow-hidden rounded-full bg-border">
+    <div className="h-1 w-full overflow-hidden bg-border">
       <div
-        className={cn("h-full rounded-full", barTone(percent))}
+        className={cn("h-full", barTone(percent))}
         style={{ width: `${Math.min(percent, 100)}%` }}
       />
     </div>
@@ -130,7 +130,7 @@ function NodeName({ node }: { node: ClusterNode }) {
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <span
         className={cn(
-          "size-2 shrink-0 rounded-full",
+          "size-2 shrink-0",
           statusDotClass(node.status)
         )}
         title={`Node ${node.status}`}
@@ -153,7 +153,7 @@ function CopyIp({ node }: { node: ClusterNode }) {
     <button
       type="button"
       onClick={() => void copy()}
-      className="inline-flex items-center gap-1 rounded-sm py-1 font-mono text-xs text-muted-foreground hover:text-foreground"
+      className="inline-flex items-center gap-1 py-1 font-mono text-xs text-muted-foreground hover:text-foreground"
       aria-label={
         copied ? "Copied IP address" : `Copy IP address (${node.ipAddress})`
       }
@@ -353,17 +353,13 @@ export function DashboardView() {
     <div className="space-y-6 pb-4">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-xl leading-7 font-bold text-foreground">
             Cluster Telemetry &amp; Control
           </h1>
-          <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
-            Real-time gRPC edge telemetry coordination and container deployment
-            platform.
-          </p>
           <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
             <span
               className={cn(
-                "size-2 shrink-0 rounded-full",
+                "size-2 shrink-0",
                 clusterStatus.dotClass
               )}
             />
@@ -441,7 +437,7 @@ export function DashboardView() {
           <div className={CARD_HEAD}>
             <h2
               id="failed-heading"
-              className="text-sm font-medium text-destructive"
+              className="text-sm font-semibold text-destructive"
             >
               Workload Degradation: {plural(failedServices.length, "service")}{" "}
               in failed state
@@ -493,7 +489,7 @@ export function DashboardView() {
             <div className={CARD_HEAD}>
               <h2
                 id="fleet-heading"
-                className="text-sm font-medium text-foreground"
+                className="text-sm font-semibold text-foreground"
               >
                 Fleet Status &amp; Hotspots{" "}
                 <span className="font-mono text-muted-foreground tabular-nums">
@@ -557,7 +553,7 @@ export function DashboardView() {
             <div className={CARD_HEAD}>
               <h2
                 id="activity-heading"
-                className="text-sm font-medium text-foreground"
+                className="text-sm font-semibold text-foreground"
               >
                 Recent Platform Activity
               </h2>
@@ -581,7 +577,7 @@ export function DashboardView() {
                       <div className="flex flex-col items-center">
                         <span
                           className={cn(
-                            "mt-1.5 size-1.5 shrink-0 rounded-full",
+                            "mt-1.5 size-1.5 shrink-0",
                             entry.status === "success"
                               ? "bg-emerald-500"
                               : "bg-destructive"

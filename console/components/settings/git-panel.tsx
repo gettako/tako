@@ -161,7 +161,7 @@ export function GitPanel() {
       )}
 
       {setupSuccessMessage && (
-        <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center justify-between border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-600 dark:text-emerald-400">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="size-4 shrink-0" />
             <span>{setupSuccessMessage}</span>
@@ -169,7 +169,7 @@ export function GitPanel() {
           <button
             type="button"
             onClick={() => setSetupSuccessMessage(null)}
-            className="text-[11px] font-medium hover:underline"
+            className="text-xs font-medium hover:underline"
           >
             Dismiss
           </button>
@@ -177,7 +177,7 @@ export function GitPanel() {
       )}
 
       {setupErrorMessage && (
-        <div className="flex items-center justify-between rounded-lg border border-destructive/30 bg-destructive/10 p-3.5 text-xs text-destructive">
+        <div className="flex items-center justify-between border border-destructive/30 bg-destructive/10 p-3.5 text-xs text-destructive">
           <div className="flex items-center gap-2">
             <ShieldAlert className="size-4 shrink-0" />
             <span>{setupErrorMessage}</span>
@@ -185,7 +185,7 @@ export function GitPanel() {
           <button
             type="button"
             onClick={() => setSetupErrorMessage(null)}
-            className="text-[11px] font-medium hover:underline"
+            className="text-xs font-medium hover:underline"
           >
             Dismiss
           </button>
@@ -193,7 +193,7 @@ export function GitPanel() {
       )}
 
       {/* 1. Connected Git Providers */}
-      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={FolderGit2}
           title="Git Providers & Continuous Integration"
@@ -276,12 +276,12 @@ export function GitPanel() {
                       {prov.name}
                     </span>
                     {prov.connected ? (
-                      <span className="py-0.2 inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 font-mono text-xs text-emerald-500">
+                      <span className="py-0.2 inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-1.5 font-mono text-xs text-emerald-500">
                         <CheckCircle2 className="size-2.5" />
                         <span>Connected</span>
                       </span>
                     ) : (
-                      <span className="py-0.2 rounded bg-muted px-1.5 font-mono text-xs text-muted-foreground">
+                      <span className="py-0.2 bg-muted px-1.5 font-mono text-xs text-muted-foreground">
                         Disconnected
                       </span>
                     )}
@@ -323,7 +323,7 @@ export function GitPanel() {
                               `https://github.com/apps/${prov.appSlug || "tako"}/installations/new`
                         window.open(configUrl, "_blank")
                       }}
-                      className="gap-1 text-[11px]"
+                      className="gap-1 text-xs"
                       title={`Configure repositories for ${prov.username} on GitHub`}
                     >
                       <ExternalLink className="size-3" />
@@ -349,7 +349,7 @@ export function GitPanel() {
 
       {/* Reminder banner if app is connected but 0 repos synced */}
       {hasConnectedProviders && syncedRepos.length === 0 && (
-        <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-600 sm:flex-row sm:items-center dark:text-amber-400">
+        <div className="flex flex-col items-start justify-between gap-3 border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-600 sm:flex-row sm:items-center dark:text-amber-400">
           <div className="flex items-center gap-2">
             <ShieldAlert className="size-4 shrink-0" />
             <span>

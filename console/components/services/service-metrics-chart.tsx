@@ -188,11 +188,11 @@ export function ServiceMetricsChart({
       : null
 
   return (
-    <div className="rounded-md border border-border bg-card">
+    <div className="border border-border bg-card tk-card">
       {/* Header and Controls */}
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-medium text-foreground">
+          <h2 className="text-sm font-semibold text-foreground">
             Resource Utilization Trend
           </h2>
           <span className="font-mono text-xs text-muted-foreground">
@@ -207,7 +207,7 @@ export function ServiceMetricsChart({
               type="button"
               onClick={() => setMode("cpu")}
               className={cn(
-                "flex items-center gap-1 rounded px-2.5 py-1 font-mono transition-colors",
+                "flex items-center gap-1 px-2.5 py-1 font-mono transition-colors",
                 mode === "cpu"
                   ? "bg-muted font-medium text-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -219,7 +219,7 @@ export function ServiceMetricsChart({
               type="button"
               onClick={() => setMode("memory")}
               className={cn(
-                "flex items-center gap-1 rounded px-2.5 py-1 font-mono transition-colors",
+                "flex items-center gap-1 px-2.5 py-1 font-mono transition-colors",
                 mode === "memory"
                   ? "bg-muted font-medium text-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -231,7 +231,7 @@ export function ServiceMetricsChart({
               type="button"
               onClick={() => setMode("network")}
               className={cn(
-                "flex items-center gap-1 rounded px-2.5 py-1 font-mono transition-colors",
+                "flex items-center gap-1 px-2.5 py-1 font-mono transition-colors",
                 mode === "network"
                   ? "bg-muted font-medium text-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -253,7 +253,7 @@ export function ServiceMetricsChart({
                   setRange(r)
                 }}
                 className={cn(
-                  "h-6 rounded px-2 font-mono text-xs transition-colors",
+                  "h-6 px-2 font-mono text-xs transition-colors",
                   range === r
                     ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -268,26 +268,26 @@ export function ServiceMetricsChart({
 
       <div className="grid grid-cols-2 gap-y-px border-b border-border font-mono text-xs sm:grid-cols-4 sm:divide-x sm:divide-border">
         <div className="px-4 py-3">
-          <span className="text-[11px] text-muted-foreground">Current</span>
+          <span className="text-xs text-muted-foreground">Current</span>
           <div className="mt-0.5 font-semibold text-foreground">
             {currentVal} {unit}
           </div>
         </div>
         <div className="px-4 py-3">
-          <span className="text-[11px] text-muted-foreground">Peak</span>
+          <span className="text-xs text-muted-foreground">Peak</span>
           <div className="mt-0.5 font-semibold text-foreground">
             {peakVal} {unit}
           </div>
         </div>
         <div className="px-4 py-3">
-          <span className="text-[11px] text-muted-foreground">Average</span>
+          <span className="text-xs text-muted-foreground">Average</span>
           <div className="mt-0.5 font-semibold text-foreground">
             {avgVal} {unit}
           </div>
         </div>
         {mode !== "network" && (
           <div className="px-4 py-3">
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               Allocation limit
             </span>
             <div className="mt-0.5 font-semibold text-muted-foreground">
@@ -310,7 +310,7 @@ export function ServiceMetricsChart({
         ) : (
           <svg
             viewBox={`0 0 ${chartWidth} ${CHART_HEIGHT}`}
-            className="h-44 w-full overflow-hidden select-none"
+            className="h-auto w-full overflow-hidden select-none"
             onMouseLeave={() => setHoverIndex(null)}
           >
             <defs>
@@ -366,7 +366,7 @@ export function ServiceMetricsChart({
                     y={y + 3}
                     textAnchor="end"
                     fill="var(--color-muted-foreground)"
-                    fontSize="9"
+                    fontSize="12"
                     fontFamily="var(--font-mono), monospace"
                   >
                     {val}
@@ -451,7 +451,7 @@ export function ServiceMetricsChart({
         {/* Hover Tooltip floating badge */}
         {activePoint && activeCoord && (
           <div
-            className="pointer-events-none absolute top-1 rounded-md border border-border/80 bg-popover/95 px-2.5 py-1.5 font-mono text-xs text-popover-foreground"
+            className="pointer-events-none absolute top-1 border border-border/80 bg-popover/95 px-2.5 py-1.5 font-mono text-xs text-popover-foreground"
             style={{
               left: `${Math.max(
                 48,
@@ -460,7 +460,7 @@ export function ServiceMetricsChart({
               transform: "translateX(-50%)",
             }}
           >
-            <div className="text-[10px] text-muted-foreground">
+            <div className="text-xs text-muted-foreground">
               {activePoint.time}
             </div>
             <div className="font-bold text-foreground">

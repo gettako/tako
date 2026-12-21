@@ -80,7 +80,7 @@ export function WorldMap({
 
   return (
     <div
-      className={`relative aspect-[198/100] w-full rounded-lg bg-transparent font-sans ${className}`}
+      className={`relative aspect-[198/100] w-full bg-transparent font-sans ${className}`}
     >
       <Image
         src={`data:image/svg+xml;utf8,${encodeURIComponent(svgMapLight)}`}

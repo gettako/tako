@@ -46,7 +46,7 @@ function numberField({
         aria-describedby={error ? id : undefined}
         className="h-8 font-mono text-xs"
       />
-      <FieldError id={id} className="text-[11px]">
+      <FieldError id={id} className="text-xs">
         {error}
       </FieldError>
     </Field>
@@ -117,7 +117,7 @@ export function PortFields({
             placeholder="Select restart policy..."
             searchPlaceholder="Search restart policy..."
           />
-          <FieldError id="service-restart-policy-error" className="text-[11px]">
+          <FieldError id="service-restart-policy-error" className="text-xs">
             {errors.restartPolicy}
           </FieldError>
         </Field>
@@ -128,13 +128,13 @@ export function PortFields({
           type="checkbox"
           checked={form.publishToHost}
           onChange={(e) => set({ publishToHost: e.target.checked })}
-          className="mt-0.5 size-3.5 rounded border-border accent-primary"
+          className="mt-0.5 size-3.5 border-border accent-primary"
         />
         <span className="leading-snug">
           <span className="block font-medium text-foreground">
             Publish port directly on host (0.0.0.0)
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Leave unchecked to keep traffic private to Traefik / localhost.
           </span>
         </span>
@@ -146,7 +146,7 @@ export function PortFields({
             <FieldLabel className="text-xs">
               Additional TCP / UDP Port Mappings
             </FieldLabel>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Expose extra ports (for example 53:53/udp) alongside HTTP routing.
             </p>
           </div>
@@ -173,7 +173,7 @@ export function PortFields({
         {error && (
           <div
             role="alert"
-            className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
+            className="border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
           >
             {error}
           </div>
@@ -184,7 +184,7 @@ export function PortFields({
             {form.extraPortMappings.map((pm, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-2 gap-2 rounded-md border border-border bg-muted/20 p-2.5 sm:grid-cols-12 sm:items-center"
+                className="grid grid-cols-2 gap-2 border border-border bg-muted/20 p-2.5 sm:grid-cols-12 sm:items-center"
               >
                 <Input
                   type="number"
@@ -218,7 +218,7 @@ export function PortFields({
                       protocol: e.target.value === "udp" ? "udp" : "tcp",
                     })
                   }
-                  className="h-8 rounded-md border border-border bg-background px-2 font-mono text-xs uppercase sm:col-span-2"
+                  className="tk-label h-8 border border-border bg-background px-2 sm:col-span-2"
                 >
                   <option value="tcp">TCP</option>
                   <option value="udp">UDP</option>

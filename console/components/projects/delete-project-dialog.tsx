@@ -64,7 +64,7 @@ export function DeleteProjectDialog({
             </DialogHeader>
 
             <div className="space-y-4 text-xs">
-              <div className="rounded border border-amber-500/30 bg-amber-500/10 p-3 text-muted-foreground">
+              <div className="border border-amber-500/30 bg-amber-500/10 p-3 text-muted-foreground">
                 <p className="leading-relaxed">
                   <strong className="text-foreground">{project.name}</strong>{" "}
                   currently has{" "}
@@ -81,10 +81,10 @@ export function DeleteProjectDialog({
               </div>
 
               <div className="space-y-1.5">
-                <span className="block font-mono text-xs tracking-wide text-muted-foreground uppercase">
+                <span className="tk-label block text-muted-foreground">
                   Project
                 </span>
-                <div className="rounded border border-border/80 bg-muted/20 px-3 py-2">
+                <div className="border border-border/80 bg-muted/20 px-3 py-2">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs font-semibold text-foreground">
                       {project.name}
@@ -109,7 +109,7 @@ export function DeleteProjectDialog({
               <Link
                 href={`/projects/${project.id}`}
                 onClick={() => handleOpenChange(false)}
-                className="inline-flex h-8 items-center gap-1.5 rounded bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                className="inline-flex h-8 items-center gap-1.5 bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
               >
                 <span>View Services</span>
                 <ArrowRight className="size-3" />
@@ -129,7 +129,7 @@ export function DeleteProjectDialog({
             </DialogHeader>
 
             <div className="space-y-4 text-xs">
-              <div className="rounded border border-destructive/30 bg-destructive/5 p-3 text-muted-foreground">
+              <div className="border border-destructive/30 bg-destructive/5 p-3 text-muted-foreground">
                 <p className="leading-relaxed">
                   Are you sure you want to delete{" "}
                   <strong className="text-foreground">{project.name}</strong>?
@@ -138,10 +138,10 @@ export function DeleteProjectDialog({
               </div>
 
               <div className="space-y-1.5">
-                <span className="block font-mono text-xs tracking-wide text-muted-foreground uppercase">
+                <span className="tk-label block text-muted-foreground">
                   Project identifier
                 </span>
-                <div className="rounded border border-border/80 bg-muted/20 px-3 py-2">
+                <div className="border border-border/80 bg-muted/20 px-3 py-2">
                   <div className="flex items-center justify-between font-mono text-xs">
                     <span className="font-semibold text-foreground">
                       {project.name}
@@ -176,7 +176,7 @@ export function DeleteProjectDialog({
               </div>
 
               {error && (
-                <div className="rounded border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                <div className="border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                   {error}
                 </div>
               )}

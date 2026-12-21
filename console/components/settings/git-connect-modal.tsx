@@ -155,7 +155,7 @@ export function GitConnectModal({
                 }
                 className="font-mono text-xs"
               />
-              <FieldError id="git-app-name-error" className="text-[11px]">
+              <FieldError id="git-app-name-error" className="text-xs">
                 {errors.appName}
               </FieldError>
             </Field>
@@ -172,7 +172,7 @@ export function GitConnectModal({
                     clearError("targetOrg")
                   }}
                   className={cn(
-                    "rounded border px-2.5 py-1.5 text-xs transition-colors",
+                    "border px-2.5 py-1.5 text-xs transition-colors",
                     accountType === "org"
                       ? "border-foreground bg-muted font-semibold text-primary"
                       : "border-border bg-card text-muted-foreground hover:bg-muted"
@@ -187,7 +187,7 @@ export function GitConnectModal({
                     clearError("targetOrg")
                   }}
                   className={cn(
-                    "rounded border px-2.5 py-1.5 text-xs transition-colors",
+                    "border px-2.5 py-1.5 text-xs transition-colors",
                     accountType === "personal"
                       ? "border-foreground bg-muted font-semibold text-primary"
                       : "border-border bg-card text-muted-foreground hover:bg-muted"
@@ -216,27 +216,27 @@ export function GitConnectModal({
                   }
                   className="font-mono text-xs"
                 />
-                <FieldError id="git-target-org-error" className="text-[11px]">
+                <FieldError id="git-target-org-error" className="text-xs">
                   {errors.targetOrg}
                 </FieldError>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   The App will be registered in your organization settings
                   (github.com/organizations/{targetOrg || "org"}
                   /settings/apps/new).
                 </p>
               </Field>
             ) : (
-              <p className="rounded border border-border/60 bg-muted/20 p-2.5 text-[11px] text-muted-foreground">
+              <p className="border border-border/60 bg-muted/20 p-2.5 text-xs text-muted-foreground">
                 The App will be registered under your personal GitHub profile.
                 You can still install it into multiple organizations later.
               </p>
             )}
 
-            <div className="space-y-1 rounded-lg border border-border bg-muted p-3 text-xs">
+            <div className="space-y-1 border border-border bg-muted p-3 text-xs">
               <span className="block font-semibold text-primary">
                 Permissions Automatically Configured:
               </span>
-              <ul className="list-inside list-disc space-y-0.5 text-[11px] text-muted-foreground">
+              <ul className="list-inside list-disc space-y-0.5 text-xs text-muted-foreground">
                 <li>Repository Contents: Read</li>
                 <li>Commit Statuses & Deployments: Write</li>
                 <li>Push & Pull Request Webhooks: Subscribed</li>
@@ -268,7 +268,7 @@ export function GitConnectModal({
                 <ExternalLink className="size-3.5" />
                 <span>Launch GitHub 1-Click App Registration</span>
               </Button>
-              <p className="mt-1.5 text-center text-[10px] text-muted-foreground">
+              <p className="mt-1.5 text-center text-xs text-muted-foreground">
                 Redirects to GitHub to register the app with pre-filled scopes
                 and returns here automatically.
               </p>

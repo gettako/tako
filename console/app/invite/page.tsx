@@ -84,7 +84,7 @@ function InviteFormContent() {
           <div className="flex size-12 items-center justify-center text-primary">
             <TakoLogo className="size-9" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          <h1 className="text-xl leading-7 font-bold text-foreground">
             Accept Invitation
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -92,10 +92,10 @@ function InviteFormContent() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-6 ">
+        <div className="border border-border bg-card tk-card p-6">
           {isSuccess ? (
             <div className="flex flex-col items-center space-y-3 py-4 text-center">
-              <CheckCircle2 className="size-10 animate-in text-emerald-500 duration-300 zoom-in-75" />
+              <CheckCircle2 className="size-10 animate-in text-emerald-500 duration-240 slide-in-from-bottom-1" />
               <p className="text-sm font-semibold text-foreground">
                 Invitation Accepted!
               </p>
@@ -106,7 +106,7 @@ function InviteFormContent() {
           ) : (
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {errorMsg && (
-                <div className="flex items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs font-medium text-destructive">
+                <div className="flex items-center gap-2 border border-destructive/20 bg-destructive/10 p-3 text-xs font-medium text-destructive">
                   <AlertCircle className="size-4 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
@@ -127,7 +127,7 @@ function InviteFormContent() {
                     placeholder="tok_..."
                     required
                   />
-                  <FieldError className="text-[11px]">
+                  <FieldError className="text-xs">
                     {errors.token}
                   </FieldError>
                 </Field>
@@ -146,7 +146,7 @@ function InviteFormContent() {
                     placeholder="Alex Rivera"
                     required
                   />
-                  <FieldError className="text-[11px]">{errors.name}</FieldError>
+                  <FieldError className="text-xs">{errors.name}</FieldError>
                 </Field>
 
                 <Field data-invalid={Boolean(errors.email)}>
@@ -163,7 +163,7 @@ function InviteFormContent() {
                     placeholder="operator@company.com"
                     required
                   />
-                  <FieldError className="text-[11px]">
+                  <FieldError className="text-xs">
                     {errors.email}
                   </FieldError>
                 </Field>
@@ -182,7 +182,7 @@ function InviteFormContent() {
                     placeholder="••••••••••••"
                     required
                   />
-                  <FieldError className="text-[11px]">
+                  <FieldError className="text-xs">
                     {errors.password}
                   </FieldError>
                 </Field>

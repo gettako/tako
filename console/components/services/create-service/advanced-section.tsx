@@ -42,7 +42,7 @@ export function AdvancedSection({
         aria-expanded={open}
         aria-controls="create-service-advanced"
         onClick={onToggle}
-        className="flex w-full items-center justify-between gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="flex w-full items-center justify-between gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <span className="min-w-0">
           <span className="block text-xs font-semibold text-foreground">
@@ -102,7 +102,7 @@ export function AdvancedSection({
               }
               className="text-xs"
             />
-            <FieldError id="service-description-error" className="text-[11px]">
+            <FieldError id="service-description-error" className="text-xs">
               {errors.description}
             </FieldError>
           </Field>

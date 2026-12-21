@@ -150,7 +150,7 @@ export function SettingsNav({
                 }
               }}
               className={cn(
-                "relative flex shrink-0 cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors",
+                "relative flex shrink-0 cursor-pointer items-center gap-2 px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors",
                 isActive
                   ? "font-semibold text-foreground"
                   : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -159,8 +159,8 @@ export function SettingsNav({
               {isActive && (
                 <motion.div
                   layoutId="settings-nav-mobile-active"
-                  className="absolute inset-0 rounded-md bg-muted"
-                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                  className="absolute inset-0 border-l-2 border-primary bg-[var(--tk-tako-tint)]"
+                  transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />
               )}
               <span className="relative z-10 flex items-center gap-2">
@@ -169,7 +169,7 @@ export function SettingsNav({
                 {item.badge !== undefined && (
                   <span
                     className={cn(
-                      "py-0.2 rounded px-1.5 font-mono text-xs",
+                      "py-0.2 px-1.5 font-mono text-xs",
                       isActive
                         ? "bg-background text-foreground"
                         : "bg-muted text-muted-foreground"
@@ -188,13 +188,13 @@ export function SettingsNav({
       <nav
         aria-label="Cluster Settings navigation"
         className={cn(
-          "hidden [scrollbar-width:thin] space-y-1 rounded-md border border-border bg-card transition-all duration-200 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
+          "hidden [scrollbar-width:thin] space-y-1 border border-border bg-card tk-card transition-all duration-180 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
           isCollapsed ? "p-1.5" : "p-2"
         )}
       >
         <div className="flex items-center justify-between px-2 py-1.5">
           {!isCollapsed && (
-            <span className="truncate font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            <span className="tk-label truncate text-muted-foreground">
               Cluster Settings
             </span>
           )}
@@ -203,7 +203,7 @@ export function SettingsNav({
               type="button"
               onClick={onToggleCollapse}
               className={cn(
-                "flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                "flex size-6 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
                 isCollapsed && "mx-auto"
               )}
               title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -235,7 +235,7 @@ export function SettingsNav({
                 isCollapsed ? `${item.label} — ${item.description}` : undefined
               }
               className={cn(
-                "relative flex cursor-pointer items-center rounded-md text-xs font-medium transition-colors",
+                "relative flex cursor-pointer items-center text-xs font-medium transition-colors",
                 isCollapsed
                   ? "mx-auto size-9 justify-center"
                   : "w-full justify-between px-3 py-2.5 text-left",
@@ -247,8 +247,8 @@ export function SettingsNav({
               {isActive && (
                 <motion.div
                   layoutId="settings-nav-desktop-active"
-                  className="absolute inset-0 rounded-md bg-muted"
-                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                  className="absolute inset-0 border-l-2 border-primary bg-[var(--tk-tako-tint)]"
+                  transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />
               )}
               <div
@@ -265,7 +265,7 @@ export function SettingsNav({
                     <span className="truncate font-medium">{item.label}</span>
                     <span
                       className={cn(
-                        "truncate text-[10px]",
+                        "truncate text-xs",
                         isActive
                           ? "text-muted-foreground"
                           : "text-muted-foreground/80"
@@ -280,7 +280,7 @@ export function SettingsNav({
               {!isCollapsed && item.badge !== undefined && (
                 <span
                   className={cn(
-                    "relative z-10 ml-2 shrink-0 rounded px-1.5 py-0.5 font-mono text-xs",
+                    "relative z-10 ml-2 shrink-0 px-1.5 py-0.5 font-mono text-xs",
                     isActive
                       ? "bg-background text-foreground"
                       : "border border-border/50 bg-muted text-muted-foreground"

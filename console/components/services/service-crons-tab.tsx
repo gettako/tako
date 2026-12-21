@@ -154,7 +154,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
       {/* Header & Controls */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-bold text-foreground">
+          <h2 className="text-sm font-semibold text-foreground">
             Scheduled Cron Jobs
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -189,7 +189,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
       </div>
 
       {errorMessage && (
-        <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+        <div className="flex items-center gap-2 border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
           <AlertCircle className="size-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -197,7 +197,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
 
       {/* Crons List */}
       {isLoading ? (
-        <div className="flex h-48 items-center justify-center rounded-lg border border-border bg-card">
+        <div className="flex h-48 items-center justify-center border border-border bg-card tk-card">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <RotateCw className="size-4 animate-spin text-primary" />
             <span>Loading scheduled tasks...</span>
@@ -212,10 +212,10 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           onAction={() => setIsCreateOpen(true)}
         />
       ) : (
-        <div className="overflow-hidden rounded-md border border-border bg-card">
+        <div className="overflow-hidden border border-border bg-card tk-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-border text-[11px] font-semibold text-muted-foreground uppercase">
+              <thead className="tk-label border-b border-border text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">Task Name</th>
                   <th className="px-4 py-3">Schedule</th>
@@ -243,7 +243,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                       </td>
 
                       <td className="px-4 py-3.5">
-                        <span className="rounded bg-muted/60 px-2 py-0.5 font-mono text-xs text-foreground">
+                        <span className="bg-muted/60 px-2 py-0.5 font-mono text-xs text-foreground">
                           {cron.schedule}
                         </span>
                       </td>
@@ -257,7 +257,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                       <td className="px-4 py-3.5">
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium capitalize",
+                            "inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium capitalize",
                             isActive
                               ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                               : "bg-muted text-muted-foreground"
@@ -265,7 +265,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                         >
                           <span
                             className={cn(
-                              "size-1.5 rounded-full",
+                              "size-1.5",
                               isActive
                                 ? "bg-emerald-500"
                                 : "bg-muted-foreground"
@@ -406,7 +406,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                       key={p.label}
                       type="button"
                       onClick={() => setCreateSchedule(p.value)}
-                      className="rounded border border-border/80 px-1.5 py-0.5 text-[10px] text-muted-foreground hover:text-foreground"
+                      className="border border-border/80 px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
                     >
                       {p.label}
                     </button>
@@ -421,7 +421,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                 className="font-mono text-xs"
                 required
               />
-              <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 <HelpCircle className="size-3" />
                 Format: minute hour day month day-of-week (UTC)
               </span>
@@ -491,7 +491,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                 <RotateCw className="size-4 animate-spin text-primary" />
               </div>
             ) : runs.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+              <div className="border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                 No runs recorded yet. Click &apos;Run Now&apos; to trigger
                 execution.
               </div>
@@ -499,7 +499,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
               runs.map((r) => (
                 <div
                   key={r.id}
-                  className="space-y-2 rounded-md border border-border bg-muted/20 p-3 text-xs"
+                  className="space-y-2 border border-border bg-muted/20 p-3 text-xs"
                 >
                   <div className="flex items-center justify-between border-b border-border/60 pb-2">
                     <div className="flex items-center gap-2">
@@ -511,19 +511,19 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                       <span className="font-semibold text-foreground capitalize">
                         {r.status}
                       </span>
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         (exit code: {r.exitCode})
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
                       <span>{new Date(r.startedAt).toLocaleString()}</span>
                       <span>{r.durationMs}ms</span>
                     </div>
                   </div>
 
                   {r.output && (
-                    <pre className="overflow-x-auto rounded bg-zinc-950 p-2 font-mono text-xs text-zinc-300">
+                    <pre className="overflow-x-auto bg-zinc-950 p-2 font-mono text-xs text-zinc-300">
                       {r.output}
                     </pre>
                   )}

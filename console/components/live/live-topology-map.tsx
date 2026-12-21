@@ -594,15 +594,15 @@ export function LiveTopologyMap({
   }
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/70 shadow-lg backdrop-blur-md select-none">
+    <div className="relative flex h-full w-full flex-col overflow-hidden border border-border/80 bg-card/70 select-none">
       {/* Top Map Status Overlay */}
       <div className="absolute top-2 left-2 z-40 flex flex-wrap items-center gap-1.5 sm:top-3 sm:left-4 sm:gap-2">
         {/* Mobile Combined Status Pill (< sm) */}
-        <div className="flex items-center gap-1.5 rounded-md border border-border/80 bg-background/90 px-2 py-1 font-mono text-[10.5px] backdrop-blur-md sm:hidden">
+        <div className="flex items-center gap-1.5 border border-border/80 bg-background/90 px-2 py-1 font-mono text-[10.5px] sm:hidden">
           <span className="flex size-2">
             <span
               className={cn(
-                "size-2 rounded-full",
+                "size-2",
                 isStreaming ? "animate-pulse bg-emerald-500" : "bg-amber-500"
               )}
             />
@@ -616,12 +616,12 @@ export function LiveTopologyMap({
 
         {/* Desktop status pill (sm+): state, node count and master in one line */}
         <div
-          className="hidden items-center gap-2 rounded-md border border-border/80 bg-background/90 px-2.5 py-1 text-xs backdrop-blur-md sm:flex"
+          className="hidden items-center gap-2 border border-border/80 bg-background/90 px-2.5 py-1 text-xs sm:flex"
           title="Green dot: node online. Red dot: node offline."
         >
           <span
             className={cn(
-              "size-2 rounded-full",
+              "size-2",
               isStreaming ? "animate-pulse bg-emerald-500" : "bg-amber-500"
             )}
           />
@@ -657,14 +657,14 @@ export function LiveTopologyMap({
       <div className="absolute top-2 right-2 z-40 flex items-center gap-2 sm:top-3 sm:right-4">
         {/* Mobile Segmented View Switcher */}
         {onMobileViewChange && mobileView && (
-          <div className="flex items-center rounded-md border border-border/70 bg-background/90 p-0.5 font-mono text-[10.5px] backdrop-blur-md md:hidden">
+          <div className="flex items-center border border-border/70 bg-background/90 p-0.5 font-mono text-[10.5px] md:hidden">
             {(["map", "split", "log"] as const).map((view) => (
               <button
                 key={view}
                 type="button"
                 onClick={() => onMobileViewChange(view)}
                 className={cn(
-                  "rounded px-2 py-0.5 capitalize transition-colors",
+                  "px-2 py-0.5 capitalize transition-colors",
                   mobileView === view
                     ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -685,7 +685,7 @@ export function LiveTopologyMap({
             <Button
               size="sm"
               variant="outline"
-              className="h-7 gap-1.5 rounded-md border-border/80 bg-background/90 px-2.5 font-mono text-xs backdrop-blur-md hover:border-emerald-500/50 hover:bg-background"
+              className="h-7 gap-1.5 border-border/80 bg-background/90 px-2.5 font-mono text-xs hover:border-emerald-500/50 hover:bg-background"
             >
               <Maximize2 className="size-3 text-emerald-500" />
               <span className="hidden sm:inline">Fullscreen</span>
@@ -866,7 +866,7 @@ export function LiveTopologyMap({
                     strokeWidth={0.18}
                     initial={{ opacity: 0.7 }}
                     animate={{ opacity: 0 }}
-                    transition={{ duration: 1, ease: "easeOut" }}
+                    transition={{ duration: 1, ease: [0.2, 0, 0, 1] }}
                   />
                   <motion.circle
                     r={0.7}
@@ -888,7 +888,7 @@ export function LiveTopologyMap({
                     strokeWidth={0.42}
                     initial={{ r: 0.8, opacity: 0.95 }}
                     animate={{ r: 4.8, opacity: 0 }}
-                    transition={{ duration: 0.65, ease: "easeOut" }}
+                    transition={{ duration: 0.65, ease: [0.2, 0, 0, 1] }}
                   />
                 </g>
               ))}
@@ -957,7 +957,7 @@ export function LiveTopologyMap({
                     <div className="pointer-events-none absolute -top-5.5 left-1/2 -translate-x-1/2">
                       <span
                         className={cn(
-                          "py-0.2 inline-flex items-center gap-1 rounded-full border px-1.5 font-mono text-[8px] font-bold whitespace-nowrap shadow-2xs backdrop-blur-xs transition-colors",
+                          "py-0.2 inline-flex items-center gap-1 border px-1.5 font-mono text-xs font-bold whitespace-nowrap transition-colors",
                           (nodeRps[node.id] || 0) > 35
                             ? "border-red-500/50 bg-red-950/90 text-red-300"
                             : (nodeRps[node.id] || 0) > 15
@@ -965,7 +965,7 @@ export function LiveTopologyMap({
                               : "border-emerald-500/50 bg-emerald-950/90 text-emerald-300"
                         )}
                       >
-                        <span className="size-1 animate-pulse rounded-full bg-current" />
+                        <span className="size-1 animate-pulse bg-current" />
                         <span>{nodeRps[node.id]} rps</span>
                       </span>
                     </div>
@@ -979,15 +979,15 @@ export function LiveTopologyMap({
                         key={r.id}
                         initial={{ scale: 0.6, opacity: 1 }}
                         animate={{ scale: 3.2, opacity: 0 }}
-                        transition={{ duration: 0.7, ease: "easeOut" }}
+                        transition={{ duration: 0.7, ease: [0.2, 0, 0, 1] }}
                         style={{ borderColor: r.color }}
-                        className="pointer-events-none absolute size-8 rounded-full border-2"
+                        className="pointer-events-none absolute size-8 border-2"
                       />
                     ))}
                   {/* Radar pulse aura */}
                   <span
                     className={cn(
-                      "absolute size-4 rounded-full transition-opacity duration-200",
+                      "absolute size-4 transition-opacity duration-180",
                       isDead
                         ? "animate-pulse bg-red-500/35 ring-1 ring-red-500/60"
                         : "animate-pulse bg-emerald-500/25 ring-1 ring-emerald-500/50"
@@ -996,7 +996,7 @@ export function LiveTopologyMap({
                   {/* Center glowing beacon dot */}
                   <span
                     className={cn(
-                      "relative size-2.5 rounded-full border border-background transition-transform duration-150 group-hover:scale-125",
+                      "relative size-2.5 border border-background transition-transform duration-120 group-hover:scale-125",
                       isDead
                         ? "bg-red-500 shadow-[0_0_8px_#ef4444]"
                         : "bg-emerald-500 shadow-[0_0_8px_#10b981]"
@@ -1025,7 +1025,7 @@ export function LiveTopologyMap({
                           : "left center",
                       }}
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[9.5px] font-medium shadow-2xs backdrop-blur-xs transition-all sm:text-[10.5px]",
+                        "inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[9.5px] font-medium transition-all sm:text-[10.5px]",
                         isSelected
                           ? "border-foreground bg-card font-semibold text-foreground ring-2 ring-border"
                           : isDead
@@ -1035,13 +1035,13 @@ export function LiveTopologyMap({
                     >
                       <span
                         className={cn(
-                          "size-1.5 shrink-0 rounded-full",
+                          "size-1.5 shrink-0",
                           isDead ? "bg-red-500" : "animate-pulse bg-emerald-500"
                         )}
                       />
                       <span>{geo.city}</span>
                       {isMaster ? (
-                        <span className="py-0.2 rounded bg-muted px-1 font-mono text-xs font-bold text-primary">
+                        <span className="py-0.2 bg-muted px-1 font-mono text-xs font-bold text-primary">
                           MASTER
                         </span>
                       ) : (
@@ -1067,8 +1067,8 @@ export function LiveTopologyMap({
                     exit={{ opacity: 0, scale: 0.95, y: isNearTop ? -4 : 4 }}
                     transition={{ duration: 0.15 }}
                     className={cn(
-                      "pointer-events-auto z-50 hidden p-3 text-left shadow-2xl backdrop-blur-md select-text",
-                      "sm:absolute sm:inset-auto sm:block sm:w-72 sm:rounded-lg",
+                      "pointer-events-auto z-50 hidden p-3 text-left select-text",
+                      "sm:absolute sm:inset-auto sm:block sm:w-72",
                       isNearTop ? "sm:top-7" : "sm:-top-5 sm:-translate-y-full",
                       isNearRight
                         ? "sm:-left-4 sm:-translate-x-full"
@@ -1104,7 +1104,7 @@ export function LiveTopologyMap({
                         {/* Status indicator */}
                         <span
                           className={cn(
-                            "rounded px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase",
+                            "tk-label px-1.5 py-0.5",
                             isDead
                               ? "border border-red-500/40 bg-red-500/15 text-red-600 dark:text-red-400"
                               : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
@@ -1123,7 +1123,7 @@ export function LiveTopologyMap({
                             onSelectNode(null)
                             setHoveredNodeId(null)
                           }}
-                          className="size-5 rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                          className="size-5 text-muted-foreground hover:bg-muted hover:text-foreground"
                           title="Close details (Esc)"
                           aria-label="Close card"
                         >
@@ -1134,7 +1134,7 @@ export function LiveTopologyMap({
 
                     {/* Offline Warning Banner */}
                     {isDead && (
-                      <div className="mt-2 flex items-center gap-1.5 rounded border border-red-500/30 bg-red-500/10 px-2 py-1 font-mono text-xs text-red-600 dark:text-red-300">
+                      <div className="mt-2 flex items-center gap-1.5 border border-red-500/30 bg-red-500/10 px-2 py-1 font-mono text-xs text-red-600 dark:text-red-300">
                         <AlertTriangle className="size-3 shrink-0 text-red-500" />
                         <span>Connection dropped</span>
                       </div>
@@ -1182,7 +1182,7 @@ export function LiveTopologyMap({
                         <span className="text-[9.5px] text-muted-foreground">
                           Role
                         </span>
-                        <div className="font-bold text-foreground uppercase">
+                        <div className="tk-label text-foreground">
                           {node.role}
                         </div>
                       </div>
@@ -1210,14 +1210,14 @@ export function LiveTopologyMap({
       </div>
 
       {/* Floating Map Zoom & Center Controls */}
-      <div className="absolute right-2 bottom-2 z-40 flex items-center gap-1 rounded-lg border border-border/80 bg-background/90 p-1 shadow-md backdrop-blur-md sm:right-4 sm:bottom-3">
+      <div className="absolute right-2 bottom-2 z-40 flex items-center gap-1 border border-border/80 bg-background/90 p-1 sm:right-4 sm:bottom-3">
         {/* Zoom In */}
         <button
           type="button"
           onClick={() =>
             setZoom((z) => Math.min(3.5, Number((z + 0.25).toFixed(2))))
           }
-          className="flex size-7 items-center justify-center rounded-md text-foreground transition-transform hover:bg-muted active:scale-95"
+          className="flex size-7 items-center justify-center text-foreground transition-transform hover:bg-muted active:scale-95"
           title="Zoom In (+)"
           aria-label="Zoom In"
         >
@@ -1230,7 +1230,7 @@ export function LiveTopologyMap({
           onClick={() =>
             setZoom((z) => Math.max(0.8, Number((z - 0.25).toFixed(2))))
           }
-          className="flex size-7 items-center justify-center rounded-md text-foreground transition-transform hover:bg-muted active:scale-95"
+          className="flex size-7 items-center justify-center text-foreground transition-transform hover:bg-muted active:scale-95"
           title="Zoom Out (-)"
           aria-label="Zoom Out"
         >
@@ -1249,7 +1249,7 @@ export function LiveTopologyMap({
                 : 1.25
             )
           }
-          className="flex size-7 items-center justify-center rounded-md text-foreground transition-transform hover:bg-muted active:scale-95"
+          className="flex size-7 items-center justify-center text-foreground transition-transform hover:bg-muted active:scale-95"
           title="Focus & Center on cluster nodes"
           aria-label="Center on cluster nodes"
         >
@@ -1263,7 +1263,7 @@ export function LiveTopologyMap({
             setZoom(1)
             setPan({ x: 0, y: 0 })
           }}
-          className="flex size-7 items-center justify-center rounded-md font-mono text-xs text-muted-foreground transition-transform hover:text-foreground active:scale-95"
+          className="flex size-7 items-center justify-center font-mono text-xs text-muted-foreground transition-transform hover:text-foreground active:scale-95"
           title="Reset to 1x view"
           aria-label="Reset to 1x view"
         >
@@ -1279,14 +1279,14 @@ export function LiveTopologyMap({
 
       {/* Nodes that have no position on the map yet */}
       {unplacedNodes.length > 0 && (
-        <div className="absolute bottom-2 left-2 z-40 max-w-[60%] rounded-lg border border-border/80 bg-background/90 font-mono text-[10.5px] shadow-md backdrop-blur-md sm:bottom-3 sm:left-4 sm:max-w-sm">
+        <div className="absolute bottom-2 left-2 z-40 max-w-[60%] border border-border/80 bg-background/90 font-mono text-[10.5px] sm:bottom-3 sm:left-4 sm:max-w-sm">
           <button
             type="button"
             onClick={() => setUnplacedOpen((open) => !open)}
             aria-expanded={unplacedOpen || placingNodeId !== null}
             className="flex min-h-7 w-full items-center gap-1.5 px-2.5 py-1 text-left"
           >
-            <span className="size-1.5 shrink-0 rounded-full bg-amber-500" />
+            <span className="size-1.5 shrink-0 bg-amber-500" />
             <span>
               {unplacedNodes.length}{" "}
               {unplacedNodes.length === 1 ? "node" : "nodes"} not on the map
@@ -1298,7 +1298,7 @@ export function LiveTopologyMap({
                 const dot = (
                   <span
                     className={cn(
-                      "size-1.5 shrink-0 rounded-full",
+                      "size-1.5 shrink-0",
                       node.status === NODE_STATUS.OFFLINE
                         ? "bg-red-500"
                         : "bg-emerald-500"
@@ -1346,7 +1346,7 @@ export function LiveTopologyMap({
       {(placingNodeId || placeError) && (
         <div
           role={placeError ? "alert" : "status"}
-          className="absolute top-14 left-1/2 z-40 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-md border border-border/80 bg-background/95 px-3 py-1.5 font-mono text-xs shadow-md backdrop-blur-md sm:top-16"
+          className="absolute top-14 left-1/2 z-40 flex max-w-[90%] -translate-x-1/2 items-center gap-2 border border-border/80 bg-background/95 px-3 py-1.5 font-mono text-xs sm:top-16"
         >
           {placeError ? (
             <span className="text-destructive">{placeError}</span>
@@ -1372,7 +1372,7 @@ export function LiveTopologyMap({
 
       {/* Mobile Responsive Node Detail Modal Sheet (Rendered outside transformed container) */}
       {selectedNode && selectedGeo && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-xs sm:hidden">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:hidden">
           {/* Backdrop to dismiss */}
           <div
             className="absolute inset-0"
@@ -1385,11 +1385,11 @@ export function LiveTopologyMap({
             initial={{ y: "100%", opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "100%", opacity: 0 }}
-            transition={{ type: "spring", damping: 26, stiffness: 280 }}
-            className="relative z-10 w-full max-w-lg rounded-t-2xl border-x border-t border-border/80 bg-card/98 p-4 pb-6 shadow-2xl backdrop-blur-xl select-text"
+            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+            className="relative z-10 w-full max-w-lg border-x border-t border-border/80 bg-card/98 p-4 pb-6 select-text"
           >
             {/* Top Drag Indicator Handle */}
-            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted-foreground/30" />
+            <div className="mx-auto mb-3 h-1.5 w-12 bg-muted-foreground/30" />
 
             {/* Header */}
             <div className="flex items-start justify-between border-b border-border/70 pb-3">
@@ -1399,16 +1399,16 @@ export function LiveTopologyMap({
                   alt={`${selectedGeo.country} flag`}
                   width={24}
                   height={16}
-                  className="h-4 rounded-xs shadow-2xs"
+                  className="h-4"
                 />
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <h3 className="text-sm font-bold text-foreground">
+                    <h3 className="text-sm font-semibold text-foreground">
                       {selectedNode.name}
                     </h3>
                     <span
                       className={cn(
-                        "py-0.2 rounded px-1.5 font-mono text-xs font-bold uppercase",
+                        "tk-label py-0.2 px-1.5",
                         selectedNode.role === NODE_ROLE.MASTER
                           ? "bg-muted text-primary"
                           : "bg-muted text-muted-foreground"
@@ -1427,7 +1427,7 @@ export function LiveTopologyMap({
               <div className="flex items-center gap-1.5">
                 <span
                   className={cn(
-                    "rounded-full px-2 py-0.5 font-mono text-xs font-bold uppercase",
+                    "tk-label px-2 py-0.5",
                     selectedNode.status === NODE_STATUS.OFFLINE
                       ? "bg-red-500/15 text-red-500"
                       : "bg-emerald-500/15 text-emerald-500"
@@ -1440,7 +1440,7 @@ export function LiveTopologyMap({
                   size="icon-xs"
                   variant="ghost"
                   onClick={() => onSelectNode(null)}
-                  className="size-8 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="size-8 text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label="Close modal"
                 >
                   <X className="size-4" />
@@ -1450,7 +1450,7 @@ export function LiveTopologyMap({
 
             {/* Offline Alert Banner */}
             {selectedNode.status === NODE_STATUS.OFFLINE && (
-              <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-2 font-mono text-xs text-red-600 dark:text-red-300">
+              <div className="mt-2.5 flex items-center gap-2 border border-red-500/30 bg-red-500/10 p-2 font-mono text-xs text-red-600 dark:text-red-300">
                 <AlertTriangle className="size-4 shrink-0 text-red-500" />
                 <span>Connection dropped.</span>
               </div>
@@ -1459,7 +1459,7 @@ export function LiveTopologyMap({
             {/* Telemetry Metrics Grid */}
             <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-xs">
               <div className="border-t border-border pt-3">
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Last heartbeat
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
@@ -1467,7 +1467,7 @@ export function LiveTopologyMap({
                 </div>
               </div>
               <div className="border-t border-border pt-3">
-                <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Cpu className="size-3" /> CPU Load
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
@@ -1477,7 +1477,7 @@ export function LiveTopologyMap({
                 </div>
               </div>
               <div className="border-t border-border pt-3">
-                <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Layers className="size-3" /> Containers
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
@@ -1487,7 +1487,7 @@ export function LiveTopologyMap({
                 </div>
               </div>
               <div className="border-t border-border pt-3">
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Memory Load
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">

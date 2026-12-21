@@ -334,7 +334,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
   return (
     <div className="space-y-6">
       {/* Unified Pipeline Card (Clean & Compact) */}
-      <div className="rounded-md border border-border bg-card p-4 sm:p-5">
+      <div className="border border-border bg-card tk-card p-4 sm:p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -347,7 +347,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               {/* Status Pill */}
               <div
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium",
+                  "flex items-center gap-1.5 border px-2.5 py-0.5 font-mono text-xs font-medium",
                   selectedStatusMeta.badgeClass
                 )}
               >
@@ -360,7 +360,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 ) : (
                   <span
                     className={cn(
-                      "size-2 rounded-full",
+                      "size-2",
                       selectedStatusMeta.dotClass
                     )}
                   />
@@ -395,7 +395,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               </div>
 
               {selectedDeployment.isRollback && (
-                <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0 font-mono text-xs font-medium text-amber-500 uppercase">
+                <span className="tk-label border border-amber-500/30 bg-amber-500/10 px-1.5 py-0 text-amber-500">
                   Rollback
                 </span>
               )}
@@ -470,7 +470,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
         <div className="mt-3.5">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <span className="font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <span className="tk-label text-muted-foreground">
                 Pipeline Stages
               </span>
               <button
@@ -576,7 +576,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                       type="button"
                       onClick={() => setLogFilter(lvl)}
                       className={cn(
-                        "rounded px-1.5 py-0.5 capitalize transition-colors",
+                        "px-1.5 py-0.5 capitalize transition-colors",
                         logFilter === lvl
                           ? "bg-card font-semibold text-foreground dark:bg-muted dark:text-foreground"
                           : "text-muted-foreground hover:text-foreground"
@@ -664,7 +664,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                       className={cn(
                         "flex items-start gap-2 py-0.5 transition-colors hover:bg-muted/50 dark:hover:bg-zinc-900/60",
                         isError &&
-                          "rounded bg-rose-500/10 px-1 py-1 ring-1 ring-rose-500/30 dark:bg-rose-950/40 dark:ring-rose-500/40"
+                          "bg-rose-500/10 px-1 py-1 ring-1 ring-rose-500/30 dark:bg-rose-950/40 dark:ring-rose-500/40"
                       )}
                     >
                       <span className="shrink-0 text-muted-foreground/70 select-none dark:text-zinc-500">
@@ -673,7 +673,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
 
                       <span
                         className={cn(
-                          "py-0.2 shrink-0 rounded px-1.5 text-[10px] font-bold uppercase",
+                          "tk-label py-0.2 shrink-0 px-1.5",
                           log.level === "info" &&
                             "bg-sky-500/10 text-sky-700 dark:bg-sky-950/80 dark:text-sky-400",
                           log.level === "success" &&
@@ -712,7 +712,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
       {cancelError && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-500"
+          className="flex items-center justify-between gap-3 border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-500"
         >
           <div className="flex items-center gap-2">
             <AlertTriangle className="size-4 shrink-0" />
@@ -768,7 +768,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
 
           {rollbackTarget && (
             <div className="space-y-3.5 py-2 text-xs">
-              <div className="rounded-md border border-border/80 bg-muted/20 p-3.5">
+              <div className="border border-border/80 bg-muted/20 p-3.5">
                 <div className="flex items-center justify-between font-mono">
                   <span
                     className="font-semibold text-foreground"
@@ -784,16 +784,16 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 <p className="mt-1 font-mono text-xs text-foreground">
                   {rollbackTarget.message}
                 </p>
-                <div className="mt-2 text-[11px] text-muted-foreground">
+                <div className="mt-2 text-xs text-muted-foreground">
                   Original duration: {rollbackTarget.duration} • Trigger:{" "}
                   {rollbackTarget.triggerBy}
                 </div>
               </div>
 
-              <div className="rounded border border-amber-500/30 bg-amber-500/10 p-3 text-amber-500">
+              <div className="border border-amber-500/30 bg-amber-500/10 p-3 text-amber-500">
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                  <div className="text-[11px] leading-relaxed text-amber-500 dark:text-amber-400">
+                  <div className="text-xs leading-relaxed text-amber-500 dark:text-amber-400">
                     Rollback will instruct the edge agent on{" "}
                     <strong>{service.targetNodeId}</strong> to swap ingress
                     traffic to container image{" "}
@@ -808,7 +808,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               {rollbackError && (
                 <div
                   role="alert"
-                  className="rounded border border-rose-500/40 bg-rose-500/10 p-3 text-rose-500"
+                  className="border border-rose-500/40 bg-rose-500/10 p-3 text-rose-500"
                 >
                   <div className="flex items-start gap-2">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" />
@@ -873,11 +873,11 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           </DialogHeader>
 
           <div className="space-y-3 py-2 text-xs">
-            <div className="space-y-1.5 rounded-md border border-border bg-muted/20 p-3 font-mono text-xs">
+            <div className="space-y-1.5 border border-border bg-muted/20 p-3 font-mono text-xs">
               <span className="text-muted-foreground">
                 Incoming Webhook Endpoint:
               </span>
-              <div className="rounded bg-zinc-950 p-2 break-all text-zinc-200">
+              <div className="bg-zinc-950 p-2 break-all text-zinc-200">
                 https://api.tako.internal/v1/webhooks/deploy/{service.id}
               </div>
             </div>
@@ -887,7 +887,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               CI, or local git hooks without opening the console:
             </p>
 
-            <div className="rounded bg-zinc-950 p-2.5 font-mono text-xs text-zinc-300">
+            <div className="bg-zinc-950 p-2.5 font-mono text-xs text-zinc-300">
               curl -X POST https://api.tako.internal/v1/webhooks/deploy/
               {service.id} \
               <br />

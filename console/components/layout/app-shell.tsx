@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (status === "error") {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background p-6">
-        <div className="max-w-md space-y-2 rounded-lg border border-destructive/30 bg-card p-5 text-center">
+        <div className="max-w-md space-y-2 border border-destructive/30 bg-card tk-card p-5 text-center">
           <p className="text-sm font-semibold text-foreground">
             Control plane unavailable
           </p>
@@ -87,9 +87,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 [scrollbar-gutter:stable] overflow-y-auto p-4 pb-28 sm:p-6 lg:px-8 lg:py-6">
           <motion.div
             key={pathname}
-            initial={{ opacity: 0, y: 5 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
+            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
             className="w-full"
           >
             {children}

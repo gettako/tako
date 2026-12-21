@@ -411,7 +411,7 @@ function CreateServiceContent({
     <>
       <div className="border-b border-border px-6 py-4 pr-12">
         <div className="flex items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded border border-primary/30 bg-primary/10 text-primary">
+          <div className="flex size-9 shrink-0 items-center justify-center border border-primary/30 bg-primary/10 text-primary">
             <TypeIcon className="size-5" />
           </div>
           <DialogHeader className="min-w-0 gap-1 p-0">
@@ -463,7 +463,7 @@ function CreateServiceContent({
       {submitError && (
         <div
           role="alert"
-          className="mx-6 mb-3 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
+          className="mx-6 mb-3 border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
         >
           {submitError}
         </div>

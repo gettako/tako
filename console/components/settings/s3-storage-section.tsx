@@ -174,7 +174,7 @@ export function S3StorageSection({
   return (
     <div className="space-y-6">
       {/* Tab Header Card */}
-      <div className="rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={HardDrive}
           title="S3 & Object Storage Buckets"
@@ -195,19 +195,19 @@ export function S3StorageSection({
         {/* Quick telemetry summary bar */}
         <div className="mt-5 grid grid-cols-1 gap-3 border-t border-border pt-4 sm:grid-cols-3">
           <div className="border-t border-border pt-3">
-            <div className="text-[11px] font-medium text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Configured Buckets
             </div>
             <div className="mt-1 flex items-baseline gap-1.5 font-mono text-lg font-semibold text-foreground">
               <span>{buckets.length}</span>
-              <span className="text-[11px] font-normal text-muted-foreground">
+              <span className="text-xs font-normal text-muted-foreground">
                 targets
               </span>
             </div>
           </div>
 
           <div className="border-t border-border pt-3">
-            <div className="text-[11px] font-medium text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Primary Target
             </div>
             <div className="mt-1 truncate font-mono text-xs font-semibold text-foreground">
@@ -216,27 +216,27 @@ export function S3StorageSection({
           </div>
 
           <div className="border-t border-border pt-3">
-            <div className="text-[11px] font-medium text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Global Health
             </div>
             {buckets.length === 0 ? (
               <div className="mt-1 flex items-center gap-1.5 font-mono text-xs font-semibold text-muted-foreground">
-                <span className="size-1.5 rounded-full bg-muted-foreground/50" />
+                <span className="size-1.5 bg-muted-foreground/50" />
                 <span>Unconfigured</span>
               </div>
             ) : unreachableCount > 0 ? (
               <div className="mt-1 flex items-center gap-1.5 font-mono text-xs font-semibold text-destructive">
-                <span className="size-1.5 animate-pulse rounded-full bg-destructive" />
+                <span className="size-1.5 animate-pulse bg-destructive" />
                 <span>{unreachableCount} Unreachable</span>
               </div>
             ) : isAnyTesting ? (
               <div className="mt-1 flex items-center gap-1.5 font-mono text-xs font-semibold text-amber-600 dark:text-amber-400">
-                <span className="size-1.5 animate-pulse rounded-full bg-amber-500" />
+                <span className="size-1.5 animate-pulse bg-amber-500" />
                 <span>Checking...</span>
               </div>
             ) : (
               <div className="mt-1 flex items-center gap-1.5 font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                <span className="size-1.5 animate-pulse bg-emerald-500" />
                 <span>All Reachable ({buckets.length})</span>
               </div>
             )}
@@ -259,7 +259,7 @@ export function S3StorageSection({
             <span className="text-xs font-medium text-muted-foreground">
               Storage Buckets ({buckets.length})
             </span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               Cluster snapshots are uploaded to the default storage target
             </span>
           </div>
@@ -272,7 +272,7 @@ export function S3StorageSection({
                 <div
                   key={b.id}
                   className={cn(
-                    "relative flex flex-col justify-between rounded-lg border bg-card p-4 transition-all sm:p-5",
+                    "relative flex flex-col justify-between border bg-card tk-card p-4 transition-all sm:p-5",
                     b.isDefault
                       ? "border-border ring-1 ring-border"
                       : "border-border hover:border-border/80"
@@ -284,7 +284,7 @@ export function S3StorageSection({
                       <div className="flex items-center gap-2.5">
                         <div
                           className={cn(
-                            "flex size-8 items-center justify-center rounded-sm",
+                            "flex size-8 items-center justify-center",
                             b.isDefault
                               ? "bg-muted text-primary"
                               : "bg-muted text-muted-foreground"
@@ -300,7 +300,7 @@ export function S3StorageSection({
                             </h3>
 
                             {b.isDefault && (
-                              <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                              <span className="inline-flex items-center gap-1 border border-border bg-muted px-1.5 py-0.5 text-xs font-semibold text-primary">
                                 <ShieldCheck className="size-3" />
                                 <span>Default Target</span>
                               </span>
@@ -318,18 +318,18 @@ export function S3StorageSection({
                       {/* Right Status Badge */}
                       <div className="flex items-center gap-2">
                         {currentTest === "testing" ? (
-                          <span className="inline-flex items-center gap-1 rounded border border-muted bg-muted/40 px-2 py-0.5 font-mono text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1 border border-muted bg-muted/40 px-2 py-0.5 font-mono text-xs text-muted-foreground">
                             <Loader2 className="size-3 animate-spin text-primary" />
                             <span>Checking Handshake...</span>
                           </span>
                         ) : currentTest === "success" ? (
-                          <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
+                          <span className="inline-flex items-center gap-1 border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
                             <Check className="size-3 text-emerald-500" />
                             <span>Bucket OK (200)</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-                            <span className="size-1.5 rounded-full bg-emerald-500" />
+                          <span className="inline-flex items-center gap-1.5 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
+                            <span className="size-1.5 bg-emerald-500" />
                             <span>Connected</span>
                           </span>
                         )}
@@ -339,7 +339,7 @@ export function S3StorageSection({
                     {/* Metadata Technical Specs Grid */}
                     <div className="mt-3.5 grid grid-cols-1 gap-2.5 font-mono text-xs sm:grid-cols-2 md:grid-cols-4">
                       <div className="border-t border-border pt-3">
-                        <span className="block font-sans text-[10px] text-muted-foreground">
+                        <span className="block font-sans text-xs text-muted-foreground">
                           Endpoint
                         </span>
                         <div className="mt-0.5 flex items-center justify-between gap-1">
@@ -374,7 +374,7 @@ export function S3StorageSection({
                       </div>
 
                       <div className="border-t border-border pt-3">
-                        <span className="block font-sans text-[10px] text-muted-foreground">
+                        <span className="block font-sans text-xs text-muted-foreground">
                           Target Bucket
                         </span>
                         <div className="mt-0.5 truncate text-foreground">
@@ -383,7 +383,7 @@ export function S3StorageSection({
                       </div>
 
                       <div className="border-t border-border pt-3">
-                        <span className="block font-sans text-[10px] text-muted-foreground">
+                        <span className="block font-sans text-xs text-muted-foreground">
                           Access Key
                         </span>
                         <div className="mt-0.5 truncate text-foreground">
@@ -394,7 +394,7 @@ export function S3StorageSection({
                       </div>
 
                       <div className="border-t border-border pt-3">
-                        <span className="block font-sans text-[10px] text-muted-foreground">
+                        <span className="block font-sans text-xs text-muted-foreground">
                           URL Addressing Style
                         </span>
                         <div className="mt-0.5 text-foreground">
@@ -496,7 +496,7 @@ export function S3StorageSection({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="flex size-7 items-center justify-center rounded-sm bg-destructive/10 text-destructive">
+              <div className="flex size-7 items-center justify-center bg-destructive/10 text-destructive">
                 <AlertTriangle className="size-4" />
               </div>
               <DialogTitle className="text-base font-semibold text-destructive">
@@ -514,13 +514,13 @@ export function S3StorageSection({
                 <div className="font-semibold text-foreground">
                   {deleteTarget.name}
                 </div>
-                <div className="mt-1 text-[11px] text-muted-foreground">
+                <div className="mt-1 text-xs text-muted-foreground">
                   {deleteTarget.endpoint}/{deleteTarget.bucket}
                 </div>
               </div>
 
               {deleteTarget.isDefault && buckets.length > 1 && (
-                <div className="rounded border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px] text-amber-600 dark:text-amber-400">
+                <div className="border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-600 dark:text-amber-400">
                   Note: This is currently the default target. Another bucket
                   will automatically become the default storage target.
                 </div>

@@ -142,7 +142,7 @@ export function SettingsView() {
           title="Cluster Platform Settings"
           description="Configure cluster-wide operators, storage buckets, Git continuous integration, TLS domains, and telemetry policies."
           badge={
-            <span className="hidden items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-primary sm:inline-flex">
+            <span className="hidden items-center gap-1.5 border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-primary sm:inline-flex">
               <SettingsIcon className="size-3 text-primary" />
               <span>Global Orchestrator</span>
             </span>
@@ -155,7 +155,7 @@ export function SettingsView() {
         {/* Left Column: Vertical Navigation Tabs with smooth width transition */}
         <aside
           className={cn(
-            "w-full shrink-0 transition-[width] duration-200 ease-in-out lg:sticky lg:top-6",
+            "w-full shrink-0 transition-[width] duration-180 ease-in-out lg:sticky lg:top-6",
             isNavCollapsed ? "lg:w-[68px]" : "lg:w-64"
           )}
         >
@@ -174,9 +174,9 @@ export function SettingsView() {
         <main className="min-w-0 flex-1">
           <motion.div
             key={activeSection}
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
+            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
           >
             {activeSection === SETTINGS_SECTION.OVERVIEW && (
               <OverviewPanel onNavigateToTab={handleSectionChange} />

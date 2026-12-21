@@ -184,7 +184,7 @@ export function UsersPanel() {
   return (
     <div className="space-y-6">
       {/* 1. Team Members List Card */}
-      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Users}
           title="Team Members & Permissions"
@@ -206,7 +206,7 @@ export function UsersPanel() {
         <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
           <div className="overflow-x-auto">
             <table className="table-bleed w-full text-left text-xs">
-              <thead className="border-b border-border font-mono text-xs text-muted-foreground uppercase">
+              <thead className="tk-label border-b border-border text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Operator</th>
                   <th className="px-4 py-3 font-semibold">Assigned Role</th>
@@ -256,7 +256,7 @@ export function UsersPanel() {
 
                         <td className="px-4 py-3">
                           {isOwner ? (
-                            <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-primary uppercase">
+                            <span className="tk-label inline-flex items-center gap-1 border border-border bg-muted px-2 py-0.5 text-primary">
                               <Shield className="size-3" />
                               Owner
                             </span>
@@ -281,12 +281,12 @@ export function UsersPanel() {
                         <td className="px-4 py-3">
                           {user.twoFactorEnabled ? (
                             <span className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-500">
-                              <span className="size-1.5 rounded-full bg-emerald-500" />
+                              <span className="size-1.5 bg-emerald-500" />
                               <span>2FA Active</span>
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-                              <span className="size-1.5 rounded-full bg-muted-foreground" />
+                              <span className="size-1.5 bg-muted-foreground" />
                               <span>Not Configured</span>
                             </span>
                           )}
@@ -322,7 +322,7 @@ export function UsersPanel() {
 
       {/* 2. Active Invites Table */}
       {invites.length > 0 && (
-        <div className="space-y-4 rounded-md border border-border bg-card p-5 sm:p-6">
+        <div className="space-y-4 border border-border bg-card tk-card p-5 sm:p-6">
           <SettingsSectionHeader
             icon={Mail}
             title="Pending Invite Links"
@@ -332,7 +332,7 @@ export function UsersPanel() {
           <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
             <div className="overflow-x-auto">
               <table className="table-bleed w-full text-left text-xs">
-                <thead className="border-b border-border font-mono text-xs text-muted-foreground uppercase">
+                <thead className="tk-label border-b border-border text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold">
                       Recipient Email
@@ -351,11 +351,11 @@ export function UsersPanel() {
                         {inv.email}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="rounded bg-muted px-2 py-0.5 text-[10px] text-muted-foreground uppercase">
+                        <span className="tk-label bg-muted px-2 py-0.5 text-muted-foreground">
                           {inv.role}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-[11px] text-muted-foreground">
+                      <td className="px-4 py-3 text-xs text-muted-foreground">
                         {inv.expiresAt}
                       </td>
                       <td className="px-4 py-3 text-right" aria-label="Actions">
@@ -365,7 +365,7 @@ export function UsersPanel() {
                             variant="outline"
                             size="xs"
                             onClick={() => handleCopyLink(inv.id, inv.token)}
-                            className="gap-1 text-[11px]"
+                            className="gap-1 text-xs"
                             title={
                               copiedTokenId === inv.id
                                 ? "Copied invite link"
@@ -396,7 +396,7 @@ export function UsersPanel() {
                             onClick={() =>
                               revokeUserInviteMutation.mutate(inv.id)
                             }
-                            className="text-[11px] text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            className="text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           >
                             Revoke
                           </Button>
@@ -427,7 +427,7 @@ export function UsersPanel() {
 
           {generatedInvite ? (
             <div className="space-y-4 py-2 text-xs">
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 font-medium text-emerald-500">
+              <div className="flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 p-3 font-medium text-emerald-500">
                 <CheckCircle2 className="size-4 shrink-0" />
                 <span>
                   Invitation link generated for {generatedInvite.email}!
@@ -435,7 +435,7 @@ export function UsersPanel() {
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-[11px] font-medium text-muted-foreground">
+                <span className="block text-xs font-medium text-muted-foreground">
                   Shareable Invite Link
                 </span>
                 <div className="flex gap-2">
@@ -510,7 +510,7 @@ export function UsersPanel() {
                     }
                     className="text-xs"
                   />
-                  <FieldError id="invite-email-error" className="text-[11px]">
+                  <FieldError id="invite-email-error" className="text-xs">
                     {errors.inviteEmail}
                   </FieldError>
                 </Field>
@@ -527,7 +527,7 @@ export function UsersPanel() {
                       options={INVITE_ROLE_OPTIONS}
                       searchPlaceholder="Search role..."
                     />
-                    <FieldError id="invite-role-error" className="text-[11px]">
+                    <FieldError id="invite-role-error" className="text-xs">
                       {errors.inviteRole}
                     </FieldError>
                   </Field>
@@ -545,7 +545,7 @@ export function UsersPanel() {
                     />
                     <FieldError
                       id="invite-expiry-error"
-                      className="text-[11px]"
+                      className="text-xs"
                     >
                       {errors.inviteExpiryDays}
                     </FieldError>

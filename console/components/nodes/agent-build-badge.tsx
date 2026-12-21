@@ -43,7 +43,7 @@ export function AgentBuildBadge({
           onUpdate()
         }}
         className={cn(
-          "relative z-10 shrink-0 rounded-sm border px-1.5 py-0.5 text-[10px] font-medium transition-colors hover:bg-amber-500/20",
+          "relative z-10 shrink-0 border px-1.5 py-0.5 text-xs font-medium transition-colors hover:bg-amber-500/20",
           className
         )}
       >
@@ -55,7 +55,7 @@ export function AgentBuildBadge({
     <span
       title={title}
       className={cn(
-        "shrink-0 rounded-sm border px-1.5 py-0.5 text-[10px] font-medium",
+        "shrink-0 border px-1.5 py-0.5 text-xs font-medium",
         className
       )}
     >

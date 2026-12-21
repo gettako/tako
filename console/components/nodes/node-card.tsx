@@ -72,7 +72,7 @@ export function NodeCard({
   const loc = formatNodeLocation(node.location)
 
   return (
-    <div className="group relative flex flex-col justify-between rounded-md border border-border bg-card p-4 transition-colors hover:border-foreground">
+    <div className="group relative flex flex-col justify-between border border-border bg-card tk-card p-4 transition-colors hover:border-foreground">
       <div className="min-w-0">
         {/* Top Header: Identity, OS, Name, Role */}
         <div className="flex items-start justify-between gap-2.5">
@@ -82,7 +82,7 @@ export function NodeCard({
               <OsIcon os={node.os} className="size-4" />
               <span
                 className={cn(
-                  "absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-card",
+                  "absolute -right-0.5 -bottom-0.5 size-2 ring-2 ring-card",
                   statusDotClass(node.status),
                   isOnline && "animate-pulse"
                 )}
@@ -93,7 +93,7 @@ export function NodeCard({
             <div className="min-w-0 flex-1">
               <Link
                 href={`/nodes/${node.id}`}
-                className="block truncate text-sm font-semibold text-foreground transition-colors after:absolute after:inset-0 after:rounded-lg hover:text-primary hover:underline"
+                className="block truncate text-sm font-semibold text-foreground transition-colors after:absolute after:inset-0 hover:text-primary hover:underline"
                 title={node.name}
               >
                 {node.name}
@@ -122,7 +122,7 @@ export function NodeCard({
           <button
             type="button"
             onClick={handleCopyIp}
-            className="group/ip relative z-10 inline-flex items-center gap-1.5 rounded bg-muted/40 px-2 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="group/ip relative z-10 inline-flex items-center gap-1.5 bg-muted/40 px-2 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             title={
               copied
                 ? "Copied IP address"
@@ -141,7 +141,7 @@ export function NodeCard({
                 title={loc.country}
                 width={14}
                 height={9}
-                className="h-2.5 shrink-0 rounded-[1px]"
+                className="h-2.5 shrink-0"
               />
             )}
             <span className="font-medium text-foreground">
@@ -216,7 +216,7 @@ export function NodeCard({
         {/* 3-Row Aligned Resource Gauges */}
         <div className="mt-3 border-t border-border pt-3 font-mono text-xs">
           {/* Hardware Specs Line Before Bars */}
-          <div className="flex items-center justify-between pb-2 text-[10px] text-muted-foreground">
+          <div className="flex items-center justify-between pb-2 text-xs text-muted-foreground">
             <span>
               <strong className="font-semibold text-foreground">
                 {node.totalCores}
@@ -246,17 +246,17 @@ export function NodeCard({
           <div className="space-y-2 pt-2">
             {/* Row 1: CPU */}
             <div
-              className="flex items-center gap-2.5 text-[10px]"
+              className="flex items-center gap-2.5 text-xs"
               title={`CPU: ${node.cpuPercent}% (${node.totalCores} ${node.totalCores === 1 ? "core" : "cores"})`}
             >
               <span className="flex w-13 shrink-0 items-center gap-1.5 text-muted-foreground">
                 <Cpu className="size-3 text-muted-foreground" />
                 <span>CPU</span>
               </span>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+              <div className="h-1.5 flex-1 overflow-hidden bg-muted">
                 <div
                   className={cn(
-                    "h-full rounded-full transition-all duration-300",
+                    "h-full transition-all duration-240",
                     node.cpuPercent > 80
                       ? "bg-destructive"
                       : node.cpuPercent > 60
@@ -282,17 +282,17 @@ export function NodeCard({
 
             {/* Row 2: Memory (RAM) */}
             <div
-              className="flex items-center gap-2.5 text-[10px]"
+              className="flex items-center gap-2.5 text-xs"
               title={`Memory: ${node.memoryPercent}% (${node.totalMemoryGb} GiB)`}
             >
               <span className="flex w-13 shrink-0 items-center gap-1.5 text-muted-foreground">
                 <Server className="size-3 text-muted-foreground" />
                 <span>RAM</span>
               </span>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+              <div className="h-1.5 flex-1 overflow-hidden bg-muted">
                 <div
                   className={cn(
-                    "h-full rounded-full transition-all duration-300",
+                    "h-full transition-all duration-240",
                     node.memoryPercent > 80
                       ? "bg-destructive"
                       : node.memoryPercent > 60
@@ -318,17 +318,17 @@ export function NodeCard({
 
             {/* Row 3: Disk */}
             <div
-              className="flex items-center gap-2.5 text-[10px]"
+              className="flex items-center gap-2.5 text-xs"
               title={`Disk: ${node.diskPercent}%${node.diskTotalGb ? ` (${node.diskTotalGb} GB)` : ""}`}
             >
               <span className="flex w-13 shrink-0 items-center gap-1.5 text-muted-foreground">
                 <HardDrive className="size-3 text-muted-foreground" />
                 <span>Disk</span>
               </span>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+              <div className="h-1.5 flex-1 overflow-hidden bg-muted">
                 <div
                   className={cn(
-                    "h-full rounded-full bg-muted-foreground/60 transition-all duration-300",
+                    "h-full bg-muted-foreground/60 transition-all duration-240",
                     node.diskPercent > 85 && "bg-destructive",
                     node.diskPercent > 70 &&
                       node.diskPercent <= 85 &&

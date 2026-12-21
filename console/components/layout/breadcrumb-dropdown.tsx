@@ -65,7 +65,7 @@ export function BreadcrumbDropdown({
           aria-expanded={isOpen}
           aria-haspopup="menu"
           className={cn(
-            "group inline-flex max-w-[200px] items-center gap-1 rounded px-1.5 py-0.5 font-medium text-foreground transition-colors hover:bg-muted/80 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden sm:max-w-[260px]",
+            "group inline-flex max-w-[200px] items-center gap-1 px-1.5 py-0.5 font-medium text-foreground transition-colors hover:bg-muted/80 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden sm:max-w-[260px]",
             isOpen && "bg-muted text-foreground"
           )}
           title={`Switch service (currently ${label})`}
@@ -73,13 +73,13 @@ export function BreadcrumbDropdown({
           <span className="truncate">{label}</span>
           <ChevronDown
             className={cn(
-              "size-3 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-foreground",
+              "size-3 shrink-0 text-muted-foreground transition-transform duration-120 group-hover:text-foreground",
               isOpen && "rotate-180 text-foreground"
             )}
           />
         </button>
       ) : (
-        <div className="inline-flex items-center rounded transition-colors hover:bg-muted/60">
+        <div className="inline-flex items-center transition-colors hover:bg-muted/60">
           <Link
             href={href}
             className="max-w-[130px] truncate px-1 py-0.5 transition-colors hover:text-foreground hover:underline"
@@ -93,14 +93,14 @@ export function BreadcrumbDropdown({
             aria-expanded={isOpen}
             aria-haspopup="menu"
             className={cn(
-              "rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden",
+              "p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden",
               isOpen && "bg-muted text-foreground"
             )}
             title={`Switch project (currently ${label})`}
           >
             <ChevronDown
               className={cn(
-                "size-3 transition-transform duration-150",
+                "size-3 transition-transform duration-120",
                 isOpen && "rotate-180"
               )}
             />
@@ -113,7 +113,7 @@ export function BreadcrumbDropdown({
         <div
           role="menu"
           aria-orientation="vertical"
-          className="absolute top-full left-0 z-50 mt-1 max-w-[320px] min-w-[220px] animate-in rounded-md border border-border bg-popover p-1 shadow-lg ring-1 ring-black/5 fade-in-0 zoom-in-95"
+          className="absolute top-full left-0 z-50 mt-1 max-w-[320px] min-w-[220px] animate-in border border-border bg-popover p-1 ring-1 ring-black/5 fade-in-0 slide-in-from-bottom-1"
         >
           <div className="max-h-60 overflow-y-auto py-0.5">
             {items.map((item) => {
@@ -125,7 +125,7 @@ export function BreadcrumbDropdown({
                   onClick={() => setIsOpen(false)}
                   role="menuitem"
                   className={cn(
-                    "flex items-center justify-between gap-2.5 rounded px-2.5 py-1.5 text-xs transition-colors",
+                    "flex items-center justify-between gap-2.5 px-2.5 py-1.5 text-xs transition-colors",
                     active
                       ? "bg-muted font-semibold text-foreground"
                       : "text-foreground hover:bg-muted"

@@ -37,7 +37,7 @@ function DropdownMenuContent({
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
           className={cn(
-            "min-w-44 overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md backdrop-blur-md duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "min-w-44 overflow-hidden border border-border bg-popover p-1 text-popover-foreground duration-[160ms] outline-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-1 data-closed:duration-120 data-closed:animate-out data-closed:fade-out-0",
             className
           )}
           {...props}
@@ -54,7 +54,7 @@ function DropdownMenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-1.5 text-xs text-foreground transition-colors outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+        "relative flex cursor-pointer items-center gap-2 px-2.5 py-1.5 text-xs text-foreground transition-colors outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
         className
       )}
       {...props}
@@ -83,7 +83,7 @@ function DropdownMenuLabel({
     <div
       data-slot="dropdown-menu-label"
       className={cn(
-        "px-2.5 py-1 font-mono text-xs font-medium tracking-wider text-muted-foreground uppercase",
+        "tk-label px-2.5 py-1 text-muted-foreground",
         className
       )}
       {...props}

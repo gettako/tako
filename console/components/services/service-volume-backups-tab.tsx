@@ -327,12 +327,12 @@ export function ServiceVolumeBackupsTab({
     <div className="space-y-6">
       {/* Empty mounted volumes guidance */}
       {mountedVolumes.length === 0 && (
-        <div className="flex flex-col gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border border-amber-500/30 bg-amber-500/10 p-4 text-xs sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-2.5 text-amber-600 dark:text-amber-400">
             <HardDrive className="mt-0.5 size-4 shrink-0" />
             <div>
               <p className="font-semibold">No persistent volumes mounted yet</p>
-              <p className="mt-0.5 text-[11px] opacity-90">
+              <p className="mt-0.5 text-xs opacity-90">
                 Attach a Docker named volume or bind mount under Service
                 Settings &rarr; Storage &amp; Volumes, or specify a volume path
                 manually when creating a backup plan.
@@ -356,7 +356,7 @@ export function ServiceVolumeBackupsTab({
       {actionError && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-500"
+          className="flex items-center justify-between gap-3 border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-500"
         >
           <div className="flex items-center gap-2">
             <AlertTriangle className="size-4 shrink-0" />
@@ -375,21 +375,21 @@ export function ServiceVolumeBackupsTab({
       )}
 
       {actionSuccess && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-500">
+        <div className="flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-500">
           <Check className="size-4 shrink-0" />
           <span>{actionSuccess}</span>
         </div>
       )}
 
       {/* 1. Backup Plans / Schedules */}
-      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+      <div className="overflow-hidden border border-border bg-card tk-card">
         <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-semibold flex items-center gap-2 text-foreground">
               <HardDrive className="size-4 text-primary" />
               <span>Volume Backup Schedules</span>
             </h2>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Schedule encrypted, SHA-256 verified backups of persistent Docker
               volumes and bind mounts to S3 or local node storage.
             </p>
@@ -443,12 +443,12 @@ export function ServiceVolumeBackupsTab({
                     <span className="font-mono text-xs font-semibold text-foreground">
                       {cfg.volumeSource} &rarr; {cfg.volumeTarget}
                     </span>
-                    <span className="rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-xs text-muted-foreground uppercase">
+                    <span className="tk-label border border-border bg-muted/50 px-1.5 py-0.5 text-muted-foreground">
                       {cfg.volumeType}
                     </span>
                     <span
                       className={cn(
-                        "rounded-full border px-2 py-0.5 font-mono text-xs font-medium",
+                        "border px-2 py-0.5 font-mono text-xs font-medium",
                         cfg.enabled
                           ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
                           : "border-border bg-muted/50 text-muted-foreground"
@@ -515,12 +515,12 @@ export function ServiceVolumeBackupsTab({
       </div>
 
       {/* 2. Backup History */}
-      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+      <div className="overflow-hidden border border-border bg-card tk-card">
         <div className="border-b border-border px-4 py-3">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-semibold flex items-center gap-2 text-foreground">
             <Archive className="size-4 text-primary" />
             <span>Volume Backup History</span>
-            <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
+            <span className="border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
               {backups.length}
             </span>
           </h2>
@@ -528,7 +528,7 @@ export function ServiceVolumeBackupsTab({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[740px] text-left font-mono text-xs">
-            <thead className="border-b border-border text-[11px] text-muted-foreground uppercase">
+            <thead className="tk-label border-b border-border text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Volume / Archive</th>
                 <th className="px-4 py-2.5 font-semibold">Size</th>
@@ -562,7 +562,7 @@ export function ServiceVolumeBackupsTab({
                       <div className="font-semibold text-foreground">
                         {b.filename}
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         {b.volumeSource} &rarr; {b.volumeTarget}
                       </div>
                     </td>
@@ -570,14 +570,14 @@ export function ServiceVolumeBackupsTab({
                       {formatBackupBytes(b.sizeBytes)}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="rounded border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] text-foreground uppercase">
+                      <span className="tk-label border border-border bg-muted/50 px-1.5 py-0.5 text-foreground">
                         {b.storageSource === "s3" ? "S3" : "Local"}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">
                       {b.checksum ? (
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[11px]">
+                          <span className="text-xs">
                             {b.checksum.replace(/^sha256:/, "").slice(0, 12)}...
                           </span>
                           <button
@@ -600,7 +600,7 @@ export function ServiceVolumeBackupsTab({
                     <td className="px-4 py-3">
                       <span
                         className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize",
+                          "inline-flex items-center gap-1.5 border px-2 py-0.5 text-xs font-medium capitalize",
                           statusBadge(b.status)
                         )}
                       >
@@ -622,7 +622,7 @@ export function ServiceVolumeBackupsTab({
                           size="xs"
                           disabled={b.status !== "completed"}
                           onClick={() => setRestoreTarget(b)}
-                          className="gap-1 text-[11px]"
+                          className="gap-1 text-xs"
                         >
                           <RotateCcw className="size-3" />
                           <span>Restore</span>
@@ -680,7 +680,7 @@ export function ServiceVolumeBackupsTab({
                           setVolumeTarget(vol.target)
                         }}
                         className={cn(
-                          "rounded border px-2 py-1 font-mono text-xs transition-colors",
+                          "border px-2 py-1 font-mono text-xs transition-colors",
                           volumeSource === vol.source &&
                             volumeTarget === vol.target
                             ? "border-foreground bg-muted text-foreground"
@@ -707,7 +707,7 @@ export function ServiceVolumeBackupsTab({
                         e.target.value === "bind" ? "bind" : "volume"
                       )
                     }
-                    className="h-9 rounded-md border border-input bg-background px-2.5 text-xs"
+                    className="h-9 border border-input bg-background px-2.5 text-xs"
                   >
                     <option value="volume">Docker Volume</option>
                     <option value="bind">Bind Mount</option>
@@ -801,7 +801,7 @@ export function ServiceVolumeBackupsTab({
 
                 <Field>
                   <FieldLabel className="text-xs">Schedule Status</FieldLabel>
-                  <div className="flex h-9 items-center justify-between rounded border border-border bg-muted/20 px-3">
+                  <div className="flex h-9 items-center justify-between border border-border bg-muted/20 px-3">
                     <span className="font-mono text-xs">
                       {enabled ? "Enabled" : "Paused"}
                     </span>
@@ -810,13 +810,13 @@ export function ServiceVolumeBackupsTab({
                       aria-label="Toggle volume backup schedule"
                       onClick={() => setEnabled((prev) => !prev)}
                       className={cn(
-                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
-                        enabled ? "bg-foreground" : "bg-muted"
+                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
+                        enabled ? "bg-primary" : "bg-muted"
                       )}
                     >
                       <span
                         className={cn(
-                          "pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-xs transition-transform",
+                          "pointer-events-none inline-block size-4 transform bg-white transition-transform",
                           enabled ? "translate-x-4" : "translate-x-0"
                         )}
                       />
@@ -875,7 +875,7 @@ export function ServiceVolumeBackupsTab({
           </DialogHeader>
 
           {restoreTarget && (
-            <div className="space-y-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-400">
+            <div className="space-y-2 border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-400">
               <p className="font-semibold">
                 Target: {restoreTarget.volumeSource} &rarr;{" "}
                 {restoreTarget.volumeTarget}
@@ -884,7 +884,7 @@ export function ServiceVolumeBackupsTab({
                 Archive: {restoreTarget.filename} (
                 {formatBackupBytes(restoreTarget.sizeBytes)})
               </p>
-              <p className="text-[11px]">
+              <p className="text-xs">
                 Existing files inside this volume will be replaced by the backup
                 archive.
               </p>
@@ -938,7 +938,7 @@ export function ServiceVolumeBackupsTab({
           </DialogHeader>
 
           {deleteTarget && (
-            <div className="rounded-md border border-border bg-muted/30 p-3 font-mono text-xs">
+            <div className="border border-border bg-muted/30 p-3 font-mono text-xs">
               {deleteTarget.filename}
             </div>
           )}

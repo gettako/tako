@@ -84,14 +84,14 @@ export function DeploymentHistoryTable({
   }, [deployments, searchQuery, statusFilter])
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+    <div className="overflow-hidden border border-border bg-card tk-card">
       {/* Table Toolbar */}
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h3 className="text-sm font-semibold tracking-tight text-foreground">
+          <h3 className="text-sm font-semibold text-foreground">
             All Deployments
           </h3>
-          <span className="rounded-full border border-border/80 bg-muted/60 px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
+          <span className="border border-border/80 bg-muted/60 px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
             {deployments.length}
           </span>
           <span className="hidden font-mono text-xs text-muted-foreground md:inline">
@@ -102,7 +102,7 @@ export function DeploymentHistoryTable({
         {/* Quick Filter Search & Actions */}
         <div className="flex flex-wrap items-center gap-2">
           <fieldset
-            className="order-3 flex max-w-full min-w-0 basis-full [scrollbar-width:none] items-center overflow-x-auto rounded-md border border-border bg-background p-0.5 font-mono text-xs sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
+            className="order-3 flex max-w-full min-w-0 basis-full [scrollbar-width:none] items-center overflow-x-auto border border-border bg-background p-0.5 font-mono text-xs sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
             aria-label="Filter deployments by status"
           >
             {DEPLOYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
@@ -112,7 +112,7 @@ export function DeploymentHistoryTable({
                 onClick={() => setStatusFilter(opt.value)}
                 aria-pressed={statusFilter === opt.value}
                 className={cn(
-                  "shrink-0 rounded px-2 py-1 whitespace-nowrap transition-colors",
+                  "shrink-0 px-2 py-1 whitespace-nowrap transition-colors",
                   statusFilter === opt.value
                     ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -169,7 +169,7 @@ export function DeploymentHistoryTable({
       {/* Table Structure */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-border font-mono text-xs tracking-wider text-muted-foreground uppercase">
+          <thead className="tk-label border-b border-border text-muted-foreground">
             <tr>
               <th className="w-[180px] px-4 py-3 font-semibold">Commit</th>
               <th className="px-4 py-3 font-semibold">Message & Trigger</th>
@@ -264,7 +264,7 @@ export function DeploymentHistoryTable({
                               : dep.commitHash}
                           </span>
                           {dep.isRollback && (
-                            <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0 font-mono text-xs font-medium text-amber-500 uppercase">
+                            <span className="tk-label border border-amber-500/30 bg-amber-500/10 px-1.5 py-0 text-amber-500">
                               Rollback
                             </span>
                           )}
@@ -303,7 +303,7 @@ export function DeploymentHistoryTable({
                       >
                         <div
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium",
+                            "inline-flex items-center gap-1.5 border px-2.5 py-0.5 font-mono text-xs font-medium",
                             statusMeta.badgeClass
                           )}
                         >
@@ -318,7 +318,7 @@ export function DeploymentHistoryTable({
                           ) : (
                             <span
                               className={cn(
-                                "size-1.5 rounded-full",
+                                "size-1.5",
                                 statusMeta.dotClass
                               )}
                             />
@@ -339,7 +339,7 @@ export function DeploymentHistoryTable({
                         <span className="font-medium text-foreground/90">
                           {dep.startedAt}
                         </span>
-                        <span className="text-[10px] text-muted-foreground/70">
+                        <span className="text-xs text-muted-foreground/70">
                           Verified Revision
                         </span>
                       </button>
@@ -422,7 +422,7 @@ export function DeploymentHistoryTable({
           Showing {filteredDeployments.length} of {deployments.length} releases
         </span>
         {selectedDeploymentId && (
-          <span className="text-[11px] text-primary">
+          <span className="text-xs text-primary">
             Inspecting release:{" "}
             {deployments
               .find((d) => d.id === selectedDeploymentId)

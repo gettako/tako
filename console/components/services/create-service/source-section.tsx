@@ -86,7 +86,7 @@ function BranchField({
           className="pl-8 font-mono text-xs"
         />
       </div>
-      <FieldError id={errorId} className="text-[11px]">
+      <FieldError id={errorId} className="text-xs">
         {error}
       </FieldError>
     </Field>
@@ -117,7 +117,7 @@ function BuildPathField({
         aria-describedby={error ? errorId : undefined}
         className="font-mono text-xs"
       />
-      <FieldError id={errorId} className="text-[11px]">
+      <FieldError id={errorId} className="text-xs">
         {error}
       </FieldError>
     </Field>
@@ -189,7 +189,7 @@ export function SourceSection({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3
           id="create-service-source"
-          className="text-xs font-semibold text-foreground"
+          className="text-sm font-semibold text-foreground"
         >
           Source
         </h3>
@@ -206,7 +206,7 @@ export function SourceSection({
                   aria-pressed={form.sourceMode === mode}
                   onClick={() => set({ sourceMode: mode })}
                   className={cn(
-                    "flex flex-1 items-center justify-center gap-1 rounded-md border px-1.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:flex-none sm:gap-1.5 sm:px-2.5",
+                    "flex flex-1 items-center justify-center gap-1 border px-1.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:flex-none sm:gap-1.5 sm:px-2.5",
                     choiceClass(form.sourceMode === mode)
                   )}
                 >
@@ -236,10 +236,10 @@ export function SourceSection({
               className="pl-8 font-mono text-xs"
             />
           </div>
-          <FieldError id="service-docker-image-error" className="text-[11px]">
+          <FieldError id="service-docker-image-error" className="text-xs">
             {errors.dockerImage}
           </FieldError>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Any Docker Hub, GHCR, or private registry reference, for example
             nginx:alpine.
           </span>
@@ -272,7 +272,7 @@ export function SourceSection({
                 placeholder="Select GitHub account..."
                 searchPlaceholder="Search accounts..."
               />
-              <FieldError id="service-account-error" className="text-[11px]">
+              <FieldError id="service-account-error" className="text-xs">
                 {errors.selectedAccount}
               </FieldError>
             </Field>
@@ -285,7 +285,7 @@ export function SourceSection({
                 placeholder="Select repository..."
                 searchPlaceholder="Search repository..."
               />
-              <FieldError id="service-repo-error" className="text-[11px]">
+              <FieldError id="service-repo-error" className="text-xs">
                 {errors.selectedRepo}
               </FieldError>
             </Field>
@@ -316,7 +316,7 @@ export function SourceSection({
                 className="pl-8 font-mono text-xs"
               />
             </div>
-            <FieldError id="service-git-url-error" className="text-[11px]">
+            <FieldError id="service-git-url-error" className="text-xs">
               {errors.publicGitUrl}
             </FieldError>
           </Field>
@@ -341,20 +341,20 @@ export function SourceSection({
                 aria-pressed={form.selectedComposeTemplate === tmpl.id}
                 onClick={() => onTemplateChange(tmpl.id)}
                 className={cn(
-                  "rounded-md border p-2.5 text-left transition-colors",
+                  "border p-2.5 text-left transition-colors",
                   choiceClass(form.selectedComposeTemplate === tmpl.id)
                 )}
               >
                 <div className="text-xs font-semibold text-foreground">
                   {tmpl.title}
                 </div>
-                <div className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
+                <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                   {tmpl.description}
                 </div>
               </button>
             ))}
           </div>
-          <FieldError id="service-template-error" className="text-[11px]">
+          <FieldError id="service-template-error" className="text-xs">
             {errors.selectedComposeTemplate}
           </FieldError>
         </div>

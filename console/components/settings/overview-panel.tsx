@@ -323,7 +323,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   return (
     <div className="space-y-6">
       {/* 1. Control plane */}
-      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Sliders}
           title="Tako Control Plane Specifications"
@@ -331,7 +331,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           action={
             <div
               className={cn(
-                "inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs font-medium",
+                "inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-xs font-medium",
                 isClusterHealthy
                   ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
                   : "border-amber-500/30 bg-amber-500/10 text-amber-500"
@@ -348,30 +348,30 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         {/* Telemetry Metrics Grid */}
         <div className="grid grid-cols-2 gap-4 border-y border-border py-4 font-mono text-xs sm:grid-cols-4">
           <div className="space-y-1">
-            <span className="block font-sans text-[11px] text-muted-foreground">
+            <span className="block font-sans text-xs text-muted-foreground">
               Control Plane
             </span>
             <span className="font-semibold text-foreground">Single master</span>
-            <span className="block truncate text-[10px] text-muted-foreground">
+            <span className="block truncate text-xs text-muted-foreground">
               {masterNode?.name || "No master"} · SQLite
             </span>
           </div>
 
           <div className="space-y-1">
-            <span className="block font-sans text-[11px] text-muted-foreground">
+            <span className="block font-sans text-xs text-muted-foreground">
               gRPC Transport
             </span>
             <span className="font-semibold text-foreground">
               Port {settings.masterGrpcPort || DEFAULT_PORTS.GRPC}
             </span>
-            <span className="flex items-center gap-1 text-[10px] text-emerald-500">
+            <span className="flex items-center gap-1 text-xs text-emerald-500">
               <ShieldCheck className="size-3" />
               <span>HTTP/2 mTLS</span>
             </span>
           </div>
 
           <div className="space-y-1">
-            <span className="block font-sans text-[11px] text-muted-foreground">
+            <span className="block font-sans text-xs text-muted-foreground">
               Master Endpoint
             </span>
             <span className="block truncate font-semibold text-foreground">
@@ -380,7 +380,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           </div>
 
           <div className="space-y-1">
-            <span className="block font-sans text-[11px] text-muted-foreground">
+            <span className="block font-sans text-xs text-muted-foreground">
               Nodes
             </span>
             <span className="font-semibold text-foreground">
@@ -399,23 +399,23 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   {systemVersion?.currentVersion || "unknown"}
                 </span>
                 {systemVersion?.updateAvailable ? (
-                  <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
+                  <span className="border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
                     Update Available
                     {systemVersion.commitsBehind
                       ? ` (${systemVersion.commitsBehind} commits behind)`
                       : ""}
                   </span>
                 ) : systemVersion?.updateStatus === "up_to_date" ? (
-                  <span className="rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-500">
+                  <span className="border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-500">
                     Up to date
                   </span>
                 ) : (
-                  <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
+                  <span className="border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
                     Update status unknown
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {systemVersion?.releaseNotes ||
                   "Check for updates to compare this build with main."}
               </p>
@@ -451,7 +451,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
       {/* 2. Proactive Attention Notice (subsystems that need action, if any) */}
       {attentionItems.length > 0 && (
-        <div className="space-y-2.5 rounded-md border border-border bg-card p-4">
+        <div className="space-y-2.5 border border-border bg-card tk-card p-4">
           <div className="flex items-center gap-2.5 text-xs">
             <Info className="size-4 shrink-0 text-amber-500" />
             <span className="text-foreground">
@@ -473,11 +473,11 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs transition-colors hover:bg-muted"
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className="size-1.5 shrink-0 rounded-full bg-amber-500" />
+                  <span className="size-1.5 shrink-0 bg-amber-500" />
                   <span className="truncate font-medium text-foreground">
                     {item.title}
                   </span>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">
+                  <span className="shrink-0 text-xs text-muted-foreground">
                     — {item.statusText}
                   </span>
                 </span>
@@ -492,7 +492,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       )}
 
       {/* 3. Platform Configuration & Subsystem Matrix (8 Domains) */}
-      <div className="space-y-4 rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="space-y-4 border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Server}
           title="Platform Subsystem & Configuration Readiness"
@@ -504,7 +504,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           }
         />
 
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-px overflow-hidden border border-border bg-border md:grid-cols-2">
           {subsystemItems.map((item) => {
             const Icon = item.icon
             return (
@@ -526,7 +526,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                       </span>
                       <span
                         className={cn(
-                          "rounded px-1.5 py-0.5 font-mono text-xs font-medium",
+                          "px-1.5 py-0.5 font-mono text-xs font-medium",
                           item.status === "healthy" &&
                             "border border-emerald-500/30 bg-emerald-500/10 text-emerald-500",
                           item.status === "warning" &&
@@ -542,7 +542,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                     <p className="truncate font-mono text-xs font-medium text-foreground">
                       {item.headline}
                     </p>
-                    <p className="line-clamp-1 text-[11px] text-muted-foreground">
+                    <p className="line-clamp-1 text-xs text-muted-foreground">
                       {item.subline}
                     </p>
                   </div>
@@ -617,7 +617,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
             {/* Target Component Selection */}
             <div className="space-y-1.5 pb-2">
-              <label className="text-[11px] font-medium text-foreground">
+              <label className="text-xs font-medium text-foreground">
                 Update Scope
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -639,16 +639,16 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                     disabled={isUpdating}
                     onClick={() => setUpdateTarget(item.id)}
                     className={cn(
-                      "flex flex-col items-start rounded-md border p-2 text-left transition-colors",
+                      "flex flex-col items-start border p-2 text-left transition-colors",
                       updateTarget === item.id
                         ? "border-foreground bg-muted text-primary"
                         : "border-border bg-muted/20 text-muted-foreground hover:bg-muted/40"
                     )}
                   >
-                    <span className="text-[11px] font-semibold text-foreground">
+                    <span className="text-xs font-semibold text-foreground">
                       {item.label}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {item.desc}
                     </span>
                   </button>
@@ -658,7 +658,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
             {updateTarget === "all" && channelInfo && (
               <div className="space-y-1.5 pb-2">
-                <span className="block text-[11px] font-medium text-foreground">
+                <span className="block text-xs font-medium text-foreground">
                   Channel
                 </span>
                 <div className="grid grid-cols-2 gap-2">
@@ -676,7 +676,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                           setConfirmSwitch(false)
                         }}
                         className={cn(
-                          "rounded-md border p-2 text-left text-[11px] font-semibold capitalize transition-colors",
+                          "border p-2 text-left text-xs font-semibold capitalize transition-colors",
                           selected
                             ? "border-foreground bg-muted text-primary"
                             : "border-border bg-muted/20 text-foreground hover:bg-muted/40"
@@ -688,12 +688,12 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   })}
                 </div>
                 {switchOption && !switchOption.allowed && (
-                  <p className="text-[11px] leading-relaxed text-destructive">
+                  <p className="text-xs leading-relaxed text-destructive">
                     {switchOption.reason}
                   </p>
                 )}
                 {switchOption?.allowed && switchOption.requiresConfirmation && (
-                  <label className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
+                  <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
                     <input
                       type="checkbox"
                       className="mt-0.5"
@@ -711,7 +711,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 <ShieldCheck className="size-3.5 shrink-0" />
                 <span>Snapshot first, checked per node</span>
               </div>
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 A database snapshot is taken before anything restarts. The
                 whole-cluster update builds the new version while everything
                 keeps running, then restarts workers one at a time and the
@@ -725,14 +725,14 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             !switchOption &&
             systemVersion?.incoming?.length ? (
               <div className="space-y-1.5">
-                <span className="text-[11px] font-medium text-foreground">
+                <span className="text-xs font-medium text-foreground">
                   Coming in (
                   {systemVersion.commitsBehind ?? systemVersion.incoming.length}
                   )
                 </span>
                 <ul className="max-h-32 space-y-1 overflow-y-auto border-t border-border pt-3">
                   {systemVersion.incoming.map((c) => (
-                    <li key={c.sha} className="flex gap-2 text-[11px]">
+                    <li key={c.sha} className="flex gap-2 text-xs">
                       <span className="shrink-0 font-mono text-muted-foreground">
                         {c.sha.slice(0, 7)}
                       </span>
@@ -743,7 +743,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   ))}
                   {(systemVersion.commitsBehind ?? 0) >
                     systemVersion.incoming.length && (
-                    <li className="text-[11px] text-muted-foreground">
+                    <li className="text-xs text-muted-foreground">
                       and{" "}
                       {(systemVersion.commitsBehind ?? 0) -
                         systemVersion.incoming.length}{" "}
@@ -756,7 +756,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
             {updateTarget === "all" && !switchOption && nodes.length > 1 && (
               <div className="space-y-1.5">
-                <span className="text-[11px] font-medium text-foreground">
+                <span className="text-xs font-medium text-foreground">
                   Only these nodes
                   <span className="font-normal text-muted-foreground">
                     {" "}
@@ -767,7 +767,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   {nodes.map((node) => (
                     <label
                       key={node.id}
-                      className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
+                      className="flex items-center gap-1.5 text-xs text-muted-foreground"
                     >
                       <input
                         type="checkbox"
@@ -792,11 +792,11 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               <OtaProgress run={otaRun} reconnecting={otaReconnecting} />
             )}
             {otaError && (
-              <p className="text-[11px] text-destructive">{otaError}</p>
+              <p className="text-xs text-destructive">{otaError}</p>
             )}
 
             {updateDone && (
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-500">
+              <div className="flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-500">
                 <CheckCircle2 className="size-4 shrink-0" />
                 <span>
                   Update dispatched successfully! Control plane and nodes are

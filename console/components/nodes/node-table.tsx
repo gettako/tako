@@ -71,9 +71,9 @@ export function NodeTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-md border border-border bg-card">
+    <div className="overflow-x-auto border border-border bg-card tk-card">
       <table className="w-full text-left text-xs whitespace-nowrap">
-        <thead className="border-b border-border font-mono text-xs tracking-wider text-muted-foreground uppercase">
+        <thead className="tk-label border-b border-border text-muted-foreground">
           <tr>
             <th className="px-2.5 py-3">Node</th>
             <th className="px-2.5 py-3">Role</th>
@@ -126,10 +126,10 @@ export function NodeTable({
                   className="px-2.5 py-3"
                   aria-label={`Status ${node.status}`}
                 >
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs">
+                  <div className="inline-flex items-center gap-1.5 border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs">
                     <span
                       className={cn(
-                        "size-1.5 rounded-full",
+                        "size-1.5",
                         activeStatusDotClass(isOnline)
                       )}
                     />
@@ -149,7 +149,7 @@ export function NodeTable({
                         title={loc.country}
                         width={16}
                         height={11}
-                        className="h-3 shrink-0 rounded-[1px]"
+                        className="h-3 shrink-0"
                       />
                     )}
                     <span className="text-foreground">{node.ipAddress}</span>
@@ -211,7 +211,7 @@ export function NodeTable({
                         />
                       )}
                       {!node.agentConnected && (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           ({node.lastHeartbeat})
                         </span>
                       )}
@@ -250,7 +250,7 @@ export function NodeTable({
                   aria-label={`CPU ${node.cpuPercent}%`}
                 >
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 w-6 overflow-hidden rounded-full bg-muted">
+                    <div className="h-1.5 w-6 overflow-hidden bg-muted">
                       <div
                         className="h-full bg-muted-foreground"
                         style={{ width: `${node.cpuPercent}%` }}
@@ -265,7 +265,7 @@ export function NodeTable({
                   aria-label={`Memory ${node.memoryPercent}%`}
                 >
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 w-6 overflow-hidden rounded-full bg-muted">
+                    <div className="h-1.5 w-6 overflow-hidden bg-muted">
                       <div
                         className="h-full bg-emerald-500"
                         style={{ width: `${node.memoryPercent}%` }}
@@ -280,7 +280,7 @@ export function NodeTable({
                   aria-label={`Disk ${node.diskPercent}%`}
                 >
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 w-6 overflow-hidden rounded-full bg-muted">
+                    <div className="h-1.5 w-6 overflow-hidden bg-muted">
                       <div
                         className="h-full bg-muted-foreground/60"
                         style={{ width: `${node.diskPercent}%` }}
@@ -356,7 +356,7 @@ export function NodeTable({
                     )}
                     <Link
                       href={`/nodes/${node.id}`}
-                      className="inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+                      className="inline-flex size-7 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
                       title="Inspect node telemetry"
                       aria-label={`Inspect ${node.name} telemetry`}
                     >

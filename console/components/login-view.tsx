@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 
 import { LoginForm } from "@/components/login-form"
 import { TakoLogo } from "@/components/ui/tako-logo"
-import { NetworkNodesAnimation } from "@/components/network-nodes"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { siteConfig } from "@/config/site"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -21,53 +20,22 @@ export function LoginView() {
   }, [status, router])
 
   return (
-    <div className="relative flex min-h-svh flex-col bg-background">
-      {/* Top Header: Logo on the left, Theme Toggle on the right */}
-      <header className="absolute inset-x-0 top-0 z-20 flex h-16 items-center justify-between px-6 lg:px-10">
-        <Link
-          href="/login"
-          className="flex items-center gap-2.5 font-medium transition-opacity hover:opacity-85"
-        >
+    <div className="flex min-h-svh flex-col bg-background">
+      <header className="flex h-16 items-center justify-between px-6 lg:px-10">
+        <Link href="/login" className="flex items-center gap-2.5">
           <TakoLogo className="size-8" />
-          <span className="text-base font-semibold tracking-tight text-foreground">
+          <span className="font-heading text-base font-semibold text-foreground">
             {siteConfig.name}
           </span>
         </Link>
-
         <ThemeToggle />
       </header>
 
-      {/* Main Content Layout - 12-col grid prioritizing expansive left-side edge map */}
-      <div className="grid flex-1 pt-16 lg:grid-cols-12 lg:pt-0">
-        {/* Left Column: Global Edge Network Visualization (Full, large map) */}
-        <div className="relative hidden flex-col justify-between overflow-hidden border-r border-border/70 bg-background px-4 pt-20 pb-4 sm:px-6 sm:pb-6 lg:col-span-7 lg:flex lg:px-6 lg:pt-20 lg:pb-6 xl:col-span-7 xl:px-8 xl:pt-20 xl:pb-8">
-          {/* Subtle ambient radial gradient behind the network canvas */}
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.08),transparent_70%)]" />
-
-          {/* Network Canvas Container - Spans full width and height */}
-          <div className="relative z-10 flex size-full flex-1 flex-col justify-between">
-            <NetworkNodesAnimation className="size-full" />
-          </div>
+      <main className="flex flex-1 items-center justify-center px-6 pb-16">
+        <div className="w-full max-w-sm">
+          <LoginForm />
         </div>
-
-        {/* Right Column: Login Form */}
-        <div className="flex flex-col justify-between p-6 sm:p-10 lg:col-span-5 lg:p-10 xl:col-span-5 xl:p-12">
-          {/* Spacer for top header clearance */}
-          <div className="h-4 lg:h-8" />
-
-          {/* Centered Login Form */}
-          <div className="flex flex-1 items-center justify-center py-6">
-            <div className="w-full max-w-sm">
-              <LoginForm />
-            </div>
-          </div>
-
-          {/* Footer info */}
-          <div className="text-center text-xs text-muted-foreground">
-            Tako Self-Hosted Platform
-          </div>
-        </div>
-      </div>
+      </main>
     </div>
   )
 }

@@ -236,7 +236,7 @@ export function LiveTrafficView() {
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground select-none">
       {/* Top Header Bar */}
-      <header className="z-30 flex h-13 shrink-0 items-center justify-between border-b border-border bg-card/80 px-2.5 backdrop-blur-md sm:h-14 sm:px-4">
+      <header className="z-30 flex h-13 shrink-0 items-center justify-between border-b border-border bg-card/80 px-2.5 sm:h-14 sm:px-4">
         {/* Left: Back Button & Branding */}
         <div className="flex items-center gap-2 sm:gap-3">
           <Link href={backHref}>
@@ -258,10 +258,10 @@ export function LiveTrafficView() {
             <TakoLogo className="size-5.5 shrink-0 sm:size-6" />
             <div className="flex flex-col">
               <div className="flex items-center gap-1">
-                <span className="text-[11px] font-bold tracking-tight text-foreground uppercase sm:text-xs">
+                <span className="tk-label text-foreground">
                   Live
                 </span>
-                <span className="flex size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                <span className="flex size-1.5 animate-pulse bg-emerald-500" />
               </div>
               <span className="hidden font-mono text-[9.5px] text-muted-foreground xl:inline">
                 Nodes and ingress traffic
@@ -275,7 +275,7 @@ export function LiveTrafficView() {
           {/* Nodes Online Ratio */}
           <div
             className={cn(
-              "flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs shadow-2xs",
+              "flex items-center gap-1.5 border px-2.5 py-1 text-xs",
               offlineNodes > 0
                 ? "border-red-500/40 bg-red-950/30 text-red-300"
                 : "border-border/80 bg-muted/30 text-foreground"
@@ -293,7 +293,7 @@ export function LiveTrafficView() {
           </div>
 
           {/* P95 Latency */}
-          <div className="flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/30 px-2.5 py-1 text-xs">
+          <div className="flex items-center gap-1.5 border border-border/80 bg-muted/30 px-2.5 py-1 text-xs">
             <Gauge className="size-3 text-emerald-500" />
             <span
               className="text-muted-foreground"
@@ -307,7 +307,7 @@ export function LiveTrafficView() {
           </div>
 
           {/* Edge Throughput */}
-          <div className="flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/30 px-2.5 py-1 text-xs">
+          <div className="flex items-center gap-1.5 border border-border/80 bg-muted/30 px-2.5 py-1 text-xs">
             <Zap className="size-3 text-amber-500" />
             <span className="text-muted-foreground">Throughput:</span>
             <span className="font-semibold text-foreground">
@@ -316,7 +316,7 @@ export function LiveTrafficView() {
           </div>
 
           {/* Active Workloads */}
-          <div className="flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/30 px-2.5 py-1 text-xs">
+          <div className="flex items-center gap-1.5 border border-border/80 bg-muted/30 px-2.5 py-1 text-xs">
             <Layers className="size-3 text-primary" />
             <span className="text-muted-foreground">Services:</span>
             <span className="font-semibold text-foreground">
@@ -473,7 +473,7 @@ export function LiveTrafficView() {
           >
             <div
               className={cn(
-                "h-10 w-1 rounded-full transition-all duration-150 group-focus-visible:bg-foreground",
+                "h-10 w-1 transition-all duration-120 group-focus-visible:bg-foreground",
                 isDraggingSide
                   ? "h-14 bg-foreground"
                   : "bg-muted-foreground/35 group-hover:h-14 group-hover:bg-muted-foreground/70"
@@ -497,7 +497,7 @@ export function LiveTrafficView() {
             {/* Tactile drag pill */}
             <div
               className={cn(
-                "rounded-full transition-all duration-150",
+                "transition-all duration-120",
                 isDraggingSplitter
                   ? "h-1.5 w-16 bg-foreground"
                   : "h-1 w-10 bg-muted-foreground/35 group-hover:w-14 group-hover:bg-muted-foreground/70"

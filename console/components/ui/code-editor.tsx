@@ -115,7 +115,7 @@ export function CodeEditor({
   return (
     <div
       className={cn(
-        "group relative flex flex-col rounded-lg border border-border bg-card shadow-xs",
+        "group relative flex flex-col border border-border bg-card",
         className
       )}
     >
@@ -127,7 +127,7 @@ export function CodeEditor({
               {title}
             </span>
           )}
-          <span className="rounded border border-border/80 bg-background/80 px-1.5 py-0.5 font-mono text-xs text-muted-foreground uppercase">
+          <span className="tk-label border border-border/80 bg-background/80 px-1.5 py-0.5 text-muted-foreground">
             {language}
           </span>
           {statusInfo && (
@@ -144,7 +144,7 @@ export function CodeEditor({
               size="xs"
               variant="outline"
               onClick={handleCopy}
-              className="h-7 gap-1.5 px-2.5 text-[11px]"
+              className="h-7 gap-1.5 px-2.5 text-xs"
               title={copied ? "Copied content" : "Copy content"}
               aria-label={copied ? "Copied content" : "Copy content"}
             >
@@ -167,7 +167,7 @@ export function CodeEditor({
               type="button"
               size="xs"
               onClick={onSave}
-              className="h-7 gap-1.5 px-2.5 text-[11px]"
+              className="h-7 gap-1.5 px-2.5 text-xs"
             >
               {isSaved ? (
                 <>

@@ -925,15 +925,15 @@ export function ServiceSettingsView({
       <main className="min-w-0 flex-1">
         <motion.div
           key={activeSection}
-          initial={{ opacity: 0, y: 6 }}
+          initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
+          transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
         >
           {/* Panel 1: General Settings */}
           {activeSection === "general" && (
-            <div className="space-y-6 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
               <div className="border-b border-border pb-4">
-                <h2 className="text-base font-bold text-foreground">
+                <h2 className="text-sm font-semibold text-foreground">
                   General Service Settings
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -1033,7 +1033,7 @@ export function ServiceSettingsView({
                         className="font-mono text-xs"
                       />
                       {!gitRepo.trim() && (
-                        <FieldDescription className="text-[11px]">
+                        <FieldDescription className="text-xs">
                           Without a repository, a redeploy reuses the images
                           already on the node and pulls no code.
                         </FieldDescription>
@@ -1069,7 +1069,7 @@ export function ServiceSettingsView({
                     <FieldLabel className="text-xs">
                       Auto Deploy on Git Push
                     </FieldLabel>
-                    <div className="flex h-9 items-center justify-between rounded border border-border bg-muted/20 px-3">
+                    <div className="flex h-9 items-center justify-between border border-border bg-muted/20 px-3">
                       <span className="font-mono text-xs text-foreground">
                         {autoDeploy ? "Enabled" : "Disabled"}
                       </span>
@@ -1078,13 +1078,13 @@ export function ServiceSettingsView({
                         aria-label="Toggle auto deploy on git push"
                         onClick={() => setAutoDeploy(!autoDeploy)}
                         className={cn(
-                          "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
-                          autoDeploy ? "bg-foreground" : "bg-muted"
+                          "relative inline-flex h-5 w-9 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
+                          autoDeploy ? "bg-primary" : "bg-muted"
                         )}
                       >
                         <span
                           className={cn(
-                            "pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-xs transition-transform",
+                            "pointer-events-none inline-block size-4 transform bg-white transition-transform",
                             autoDeploy ? "translate-x-4" : "translate-x-0"
                           )}
                         />
@@ -1100,7 +1100,7 @@ export function ServiceSettingsView({
                       <span className="text-xs font-semibold text-foreground">
                         Deploy Triggers
                       </span>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Filter webhook deployments by changed file paths in a
                         monorepo or trigger only on matching Git tags.
                       </p>
@@ -1113,7 +1113,7 @@ export function ServiceSettingsView({
                         type="button"
                         onClick={() => setTriggerType("push")}
                         className={cn(
-                          "rounded px-2.5 py-1 text-xs font-medium transition-colors",
+                          "px-2.5 py-1 text-xs font-medium transition-colors",
                           triggerType === "push"
                             ? "bg-muted font-semibold text-foreground"
                             : "text-muted-foreground hover:text-foreground"
@@ -1125,7 +1125,7 @@ export function ServiceSettingsView({
                         type="button"
                         onClick={() => setTriggerType("tag")}
                         className={cn(
-                          "rounded px-2.5 py-1 text-xs font-medium transition-colors",
+                          "px-2.5 py-1 text-xs font-medium transition-colors",
                           triggerType === "tag"
                             ? "bg-muted font-semibold text-foreground"
                             : "text-muted-foreground hover:text-foreground"
@@ -1151,7 +1151,7 @@ export function ServiceSettingsView({
                         placeholder="apps/web/**, packages/ui/**"
                         className="font-mono text-xs"
                       />
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Leave blank to deploy on every push to{" "}
                         <span className="font-mono">{gitBranch || "main"}</span>
                         . Pushes that do not match any path are recorded as{" "}
@@ -1173,7 +1173,7 @@ export function ServiceSettingsView({
                         placeholder="v*"
                         className="font-mono text-xs"
                       />
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Deploy only when a pushed Git tag matches this pattern
                         (for example <span className="font-mono">v*</span> or{" "}
                         <span className="font-mono">release-*</span>).
@@ -1216,9 +1216,9 @@ export function ServiceSettingsView({
 
           {/* Panel 2: Domains & Routing */}
           {activeSection === "domains" && (
-            <div className="space-y-6 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
               <div className="border-b border-border pb-4">
-                <h2 className="text-base font-bold text-foreground">
+                <h2 className="text-sm font-semibold text-foreground">
                   Domains & Edge Routing
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -1228,7 +1228,7 @@ export function ServiceSettingsView({
               </div>
 
               {targetNode && domainsNotRouted(targetNode) && (
-                <output className="flex items-start gap-2 rounded border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+                <output className="flex items-start gap-2 border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
                   <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                   <span>
                     {blocksNewDomains(targetNode)
@@ -1245,7 +1245,7 @@ export function ServiceSettingsView({
                     <span className="text-xs font-semibold text-foreground">
                       Configured Domains &amp; Routes
                     </span>
-                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+                    <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                       {domains.length}
                     </span>
                   </div>
@@ -1269,7 +1269,7 @@ export function ServiceSettingsView({
                 {domainDns && (
                   <output
                     className={cn(
-                      "block rounded-md border px-3 py-2 text-xs",
+                      "block border px-3 py-2 text-xs",
                       domainDns.dns.status === "resolves_here"
                         ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                         : "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
@@ -1299,18 +1299,18 @@ export function ServiceSettingsView({
                               {url}
                             </span>
                             {dom.isPrimary && (
-                              <span className="py-0.2 rounded bg-muted px-1.5 font-mono text-xs font-semibold text-foreground uppercase">
+                              <span className="tk-label py-0.2 bg-muted px-1.5 text-foreground">
                                 Primary
                               </span>
                             )}
                             {domainsNotRouted(targetNode) ? (
-                              <span className="rounded bg-amber-500/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-amber-600 uppercase dark:text-amber-400">
+                              <span className="tk-label bg-amber-500/10 px-1.5 py-0.5 text-amber-600 dark:text-amber-400">
                                 Not routed
                               </span>
                             ) : (
                               <span
                                 className={cn(
-                                  "rounded px-1.5 py-0.5 font-mono text-xs font-semibold uppercase",
+                                  "tk-label px-1.5 py-0.5",
                                   secure
                                     ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                                     : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
@@ -1381,7 +1381,7 @@ export function ServiceSettingsView({
                       <div className="font-medium text-foreground">
                         Force HTTPS Redirect
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         Redirect HTTP port 80 to 443 TLS
                       </div>
                     </div>
@@ -1390,13 +1390,13 @@ export function ServiceSettingsView({
                       aria-label="Toggle force HTTPS redirect"
                       onClick={() => setForceHttps(!forceHttps)}
                       className={cn(
-                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
-                        forceHttps ? "bg-foreground" : "bg-muted"
+                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
+                        forceHttps ? "bg-primary" : "bg-muted"
                       )}
                     >
                       <span
                         className={cn(
-                          "pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-xs transition-transform",
+                          "pointer-events-none inline-block size-4 transform bg-white transition-transform",
                           forceHttps ? "translate-x-4" : "translate-x-0"
                         )}
                       />
@@ -1408,7 +1408,7 @@ export function ServiceSettingsView({
                       <div className="font-medium text-foreground">
                         HTTP/3 QUIC Acceleration
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         Low-latency UDP edge transport
                       </div>
                     </div>
@@ -1417,13 +1417,13 @@ export function ServiceSettingsView({
                       aria-label="Toggle HTTP/3 QUIC acceleration"
                       onClick={() => setHttp3Enabled(!http3Enabled)}
                       className={cn(
-                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
+                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
                         http3Enabled ? "bg-emerald-500" : "bg-muted"
                       )}
                     >
                       <span
                         className={cn(
-                          "pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-xs transition-transform",
+                          "pointer-events-none inline-block size-4 transform bg-white transition-transform",
                           http3Enabled ? "translate-x-4" : "translate-x-0"
                         )}
                       />
@@ -1436,9 +1436,9 @@ export function ServiceSettingsView({
 
           {/* Panel 3: Compute & Resources (Spec CPU & RAM per container) */}
           {activeSection === "specs" && (
-            <div className="space-y-6 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
               <div className="border-b border-border pb-4">
-                <h2 className="text-base font-bold text-foreground">
+                <h2 className="text-sm font-semibold text-foreground">
                   Compute Specs (CPU & RAM per Container)
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -1482,7 +1482,7 @@ export function ServiceSettingsView({
                         }
                         className="font-mono text-xs"
                       />
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         Guaranteed minimum compute resources
                       </span>
                     </Field>
@@ -1505,7 +1505,7 @@ export function ServiceSettingsView({
                         }
                         className="font-mono text-xs"
                       />
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         Maximum throttle boundary on host cores
                       </span>
                     </Field>
@@ -1546,7 +1546,7 @@ export function ServiceSettingsView({
                         }
                         className="font-mono text-xs"
                       />
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         Soft memory limit committed by host cgroup
                       </span>
                     </Field>
@@ -1570,7 +1570,7 @@ export function ServiceSettingsView({
                         }
                         className="font-mono text-xs"
                       />
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         OOM killer trigger threshold
                       </span>
                     </Field>
@@ -1596,7 +1596,7 @@ export function ServiceSettingsView({
                       }
                       className="font-mono text-xs"
                     />
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       Load balanced across target edge node cores
                     </span>
                   </Field>
@@ -1690,10 +1690,10 @@ export function ServiceSettingsView({
 
           {/* Panel 4: Environment Variables */}
           {activeSection === "env" && (
-            <div className="space-y-6 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
               <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-base font-bold text-foreground">
+                  <h2 className="text-sm font-semibold text-foreground">
                     Environment Variables
                   </h2>
                   <p className="text-xs text-muted-foreground">
@@ -1708,9 +1708,9 @@ export function ServiceSettingsView({
                     type="button"
                     onClick={() => setEnvMode("kv")}
                     className={cn(
-                      "rounded px-3 py-1 transition-colors",
+                      "px-3 py-1 transition-colors",
                       envMode === "kv"
-                        ? "bg-card font-semibold text-foreground shadow-xs"
+                        ? "bg-card font-semibold text-foreground"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -1720,9 +1720,9 @@ export function ServiceSettingsView({
                     type="button"
                     onClick={() => setEnvMode("raw")}
                     className={cn(
-                      "rounded px-3 py-1 transition-colors",
+                      "px-3 py-1 transition-colors",
                       envMode === "raw"
-                        ? "bg-card font-semibold text-foreground shadow-xs"
+                        ? "bg-card font-semibold text-foreground"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -1803,7 +1803,7 @@ export function ServiceSettingsView({
                   </div>
 
                   {pasteText !== null && pastePreview && (
-                    <div className="space-y-3 rounded-md border border-border p-3">
+                    <div className="space-y-3 border border-border p-3">
                       <Textarea
                         value={pasteText}
                         onChange={(e) => setPasteText(e.target.value)}
@@ -1884,7 +1884,7 @@ export function ServiceSettingsView({
                 />
               )}
 
-              <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-600 dark:text-amber-400">
+              <div className="flex items-start gap-2 border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-600 dark:text-amber-400">
                 <RefreshCw className="mt-0.5 size-3.5 shrink-0" />
                 <span>
                   Saving environment variables automatically triggers a redeploy
@@ -1895,7 +1895,7 @@ export function ServiceSettingsView({
               {envSaveError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
+                  className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
                 >
                   <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                   <span>{envSaveError}</span>
@@ -1938,10 +1938,10 @@ export function ServiceSettingsView({
 
           {/* Panel 4b: Storage & Persistent Volumes */}
           {activeSection === "volumes" && (
-            <div className="space-y-6 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
               <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-base font-bold text-foreground">
+                  <h2 className="text-sm font-semibold text-foreground">
                     Storage & Persistent Volumes
                   </h2>
                   <p className="text-xs text-muted-foreground">
@@ -1975,7 +1975,7 @@ export function ServiceSettingsView({
               {volumesError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
+                  className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
                 >
                   <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                   <span>{volumesError}</span>
@@ -1983,7 +1983,7 @@ export function ServiceSettingsView({
               )}
 
               {volumes.length === 0 ? (
-                <div className="rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                <div className="border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                   No persistent volumes or bind mounts configured for this
                   service yet.
                 </div>
@@ -2007,7 +2007,7 @@ export function ServiceSettingsView({
                           )
                           setVolumesError(null)
                         }}
-                        className="h-8 rounded-md border border-border bg-background px-2 font-mono text-xs sm:col-span-2"
+                        className="h-8 border border-border bg-background px-2 font-mono text-xs sm:col-span-2"
                       >
                         <option value="volume">volume</option>
                         <option value="bind">bind</option>
@@ -2062,7 +2062,7 @@ export function ServiceSettingsView({
                               )
                             )
                           }
-                          className="size-3.5 rounded border-border accent-primary"
+                          className="size-3.5 border-border accent-primary"
                         />
                         <span>Read-only</span>
                       </label>
@@ -2119,9 +2119,9 @@ export function ServiceSettingsView({
 
           {/* Panel 5: Networking & Ports */}
           {activeSection === "networking" && (
-            <div className="space-y-6 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
               <div className="border-b border-border pb-4">
-                <h2 className="text-base font-bold text-foreground">
+                <h2 className="text-sm font-semibold text-foreground">
                   Networking & Port Mappings
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -2153,11 +2153,11 @@ export function ServiceSettingsView({
                             {pm.container}
                           </strong>
                         </span>
-                        <span className="py-0.2 rounded bg-muted px-1.5 text-[10px] text-muted-foreground uppercase">
+                        <span className="tk-label py-0.2 bg-muted px-1.5 text-muted-foreground">
                           {pm.protocol}
                         </span>
                         {pm.hostIp && (
-                          <span className="rounded border border-border/70 bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          <span className="border border-border/70 bg-background px-1.5 py-0.5 text-xs text-muted-foreground">
                             {pm.hostIp}
                           </span>
                         )}
@@ -2179,7 +2179,7 @@ export function ServiceSettingsView({
                 {portError && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
+                    className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
                   >
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                     <span>{portError}</span>
@@ -2189,7 +2189,7 @@ export function ServiceSettingsView({
                 {/* Add Port Form using shadcn Field, Input, and SearchableSelect */}
                 <div className="flex flex-col gap-2.5 border-t border-border pt-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-end">
                   <Field className="flex-1">
-                    <FieldLabel className="text-[11px]">Host Port</FieldLabel>
+                    <FieldLabel className="text-xs">Host Port</FieldLabel>
                     <Input
                       type="number"
                       aria-label="Host Port"
@@ -2203,7 +2203,7 @@ export function ServiceSettingsView({
                     />
                   </Field>
                   <Field className="flex-1">
-                    <FieldLabel className="text-[11px]">
+                    <FieldLabel className="text-xs">
                       Container Port
                     </FieldLabel>
                     <Input
@@ -2219,7 +2219,7 @@ export function ServiceSettingsView({
                     />
                   </Field>
                   <Field className="flex-1">
-                    <FieldLabel className="text-[11px]">
+                    <FieldLabel className="text-xs">
                       Host IP (Optional)
                     </FieldLabel>
                     <Input
@@ -2234,7 +2234,7 @@ export function ServiceSettingsView({
                     />
                   </Field>
                   <Field className="w-28">
-                    <FieldLabel className="text-[11px]">Protocol</FieldLabel>
+                    <FieldLabel className="text-xs">Protocol</FieldLabel>
                     <SearchableSelect
                       value={newProtocol}
                       onChange={(val) => setNewProtocol(val as "tcp" | "udp")}
@@ -2260,7 +2260,7 @@ export function ServiceSettingsView({
                     <div className="text-xs font-semibold text-foreground">
                       Public Edge Ingress
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       When enabled, container ports are accessible from public
                       edge router. When disabled, only internal network traffic
                       can reach this container.
@@ -2271,13 +2271,13 @@ export function ServiceSettingsView({
                     aria-label="Toggle public edge ingress"
                     onClick={() => setIsPublicIngress(!isPublicIngress)}
                     className={cn(
-                      "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
-                      isPublicIngress ? "bg-foreground" : "bg-muted"
+                      "relative inline-flex h-5 w-9 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
+                      isPublicIngress ? "bg-primary" : "bg-muted"
                     )}
                   >
                     <span
                       className={cn(
-                        "pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-xs transition-transform",
+                        "pointer-events-none inline-block size-4 transform bg-white transition-transform",
                         isPublicIngress ? "translate-x-4" : "translate-x-0"
                       )}
                     />
@@ -2289,9 +2289,9 @@ export function ServiceSettingsView({
 
           {/* Panel 6: Health Checks */}
           {activeSection === "health" && (
-            <div className="space-y-6 rounded-lg border border-border bg-card p-5 shadow-xs sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
               <div className="border-b border-border pb-4">
-                <h2 className="text-base font-bold text-foreground">
+                <h2 className="text-sm font-semibold text-foreground">
                   Container Health Check Probes
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -2305,7 +2305,7 @@ export function ServiceSettingsView({
                   <div className="font-semibold text-foreground">
                     Enable Periodic Health Checks
                   </div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     Edge agent automatically restarts degraded containers upon
                     consecutive probe failures.
                   </div>
@@ -2315,13 +2315,13 @@ export function ServiceSettingsView({
                   aria-label="Toggle periodic health checks"
                   onClick={() => setHealthEnabled(!healthEnabled)}
                   className={cn(
-                    "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
+                    "relative inline-flex h-5 w-9 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
                     healthEnabled ? "bg-emerald-500" : "bg-muted"
                   )}
                 >
                   <span
                     className={cn(
-                      "pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-xs transition-transform",
+                      "pointer-events-none inline-block size-4 transform bg-white transition-transform",
                       healthEnabled ? "translate-x-4" : "translate-x-0"
                     )}
                   />
@@ -2418,7 +2418,7 @@ export function ServiceSettingsView({
                     </div>
 
                     {healthTestResult && (
-                      <div className="rounded border border-emerald-500/30 bg-emerald-500/10 p-2.5 font-mono text-xs text-emerald-400">
+                      <div className="border border-emerald-500/30 bg-emerald-500/10 p-2.5 font-mono text-xs text-emerald-400">
                         {healthTestResult}
                       </div>
                     )}
@@ -2451,10 +2451,10 @@ export function ServiceSettingsView({
 
           {/* Panel: Backups & S3 Storage (Table & Modal Workflow) */}
           {activeSection === "backups" && (
-            <div className="space-y-4 rounded-md border border-border bg-card p-5 sm:p-6">
+            <div className="space-y-4 border border-border bg-card tk-card p-5 sm:p-6">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-base font-bold text-foreground">
+                  <h2 className="text-sm font-semibold text-foreground">
                     Database & Container Backups
                   </h2>
                   <p className="text-xs text-muted-foreground">
@@ -2476,7 +2476,7 @@ export function ServiceSettingsView({
               {backupMessage && (
                 <div
                   className={cn(
-                    "rounded border p-3 font-mono text-xs",
+                    "border p-3 font-mono text-xs",
                     backupMessage.includes("successfully") ||
                       backupMessage.includes("executed") ||
                       backupMessage.includes("Snapshot created")
@@ -2494,12 +2494,12 @@ export function ServiceSettingsView({
                   <span>Loading backup configurations...</span>
                 </div>
               ) : backupConfigs.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border p-8 text-center">
+                <div className="border border-dashed border-border p-8 text-center">
                   <Database className="mx-auto size-8 text-muted-foreground" />
                   <p className="mt-2 text-xs font-medium text-foreground">
                     No backup plans configured
                   </p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Create backup plans to schedule automated dumps of your
                     databases or containers.
                   </p>
@@ -2518,7 +2518,7 @@ export function ServiceSettingsView({
                 <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
                   <div className="overflow-x-auto">
                     <table className="table-bleed w-full text-left text-xs whitespace-nowrap">
-                      <thead className="border-b border-border font-mono text-xs text-muted-foreground uppercase">
+                      <thead className="tk-label border-b border-border text-muted-foreground">
                         <tr>
                           <th className="px-3 py-3 font-medium">Status</th>
                           <th className="px-3 py-3 font-medium">Plan Name</th>
@@ -2557,13 +2557,13 @@ export function ServiceSettingsView({
                                   aria-label={`Toggle plan ${plan.name}`}
                                   onClick={() => handleTogglePlan(plan)}
                                   className={cn(
-                                    "relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
+                                    "relative inline-flex h-4 w-7 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
                                     plan.enabled ? "bg-emerald-500" : "bg-muted"
                                   )}
                                 >
                                   <span
                                     className={cn(
-                                      "pointer-events-none inline-block size-3 transform rounded-full bg-white shadow-xs transition-transform",
+                                      "pointer-events-none inline-block size-3 transform bg-white transition-transform",
                                       plan.enabled
                                         ? "translate-x-3"
                                         : "translate-x-0"
@@ -2583,7 +2583,7 @@ export function ServiceSettingsView({
                                   <span className="max-w-[96px] truncate text-foreground">
                                     {plan.targetContainer}
                                   </span>
-                                  <span className="rounded bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground uppercase">
+                                  <span className="tk-label bg-muted px-1.5 py-0.5 text-muted-foreground">
                                     {plan.databaseType}
                                   </span>
                                 </div>
@@ -2678,9 +2678,9 @@ export function ServiceSettingsView({
 
           {/* Panel 7: Danger Zone */}
           {activeSection === "danger" && (
-            <div className="space-y-6 rounded-lg border border-destructive/40 bg-card p-5 shadow-xs sm:p-6">
+            <div className="space-y-6 border border-destructive/40 bg-card tk-card p-5 sm:p-6">
               <div className="border-b border-destructive/30 pb-4">
-                <h2 className="text-base font-bold text-destructive">
+                <h2 className="text-sm font-semibold text-destructive">
                   Danger Zone
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -2695,7 +2695,7 @@ export function ServiceSettingsView({
                     <div className="text-xs font-bold text-foreground">
                       Move to another project
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Changes the project grouping only. No redeploy and no
                       downtime.
                     </div>
@@ -2716,7 +2716,7 @@ export function ServiceSettingsView({
                     <div className="text-xs font-bold text-foreground">
                       Force Recreate Container
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Destroys and recreates all running container instances
                       from local image cache.
                     </div>
@@ -2739,7 +2739,7 @@ export function ServiceSettingsView({
                     <div className="text-xs font-bold text-destructive">
                       Delete this Service
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Permanently unlinks service manifests, stops edge
                       containers, and deletes telemetry records.
                     </div>
@@ -2793,7 +2793,7 @@ export function ServiceSettingsView({
                 data-invalid={Boolean(domainErrors.domain)}
                 className="gap-1.5 sm:col-span-2"
               >
-                <FieldLabel htmlFor="new-domain-name" className="text-[11px]">
+                <FieldLabel htmlFor="new-domain-name" className="text-xs">
                   Domain Name
                 </FieldLabel>
                 <Input
@@ -2811,21 +2811,21 @@ export function ServiceSettingsView({
                   }
                   className="font-mono text-xs"
                 />
-                <FieldError id="new-domain-name-error" className="text-[11px]">
+                <FieldError id="new-domain-name-error" className="text-xs">
                   {domainErrors.domain}
                 </FieldError>
                 {(() => {
                   const ip = targetNode?.publicIp || targetNode?.ipAddress || ""
                   const name = newDomainInput.trim() || "this domain"
                   return ip && !isPrivateIp(ip) ? (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Point an A record for{" "}
                       <code className="font-mono text-foreground">{name}</code>{" "}
                       at <code className="font-mono text-foreground">{ip}</code>
                       .
                     </p>
                   ) : (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       This node has no public IP, so a public DNS record cannot
                       point at it.
                     </p>
@@ -2836,7 +2836,7 @@ export function ServiceSettingsView({
                 data-invalid={Boolean(domainErrors.path)}
                 className="gap-1.5"
               >
-                <FieldLabel htmlFor="new-domain-path" className="text-[11px]">
+                <FieldLabel htmlFor="new-domain-path" className="text-xs">
                   Path
                 </FieldLabel>
                 <Input
@@ -2854,7 +2854,7 @@ export function ServiceSettingsView({
                   }
                   className="font-mono text-xs"
                 />
-                <FieldError id="new-domain-path-error" className="text-[11px]">
+                <FieldError id="new-domain-path-error" className="text-xs">
                   {domainErrors.path}
                 </FieldError>
               </Field>
@@ -2864,7 +2864,7 @@ export function ServiceSettingsView({
               >
                 <FieldLabel
                   htmlFor="new-domain-internal-path"
-                  className="text-[11px]"
+                  className="text-xs"
                 >
                   Internal Path
                 </FieldLabel>
@@ -2887,7 +2887,7 @@ export function ServiceSettingsView({
                 />
                 <FieldError
                   id="new-domain-internal-path-error"
-                  className="text-[11px]"
+                  className="text-xs"
                 >
                   {domainErrors.internalPath}
                 </FieldError>
@@ -2900,7 +2900,7 @@ export function ServiceSettingsView({
                   <>
                     <FieldLabel
                       htmlFor="new-domain-container"
-                      className="text-[11px]"
+                      className="text-xs"
                     >
                       Target Container
                     </FieldLabel>
@@ -2925,14 +2925,14 @@ export function ServiceSettingsView({
                   </>
                 ) : (
                   <>
-                    <FieldLabel className="text-[11px]">
+                    <FieldLabel className="text-xs">
                       Target Container
                     </FieldLabel>
-                    <div className="flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-muted/20 px-2.5 font-mono text-xs">
+                    <div className="flex h-9 items-center justify-between gap-2 border border-input bg-muted/20 px-2.5 font-mono text-xs">
                       <span className="truncate">
                         {mainContainer?.name ?? "unset"}
                       </span>
-                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground uppercase">
+                      <span className="tk-label shrink-0 bg-muted px-1.5 py-0.5 text-muted-foreground">
                         main
                       </span>
                     </div>
@@ -2940,7 +2940,7 @@ export function ServiceSettingsView({
                 )}
                 <FieldError
                   id="new-domain-container-error"
-                  className="text-[11px]"
+                  className="text-xs"
                 >
                   {domainErrors.container}
                 </FieldError>
@@ -2949,7 +2949,7 @@ export function ServiceSettingsView({
                 data-invalid={Boolean(domainErrors.port)}
                 className="gap-1.5"
               >
-                <FieldLabel htmlFor="new-domain-port" className="text-[11px]">
+                <FieldLabel htmlFor="new-domain-port" className="text-xs">
                   Target Port
                 </FieldLabel>
                 {selectedDomainPorts.length > 0 ? (
@@ -2981,7 +2981,7 @@ export function ServiceSettingsView({
                     className="font-mono text-xs"
                   />
                 )}
-                <FieldError id="new-domain-port-error" className="text-[11px]">
+                <FieldError id="new-domain-port-error" className="text-xs">
                   {domainErrors.port}
                 </FieldError>
               </Field>
@@ -2991,7 +2991,7 @@ export function ServiceSettingsView({
               >
                 <FieldLabel
                   htmlFor="new-domain-entry-point"
-                  className="text-[11px]"
+                  className="text-xs"
                 >
                   Entry Point
                 </FieldLabel>
@@ -3008,14 +3008,14 @@ export function ServiceSettingsView({
                 />
                 <FieldError
                   id="new-domain-entry-point-error"
-                  className="text-[11px]"
+                  className="text-xs"
                 >
                   {domainErrors.entryPoint}
                 </FieldError>
               </Field>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded border border-border/80 bg-muted/20 p-3">
+            <div className="flex items-center justify-between gap-3 border border-border/80 bg-muted/20 p-3">
               <div className="flex items-center gap-2.5">
                 {newDomainHttps ? (
                   <ShieldCheck className="size-4 shrink-0 text-emerald-500" />
@@ -3030,7 +3030,7 @@ export function ServiceSettingsView({
                         : "Unencrypted edge route"
                       : "No entrypoint selected"}
                   </div>
-                  <div className="text-[10px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {selectedEdgeEntryPoint
                       ? `HTTPS mode follows ${selectedEdgeEntryPoint.name}`
                       : "TLS mode is derived from the selected entrypoint"}
@@ -3039,7 +3039,7 @@ export function ServiceSettingsView({
               </div>
               <span
                 className={cn(
-                  "rounded px-1.5 py-0.5 font-mono text-xs font-semibold uppercase",
+                  "tk-label px-1.5 py-0.5",
                   !selectedEdgeEntryPoint
                     ? "bg-muted text-muted-foreground"
                     : newDomainHttps
@@ -3100,7 +3100,7 @@ export function ServiceSettingsView({
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="rounded border border-destructive/30 bg-destructive/5 px-3 py-3">
+            <div className="border border-destructive/30 bg-destructive/5 px-3 py-3">
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Deleting this service stops all running containers, removes its
                 routes and domains, and deletes telemetry history. This action
@@ -3109,10 +3109,10 @@ export function ServiceSettingsView({
             </div>
 
             <div className="space-y-1.5">
-              <span className="block font-mono text-xs tracking-wide text-muted-foreground uppercase">
+              <span className="tk-label block text-muted-foreground">
                 Service name
               </span>
-              <div className="rounded border border-border/80 bg-muted/20 px-3 py-2.5">
+              <div className="border border-border/80 bg-muted/20 px-3 py-2.5">
                 <strong className="block font-mono text-xs leading-relaxed font-semibold break-all text-foreground">
                   {service.name}
                 </strong>
@@ -3122,7 +3122,7 @@ export function ServiceSettingsView({
             <div className="space-y-1.5">
               <label
                 htmlFor="delete-service-confirmation"
-                className="text-[11px] font-medium text-foreground"
+                className="text-xs font-medium text-foreground"
               >
                 Type the service name to confirm
               </label>
@@ -3337,7 +3337,7 @@ export function ServiceSettingsView({
                     className="font-mono text-xs"
                   />
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       Quick:
                     </span>
                     <button
@@ -3348,7 +3348,7 @@ export function ServiceSettingsView({
                           cronSchedule: "0 * * * *",
                         })
                       }
-                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-muted"
+                      className="bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-muted"
                     >
                       Hourly
                     </button>
@@ -3360,7 +3360,7 @@ export function ServiceSettingsView({
                           cronSchedule: "0 2 * * *",
                         })
                       }
-                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-muted"
+                      className="bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-muted"
                     >
                       Daily (2 AM)
                     </button>
@@ -3372,7 +3372,7 @@ export function ServiceSettingsView({
                           cronSchedule: "0 3 * * 0",
                         })
                       }
-                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-muted"
+                      className="bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-muted"
                     >
                       Weekly (Sun)
                     </button>
@@ -3396,7 +3396,7 @@ export function ServiceSettingsView({
                     required
                     className="font-mono text-xs"
                   />
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Snapshots older than this are pruned automatically.
                   </p>
                 </Field>
@@ -3447,7 +3447,7 @@ export function ServiceSettingsView({
               </div>
 
               {/* Destination Path Preview */}
-              <div className="rounded border border-border bg-muted/20 p-2.5">
+              <div className="border border-border bg-muted/20 p-2.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                   <Cloud className="size-3 text-primary" />
                   <span>S3 Destination URI Preview</span>

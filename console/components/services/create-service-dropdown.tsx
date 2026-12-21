@@ -56,7 +56,7 @@ export function CreateServiceDropdown({
         type="button"
         size={size}
         onClick={() => handleSelect(SERVICE_TYPE.DOCKERFILE)}
-        className="gap-1.5 rounded-r-none text-xs font-medium"
+        className="gap-1.5 text-xs font-medium"
       >
         <Plus className="size-3.5" />
         <span>New Service</span>
@@ -67,14 +67,14 @@ export function CreateServiceDropdown({
         type="button"
         size={size}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="rounded-l-none border-l border-primary-foreground/20 px-2 text-xs"
+        className="border-l border-primary-foreground/20 px-2 text-xs"
         aria-label="Select service deployment type"
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
         <ChevronDown
           className={cn(
-            "size-3.5 transition-transform duration-150",
+            "size-3.5 transition-transform duration-120",
             isOpen && "rotate-180"
           )}
         />
@@ -85,9 +85,9 @@ export function CreateServiceDropdown({
         <div
           role="menu"
           aria-orientation="vertical"
-          className="absolute top-full right-0 z-50 mt-1 w-80 animate-in rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md fade-in-50 zoom-in-95"
+          className="absolute top-full right-0 z-50 mt-1 w-80 animate-in border border-border bg-popover p-1 text-popover-foreground fade-in-50 slide-in-from-bottom-1"
         >
-          <div className="px-2 py-1 font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          <div className="tk-label px-2 py-1 text-muted-foreground">
             Deployment Model
           </div>
 
@@ -96,9 +96,9 @@ export function CreateServiceDropdown({
             type="button"
             role="menuitem"
             onClick={() => handleSelect(SERVICE_TYPE.DOCKERFILE)}
-            className="flex w-full items-start gap-3 rounded-sm p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
+            className="flex w-full items-start gap-3 p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
           >
-            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-sm border border-primary/20 bg-primary/10 text-primary">
+            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-primary/20 bg-primary/10 text-primary">
               <FileCode2 className="size-4" />
             </div>
             <div className="flex-1">
@@ -106,11 +106,11 @@ export function CreateServiceDropdown({
                 <span className="text-xs font-semibold text-foreground">
                   Application
                 </span>
-                <span className="rounded-sm bg-primary/10 px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
+                <span className="bg-primary/10 px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
                   Single Container
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                 Deploy from a GitHub repository, public Git URL, or custom
                 Dockerfile context.
               </p>
@@ -122,9 +122,9 @@ export function CreateServiceDropdown({
             type="button"
             role="menuitem"
             onClick={() => handleSelect(SERVICE_TYPE.IMAGE)}
-            className="mt-0.5 flex w-full items-start gap-3 rounded-sm p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
+            className="mt-0.5 flex w-full items-start gap-3 p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
           >
-            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-sm border border-sky-500/20 bg-sky-500/10 text-sky-500">
+            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-sky-500/20 bg-sky-500/10 text-sky-500">
               <Package className="size-4" />
             </div>
             <div className="flex-1">
@@ -132,11 +132,11 @@ export function CreateServiceDropdown({
                 <span className="text-xs font-semibold text-foreground">
                   Container Image
                 </span>
-                <span className="rounded-sm bg-sky-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-sky-600 dark:text-sky-400">
+                <span className="bg-sky-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-sky-600 dark:text-sky-400">
                   Pre-built OCI
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                 Run any pre-built Docker or OCI image directly from a registry
                 without a Git build step.
               </p>
@@ -148,9 +148,9 @@ export function CreateServiceDropdown({
             type="button"
             role="menuitem"
             onClick={() => handleSelect(SERVICE_TYPE.COMPOSE)}
-            className="mt-0.5 flex w-full items-start gap-3 rounded-sm p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
+            className="mt-0.5 flex w-full items-start gap-3 p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
           >
-            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-sm border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
+            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
               <Boxes className="size-4" />
             </div>
             <div className="flex-1">
@@ -158,11 +158,11 @@ export function CreateServiceDropdown({
                 <span className="text-xs font-semibold text-foreground">
                   Docker Compose
                 </span>
-                <span className="rounded-sm bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                <span className="bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-600 dark:text-emerald-400">
                   Compose Stack
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                 Multi-container stack orchestrating microservices, networks, and
                 persistent volumes.
               </p>

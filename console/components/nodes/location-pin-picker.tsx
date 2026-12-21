@@ -76,7 +76,7 @@ export function LocationPinPicker({
       disabled={disabled}
       onPointerDown={handlePointerDown}
       aria-label="Pick a position on the map. The fields below do the same with numbers."
-      className={`relative block aspect-[198/100] w-full touch-none overflow-hidden rounded-md border border-border bg-muted/20 select-none ${
+      className={`relative block aspect-[198/100] w-full touch-none overflow-hidden border border-border bg-muted/20 select-none ${
         disabled
           ? "cursor-not-allowed opacity-60"
           : dragging
@@ -105,7 +105,7 @@ export function LocationPinPicker({
       {pin && (
         <span
           style={{ left: `${pin.percentX}%`, top: `${pin.percentY}%` }}
-          className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-primary"
+          className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 border-2 border-background bg-primary"
         />
       )}
     </button>

@@ -91,7 +91,7 @@ export default function PreviewErrorsPage() {
       {/* Floating Preview Control Panel */}
       <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2">
         {showToolbar ? (
-          <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-border/80 bg-card/95 px-3.5 py-2 shadow-lg backdrop-blur-md sm:rounded-full sm:py-1.5">
+          <div className="flex flex-wrap items-center justify-center gap-2 border border-border/80 bg-card/95 px-3.5 py-2 sm:py-1.5">
             <div className="flex items-center gap-1.5 border-r border-border/80 pr-2 font-mono text-xs font-semibold text-foreground">
               <SlidersHorizontal className="size-3 text-primary" />
               <span>Status</span>
@@ -104,7 +104,7 @@ export default function PreviewErrorsPage() {
                   key={code}
                   type="button"
                   onClick={() => setMode(code)}
-                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={` px-2.5 py-1 text-xs font-medium transition-colors ${
                     mode === code
                       ? "bg-muted font-semibold text-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -121,7 +121,7 @@ export default function PreviewErrorsPage() {
                 <button
                   type="button"
                   onClick={() => setIncludeStackTrace(!includeStackTrace)}
-                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={` px-2.5 py-1 text-xs font-medium transition-colors ${
                     includeStackTrace
                       ? "bg-muted font-semibold text-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -138,7 +138,7 @@ export default function PreviewErrorsPage() {
               <button
                 type="button"
                 onClick={() => setShouldCrash(true)}
-                className="flex items-center gap-1 rounded-full bg-destructive/15 px-2.5 py-1 text-xs font-medium text-destructive transition-colors hover:bg-destructive/25"
+                className="flex items-center gap-1 bg-destructive/15 px-2.5 py-1 text-xs font-medium text-destructive transition-colors hover:bg-destructive/25"
                 title="Throw an unhandled runtime error to test app/error.tsx boundary"
               >
                 <Bug className="size-3 text-destructive" />
@@ -152,7 +152,7 @@ export default function PreviewErrorsPage() {
               <button
                 type="button"
                 onClick={() => setShowToolbar(false)}
-                className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 title="Hide preview toolbar"
                 aria-label="Hide preview toolbar"
               >
@@ -164,7 +164,7 @@ export default function PreviewErrorsPage() {
           <button
             type="button"
             onClick={() => setShowToolbar(true)}
-            className="flex items-center gap-1.5 rounded-full border border-border/80 bg-card/90 px-3 py-1 text-xs font-medium text-foreground shadow-lg backdrop-blur-md transition-colors hover:bg-muted"
+            className="flex items-center gap-1.5 border border-border/80 bg-card/90 px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
           >
             <Eye className="size-3 text-primary" />
             <span>Show error controls</span>

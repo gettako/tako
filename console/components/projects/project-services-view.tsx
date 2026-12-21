@@ -104,9 +104,9 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
   if (!project) {
     if (isProjectPending) {
       return (
-        <div className="flex h-64 items-center justify-center rounded-md border border-border bg-card">
+        <div className="flex h-64 items-center justify-center border border-border bg-card tk-card">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-            <span className="size-2 animate-ping rounded-full bg-emerald-500" />
+            <span className="size-2 animate-pulse bg-emerald-500" />
             Loading project...
           </div>
         </div>
@@ -150,7 +150,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
         badge={
           <span
             className={cn(
-              "rounded-sm border px-2 py-0.5 font-mono text-xs font-medium tracking-wider uppercase",
+              "tk-label border px-2 py-0.5",
               envStyles
             )}
           >
@@ -186,24 +186,24 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
 
       {/* Compact Workload Health & Stats Strip */}
       {projectServices.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-md border border-border bg-card/60 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border border-border bg-card/60 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
           {/* Quick status filters */}
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
-            <span className="mr-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+            <span className="tk-label mr-1 text-muted-foreground">
               Health:
             </span>
             <button
               type="button"
               onClick={() => setStatusFilter("all")}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                "inline-flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors",
                 statusFilter === "all"
                   ? "border border-border bg-background text-foreground"
                   : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
               )}
             >
               <span>All</span>
-              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+              <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                 {projectServices.length}
               </span>
             </button>
@@ -218,15 +218,15 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
                 )
               }
               className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                "inline-flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors",
                 statusFilter === SERVICE_STATUS.RUNNING
                   ? "border border-emerald-500/30 bg-background text-emerald-600 dark:text-emerald-400"
                   : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
               )}
             >
-              <span className="size-1.5 rounded-full bg-emerald-500" />
+              <span className="size-1.5 bg-emerald-500" />
               <span>Running</span>
-              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
+              <span className="bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
                 {runningCount}
               </span>
             </button>
@@ -242,15 +242,15 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
                   )
                 }
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                  "inline-flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors",
                   statusFilter === SERVICE_STATUS.DEPLOYING
                     ? "border border-border bg-background text-primary"
                     : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
                 )}
               >
-                <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                <span className="size-1.5 animate-pulse bg-emerald-500" />
                 <span>Deploying</span>
-                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-primary">
+                <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-primary">
                   {deployingCount}
                 </span>
               </button>
@@ -267,15 +267,15 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
                   )
                 }
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                  "inline-flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors",
                   statusFilter === SERVICE_STATUS.FAILED
                     ? "border border-destructive/30 bg-background text-destructive"
                     : "border border-transparent text-destructive/80 hover:bg-background/60 hover:text-destructive"
                 )}
               >
-                <span className="size-1.5 rounded-full bg-destructive" />
+                <span className="size-1.5 bg-destructive" />
                 <span>Failed</span>
-                <span className="rounded bg-destructive/10 px-1.5 py-0.5 font-mono text-xs font-bold text-destructive">
+                <span className="bg-destructive/10 px-1.5 py-0.5 font-mono text-xs font-bold text-destructive">
                   {failedCount}
                 </span>
               </button>
@@ -292,15 +292,15 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
                   )
                 }
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                  "inline-flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors",
                   statusFilter === SERVICE_STATUS.STOPPED
                     ? "border border-border bg-background text-foreground"
                     : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
                 )}
               >
-                <span className="size-1.5 rounded-full bg-muted-foreground" />
+                <span className="size-1.5 bg-muted-foreground" />
                 <span>Stopped</span>
-                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+                <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                   {stoppedCount}
                 </span>
               </button>

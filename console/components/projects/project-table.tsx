@@ -24,9 +24,9 @@ export function ProjectTable({ projects, onDelete }: ProjectTableProps) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-md border border-border bg-card">
+    <div className="overflow-x-auto border border-border bg-card tk-card">
       <table className="w-full text-left text-xs">
-        <thead className="border-b border-border font-mono text-xs tracking-wider text-muted-foreground uppercase">
+        <thead className="tk-label border-b border-border text-muted-foreground">
           <tr>
             <th className="px-4 py-3">Project</th>
             <th className="px-4 py-3">Environment</th>
@@ -67,7 +67,7 @@ export function ProjectTable({ projects, onDelete }: ProjectTableProps) {
               <td className="px-4 py-3">
                 <span
                   className={cn(
-                    "rounded border px-2 py-0.5 font-mono text-xs tracking-wider uppercase",
+                    "tk-label border px-2 py-0.5",
                     envStyles[project.environment]
                   )}
                 >
@@ -97,7 +97,7 @@ export function ProjectTable({ projects, onDelete }: ProjectTableProps) {
                 <div className="flex items-center justify-end gap-1">
                   <Link
                     href={`/projects/${project.id}`}
-                    className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:bg-muted"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-primary hover:bg-muted"
                   >
                     <span>View</span>
                     <ArrowRight className="size-3" />

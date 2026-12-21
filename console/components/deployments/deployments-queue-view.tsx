@@ -155,7 +155,7 @@ export function DeploymentsQueueView() {
       />
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border">
+      <div className="grid grid-cols-3 gap-px overflow-hidden border border-border bg-border">
         <div className="bg-card p-3 sm:p-4">
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Active Builds</span>
@@ -163,7 +163,7 @@ export function DeploymentsQueueView() {
           <div className="mt-2 font-heading tabular-nums text-2xl font-bold text-foreground">
             {activeBuilding.length}
           </div>
-          <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
+          <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
             Currently building or deploying on cluster nodes
           </p>
         </div>
@@ -175,7 +175,7 @@ export function DeploymentsQueueView() {
           <div className="mt-2 font-heading tabular-nums text-2xl font-bold text-foreground">
             {queuedItems.length}
           </div>
-          <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
+          <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
             Waiting for a build slot on target nodes
           </p>
         </div>
@@ -187,7 +187,7 @@ export function DeploymentsQueueView() {
           <div className="mt-2 font-heading tabular-nums text-2xl font-bold text-foreground">
             {recent.length}
           </div>
-          <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
+          <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
             Latest 50 deployments across all projects
           </p>
         </div>
@@ -196,7 +196,7 @@ export function DeploymentsQueueView() {
       {actionError && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-500"
+          className="flex items-center justify-between gap-3 border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-500"
         >
           <div className="flex items-center gap-2">
             <AlertTriangle className="size-4 shrink-0" />
@@ -215,13 +215,13 @@ export function DeploymentsQueueView() {
       )}
 
       {/* Active Deployment Queue */}
-      <div className="overflow-hidden rounded-md border border-border bg-card ">
+      <div className="overflow-hidden border border-border bg-card tk-card">
         <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
               Active Deployment Queue
             </h2>
-            <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
+            <span className="border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
               {queue.length}
             </span>
           </div>
@@ -247,7 +247,7 @@ export function DeploymentsQueueView() {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs">
-            <thead className="border-b border-border font-mono text-xs text-muted-foreground uppercase">
+            <thead className="tk-label border-b border-border text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Service / Project</th>
                 <th className="px-4 py-2.5 font-semibold">Node</th>
@@ -299,7 +299,7 @@ export function DeploymentsQueueView() {
                           <GitCommit className="size-3 text-muted-foreground" />
                           <span>{formatCommitHash(dep.commitHash)}</span>
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+                        <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                           <GitBranch className="size-3" />
                           <span>{dep.branch || "main"}</span>
                         </div>
@@ -307,7 +307,7 @@ export function DeploymentsQueueView() {
                       <td className="px-4 py-3">
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium",
+                            "inline-flex items-center gap-1.5 border px-2.5 py-0.5 font-mono text-xs font-medium",
                             isQueued
                               ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
                               : "border-border bg-muted text-primary"
@@ -359,13 +359,13 @@ export function DeploymentsQueueView() {
       </div>
 
       {/* Recent Deployments Across Cluster */}
-      <div className="overflow-hidden rounded-md border border-border bg-card ">
+      <div className="overflow-hidden border border-border bg-card tk-card">
         <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
               Recent Deployments
             </h2>
-            <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
+            <span className="border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
               {filteredRecent.length}
             </span>
           </div>
@@ -373,7 +373,7 @@ export function DeploymentsQueueView() {
           <div className="flex flex-wrap items-center gap-2">
             <fieldset
               aria-label="Filter recent deployments by status"
-              className="order-2 flex max-w-full min-w-0 basis-full [scrollbar-width:none] items-center overflow-x-auto rounded-md border border-border bg-background p-0.5 font-mono text-xs sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
+              className="order-2 flex max-w-full min-w-0 basis-full [scrollbar-width:none] items-center overflow-x-auto border border-border bg-background p-0.5 font-mono text-xs sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
             >
               {DEPLOYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
                 <button
@@ -382,7 +382,7 @@ export function DeploymentsQueueView() {
                   onClick={() => setStatusFilter(opt.value)}
                   aria-pressed={statusFilter === opt.value}
                   className={cn(
-                    "shrink-0 rounded px-2 py-1 whitespace-nowrap transition-colors",
+                    "shrink-0 px-2 py-1 whitespace-nowrap transition-colors",
                     statusFilter === opt.value
                       ? "bg-muted font-semibold text-foreground"
                       : "text-muted-foreground hover:text-foreground"
@@ -407,7 +407,7 @@ export function DeploymentsQueueView() {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-xs">
-            <thead className="border-b border-border font-mono text-xs text-muted-foreground uppercase">
+            <thead className="tk-label border-b border-border text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Service</th>
                 <th className="px-4 py-2.5 font-semibold">Commit / Message</th>
@@ -451,7 +451,7 @@ export function DeploymentsQueueView() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2 font-mono">
-                          <span className="rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[11px] font-semibold">
+                          <span className="border border-border bg-muted/40 px-1.5 py-0.5 text-xs font-semibold">
                             {formatCommitHash(dep.commitHash)}
                           </span>
                           <span className="max-w-xs truncate text-foreground">
@@ -465,7 +465,7 @@ export function DeploymentsQueueView() {
                       <td className="px-4 py-3">
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium",
+                            "inline-flex items-center gap-1.5 border px-2.5 py-0.5 font-mono text-xs font-medium",
                             statusMeta.badgeClass
                           )}
                         >
@@ -474,7 +474,7 @@ export function DeploymentsQueueView() {
                           ) : (
                             <span
                               className={cn(
-                                "size-1.5 rounded-full",
+                                "size-1.5",
                                 statusMeta.dotClass
                               )}
                             />

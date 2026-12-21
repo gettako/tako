@@ -161,7 +161,7 @@ export function NotificationsPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Bell}
           title="Notification Channels"
@@ -206,7 +206,7 @@ export function NotificationsPanel() {
                 <span className="block text-xs font-semibold text-foreground">
                   Global Notification Dispatch
                 </span>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Turn deployment result alerts on or off for every channel.
                 </p>
               </div>
@@ -214,13 +214,13 @@ export function NotificationsPanel() {
                 type="checkbox"
                 checked={notificationsEnabled}
                 onChange={(e) => setNotificationsEnabled(e.target.checked)}
-                className="size-4 cursor-pointer rounded accent-primary"
+                className="size-4 cursor-pointer accent-primary"
               />
             </div>
 
             {/* Channels Grid */}
             <div className="space-y-4 pt-1">
-              <h3 className="font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <h3 className="tk-label text-muted-foreground">
                 Connected Alert Channels
               </h3>
 
@@ -244,7 +244,7 @@ export function NotificationsPanel() {
                   }
                   className="font-mono text-xs"
                 />
-                <FieldError id="discord-webhook-error" className="text-[11px]">
+                <FieldError id="discord-webhook-error" className="text-xs">
                   {errors.discordWebhook}
                 </FieldError>
               </Field>
@@ -269,7 +269,7 @@ export function NotificationsPanel() {
                   }
                   className="font-mono text-xs"
                 />
-                <FieldError id="slack-webhook-error" className="text-[11px]">
+                <FieldError id="slack-webhook-error" className="text-xs">
                   {errors.slackWebhook}
                 </FieldError>
               </Field>
@@ -282,7 +282,7 @@ export function NotificationsPanel() {
                       <Send className="size-3 text-primary" />
                       <span>Telegram Bot</span>
                     </span>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       Send deployment results to a Telegram chat or channel.
                     </p>
                   </div>
@@ -291,7 +291,7 @@ export function NotificationsPanel() {
                     checked={telegramEnabled}
                     onChange={(e) => setTelegramEnabled(e.target.checked)}
                     disabled={!notificationsEnabled}
-                    className="size-4 cursor-pointer rounded accent-primary disabled:opacity-50"
+                    className="size-4 cursor-pointer accent-primary disabled:opacity-50"
                   />
                 </div>
 
@@ -317,7 +317,7 @@ export function NotificationsPanel() {
                       />
                       <FieldError
                         id="telegram-bot-token-error"
-                        className="text-[11px]"
+                        className="text-xs"
                       >
                         {errors.telegramBotToken}
                       </FieldError>
@@ -343,7 +343,7 @@ export function NotificationsPanel() {
                       />
                       <FieldError
                         id="telegram-chat-id-error"
-                        className="text-[11px]"
+                        className="text-xs"
                       >
                         {errors.telegramChatId}
                       </FieldError>
