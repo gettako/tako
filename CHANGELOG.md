@@ -24,9 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A Traefik upgrade the agent never received was reported as done.** An offline agent now answers 409, a rejected dispatch 502, and only an accepted upgrade is audited. (#162)
 - **Selected and hovered cards follow the theme accent** instead of a black border.
 - **Placeholder routes broke a node with a dotted sslip.io domain.** `app.1.2.3.4.sslip.io` and the canonical `app-1-2-3-4.sslip.io` produced the same router name, so the placeholder file held duplicate keys and Traefik rejected the whole file, which kept new routes on that node from loading. Router names are now unique per domain. (#176)
+- **Compose services now match their container telemetry.** Compose containers carry no tako service labels and their names do not reduce to the slug, so restart count and last exit never reached a Compose service. The agent now reads the slug from the Compose project label (`tako-app-<slug>`). Fixed in code, needs a retest on a live cluster with a multi-container Compose service. (#171)
 
 ### Known issues
-- Compose services do not report restart count or last exit yet; image services do. (#171)
 - Renaming a node does not stick: when its agent registers again, the name is overwritten with the node id. Rename it again after an agent restart or update. (#190)
 
 ## [0.4.0] - 2026-12-21
