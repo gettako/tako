@@ -158,3 +158,53 @@ func TestComposeDomains_TargetServicePerDomain(t *testing.T) {
 		t.Fatalf("non-compose with target: got %d", rec.Code)
 	}
 }
+
+func TestComposeInlineDomainAtCreation(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dbConn.Close()
+	if err := store.Migrate(dbConn); err != nil {
+		t.Fatal(err)
+	}
+	orch := orchestrator.New(dbConn, events.NewBus(), "test-secret")
+	router := newTestRouter(t, dbConn, orch)
+	ctx := context.Background()
+	_, _ = testutil.RegisterNode(orch, ctx, &takov1.RegisterNodeRequest{NodeId: "node-ci", Name: "node-ci", IpAddress: "10.0.0.61"})
+	_, _ = orch.Queries().CreateProject(ctx, db.CreateProjectParams{ID: "proj-ci", Name: "ci", Slug: "ci", Environment: "production"})
+
+	create := func(slug, compose string) *httptest.ResponseRecorder {
+		body, _ := json.Marshal(map[string]any{
+			"projectId": "proj-ci", "nodeId": "node-ci", "name": slug, "slug": slug, "type": "app",
+			"composeFile": compose, "domains": []string{slug + ".example.com"},
+		})
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/services", bytes.NewReader(body)))
+		return rec
+	}
+
+	// Several compose services: the domain has no way to say which one answers, so it is refused
+	// and nothing is created.
+	rec := create("many", stackCompose)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "targetService") {
+		t.Fatalf("ambiguous stack: %d %s", rec.Code, rec.Body.String())
+	}
+	if all, _ := orch.Queries().ListAllServices(ctx); len(all) != 0 {
+		t.Fatalf("a refused create left %d services behind", len(all))
+	}
+
+	// One compose service: it is the only possible target and is stored with the domain.
+	rec = create("single", "services:\n  web:\n    image: nginx\n    expose: [\"8080\"]\n")
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("single-service stack: %d %s", rec.Code, rec.Body.String())
+	}
+	all, _ := orch.Queries().ListAllServices(ctx)
+	if len(all) != 1 {
+		t.Fatalf("services = %d", len(all))
+	}
+	doms, _ := orch.Queries().ListServiceDomains(ctx, all[0].ID)
+	if len(doms) != 1 || doms[0].TargetService != "web" {
+		t.Fatalf("domain target = %+v", doms)
+	}
+}

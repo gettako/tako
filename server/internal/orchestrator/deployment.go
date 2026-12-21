@@ -790,7 +790,11 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 	// Insert domains (skip for databases)
 	if p.Type != "database" {
 		for _, domain := range p.Domains {
+			// A Compose stack has no container named after the service: the route needs the
+			// compose service that answers. The API already refused a stack where it is ambiguous.
+			target, _ := ResolveDomainTarget(db.Service{ComposeFile: p.ComposeFile}, "")
 			_, _ = o.queries.CreateServiceDomain(ctx, db.CreateServiceDomainParams{
+				TargetService:   target,
 				ID:              "dom-" + randomHex(8),
 				ServiceID:       serviceID,
 				Domain:          domain,
