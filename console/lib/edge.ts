@@ -15,16 +15,6 @@ export const EDGE_ENTRYPOINTS: EdgeEntryPoint[] = [
     tls: false,
     description: "Public HTTP edge, usually redirected to HTTPS",
   },
-  {
-    name: "grpc",
-    tls: true,
-    description: "gRPC edge with TLS termination",
-  },
-  {
-    name: "internal",
-    tls: false,
-    description: "Cluster-internal traffic, not exposed publicly",
-  },
 ]
 
 export function getEdgeEntryPoint(name?: string): EdgeEntryPoint | undefined {

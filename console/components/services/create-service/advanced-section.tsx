@@ -1,7 +1,5 @@
 import { ChevronDown } from "lucide-react"
 
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { advancedSummary } from "@/lib/create-service"
 import { cn } from "@/lib/utils"
 import type { ClusterNode } from "@/types/platform"
@@ -33,7 +31,7 @@ export function AdvancedSection({
   onVolumeChange,
   ...section
 }: AdvancedSectionProps) {
-  const { form, set, errors, clearError } = section
+  const { form, set } = section
 
   return (
     <section className="border-t border-border pt-4">
@@ -86,26 +84,6 @@ export function AdvancedSection({
           <div className="border-t border-border/60 pt-4">
             <EnvEditor {...section} />
           </div>
-
-          <Field data-invalid={Boolean(errors.description)}>
-            <FieldLabel className="text-xs">Description (optional)</FieldLabel>
-            <Input
-              placeholder="What this service does..."
-              value={form.description}
-              onChange={(e) => {
-                set({ description: e.target.value })
-                clearError("description")
-              }}
-              aria-invalid={Boolean(errors.description)}
-              aria-describedby={
-                errors.description ? "service-description-error" : undefined
-              }
-              className="text-xs"
-            />
-            <FieldError id="service-description-error" className="text-xs">
-              {errors.description}
-            </FieldError>
-          </Field>
         </div>
       )}
     </section>

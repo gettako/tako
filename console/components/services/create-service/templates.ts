@@ -1,20 +1,3 @@
-import type { SelectOption } from "@/components/ui/searchable-select"
-
-export const SAMPLE_DOCKERFILE = `FROM golang:1.23-alpine AS builder
-WORKDIR /app
-COPY go.mod go.sum ./
-RUN go mod download
-COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o tako-service ./cmd/server
-
-FROM alpine:3.20
-RUN apk --no-cache add ca-certificates tzdata
-WORKDIR /root/
-COPY --from=builder /app/tako-service .
-EXPOSE 8080 50051
-ENTRYPOINT ["./tako-service"]
-`
-
 export const SAMPLE_COMPOSE = `services:
   app:
     image: ghcr.io/gettako/tako-api:v1.2.0
@@ -85,23 +68,5 @@ volumes:
     title: "Microservices Stack",
     description: "API gateway, background worker, message broker and cache",
     content: SAMPLE_COMPOSE,
-  },
-]
-
-export const RESTART_POLICY_OPTIONS: SelectOption[] = [
-  {
-    value: "unless-stopped",
-    label: "unless-stopped",
-    description: "Restart automatically unless manually stopped",
-  },
-  {
-    value: "always",
-    label: "always",
-    description: "Always restart container upon exit",
-  },
-  {
-    value: "on-failure",
-    label: "on-failure",
-    description: "Restart only if container exits with non-zero error",
   },
 ]

@@ -40,11 +40,7 @@ import { AdvancedSection } from "./create-service/advanced-section"
 import { DeployTypeTabs } from "./create-service/deploy-type-tabs"
 import { ServiceSection } from "./create-service/service-section"
 import { SourceSection } from "./create-service/source-section"
-import {
-  COMPOSE_TEMPLATES,
-  SAMPLE_COMPOSE,
-  SAMPLE_DOCKERFILE,
-} from "./create-service/templates"
+import { COMPOSE_TEMPLATES } from "./create-service/templates"
 
 const TYPE_COPY: Record<
   ServiceType,
@@ -84,12 +80,10 @@ function initialForm(
     type,
     name: "",
     slug: "",
-    description: "",
     sourceMode: "github",
     selectedAccount: "",
     selectedRepo: "",
     gitBranch: "main",
-    rootDirectory: "/",
     publicGitUrl: "",
     dockerImage: "",
     selectedComposeTemplate: COMPOSE_TEMPLATES[0].id,
@@ -97,15 +91,12 @@ function initialForm(
     domainsInput: "",
     targetNode: defaultTargetNode(nodes),
     cpuLimit: 1,
-    cpuReservation: 0.25,
     memoryLimitMb: 1024,
-    memoryReservationMb: 256,
     hostPort: "8080",
     containerPort: "8080",
     extraPortMappings: [],
     publishToHost: false,
     replicas: 1,
-    restartPolicy: "unless-stopped",
     envVars: [
       { key: "PORT", value: "8080" },
       { key: "NODE_ENV", value: "production" },
@@ -194,7 +185,7 @@ function CreateServiceContent({
       type,
       sourceMode: sourceModeForType(current.sourceMode, type),
       ...(type === SERVICE_TYPE.IMAGE && current.name === current.selectedRepo
-        ? { name: "", slug: "", description: "" }
+        ? { name: "", slug: "" }
         : {}),
     }))
     setErrors({})
@@ -277,9 +268,7 @@ function CreateServiceContent({
     set({
       selectedComposeTemplate: id,
       composeYaml: tmpl.content,
-      ...(form.name
-        ? {}
-        : { name: tmpl.id, slug: tmpl.id, description: tmpl.description }),
+      ...(form.name ? {} : { name: tmpl.id, slug: tmpl.id }),
     })
   }
 
@@ -289,7 +278,19 @@ function CreateServiceContent({
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
     if (createServiceMutation.isPending) return
-    if (!validate(form)) {
+    // The schema still carries fields the dialog no longer asks for
+    // (description, build path, reservations, restart policy) because the
+    // API does not accept them; feed it neutral defaults, never user input.
+    if (
+      !validate({
+        ...form,
+        description: "",
+        rootDirectory: "/",
+        cpuReservation: 0.05,
+        memoryReservationMb: 32,
+        restartPolicy: "unless-stopped",
+      })
+    ) {
       failSubmit()
       return
     }
@@ -327,7 +328,17 @@ function CreateServiceContent({
       if (row.key.trim().length > 0) environmentVars[row.key] = row.value
     }
 
-    const validExtraPorts: PortMapping[] = []
+    // The primary host port only exists when publishing to the host; send it
+    // as an explicit mapping so the chosen host port is the one bound.
+    const validExtraPorts: PortMapping[] = form.publishToHost
+      ? [
+          {
+            host: Number.parseInt(form.hostPort, 10) || 0,
+            container: Number.parseInt(form.containerPort, 10) || 0,
+            protocol: "tcp",
+          },
+        ]
+      : []
     for (const pm of form.extraPortMappings) {
       const err = validatePortMapping(pm, validExtraPorts)
       if (err) {
@@ -350,23 +361,15 @@ function CreateServiceContent({
         type: form.type,
         repository: gitRepoUrl || "",
         branch: isImageService ? "" : form.gitBranch || "main",
-        dockerfile:
-          form.type === SERVICE_TYPE.DOCKERFILE &&
-          form.sourceMode === "template"
-            ? SAMPLE_DOCKERFILE
-            : "",
+        dockerfile: "",
         image: isImageService ? form.dockerImage.trim() : "",
+        // A Compose stack from git uses the repository's own compose file;
+        // never substitute a sample stack the operator did not write.
         composeFile:
-          form.type === SERVICE_TYPE.COMPOSE
-            ? form.sourceMode === "template"
-              ? form.composeYaml
-              : SAMPLE_COMPOSE
+          form.type === SERVICE_TYPE.COMPOSE && form.sourceMode === "template"
+            ? form.composeYaml
             : "",
-        ports: [
-          Number.parseInt(form.containerPort, 10) ||
-            Number.parseInt(form.hostPort, 10) ||
-            8080,
-        ],
+        ports: [Number.parseInt(form.containerPort, 10) || 8080],
         ...(validExtraPorts.length > 0
           ? { portMappings: validExtraPorts }
           : {}),

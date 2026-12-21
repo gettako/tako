@@ -7,7 +7,6 @@ import type {
 } from "@/types/platform"
 
 export type SourceMode = "github" | "public_url" | "template"
-export type RestartPolicy = "always" | "unless-stopped" | "on-failure"
 export interface EnvVarRow {
   key: string
   value: string
@@ -19,12 +18,10 @@ export interface CreateServiceForm {
   type: ServiceType
   name: string
   slug: string
-  description: string
   sourceMode: SourceMode
   selectedAccount: string
   selectedRepo: string
   gitBranch: string
-  rootDirectory: string
   publicGitUrl: string
   dockerImage: string
   selectedComposeTemplate: string
@@ -32,15 +29,12 @@ export interface CreateServiceForm {
   domainsInput: string
   targetNode: string
   cpuLimit: number
-  cpuReservation: number
   memoryLimitMb: number
-  memoryReservationMb: number
   hostPort: string
   containerPort: string
   extraPortMappings: PortMapping[]
   publishToHost: boolean
   replicas: number
-  restartPolicy: RestartPolicy
   envVars: EnvVarRow[]
   volumes: ServiceVolume[]
 }
@@ -74,6 +68,8 @@ export function sourceModeForType(
 }
 
 // Fields that live inside the collapsed Advanced section.
+// Reservation/restart/description names stay listed for schema errors even
+// though the dialog no longer edits them.
 const ADVANCED_FIELDS = new Set([
   "targetNode",
   "cpuLimit",

@@ -111,8 +111,8 @@ export function CreateServiceDropdown({
                 </span>
               </div>
               <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                Deploy from a GitHub repository, public Git URL, or custom
-                Dockerfile context.
+                Deploy from a GitHub repository or public Git URL. The
+                repository Dockerfile is built on the target node.
               </p>
             </div>
           </button>

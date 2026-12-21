@@ -39,7 +39,7 @@ export function ClusterMonitorView() {
           nodes.reduce((acc, n) => acc + n.memoryPercent, 0) / nodes.length
         )
       : 0
-  const totalContainers = nodes.reduce((acc, n) => acc + n.runningContainers, 0)
+  const totalServices = nodes.reduce((acc, n) => acc + n.servicesCount, 0)
   const onlineNodes = nodes.filter((n) => n.status === NODE_STATUS.ONLINE)
   const offlineNodes = nodes.filter((n) => n.status === NODE_STATUS.OFFLINE)
 
@@ -48,7 +48,7 @@ export function ClusterMonitorView() {
       <div className="space-y-6">
         <PageHeader
           title="Cluster Monitor"
-          description="Aggregate compute, memory and container figures for every node."
+          description="Aggregate compute, memory and service counts for every node."
         />
 
         <EmptyState
@@ -66,7 +66,7 @@ export function ClusterMonitorView() {
     <div className="space-y-6">
       <PageHeader
         title="Cluster Monitor"
-        description="Aggregate compute, memory and container figures, and resource trends for every node."
+        description="Aggregate compute, memory and service counts, and resource trends for every node."
         secondary={[
           {
             label: "Live Wall",
@@ -108,7 +108,7 @@ export function ClusterMonitorView() {
               </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
-              <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
+              <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
                 {avgCpuPercent}%
               </span>
               <span className="text-xs text-muted-foreground">
@@ -144,7 +144,7 @@ export function ClusterMonitorView() {
               </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
-              <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
+              <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
                 {avgMemoryPercent}%
               </span>
               <span className="text-xs text-muted-foreground">
@@ -172,16 +172,14 @@ export function ClusterMonitorView() {
             </div>
           </div>
 
-          {/* Running Containers */}
+          {/* Services */}
           <div className="bg-card p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">
-                Supervised Containers
-              </span>
+              <span className="font-medium text-foreground">Services</span>
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
-              <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
-                {totalContainers}
+              <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
+                {totalServices}
               </span>
               <span className="text-xs text-muted-foreground">
                 across {nodes.length} {nodes.length === 1 ? "node" : "nodes"}
@@ -194,7 +192,7 @@ export function ClusterMonitorView() {
               <span className="font-medium text-foreground">Nodes</span>
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
-              <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
+              <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
                 {onlineNodes.length}/{nodes.length}
               </span>
               <span

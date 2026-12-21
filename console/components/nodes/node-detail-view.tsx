@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   ChevronDown,
   Copy,
-  Cpu,
   ExternalLink,
   FileCode2,
   HardDrive,
@@ -49,15 +48,15 @@ import {
   usePruneNodeDisk,
 } from "@/hooks/use-nodes"
 import { copyToClipboard } from "@/lib/clipboard"
-import { activeStatusDotClass } from "@/lib/status"
+import { activeStatusDotClass, statusDotClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
 import { OsIcon } from "@/components/ui/os-icon"
 import {
   NODE_ROLE,
   NODE_STATUS,
-  SERVICE_STATUS,
   USER_ROLE,
+  type ServiceStatus,
 } from "@/types/platform"
 
 const STATUS_RESET_MS = 3000
@@ -71,16 +70,31 @@ export const NODE_DETAIL_TAB = {
 type TabType = (typeof NODE_DETAIL_TAB)[keyof typeof NODE_DETAIL_TAB]
 
 interface NodeContainer {
-  id: string
+  key: string
+  serviceId: string
   projectId?: string
   name: string
   serviceName: string
-  image: string
-  status: string
-  created: string
-  ports?: string
-  cpuPercent: number
-  memoryMb: number
+  state: string
+  health?: string
+  serviceStatus: ServiceStatus
+  restartCount: number
+  startedAt?: string
+}
+
+function containerDotClass(container: NodeContainer): string {
+  switch (container.state.toLowerCase()) {
+    case "running":
+      return "bg-emerald-500"
+    case "restarting":
+    case "paused":
+      return "bg-amber-500"
+    case "exited":
+    case "dead":
+      return "bg-destructive"
+    default:
+      return statusDotClass(container.serviceStatus)
+  }
 }
 
 interface NodeDetailViewProps {
@@ -114,35 +128,29 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const [locationDialogOpen, setLocationDialogOpen] = React.useState(false)
   const canEditLocation =
     currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
-  const [restartingContainerId, setRestartingContainerId] = React.useState<
+  const [restartingServiceId, setRestartingServiceId] = React.useState<
     string | null
   >(null)
 
+  // Only containers the agent actually reported; a service without runtime
+  // data contributes no row instead of an invented one.
   const containers: NodeContainer[] = React.useMemo(() => {
     return services
       .filter((s) => s.targetNodeId === nodeId)
-      .map((s) => ({
-        id: s.id,
-        projectId: s.projectId,
-        name: `tako-app-${s.slug}`,
-        serviceName: s.name,
-        image: s.image || `tako/${s.slug}:latest`,
-        status: s.status,
-        created: s.createdAt
-          ? new Date(s.createdAt).toLocaleDateString()
-          : "Just now",
-        ports:
-          s.portMappings && s.portMappings.length > 0
-            ? s.portMappings
-                .map((p) => `${p.host || p.container}:${p.container}`)
-                .join(", ")
-            : "8080",
-        cpuPercent:
-          s.metrics?.cpuPercent ??
-          (s.status === SERVICE_STATUS.RUNNING ? 0.8 : 0),
-        memoryMb:
-          s.metrics?.memoryMb ?? (s.status === SERVICE_STATUS.RUNNING ? 18 : 0),
-      }))
+      .flatMap((s) =>
+        (s.containerRuntime ?? []).map((c) => ({
+          key: `${s.id}:${c.name}`,
+          serviceId: s.id,
+          projectId: s.projectId,
+          name: c.name,
+          serviceName: s.name,
+          state: c.state || s.containerState || s.status,
+          health: c.health || s.containerHealth,
+          serviceStatus: s.status,
+          restartCount: c.restartCount,
+          startedAt: c.startedAt,
+        }))
+      )
   }, [services, nodeId])
 
   if (!node) {
@@ -227,29 +235,29 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     }
   }
 
-  const handleRestartContainer = async (containerId: string) => {
-    setRestartingContainerId(containerId)
+  const handleRestartService = async (serviceId: string) => {
+    setRestartingServiceId(serviceId)
     try {
-      await updateService(containerId, { action: "restart" })
+      await updateService(serviceId, { action: "restart" })
       addAuditLog({
-        action: "Container Restarted",
+        action: "Service Restarted",
         category: "deployment",
         actor: { name: actorName, type: "user" },
-        target: `container-${containerId}`,
-        details: `Triggered graceful restart of container on node ${node.name}`,
+        target: serviceId,
+        details: `Triggered restart of service on node ${node.name}`,
         status: "success",
       })
     } catch (e) {
       console.error(e)
     } finally {
-      setRestartingContainerId(null)
+      setRestartingServiceId(null)
     }
   }
 
   return (
     <div className="space-y-6">
       {/* Node Header Card */}
-      <div className="flex flex-col gap-5 border border-border bg-card tk-enter p-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="tk-enter flex flex-col gap-5 border border-border bg-card p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-4">
           <Flag
             src={node.location.flag}
@@ -267,7 +275,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
               <span
                 className={cn(
-                  "tk-label px-2 py-0.5",
+                  "px-2 py-0.5 tk-label",
                   node.role === NODE_ROLE.MASTER
                     ? "border border-border bg-muted text-primary"
                     : "bg-muted text-muted-foreground"
@@ -279,10 +287,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
               <div className="inline-flex items-center gap-1.5 border border-border bg-muted/40 px-2.5 py-0.5 font-mono text-xs">
                 <span
-                  className={cn(
-                    "size-2",
-                    activeStatusDotClass(isOnline)
-                  )}
+                  className={cn("size-2", activeStatusDotClass(isOnline))}
                 />
                 <span className="capitalize">{node.status}</span>
               </div>
@@ -434,7 +439,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             <span className="font-medium text-foreground">CPU Utilization</span>
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
-            <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
+            <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
               {node.cpuPercent}%
             </span>
             <span className="text-xs text-muted-foreground">
@@ -462,7 +467,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             <span className="font-medium text-foreground">Memory Usage</span>
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
-            <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
+            <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
               {node.memoryPercent}%
             </span>
             <span className="text-xs text-muted-foreground">
@@ -497,7 +502,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             <HardDrive className="size-4 text-muted-foreground" />
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
-            <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
+            <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
               {node.diskPercent}%
             </span>
             <span className="text-xs text-muted-foreground">
@@ -606,7 +611,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             />
           )}
           <Layers className="size-3.5" />
-          <span>Active Containers</span>
+          <span>Containers</span>
           <span className="py-0.2 bg-muted px-1.5 font-mono text-xs">
             {containers.length}
           </span>
@@ -650,12 +655,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             {containers.length === 0 ? (
               <div className="border border-dashed border-border p-8 text-center">
                 <Layers className="mx-auto size-8 text-muted-foreground/60" />
-                <h3 className="text-sm font-semibold mt-2 text-foreground">
-                  No Containers Scheduled on this Node
+                <h3 className="mt-2 text-sm font-semibold text-foreground">
+                  No Container Runtime Reported on this Node
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Deploy a project service targeting this node or adjust the
-                  placement policy.
+                  Containers appear here once the agent reports runtime data for
+                  services on this node.
                 </p>
                 <div className="mt-4">
                   <Button
@@ -668,31 +673,28 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 </div>
               </div>
             ) : (
-              <div className="overflow-x-auto border border-border bg-card tk-enter">
+              <div className="tk-enter overflow-x-auto border border-border bg-card">
                 <table className="w-full text-left text-xs">
-                  <thead className="tk-label border-b border-border text-muted-foreground">
+                  <thead className="border-b border-border tk-label text-muted-foreground">
                     <tr>
                       <th className="px-4 py-3">Container</th>
                       <th className="px-4 py-3">Service</th>
-                      <th className="px-4 py-3">Image</th>
                       <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Ports</th>
-                      <th className="px-4 py-3">CPU</th>
-                      <th className="px-4 py-3">Memory</th>
-                      <th className="px-4 py-3">Created</th>
+                      <th className="px-4 py-3">Restarts</th>
+                      <th className="px-4 py-3">Started</th>
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {containers.map((c) => {
-                      const isRestarting = restartingContainerId === c.id
+                      const isRestarting = restartingServiceId === c.serviceId
                       const detailHref: Route | undefined = c.projectId
-                        ? (`/projects/${c.projectId}/services/${c.id}` as Route)
+                        ? (`/projects/${c.projectId}/services/${c.serviceId}` as Route)
                         : undefined
 
                       return (
                         <tr
-                          key={c.id}
+                          key={c.key}
                           className="transition-colors hover:bg-muted/20"
                         >
                           <td className="px-4 py-3 font-mono font-medium text-foreground">
@@ -721,29 +723,27 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-3 font-mono text-muted-foreground">
-                            {c.image}
-                          </td>
                           <td
                             className="px-4 py-3"
-                            aria-label={`Status ${c.status}`}
+                            aria-label={`Status ${c.state}`}
                           >
                             <span className="inline-flex items-center gap-1.5 border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs">
-                              <span className="size-1.5 bg-emerald-500" />
-                              <span>{c.status}</span>
+                              <span
+                                className={cn("size-1.5", containerDotClass(c))}
+                              />
+                              <span>
+                                {c.state}
+                                {c.health ? ` · ${c.health}` : ""}
+                              </span>
                             </span>
                           </td>
-                          <td className="px-4 py-3 font-mono text-muted-foreground">
-                            {c.ports || "Internal only"}
-                          </td>
                           <td className="px-4 py-3 font-mono text-foreground">
-                            {c.cpuPercent}%
-                          </td>
-                          <td className="px-4 py-3 font-mono text-foreground">
-                            {c.memoryMb} MB
+                            {c.restartCount}
                           </td>
                           <td className="px-4 py-3 font-mono text-muted-foreground">
-                            {c.created}
+                            {c.startedAt
+                              ? new Date(c.startedAt).toLocaleString()
+                              : "—"}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
@@ -763,11 +763,13 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                               <Button
                                 size="icon-xs"
                                 variant="ghost"
-                                onClick={() => handleRestartContainer(c.id)}
+                                onClick={() =>
+                                  handleRestartService(c.serviceId)
+                                }
                                 disabled={isRestarting}
                                 className="size-7 text-muted-foreground hover:text-foreground"
-                                title="Restart container"
-                                aria-label="Restart container"
+                                title="Restart service"
+                                aria-label="Restart service"
                               >
                                 <RotateCw
                                   className={cn(

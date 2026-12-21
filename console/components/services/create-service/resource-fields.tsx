@@ -61,10 +61,9 @@ export function ResourceFields({
           onPick={(v) => {
             set({ cpuLimit: v })
             clearError("cpuLimit")
-            clearError("cpuReservation")
           }}
         />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
           <Field data-invalid={Boolean(errors.cpuLimit)}>
             <FieldLabel className="text-xs text-muted-foreground">
               Custom CPU Limit
@@ -78,7 +77,6 @@ export function ResourceFields({
               onChange={(e) => {
                 set({ cpuLimit: Number.parseFloat(e.target.value) || 0.5 })
                 clearError("cpuLimit")
-                clearError("cpuReservation")
               }}
               aria-label="Custom CPU limit"
               aria-invalid={Boolean(errors.cpuLimit)}
@@ -89,38 +87,6 @@ export function ResourceFields({
             />
             <FieldError id="service-cpu-limit-error" className="text-xs">
               {errors.cpuLimit}
-            </FieldError>
-          </Field>
-          <Field data-invalid={Boolean(errors.cpuReservation)}>
-            <FieldLabel className="text-xs text-muted-foreground">
-              Guaranteed Reservation
-            </FieldLabel>
-            <Input
-              type="number"
-              step="0.05"
-              min="0.05"
-              max={form.cpuLimit}
-              value={form.cpuReservation}
-              onChange={(e) => {
-                set({
-                  cpuReservation: Number.parseFloat(e.target.value) || 0.1,
-                })
-                clearError("cpuReservation")
-              }}
-              aria-label="CPU reservation"
-              aria-invalid={Boolean(errors.cpuReservation)}
-              aria-describedby={
-                errors.cpuReservation
-                  ? "service-cpu-reservation-error"
-                  : undefined
-              }
-              className="h-8 font-mono text-xs"
-            />
-            <FieldError
-              id="service-cpu-reservation-error"
-              className="text-xs"
-            >
-              {errors.cpuReservation}
             </FieldError>
           </Field>
         </div>
@@ -140,10 +106,9 @@ export function ResourceFields({
           onPick={(v) => {
             set({ memoryLimitMb: v })
             clearError("memoryLimitMb")
-            clearError("memoryReservationMb")
           }}
         />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
           <Field data-invalid={Boolean(errors.memoryLimitMb)}>
             <FieldLabel className="text-xs text-muted-foreground">
               Custom Memory Limit (MB)
@@ -159,7 +124,6 @@ export function ResourceFields({
                   memoryLimitMb: Number.parseInt(e.target.value, 10) || 512,
                 })
                 clearError("memoryLimitMb")
-                clearError("memoryReservationMb")
               }}
               aria-label="Custom memory limit in MB"
               aria-invalid={Boolean(errors.memoryLimitMb)}
@@ -170,39 +134,6 @@ export function ResourceFields({
             />
             <FieldError id="service-memory-limit-error" className="text-xs">
               {errors.memoryLimitMb}
-            </FieldError>
-          </Field>
-          <Field data-invalid={Boolean(errors.memoryReservationMb)}>
-            <FieldLabel className="text-xs text-muted-foreground">
-              Memory Reservation (MB)
-            </FieldLabel>
-            <Input
-              type="number"
-              step="64"
-              min="32"
-              max={form.memoryLimitMb}
-              value={form.memoryReservationMb}
-              onChange={(e) => {
-                set({
-                  memoryReservationMb:
-                    Number.parseInt(e.target.value, 10) || 128,
-                })
-                clearError("memoryReservationMb")
-              }}
-              aria-label="Memory reservation in MB"
-              aria-invalid={Boolean(errors.memoryReservationMb)}
-              aria-describedby={
-                errors.memoryReservationMb
-                  ? "service-memory-reservation-error"
-                  : undefined
-              }
-              className="h-8 font-mono text-xs"
-            />
-            <FieldError
-              id="service-memory-reservation-error"
-              className="text-xs"
-            >
-              {errors.memoryReservationMb}
             </FieldError>
           </Field>
         </div>
