@@ -108,9 +108,11 @@ export function NodeTable({
                       >
                         {node.name}
                       </Link>
-                      <div className="font-mono text-xs text-muted-foreground">
-                        {loc.display ? `${loc.display} • ${node.os}` : node.os}
-                      </div>
+                      {loc.display && (
+                        <div className="font-mono text-xs text-muted-foreground">
+                          {loc.display}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </td>

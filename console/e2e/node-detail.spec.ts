@@ -49,7 +49,13 @@ test.describe("Node detail page", () => {
     await page.goto(`/nodes/${MOCK_NODE.id}`)
     await expect(page.getByText(MOCK_NODE.name).first()).toBeVisible()
     await expect(page.getByText(MOCK_NODE.dockerVersion).first()).toBeVisible()
-    await expect(page.getByText(MOCK_NODE.os).first()).toBeVisible()
+    // Node detail shows the OS logo and the full OS text.
+    await expect(
+      page.getByRole("img", { name: MOCK_NODE.os }).first()
+    ).toBeVisible()
+    await expect(
+      page.locator("span.font-mono").filter({ hasText: MOCK_NODE.os }).first()
+    ).toBeVisible()
 
     // Switch to Containers tab and verify service container appears
     await page.getByRole("button", { name: /Containers/i }).click()
