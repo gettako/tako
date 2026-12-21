@@ -382,7 +382,7 @@ export function ServiceVolumeBackupsTab({
       )}
 
       {/* 1. Backup Plans / Schedules */}
-      <div className="overflow-hidden border border-border bg-card tk-card">
+      <div className="overflow-hidden border border-border bg-card tk-enter">
         <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold flex items-center gap-2 text-foreground">
@@ -515,7 +515,7 @@ export function ServiceVolumeBackupsTab({
       </div>
 
       {/* 2. Backup History */}
-      <div className="overflow-hidden border border-border bg-card tk-card">
+      <div className="overflow-hidden border border-border bg-card tk-enter">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-semibold flex items-center gap-2 text-foreground">
             <Archive className="size-4 text-primary" />

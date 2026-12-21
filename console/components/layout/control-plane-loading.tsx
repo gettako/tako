@@ -40,7 +40,7 @@ export function ControlPlaneLoading({
       <div
         className={cn(
           "flex w-full max-w-sm flex-col items-center p-8 text-center",
-          !framelessCard && "tk-card border border-border bg-card"
+          !framelessCard && "tk-enter border border-border bg-card"
         )}
       >
         <TakoLogo className="size-12" />

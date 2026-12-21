@@ -334,7 +334,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
   return (
     <div className="space-y-6">
       {/* Unified Pipeline Card (Clean & Compact) */}
-      <div className="border border-border bg-card tk-card p-4 sm:p-5">
+      <div className="border border-border bg-card tk-enter p-4 sm:p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">

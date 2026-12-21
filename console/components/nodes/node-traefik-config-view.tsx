@@ -236,7 +236,7 @@ export function NodeTraefikConfigView({
   return (
     <div className="space-y-4">
       {/* Top Banner & Overview */}
-      <div className="flex flex-col gap-3 border border-border bg-card tk-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border border-border bg-card tk-enter p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Server className="size-4 text-primary" />
@@ -334,7 +334,7 @@ export function NodeTraefikConfigView({
       {/* Main Two-Column File Manager + Editor View */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left Column: File Explorer (Tree) */}
-        <div className="border border-border bg-card tk-card p-3 lg:col-span-4 xl:col-span-3">
+        <div className="border border-border bg-card tk-enter p-3 lg:col-span-4 xl:col-span-3">
           <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
             <span className="tk-label text-muted-foreground">
               Files Explorer
@@ -456,7 +456,7 @@ export function NodeTraefikConfigView({
         </div>
 
         {/* Right Column: Code Editor */}
-        <div className="flex flex-col border border-border bg-card tk-card lg:col-span-8 xl:col-span-9">
+        <div className="flex flex-col border border-border bg-card tk-enter lg:col-span-8 xl:col-span-9">
           {/* Editor Header Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3">
             <div className="min-w-0">

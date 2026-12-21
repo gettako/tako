@@ -160,7 +160,7 @@ export function ServiceSettingsTabs({
       <nav
         aria-label="Service settings sections"
         className={cn(
-          "hidden [scrollbar-width:thin] space-y-1 border border-border bg-card tk-card transition-all duration-180 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
+          "hidden [scrollbar-width:thin] space-y-1 border border-border bg-card tk-enter transition-all duration-180 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
           isCollapsed ? "p-1.5" : "p-2"
         )}
       >

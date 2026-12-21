@@ -104,7 +104,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
   if (!project) {
     if (isProjectPending) {
       return (
-        <div className="flex h-64 items-center justify-center border border-border bg-card tk-card">
+        <div className="flex h-64 items-center justify-center border border-border bg-card tk-enter">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
             <span className="size-2 animate-pulse bg-emerald-500" />
             Loading project...

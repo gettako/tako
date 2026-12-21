@@ -111,7 +111,7 @@ export function ServiceOverviewTab({
       {(service.databaseType || service.connectionString) && (
         <section
           aria-labelledby="db-heading"
-          className="border border-border bg-card tk-card"
+          className="border border-border bg-card tk-enter"
         >
           <div className={cardHead}>
             <h2 id="db-heading" className={cardTitle}>
@@ -148,7 +148,7 @@ export function ServiceOverviewTab({
 
       <section
         aria-label="Resource usage"
-        className="grid grid-cols-2 divide-x divide-border overflow-hidden border border-border bg-card tk-card lg:grid-cols-4"
+        className="grid grid-cols-2 divide-x divide-border overflow-hidden border border-border bg-card tk-enter lg:grid-cols-4"
       >
         <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
           <span className="text-xs text-muted-foreground">CPU Allocation</span>
@@ -237,7 +237,7 @@ export function ServiceOverviewTab({
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <section
           aria-labelledby="endpoints-heading"
-          className="min-w-0 border border-border bg-card tk-card"
+          className="min-w-0 border border-border bg-card tk-enter"
         >
           <div className={cardHead}>
             <h2 id="endpoints-heading" className={cardTitle}>
@@ -368,7 +368,7 @@ export function ServiceOverviewTab({
 
         <section
           aria-labelledby="deployment-heading"
-          className="min-w-0 border border-border bg-card tk-card"
+          className="min-w-0 border border-border bg-card tk-enter"
         >
           <div className={cardHead}>
             <h2 id="deployment-heading" className={cardTitle}>
@@ -434,7 +434,7 @@ export function ServiceOverviewTab({
 
       <section
         aria-labelledby="activity-heading"
-        className="border border-border bg-card tk-card"
+        className="border border-border bg-card tk-enter"
       >
         <div className={cardHead}>
           <h2 id="activity-heading" className={cardTitle}>

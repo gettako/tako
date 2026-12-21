@@ -12,7 +12,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Radio,
-  Smartphone,
   Users,
 } from "lucide-react"
 
@@ -29,7 +28,6 @@ export const SETTINGS_SECTION = {
   DOMAIN: "domain",
   NOTIFICATIONS: "notifications",
   NETWORK: "network",
-  MOBILE: "mobile",
 } as const
 
 export type SettingsSection =
@@ -122,12 +120,6 @@ export function SettingsNav({
         description: "gRPC mTLS, token & IP allowlist",
         icon: Radio,
       },
-      {
-        id: SETTINGS_SECTION.MOBILE,
-        label: "Login app",
-        description: "Pair the TAKO Android app",
-        icon: Smartphone,
-      },
     ],
     [pendingInvitesCount, bucketsCount, registriesCount]
   )
@@ -188,7 +180,7 @@ export function SettingsNav({
       <nav
         aria-label="Cluster Settings navigation"
         className={cn(
-          "hidden [scrollbar-width:thin] space-y-1 border border-border bg-card tk-card transition-all duration-180 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
+          "hidden [scrollbar-width:thin] space-y-1 border border-border bg-card tk-enter transition-all duration-180 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
           isCollapsed ? "p-1.5" : "p-2"
         )}
       >

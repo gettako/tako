@@ -367,7 +367,7 @@ export function ProfileSecurityTab() {
   return (
     <div className="space-y-6">
       {/* 1. Password Change Card (Split 2 Columns) */}
-      <div className="space-y-4 border border-border bg-card tk-card p-5">
+      <div className="space-y-4 border border-border bg-card tk-enter p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -698,7 +698,7 @@ export function ProfileSecurityTab() {
       </div>
 
       {/* 2. Two-Factor Authentication (TOTP) Card */}
-      <div className="space-y-4 border border-border bg-card tk-card p-5">
+      <div className="space-y-4 border border-border bg-card tk-enter p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -852,7 +852,7 @@ export function ProfileSecurityTab() {
       </div>
 
       {/* 3. Passkeys (WebAuthn) Card */}
-      <div className="space-y-4 border border-border bg-card tk-card p-5">
+      <div className="space-y-4 border border-border bg-card tk-enter p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">

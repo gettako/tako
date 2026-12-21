@@ -439,7 +439,7 @@ export function ServiceTerminalTab({
   return (
     <div
       className={cn(
-        "flex flex-col border border-border bg-card tk-card transition-all",
+        "flex flex-col border border-border bg-card tk-enter transition-all",
         isFullscreen
           ? "fixed inset-0 z-50 border-none bg-background p-4"
           : "h-[540px]"

@@ -231,7 +231,7 @@ export function ClusterCharts({
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* 1. CPU Utilization Trend */}
-          <div className="flex flex-col overflow-hidden border border-border bg-card tk-card p-4 last:odd:lg:col-span-2">
+          <div className="flex flex-col overflow-hidden border border-border bg-card tk-enter p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
@@ -283,7 +283,7 @@ export function ClusterCharts({
           </div>
 
           {/* 2. RAM Memory Allocation */}
-          <div className="flex flex-col overflow-hidden border border-border bg-card tk-card p-4 last:odd:lg:col-span-2">
+          <div className="flex flex-col overflow-hidden border border-border bg-card tk-enter p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
@@ -339,7 +339,7 @@ export function ClusterCharts({
           </div>
 
           {/* 3. Network Bandwidth (I/O Throughput) */}
-          <div className="flex flex-col overflow-hidden border border-border bg-card tk-card p-4 last:odd:lg:col-span-2">
+          <div className="flex flex-col overflow-hidden border border-border bg-card tk-enter p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
@@ -415,7 +415,7 @@ export function ClusterCharts({
           </div>
 
           {/* 4. Cluster Storage */}
-          <div className="flex flex-col overflow-hidden border border-border bg-card tk-card p-4 last:odd:lg:col-span-2">
+          <div className="flex flex-col overflow-hidden border border-border bg-card tk-enter p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">

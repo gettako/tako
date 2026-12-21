@@ -191,7 +191,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
   const clearLogs = () => setLogs([])
 
   return (
-    <div className="flex h-[560px] w-full flex-col overflow-hidden border border-border bg-card tk-card">
+    <div className="flex h-[560px] w-full flex-col overflow-hidden border border-border bg-card tk-enter">
       <div className="flex flex-col gap-2 border-b border-border/80 px-3 py-2 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex items-center gap-2">
           <ScrollText className="size-4 text-primary" />
