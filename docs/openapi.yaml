@@ -2839,6 +2839,98 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/auth/avatar:
+    put:
+      summary: Upload your avatar
+      description: Body is a PNG or JPEG of at most 256 KB and 1024x1024 pixels. The server re-encodes it as JPEG, which drops metadata. Returns the URL it is served from.
+      operationId: uploadAvatar
+      tags:
+      - Users
+      requestBody:
+        required: true
+        content:
+          image/png:
+            schema:
+              type: string
+              format: binary
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: Avatar saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avatarUrl:
+                    type: string
+        '400':
+          description: Not a PNG or JPEG, or larger than 1024x1024 pixels
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          description: Larger than 256 KB
+        '415':
+          description: Not image/png or image/jpeg
+    delete:
+      summary: Remove your avatar
+      operationId: deleteOwnAvatar
+      tags:
+      - Users
+      responses:
+        '204':
+          description: Avatar removed
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/auth/users/{id}/avatar:
+    get:
+      summary: Get a user's uploaded avatar
+      description: Returns the JPEG, with an ETag. 404 when the user has not uploaded one.
+      operationId: getUserAvatar
+      tags:
+      - Users
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The avatar image
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '304':
+          description: Not modified
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: No avatar
+    delete:
+      summary: Remove a user's avatar
+      description: Allowed for the user themself and for admins.
+      operationId: deleteUserAvatar
+      tags:
+      - Users
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Avatar removed
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Not your avatar and not an admin
   /api/v1/auth/users/{id}/role:
     put:
       summary: Update user role

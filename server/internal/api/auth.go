@@ -255,6 +255,10 @@ func registerAuthRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			r.Get("/sessions", handleGetSessions(orch))
 			r.Delete("/sessions/{id}", handleDeleteSession(orch))
 			r.Post("/sessions/revoke-others", handleRevokeOtherSessions(orch))
+			r.Put("/avatar", handleUploadAvatar(orch))
+			r.Delete("/avatar", handleDeleteAvatar(orch))
+			r.Get("/users/{id}/avatar", handleGetAvatar(orch))
+			r.Delete("/users/{id}/avatar", handleDeleteAvatar(orch))
 			r.Get("/users", handleListUsers(orch))
 			r.With(RequireAdmin).Post("/users", handleCreateUser(orch))
 			r.With(RequireAdmin).Put("/users/{id}/role", handleUpdateUserRole(orch))
@@ -335,10 +339,7 @@ func handleLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		orch.RegisterUserSession(token, user, sessionMeta(r))
 		setSessionCookie(w, r, token)
 
-		avatar := ""
-		if user.AvatarUrl.Valid {
-			avatar = user.AvatarUrl.String
-		}
+		avatar := userAvatarURL(r.Context(), orch, user.ID, user.AvatarUrl.String)
 
 		resp := LoginResponse{
 			Token: token,
@@ -414,10 +415,7 @@ func handleGetMe(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		avatar := ""
-		if user.AvatarUrl.Valid {
-			avatar = user.AvatarUrl.String
-		}
+		avatar := userAvatarURL(r.Context(), orch, user.ID, user.AvatarUrl.String)
 
 		twoFactorEnabled := isUser2FAEnabled(r.Context(), orch, user.ID)
 
@@ -839,14 +837,9 @@ func handleListUsers(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			CreatedAt        string `json:"createdAt"`
 		}
 		resp := make([]UserResp, 0, len(users))
+		versions := avatarVersions(r.Context(), orch.DB())
 		for _, u := range users {
-			var avatar string
-			if u.AvatarUrl.Valid && u.AvatarUrl.String != "" {
-				avatar = u.AvatarUrl.String
-			} else {
-				cleanSeed := strings.ToLower(strings.TrimSpace(u.Email))
-				avatar = fmt.Sprintf("https://api.dicebear.com/10.x/big-smile/png?seed=%s", md5Hex(cleanSeed))
-			}
+			avatar := resolveAvatarURL(u.ID, u.AvatarUrl.String, versions)
 			resp = append(resp, UserResp{
 				ID:               u.ID,
 				Name:             u.Name,
@@ -1125,10 +1118,7 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		orch.RegisterUserSession(token, user, sessionMeta(r))
 		setSessionCookie(w, r, token)
 
-		avatar := ""
-		if user.AvatarUrl.Valid {
-			avatar = user.AvatarUrl.String
-		}
+		avatar := userAvatarURL(r.Context(), orch, user.ID, user.AvatarUrl.String)
 
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "accept_invite",
