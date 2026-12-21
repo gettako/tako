@@ -363,8 +363,10 @@ body {
 }
 
 /* Syntax Highlighter (Prism) Light & Dark Mode Tokens */
-.syntax-highlighter {
-  @apply font-mono leading-relaxed;
+@layer components {
+  .syntax-highlighter {
+    @apply font-mono leading-relaxed;
+  }
 }
 .syntax-highlighter .token.property,
 .syntax-highlighter .token.keyword,
