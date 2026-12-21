@@ -14,6 +14,7 @@ import {
   getSettings,
   getSnapshots,
   getSyncedRepos,
+  getSystemDatabase,
   getSystemVersion,
   getUserInvites,
   getUsers,
@@ -46,6 +47,7 @@ export const settingsKeys = {
   gitProviders: () => [...settingsKeys.all, "gitProviders"] as const,
   syncedRepos: () => [...settingsKeys.all, "syncedRepos"] as const,
   systemVersion: () => [...settingsKeys.all, "systemVersion"] as const,
+  systemDatabase: () => [...settingsKeys.all, "systemDatabase"] as const,
 }
 
 export function useSettings() {
@@ -252,6 +254,14 @@ export function useSystemVersion() {
   return useQuery({
     queryKey: settingsKeys.systemVersion(),
     queryFn: () => getSystemVersion(),
+  })
+}
+
+export function useSystemDatabase() {
+  return useQuery({
+    queryKey: settingsKeys.systemDatabase(),
+    queryFn: () => getSystemDatabase(),
+    staleTime: 60_000,
   })
 }
 

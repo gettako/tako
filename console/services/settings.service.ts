@@ -10,6 +10,7 @@ import {
   type ApiOtaRun,
   type ApiChannel,
   type ApiChannelInfo,
+  type ApiSystemDatabase,
   type ApiSystemVersion,
   type ApiUser,
 } from "@/lib/api"
@@ -227,6 +228,10 @@ export async function toggleRepoAutoDeploy(
 
 export async function getSystemVersion(): Promise<ApiSystemVersion> {
   return apiGet<ApiSystemVersion>("/system/version")
+}
+
+export async function getSystemDatabase(): Promise<ApiSystemDatabase> {
+  return apiGet<ApiSystemDatabase>("/system/database")
 }
 
 export async function checkSystemVersion(): Promise<ApiSystemVersion> {
