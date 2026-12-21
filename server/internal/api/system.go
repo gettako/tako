@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -183,8 +184,10 @@ func getOrCheckSystemVersion(ctx context.Context) SystemVersionResponse {
 	return res
 }
 
-func registerSystemRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
+func registerSystemRoutes(r chi.Router, db *sql.DB, orch *orchestrator.Orchestrator) {
 	r.Route("/system", func(r chi.Router) {
+		r.Get("/database", systemDatabaseHandler(db))
+
 		// GET /api/v1/system/version
 		r.Get("/version", func(w http.ResponseWriter, r *http.Request) {
 			info := getOrCheckSystemVersion(r.Context())
