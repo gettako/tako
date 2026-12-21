@@ -151,7 +151,7 @@ h1{margin:0;font:500 clamp(1.25rem,5vw,1.75rem)/1.25 ui-monospace,SFMono-Regular
 .chip{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:5px 14px 5px 11px;border:1px solid #e7e5e4;border-radius:999px;background:#fff;font-size:.875rem;color:#44403c}
 .chip i{flex:none;width:7px;height:7px;border-radius:50%;background:{{dot}}}
 footer{margin-top:3rem;font-size:.75rem;color:#78716c}
-svg{position:fixed;right:24px;bottom:-72px;width:300px;height:324px}
+svg{position:fixed;right:max(24px,3vw);bottom:-6vw;width:clamp(300px,38vw,760px);aspect-ratio:370/400;height:auto}
 @media(max-width:560px){svg{display:none}}
 </style></head><body>
 {{mark}}
