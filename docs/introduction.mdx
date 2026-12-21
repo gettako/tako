@@ -14,13 +14,13 @@ upgrading.
 
 ## How it differs
 
-Most self-hosted PaaS tools manage servers over SSH: every worker needs
+Most self-hosted PaaS tools manage servers over SSH: every agent node needs
 port 22 reachable and a private key stored on the master. TAKO works the
 other way around.
 
 - **Agents dial out.** A small Go agent (`tako-agent`) on each server
   opens a persistent gRPC connection to the master and keeps it open.
-  Workers accept no inbound management connections and can sit behind
+  Agent nodes accept no inbound management connections and can sit behind
   NAT or a strict firewall. The connection uses mutual TLS: each agent
   proves itself with a certificate issued by the master's own CA, and
   pins that CA's fingerprint so it cannot be pointed at an imposter.

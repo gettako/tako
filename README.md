@@ -30,7 +30,7 @@
 
 Most self-hosted PaaS tools manage your servers over SSH. TAKO does not. A
 small Go agent on each server dials out to the master over gRPC with mutual
-TLS, so workers open no inbound management ports and can sit behind NAT or a
+TLS, so agent nodes open no inbound management ports and can sit behind NAT or a
 strict firewall. State lives in embedded SQLite: there is no PostgreSQL or
 Redis to run next to it.
 
@@ -51,7 +51,7 @@ curl -fsSL https://gettako.dev/install.sh | bash
 The installer sets up Docker, Traefik, the control plane and the console, then
 prints the console URL and your first-login credentials.
 
-Add a worker from **Nodes → Add Node** in the console, or run the command it
+Add an agent node from **Nodes → Add Node** in the console, or run the command it
 gives you:
 
 ```bash

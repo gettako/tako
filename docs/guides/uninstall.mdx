@@ -1,9 +1,9 @@
 ---
 title: "Removing Tako"
-description: "Remove a worker node from the console, or uninstall Tako from a master or worker machine."
+description: "Remove an agent node from the console, or uninstall Tako from a master or agent machine."
 ---
 
-## Remove a worker from the console
+## Remove an agent node from the console
 
 Open **Nodes**, choose the node and select **Remove**. You pick what happens to the machine:
 
@@ -18,7 +18,7 @@ The master node cannot be removed from the console.
 
 ## Uninstall from the machine
 
-Works on a master or a worker (detected automatically) and does not need the console:
+Works on a master or an agent node (detected automatically) and does not need the console:
 
 ```bash
 curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --uninstall
@@ -34,4 +34,4 @@ By default it removes containers, images, the Docker network and generated route
 
 ### Uninstalling a master
 
-Workers enrolled to the master keep running but can no longer connect. Remove them from the console first, or run the uninstaller on each worker.
+Agent nodes enrolled to the master keep running but can no longer connect. Remove them from the console first, or run the uninstaller on each agent node.

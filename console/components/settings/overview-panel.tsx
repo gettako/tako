@@ -334,7 +334,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         <SettingsSectionHeader
           icon={Sliders}
           title="Tako master"
-          description="State lives on one master; workers run its commands."
+          description="State lives on one master; agents run its commands."
           action={
             <div
               className={cn(
@@ -594,7 +594,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             </DialogTitle>
             <DialogDescription className="text-xs">
               Update the master and nodes
-              and connected worker agents.
+              and connected agents.
             </DialogDescription>
           </DialogHeader>
 
@@ -721,7 +721,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               <p className="text-xs leading-relaxed text-muted-foreground">
                 A database snapshot is taken before anything restarts. The
                 whole-cluster update builds the new version while everything
-                keeps running, then restarts workers one at a time and the
+                keeps running, then restarts agents one at a time and the
                 master last. A node that does not come back on the new build is
                 restored to its previous containers and the update stops there.
                 Traefik is restarted without these checks.

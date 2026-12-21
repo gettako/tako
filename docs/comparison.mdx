@@ -19,12 +19,12 @@ maintainer's own description, not a neutral benchmark.
 | Architectural Aspect | Coolify (v4) | Dokploy | Tako |
 | :--- | :--- | :--- | :--- |
 | **Control Plane Language & Framework** | PHP 8.3+ / Laravel 11 (Blade + Livewire + Alpine.js) | TypeScript / Next.js (React Server Components + API Routes) | **Go** (`tako-server`) + **Next.js 16** (`tako-console`) |
-| **Worker Node Daemon** | No dedicated daemon (executes remote Docker commands via SSH) | Native Docker Swarm Worker daemon | **Standalone Go Agent** (`tako-agent`) |
+| **Agent on Each Node** | No dedicated daemon (executes remote Docker commands via SSH) | Native Docker Swarm Worker daemon | **Standalone Go Agent** (`tako-agent`) |
 | **Metadata Database** | PostgreSQL 15 | PostgreSQL | **Embedded SQLite WAL** (Zero external DB ops) |
 | **Cache & Queue Broker** | Redis 7 | Internal Node.js runtime / PostgreSQL | **Internal Go Channels & Goroutines** |
 | **Real-time Protocol & Telemetry** | WebSockets (Laravel Reverb / Soketi) | Next.js Server-Sent Events / WebSockets | **gRPC Bidirectional Streaming** (`StreamTasks`, `StreamTelemetry`) |
-| **Multi-Server Communication Model** | **SSH Push Model**: Master initiates SSH into port 22 on target servers | **Docker Swarm Overlay**: Nodes join a Docker Swarm cluster | **Outbound-Only gRPC**: Agent dials out to Master; **0 inbound ports** on workers |
-| **Worker Node Firewall Security** | Requires inbound SSH port (22) open to public / master | Requires Swarm ports (`2377`, `7946`, `4789`) open | **Worker nodes completely isolated behind NAT / Firewall** |
+| **Multi-Server Communication Model** | **SSH Push Model**: Master initiates SSH into port 22 on target servers | **Docker Swarm Overlay**: Nodes join a Docker Swarm cluster | **Outbound-Only gRPC**: Agent dials out to Master; **0 inbound ports** on agent nodes |
+| **Node Firewall Security** | Requires inbound SSH port (22) open to public / master | Requires Swarm ports (`2377`, `7946`, `4789`) open | **Agent nodes can sit behind NAT / Firewall** |
 | **Reverse Proxy & Ingress** | Traefik (HTTP & TCP routing via Docker labels) | Traefik (Docker Swarm provider) | Traefik (Local dynamic file provider via `/etc/tako/traefik/dynamic`) |
 | **Build Engines Supported** | Nixpacks, Dockerfile, Heroku Buildpacks, Compose | Nixpacks, Dockerfile, Heroku Buildpacks, Compose | Native Dockerfile, Git Repositories, Pre-built Registry Images |
 
@@ -58,7 +58,7 @@ maintainer's own description, not a neutral benchmark.
 
 ### 3. Tako: Native Go, Outbound gRPC Streaming, & Embedded SQLite
 * **How It Works**: TAKO avoids SSH intermediaries and Swarm/Kubernetes overlay complexity:
-  1. **Outbound-Only Agent**: Worker nodes run a single compiled Go binary (`tako-agent`) that dials out to the master over gRPC. Port 22 can stay closed and workers can sit behind NAT without public IPs. The connection uses mutual TLS with a CA on the master — see [Architecture](/architecture#agent-security).
+  1. **Outbound-Only Agent**: Agent nodes run a single compiled Go binary (`tako-agent`) that dials out to the master over gRPC. Port 22 can stay closed and agent nodes can sit behind NAT without public IPs. The connection uses mutual TLS with a CA on the master — see [Architecture](/architecture#agent-security).
   2. **Zero-Dependency Database**: No PostgreSQL or Redis containers. All state is in an embedded SQLite database (WAL mode), so backups are single-file snapshots.
   3. **Atomic File-Based Traefik Sync**: The local agent writes Traefik configuration atomically to `/etc/tako/traefik/dynamic`. This allows preview environments and canonical routes to update instantly without cross-node network dependencies.
 
@@ -72,7 +72,7 @@ flowchart TD
     Q1 -->|"Yes"| ChooseCoolify["Choose Coolify"]
     Q1 -->|"No"| Q2{"Do you require automated multi-node Swarm replica failover?"}
     Q2 -->|"Yes"| ChooseDokploy["Choose Dokploy"]
-    Q2 -->|"No"| Q3{"Do you want ultra-low Go memory footprint, zero inbound worker ports, and zero database maintenance?"}
+    Q2 -->|"No"| Q3{"Do you want ultra-low Go memory footprint, zero inbound agent ports, and zero database maintenance?"}
     Q3 -->|"Yes"| ChooseTako["Choose Tako"]
 ```
 
@@ -80,6 +80,6 @@ flowchart TD
 - **Choose Dokploy if**: You want native Docker Swarm replica distribution across multiple servers and prefer a full-stack TypeScript ecosystem.
 - **Choose Tako if**:
   - You want a lean control plane on small, cheap VPS instances.
-  - Network security is paramount: worker nodes must not open any inbound ports and no SSH private keys may reside on the master server.
+  - Network security is paramount: agent nodes must not open any inbound ports and no SSH private keys may reside on the master server.
   - You want health-checked deployments with automatic rollback and live logs/metrics.
   - You do not want to operate PostgreSQL/Redis just to power the control plane.

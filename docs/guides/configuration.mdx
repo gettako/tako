@@ -16,7 +16,7 @@ The control plane reads configuration from the environment upon startup.
 | Environment Variable | Default Value | Description |
 | :--- | :--- | :--- |
 | `TAKO_HTTP_PORT` / `TAKO_PORT` | `8080` | TCP port on which the REST API and HTTP server listen. |
-| `TAKO_GRPC_PORT` | `50051` | TCP port for gRPC streaming connections with worker agents. |
+| `TAKO_GRPC_PORT` | `50051` | TCP port for gRPC streaming connections with agents. |
 | `TAKO_DB_PATH` | `tako.db` | Filesystem path to the embedded SQLite database file. |
 | `TAKO_ENV` | `development` | Runtime environment mode (`development` or `production`). |
 | `TAKO_GRPC_SANS` | *empty* | Extra comma-separated DNS names/IPs added to the gRPC server certificate. The internal CA is created automatically on first start. |
@@ -39,16 +39,16 @@ TAKO_INITIAL_ADMIN_PASSWORD=change-me-immediately-123
 
 ---
 
-## 2. Worker Agent Configuration (`tako-agent`)
+## 2. Agent Configuration (`tako-agent`)
 
-The worker daemon can be configured via environment variables or CLI flags passed to the binary.
+The agent can be configured via environment variables or CLI flags passed to the binary.
 
 | Flag | Environment Variable | Default Value | Description |
 | :--- | :--- | :--- | :--- |
 | `--master-url` | `TAKO_MASTER_URL` | `127.0.0.1:50051` | Address (`host:port`) of the master gRPC server. |
 | `--token` | `TAKO_ENROLL_TOKEN` | *empty* | One-time enrollment token from the console install command. Only needed to enroll (or re-enroll). |
 | `--ca-fingerprint` | `TAKO_CA_FINGERPRINT` | *empty* | SHA-256 fingerprint of the master CA, from the console install command. The agent refuses any master that does not match. |
-| `--bootstrap-dir` | `TAKO_BOOTSTRAP_DIR` | *auto* | Directory with `ca.crt` and `enroll-token` shared by a co-located master. Used by the agent on the master; workers do not need it. |
+| `--bootstrap-dir` | `TAKO_BOOTSTRAP_DIR` | *auto* | Directory with `ca.crt` and `enroll-token` shared by a co-located master. Used by the agent on the master; agent nodes do not need it. |
 | `--node-name` | `TAKO_NODE_NAME` | `$HOSTNAME` | Human-readable name displayed in the console. |
 | `--role` | `TAKO_NODE_ROLE` | `worker` | Node role label: `leader` marks the master node, `worker` only runs commands. There is no election. |
 | `--ip-address` | `TAKO_IP_ADDRESS` | *auto-detected* | Private/internal IP address of the node. |
@@ -57,7 +57,7 @@ The worker daemon can be configured via environment variables or CLI flags passe
 | `--state-file` | `TAKO_STATE_FILE` | `/tmp/tako-agent.json` | Path where local node registration state is persisted. |
 | *N/A* | `TAKO_TRAEFIK_DYNAMIC_DIR`| `/etc/tako/traefik/dynamic` | Directory where Traefik dynamic YAML routes are written. |
 
-### Minimal Worker `.env` Example
+### Minimal Agent `.env` Example
 ```bash
 TAKO_MASTER_URL=master.example.com:50051
 TAKO_ENROLL_TOKEN=<token from console>

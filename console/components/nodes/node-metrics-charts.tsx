@@ -1009,7 +1009,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Swap partition is disabled on this worker node. Linux
+                    Swap partition is disabled on this node. Linux
                     container hosts operate with swap disabled for strict cgroup
                     memory isolation and to prevent I/O thrashing.
                   </p>

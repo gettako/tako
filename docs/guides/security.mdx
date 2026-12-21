@@ -8,7 +8,7 @@ description: "How agents authenticate, what is encrypted, who can do what, and w
 Agents connect to the master over mutual TLS. Each side proves who it is, and the master checks every call against the node's certificate.
 
 - The master runs its own certificate authority. It is created on first start and its key is stored encrypted in the database.
-- A new worker enrolls once with a single-use token that expires after an hour, and gets a certificate that lasts 90 days. The agent renews it on its own.
+- A new agent node enrolls once with a single-use token that expires after an hour, and gets a certificate that lasts 90 days. The agent renews it on its own.
 - The agent pins the CA fingerprint from the console install command. It will not talk to a master that presents a different CA.
 - Removing a node in the console invalidates its certificate immediately.
 
@@ -37,12 +37,12 @@ Environment variable values, registry passwords, webhook secrets, the GitHub App
 | `80`, `443` | Every node that serves traffic | Open. Traefik terminates HTTPS here. |
 | `3000` | Master | Open only until the console has a domain, then close it. |
 | `8080` | Master | Keep closed. The console proxies the API. |
-| `50051` | Master | Mutual TLS protects it, but allow only your workers where you can. |
+| `50051` | Master | Mutual TLS protects it, but allow only your agent nodes where you can. |
 
-Workers need no inbound management ports.
+Agent nodes need no inbound management ports.
 
 ## Recovery
 
 - Keep snapshots and a copy of `.env` off the master.
-- If you lose the master and the CA with it, every worker has to be enrolled again with a fresh token.
+- If you lose the master and the CA with it, every agent node has to be enrolled again with a fresh token.
 - There is no CA rotation command yet. See [Limitations](/limitations).

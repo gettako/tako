@@ -1,9 +1,9 @@
 ---
 title: "Managing Nodes"
-description: "Add, re-enroll, rename and remove worker nodes."
+description: "Add, re-enroll, rename and remove agent nodes."
 ---
 
-## Add a worker
+## Add an agent node
 
 Open **Nodes → Add Node** and run the command on the new server:
 
@@ -14,16 +14,16 @@ curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent \
 
 The token works once and expires after an hour. Generate a new one if it expires or fails. The fingerprint identifies your master's CA; do not reuse one from a different cluster.
 
-## Join a worker without Traefik
+## Join an agent node without Traefik
 
-Use this when ports `80` and `443` are held by another platform that you are migrating away from. Add `--no-traefik` to the worker command:
+Use this when ports `80` and `443` are held by another platform that you are migrating away from. Add `--no-traefik` to the install command:
 
 ```bash
 curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent --no-traefik \
   --token <TOKEN> --ca-fingerprint <SHA256> --master <MASTER_IP>:50051
 ```
 
-The installer skips the port `80`/`443` check and installs only the agent. The node enrolls and deploys services as usual, but **domains and HTTPS are not routed on it**: the console marks it **No ingress**, and Tako refuses to add a domain to a service on it (HTTP 409, code `no_ingress`). Domains that were there before stay listed as **Not routed** and can be removed. `--no-traefik` is only for workers; the master always runs Traefik.
+The installer skips the port `80`/`443` check and installs only the agent. The node enrolls and deploys services as usual, but **domains and HTTPS are not routed on it**: the console marks it **No ingress**, and Tako refuses to add a domain to a service on it (HTTP 409, code `no_ingress`). Domains that were there before stay listed as **Not routed** and can be removed. `--no-traefik` is only for agent nodes; the master always runs Traefik.
 
 Route files for your domains are still written, so once Traefik starts they take effect. After the other platform has released the ports and you have moved your stacks over:
 
@@ -33,12 +33,12 @@ curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik
 
 This adds Traefik to the node and restarts the agent container. It does not need a token: the agent keeps its identity and data. The node shows **No ingress** until the agent reports Traefik as running, a few seconds later. If Traefik cannot bind `80`/`443`, the command fails and prints the Traefik log; the node shows **Ingress down**.
 
-Uninstalling works the same as for any worker.
+Uninstalling works the same as for any agent node.
 
 ## What a node needs
 
 - Docker (the installer sets it up) and outbound access to the master on `50051`.
-- `80` and `443` free and open if the node serves web traffic. If another proxy owns them, join the node [without Traefik](#join-a-worker-without-traefik).
+- `80` and `443` free and open if the node serves web traffic. If another proxy owns them, join the node [without Traefik](#join-an-agent-node-without-traefik).
 - No inbound management port and no SSH key on the master.
 
 ## Re-enroll a node
@@ -49,7 +49,7 @@ Certificates renew automatically at two thirds of their 90 days, as long as the 
 
 ## Change the master's address
 
-Workers connect to the address in `TAKO_MASTER_URL`. If the master's IP or DNS name changes, an admin reissues the server certificate with the new name (the API call needs an admin session):
+Agents connect to the address in `TAKO_MASTER_URL`. If the master's IP or DNS name changes, an admin reissues the server certificate with the new name (the API call needs an admin session):
 
 ```bash
 curl -X POST http://<MASTER>:8080/api/v1/nodes/server-cert/regenerate \
@@ -58,7 +58,7 @@ curl -X POST http://<MASTER>:8080/api/v1/nodes/server-cert/regenerate \
   -d '{"hosts": ["master.example.com", "203.0.113.10"]}'
 ```
 
-Set `TAKO_GRPC_SANS` on the master too, so the name is included whenever the server starts. Then update `TAKO_MASTER_URL` on each worker and restart its agent. The CA does not change, so workers do not need a new token.
+Set `TAKO_GRPC_SANS` on the master too, so the name is included whenever the server starts. Then update `TAKO_MASTER_URL` on each agent node and restart its agent. The CA does not change, so agents do not need a new token.
 
 ## Remove a node
 

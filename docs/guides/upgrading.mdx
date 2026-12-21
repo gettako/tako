@@ -1,6 +1,6 @@
 ---
 title: "Upgrading"
-description: "Update the master and workers, and what to do before and after."
+description: "Update the master and agents, and what to do before and after."
 ---
 
 A node runs one of two channels, chosen at install time and kept afterwards:
@@ -40,14 +40,14 @@ The cluster runs one channel and every node moves together. In **Settings → Ov
 
 - **Stable to nightly** asks you to confirm first. Nightly follows every commit on `main` and migrates the database forward, so the way back stays closed until a stable release catches up. Each node clones the source if it has none and builds `main`.
 - **Nightly to stable** is refused unless the latest release carries a database schema and an agent protocol at least as new as the ones the cluster runs now. Otherwise an older program would open newer data. The console says which of the two is behind. Wait for the next release, or restore a snapshot taken before the cluster left stable, which loses everything written since.
-- The move takes a snapshot first, labelled with the channel and build it was taken on, and does not start if the snapshot fails. Every node checks itself before anything is touched, then workers move one at a time and the master last, each checked like an update and restored to its previous channel if it does not come up.
+- The move takes a snapshot first, labelled with the channel and build it was taken on, and does not start if the snapshot fails. Every node checks itself before anything is touched, then agents move one at a time and the master last, each checked like an update and restored to its previous channel if it does not come up.
 - Every node has to be online: a node that was away would be left on the old channel, so the move does not start until it is back or removed. A node only takes a channel change when the console asks for it.
 
 The refusal is based on the database schema (the newest migration) and the agent protocol version, which the build carries, so it does not depend on version numbers.
 
 ## Update the whole cluster
 
-In the console open **Settings → Update Platform** and keep **Whole cluster** selected. Tako reads the latest commit on `main` (the latest release on a stable cluster), takes a database snapshot and updates one node at a time, workers first and the master last. On each node the new version is built while the old one keeps running, then the services are restarted in order and checked: the server must answer its health check, and the agent must reach the master again on the new build.
+In the console open **Settings → Update Platform** and keep **Whole cluster** selected. Tako reads the latest commit on `main` (the latest release on a stable cluster), takes a database snapshot and updates one node at a time, agents first and the master last. On each node the new version is built while the old one keeps running, then the services are restarted in order and checked: the server must answer its health check, and the agent must reach the master again on the new build.
 
 Before anything starts, every selected node is checked: Docker and Compose answer, the build cache can be read, there is about 3 GB free, and the node can reach what it updates from: the git checkout and `origin` on nightly, `ghcr.io` on stable. If any node fails, nothing is touched and the dialog names the node and the reason.
 
@@ -74,7 +74,7 @@ docker compose up -d
 
 The master's own agent enrolls itself on the first start after the update: the server writes the CA certificate and a token to the bootstrap directory, and the agent picks them up. Expect one or two agent restarts while the two start in order.
 
-Existing workers have no certificate. In the console open **Nodes → Add Node**, copy the new install command and run it on each worker. It carries a fresh token and the CA fingerprint.
+Existing agents have no certificate. In the console open **Nodes → Add Node**, copy the new install command and run it on each agent node. It carries a fresh token and the CA fingerprint.
 
 ## After you update
 

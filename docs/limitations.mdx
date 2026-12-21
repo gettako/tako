@@ -18,7 +18,7 @@ install anything.
 ---
 
 ### 2. Standard Docker-Centric Orchestration (Non-Kubernetes)
-- **Direct Container Management**: Tako orchestrates containers directly through the local Docker Engine API on each worker node.
+- **Direct Container Management**: Tako orchestrates containers directly through the local Docker Engine API on each agent node.
 - **Limitation**: Tako intentionally avoids Kubernetes abstractions (such as Pods, StatefulSets, DaemonSets, Helm charts, or CRDs).
 - **When to Choose Alternatives**: If your organization has strict compliance requirements mandating the CNCF/Kubernetes ecosystem, or requires complex multi-cluster service meshes (e.g., Istio, Linkerd), a pure Kubernetes platform is the appropriate choice.
 
@@ -48,8 +48,8 @@ install anything.
 
 ### 6. One Internal CA, No Rotation Tooling Yet
 - **Current state**: Agent connections use mutual TLS, signed by a single CA on the master. The CA lasts ten years and there is no command to rotate it. The server certificate can be regenerated through the API (`POST /api/v1/nodes/server-cert/regenerate`), but there is no console button for it yet.
-- **Consequence**: If the CA is lost (database gone, no snapshot), every worker has to be enrolled again. If the encryption secret in `.env` changes, the stored CA key can no longer be read.
-- **Recommended Strategy**: Keep [snapshots](/guides/backups) and a copy of `/opt/tako/.env`. Still limit port `50051` to your workers where you can.
+- **Consequence**: If the CA is lost (database gone, no snapshot), every agent node has to be enrolled again. If the encryption secret in `.env` changes, the stored CA key can no longer be read.
+- **Recommended Strategy**: Keep [snapshots](/guides/backups) and a copy of `/opt/tako/.env`. Still limit port `50051` to your agent nodes where you can.
 
 ---
 
