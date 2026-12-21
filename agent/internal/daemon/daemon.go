@@ -19,6 +19,7 @@ import (
 	"gettako.dev/tako/agent/internal/deploy"
 	"gettako.dev/tako/agent/internal/docker"
 	"gettako.dev/tako/agent/internal/metrics"
+	"gettako.dev/tako/agent/internal/placeholder"
 	"gettako.dev/tako/agent/internal/traefik"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"github.com/docker/docker/api/types"
@@ -70,6 +71,7 @@ type Daemon struct {
 	activeDeploys   map[string]context.CancelFunc
 	state           State
 	containerEvents containerEventQueue
+	placeholder     *placeholder.Page
 }
 
 func (d *Daemon) registerActiveDeploy(depID string, cancel context.CancelFunc) {
@@ -180,6 +182,7 @@ func New(cfg Config) (*Daemon, error) {
 		dockerCli:     dockerCli,
 		collector:     metrics.NewCollector(),
 		executor:      deploy.NewExecutor(dockerCli),
+		placeholder:   placeholder.New(),
 		activeDeploys: make(map[string]context.CancelFunc),
 	}
 
@@ -308,6 +311,10 @@ func (d *Daemon) Run(ctx context.Context) error {
 		go d.watchDockerEvents(ctx)
 		go d.pollTelemetry(ctx)
 		go d.startPeriodicPruner(ctx)
+	}
+
+	if os.Getenv("TAKO_INGRESS") != "disabled" {
+		go d.servePlaceholder(ctx)
 	}
 
 	// Start bi-directional task streaming loop with master
@@ -890,6 +897,25 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 				NodeId: nodeID,
 				Result: &takov1.AgentTaskResult_ContainerActionResult{
 					ContainerActionResult: actResp,
+				},
+			})
+			return
+		}
+
+		if strings.HasPrefix(action, SyncPlaceholdersActionPrefix) {
+			var syncErr error
+			if os.Getenv("TAKO_INGRESS") != "disabled" {
+				syncErr = applyPlaceholderSync(d.placeholder, traefikDynamicDir(), placeholderBackendURL(), action)
+			}
+			msg := "placeholder routes synchronized"
+			if syncErr != nil {
+				msg = syncErr.Error()
+			}
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: syncErr == nil, Message: msg},
 				},
 			})
 			return
