@@ -1,0 +1,7 @@
+# Keep line endings LF where CRLF would break things on Linux,
+# regardless of the contributor's editor or git settings.
+*.sh text eol=lf
+Dockerfile text eol=lf
+Dockerfile.* text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

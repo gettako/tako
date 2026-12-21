@@ -8,7 +8,7 @@ Tako is an open-source, self-hosted deployment platform built with Go, Next.js, 
 
 ## Code of Conduct
 
-Be constructive, respectful, and collaborative across all issues, pull requests, and discussions.
+Be constructive, respectful, and collaborative across all issues, pull requests, and discussions. See the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ---
 
