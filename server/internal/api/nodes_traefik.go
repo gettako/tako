@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -288,5 +289,36 @@ func handleUpgradeNodeTraefik(orch *orchestrator.Orchestrator) http.HandlerFunc 
 			"success": true,
 			"message": fmt.Sprintf("Traefik engine upgrade sequence dispatched to %s", node.Name),
 		})
+	}
+}
+
+// handleNodeTraefikVersion reports the Traefik tag running on the node and the tag this release
+// pins, as the node's agent sees them. current is empty when the agent cannot be asked.
+func handleNodeTraefikVersion(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := chi.URLParam(r, "id")
+		if _, err := orch.Queries().GetNodeByID(r.Context(), id); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				RespondError(w, http.StatusNotFound, "node not found")
+				return
+			}
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		out := map[string]string{"current": "", "pinned": ""}
+		if orch.GetAgentSession(id) != nil {
+			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+			defer cancel()
+			if msg, err := orch.DispatchContainerActionWithResult(ctx, id, "tako-traefik", "traefik-version", 5*time.Second); err == nil {
+				var got struct {
+					Current string `json:"current"`
+					Pinned  string `json:"pinned"`
+				}
+				if json.Unmarshal([]byte(msg), &got) == nil {
+					out["current"], out["pinned"] = got.Current, got.Pinned
+				}
+			}
+		}
+		RespondJSON(w, http.StatusOK, out)
 	}
 }
