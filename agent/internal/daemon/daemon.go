@@ -784,22 +784,6 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
-		if action == "prune" || action == "prune-build-cache" {
-			msg, perr := d.dockerCli.PruneDisk(ctx, action == "prune-build-cache")
-			ok := perr == nil
-			if perr != nil {
-				msg = perr.Error()
-			}
-			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
-				TaskId: taskID,
-				NodeId: nodeID,
-				Result: &takov1.AgentTaskResult_ContainerActionResult{
-					ContainerActionResult: &takov1.ContainerActionResponse{Success: ok, Message: msg},
-				},
-			})
-			return
-		}
-
 		if action == "ota-preflight" {
 			ok, msg := d.otaPreflight(ctx, containerID)
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
@@ -826,6 +810,18 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 
 		if action == "ota-update" {
 			ok, msg := d.scheduleOTAUpdate(containerID)
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: ok, Message: msg},
+				},
+			})
+			return
+		}
+
+		if action == PruneActionPrefix || strings.HasPrefix(action, PruneActionPrefix+":") {
+			ok, msg := d.runPrune(ctx, action)
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
 				TaskId: taskID,
 				NodeId: nodeID,
