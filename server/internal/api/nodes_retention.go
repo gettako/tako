@@ -34,8 +34,7 @@ type PruneNodeDiskRequest struct {
 	PruneBuildCache bool `json:"pruneBuildCache,omitempty"`
 }
 
-// PruneNodeDiskResponse reports the prune dispatch. The agent does not report how much
-// space was reclaimed, so the response carries no such numbers.
+// PruneNodeDiskResponse carries the agent's own report of what the prune removed.
 type PruneNodeDiskResponse struct {
 	Success bool   `json:"success"`
 	Message string `json:"message"`
@@ -146,11 +145,22 @@ func handlePruneNodeDisk(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
+		// Without a request body the node's stored retention policy decides about the build cache.
 		var req PruneNodeDiskRequest
-		_ = DecodeJSON(r, &req)
+		if DecodeJSON(r, &req) != nil {
+			req = PruneNodeDiskRequest{PruneBuildCache: true}
+			if policy, perr := orch.Queries().GetNodeRetentionPolicy(r.Context(), id); perr == nil {
+				req.PruneBuildCache = policy.PruneBuildCache == 1
+			}
+		}
+		action := "prune"
+		if req.PruneBuildCache {
+			action = "prune-build-cache"
+		}
 
-		// Dispatch prune action to node agent; a failed dispatch is a failed prune.
-		if err := orch.DispatchContainerAction(r.Context(), id, "tako-agent", "prune"); err != nil {
+		// A failed prune is reported as failed; success carries what the agent says it removed.
+		report, err := orch.DispatchContainerActionWithResult(r.Context(), id, "tako-agent", action, 2*time.Minute)
+		if err != nil {
 			RespondError(w, http.StatusBadGateway, "The agent did not prune the disk: "+err.Error())
 			return
 		}
@@ -166,7 +176,7 @@ func handlePruneNodeDisk(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 		RespondJSON(w, http.StatusOK, PruneNodeDiskResponse{
 			Success: true,
-			Message: fmt.Sprintf("Disk prune completed on node %s. The agent does not report how much space was reclaimed.", node.Name),
+			Message: fmt.Sprintf("%s: %s", node.Name, report),
 		})
 	}
 }
