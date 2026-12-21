@@ -1776,10 +1776,11 @@ export function PlatformDataProvider({
 
   const addUserInvite = React.useCallback(
     async (email: string, role: UserRole, expiryDays: number) => {
+      const tokenBytes = new Uint8Array(24)
+      crypto.getRandomValues(tokenBytes)
       const token =
         "inv_" +
-        Math.random().toString(36).substring(2, 10) +
-        Math.random().toString(36).substring(2, 10)
+        Array.from(tokenBytes, (b) => b.toString(16).padStart(2, "0")).join("")
       const now = new Date()
       const expires = new Date(now.getTime() + expiryDays * 24 * 60 * 60 * 1000)
       const newInvite: PlatformUserInvite = {
