@@ -169,9 +169,11 @@
 }
 
 .dark {
+  /* One flat plane: every dark background is slate-950, cards included.
+     Hierarchy comes from borders, not surface steps. */
   --tk-bg: #020617;
-  --tk-surface: #162036;
-  --tk-card: #0f172a;
+  --tk-surface: #020617;
+  --tk-card: #020617;
   --tk-line: #1e293b;
   --tk-line-strong: #334155;
   --tk-fg: #f1f5f9;
