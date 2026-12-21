@@ -576,6 +576,13 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
+			if len(req.Domains) > 0 && req.Type != "database" {
+				if _, err := orchestrator.ResolveDomainTarget(db.Service{ComposeFile: req.ComposeFile}, ""); err != nil {
+					RespondError(w, http.StatusBadRequest, "domains: "+err.Error()+"; add the domain after creating the service to choose its target")
+					return
+				}
+			}
+
 			srv, err := orch.CreateService(r.Context(), orchestrator.CreateServiceParams{
 				ProjectID:        req.ProjectID,
 				NodeID:           req.NodeID,
