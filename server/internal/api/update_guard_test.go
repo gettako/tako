@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"gettako.dev/tako/internal/orchestrator"
@@ -59,7 +60,8 @@ func TestUpdatesAreRefusedWhileDeploying(t *testing.T) {
 	}
 
 	// A forced update goes through, and the ingress update of the whole cluster is refused like the rest.
-	if w := post("/api/v1/nodes/node-busy/traefik/upgrade?force=true", ""); w.Code == http.StatusConflict {
+	// (The node has no agent here, so it is still refused, but no longer for its deployment.)
+	if w := post("/api/v1/nodes/node-busy/traefik/upgrade?force=true", ""); strings.Contains(w.Body.String(), "deployments_in_progress") {
 		t.Fatalf("forced: got %d: %s", w.Code, w.Body.String())
 	}
 	if w := post("/api/v1/system/update", `{"target":"traefik"}`); w.Code != http.StatusConflict {
@@ -71,11 +73,11 @@ func TestUpdatesAreRefusedWhileDeploying(t *testing.T) {
 
 	// Finished, and leftover (older than the pipeline timeout) deployments do not block.
 	_, _ = orch.DB().ExecContext(ctx, "UPDATE deployments SET status = 'live' WHERE id = ?", dep.ID)
-	if w := post("/api/v1/nodes/node-busy/traefik/upgrade", ""); w.Code == http.StatusConflict {
+	if w := post("/api/v1/nodes/node-busy/traefik/upgrade", ""); strings.Contains(w.Body.String(), "deployments_in_progress") {
 		t.Fatalf("a finished deployment must not block: %s", w.Body.String())
 	}
 	_, _ = orch.DB().ExecContext(ctx, "UPDATE deployments SET status = 'building', created_at = datetime('now', '-30 minutes') WHERE id = ?", dep.ID)
-	if w := post("/api/v1/nodes/node-busy/traefik/upgrade", ""); w.Code == http.StatusConflict {
+	if w := post("/api/v1/nodes/node-busy/traefik/upgrade", ""); strings.Contains(w.Body.String(), "deployments_in_progress") {
 		t.Fatalf("a stale deployment must not block: %s", w.Body.String())
 	}
 }

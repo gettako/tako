@@ -264,26 +264,25 @@ func handleUpgradeNodeTraefik(orch *orchestrator.Orchestrator) http.HandlerFunc 
 			return
 		}
 
-		clientIP := extractRequestIP(r)
+		if orch.GetAgentSession(id) == nil {
+			RespondError(w, http.StatusConflict, fmt.Sprintf("The agent on %s is not connected, so the upgrade was not started.", node.Name))
+			return
+		}
+		if err := orch.DispatchContainerAction(r.Context(), id, "tako-traefik", "update-traefik"); err != nil {
+			RespondError(w, http.StatusBadGateway, "The agent did not accept the upgrade: "+err.Error())
+			return
+		}
+
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "upgrade_node_traefik",
 			TargetType: "node",
 			TargetID:   id,
 			TargetName: node.Name,
-			IPAddress:  clientIP,
+			IPAddress:  extractRequestIP(r),
 			Metadata: map[string]interface{}{
 				"node_ip": node.IpAddress,
 			},
 		})
-
-		dispatchErr := orch.DispatchContainerAction(r.Context(), id, "tako-traefik", "update-traefik")
-		if dispatchErr != nil && orch.GetAgentSession(id) == nil {
-			RespondJSON(w, http.StatusAccepted, map[string]any{
-				"success": true,
-				"message": fmt.Sprintf("Node %s marked for Traefik upgrade (agent session offline)", node.Name),
-			})
-			return
-		}
 
 		RespondJSON(w, http.StatusOK, map[string]any{
 			"success": true,
