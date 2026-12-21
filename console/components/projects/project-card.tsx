@@ -32,7 +32,7 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
   }[project.environment]
 
   return (
-    <div className="group relative flex flex-col justify-between border border-border bg-card tk-enter p-4.5 transition-colors hover:border-foreground">
+    <div className="group relative flex flex-col justify-between border border-border bg-card tk-enter p-4.5 transition-colors hover:border-primary/50">
       <div className="min-w-0">
         {/* Header */}
         <div className="flex items-start justify-between gap-2.5">

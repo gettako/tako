@@ -174,7 +174,7 @@ export function GitConnectModal({
                   className={cn(
                     "border px-2.5 py-1.5 text-xs transition-colors",
                     accountType === "org"
-                      ? "border-foreground bg-muted font-semibold text-primary"
+                      ? "border-primary bg-primary/10 font-semibold text-primary"
                       : "border-border bg-card text-muted-foreground hover:bg-muted"
                   )}
                 >
@@ -189,7 +189,7 @@ export function GitConnectModal({
                   className={cn(
                     "border px-2.5 py-1.5 text-xs transition-colors",
                     accountType === "personal"
-                      ? "border-foreground bg-muted font-semibold text-primary"
+                      ? "border-primary bg-primary/10 font-semibold text-primary"
                       : "border-border bg-card text-muted-foreground hover:bg-muted"
                   )}
                 >

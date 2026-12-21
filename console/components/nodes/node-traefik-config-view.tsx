@@ -300,7 +300,7 @@ export function NodeTraefikConfigView({
             disabled={
               isUpgradingTraefik || !node.agentConnected || alreadyCurrent
             }
-            className="gap-1.5 text-xs text-foreground hover:border-foreground hover:bg-muted"
+            className="gap-1.5 text-xs text-foreground hover:border-primary/50 hover:bg-muted"
             title={
               !node.agentConnected
                 ? "The agent on this node is not connected"

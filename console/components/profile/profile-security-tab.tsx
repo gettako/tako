@@ -903,7 +903,7 @@ export function ProfileSecurityTab() {
             {passkeys.map((passkey) => (
               <div
                 key={passkey.id}
-                className="flex items-start justify-between border-t border-border pt-3 transition-colors hover:border-foreground "
+                className="flex items-start justify-between border-t border-border pt-3 transition-colors hover:border-primary/50 "
               >
                 <div className="flex items-start gap-3">
                   <div className="border border-border bg-card p-2 text-primary">
