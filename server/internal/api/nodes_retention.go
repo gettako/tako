@@ -2,6 +2,7 @@ package api
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -34,12 +35,23 @@ type PruneNodeDiskRequest struct {
 	PruneBuildCache bool `json:"pruneBuildCache,omitempty"`
 }
 
-// PruneNodeDiskResponse reports the prune dispatch. The agent does not report how much
-// space was reclaimed, so the response carries no such numbers.
+// PruneNodeDiskResponse is what the agent reported it removed.
 type PruneNodeDiskResponse struct {
-	Success bool   `json:"success"`
-	Message string `json:"message"`
+	Success                bool   `json:"success"`
+	Message                string `json:"message"`
+	SpaceReclaimedBytes    uint64 `json:"spaceReclaimedBytes"`
+	ImagesDeleted          int    `json:"imagesDeleted"`
+	BuildCacheDeletedBytes uint64 `json:"buildCacheDeletedBytes"`
 }
+
+// pruneAction is the agent action for a prune: dangling images, plus build cache when asked.
+func pruneAction(buildCache, all bool) string {
+	raw, _ := json.Marshal(map[string]bool{"buildCache": buildCache, "all": all})
+	return "prune:" + string(raw)
+}
+
+// pruneTimeout allows for a large build cache on a slow disk.
+const pruneTimeout = 5 * time.Minute
 
 func handleGetNodeRetention(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -149,9 +161,27 @@ func handlePruneNodeDisk(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		var req PruneNodeDiskRequest
 		_ = DecodeJSON(r, &req)
 
-		// Dispatch prune action to node agent; a failed dispatch is a failed prune.
-		if err := orch.DispatchContainerAction(r.Context(), id, "tako-agent", "prune"); err != nil {
+		// The node's retention policy decides on build cache unless the request asks for it.
+		buildCache := req.PruneBuildCache
+		if policy, perr := orch.Queries().GetNodeRetentionPolicy(r.Context(), id); perr == nil {
+			buildCache = buildCache || policy.PruneBuildCache == 1
+		} else if errors.Is(perr, sql.ErrNoRows) {
+			buildCache = true // the default policy prunes build cache
+		}
+
+		// A failed dispatch, or an agent that could not prune, is a failed prune.
+		msg, err := orch.DispatchContainerActionWithResult(r.Context(), id, "tako-agent", pruneAction(buildCache, req.All), pruneTimeout)
+		if err != nil {
 			RespondError(w, http.StatusBadGateway, "The agent did not prune the disk: "+err.Error())
+			return
+		}
+		var report struct {
+			ImagesDeleted          int    `json:"imagesDeleted"`
+			BuildCacheDeletedBytes uint64 `json:"buildCacheDeletedBytes"`
+			SpaceReclaimedBytes    uint64 `json:"spaceReclaimedBytes"`
+		}
+		if err := json.Unmarshal([]byte(msg), &report); err != nil {
+			RespondError(w, http.StatusBadGateway, "The agent answered the prune with something unreadable. It may be an older version: update it.")
 			return
 		}
 
@@ -165,8 +195,11 @@ func handlePruneNodeDisk(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		})
 
 		RespondJSON(w, http.StatusOK, PruneNodeDiskResponse{
-			Success: true,
-			Message: fmt.Sprintf("Disk prune completed on node %s. The agent does not report how much space was reclaimed.", node.Name),
+			Success:                true,
+			Message:                fmt.Sprintf("Removed %d images on node %s and reclaimed %d bytes.", report.ImagesDeleted, node.Name, report.SpaceReclaimedBytes),
+			SpaceReclaimedBytes:    report.SpaceReclaimedBytes,
+			ImagesDeleted:          report.ImagesDeleted,
+			BuildCacheDeletedBytes: report.BuildCacheDeletedBytes,
 		})
 	}
 }
