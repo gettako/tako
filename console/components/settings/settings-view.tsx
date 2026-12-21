@@ -8,7 +8,6 @@ import { motion } from "motion/react"
 import { BackupsPanel } from "@/components/settings/backups-panel"
 import { DomainPanel } from "@/components/settings/domain-panel"
 import { GitPanel } from "@/components/settings/git-panel"
-import { NetworkPanel } from "@/components/settings/network-panel"
 import { NotificationsPanel } from "@/components/settings/notifications-panel"
 import { OverviewPanel } from "@/components/settings/overview-panel"
 import { RegistriesPanel } from "@/components/settings/registries-panel"
@@ -88,7 +87,6 @@ export function SettingsView() {
       [SETTINGS_SECTION.BACKUPS]: "Backups",
       [SETTINGS_SECTION.DOMAIN]: "Domains",
       [SETTINGS_SECTION.NOTIFICATIONS]: "Notifications",
-      [SETTINGS_SECTION.NETWORK]: "Network",
     }
     const sectionName = sectionTitles[activeSection]
     const titlePrefix =
@@ -203,7 +201,6 @@ export function SettingsView() {
               <NotificationsPanel />
             )}
 
-            {activeSection === SETTINGS_SECTION.NETWORK && <NetworkPanel />}
 
           </motion.div>
         </main>

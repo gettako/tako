@@ -8,13 +8,11 @@ import {
   Bell,
   Boxes,
   CheckCircle2,
-  Clock,
   FolderGit2,
   Globe,
   HardDrive,
   Info,
   Loader2,
-  Radio,
   RefreshCw,
   Server,
   ShieldCheck,
@@ -263,9 +261,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         gitProviders.length > 0
           ? `${gitProviders[0]?.type === "github" ? "GitHub" : "GitLab"} Synced`
           : "No Git Provider",
-      subline: `${syncedRepos.length} repositories enabled for webhook CI`,
+      subline: `${syncedRepos.length} repositories synced`,
       status: gitProviders.length > 0 ? "healthy" : "neutral",
-      statusText: gitProviders.length > 0 ? "Webhooks Active" : "Disconnected",
+      statusText: gitProviders.length > 0 ? "Connected" : "Disconnected",
       actionLabel: "Manage providers",
     },
     {
@@ -273,19 +271,19 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       title: "Backups & Snapshots",
       icon: Archive,
       headline: `${snapshots.length} Snapshots Retained`,
-      subline: `Automated ${settings.backupSchedule?.frequency || "daily"} at 03:00 UTC`,
+      subline: settings.backupSchedule?.enabled ? `Scheduled ${settings.backupSchedule.frequency}` : "No schedule enabled",
       status: snapshots.length > 0 ? "healthy" : "warning",
-      statusText: snapshots.length > 0 ? "Automated" : "No Backups",
+      statusText: settings.backupSchedule?.enabled ? "Scheduled" : snapshots.length > 0 ? "Manual only" : "No Backups",
       actionLabel: "Configure backups",
     },
     {
       id: "domain" as SettingsSection,
       title: "Cluster Domain",
       icon: Globe,
-      headline: domainConfig?.domain || "edge.gettako.dev",
+      headline: domainConfig?.domain || "No domain set",
       subline: "Let's Encrypt automated TLS certificate renewal",
       status: domainConfig?.sslActive ? "healthy" : "warning",
-      statusText: domainConfig?.sslActive ? "SSL Active" : "DNS Degraded",
+      statusText: domainConfig?.sslActive ? "SSL Active" : domainConfig?.domain ? "SSL not verified" : "Not set",
       actionLabel: "Manage domain",
     },
     {
@@ -297,7 +295,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           ? `${activeChannels.join(", ")} Active`
           : "No Channels Configured",
       subline: settings.notificationsEnabled
-        ? "Alert broadcasts for node outages & deploy failures"
+        ? "Deployment result notifications"
         : "Platform notifications are currently disabled",
       status:
         settings.notificationsEnabled && activeChannels.length > 0
@@ -308,16 +306,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           ? "Broadcasting"
           : "Muted",
       actionLabel: "Configure alerts",
-    },
-    {
-      id: "network" as SettingsSection,
-      title: "Daemon & Security",
-      icon: Radio,
-      headline: `gRPC Port ${settings.masterGrpcPort || DEFAULT_PORTS.GRPC}`,
-      subline: `Heartbeat ${settings.telemetryIntervalSec || 5}s interval with root mTLS`,
-      status: "healthy",
-      statusText: "Strict mTLS",
-      actionLabel: "Inspect daemon",
     },
   ]
 
@@ -369,7 +357,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               gRPC Transport
             </span>
             <span className="font-semibold text-foreground">
-              Port {settings.masterGrpcPort || DEFAULT_PORTS.GRPC}
+              Port {DEFAULT_PORTS.GRPC}
             </span>
             <span className="flex items-center gap-1 text-xs text-emerald-500">
               <ShieldCheck className="size-3" />
@@ -565,12 +553,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
         {/* Compact workload summary footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2 font-mono text-xs">
-            <Clock className="size-3.5 text-muted-foreground" />
-            <span>
-              Agent heartbeat every {settings.telemetryIntervalSec || 5}s
-            </span>
-          </div>
           <div className="font-mono text-xs">
             <span>Active Workload: </span>
             <span className="font-semibold text-foreground">
