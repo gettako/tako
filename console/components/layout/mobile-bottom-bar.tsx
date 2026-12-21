@@ -15,7 +15,7 @@ const primaryItems = sidebarNavigationGroups
   .filter((item) => PRIMARY_HREFS.includes(item.href))
 
 const tabClass =
-  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium transition-colors"
+  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition-colors"
 
 /** Phone-only tab bar. Everything outside the primary four lives behind "More". */
 export function MobileBottomBar({ onOpenMore }: { onOpenMore: () => void }) {

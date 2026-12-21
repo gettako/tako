@@ -162,7 +162,7 @@ export function LoginForm({
       >
         <FieldGroup className="gap-4">
           <div className="flex flex-col items-center gap-1 text-center">
-            <h1 className="text-2xl font-bold">
+            <h1 className="text-xl leading-7 font-bold">
               {requiresTwoFactor
                 ? "Two-Factor Authentication"
                 : "Login to your account"}
@@ -177,7 +177,7 @@ export function LoginForm({
           {formError && (
             <div
               role="alert"
-              className="flex items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs font-medium text-destructive"
+              className="flex items-center gap-2 border border-destructive/20 bg-destructive/10 p-3 text-xs font-medium text-destructive"
             >
               <AlertCircleIcon className="size-4 shrink-0" />
               <span>{formError}</span>
@@ -255,7 +255,7 @@ export function LoginForm({
                   }
                   required
                 />
-                <FieldError id="login-email-error" className="text-[11px]">
+                <FieldError id="login-email-error" className="text-xs">
                   {errors.email}
                 </FieldError>
               </Field>
@@ -265,7 +265,7 @@ export function LoginForm({
                   <button
                     type="button"
                     onClick={() => setIsResetDialogOpen(true)}
-                    className="ml-auto rounded text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                    className="ml-auto text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                   >
                     Forgot your password?
                   </button>
@@ -285,7 +285,7 @@ export function LoginForm({
                   }
                   required
                 />
-                <FieldError id="login-password-error" className="text-[11px]">
+                <FieldError id="login-password-error" className="text-xs">
                   {errors.password}
                 </FieldError>
               </Field>
@@ -370,7 +370,7 @@ export function LoginForm({
               Run the following command on your server host:
             </p>
 
-            <div className="relative flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3.5 font-mono text-xs text-foreground dark:bg-muted/15">
+            <div className="relative flex items-center justify-between gap-3 border border-border bg-muted/30 p-3.5 font-mono text-xs text-foreground dark:bg-muted/15">
               <span className="overflow-x-auto pr-2 font-mono text-[13px] select-all">
                 {resetCommand}
               </span>
@@ -397,7 +397,7 @@ export function LoginForm({
               </Button>
             </div>
 
-            <div className="space-y-1.5 rounded-md bg-muted/60 p-3 text-xs text-muted-foreground">
+            <div className="space-y-1.5 bg-muted/60 p-3 text-xs text-muted-foreground">
               <p className="font-medium text-foreground">Instructions:</p>
               <ol className="list-inside list-decimal space-y-1">
                 <li>Open an SSH session to your Tako server instance.</li>

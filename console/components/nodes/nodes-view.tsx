@@ -99,7 +99,7 @@ export function NodesView() {
             <button
               type="button"
               onClick={nodeUpdate.dismiss}
-              className="text-[11px] text-muted-foreground underline"
+              className="text-xs text-muted-foreground underline"
             >
               Dismiss
             </button>
@@ -109,9 +109,9 @@ export function NodesView() {
 
       {/* Loading & error states */}
       {isPending ? (
-        <div className="flex h-64 items-center justify-center rounded-md border border-border bg-card">
+        <div className="flex h-64 items-center justify-center border border-border bg-card tk-card">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-            <span className="size-2 animate-ping rounded-full bg-emerald-500" />
+            <span className="size-2 animate-pulse bg-emerald-500" />
             Loading cluster nodes...
           </div>
         </div>

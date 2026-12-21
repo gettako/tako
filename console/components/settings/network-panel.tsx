@@ -141,7 +141,7 @@ export function NetworkPanel() {
   return (
     <div className="space-y-6">
       {/* 1. Master gRPC Daemon Transport */}
-      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Radio}
           title="Master gRPC Daemon Transport"
@@ -167,7 +167,7 @@ export function NetworkPanel() {
                   }
                   className="font-mono text-xs"
                 />
-                <FieldError id="master-host-error" className="text-[11px]">
+                <FieldError id="master-host-error" className="text-xs">
                   {errors.masterHost}
                 </FieldError>
               </Field>
@@ -187,7 +187,7 @@ export function NetworkPanel() {
                   }
                   className="font-mono text-xs"
                 />
-                <FieldError id="master-port-error" className="text-[11px]">
+                <FieldError id="master-port-error" className="text-xs">
                   {errors.masterPort}
                 </FieldError>
               </Field>
@@ -236,7 +236,7 @@ export function NetworkPanel() {
                   <span>Regenerate</span>
                 </Button>
               </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Node worker daemons require this token during the initial mTLS
                 handshake to authenticate and join the cluster.
               </p>
@@ -259,14 +259,14 @@ export function NetworkPanel() {
                 }
                 className="w-32 font-mono text-xs"
               />
-              <FieldError id="telemetry-interval-error" className="text-[11px]">
+              <FieldError id="telemetry-interval-error" className="text-xs">
                 {errors.interval}
               </FieldError>
             </Field>
 
             {/* Security Policies */}
             <div className="space-y-4 border-t border-border pt-3">
-              <h3 className="font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <h3 className="tk-label text-muted-foreground">
                 Security & Ingress Boundaries
               </h3>
 
@@ -286,10 +286,10 @@ export function NetworkPanel() {
                   }
                   className="font-mono text-xs"
                 />
-                <FieldError id="ip-allowlist-error" className="text-[11px]">
+                <FieldError id="ip-allowlist-error" className="text-xs">
                   {errors.ipAllowlist}
                 </FieldError>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Only connections matching these CIDR blocks can access the
                   gRPC control plane interface.
                 </p>
@@ -312,7 +312,7 @@ export function NetworkPanel() {
                   }
                   className="w-32 font-mono text-xs"
                 />
-                <FieldError id="session-timeout-error" className="text-[11px]">
+                <FieldError id="session-timeout-error" className="text-xs">
                   {errors.sessionTimeout}
                 </FieldError>
               </Field>

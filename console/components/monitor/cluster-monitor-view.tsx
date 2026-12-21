@@ -99,7 +99,7 @@ export function ClusterMonitorView() {
 
       <div className="space-y-6">
         {/* Cluster Aggregate KPIs */}
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-px overflow-hidden border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
           {/* Total Cluster CPU */}
           <div className="bg-card p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -115,10 +115,10 @@ export function ClusterMonitorView() {
                 {totalCores} Total Cores
               </span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
               <div
                 className={cn(
-                  "h-full rounded-full transition-all duration-300",
+                  "h-full transition-all duration-240",
                   avgCpuPercent > 80
                     ? "bg-destructive"
                     : avgCpuPercent > 60
@@ -151,10 +151,10 @@ export function ClusterMonitorView() {
                 {totalMemoryGb} GB Capacity
               </span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
               <div
                 className={cn(
-                  "h-full rounded-full transition-all duration-300",
+                  "h-full transition-all duration-240",
                   avgMemoryPercent > 80
                     ? "bg-destructive"
                     : avgMemoryPercent > 60
@@ -210,9 +210,9 @@ export function ClusterMonitorView() {
                   : "all online"}
               </span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
               <div
-                className="h-full rounded-full bg-muted-foreground transition-all duration-300"
+                className="h-full bg-muted-foreground transition-all duration-240"
                 style={{
                   width: `${(onlineNodes.length / nodes.length) * 100}%`,
                 }}

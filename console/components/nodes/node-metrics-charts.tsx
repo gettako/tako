@@ -50,118 +50,18 @@ interface NodeMetricPoint {
   swapPercent?: number
 }
 
-function generateNodeFallbackData(
-  node: ClusterNode,
-  range: TimeRange
-): NodeMetricPoint[] {
-  const pointsCount =
-    range === "15m" ? 60 : range === "1h" ? 60 : range === "6h" ? 48 : 48
-  const stepMinutes =
-    range === "15m" ? 0.25 : range === "1h" ? 1 : range === "6h" ? 7.5 : 30
-  const now = new Date()
-
-  const totalMem = node.totalMemoryGb || 16
-  const baseCpu = Math.max(5, node.cpuPercent || 25)
-  const baseMem = Math.max(10, node.memoryPercent || 40)
-  const baseDisk = Math.max(10, node.diskPercent || 35)
-  const baseRx = Math.max(4, (node.networkRxKbps || 2400) / 1024)
-  const baseTx = Math.max(6, (node.networkTxKbps || 4800) / 1024)
-
-  const points: NodeMetricPoint[] = []
-
-  for (let i = pointsCount - 1; i >= 0; i--) {
-    const pointDate = new Date(now.getTime() - i * stepMinutes * 60 * 1000)
-    const timeStr = pointDate.toTimeString().slice(0, 5)
-
-    const variation = Math.sin(i * 0.35) * 8 + Math.cos(i * 0.7) * 5
-    const cpu = Math.max(
-      2,
-      Math.min(98, Math.round((baseCpu + variation) * 10) / 10)
-    )
-
-    const ramPercent = Math.max(
-      5,
-      Math.min(95, Math.round((baseMem + variation * 0.3) * 10) / 10)
-    )
-    const ramGb = Number(((totalMem * ramPercent) / 100).toFixed(1))
-
-    const rxMb = Math.max(
-      0.5,
-      Math.round((baseRx + Math.sin(i * 0.45) * 4 + (cpu > 60 ? 8 : 0)) * 10) /
-        10
-    )
-    const txMb = Math.max(
-      0.8,
-      Math.round((baseTx + Math.cos(i * 0.4) * 6 + (cpu > 60 ? 12 : 0)) * 10) /
-        10
-    )
-
-    const diskPercent = Math.max(
-      10,
-      Math.min(95, Math.round(baseDisk + Math.sin(i * 0.2) * 2))
-    )
-    const diskReadMb = Math.max(
-      1.2,
-      Math.round((6.5 + Math.sin(i * 0.5) * 4.5 + (cpu > 50 ? 5 : 0)) * 10) / 10
-    )
-    const diskWriteMb = Math.max(
-      2.4,
-      Math.round((12.8 + Math.cos(i * 0.35) * 8 + (cpu > 50 ? 9 : 0)) * 10) / 10
-    )
-
-    points.push({
-      time: timeStr,
-      cpu,
-      ramGb,
-      ramPercent,
-      rxMb,
-      txMb,
-      diskReadMb,
-      diskWriteMb,
-      diskPercent,
-      swapUsedMb: 0,
-      swapTotalMb: 0,
-      swapPercent: 0,
-    })
-  }
-
-  return points
-}
-
 export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
   const [range, setRange] = React.useState<TimeRange>("1h")
-  const [points, setPoints] = React.useState<NodeMetricPoint[]>(() =>
-    generateNodeFallbackData(node, "1h")
-  )
+  const [points, setPoints] = React.useState<NodeMetricPoint[]>([])
   const [_isLoading, setIsLoading] = React.useState(false)
   const [hoverIndex, setHoverIndex] = React.useState<number | null>(null)
 
-  const containerRef = React.useRef<HTMLDivElement>(null)
-  const [containerWidth, setContainerWidth] =
-    React.useState<number>(CHART_WIDTH)
-
-  const { data: rawMetrics } = useNodeMetrics(
+  const { data: rawMetrics, isPending: isMetricsPending } = useNodeMetrics(
     node.id,
     range,
     (node.totalMemoryGb || 8) * 1024,
     true
   )
-
-  React.useEffect(() => {
-    if (!containerRef.current) return
-    const updateSize = () => {
-      if (containerRef.current) {
-        const clientWidth = containerRef.current.clientWidth
-        if (clientWidth > 0) {
-          setContainerWidth(clientWidth)
-        }
-      }
-    }
-    updateSize()
-    const ro = new ResizeObserver(updateSize)
-    ro.observe(containerRef.current)
-    return () => ro.disconnect()
-  }, [])
 
   // Sync metrics from TanStack Query hook
   React.useEffect(() => {
@@ -195,12 +95,12 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
       })
       setPoints(mapped)
     } else {
-      setPoints(generateNodeFallbackData(node, range))
+      setPoints([])
     }
-  }, [rawMetrics, node, range])
+  }, [rawMetrics])
 
   // Chart layout sizing
-  const cardWidth = Math.max(Math.floor((containerWidth - 16) / 2), 300)
+  const cardWidth = CHART_WIDTH
   const innerCardWidth = Math.max(
     1,
     cardWidth - CHART_PADDING.left - CHART_PADDING.right
@@ -335,10 +235,26 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
 
   const activeIndex = hoverIndex !== null ? hoverIndex : points.length - 1
 
+  if (points.length === 0) {
+    return (
+      <div className="flex h-64 flex-col items-center justify-center gap-2 border border-border text-center">
+        <Activity className="size-5 text-muted-foreground" />
+        <p className="text-xs font-medium text-foreground">
+          {isMetricsPending
+            ? "Loading node telemetry…"
+            : "No telemetry samples yet"}
+        </p>
+        <p className="max-w-xs text-xs text-muted-foreground">
+          Charts fill in once this node reports metrics for the selected window.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-4">
       {/* Telemetry Header & Range Selector Toolbar */}
-      <div className="flex flex-col gap-3 rounded-md border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border border-border bg-card tk-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
           <Activity className="size-4 shrink-0 text-primary" />
           <div>
@@ -346,8 +262,8 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
               <h2 className="text-sm font-semibold text-foreground">
                 Node Resource Telemetry
               </h2>
-              <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground uppercase">
-                <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+              <span className="tk-label inline-flex items-center gap-1 bg-muted px-1.5 py-0.5 text-muted-foreground">
+                <span className="size-1.5 animate-pulse bg-emerald-500" />
                 Live Agent Stream
               </span>
             </div>
@@ -370,7 +286,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 setIsLoading(true)
               }}
               className={cn(
-                "h-6 rounded px-2 font-mono text-xs transition-colors",
+                "h-6 px-2 font-mono text-xs transition-colors",
                 range === r
                   ? "bg-card font-semibold text-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -383,17 +299,17 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
       </div>
 
       {/* 2-Column Responsive Charts Grid */}
-      <div ref={containerRef} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* 1. CPU Utilization Chart */}
-        <div className="flex flex-col rounded-md border border-border bg-card p-4">
+        <div className="flex flex-col border border-border bg-card tk-card p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Cpu className="size-4 text-primary" />
-              <span className="text-xs font-semibold text-foreground">
+              <span className="font-heading text-sm font-semibold text-foreground">
                 CPU Utilization
               </span>
             </div>
-            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+            <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
               {node.totalCores} vCPUs • Load:{" "}
               {((node.cpuPercent / 100) * 2.1).toFixed(2)}
             </span>
@@ -413,7 +329,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
           <div className="relative mt-3 w-full">
             <svg
               viewBox={`0 0 ${cardWidth} ${CHART_HEIGHT}`}
-              className="h-40 w-full overflow-hidden select-none"
+              className="h-auto w-full overflow-hidden select-none"
               onMouseLeave={() => setHoverIndex(null)}
             >
               <defs>
@@ -457,7 +373,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                       y={y + 3}
                       textAnchor="end"
                       fill="var(--color-muted-foreground)"
-                      fontSize="9"
+                      fontSize="12"
                       fontFamily="var(--font-mono), monospace"
                     >
                       {val}%
@@ -525,15 +441,15 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 2. RAM Memory Allocation Chart */}
-        <div className="flex flex-col rounded-md border border-border bg-card p-4">
+        <div className="flex flex-col border border-border bg-card tk-card p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Server className="size-4 text-emerald-500" />
-              <span className="text-xs font-semibold text-foreground">
+              <span className="font-heading text-sm font-semibold text-foreground">
                 RAM Memory Allocation
               </span>
             </div>
-            <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-500">
+            <span className="bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-500">
               Total: {node.totalMemoryGb} GB
             </span>
           </div>
@@ -563,7 +479,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
           <div className="relative mt-3 w-full">
             <svg
               viewBox={`0 0 ${cardWidth} ${CHART_HEIGHT}`}
-              className="h-40 w-full overflow-hidden select-none"
+              className="h-auto w-full overflow-hidden select-none"
               onMouseLeave={() => setHoverIndex(null)}
             >
               <defs>
@@ -607,7 +523,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                       y={y + 3}
                       textAnchor="end"
                       fill="var(--color-muted-foreground)"
-                      fontSize="9"
+                      fontSize="12"
                       fontFamily="var(--font-mono), monospace"
                     >
                       {val}G
@@ -675,20 +591,20 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 3. Network Throughput (I/O) Chart */}
-        <div className="flex flex-col rounded-md border border-border bg-card p-4">
+        <div className="flex flex-col border border-border bg-card tk-card p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Network className="size-4 text-sky-400" />
-              <span className="text-xs font-semibold text-foreground">
+              <span className="font-heading text-sm font-semibold text-foreground">
                 Network Bandwidth (I/O)
               </span>
             </div>
             <div className="flex items-center gap-2 font-mono text-xs">
               <span className="flex items-center gap-1 text-sky-400">
-                <span className="size-2 rounded-full bg-sky-400" /> RX
+                <span className="size-2 bg-sky-400" /> RX
               </span>
               <span className="flex items-center gap-1 text-purple-400">
-                <span className="size-2 rounded-full bg-purple-400" /> TX
+                <span className="size-2 bg-purple-400" /> TX
               </span>
             </div>
           </div>
@@ -710,7 +626,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
           <div className="relative mt-3 w-full">
             <svg
               viewBox={`0 0 ${cardWidth} ${CHART_HEIGHT}`}
-              className="h-40 w-full overflow-hidden select-none"
+              className="h-auto w-full overflow-hidden select-none"
               onMouseLeave={() => setHoverIndex(null)}
             >
               <defs>
@@ -754,7 +670,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                       y={y + 3}
                       textAnchor="end"
                       fill="var(--color-muted-foreground)"
-                      fontSize="9"
+                      fontSize="12"
                       fontFamily="var(--font-mono), monospace"
                     >
                       {val}M
@@ -840,20 +756,20 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 4. Disk I/O (Read / Write) & Pool Chart */}
-        <div className="flex flex-col rounded-md border border-border bg-card p-4">
+        <div className="flex flex-col border border-border bg-card tk-card p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <HardDrive className="size-4 text-amber-500" />
-              <span className="text-xs font-semibold text-foreground">
+              <span className="font-heading text-sm font-semibold text-foreground">
                 Disk I/O Throughput & Storage
               </span>
             </div>
             <div className="flex items-center gap-2 font-mono text-xs">
               <span className="flex items-center gap-1 text-amber-500">
-                <span className="size-2 rounded-full bg-amber-500" /> Read
+                <span className="size-2 bg-amber-500" /> Read
               </span>
               <span className="flex items-center gap-1 text-orange-500">
-                <span className="size-2 rounded-full bg-orange-500" /> Write
+                <span className="size-2 bg-orange-500" /> Write
               </span>
             </div>
           </div>
@@ -873,7 +789,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
           <div className="relative mt-3 w-full">
             <svg
               viewBox={`0 0 ${cardWidth} ${CHART_HEIGHT}`}
-              className="h-40 w-full overflow-hidden select-none"
+              className="h-auto w-full overflow-hidden select-none"
               onMouseLeave={() => setHoverIndex(null)}
             >
               <defs>
@@ -917,7 +833,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                       y={y + 3}
                       textAnchor="end"
                       fill="var(--color-muted-foreground)"
-                      fontSize="9"
+                      fontSize="12"
                       fontFamily="var(--font-mono), monospace"
                     >
                       {val}M
@@ -1005,17 +921,17 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 5. Swap Space Chart (jika ada / conditional) */}
-        <div className="flex flex-col rounded-md border border-border bg-card p-4 lg:col-span-2">
+        <div className="flex flex-col border border-border bg-card tk-card p-4 lg:col-span-2">
           {hasSwap ? (
             <>
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
                   <Database className="size-4 text-indigo-500" />
-                  <span className="text-xs font-semibold text-foreground">
+                  <span className="font-heading text-sm font-semibold text-foreground">
                     Swap Memory Allocation
                   </span>
                 </div>
-                <span className="rounded bg-indigo-500/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-indigo-500">
+                <span className="bg-indigo-500/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-indigo-500">
                   Total Swap: {maxSwapMb} MB
                 </span>
               </div>
@@ -1036,8 +952,8 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
 
               <div className="relative mt-3 w-full">
                 <svg
-                  viewBox={`0 0 ${containerWidth - 32} ${CHART_HEIGHT}`}
-                  className="h-40 w-full overflow-hidden select-none"
+                  viewBox={`0 0 ${cardWidth} ${CHART_HEIGHT}`}
+                  className="h-auto w-full overflow-hidden select-none"
                   onMouseLeave={() => setHoverIndex(null)}
                 >
                   <defs>
@@ -1085,10 +1001,10 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-xs font-semibold text-foreground">
+                    <h3 className="text-sm font-semibold text-foreground">
                       Swap Space Allocation
                     </h3>
-                    <span className="rounded border border-border/80 bg-muted/40 px-2 py-0.5 font-mono text-xs text-muted-foreground">
+                    <span className="border border-border/80 bg-muted/40 px-2 py-0.5 font-mono text-xs text-muted-foreground">
                       No Swap Configured
                     </span>
                   </div>

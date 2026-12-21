@@ -32,7 +32,7 @@ export function VolumesEditor({
           <FieldLabel className="text-xs font-semibold text-foreground">
             Persistent Volumes & Bind Mounts
           </FieldLabel>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Named Docker volumes or host bind mounts that survive redeploys.
           </p>
         </div>
@@ -59,7 +59,7 @@ export function VolumesEditor({
       {error && (
         <div
           role="alert"
-          className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
+          className="border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
         >
           {error}
         </div>
@@ -70,7 +70,7 @@ export function VolumesEditor({
           {form.volumes.map((vol, index) => (
             <div
               key={index}
-              className="grid grid-cols-1 gap-2 rounded-md border border-border bg-muted/20 p-2.5 sm:grid-cols-12 sm:items-center"
+              className="grid grid-cols-1 gap-2 border border-border bg-muted/20 p-2.5 sm:grid-cols-12 sm:items-center"
             >
               <select
                 aria-label={`Volume type ${index + 1}`}
@@ -80,7 +80,7 @@ export function VolumesEditor({
                     type: e.target.value === "bind" ? "bind" : "volume",
                   })
                 }
-                className="h-8 rounded-md border border-border bg-background px-2 font-mono text-xs sm:col-span-2"
+                className="h-8 border border-border bg-background px-2 font-mono text-xs sm:col-span-2"
               >
                 <option value="volume">volume</option>
                 <option value="bind">bind</option>
@@ -99,14 +99,14 @@ export function VolumesEditor({
                 onChange={(e) => update(index, { target: e.target.value })}
                 className="h-8 font-mono text-xs sm:col-span-3"
               />
-              <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground sm:col-span-2">
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground sm:col-span-2">
                 <input
                   type="checkbox"
                   checked={vol.readOnly}
                   onChange={(e) =>
                     update(index, { readOnly: e.target.checked })
                   }
-                  className="size-3.5 rounded border-border accent-primary"
+                  className="size-3.5 border-border accent-primary"
                 />
                 <span>Read-only</span>
               </label>

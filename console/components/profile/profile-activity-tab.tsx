@@ -21,7 +21,7 @@ export function ProfileActivityTab() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-4 rounded-md border border-border bg-card p-5 ">
+      <div className="space-y-4 border border-border bg-card tk-card p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -54,7 +54,7 @@ export function ProfileActivityTab() {
 
         {/* Activity Stream */}
         {operatorLogs.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
+          <div className="border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
             No activity records found for this operator account yet.
           </div>
         ) : (
@@ -77,7 +77,7 @@ export function ProfileActivityTab() {
                       <span className="text-xs font-semibold text-foreground">
                         {log.action}
                       </span>
-                      <span className="py-0.2 rounded border border-border bg-muted px-1.5 font-mono text-xs text-primary capitalize">
+                      <span className="py-0.2 border border-border bg-muted px-1.5 font-mono text-xs text-primary capitalize">
                         {log.category}
                       </span>
                     </div>

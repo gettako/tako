@@ -115,7 +115,7 @@ export function AddNodeDialog({
                 variant="ghost"
                 onClick={() => void requestToken()}
                 disabled={isLoading}
-                className="h-6 gap-1 px-2 text-[11px]"
+                className="h-6 gap-1 px-2 text-xs"
               >
                 {isLoading ? (
                   <Loader2 className="size-3 animate-spin" />
@@ -135,7 +135,7 @@ export function AddNodeDialog({
           </div>
 
           {error && (
-            <div className="flex items-start gap-2 rounded-sm border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <div className="flex items-start gap-2 border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
               <span>{error}</span>
             </div>
@@ -143,17 +143,17 @@ export function AddNodeDialog({
 
           <output
             aria-live="polite"
-            className="flex items-center gap-2 rounded-sm border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground"
+            className="flex items-center gap-2 border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground"
           >
             <span className="relative flex size-2 shrink-0">
               {!newNodeConnected && (
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-50" />
+                <span className="absolute inline-flex size-full animate-pulse bg-emerald-500 opacity-50" />
               )}
               <span
                 className={
                   newNodeConnected
-                    ? "relative inline-flex size-2 rounded-full bg-emerald-500"
-                    : "relative inline-flex size-2 rounded-full bg-emerald-500"
+                    ? "relative inline-flex size-2 bg-emerald-500"
+                    : "relative inline-flex size-2 bg-emerald-500"
                 }
               />
             </span>

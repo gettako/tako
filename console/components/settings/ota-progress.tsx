@@ -64,25 +64,25 @@ export function OtaProgress({
                     {node.name}
                   </span>
                   {node.master && (
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       master, last
                     </span>
                   )}
-                  <span className={cn("text-[11px]", TONE[node.state])}>
+                  <span className={cn("text-xs", TONE[node.state])}>
                     {OTA_NODE_LABEL[node.state]}
                   </span>
                 </div>
                 {node.message && (
-                  <p className="text-[11px] break-words text-muted-foreground">
+                  <p className="text-xs break-words text-muted-foreground">
                     {node.message}
                   </p>
                 )}
                 {node.log && (
                   <details open={node.state !== "succeeded"} className="mt-1">
-                    <summary className="cursor-pointer text-[11px] text-muted-foreground">
+                    <summary className="cursor-pointer text-xs text-muted-foreground">
                       Updater log
                     </summary>
-                    <pre className="mt-1 max-h-40 overflow-auto rounded border border-border bg-background p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground">
+                    <pre className="mt-1 max-h-40 overflow-auto border border-border bg-background p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground">
                       {node.log}
                     </pre>
                   </details>
@@ -93,16 +93,16 @@ export function OtaProgress({
         })}
       </ul>
       {run.message && run.state === "succeeded" && (
-        <p className="text-[11px] text-foreground">{run.message}</p>
+        <p className="text-xs text-foreground">{run.message}</p>
       )}
       {run.snapshotId && (
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Database snapshot {run.snapshotId} was taken first. A rollback
           restores the previous containers, not the database.
         </p>
       )}
       {reconnecting && (
-        <p className="text-[11px] text-amber-500">
+        <p className="text-xs text-amber-500">
           The control plane is restarting. This page keeps checking.
         </p>
       )}

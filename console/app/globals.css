@@ -8,6 +8,18 @@
   --font-heading: var(--font-heading), var(--font-sans);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono), ui-monospace, monospace;
+  --text-xs: 0.78125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.25rem;
+  --ease-in: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  --animate-pulse: tk-pulse 2s cubic-bezier(0.2, 0, 0, 1) infinite;
+  --animate-ping: tk-pulse 2s cubic-bezier(0.2, 0, 0, 1) infinite;
+  --radius-xs: 0;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -40,13 +52,13 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
   --shadow-2xs: none;
   --shadow-xs: none;
   --shadow-sm: none;
@@ -131,50 +143,55 @@
 }
 
 /*
- * Flat slate tokens. The shadcn variables are remapped to them app-wide, so
- * portaled menus and dialogs match the pages. Primary is monochrome slate;
- * color is reserved for status tones.
+ * Flat tokens. Light is warm neutral, dark is slate. Tako terracotta is
+ * reserved for primary actions, links, focus, the active menu marker and the
+ * L corners on panels. Status colors stay separate from it.
  */
 :root {
   --tk-bg: #ffffff;
-  --tk-surface: #f8fafc;
-  --tk-line: #e2e8f0;
-  --tk-line-strong: #cbd5e1;
-  --tk-fg: #0f172a;
-  --tk-fg-muted: #475569;
-  --tk-primary: #0f172a;
-  --tk-primary-hover: #1e293b;
-  --tk-on-primary: #ffffff;
-  --tk-ring: #64748b;
+  --tk-surface: #faf7f5;
+  --tk-line: #e7dfda;
+  --tk-line-strong: #d6ccc5;
+  --tk-fg: #171412;
+  --tk-fg-muted: #6b625c;
+  --tk-tako: #c7512f;
+  --tk-tako-hover: #a93f22;
+  --tk-tako-tint: #fbeee9;
+  --tk-on-tako: #ffffff;
   --tk-ok: #2f7050;
   --tk-warn: #8f6200;
-  --tk-danger: #b0433b;
-  --tk-radius: 6px;
+  --tk-danger: #b42318;
+  --tk-radius: 0px;
+  --tk-ease: cubic-bezier(0.2, 0, 0, 1);
+  --tk-dur-fast: 120ms;
+  --tk-dur-base: 180ms;
+  --tk-dur-slow: 240ms;
 }
 
 .dark {
-  --tk-bg: #0f172a;
-  --tk-surface: #131d33;
-  --tk-line: #24324a;
-  --tk-line-strong: #334560;
-  --tk-fg: #e2e8f0;
+  --tk-bg: #020617;
+  --tk-surface: #162036;
+  --tk-card: #0f172a;
+  --tk-line: #1e293b;
+  --tk-line-strong: #334155;
+  --tk-fg: #f1f5f9;
   --tk-fg-muted: #94a3b8;
-  --tk-primary: #e2e8f0;
-  --tk-primary-hover: #f1f5f9;
-  --tk-on-primary: #0f172a;
-  --tk-ring: #94a3b8;
+  --tk-tako: #e07856;
+  --tk-tako-hover: #e98d6e;
+  --tk-tako-tint: #2a1a16;
+  --tk-on-tako: #020617;
   --tk-ok: #6fb592;
   --tk-warn: #d7a550;
-  --tk-danger: #e58b84;
+  --tk-danger: #f97066;
 }
 
 :root,
 .dark {
   --background: var(--tk-bg);
   --foreground: var(--tk-fg);
-  --card: var(--tk-bg);
+  --card: var(--tk-card, var(--tk-bg));
   --card-foreground: var(--tk-fg);
-  --popover: var(--tk-bg);
+  --popover: var(--tk-card, var(--tk-bg));
   --popover-foreground: var(--tk-fg);
   --muted: var(--tk-surface);
   --muted-foreground: var(--tk-fg-muted);
@@ -184,21 +201,21 @@
   --accent-foreground: var(--tk-fg);
   --border: var(--tk-line);
   --input: var(--tk-line-strong);
-  --ring: var(--tk-ring);
-  --primary: var(--tk-primary);
-  --primary-foreground: var(--tk-on-primary);
+  --ring: var(--tk-tako);
+  --primary: var(--tk-tako);
+  --primary-foreground: var(--tk-on-tako);
   --destructive: var(--tk-danger);
-  --destructive-foreground: var(--tk-on-primary);
+  --destructive-foreground: var(--tk-on-tako);
   --radius: var(--tk-radius);
-  --sidebar: var(--tk-bg);
+  --sidebar: var(--tk-card, var(--tk-bg));
   --sidebar-foreground: var(--tk-fg);
-  --sidebar-primary: var(--tk-fg);
-  --sidebar-primary-foreground: var(--tk-bg);
-  --sidebar-accent: var(--tk-surface);
+  --sidebar-primary: var(--tk-tako);
+  --sidebar-primary-foreground: var(--tk-on-tako);
+  --sidebar-accent: var(--tk-tako-tint);
   --sidebar-accent-foreground: var(--tk-fg);
   --sidebar-border: var(--tk-line);
-  --sidebar-ring: var(--tk-ring);
-  --chart-1: var(--tk-fg);
+  --sidebar-ring: var(--tk-tako);
+  --chart-1: var(--tk-tako);
   --chart-2: var(--tk-fg-muted);
   /* Hard-coded palette classes in shared components resolve to calm tones. */
   --color-emerald-400: var(--tk-ok);
@@ -249,9 +266,9 @@
   color: var(--tk-fg);
 }
 
-/* Color is reserved for status; plain primary text stays neutral. */
-.text-primary {
-  color: var(--tk-fg);
+/* Links carry the Tako color. */
+a[class*="underline-offset"]:not([class*="text-destructive"]) {
+  color: var(--tk-tako);
 }
 
 body {
@@ -291,6 +308,26 @@ body {
   h3,
   h4 {
     font-family: var(--font-heading);
+  }
+  body {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  svg.lucide:not([class*="stroke-"]) {
+    stroke-width: 1.5;
+  }
+  svg.lucide:is(
+    [class~="size-5"],
+    [class~="size-6"],
+    [class~="size-7"],
+    [class~="size-8"],
+    [class~="size-9"],
+    [class~="size-10"],
+    [class~="size-12"],
+    [class~="size-14"],
+    [class~="size-16"]
+  ):not([class*="stroke-"]) {
+    stroke-width: 1.75;
   }
   html {
     @apply font-sans;
@@ -438,5 +475,125 @@ body {
   .table-bleed th:last-child,
   .table-bleed td:last-child {
     padding-right: 1.5rem;
+  }
+}
+
+
+/* Tables and the sidebar read at 13px. */
+table,
+table td,
+table th,
+table .text-sm {
+  font-size: 13px;
+  line-height: 1.25rem;
+}
+
+/* Small uppercase label. */
+@utility tk-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Motion. Only state changes animate; reduced motion turns it all off. */
+@keyframes tk-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes tk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes tk-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.tk-draw path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: tk-draw 200ms var(--tk-ease) forwards;
+}
+
+/*
+ * Panels: flat card with blueprint L marks on the four corners. The marks sit
+ * over the 1px border, ignore the pointer and grow from 12px to 16px when the
+ * panel is hovered or holds focus.
+ */
+@property --tk-arm {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 12px;
+}
+
+@layer components {
+  .tk-card {
+    position: relative;
+    animation: tk-rise var(--tk-dur-base) var(--tk-ease) backwards;
+  }
+  .tk-card:nth-child(2) {
+    animation-delay: 30ms;
+  }
+  .tk-card:nth-child(3) {
+    animation-delay: 60ms;
+  }
+  .tk-card:nth-child(4) {
+    animation-delay: 90ms;
+  }
+  .tk-card:nth-child(5) {
+    animation-delay: 120ms;
+  }
+  .tk-card:nth-child(n + 6) {
+    animation-delay: 150ms;
+  }
+  .tk-card::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    z-index: 1;
+    --tk-arm: 12px;
+    --tk-w: 2px;
+    background:
+      linear-gradient(var(--tk-tako), var(--tk-tako)) left top / var(--tk-arm) var(--tk-w),
+      linear-gradient(var(--tk-tako), var(--tk-tako)) left top / var(--tk-w) var(--tk-arm),
+      linear-gradient(var(--tk-tako), var(--tk-tako)) right top / var(--tk-arm) var(--tk-w),
+      linear-gradient(var(--tk-tako), var(--tk-tako)) right top / var(--tk-w) var(--tk-arm),
+      linear-gradient(var(--tk-tako), var(--tk-tako)) left bottom / var(--tk-arm) var(--tk-w),
+      linear-gradient(var(--tk-tako), var(--tk-tako)) left bottom / var(--tk-w) var(--tk-arm),
+      linear-gradient(var(--tk-tako), var(--tk-tako)) right bottom / var(--tk-arm) var(--tk-w),
+      linear-gradient(var(--tk-tako), var(--tk-tako)) right bottom / var(--tk-w) var(--tk-arm);
+    background-repeat: no-repeat;
+    transition: --tk-arm 150ms var(--tk-ease);
+  }
+  .tk-card:hover::after,
+  .tk-card:focus-within::after {
+    --tk-arm: 16px;
+  }
+  /* Clipped panels keep the marks inside the border instead of under the clip. */
+  .tk-card[class*="overflow-"]::after {
+    inset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
   }
 }

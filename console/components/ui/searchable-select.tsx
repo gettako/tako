@@ -92,8 +92,8 @@ export function SearchableSelect({
               variant="outline"
               className={cn(
                 size === "sm"
-                  ? "h-7 w-full justify-between border-border/80 bg-background/90 px-2 text-xs font-normal shadow-2xs hover:bg-muted/40 focus-visible:ring-1 focus-visible:ring-ring"
-                  : "h-9 w-full justify-between border-input bg-background px-3 text-xs font-normal shadow-xs hover:bg-muted/30 focus-visible:ring-1 focus-visible:ring-ring",
+                  ? "h-7 w-full justify-between border-border/80 bg-background/90 px-2 text-xs font-normal hover:bg-muted/40 focus-visible:ring-1 focus-visible:ring-ring"
+                  : "h-9 w-full justify-between border-input bg-background px-3 text-xs font-normal hover:bg-muted/30 focus-visible:ring-1 focus-visible:ring-ring",
                 !selectedOption && "text-muted-foreground",
                 open && "border-ring ring-1 ring-ring",
                 triggerClassName
@@ -116,14 +116,14 @@ export function SearchableSelect({
                   {selectedOption ? selectedOption.label : placeholder}
                 </span>
                 {selectedOption?.badge && (
-                  <span className="py-0.2 rounded bg-muted px-1 font-mono text-xs text-muted-foreground">
+                  <span className="py-0.2 bg-muted px-1 font-mono text-xs text-muted-foreground">
                     {selectedOption.badge}
                   </span>
                 )}
               </span>
               <ChevronDown
                 className={cn(
-                  "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200",
+                  "size-3.5 shrink-0 text-muted-foreground transition-transform duration-180",
                   open && "rotate-180"
                 )}
               />
@@ -144,7 +144,7 @@ export function SearchableSelect({
               initialFocus={inputRef}
               style={{ minWidth: "var(--anchor-width, 220px)" }}
               className={cn(
-                "max-h-72 w-[var(--anchor-width)] max-w-[var(--available-width)] min-w-[220px] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md backdrop-blur-md duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+                "max-h-72 w-[var(--anchor-width)] max-w-[var(--available-width)] min-w-[220px] overflow-hidden border border-border bg-popover text-popover-foreground duration-120 outline-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-1 data-closed:animate-out data-closed:fade-out-0",
                 dropdownClassName
               )}
             >
@@ -171,7 +171,7 @@ export function SearchableSelect({
                       handleOpenChange(false)
                     }
                   }}
-                  className="h-7 border-none bg-transparent p-0 text-xs shadow-none focus-visible:ring-0 focus-visible:outline-none"
+                  className="h-7 border-none bg-transparent p-0 text-xs focus-visible:ring-0 focus-visible:outline-none"
                 />
                 {searchQuery && (
                   <Button
@@ -212,7 +212,7 @@ export function SearchableSelect({
                           handleOpenChange(false)
                         }}
                         className={cn(
-                          "flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs transition-colors",
+                          "flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs transition-colors",
                           isSelected
                             ? "bg-primary font-medium text-primary-foreground"
                             : "text-foreground hover:bg-muted"
@@ -246,7 +246,7 @@ export function SearchableSelect({
                               {opt.badge && (
                                 <span
                                   className={cn(
-                                    "py-0.2 rounded px-1 font-mono text-xs",
+                                    "py-0.2 px-1 font-mono text-xs",
                                     isSelected
                                       ? "bg-primary-foreground/20 text-primary-foreground"
                                       : "bg-muted text-muted-foreground"

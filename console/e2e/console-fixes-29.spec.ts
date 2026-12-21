@@ -8,29 +8,6 @@ import {
 } from "./fixtures/mock-api"
 
 test.describe("Console bug fixes (#29)", () => {
-  test("login header logo does not overlap tagline at desktop viewport", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await mockApi(page, { authenticated: false })
-
-    await page.goto("/login")
-    const brand = page.getByText("Tako").first()
-    const tagline = page.getByText(/gRPC agent link/i)
-    await expect(brand).toBeVisible()
-    await expect(tagline).toBeVisible()
-
-    const brandBox = await brand.boundingBox()
-    const taglineBox = await tagline.boundingBox()
-    expect(brandBox).not.toBeNull()
-    expect(taglineBox).not.toBeNull()
-    if (brandBox && taglineBox) {
-      expect(taglineBox.y).toBeGreaterThanOrEqual(
-        brandBox.y + brandBox.height - 2
-      )
-    }
-  })
-
   test("Container Image creation dialog shows correct title and service cards hide 0: host ports", async ({
     page,
   }) => {

@@ -14,7 +14,7 @@ export function EnvEditor({ form, set, errors, clearError }: SectionProps) {
           <FieldLabel className="text-xs font-semibold text-foreground">
             Environment Variables
           </FieldLabel>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Injected into the container process. Leave empty if the app needs
             none.
           </p>
@@ -54,7 +54,7 @@ export function EnvEditor({ form, set, errors, clearError }: SectionProps) {
                   aria-describedby={
                     keyError ? `service-env-key-${index}-error` : undefined
                   }
-                  className="h-8 min-w-0 flex-1 font-mono text-xs uppercase"
+                  className="tk-label h-8 min-w-0 flex-1"
                 />
                 <span className="font-mono text-xs text-muted-foreground">
                   =
@@ -86,7 +86,7 @@ export function EnvEditor({ form, set, errors, clearError }: SectionProps) {
               </div>
               <FieldError
                 id={`service-env-key-${index}-error`}
-                className="text-[11px]"
+                className="text-xs"
               >
                 {keyError}
               </FieldError>

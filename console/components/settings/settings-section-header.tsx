@@ -31,7 +31,7 @@ export function SettingsSectionHeader({
       <div className="flex items-start gap-3">
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
+            <h2 className="text-sm font-semibold text-foreground">
               {title}
             </h2>
             {badge}

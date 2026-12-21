@@ -238,13 +238,13 @@ export function ErrorView({
 
       <div className="w-full max-w-2xl space-y-6">
         {/* Main Error Card */}
-        <div className="rounded-md border border-border bg-card p-6 sm:p-8">
+        <div className="border border-border bg-card tk-card p-6 sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
               {/* Status Pill Badge */}
               <div
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-md border px-2.5 py-1 font-mono text-xs font-semibold tracking-wider uppercase",
+                  "tk-label inline-flex items-center gap-2 border px-2.5 py-1",
                   config.badgeClass
                 )}
               >
@@ -252,7 +252,7 @@ export function ErrorView({
                 <span>{config.badgeLabel}</span>
               </div>
 
-              <h1 className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              <h1 className="text-xl leading-7 font-bold mt-3 text-foreground">
                 {title}
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -272,17 +272,17 @@ export function ErrorView({
 
           {/* Terminal Diagnostic Block */}
           <div className="mt-6 border-y border-border py-4 font-mono text-xs text-foreground">
-            <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2 text-[11px] text-muted-foreground">
+            <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5 font-semibold text-foreground">
                 <Terminal className="size-3.5 text-primary" />
                 INCIDENT TELEMETRY LOG
               </span>
-              <span className="text-[10px] text-muted-foreground uppercase">
+              <span className="tk-label text-muted-foreground">
                 tako_runtime_v2
               </span>
             </div>
 
-            <div className="space-y-1.5 text-[11px] leading-relaxed">
+            <div className="space-y-1.5 text-xs leading-relaxed">
               <div className="flex flex-col sm:flex-row">
                 <span className="w-28 shrink-0 text-muted-foreground">
                   ENDPOINT_URI
@@ -324,14 +324,14 @@ export function ErrorView({
 
           {/* Development Stack Trace Panel (Preserved in dev mode) */}
           {showDevStack && diagnosticInfo?.stack && (
-            <div className="mt-4 overflow-hidden rounded-md border border-destructive/30 bg-background text-foreground dark:bg-neutral-950">
+            <div className="mt-4 overflow-hidden border border-destructive/30 bg-background text-foreground dark:bg-neutral-950">
               <div className="flex items-center justify-between border-b border-border px-3 py-2">
                 <div className="flex items-center gap-2">
                   <Code2 className="size-3.5 text-primary" />
-                  <span className="font-mono text-xs font-semibold tracking-wider text-foreground uppercase">
+                  <span className="tk-label text-foreground">
                     Developer Stack Trace
                   </span>
-                  <span className="rounded-xs bg-amber-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-amber-500">
+                  <span className="bg-amber-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-amber-500">
                     DEV MODE
                   </span>
                 </div>
@@ -341,7 +341,7 @@ export function ErrorView({
                     variant="ghost"
                     size="xs"
                     onClick={handleCopyStack}
-                    className="h-6 gap-1 px-2 text-[10px] text-muted-foreground hover:text-foreground"
+                    className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
                     title={
                       copiedStack
                         ? "Copied stack trace"
@@ -371,7 +371,7 @@ export function ErrorView({
                     variant="ghost"
                     size="xs"
                     onClick={() => setStackExpanded(!stackExpanded)}
-                    className="h-6 gap-1 px-2 text-[10px] text-muted-foreground hover:text-foreground"
+                    className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
                     aria-label={
                       stackExpanded
                         ? "Collapse stack trace"
@@ -409,7 +409,7 @@ export function ErrorView({
                             idx === 0
                               ? "font-semibold text-destructive dark:text-red-400"
                               : isProjectFile
-                                ? "rounded-xs bg-muted px-1 font-medium text-foreground"
+                                ? "bg-muted px-1 font-medium text-foreground"
                                 : "text-muted-foreground/70"
                           )}
                         >
@@ -523,7 +523,7 @@ export function ErrorView({
         {showQuickLinks && (
           <div className="space-y-3">
             <div className="flex items-center justify-between px-1">
-              <span className="font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <span className="tk-label text-muted-foreground">
                 Quick Navigation
               </span>
               <span className="text-xs text-muted-foreground">
@@ -534,7 +534,7 @@ export function ErrorView({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Link
                 href="/nodes"
-                className="group flex items-center justify-between rounded-md border border-border bg-card p-3.5 transition-colors hover:border-foreground"
+                className="group flex items-center justify-between border border-border bg-card tk-card p-3.5 transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -544,7 +544,7 @@ export function ErrorView({
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
                       Edge Nodes
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Inspect cluster compute nodes
                     </div>
                   </div>
@@ -554,7 +554,7 @@ export function ErrorView({
 
               <Link
                 href="/projects"
-                className="group flex items-center justify-between rounded-md border border-border bg-card p-3.5 transition-colors hover:border-foreground"
+                className="group flex items-center justify-between border border-border bg-card tk-card p-3.5 transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -564,7 +564,7 @@ export function ErrorView({
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
                       Projects & Services
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Container deployments & edge configs
                     </div>
                   </div>
@@ -574,7 +574,7 @@ export function ErrorView({
 
               <Link
                 href="/monitor"
-                className="group flex items-center justify-between rounded-md border border-border bg-card p-3.5 transition-colors hover:border-foreground"
+                className="group flex items-center justify-between border border-border bg-card tk-card p-3.5 transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -584,7 +584,7 @@ export function ErrorView({
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
                       Cluster Monitor
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Live CPU, RAM, Network & Disk charts
                     </div>
                   </div>
@@ -594,7 +594,7 @@ export function ErrorView({
 
               <Link
                 href="/audit-logs"
-                className="group flex items-center justify-between rounded-md border border-border bg-card p-3.5 transition-colors hover:border-foreground"
+                className="group flex items-center justify-between border border-border bg-card tk-card p-3.5 transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -604,7 +604,7 @@ export function ErrorView({
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
                       Audit Logs
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Historical system & actor traces
                     </div>
                   </div>

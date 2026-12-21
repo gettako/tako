@@ -270,7 +270,7 @@ export function ServiceDetailView({
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-xl font-semibold tracking-tight break-all text-foreground">
+            <h1 className="text-xl leading-7 font-bold break-all text-foreground">
               {service.name}
             </h1>
             <span className="inline-flex items-center gap-2 text-sm text-foreground">
@@ -279,7 +279,7 @@ export function ServiceDetailView({
               ) : (
                 <span
                   className={cn(
-                    "size-2 rounded-full",
+                    "size-2",
                     statusDotClass(service.status)
                   )}
                 />
@@ -310,7 +310,7 @@ export function ServiceDetailView({
                   }
                   width={16}
                   height={11}
-                  className="h-3 shrink-0 rounded-[1px]"
+                  className="h-3 shrink-0"
                 />
                 <Link
                   href={`/nodes/${targetNode.id}`}
@@ -323,7 +323,7 @@ export function ServiceDetailView({
                 <button
                   type="button"
                   onClick={handleCopyNodeIp}
-                  className="inline-flex items-center gap-1.5 rounded-sm py-1 font-mono text-xs hover:text-foreground"
+                  className="inline-flex items-center gap-1.5 py-1 font-mono text-xs hover:text-foreground"
                   title={copiedNodeIp ? "Copied node IP" : "Copy node IP"}
                   aria-label={copiedNodeIp ? "Copied node IP" : "Copy node IP"}
                 >
@@ -394,7 +394,7 @@ export function ServiceDetailView({
                 type="button"
                 disabled={isStartingDeploy}
                 onClick={() => void handleTriggerDeploy()}
-                className="h-11 flex-1 gap-1.5 rounded-r-none text-sm sm:h-9 sm:flex-none"
+                className="h-11 flex-1 gap-1.5 text-sm sm:h-9 sm:flex-none"
               >
                 <span>{isStartingDeploy ? "Starting..." : "Deploy Now"}</span>
               </Button>
@@ -402,7 +402,7 @@ export function ServiceDetailView({
                 type="button"
                 disabled={isStartingDeploy}
                 onClick={() => setIsDeployMenuOpen((prev) => !prev)}
-                className="h-11 rounded-l-none px-3 sm:h-9 sm:px-2"
+                className="h-11 px-3 sm:h-9 sm:px-2"
                 aria-label="Deployment options"
                 aria-expanded={isDeployMenuOpen}
               >
@@ -410,7 +410,7 @@ export function ServiceDetailView({
               </Button>
 
               {isDeployMenuOpen && (
-                <div className="absolute top-full right-0 z-50 mt-1 w-56 rounded-md border border-border bg-popover p-1 text-popover-foreground">
+                <div className="absolute top-full right-0 z-50 mt-1 w-56 border border-border bg-popover p-1 text-popover-foreground">
                   <button
                     type="button"
                     disabled={isStartingDeploy}
@@ -419,7 +419,7 @@ export function ServiceDetailView({
                       setIsDeployMenuOpen(false)
                       void handleTriggerDeploy({ clearCache: true })
                     }}
-                    className="flex min-h-10 w-full items-center rounded-sm px-2.5 py-2 text-left text-sm text-foreground hover:bg-muted"
+                    className="flex min-h-10 w-full items-center px-2.5 py-2 text-left text-sm text-foreground hover:bg-muted"
                   >
                     Rebuild (--no-cache)
                   </button>
@@ -431,7 +431,7 @@ export function ServiceDetailView({
                       setIsDeployMenuOpen(false)
                       void handleTriggerDeploy({ simulateError: true })
                     }}
-                    className="flex min-h-10 w-full items-center rounded-sm px-2.5 py-2 text-left text-sm text-destructive hover:bg-muted"
+                    className="flex min-h-10 w-full items-center px-2.5 py-2 text-left text-sm text-destructive hover:bg-muted"
                   >
                     Simulate Build Error
                   </button>
@@ -464,7 +464,7 @@ export function ServiceDetailView({
             >
               <span>{tab.label}</span>
               {tab.id === SERVICE_DETAIL_TAB.DEPLOYMENTS && isDeploying && (
-                <span className="size-1.5 rounded-full bg-amber-500" />
+                <span className="size-1.5 bg-amber-500" />
               )}
             </button>
           )
@@ -474,9 +474,9 @@ export function ServiceDetailView({
       {/* Tab Content Rendering */}
       <motion.div
         key={currentTab}
-        initial={{ opacity: 0, y: 6 }}
+        initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18, ease: "easeOut" }}
+        transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
       >
         {/* View 1: Overview */}
         {currentTab === SERVICE_DETAIL_TAB.OVERVIEW && (
@@ -536,7 +536,7 @@ export function ServiceDetailView({
               {configError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
+                  className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
                 >
                   <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                   <span>{configError}</span>

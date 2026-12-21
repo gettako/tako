@@ -167,9 +167,9 @@ export function AuditLogsView() {
           title="Audit Logs & Security Trail"
           description="Immutable log of deployment actions, edge agent connections, and security events."
         />
-        <div className="flex h-64 items-center justify-center rounded-md border border-border bg-card">
+        <div className="flex h-64 items-center justify-center border border-border bg-card tk-card">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-            <span className="size-2 animate-ping rounded-full bg-emerald-500" />
+            <span className="size-2 animate-pulse bg-emerald-500" />
             Loading audit trails...
           </div>
         </div>
@@ -307,9 +307,9 @@ export function AuditLogsView() {
           }}
         />
       ) : (
-        <div className="overflow-x-auto rounded-md border border-border bg-card">
+        <div className="overflow-x-auto border border-border bg-card tk-card">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-border font-mono text-xs tracking-wider text-muted-foreground uppercase">
+            <thead className="tk-label border-b border-border text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Event & Status</th>
                 <th className="px-4 py-3">Target Resource</th>
@@ -336,7 +336,7 @@ export function AuditLogsView() {
                       <div className="flex items-center gap-2.5">
                         <div
                           className={cn(
-                            "flex size-5 shrink-0 items-center justify-center rounded-full",
+                            "flex size-5 shrink-0 items-center justify-center",
                             isSuccess
                               ? "bg-emerald-500/10 text-emerald-500"
                               : "bg-destructive/10 text-destructive"
@@ -361,7 +361,7 @@ export function AuditLogsView() {
                             </button>
                             <span
                               className={cn(
-                                "shrink-0 rounded px-1.5 py-0.5 font-mono text-xs font-semibold tracking-wider uppercase",
+                                "tk-label shrink-0 px-1.5 py-0.5",
                                 entry.category === "deployment"
                                   ? "border border-border bg-muted text-primary"
                                   : entry.category === "node"
@@ -472,7 +472,7 @@ export function AuditLogsView() {
               <div className="grid grid-cols-2 gap-3 border-t border-border pt-3 font-mono">
                 <div>
                   <span className="text-muted-foreground">Category:</span>
-                  <div className="font-semibold text-foreground uppercase">
+                  <div className="tk-label text-foreground">
                     {selectedEntry.category}
                   </div>
                 </div>
@@ -481,7 +481,7 @@ export function AuditLogsView() {
                   <span className="text-muted-foreground">Status:</span>
                   <div
                     className={cn(
-                      "font-semibold uppercase",
+                      "tk-label",
                       selectedEntry.status === "success"
                         ? "text-emerald-500"
                         : "text-destructive"
@@ -517,7 +517,7 @@ export function AuditLogsView() {
 
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="font-mono text-xs font-semibold text-muted-foreground uppercase">
+                  <span className="tk-label text-muted-foreground">
                     Cryptographic Event Signature & Payload
                   </span>
                 </div>

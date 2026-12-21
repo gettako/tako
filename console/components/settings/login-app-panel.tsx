@@ -44,7 +44,7 @@ export function LoginAppPanel({ masterUrl }: LoginAppPanelProps) {
   return (
     <div className="space-y-6">
       {/* 1. Pairing */}
-      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Smartphone}
           title="TAKO Mobile App"
@@ -70,7 +70,7 @@ export function LoginAppPanel({ masterUrl }: LoginAppPanelProps) {
           </ol>
 
           <div className="flex items-center gap-2 border-t border-border pt-3">
-            <span className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+            <span className="tk-label text-muted-foreground">
               Master
             </span>
             <span className="truncate font-mono text-xs text-foreground">
@@ -81,14 +81,14 @@ export function LoginAppPanel({ masterUrl }: LoginAppPanelProps) {
       </div>
 
       {/* 2. Paired devices */}
-      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={ShieldCheck}
           title="Paired Devices"
           description="Phones holding a session issued by a pairing code on this master node."
           badge={
             PAIRED_DEVICES.length > 0 ? (
-              <span className="rounded border border-border/50 bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+              <span className="border border-border/50 bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                 {PAIRED_DEVICES.length}
               </span>
             ) : undefined
@@ -96,7 +96,7 @@ export function LoginAppPanel({ masterUrl }: LoginAppPanelProps) {
         />
 
         {PAIRED_DEVICES.length === 0 ? (
-          <div className="space-y-3 rounded-lg border border-dashed border-border px-4 py-12 text-center">
+          <div className="space-y-3 border border-dashed border-border px-4 py-12 text-center">
             <Smartphone className="mx-auto size-10 text-muted-foreground/60" />
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">

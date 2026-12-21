@@ -191,23 +191,23 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
   const clearLogs = () => setLogs([])
 
   return (
-    <div className="flex h-[560px] w-full flex-col overflow-hidden rounded-md border border-border bg-card">
+    <div className="flex h-[560px] w-full flex-col overflow-hidden border border-border bg-card tk-card">
       <div className="flex flex-col gap-2 border-b border-border/80 px-3 py-2 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex items-center gap-2">
           <ScrollText className="size-4 text-primary" />
           <span className="font-mono text-xs font-bold tracking-tight text-foreground">
             SERVICE LOG STREAM
           </span>
-          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+          <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
             {filteredLogs.length} lines
           </span>
           <span
             className={cn(
-              "flex size-1.5 rounded-full",
+              "flex size-1.5",
               streamActive ? "animate-pulse bg-emerald-500" : "bg-amber-500"
             )}
           />
-          <span className="font-mono text-xs text-muted-foreground uppercase">
+          <span className="tk-label text-muted-foreground">
             {streamActive ? "live" : canStream ? "paused" : "idle"}
           </span>
         </div>
@@ -231,7 +231,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
                 type="button"
                 onClick={() => setLevelFilter(level)}
                 className={cn(
-                  "flex-1 rounded px-2 py-0.5 text-[11px] font-medium uppercase transition-colors sm:flex-none",
+                  "tk-label flex-1 px-2 py-0.5 transition-colors sm:flex-none",
                   levelFilter === level
                     ? level === "error"
                       ? "bg-red-500 font-bold text-white"
@@ -253,13 +253,13 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
               placeholder="Search logs..."
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="h-7 w-full rounded border-border/70 bg-background/80 pr-6 pl-6.5 font-mono text-xs text-foreground shadow-2xs placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:w-44"
+              className="h-7 w-full border-border/70 bg-background/80 pr-6 pl-6.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:w-44"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-1.5 flex size-4 items-center justify-center rounded-xs text-muted-foreground hover:text-foreground"
+                className="absolute right-1.5 flex size-4 items-center justify-center text-muted-foreground hover:text-foreground"
                 aria-label="Clear search"
               >
                 <X className="size-3" />
@@ -271,7 +271,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             size="sm"
             variant={autoScroll ? "default" : "outline"}
             onClick={() => setAutoScroll((previous) => !previous)}
-            className="h-7 gap-1 px-2 text-[11px]"
+            className="h-7 gap-1 px-2 text-xs"
             title={autoScroll ? "Auto-scroll active" : "Auto-scroll paused"}
           >
             <ArrowDown className="size-3" />
@@ -283,7 +283,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             variant="outline"
             disabled={!canStream}
             onClick={() => setIsStreaming((previous) => !previous)}
-            className="h-7 gap-1 px-2 text-[11px]"
+            className="h-7 gap-1 px-2 text-xs"
             title={
               canStream
                 ? isStreaming
@@ -371,7 +371,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
                 <div
                   key={entry.id}
                   className={cn(
-                    "flex flex-wrap items-baseline gap-x-2 rounded px-1.5 py-0.5 transition-colors",
+                    "flex flex-wrap items-baseline gap-x-2 px-1.5 py-0.5 transition-colors",
                     isError
                       ? "border-l-2 border-red-500 bg-red-500/10 font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300"
                       : isWarn
@@ -385,7 +385,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
 
                   <span
                     className={cn(
-                      "shrink-0 rounded px-1 text-[9px] font-bold uppercase",
+                      "tk-label shrink-0 px-1",
                       isError
                         ? "border border-red-500/30 bg-red-500/15 text-red-700 dark:border-red-500/40 dark:bg-red-500/20 dark:text-red-400"
                         : isWarn
@@ -397,7 +397,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
                   </span>
 
                   <span
-                    className="shrink-0 rounded bg-muted px-1 text-[9px] font-semibold text-muted-foreground uppercase"
+                    className="tk-label shrink-0 bg-muted px-1 text-muted-foreground"
                     title={entry.container}
                   >
                     {containerLabel}

@@ -60,13 +60,13 @@ export function SyncedReposTable({
   }, [repos, searchQuery, selectedOrg])
 
   return (
-    <div className="space-y-4 rounded-md border border-border bg-card p-5 sm:p-6">
+    <div className="space-y-4 border border-border bg-card tk-card p-5 sm:p-6">
       <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-xs font-semibold text-foreground sm:text-sm">
+          <h3 className="text-sm font-semibold text-foreground">
             Synced Repositories ({filteredRepos.length})
           </h3>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Repositories synchronized from connected Git integrations available
             for service deployments.
           </p>
@@ -81,7 +81,7 @@ export function SyncedReposTable({
               placeholder="Filter repositories..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-8 w-44 rounded-md pr-3 pl-8 text-xs sm:w-56"
+              className="h-8 w-44 pr-3 pl-8 text-xs sm:w-56"
             />
           </div>
 
@@ -104,7 +104,7 @@ export function SyncedReposTable({
       <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
         <div className="overflow-x-auto">
           <table className="table-bleed w-full text-left text-xs">
-            <thead className="border-b border-border font-mono text-xs text-muted-foreground uppercase">
+            <thead className="tk-label border-b border-border text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Repository</th>
                 <th className="px-4 py-2.5 font-semibold">Visibility</th>
@@ -146,12 +146,12 @@ export function SyncedReposTable({
 
                     <td className="px-4 py-3">
                       {repo.isPrivate ? (
-                        <span className="inline-flex items-center gap-1 rounded border border-border/50 bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 border border-border/50 bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                           <Lock className="size-2.5" />
                           <span>Private</span>
                         </span>
                       ) : (
-                        <span className="rounded border border-border/50 bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                        <span className="border border-border/50 bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                           Public
                         </span>
                       )}
@@ -164,7 +164,7 @@ export function SyncedReposTable({
                       </span>
                     </td>
 
-                    <td className="px-4 py-3 text-[11px] text-muted-foreground">
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
                       {repo.updatedAt}
                     </td>
 
@@ -173,7 +173,7 @@ export function SyncedReposTable({
                       aria-label="Auto Deploy on Push"
                     >
                       <label className="inline-flex cursor-pointer items-center gap-2">
-                        <span className="font-sans text-[11px] text-muted-foreground">
+                        <span className="font-sans text-xs text-muted-foreground">
                           {repo.autoDeploy ? "Enabled" : "Disabled"}
                         </span>
                         <input
@@ -181,7 +181,7 @@ export function SyncedReposTable({
                           aria-label={`Toggle auto deploy for ${repo.name}`}
                           checked={repo.autoDeploy}
                           onChange={() => onToggleAutoDeploy(repo.id)}
-                          className="size-3.5 cursor-pointer rounded accent-primary"
+                          className="size-3.5 cursor-pointer accent-primary"
                         />
                       </label>
                     </td>

@@ -87,7 +87,7 @@ export function DeleteNodeDialog({
             </DialogHeader>
 
             <div className="space-y-4 text-xs">
-              <div className="rounded border border-amber-500/30 bg-amber-500/10 p-3 text-muted-foreground">
+              <div className="border border-amber-500/30 bg-amber-500/10 p-3 text-muted-foreground">
                 <p className="leading-relaxed">
                   <strong className="text-foreground">{node.name}</strong> is
                   currently designated as the cluster master. Removing the
@@ -97,10 +97,10 @@ export function DeleteNodeDialog({
               </div>
 
               <div className="space-y-1.5">
-                <span className="block font-mono text-xs tracking-wide text-muted-foreground uppercase">
+                <span className="tk-label block text-muted-foreground">
                   Node identifier
                 </span>
-                <div className="rounded border border-border/80 bg-muted/20 px-3 py-2">
+                <div className="border border-border/80 bg-muted/20 px-3 py-2">
                   <div className="flex items-center justify-between font-mono text-xs">
                     <span className="font-semibold text-foreground">
                       {node.name}
@@ -138,12 +138,12 @@ export function DeleteNodeDialog({
 
             <div className="space-y-4 text-xs">
               <fieldset className="space-y-2" disabled={isDeleting}>
-                <legend className="mb-1 font-mono text-xs tracking-wide text-muted-foreground uppercase">
+                <legend className="tk-label mb-1 text-muted-foreground">
                   What should happen to the machine?
                 </legend>
                 <label
                   className={cn(
-                    "flex cursor-pointer items-start gap-2.5 rounded border p-3",
+                    "flex cursor-pointer items-start gap-2.5 border p-3",
                     activeMode === "uninstall"
                       ? "border-destructive/50 bg-destructive/5"
                       : "border-border/80",
@@ -179,7 +179,7 @@ export function DeleteNodeDialog({
                 </label>
                 <label
                   className={cn(
-                    "flex cursor-pointer items-start gap-2.5 rounded border p-3",
+                    "flex cursor-pointer items-start gap-2.5 border p-3",
                     activeMode === "detach"
                       ? "border-amber-500/50 bg-amber-500/5"
                       : "border-border/80"
@@ -226,7 +226,7 @@ export function DeleteNodeDialog({
               </fieldset>
 
               {!canUninstall && (
-                <div className="space-y-1.5 rounded border border-border/80 bg-muted/20 p-3">
+                <div className="space-y-1.5 border border-border/80 bg-muted/20 p-3">
                   <p className="text-muted-foreground">
                     To clean up an offline machine, run this on it:
                   </p>
@@ -237,10 +237,10 @@ export function DeleteNodeDialog({
               )}
 
               <div className="space-y-1.5">
-                <span className="block font-mono text-xs tracking-wide text-muted-foreground uppercase">
+                <span className="tk-label block text-muted-foreground">
                   Node identifier
                 </span>
-                <div className="rounded border border-border/80 bg-muted/20 px-3 py-2 font-mono text-xs">
+                <div className="border border-border/80 bg-muted/20 px-3 py-2 font-mono text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-foreground">
                       {node.name}
@@ -249,12 +249,12 @@ export function DeleteNodeDialog({
                       {node.ipAddress}
                     </span>
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
+                  <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
                     <span>{node.os}</span>
                     <div className="flex items-center gap-1.5">
                       <span
                         className={cn(
-                          "size-1.5 rounded-full",
+                          "size-1.5",
                           activeStatusDotClass(
                             node.status === NODE_STATUS.ONLINE
                           )
@@ -291,7 +291,7 @@ export function DeleteNodeDialog({
               </div>
 
               {error && (
-                <div className="rounded border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                <div className="border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                   {error}
                 </div>
               )}

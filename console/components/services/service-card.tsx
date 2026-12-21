@@ -53,12 +53,12 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
     .join(", ")
 
   return (
-    <div className="group relative flex flex-col justify-between rounded-lg border border-border bg-card p-4.5 shadow-xs transition-all hover:border-primary/50 hover:shadow-sm">
+    <div className="group relative flex flex-col justify-between border border-border bg-card tk-card p-4.5 transition-all hover:border-primary/50">
       <div className="min-w-0">
         {/* Top Header */}
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded border border-border bg-muted/40 text-foreground">
+            <div className="flex size-8 shrink-0 items-center justify-center border border-border bg-muted/40 text-foreground">
               {service.type === SERVICE_TYPE.DOCKERFILE ? (
                 <FileCode2 className="size-4 text-primary" />
               ) : service.type === SERVICE_TYPE.IMAGE ? (
@@ -98,7 +98,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
           {/* Status Badge */}
           <div
             className={cn(
-              "flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-xs font-medium transition-colors",
+              "flex shrink-0 items-center gap-1.5 border px-2 py-0.5 font-mono text-xs font-medium transition-colors",
               isRunning
                 ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                 : isDeploying
@@ -111,7 +111,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
             ) : (
               <span
                 className={cn(
-                  "size-1.5 rounded-full",
+                  "size-1.5",
                   activeStatusDotClass(isRunning)
                 )}
               />
@@ -123,7 +123,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
         </div>
 
         {statusReason && (
-          <p className="mt-2 text-[11px] text-destructive">{statusReason}</p>
+          <p className="mt-2 text-xs text-destructive">{statusReason}</p>
         )}
 
         {/* Description */}
@@ -138,23 +138,23 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
         <div className="mt-3.5 flex flex-wrap items-center gap-2 font-mono text-xs">
           {primaryPort ? (
             <div
-              className="inline-flex items-center gap-1 rounded bg-muted/60 px-1.5 py-0.5 text-[11px] font-medium text-foreground"
+              className="inline-flex items-center gap-1 bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-foreground"
               title={allPortsTooltip}
             >
               <span>{formatPortMappingDisplay(primaryPort)}</span>
               {extraPortsCount > 0 && (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   +{extraPortsCount}
                 </span>
               )}
             </div>
           ) : (
-            <span className="text-[11px] text-muted-foreground">No ports</span>
+            <span className="text-xs text-muted-foreground">No ports</span>
           )}
 
           <span className="text-muted-foreground/60">•</span>
 
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             <strong className="font-semibold text-foreground">
               {service.metrics.memoryMb}
             </strong>{" "}
@@ -163,7 +163,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
 
           <span className="text-muted-foreground/60">•</span>
 
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             <strong className="font-semibold text-foreground">
               {service.metrics.cpuPercent}%
             </strong>{" "}
@@ -223,7 +223,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
 
           <Link
             href={`/projects/${service.projectId}/services/${service.id}`}
-            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
+            className="inline-flex h-7 items-center gap-1 px-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
           >
             <span>Console</span>
             <ArrowRight className="size-3" />

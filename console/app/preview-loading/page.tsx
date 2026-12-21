@@ -22,7 +22,7 @@ export default function PreviewLoadingPage() {
       {/* Floating Preview Control Panel */}
       <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2">
         {showToolbar ? (
-          <div className="flex items-center gap-2 rounded-full border border-border/80 bg-card/90 px-3.5 py-1.5 shadow-lg backdrop-blur-md">
+          <div className="flex items-center gap-2 border border-border/80 bg-card/90 px-3.5 py-1.5">
             <div className="flex items-center gap-1.5 border-r border-border/80 pr-2 font-mono text-xs font-semibold text-foreground">
               <SlidersHorizontal className="size-3 text-primary" />
               <span>Preview</span>
@@ -33,7 +33,7 @@ export default function PreviewLoadingPage() {
               <button
                 type="button"
                 onClick={() => setFrameless(false)}
-                className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={` px-2.5 py-1 text-xs font-medium transition-colors ${
                   !frameless
                     ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
@@ -45,7 +45,7 @@ export default function PreviewLoadingPage() {
               <button
                 type="button"
                 onClick={() => setFrameless(true)}
-                className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={` px-2.5 py-1 text-xs font-medium transition-colors ${
                   frameless
                     ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
@@ -61,7 +61,7 @@ export default function PreviewLoadingPage() {
               <button
                 type="button"
                 onClick={() => setForceTimeout(false)}
-                className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={` px-2.5 py-1 text-xs font-medium transition-colors ${
                   !forceTimeout
                     ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -73,7 +73,7 @@ export default function PreviewLoadingPage() {
               <button
                 type="button"
                 onClick={() => setForceTimeout(true)}
-                className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={` px-2.5 py-1 text-xs font-medium transition-colors ${
                   forceTimeout
                     ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -89,7 +89,7 @@ export default function PreviewLoadingPage() {
               <button
                 type="button"
                 onClick={() => setShowToolbar(false)}
-                className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 title="Hide preview toolbar"
                 aria-label="Hide preview toolbar"
               >
@@ -101,7 +101,7 @@ export default function PreviewLoadingPage() {
           <button
             type="button"
             onClick={() => setShowToolbar(true)}
-            className="flex items-center gap-1.5 rounded-full border border-border/80 bg-card/90 px-3 py-1 text-xs font-medium text-foreground shadow-lg backdrop-blur-md transition-colors hover:bg-muted"
+            className="flex items-center gap-1.5 border border-border/80 bg-card/90 px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
           >
             <Eye className="size-3 text-primary" />
             <span>Show controls</span>

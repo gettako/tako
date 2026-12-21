@@ -111,7 +111,7 @@ export function ServiceOverviewTab({
       {(service.databaseType || service.connectionString) && (
         <section
           aria-labelledby="db-heading"
-          className="rounded-md border border-border bg-card"
+          className="border border-border bg-card tk-card"
         >
           <div className={cardHead}>
             <h2 id="db-heading" className={cardTitle}>
@@ -148,17 +148,17 @@ export function ServiceOverviewTab({
 
       <section
         aria-label="Resource usage"
-        className="grid grid-cols-2 divide-x divide-border overflow-hidden rounded-md border border-border bg-card lg:grid-cols-4"
+        className="grid grid-cols-2 divide-x divide-border overflow-hidden border border-border bg-card tk-card lg:grid-cols-4"
       >
         <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
           <span className="text-xs text-muted-foreground">CPU Allocation</span>
           <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {effectiveCpuPercent}%
           </span>
-          <div className="h-1 w-full overflow-hidden rounded-full bg-border">
+          <div className="h-1 w-full overflow-hidden bg-border">
             <div
               className={cn(
-                "h-full rounded-full",
+                "h-full",
                 effectiveCpuPercent > 80
                   ? "bg-destructive"
                   : "bg-muted-foreground"
@@ -178,10 +178,10 @@ export function ServiceOverviewTab({
             {effectiveMemoryMb}
             <span className="text-base text-muted-foreground"> MB</span>
           </span>
-          <div className="h-1 w-full overflow-hidden rounded-full bg-border">
+          <div className="h-1 w-full overflow-hidden bg-border">
             <div
               className={cn(
-                "h-full rounded-full",
+                "h-full",
                 memoryPercent > 85 ? "bg-destructive" : "bg-muted-foreground"
               )}
               style={{ width: `${memoryPercent}%` }}
@@ -237,7 +237,7 @@ export function ServiceOverviewTab({
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <section
           aria-labelledby="endpoints-heading"
-          className="min-w-0 rounded-md border border-border bg-card"
+          className="min-w-0 border border-border bg-card tk-card"
         >
           <div className={cardHead}>
             <h2 id="endpoints-heading" className={cardTitle}>
@@ -324,7 +324,7 @@ export function ServiceOverviewTab({
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                          className="inline-flex size-8 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground"
                           title="Open endpoint in new tab"
                           aria-label="Open endpoint in new tab"
                         >
@@ -344,7 +344,7 @@ export function ServiceOverviewTab({
 
           {service.portMappings.length > 0 && (
             <div className="border-t border-border">
-              <h3 className="px-4 pt-3 text-sm font-medium text-foreground">
+              <h3 className="text-sm font-semibold px-4 pt-3 text-foreground">
                 Container Port Mappings
               </h3>
               <ul className="mt-1 divide-y divide-border px-4 font-mono text-xs">
@@ -356,7 +356,7 @@ export function ServiceOverviewTab({
                     <span className="tabular-nums">
                       {pm.host} to {pm.container}
                     </span>
-                    <span className="text-muted-foreground uppercase">
+                    <span className="tk-label text-muted-foreground">
                       {pm.protocol}
                     </span>
                   </li>
@@ -368,7 +368,7 @@ export function ServiceOverviewTab({
 
         <section
           aria-labelledby="deployment-heading"
-          className="min-w-0 rounded-md border border-border bg-card"
+          className="min-w-0 border border-border bg-card tk-card"
         >
           <div className={cardHead}>
             <h2 id="deployment-heading" className={cardTitle}>
@@ -395,7 +395,7 @@ export function ServiceOverviewTab({
                 <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span
                     className={cn(
-                      "size-2 rounded-full",
+                      "size-2",
                       deploymentMeta.dotClass
                     )}
                   />
@@ -434,7 +434,7 @@ export function ServiceOverviewTab({
 
       <section
         aria-labelledby="activity-heading"
-        className="rounded-md border border-border bg-card"
+        className="border border-border bg-card tk-card"
       >
         <div className={cardHead}>
           <h2 id="activity-heading" className={cardTitle}>
@@ -447,7 +447,7 @@ export function ServiceOverviewTab({
             <span className="flex min-w-0 items-center gap-2.5">
               <span
                 className={cn(
-                  "size-2 shrink-0 rounded-full",
+                  "size-2 shrink-0",
                   targetNode?.status === NODE_STATUS.OFFLINE
                     ? "bg-destructive"
                     : targetNode?.status === NODE_STATUS.DEGRADED
@@ -471,7 +471,7 @@ export function ServiceOverviewTab({
             <span className="flex min-w-0 items-center gap-2.5">
               <span
                 className={cn(
-                  "size-2 shrink-0 rounded-full",
+                  "size-2 shrink-0",
                   deploymentMeta.dotClass
                 )}
               />
@@ -492,7 +492,7 @@ export function ServiceOverviewTab({
 
           <li className="flex items-center justify-between gap-3 py-2.5">
             <span className="flex min-w-0 items-center gap-2.5">
-              <span className="size-2 shrink-0 rounded-full bg-muted-foreground" />
+              <span className="size-2 shrink-0 bg-muted-foreground" />
               <span className="font-medium text-foreground">
                 Container Configuration
               </span>

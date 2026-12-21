@@ -50,8 +50,8 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
     switch (status) {
       case DEPLOYMENT_STEP_STATUS.SUCCESS:
         return (
-          <div className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
-            <Check className="size-2.5 stroke-[3]" />
+          <div className="flex size-3.5 shrink-0 items-center justify-center bg-emerald-500 text-white">
+            <Check className="tk-draw size-2.5 stroke-[3]" />
           </div>
         )
       case DEPLOYMENT_STEP_STATUS.RUNNING:
@@ -60,7 +60,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
         )
       case DEPLOYMENT_STEP_STATUS.FAILED:
         return (
-          <div className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white shadow-xs">
+          <div className="flex size-3.5 shrink-0 items-center justify-center bg-rose-500 text-white">
             <AlertTriangle className="size-2.5 stroke-[2.5]" />
           </div>
         )
@@ -91,7 +91,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
                 onClick={onClick}
                 aria-label={label}
                 className={cn(
-                  "relative flex h-7 w-full items-center justify-end gap-1.5 overflow-hidden rounded-sm bg-muted px-2 text-right transition-all outline-none select-none focus-visible:ring-1 focus-visible:ring-primary sm:h-8",
+                  "relative flex h-7 w-full items-center justify-end gap-1.5 overflow-hidden bg-muted px-2 text-right transition-all outline-none select-none focus-visible:ring-1 focus-visible:ring-primary sm:h-8",
                   step.status === DEPLOYMENT_STEP_STATUS.PENDING ||
                     step.status === DEPLOYMENT_STEP_STATUS.SKIPPED
                     ? "cursor-default opacity-60"
@@ -140,7 +140,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
 
           <TooltipContent
             side="top"
-            className="space-y-0.5 px-2.5 py-1.5 text-[11px]"
+            className="space-y-0.5 px-2.5 py-1.5 text-xs"
           >
             <div className="flex items-center gap-1.5">
               <span className="font-semibold text-foreground">{step.name}</span>
@@ -154,7 +154,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
               )}
             </div>
             {step.description && (
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {step.description}
               </p>
             )}

@@ -50,7 +50,7 @@ function TooltipContent({
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
           className={cn(
-            "z-50 w-fit max-w-xs rounded-md border border-border bg-popover px-2.5 py-1 text-xs text-popover-foreground shadow-md transition-opacity duration-150 data-[state=closed]:opacity-0 data-[state=open]:opacity-100",
+            "z-50 w-fit max-w-xs border border-border bg-popover px-2.5 py-1 text-xs text-popover-foreground transition-opacity duration-120 data-[state=closed]:opacity-0 data-[state=open]:opacity-100",
             className
           )}
           {...props}

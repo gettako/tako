@@ -41,7 +41,7 @@ export function NodePicker({
                 clearError("targetNode")
               }}
               className={cn(
-                "flex flex-col rounded-md border p-3 text-left transition-colors",
+                "flex flex-col border p-3 text-left transition-colors",
                 choiceClass(selected)
               )}
             >
@@ -59,7 +59,7 @@ export function NodePicker({
                 </div>
                 <span
                   className={cn(
-                    "shrink-0 rounded-sm border px-1.5 py-0.5 font-mono text-xs tracking-wider uppercase",
+                    "tk-label shrink-0 border px-1.5 py-0.5",
                     node.role === NODE_ROLE.MASTER
                       ? "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
                       : "border-border bg-muted text-muted-foreground"
@@ -68,7 +68,7 @@ export function NodePicker({
                   {node.role}
                 </span>
               </div>
-              <div className="mt-1.5 text-[11px] text-muted-foreground">
+              <div className="mt-1.5 text-xs text-muted-foreground">
                 {node.location.name}
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 font-mono text-xs">
@@ -80,7 +80,7 @@ export function NodePicker({
           )
         })}
       </div>
-      <FieldError id="service-target-node-error" className="text-[11px]">
+      <FieldError id="service-target-node-error" className="text-xs">
         {errors.targetNode}
       </FieldError>
     </div>

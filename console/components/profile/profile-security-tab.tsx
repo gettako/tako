@@ -64,7 +64,7 @@ export const passwordSchema = z
     newPassword: z
       .string()
       .min(10, "Password must be at least 10 characters long.")
-      .regex(/[A-Z]/, "Include at least one uppercase letter.")
+      .regex(/[A-Z]/, "tk-label Include at least one letter.")
       .regex(/[0-9]/, "Include at least one number.")
       .regex(/[^A-Za-z0-9]/, "Include at least one special character."),
     confirmPassword: z.string().min(1, "Confirm your new password."),
@@ -367,7 +367,7 @@ export function ProfileSecurityTab() {
   return (
     <div className="space-y-6">
       {/* 1. Password Change Card (Split 2 Columns) */}
-      <div className="space-y-4 rounded-md border border-border bg-card p-5 ">
+      <div className="space-y-4 border border-border bg-card tk-card p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -375,7 +375,7 @@ export function ProfileSecurityTab() {
               <h2 className="text-sm font-semibold text-foreground">
                 Login Password
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
+              <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
                 <ShieldCheck className="size-3" />
                 <span>Policy Enforced</span>
               </span>
@@ -395,7 +395,7 @@ export function ProfileSecurityTab() {
             className="space-y-4 lg:col-span-7"
           >
             {passwordStatus === "success" && (
-              <div className="flex items-center gap-2 rounded-md border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-500">
+              <div className="flex items-center gap-2 border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-500">
                 <Check className="size-4 shrink-0" />
                 <span>
                   Password successfully updated. New credentials are now active.
@@ -441,7 +441,7 @@ export function ProfileSecurityTab() {
                   )}
                 </button>
               </div>
-              <FieldError id="current-password-error" className="text-[11px]">
+              <FieldError id="current-password-error" className="text-xs">
                 {passwordErrors.currentPassword}
               </FieldError>
             </Field>
@@ -484,7 +484,7 @@ export function ProfileSecurityTab() {
                   )}
                 </button>
               </div>
-              <FieldError id="new-password-error" className="text-[11px]">
+              <FieldError id="new-password-error" className="text-xs">
                 {passwordErrors.newPassword}
               </FieldError>
 
@@ -509,24 +509,24 @@ export function ProfileSecurityTab() {
                           : "Very Strong"}
                     </span>
                   </div>
-                  <div className="grid h-1.5 w-full grid-cols-4 gap-1.5 overflow-hidden rounded-full bg-muted/60">
+                  <div className="grid h-1.5 w-full grid-cols-4 gap-1.5 overflow-hidden bg-muted/60">
                     <div
-                      className={`h-full rounded-full transition-all ${
+                      className={`h-full transition-all ${
                         strengthScore >= 1 ? "bg-destructive" : "bg-transparent"
                       }`}
                     />
                     <div
-                      className={`h-full rounded-full transition-all ${
+                      className={`h-full transition-all ${
                         strengthScore >= 2 ? "bg-amber-500" : "bg-transparent"
                       }`}
                     />
                     <div
-                      className={`h-full rounded-full transition-all ${
+                      className={`h-full transition-all ${
                         strengthScore >= 3 ? "bg-emerald-500" : "bg-transparent"
                       }`}
                     />
                     <div
-                      className={`h-full rounded-full transition-all ${
+                      className={`h-full transition-all ${
                         strengthScore >= 4 ? "bg-emerald-500" : "bg-transparent"
                       }`}
                     />
@@ -557,7 +557,7 @@ export function ProfileSecurityTab() {
                 className="font-mono text-xs"
                 required
               />
-              <FieldError id="confirm-password-error" className="text-[11px]">
+              <FieldError id="confirm-password-error" className="text-xs">
                 {passwordErrors.confirmPassword}
               </FieldError>
             </Field>
@@ -587,7 +587,7 @@ export function ProfileSecurityTab() {
                   <ShieldCheck className="size-3.5 text-primary" />
                   <span>Password Requirements</span>
                 </span>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   All cluster operator passwords must satisfy security
                   complexity standards.
                 </p>
@@ -598,7 +598,7 @@ export function ProfileSecurityTab() {
                   {hasMinLength ? (
                     <Check className="size-3.5 shrink-0 text-emerald-500" />
                   ) : (
-                    <span className="mx-1 size-1.5 shrink-0 rounded-full bg-muted-foreground/40" />
+                    <span className="mx-1 size-1.5 shrink-0 bg-muted-foreground/40" />
                   )}
                   <span
                     className={
@@ -615,7 +615,7 @@ export function ProfileSecurityTab() {
                   {hasUppercase ? (
                     <Check className="size-3.5 shrink-0 text-emerald-500" />
                   ) : (
-                    <span className="mx-1 size-1.5 shrink-0 rounded-full bg-muted-foreground/40" />
+                    <span className="mx-1 size-1.5 shrink-0 bg-muted-foreground/40" />
                   )}
                   <span
                     className={
@@ -632,7 +632,7 @@ export function ProfileSecurityTab() {
                   {hasNumber ? (
                     <Check className="size-3.5 shrink-0 text-emerald-500" />
                   ) : (
-                    <span className="mx-1 size-1.5 shrink-0 rounded-full bg-muted-foreground/40" />
+                    <span className="mx-1 size-1.5 shrink-0 bg-muted-foreground/40" />
                   )}
                   <span
                     className={
@@ -649,7 +649,7 @@ export function ProfileSecurityTab() {
                   {hasSpecial ? (
                     <Check className="size-3.5 shrink-0 text-emerald-500" />
                   ) : (
-                    <span className="mx-1 size-1.5 shrink-0 rounded-full bg-muted-foreground/40" />
+                    <span className="mx-1 size-1.5 shrink-0 bg-muted-foreground/40" />
                   )}
                   <span
                     className={
@@ -667,7 +667,7 @@ export function ProfileSecurityTab() {
                     {newPassword === confirmPassword ? (
                       <Check className="size-3.5 shrink-0 text-emerald-500" />
                     ) : (
-                      <span className="mx-1 size-1.5 shrink-0 rounded-full bg-destructive" />
+                      <span className="mx-1 size-1.5 shrink-0 bg-destructive" />
                     )}
                     <span
                       className={
@@ -685,9 +685,9 @@ export function ProfileSecurityTab() {
               </ul>
             </div>
 
-            <div className="rounded-md border border-border bg-card/60 p-2.5 text-[11px] text-muted-foreground">
+            <div className="border border-border bg-card/60 p-2.5 text-xs text-muted-foreground">
               <p className="font-medium text-foreground">Credential Security</p>
-              <p className="mt-0.5 text-[10px] leading-relaxed">
+              <p className="mt-0.5 text-xs leading-relaxed">
                 Changing your password takes effect immediately and will
                 invalidate previous operator session tokens across other
                 devices.
@@ -698,7 +698,7 @@ export function ProfileSecurityTab() {
       </div>
 
       {/* 2. Two-Factor Authentication (TOTP) Card */}
-      <div className="space-y-4 rounded-md border border-border bg-card p-5 ">
+      <div className="space-y-4 border border-border bg-card tk-card p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -707,12 +707,12 @@ export function ProfileSecurityTab() {
                 Two-Factor Authentication (TOTP)
               </h2>
               {currentUser.twoFactorEnabled ? (
-                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
+                <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
                   <ShieldCheck className="size-3" />
                   <span>Active</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-medium text-amber-500">
+                <span className="inline-flex items-center gap-1 border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-medium text-amber-500">
                   <ShieldAlert className="size-3" />
                   <span>Disabled</span>
                 </span>
@@ -771,7 +771,7 @@ export function ProfileSecurityTab() {
                     <KeyRound className="size-3.5 text-primary" />
                     <span>Emergency Backup Recovery Codes</span>
                   </span>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     Each single-use code can be used to bypass 2FA if you lose
                     access to your authenticator device.
                   </p>
@@ -829,7 +829,7 @@ export function ProfileSecurityTab() {
                 {recoveryCodes.map((code, idx) => (
                   <div
                     key={idx}
-                    className="rounded border border-border bg-card/60 px-2.5 py-1.5 text-center font-mono text-xs tracking-wider text-foreground"
+                    className="border border-border bg-card/60 px-2.5 py-1.5 text-center font-mono text-xs tracking-wider text-foreground"
                   >
                     {code}
                   </div>
@@ -838,12 +838,12 @@ export function ProfileSecurityTab() {
             </div>
           </div>
         ) : (
-          <div className="rounded-lg border border-dashed border-border p-8 text-center">
+          <div className="border border-dashed border-border p-8 text-center">
             <Shield className="mx-auto mb-2 size-8 text-muted-foreground opacity-50" />
             <p className="text-xs font-medium text-foreground">
               Two-Factor Authentication is Not Enabled
             </p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Protect your operator account from unauthorized access with a
               time-based authenticator app (TOTP).
             </p>
@@ -852,7 +852,7 @@ export function ProfileSecurityTab() {
       </div>
 
       {/* 3. Passkeys (WebAuthn) Card */}
-      <div className="space-y-4 rounded-md border border-border bg-card p-5 ">
+      <div className="space-y-4 border border-border bg-card tk-card p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -860,7 +860,7 @@ export function ProfileSecurityTab() {
               <h2 className="text-sm font-semibold text-foreground">
                 Passkeys (WebAuthn)
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs font-medium text-primary">
+              <span className="inline-flex items-center gap-1 border border-border bg-muted px-2 py-0.5 font-mono text-xs font-medium text-primary">
                 <span>{passkeys.length} Registered</span>
               </span>
             </div>
@@ -888,12 +888,12 @@ export function ProfileSecurityTab() {
 
         {/* Passkeys List */}
         {passkeys.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-8 text-center">
+          <div className="border border-dashed border-border p-8 text-center">
             <Fingerprint className="mx-auto mb-2 size-8 text-muted-foreground opacity-50" />
             <p className="text-xs font-medium text-foreground">
               No Passkeys Registered
             </p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Add a passkey from your password manager, device, phone, or
               security key to sign in without a password.
             </p>
@@ -906,7 +906,7 @@ export function ProfileSecurityTab() {
                 className="flex items-start justify-between border-t border-border pt-3 transition-colors hover:border-foreground "
               >
                 <div className="flex items-start gap-3">
-                  <div className="rounded-md border border-border bg-card p-2 text-primary">
+                  <div className="border border-border bg-card p-2 text-primary">
                     <Fingerprint className="size-4" />
                   </div>
                   <div className="space-y-1">
@@ -942,7 +942,7 @@ export function ProfileSecurityTab() {
         {/* Informational Security Callout */}
         <div className="flex items-start gap-3 border-t border-border pt-3">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
-          <div className="text-[11px] leading-relaxed text-muted-foreground">
+          <div className="text-xs leading-relaxed text-muted-foreground">
             The private key stays with your authenticator, whether that is
             a password manager, this device, a phone, or a security key.
             Tako only stores the public key and verifies each signature.
@@ -967,7 +967,7 @@ export function ProfileSecurityTab() {
           <div className="space-y-4 py-2 text-xs">
             {/* Themed QR Code Display */}
             <div className="flex flex-col items-center justify-center border-t border-border pt-3">
-              <div className="flex size-44 items-center justify-center rounded-lg border border-border bg-white p-2.5 ">
+              <div className="flex size-44 items-center justify-center border border-border bg-white p-2.5">
                 {qrCodeUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -988,10 +988,10 @@ export function ProfileSecurityTab() {
 
             {/* Secret Key Display */}
             <div className="space-y-1.5">
-              <span className="block text-[11px] font-medium text-muted-foreground">
+              <span className="block text-xs font-medium text-muted-foreground">
                 Manual Entry Secret Key:
               </span>
-              <div className="flex items-center justify-between rounded-md border border-border bg-muted/30 px-3 py-2 font-mono text-xs">
+              <div className="flex items-center justify-between border border-border bg-muted/30 px-3 py-2 font-mono text-xs">
                 <span className="font-semibold tracking-widest text-foreground">
                   {isLoadingSetup ? "Loading secret..." : totpSecret || "—"}
                 </span>
@@ -1040,7 +1040,7 @@ export function ProfileSecurityTab() {
                   }
                   className="text-center font-mono text-base font-bold tracking-widest"
                 />
-                <FieldError id="totp-verify-code-error" className="text-[11px]">
+                <FieldError id="totp-verify-code-error" className="text-xs">
                   {twoFactorErrors.verifyCode}
                 </FieldError>
               </Field>
@@ -1048,7 +1048,7 @@ export function ProfileSecurityTab() {
               {twoFactorError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
+                  className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
                 >
                   <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
                   <span>{twoFactorError}</span>
@@ -1056,7 +1056,7 @@ export function ProfileSecurityTab() {
               )}
 
               {verifyStatus === "success" && (
-                <p className="flex items-center gap-1 text-[11px] font-medium text-emerald-500">
+                <p className="flex items-center gap-1 text-xs font-medium text-emerald-500">
                   <Check className="size-3" />
                   <span>2FA verified and enrolled successfully!</span>
                 </p>
@@ -1154,7 +1154,7 @@ export function ProfileSecurityTab() {
             {disableError && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
+                className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
               >
                 <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
                 <span>{disableError}</span>
@@ -1223,7 +1223,7 @@ export function ProfileSecurityTab() {
             {registerError && (
               <div
                 role="alert"
-                className="flex items-center gap-2 rounded-md border border-destructive/20 bg-destructive/10 p-2.5 text-xs font-medium text-destructive"
+                className="flex items-center gap-2 border border-destructive/20 bg-destructive/10 p-2.5 text-xs font-medium text-destructive"
               >
                 <AlertCircle className="size-3.5 shrink-0" />
                 <span>{registerError}</span>

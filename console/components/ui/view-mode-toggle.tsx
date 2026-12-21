@@ -22,7 +22,7 @@ export function ViewModeToggle({
       role="group"
       aria-label="View mode toggle"
       className={cn(
-        "inline-flex items-center rounded-md border border-border bg-muted/40 p-0.5",
+        "inline-flex items-center border border-border bg-muted/40 p-0.5",
         className
       )}
     >
@@ -34,7 +34,7 @@ export function ViewModeToggle({
         className={cn(
           "h-7 gap-1.5 px-2.5 text-xs font-medium transition-colors",
           mode === "grid"
-            ? "bg-background text-foreground shadow-xs hover:bg-background"
+            ? "bg-background text-foreground hover:bg-background"
             : "text-muted-foreground hover:text-foreground"
         )}
         aria-pressed={mode === "grid"}
@@ -51,7 +51,7 @@ export function ViewModeToggle({
         className={cn(
           "h-7 gap-1.5 px-2.5 text-xs font-medium transition-colors",
           mode === "table"
-            ? "bg-background text-foreground shadow-xs hover:bg-background"
+            ? "bg-background text-foreground hover:bg-background"
             : "text-muted-foreground hover:text-foreground"
         )}
         aria-pressed={mode === "table"}

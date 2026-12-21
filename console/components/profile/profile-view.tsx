@@ -100,15 +100,15 @@ export function ProfileView() {
                 {isActive && (
                   <motion.div
                     layoutId="profile-tab-indicator"
-                    className="absolute right-0 bottom-0 left-0 h-0.5 bg-foreground"
-                    transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                    className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+                    transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                   />
                 )}
                 <span>{tab.label}</span>
                 {tab.badge !== undefined && (
                   <span
                     className={cn(
-                      "rounded-full px-1.5 py-0.5 font-mono text-xs",
+                      "px-1.5 py-0.5 font-mono text-xs",
                       isActive
                         ? "bg-muted font-semibold text-primary"
                         : "bg-muted text-muted-foreground"
@@ -126,9 +126,9 @@ export function ProfileView() {
       {/* 3. Tab Content View */}
       <motion.div
         key={activeTab}
-        initial={{ opacity: 0, y: 6 }}
+        initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18, ease: "easeOut" }}
+        transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
         className="min-h-[420px]"
       >
         {activeTab === "general" && <ProfileGeneralTab />}

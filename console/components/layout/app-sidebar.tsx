@@ -22,7 +22,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
   return (
     <aside
       className={cn(
-        "hidden h-full shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200 ease-in-out select-none lg:flex",
+        "hidden h-full shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-180 ease-in-out select-none lg:flex",
         isCollapsed ? "w-[68px]" : "w-64"
       )}
     >
@@ -52,7 +52,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
         {sidebarNavigationGroups.map((group, groupIdx) => (
           <div key={group.title} className="space-y-1">
             {!isCollapsed ? (
-              <div className="px-2.5 pb-1 font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <div className="tk-label px-2.5 pb-1 text-muted-foreground">
                 {group.title}
               </div>
             ) : groupIdx > 0 ? (
@@ -69,7 +69,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
                   href={item.href}
                   title={isCollapsed ? item.name : undefined}
                   className={cn(
-                    "relative flex items-center rounded-md text-sm font-medium transition-colors duration-150",
+                    "relative flex items-center text-[13px] font-medium transition-colors duration-120",
                     isCollapsed
                       ? "justify-center p-2.5"
                       : "justify-between px-3 py-2",
@@ -81,11 +81,9 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
                   {active && (
                     <motion.div
                       layoutId="sidebar-active-indicator"
-                      className="absolute inset-0 rounded-md bg-muted"
+                      className="absolute inset-0 border-l-2 border-primary bg-[var(--tk-tako-tint)]"
                       transition={{
-                        type: "spring",
-                        stiffness: 450,
-                        damping: 35,
+                        duration: 0.18, ease: [0.2, 0, 0, 1],
                       }}
                     />
                   )}
@@ -101,7 +99,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
                   {!isCollapsed && badge && (
                     <span
                       className={cn(
-                        "relative z-10 rounded px-1.5 py-0.5 font-mono text-xs",
+                        "relative z-10 px-1.5 py-0.5 font-mono text-xs",
                         active
                           ? "bg-background text-foreground"
                           : "bg-muted text-muted-foreground"
@@ -128,7 +126,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
           rel="noopener noreferrer"
           title={isCollapsed ? "Documentation (docs.gettako.dev)" : undefined}
           className={cn(
-            "flex items-center rounded-md text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+            "flex items-center text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
             isCollapsed ? "justify-center p-2.5" : "justify-between px-3 py-2"
           )}
         >

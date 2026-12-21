@@ -236,14 +236,14 @@ export function NodeTraefikConfigView({
   return (
     <div className="space-y-4">
       {/* Top Banner & Overview */}
-      <div className="flex flex-col gap-3 rounded-md border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border border-border bg-card tk-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Server className="size-4 text-primary" />
             <h3 className="text-sm font-semibold text-foreground">
               Traefik Ingress & Configuration Manager
             </h3>
-            <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
+            <span className="bg-muted px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
               v3.x File Provider
             </span>
           </div>
@@ -325,7 +325,7 @@ export function NodeTraefikConfigView({
       </div>
 
       {errorMessage && (
-        <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+        <div className="flex items-center gap-2 border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
           <AlertCircle className="size-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -334,9 +334,9 @@ export function NodeTraefikConfigView({
       {/* Main Two-Column File Manager + Editor View */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left Column: File Explorer (Tree) */}
-        <div className="rounded-md border border-border bg-card p-3 lg:col-span-4 xl:col-span-3">
+        <div className="border border-border bg-card tk-card p-3 lg:col-span-4 xl:col-span-3">
           <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
-            <span className="font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            <span className="tk-label text-muted-foreground">
               Files Explorer
             </span>
             <span className="font-mono text-xs text-muted-foreground">
@@ -350,7 +350,7 @@ export function NodeTraefikConfigView({
               type="button"
               onClick={() => setSelectedFileName("traefik.yml")}
               className={cn(
-                "flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left transition-colors",
+                "flex w-full items-center justify-between px-2.5 py-1.5 text-left transition-colors",
                 selectedFileName === "traefik.yml"
                   ? "bg-muted font-semibold text-primary"
                   : "text-foreground hover:bg-muted/60"
@@ -360,7 +360,7 @@ export function NodeTraefikConfigView({
                 <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="truncate">traefik.yml</span>
               </div>
-              <span className="py-0.2 shrink-0 rounded border border-border bg-muted px-1.5 text-[9px] font-normal text-muted-foreground uppercase">
+              <span className="tk-label py-0.2 shrink-0 border border-border bg-muted px-1.5 text-muted-foreground">
                 Static
               </span>
             </button>
@@ -383,7 +383,7 @@ export function NodeTraefikConfigView({
                   <Folder className="size-3.5 text-amber-500" />
                 )}
                 <span className="font-semibold">dynamic/</span>
-                <span className="ml-auto text-[10px] text-muted-foreground">
+                <span className="ml-auto text-xs text-muted-foreground">
                   ({dynamicFiles.length})
                 </span>
               </button>
@@ -391,7 +391,7 @@ export function NodeTraefikConfigView({
               {isDynamicOpen && (
                 <div className="mt-1 space-y-0.5 border-l border-border/80 pl-3.5">
                   {dynamicFiles.length === 0 ? (
-                    <div className="py-2 text-[11px] text-muted-foreground italic">
+                    <div className="py-2 text-xs text-muted-foreground italic">
                       No dynamic files yet
                     </div>
                   ) : (
@@ -403,7 +403,7 @@ export function NodeTraefikConfigView({
                         <div
                           key={file.name}
                           className={cn(
-                            "group flex w-full items-center justify-between rounded-md px-2 py-1.5 transition-colors",
+                            "group flex w-full items-center justify-between px-2 py-1.5 transition-colors",
                             isSelected
                               ? "bg-muted font-semibold text-primary"
                               : "text-foreground hover:bg-muted/60"
@@ -422,11 +422,11 @@ export function NodeTraefikConfigView({
 
                           <div className="flex items-center gap-1.5">
                             {isTako ? (
-                              <span className="py-0.2 shrink-0 rounded border border-border bg-muted px-1 text-[9px] font-normal text-primary">
+                              <span className="py-0.2 shrink-0 border border-border bg-muted px-1 text-xs font-normal text-primary">
                                 Console
                               </span>
                             ) : (
-                              <span className="py-0.2 shrink-0 rounded border border-border bg-muted px-1 text-[9px] font-normal text-muted-foreground">
+                              <span className="py-0.2 shrink-0 border border-border bg-muted px-1 text-xs font-normal text-muted-foreground">
                                 Service
                               </span>
                             )}
@@ -456,7 +456,7 @@ export function NodeTraefikConfigView({
         </div>
 
         {/* Right Column: Code Editor */}
-        <div className="flex flex-col rounded-md border border-border bg-card lg:col-span-8 xl:col-span-9">
+        <div className="flex flex-col border border-border bg-card tk-card lg:col-span-8 xl:col-span-9">
           {/* Editor Header Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3">
             <div className="min-w-0">
@@ -469,7 +469,7 @@ export function NodeTraefikConfigView({
                       : `/etc/tako/traefik/dynamic/${selectedFileName}`)}
                 </span>
                 {isDirty && (
-                  <span className="py-0.2 rounded bg-amber-500/10 px-1.5 font-mono text-xs font-medium text-amber-500">
+                  <span className="py-0.2 bg-amber-500/10 px-1.5 font-mono text-xs font-medium text-amber-500">
                     Unsaved
                   </span>
                 )}
@@ -575,7 +575,7 @@ export function NodeTraefikConfigView({
                     className="font-mono text-xs"
                   />
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Suggested format:{" "}
                   <code className="text-foreground">
                     &lt;project&gt;-&lt;service&gt;.yml

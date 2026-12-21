@@ -121,10 +121,17 @@ export function TelemetryChart({
           {series.map((item) => (
             <g key={item.id}>
               {item.area && item.gradientId && (
-                <path d={item.area} fill={`url(#${item.gradientId})`} />
+                <path
+                  d={item.area}
+                  style={{ d: `path("${item.area}")` }}
+                  className="[transition:d_240ms_cubic-bezier(0.2,0,0,1)]"
+                  fill={`url(#${item.gradientId})`}
+                />
               )}
               <path
                 d={item.line}
+                style={{ d: `path("${item.line}")` }}
+                className="[transition:d_240ms_cubic-bezier(0.2,0,0,1)]"
                 fill="none"
                 stroke={item.color}
                 strokeWidth="2"

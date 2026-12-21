@@ -108,7 +108,7 @@ export function RegistriesPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Boxes}
           title="Private Container Registries"
@@ -131,7 +131,7 @@ export function RegistriesPanel() {
             Loading container registries...
           </div>
         ) : registries.length === 0 ? (
-          <div className="space-y-3 rounded-lg border border-dashed border-border px-4 py-12 text-center">
+          <div className="space-y-3 border border-dashed border-border px-4 py-12 text-center">
             <Boxes className="mx-auto size-10 text-muted-foreground/60" />
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
@@ -221,7 +221,7 @@ export function RegistriesPanel() {
 
           {/* Quick Presets */}
           <div className="space-y-1.5 text-xs">
-            <span className="block text-[11px] font-medium text-muted-foreground">
+            <span className="block text-xs font-medium text-muted-foreground">
               Quick Presets:
             </span>
             <div className="flex flex-wrap gap-2">
@@ -230,21 +230,21 @@ export function RegistriesPanel() {
                 onClick={() =>
                   applyPreset("GitHub Container Registry", "ghcr.io")
                 }
-                className="rounded border border-border bg-card px-2.5 py-1 text-xs transition-colors hover:border-primary hover:text-primary"
+                className="border border-border bg-card px-2.5 py-1 text-xs transition-colors hover:border-primary hover:text-primary"
               >
                 ghcr.io (GitHub)
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset("Docker Hub Private", "docker.io")}
-                className="rounded border border-border bg-card px-2.5 py-1 text-xs transition-colors hover:border-primary hover:text-primary"
+                className="border border-border bg-card px-2.5 py-1 text-xs transition-colors hover:border-primary hover:text-primary"
               >
                 docker.io (Docker Hub)
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset("Quay.io Registry", "quay.io")}
-                className="rounded border border-border bg-card px-2.5 py-1 text-xs transition-colors hover:border-primary hover:text-primary"
+                className="border border-border bg-card px-2.5 py-1 text-xs transition-colors hover:border-primary hover:text-primary"
               >
                 quay.io (Red Hat)
               </button>
@@ -272,7 +272,7 @@ export function RegistriesPanel() {
                   }
                   className="text-xs"
                 />
-                <FieldError id="registry-name-error" className="text-[11px]">
+                <FieldError id="registry-name-error" className="text-xs">
                   {errors.name}
                 </FieldError>
               </Field>
@@ -292,7 +292,7 @@ export function RegistriesPanel() {
                   }
                   className="font-mono text-xs"
                 />
-                <FieldError id="registry-url-error" className="text-[11px]">
+                <FieldError id="registry-url-error" className="text-xs">
                   {errors.serverUrl}
                 </FieldError>
               </Field>
@@ -316,7 +316,7 @@ export function RegistriesPanel() {
                 />
                 <FieldError
                   id="registry-username-error"
-                  className="text-[11px]"
+                  className="text-xs"
                 >
                   {errors.username}
                 </FieldError>
@@ -342,7 +342,7 @@ export function RegistriesPanel() {
                 />
                 <FieldError
                   id="registry-password-error"
-                  className="text-[11px]"
+                  className="text-xs"
                 >
                   {errors.password}
                 </FieldError>

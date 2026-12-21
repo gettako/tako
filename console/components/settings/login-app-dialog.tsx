@@ -160,7 +160,7 @@ function PairingPanel({ masterUrl }: { masterUrl: string }) {
           </ol>
 
           <div className="flex flex-col gap-2.5 border-t border-border pt-3.5">
-            <span className="font-mono text-xs font-medium tracking-wider text-muted-foreground uppercase">
+            <span className="tk-label text-muted-foreground">
               Can&apos;t scan?
             </span>
             <p className="text-xs leading-relaxed text-muted-foreground">

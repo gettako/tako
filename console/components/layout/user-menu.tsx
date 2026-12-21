@@ -65,7 +65,7 @@ export function UserMenu() {
         aria-haspopup="menu"
         title="Account profile & options"
         className={cn(
-          "relative flex size-8 items-center justify-center rounded-full border border-border bg-muted/50 text-xs font-semibold text-foreground transition-all hover:border-primary/50 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
+          "relative flex size-8 items-center justify-center border border-border bg-muted/50 text-xs font-semibold text-foreground transition-all hover:border-primary/50 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
           open && "border-primary ring-2 ring-primary/20"
         )}
       >
@@ -73,7 +73,7 @@ export function UserMenu() {
           {initials}
         </span>
         <span
-          className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-background bg-emerald-500"
+          className="absolute -right-0.5 -bottom-0.5 size-2.5 border-2 border-background bg-emerald-500"
           title="Cluster Admin Online"
         />
       </button>
@@ -82,12 +82,12 @@ export function UserMenu() {
         <div
           role="menu"
           aria-orientation="vertical"
-          className="absolute top-full right-0 z-50 mt-2 w-64 animate-in rounded-md border border-border bg-card p-1.5 fade-in-0 zoom-in-95"
+          className="absolute top-full right-0 z-50 mt-2 w-64 animate-in border border-border bg-card p-1.5 fade-in-0 slide-in-from-bottom-1"
         >
           {/* User Profile Header */}
           <div className="border-b border-border px-3 py-2.5">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-muted font-mono text-xs font-bold text-primary">
+              <div className="flex size-9 shrink-0 items-center justify-center border border-border bg-muted font-mono text-xs font-bold text-primary">
                 {initials}
               </div>
               <div className="flex min-w-0 flex-col">
@@ -100,11 +100,11 @@ export function UserMenu() {
               </div>
             </div>
             <div className="mt-2 flex items-center justify-between">
-              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-primary capitalize">
+              <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-primary capitalize">
                 {currentUser?.role === "admin" ? "Admin" : "Member"}
               </span>
               <span className="flex items-center gap-1 font-mono text-xs text-emerald-500">
-                <span className="size-1.5 rounded-full bg-emerald-500" />
+                <span className="size-1.5 bg-emerald-500" />
                 Online
               </span>
             </div>
@@ -116,7 +116,7 @@ export function UserMenu() {
               href="/profile"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              className="flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               <User className="size-3.5 text-muted-foreground" />
               <span>Profile & Account</span>
@@ -125,7 +125,7 @@ export function UserMenu() {
               href="/settings"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              className="flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               <Settings className="size-3.5 text-muted-foreground" />
               <span>Cluster Settings</span>
@@ -136,7 +136,7 @@ export function UserMenu() {
               rel="noopener noreferrer"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              className="flex items-center justify-between px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               <div className="flex items-center gap-2.5">
                 <BookOpen className="size-3.5 text-muted-foreground" />
@@ -153,7 +153,7 @@ export function UserMenu() {
               role="menuitem"
               onClick={handleLogout}
               disabled={isLoggingOut}
-              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+              className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
             >
               <LogOut className="size-3.5" />
               <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>

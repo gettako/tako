@@ -21,14 +21,14 @@ function KeyList({ title, keys }: { title: string; keys: string[] }) {
   if (keys.length === 0) return null
   return (
     <div>
-      <div className="text-[11px] font-semibold text-foreground">
+      <div className="text-xs font-semibold text-foreground">
         {title} ({keys.length})
       </div>
       <div className="mt-1 flex flex-wrap gap-1">
         {keys.map((k) => (
           <code
             key={k}
-            className="rounded border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[10.5px]"
+            className="border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[10.5px]"
           >
             {k}
           </code>
@@ -132,7 +132,7 @@ export function MoveServiceDialog({
           )}
 
           {preview.data && (
-            <div className="space-y-3 rounded border border-border p-3 text-xs">
+            <div className="space-y-3 border border-border p-3 text-xs">
               <p className="text-muted-foreground">
                 {changes === 0
                   ? "The shared environment variables are the same in both projects."

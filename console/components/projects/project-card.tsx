@@ -30,7 +30,7 @@ export function ProjectCard({ project, onDelete }: ProjectCardProps) {
   }[project.environment]
 
   return (
-    <div className="group relative flex flex-col justify-between rounded-md border border-border bg-card p-4.5 transition-colors hover:border-foreground">
+    <div className="group relative flex flex-col justify-between border border-border bg-card tk-card p-4.5 transition-colors hover:border-foreground">
       <div className="min-w-0">
         {/* Header */}
         <div className="flex items-start justify-between gap-2.5">
@@ -57,7 +57,7 @@ export function ProjectCard({ project, onDelete }: ProjectCardProps) {
 
           <span
             className={cn(
-              "shrink-0 rounded border px-2 py-0.5 font-mono text-xs tracking-wider uppercase",
+              "tk-label shrink-0 border px-2 py-0.5",
               envStyles
             )}
           >
@@ -128,7 +128,7 @@ export function ProjectCard({ project, onDelete }: ProjectCardProps) {
 
           <Link
             href={`/projects/${project.id}`}
-            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs font-medium text-primary transition-colors hover:bg-muted"
+            className="inline-flex h-7 items-center gap-1 px-2 text-xs font-medium text-primary transition-colors hover:bg-muted"
           >
             <span>View Services</span>
             <ArrowRight className="size-3" />

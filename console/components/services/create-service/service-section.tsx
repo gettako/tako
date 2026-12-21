@@ -20,7 +20,7 @@ export function ServiceSection({
     <section className="space-y-4" aria-labelledby="create-service-identity">
       <h3
         id="create-service-identity"
-        className="text-xs font-semibold text-foreground"
+        className="text-sm font-semibold text-foreground"
       >
         Service
       </h3>
@@ -41,7 +41,7 @@ export function ServiceSection({
             aria-describedby={errors.name ? "service-name-error" : undefined}
             className="text-xs font-medium"
           />
-          <FieldError id="service-name-error" className="text-[11px]">
+          <FieldError id="service-name-error" className="text-xs">
             {errors.name}
           </FieldError>
         </Field>
@@ -60,7 +60,7 @@ export function ServiceSection({
             aria-describedby={errors.slug ? "service-slug-error" : undefined}
             className="font-mono text-xs"
           />
-          <FieldError id="service-slug-error" className="text-[11px]">
+          <FieldError id="service-slug-error" className="text-xs">
             {errors.slug}
           </FieldError>
         </Field>
@@ -77,7 +77,7 @@ export function ServiceSection({
           disabled={noIngress}
           className="font-mono text-xs"
         />
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {noIngress
             ? NO_INGRESS_REASON
             : "Routed through Traefik ingress automatically."}

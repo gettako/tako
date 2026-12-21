@@ -197,7 +197,7 @@ export function CreateProjectDialog({
               />
               <FieldError
                 id="create-project-name-error"
-                className="text-[11px]"
+                className="text-xs"
               >
                 {errors.name}
               </FieldError>
@@ -221,7 +221,7 @@ export function CreateProjectDialog({
               />
               <FieldError
                 id="create-project-slug-error"
-                className="text-[11px]"
+                className="text-xs"
               >
                 {errors.slug}
               </FieldError>
@@ -246,7 +246,7 @@ export function CreateProjectDialog({
               />
               <FieldError
                 id="create-project-description-error"
-                className="text-[11px]"
+                className="text-xs"
               >
                 {errors.description}
               </FieldError>
@@ -267,7 +267,7 @@ export function CreateProjectDialog({
                 />
                 <FieldError
                   id="create-project-environment-error"
-                  className="text-[11px]"
+                  className="text-xs"
                 >
                   {errors.environment}
                 </FieldError>
@@ -287,7 +287,7 @@ export function CreateProjectDialog({
                 />
                 <FieldError
                   id="create-project-node-error"
-                  className="text-[11px]"
+                  className="text-xs"
                 >
                   {errors.selectedNode}
                 </FieldError>

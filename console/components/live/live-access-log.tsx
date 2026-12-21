@@ -205,7 +205,7 @@ export function LiveAccessLog({
   }
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 shadow-lg backdrop-blur-md">
+    <div className="flex h-full w-full flex-col overflow-hidden border border-border/80 bg-card/80">
       <div className="flex flex-col gap-1.5 border-b border-border/80 p-2 sm:gap-2 sm:px-3 sm:py-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -213,12 +213,12 @@ export function LiveAccessLog({
             <span className="font-mono text-[10.5px] font-semibold whitespace-nowrap sm:text-xs">
               Traefik access log
             </span>
-            <span className="rounded bg-muted px-1 font-mono text-xs text-muted-foreground">
+            <span className="bg-muted px-1 font-mono text-xs text-muted-foreground">
               {filteredHttpLogs.length}
             </span>
             <span
               className={cn(
-                "size-1.5 shrink-0 rounded-full",
+                "size-1.5 shrink-0",
                 isStreaming ? "bg-emerald-500" : "bg-amber-500"
               )}
               title={isStreaming ? "Polling the server" : "Paused"}
@@ -227,14 +227,14 @@ export function LiveAccessLog({
 
           <div className="flex items-center gap-1">
             {onMobileViewChange && mobileView === "log" && (
-              <div className="mr-1 flex items-center rounded-md border border-border/70 bg-background/90 p-0.5 font-mono text-xs md:hidden">
+              <div className="mr-1 flex items-center border border-border/70 bg-background/90 p-0.5 font-mono text-xs md:hidden">
                 {(["map", "split", "log"] as const).map((view) => (
                   <button
                     key={view}
                     type="button"
                     onClick={() => onMobileViewChange(view)}
                     className={cn(
-                      "rounded px-1.5 py-0.5 capitalize transition-colors",
+                      "px-1.5 py-0.5 capitalize transition-colors",
                       mobileView === view
                         ? "bg-muted font-semibold text-foreground"
                         : "text-muted-foreground hover:text-foreground"
@@ -250,7 +250,7 @@ export function LiveAccessLog({
               size="sm"
               variant={autoScroll ? "default" : "outline"}
               onClick={() => setAutoScroll((prev) => !prev)}
-              className="h-6.5 gap-1 px-1.5 text-[10.5px] sm:h-7 sm:px-2 sm:text-[11px]"
+              className="h-6.5 gap-1 px-1.5 text-[10.5px] sm:h-7 sm:px-2 sm:text-xs"
               title={autoScroll ? "Auto-scroll active" : "Auto-scroll paused"}
             >
               <ArrowDown className="size-3" />
@@ -261,7 +261,7 @@ export function LiveAccessLog({
               size="sm"
               variant="outline"
               onClick={onToggleStreaming}
-              className="h-6.5 gap-1 px-1.5 text-[10.5px] sm:h-7 sm:px-2 sm:text-[11px]"
+              className="h-6.5 gap-1 px-1.5 text-[10.5px] sm:h-7 sm:px-2 sm:text-xs"
               title={isStreaming ? "Pause polling" : "Resume polling"}
             >
               {isStreaming ? (
@@ -292,7 +292,7 @@ export function LiveAccessLog({
               size="sm"
               variant="outline"
               onClick={handleExportLogs}
-              className="h-6.5 gap-1 px-1.5 text-[10.5px] text-muted-foreground hover:text-foreground sm:h-7 sm:px-2 sm:text-[11px]"
+              className="h-6.5 gap-1 px-1.5 text-[10.5px] text-muted-foreground hover:text-foreground sm:h-7 sm:px-2 sm:text-xs"
               title="Export filtered access logs"
             >
               <Download className="size-3" />
@@ -302,14 +302,14 @@ export function LiveAccessLog({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
-          <div className="flex shrink-0 items-center rounded-md border border-border/70 bg-background/80 p-0.5">
+          <div className="flex shrink-0 items-center border border-border/70 bg-background/80 p-0.5">
             {["all", "2xx", "3xx", "4xx", "5xx"].map((status) => (
               <button
                 key={status}
                 type="button"
                 onClick={() => setHttpStatusFilter(status)}
                 className={cn(
-                  "rounded px-1.5 py-0.5 text-[10px] font-medium uppercase transition-colors sm:px-2 sm:text-[11px]",
+                  "tk-label px-1.5 py-0.5 transition-colors sm:px-2",
                   httpStatusFilter === status
                     ? status === "5xx"
                       ? "bg-red-500 font-bold text-white"
@@ -324,14 +324,14 @@ export function LiveAccessLog({
             ))}
           </div>
 
-          <div className="hidden shrink-0 items-center rounded-md border border-border/70 bg-background/80 p-0.5 md:flex">
+          <div className="hidden shrink-0 items-center border border-border/70 bg-background/80 p-0.5 md:flex">
             {["all", "GET", "POST", "PUT", "DELETE"].map((method) => (
               <button
                 key={method}
                 type="button"
                 onClick={() => setHttpMethodFilter(method)}
                 className={cn(
-                  "rounded px-1.5 py-0.5 text-[10px] font-medium uppercase transition-colors sm:px-2 sm:text-[11px]",
+                  "tk-label px-1.5 py-0.5 transition-colors sm:px-2",
                   httpMethodFilter === method
                     ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -346,7 +346,7 @@ export function LiveAccessLog({
             type="button"
             onClick={() => setHideInternal((prev) => !prev)}
             className={cn(
-              "hidden shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors sm:inline-flex sm:text-[11px]",
+              "hidden shrink-0 items-center gap-1 border px-2 py-0.5 text-xs font-medium transition-colors sm:inline-flex sm:text-xs",
               hideInternal
                 ? "border-border bg-muted font-semibold text-primary"
                 : "border-border/70 bg-background/80 text-muted-foreground hover:text-foreground"
@@ -368,13 +368,13 @@ export function LiveAccessLog({
               placeholder="Filter path, IP, host..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-6.5 w-full rounded border-border/70 bg-background/80 pr-5 pl-6 font-mono text-[10.5px] text-foreground shadow-2xs placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:h-7 sm:pr-6 sm:pl-6.5 sm:text-xs"
+              className="h-6.5 w-full border-border/70 bg-background/80 pr-5 pl-6 font-mono text-[10.5px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:h-7 sm:pr-6 sm:pl-6.5 sm:text-xs"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-1.5 flex size-3.5 items-center justify-center rounded-xs text-muted-foreground hover:text-foreground sm:size-4"
+                className="absolute right-1.5 flex size-3.5 items-center justify-center text-muted-foreground hover:text-foreground sm:size-4"
                 aria-label="Clear filter"
               >
                 <X className="size-2.5 sm:size-3" />
@@ -422,7 +422,7 @@ export function LiveAccessLog({
                 <div
                   key={entry.id}
                   className={cn(
-                    "flex flex-wrap items-center gap-x-2 rounded px-1.5 py-0.5 transition-colors",
+                    "flex flex-wrap items-center gap-x-2 px-1.5 py-0.5 transition-colors",
                     is5xx
                       ? "border-l-2 border-red-500 bg-red-500/10 font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300"
                       : is4xx
@@ -431,14 +431,14 @@ export function LiveAccessLog({
                   )}
                 >
                   {/* Timestamp */}
-                  <span className="shrink-0 text-[10px] text-muted-foreground/70 sm:text-[11px]">
+                  <span className="shrink-0 text-xs text-muted-foreground/70 sm:text-xs">
                     [{formatClock(entry.timestamp)}]
                   </span>
 
                   {/* Status Code */}
                   <span
                     className={cn(
-                      "py-0.2 shrink-0 rounded px-1 text-[9px] font-bold sm:text-[9.5px]",
+                      "py-0.2 shrink-0 px-1 text-xs font-bold sm:text-[9.5px]",
                       is2xx
                         ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
                         : is3xx
@@ -454,7 +454,7 @@ export function LiveAccessLog({
                   {/* Method */}
                   <span
                     className={cn(
-                      "py-0.2 shrink-0 rounded px-1 text-[9px] font-bold uppercase",
+                      "tk-label py-0.2 shrink-0 px-1",
                       entry.method === "GET"
                         ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
                         : entry.method === "POST"
@@ -470,7 +470,7 @@ export function LiveAccessLog({
                   {/* Duration / Latency with Slow Request Highlighting */}
                   <span
                     className={cn(
-                      "py-0.2 shrink-0 rounded px-1 text-[10px] transition-colors sm:text-[10.5px]",
+                      "py-0.2 shrink-0 px-1 text-xs transition-colors sm:text-[10.5px]",
                       entry.durationMs >= 1000
                         ? "border border-red-500/40 bg-red-950/40 font-bold text-red-300"
                         : entry.durationMs >= 350
@@ -500,14 +500,14 @@ export function LiveAccessLog({
                   <button
                     type="button"
                     onClick={() => handleSelectNode(entry.nodeId)}
-                    className="py-0.2 shrink-0 cursor-pointer rounded bg-muted/60 px-1 text-[9.5px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="py-0.2 shrink-0 cursor-pointer bg-muted/60 px-1 text-[9.5px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                     title={`Filter to node ${entry.nodeName || entry.nodeId}`}
                   >
                     [{entry.nodeName || entry.nodeId}]
                   </button>
 
                   {/* Client IP & Host */}
-                  <span className="hidden text-[10px] text-muted-foreground/75 lg:inline">
+                  <span className="hidden text-xs text-muted-foreground/75 lg:inline">
                     from {entry.clientIp}
                     {entry.host ? ` -> ${entry.host}` : ""}
                   </span>

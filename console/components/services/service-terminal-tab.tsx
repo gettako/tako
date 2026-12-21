@@ -439,9 +439,9 @@ export function ServiceTerminalTab({
   return (
     <div
       className={cn(
-        "flex flex-col rounded-lg border border-border bg-card shadow-xs transition-all",
+        "flex flex-col border border-border bg-card tk-card transition-all",
         isFullscreen
-          ? "fixed inset-0 z-50 rounded-none border-none bg-background p-4"
+          ? "fixed inset-0 z-50 border-none bg-background p-4"
           : "h-[540px]"
       )}
     >
@@ -452,12 +452,12 @@ export function ServiceTerminalTab({
           <span className="font-mono text-xs font-bold tracking-tight text-foreground">
             SERVICE TERMINAL
           </span>
-          <span className="hidden rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground sm:inline">
+          <span className="hidden bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground sm:inline">
             {selectedContainer}
           </span>
           <span
             className={cn(
-              "flex size-1.5 rounded-full",
+              "flex size-1.5",
               isReconnecting
                 ? "animate-pulse bg-amber-500"
                 : wsConnected
@@ -465,7 +465,7 @@ export function ServiceTerminalTab({
                   : "bg-primary/80"
             )}
           />
-          <span className="font-mono text-xs text-muted-foreground uppercase">
+          <span className="tk-label text-muted-foreground">
             {isReconnecting
               ? "reconnecting"
               : wsConnected
@@ -651,7 +651,7 @@ export function ServiceTerminalTab({
       <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-4 border-t border-border bg-muted/20 px-4 py-1 font-mono text-[12px] text-muted-foreground">
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-emerald-500" />
+            <span className="size-2 bg-emerald-500" />
             <span>Connected: {selectedContainer}</span>
           </span>
           <span className="hidden sm:inline">•</span>

@@ -32,28 +32,8 @@ interface MetricPoint {
   rxMb: number
   txMb: number
   diskPercent: number
-  diskReadMb: number
-  diskWriteMb: number
 }
 
-function getClusterBases(nodes: ClusterNode[]) {
-  return {
-    totalMem: sumTotalMemoryGb(nodes) || 64,
-    baseCpu:
-      nodes.length > 0
-        ? nodes.reduce((acc, n) => acc + n.cpuPercent, 0) / nodes.length
-        : 35,
-    baseMem:
-      nodes.length > 0
-        ? nodes.reduce((acc, n) => acc + n.memoryPercent, 0) / nodes.length
-        : 45,
-    baseDisk:
-      nodes.length > 0
-        ? nodes.reduce((acc, n) => acc + (n.diskPercent || 38), 0) /
-          nodes.length
-        : 38,
-  }
-}
 
 export function ClusterCharts({
   nodes,
@@ -68,7 +48,7 @@ export function ClusterCharts({
 
   React.useEffect(() => {
     if (clusterMetrics && clusterMetrics.length > 0) {
-      const { totalMem, baseDisk } = getClusterBases(nodes)
+      const totalMem = sumTotalMemoryGb(nodes)
       const mapped: MetricPoint[] = clusterMetrics.map((p) => {
         const d = new Date(p.time)
         const timeStr = !isNaN(d.getTime())
@@ -83,7 +63,7 @@ export function ClusterCharts({
         }
         const rxMb = Number((p.networkRx / 1024).toFixed(1))
         const txMb = Number((p.networkTx / 1024).toFixed(1))
-        const diskPercent = p.diskPercent || Math.round(baseDisk)
+        const diskPercent = p.diskPercent ?? 0
         return {
           time: timeStr,
           cpu: Math.max(0, Math.min(100, Math.round(p.cpu * 10) / 10)),
@@ -92,8 +72,6 @@ export function ClusterCharts({
           rxMb,
           txMb,
           diskPercent,
-          diskReadMb: Number((rxMb * 0.5).toFixed(1)),
-          diskWriteMb: Number((txMb * 0.5).toFixed(1)),
         }
       })
       if (mapped.length > 0) {
@@ -106,33 +84,20 @@ export function ClusterCharts({
     setRange(newRange)
   }
 
-  const totalCapacityGb = sumTotalMemoryGb(nodes) || 64
+  const totalCapacityGb = sumTotalMemoryGb(nodes)
 
-  // Bulletproof sanitized data against any undefined or NaN properties from hot reload or stale state
+  // Samples with a non-finite value are shown as 0, never as an invented figure.
   const sanitizedData = React.useMemo(() => {
+    const num = (v: unknown) =>
+      typeof v === "number" && Number.isFinite(v) ? v : 0
     return data.map((d) => ({
       ...d,
-      cpu: typeof d.cpu === "number" && Number.isFinite(d.cpu) ? d.cpu : 35,
-      ramGb:
-        typeof d.ramGb === "number" && Number.isFinite(d.ramGb) ? d.ramGb : 16,
-      ramPercent:
-        typeof d.ramPercent === "number" && Number.isFinite(d.ramPercent)
-          ? d.ramPercent
-          : 45,
-      rxMb: typeof d.rxMb === "number" && Number.isFinite(d.rxMb) ? d.rxMb : 20,
-      txMb: typeof d.txMb === "number" && Number.isFinite(d.txMb) ? d.txMb : 30,
-      diskPercent:
-        typeof d.diskPercent === "number" && Number.isFinite(d.diskPercent)
-          ? d.diskPercent
-          : 38,
-      diskReadMb:
-        typeof d.diskReadMb === "number" && Number.isFinite(d.diskReadMb)
-          ? d.diskReadMb
-          : 14,
-      diskWriteMb:
-        typeof d.diskWriteMb === "number" && Number.isFinite(d.diskWriteMb)
-          ? d.diskWriteMb
-          : 28,
+      cpu: num(d.cpu),
+      ramGb: num(d.ramGb),
+      ramPercent: num(d.ramPercent),
+      rxMb: num(d.rxMb),
+      txMb: num(d.txMb),
+      diskPercent: num(d.diskPercent),
     }))
   }, [data])
 
@@ -162,8 +127,6 @@ export function ClusterCharts({
     sanitizedData.reduce((acc, d) => acc + d.diskPercent, 0) /
       (sanitizedData.length || 1)
   )
-  const peakDiskWrite = Math.max(...sanitizedData.map((d) => d.diskWriteMb), 0)
-  const peakDiskRead = Math.max(...sanitizedData.map((d) => d.diskReadMb), 0)
 
   // Safe Dynamic Maximums
   const maxCpu = Math.max(100, peakCpu, 1)
@@ -222,7 +185,7 @@ export function ClusterCharts({
             <h2 className="text-sm font-semibold text-foreground">
               Cluster Compute & Telemetry Trends
             </h2>
-            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground uppercase">
+            <span className="tk-label bg-muted px-1.5 py-0.5 text-muted-foreground">
               {nodes.length} Nodes Aggregated
             </span>
           </div>
@@ -253,14 +216,14 @@ export function ClusterCharts({
       </div>
 
       {sanitizedData.length === 0 ? (
-        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-md border border-border text-center">
+        <div className="flex h-64 flex-col items-center justify-center gap-2 border border-border text-center">
           <Activity className="size-5 text-muted-foreground" />
           <p className="text-xs font-medium text-foreground">
             {isMetricsPending
               ? "Loading cluster telemetry…"
               : "No telemetry samples yet"}
           </p>
-          <p className="max-w-xs text-[11px] text-muted-foreground">
+          <p className="max-w-xs text-xs text-muted-foreground">
             Charts will populate once the control plane reports metrics for this
             time window.
           </p>
@@ -268,11 +231,11 @@ export function ClusterCharts({
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* 1. CPU Utilization Trend */}
-          <div className="flex flex-col overflow-hidden rounded-md border border-border bg-card p-4 last:odd:lg:col-span-2">
+          <div className="flex flex-col overflow-hidden border border-border bg-card tk-card p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-foreground">
+                  <span className="font-heading text-sm font-semibold text-foreground">
                     Cluster CPU Utilization
                   </span>
                 </div>
@@ -285,7 +248,7 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
+              <span className="bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
                 {range} Window
               </span>
             </div>
@@ -320,11 +283,11 @@ export function ClusterCharts({
           </div>
 
           {/* 2. RAM Memory Allocation */}
-          <div className="flex flex-col overflow-hidden rounded-md border border-border bg-card p-4 last:odd:lg:col-span-2">
+          <div className="flex flex-col overflow-hidden border border-border bg-card tk-card p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-foreground">
+                  <span className="font-heading text-sm font-semibold text-foreground">
                     Cluster Memory Allocation
                   </span>
                 </div>
@@ -337,7 +300,7 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-500">
+              <span className="bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-500">
                 Avg: {avgRamPercent}%
               </span>
             </div>
@@ -376,11 +339,11 @@ export function ClusterCharts({
           </div>
 
           {/* 3. Network Bandwidth (I/O Throughput) */}
-          <div className="flex flex-col overflow-hidden rounded-md border border-border bg-card p-4 last:odd:lg:col-span-2">
+          <div className="flex flex-col overflow-hidden border border-border bg-card tk-card p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-foreground">
+                  <span className="font-heading text-sm font-semibold text-foreground">
                     Network Throughput (I/O)
                   </span>
                 </div>
@@ -397,10 +360,10 @@ export function ClusterCharts({
               </div>
               <div className="flex items-center gap-2 font-mono text-xs">
                 <span className="flex items-center gap-1 text-sky-400">
-                  <span className="size-2 rounded-full bg-sky-400" /> RX
+                  <span className="size-2 bg-sky-400" /> RX
                 </span>
                 <span className="flex items-center gap-1 text-purple-400">
-                  <span className="size-2 rounded-full bg-purple-400" /> TX
+                  <span className="size-2 bg-purple-400" /> TX
                 </span>
               </div>
             </div>
@@ -437,7 +400,7 @@ export function ClusterCharts({
             />
 
             {peakRx === 0 && peakTx === 0 && (
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 No network I/O recorded in this window — the cluster has been
                 idle, this isn&apos;t a broken chart.
               </p>
@@ -451,26 +414,22 @@ export function ClusterCharts({
             </div>
           </div>
 
-          {/* 4. Cluster Storage & Disk Operations */}
-          <div className="flex flex-col overflow-hidden rounded-md border border-border bg-card p-4 last:odd:lg:col-span-2">
+          {/* 4. Cluster Storage */}
+          <div className="flex flex-col overflow-hidden border border-border bg-card tk-card p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-foreground">
-                    Cluster Storage & Disk Operations
+                  <span className="font-heading text-sm font-semibold text-foreground">
+                    Cluster Storage
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
                   <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
                     {activePoint?.diskPercent ?? 0}%
                   </span>
-                  <span className="text-xs text-muted-foreground">
-                    Write: {activePoint?.diskWriteMb ?? 0} MB/s • Read:{" "}
-                    {activePoint?.diskReadMb ?? 0} MB/s
-                  </span>
                 </div>
               </div>
-              <span className="rounded bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-amber-500">
+              <span className="bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-amber-500">
                 Avg: {avgDisk}%
               </span>
             </div>
@@ -497,16 +456,10 @@ export function ClusterCharts({
               ]}
             />
 
-            {peakDiskRead === 0 && peakDiskWrite === 0 && (
-              <p className="mt-2 text-[11px] text-muted-foreground">
-                No disk read/write activity recorded in this window.
-              </p>
-            )}
-
             <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-xs text-muted-foreground">
-              <span>Peak Write: {peakDiskWrite} MB/s</span>
-              <span className="font-semibold text-amber-500">
-                Peak Read: {peakDiskRead} MB/s (Peak {peakDisk}%)
+              <span>Avg: {avgDisk}%</span>
+              <span className="font-semibold text-foreground">
+                Peak {peakDisk}%
               </span>
             </div>
           </div>

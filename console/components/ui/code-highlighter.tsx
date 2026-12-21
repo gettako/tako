@@ -54,7 +54,7 @@ export function CodeHighlighter({
   return (
     <div
       className={cn(
-        "relative rounded-lg border border-border bg-muted/30 text-xs text-foreground dark:bg-muted/15",
+        "relative border border-border bg-muted/30 text-xs text-foreground dark:bg-muted/15",
         className
       )}
     >
@@ -65,7 +65,7 @@ export function CodeHighlighter({
             size="xs"
             variant="outline"
             onClick={handleCopy}
-            className="h-7 gap-1.5 border-border/80 bg-background/80 px-2.5 text-[11px] font-medium shadow-xs backdrop-blur-sm hover:bg-background"
+            className="h-7 gap-1.5 border-border/80 bg-background/80 px-2.5 text-xs font-medium hover:bg-background"
             title={copied ? "Copied code" : "Copy code"}
             aria-label={copied ? "Copied code" : "Copy code"}
           >

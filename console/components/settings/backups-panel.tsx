@@ -248,7 +248,7 @@ export function BackupsPanel() {
   return (
     <div className="space-y-6">
       {/* 1. Automated Schedule Configuration */}
-      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Archive}
           title="Cluster State Backups & Snapshots"
@@ -290,7 +290,7 @@ export function BackupsPanel() {
                 <span className="text-xs font-semibold text-foreground">
                   Automated Cluster State Snapshots
                 </span>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Automatically bundle control plane metadata and push encrypted
                   archives to S3.
                 </p>
@@ -299,7 +299,7 @@ export function BackupsPanel() {
                 type="checkbox"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
-                className="size-4 cursor-pointer rounded accent-primary"
+                className="size-4 cursor-pointer accent-primary"
               />
             </div>
 
@@ -317,7 +317,7 @@ export function BackupsPanel() {
                   placeholder="Select frequency..."
                   searchPlaceholder="Search frequency..."
                 />
-                <FieldError id="backup-frequency-error" className="text-[11px]">
+                <FieldError id="backup-frequency-error" className="text-xs">
                   {errors.frequency}
                 </FieldError>
               </Field>
@@ -340,7 +340,7 @@ export function BackupsPanel() {
                   }
                   className="font-mono text-xs disabled:opacity-50"
                 />
-                <FieldError id="backup-time-error" className="text-[11px]">
+                <FieldError id="backup-time-error" className="text-xs">
                   {errors.timeUtc}
                 </FieldError>
               </Field>
@@ -363,7 +363,7 @@ export function BackupsPanel() {
                   }
                   className="font-mono text-xs disabled:opacity-50"
                 />
-                <FieldError id="backup-retention-error" className="text-[11px]">
+                <FieldError id="backup-retention-error" className="text-xs">
                   {errors.retentionDays}
                 </FieldError>
               </Field>
@@ -389,10 +389,10 @@ export function BackupsPanel() {
                 }
                 searchPlaceholder="Search storage bucket..."
               />
-              <FieldError id="backup-bucket-error" className="text-[11px]">
+              <FieldError id="backup-bucket-error" className="text-xs">
                 {errors.bucketId}
               </FieldError>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Snapshots are encrypted using AES-256 GCM before streaming to
                 remote S3 storage.
               </p>
@@ -418,7 +418,7 @@ export function BackupsPanel() {
       </div>
 
       {/* 2. Cluster Snapshots History & State Restore */}
-      <div className="space-y-4 rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="space-y-4 border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={FileArchive}
           title="Cluster Snapshots History"
@@ -428,7 +428,7 @@ export function BackupsPanel() {
         <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
           <div className="overflow-x-auto">
             <table className="table-bleed w-full min-w-[640px] text-left font-mono text-xs">
-              <thead className="border-b border-border text-[11px] text-muted-foreground uppercase">
+              <thead className="tk-label border-b border-border text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">
                     Snapshot Archive
@@ -467,7 +467,7 @@ export function BackupsPanel() {
                           <span className="truncate">{snap.filename}</span>
                         </div>
                         {snap.label && (
-                          <p className="mt-0.5 truncate pl-5 text-[11px] font-normal text-muted-foreground">
+                          <p className="mt-0.5 truncate pl-5 text-xs font-normal text-muted-foreground">
                             {snap.label}
                           </p>
                         )}
@@ -482,7 +482,7 @@ export function BackupsPanel() {
                         aria-label="SHA-256 Checksum"
                       >
                         <div className="flex items-center gap-1.5">
-                          <span className="truncate text-[11px]">
+                          <span className="truncate text-xs">
                             {snap.checksum.replace("sha256:", "").slice(0, 16)}
                             ...
                           </span>
@@ -512,12 +512,12 @@ export function BackupsPanel() {
                         </div>
                       </td>
 
-                      <td className="px-4 py-3 text-[11px] text-muted-foreground">
+                      <td className="px-4 py-3 text-xs text-muted-foreground">
                         {snap.createdAt}
                       </td>
 
                       <td className="px-4 py-3">
-                        <span className="py-0.2 inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 text-[10px] text-emerald-500">
+                        <span className="py-0.2 inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-1.5 text-xs text-emerald-500">
                           <CheckCircle2 className="size-2.5" />
                           <span className="capitalize">{snap.status}</span>
                         </span>
@@ -529,7 +529,7 @@ export function BackupsPanel() {
                           variant="outline"
                           size="xs"
                           onClick={() => handleOpenRestore(snap)}
-                          className="gap-1 border-amber-500/30 text-[11px] text-amber-500 hover:bg-amber-500/10"
+                          className="gap-1 border-amber-500/30 text-xs text-amber-500 hover:bg-amber-500/10"
                         >
                           <RotateCcw className="size-3" />
                           <span>Restore</span>
@@ -557,7 +557,7 @@ export function BackupsPanel() {
               <div className="truncate border-t border-border pt-3 font-mono text-xs text-foreground select-all">
                 {selectedSnapshot?.filename}
               </div>
-              <p className="text-[11px] font-medium text-destructive">
+              <p className="text-xs font-medium text-destructive">
                 Warning: Restoring will overwrite control plane database
                 metadata and re-synchronize active services to this snapshot
                 state.
@@ -565,7 +565,7 @@ export function BackupsPanel() {
               <div className="pt-2">
                 <label
                   htmlFor="restore-confirm-input"
-                  className="block text-[11px] text-muted-foreground"
+                  className="block text-xs text-muted-foreground"
                 >
                   Type{" "}
                   <strong className="font-mono text-foreground">RESTORE</strong>{" "}
@@ -577,7 +577,7 @@ export function BackupsPanel() {
                   value={confirmText}
                   onChange={(e) => setConfirmText(e.target.value)}
                   placeholder="RESTORE"
-                  className="mt-1 h-8 w-full rounded border border-border bg-card px-2.5 font-mono text-xs text-foreground outline-none focus:border-amber-500"
+                  className="mt-1 h-8 w-full border border-border bg-card tk-card px-2.5 font-mono text-xs text-foreground outline-none focus:border-amber-500"
                 />
               </div>
             </DialogDescription>

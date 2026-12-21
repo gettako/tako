@@ -33,9 +33,9 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
   const { triggerDeploy, activeDeployingId, nodes } = usePlatformData()
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
+    <div className="overflow-x-auto border border-border bg-card tk-card">
       <table className="w-full text-left text-xs">
-        <thead className="border-b border-border font-mono text-xs tracking-wider text-muted-foreground uppercase">
+        <thead className="tk-label border-b border-border text-muted-foreground">
           <tr>
             <th className="px-4 py-3">Service</th>
             <th className="px-4 py-3">Type</th>
@@ -64,7 +64,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   aria-label={`Service ${service.name}`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-7 shrink-0 items-center justify-center rounded border border-border bg-muted/40 text-foreground">
+                    <div className="flex size-7 shrink-0 items-center justify-center border border-border bg-muted/40 text-foreground">
                       {service.type === SERVICE_TYPE.DOCKERFILE ? (
                         <FileCode2 className="size-3.5 text-primary" />
                       ) : service.type === SERVICE_TYPE.IMAGE ? (
@@ -88,7 +88,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                 </td>
 
                 <td className="px-4 py-3">
-                  <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs tracking-wider uppercase">
+                  <span className="tk-label bg-muted px-2 py-0.5">
                     {service.type === SERVICE_TYPE.DOCKERFILE
                       ? "Dockerfile"
                       : service.type === SERVICE_TYPE.IMAGE
@@ -101,13 +101,13 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   className="px-4 py-3"
                   aria-label={`Status ${service.status}`}
                 >
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs">
+                  <div className="inline-flex items-center gap-1.5 border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs">
                     {isDeploying ? (
                       <Loader2 className="size-3 animate-spin text-primary" />
                     ) : (
                       <span
                         className={cn(
-                          "size-1.5 rounded-full",
+                          "size-1.5",
                           activeStatusDotClass(isRunning)
                         )}
                       />
@@ -117,7 +117,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                     </span>
                   </div>
                   {serviceStatusReason(service, nodes) && (
-                    <p className="mt-1 text-[11px] text-destructive">
+                    <p className="mt-1 text-xs text-destructive">
                       {serviceStatusReason(service, nodes)}
                     </p>
                   )}
@@ -165,7 +165,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
 
                     <Link
                       href={`/projects/${service.projectId}/services/${service.id}`}
-                      className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10"
+                      className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10"
                     >
                       <span>Console</span>
                       <ArrowRight className="size-3" />

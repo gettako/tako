@@ -80,7 +80,7 @@ export function LoginQrPanel({ onBack }: LoginQrPanelProps) {
   return (
     <div className="flex flex-col gap-6">
       <div className="space-y-1.5 text-center">
-        <h1 className="text-xl font-semibold tracking-tight">
+        <h1 className="text-xl leading-7 font-bold">
           Sign in with the TAKO app
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -89,7 +89,7 @@ export function LoginQrPanel({ onBack }: LoginQrPanelProps) {
       </div>
 
       <div className="flex flex-col items-center gap-3">
-        <div className="flex size-[224px] items-center justify-center rounded-lg border border-border bg-white p-3">
+        <div className="flex size-[224px] items-center justify-center border border-border bg-white p-3">
           {qrDataUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -100,7 +100,7 @@ export function LoginQrPanel({ onBack }: LoginQrPanelProps) {
               className={cn("size-[200px]", expired && "opacity-20")}
             />
           ) : (
-            <div className="size-[200px] animate-pulse rounded bg-muted" />
+            <div className="size-[200px] animate-pulse bg-muted" />
           )}
         </div>
 
@@ -122,7 +122,7 @@ export function LoginQrPanel({ onBack }: LoginQrPanelProps) {
         )}
       </div>
 
-      <div className="rounded-md border border-border bg-card px-4 py-3">
+      <div className="border border-border bg-card tk-card px-4 py-3">
         <p className="text-xs leading-relaxed text-muted-foreground">
           Only a phone already paired with this master node can approve a
           sign-in. Pair one first under Settings, then Login app.

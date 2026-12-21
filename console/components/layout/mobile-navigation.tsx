@@ -31,7 +31,7 @@ export function MobileNavigation({
       <button
         type="button"
         aria-label="Close navigation"
-        className="fixed inset-0 h-full w-full cursor-default border-none bg-black/60 p-0 backdrop-blur-xs"
+        className="fixed inset-0 h-full w-full cursor-default border-none bg-black/60 p-0"
         onClick={onClose}
       />
 
@@ -58,7 +58,7 @@ export function MobileNavigation({
         <nav className="mt-4 space-y-4">
           {sidebarNavigationGroups.map((group) => (
             <div key={group.title} className="space-y-1">
-              <div className="px-3 pb-1 font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <div className="tk-label px-3 pb-1 text-muted-foreground">
                 {group.title}
               </div>
               {group.items.map((item) => {
@@ -71,7 +71,7 @@ export function MobileNavigation({
                     href={item.href}
                     onClick={onClose}
                     className={cn(
-                      "flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium",
+                      "flex items-center justify-between px-3 py-2 text-sm font-medium",
                       active
                         ? "bg-muted font-semibold text-foreground"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -84,7 +84,7 @@ export function MobileNavigation({
                     {badge && (
                       <span
                         className={cn(
-                          "rounded px-1.5 py-0.5 font-mono text-xs",
+                          "px-1.5 py-0.5 font-mono text-xs",
                           active
                             ? "bg-background text-foreground"
                             : "bg-muted text-muted-foreground"
@@ -105,7 +105,7 @@ export function MobileNavigation({
               target="_blank"
               rel="noopener noreferrer"
               onClick={onClose}
-              className="flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex items-center justify-between px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <div className="flex items-center gap-2.5">
                 <BookOpen className="size-4 shrink-0" />

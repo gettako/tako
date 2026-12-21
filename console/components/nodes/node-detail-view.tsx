@@ -250,25 +250,25 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   return (
     <div className="space-y-6">
       {/* Node Header Card */}
-      <div className="flex flex-col gap-5 rounded-md border border-border bg-card p-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-5 border border-border bg-card tk-card p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-4">
           <Flag
             src={node.location.flag}
             alt={node.location.name}
             width={44}
             height={29}
-            className="h-8 rounded-[3px]"
+            className="h-8"
           />
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              <h1 className="text-xl leading-7 font-bold text-foreground">
                 {node.name}
               </h1>
 
               <span
                 className={cn(
-                  "rounded px-2 py-0.5 font-mono text-xs font-semibold tracking-wider uppercase",
+                  "tk-label px-2 py-0.5",
                   node.role === NODE_ROLE.MASTER
                     ? "border border-border bg-muted text-primary"
                     : "bg-muted text-muted-foreground"
@@ -278,10 +278,10 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               </span>
               <NodeIngressBadge status={node.ingressStatus} />
 
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 font-mono text-xs">
+              <div className="inline-flex items-center gap-1.5 border border-border bg-muted/40 px-2.5 py-0.5 font-mono text-xs">
                 <span
                   className={cn(
-                    "size-2 rounded-full",
+                    "size-2",
                     activeStatusDotClass(isOnline)
                   )}
                 />
@@ -335,13 +335,13 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         {/* Quick Operations */}
         <div className="flex flex-wrap items-center gap-2">
           {agentRestartSuccess && (
-            <span className="inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
+            <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
               <CheckCircle2 className="size-3" />
               <span>Agent update signal sent</span>
             </span>
           )}
           {pruneSuccess && (
-            <span className="inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
+            <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
               <CheckCircle2 className="size-3" />
               <span>Disk pruned</span>
             </span>
@@ -425,7 +425,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       </div>
 
       {/* Metrics & Gauges Cards Grid */}
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-px overflow-hidden border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
         {/* CPU Gauge */}
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -439,10 +439,10 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               {node.totalCores} vCPUs
             </span>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
+          <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
             <div
               className={cn(
-                "h-full rounded-full transition-all duration-300",
+                "h-full transition-all duration-240",
                 node.cpuPercent > 80
                   ? "bg-destructive"
                   : node.cpuPercent > 60
@@ -475,10 +475,10 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               {memoryUsedGb} / {node.totalMemoryGb} GB
             </span>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
+          <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
             <div
               className={cn(
-                "h-full rounded-full transition-all duration-300",
+                "h-full transition-all duration-240",
                 node.memoryPercent > 80
                   ? "bg-destructive"
                   : node.memoryPercent > 60
@@ -508,9 +508,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             </span>
             <span className="text-xs text-muted-foreground">overlay2 pool</span>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
+          <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
             <div
-              className="h-full rounded-full bg-muted-foreground/60 transition-all duration-300"
+              className="h-full bg-muted-foreground/60 transition-all duration-240"
               style={{ width: `${node.diskPercent}%` }}
             />
           </div>
@@ -563,8 +563,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           {activeTab === NODE_DETAIL_TAB.METRICS && (
             <motion.div
               layoutId="node-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-foreground"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
+              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
             />
           )}
           <Activity className="size-3.5" />
@@ -584,13 +584,13 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           {activeTab === NODE_DETAIL_TAB.CONTAINERS && (
             <motion.div
               layoutId="node-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-foreground"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
+              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
             />
           )}
           <Layers className="size-3.5" />
           <span>Active Containers</span>
-          <span className="py-0.2 rounded bg-muted px-1.5 font-mono text-xs">
+          <span className="py-0.2 bg-muted px-1.5 font-mono text-xs">
             {containers.length}
           </span>
         </button>
@@ -608,8 +608,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           {activeTab === NODE_DETAIL_TAB.TELEMETRY && (
             <motion.div
               layoutId="node-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-foreground"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
+              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
             />
           )}
           <Radio className="size-3.5" />
@@ -629,8 +629,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           {activeTab === NODE_DETAIL_TAB.TRAEFIK && (
             <motion.div
               layoutId="node-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-foreground"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
+              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
             />
           )}
           <FileCode2 className="size-3.5" />
@@ -641,9 +641,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       {/* Tab Panels */}
       <motion.div
         key={activeTab}
-        initial={{ opacity: 0, y: 6 }}
+        initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18, ease: "easeOut" }}
+        transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
       >
         {activeTab === NODE_DETAIL_TAB.METRICS && (
           <NodeMetricsCharts node={node} />
@@ -652,9 +652,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         {activeTab === NODE_DETAIL_TAB.CONTAINERS && (
           <div className="space-y-4">
             {containers.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border p-8 text-center">
+              <div className="border border-dashed border-border p-8 text-center">
                 <Layers className="mx-auto size-8 text-muted-foreground/60" />
-                <h3 className="mt-2 text-sm font-semibold text-foreground">
+                <h3 className="text-sm font-semibold mt-2 text-foreground">
                   No Containers Scheduled on this Node
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -672,9 +672,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 </div>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-md border border-border bg-card">
+              <div className="overflow-x-auto border border-border bg-card tk-card">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border font-mono text-xs tracking-wider text-muted-foreground uppercase">
+                  <thead className="tk-label border-b border-border text-muted-foreground">
                     <tr>
                       <th className="px-4 py-3">Container</th>
                       <th className="px-4 py-3">Service</th>
@@ -715,12 +715,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                             {detailHref ? (
                               <Link
                                 href={detailHref}
-                                className="inline-block rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground transition-colors hover:bg-muted/80 hover:text-primary hover:underline"
+                                className="inline-block bg-muted px-2 py-0.5 font-mono text-xs text-foreground transition-colors hover:bg-muted/80 hover:text-primary hover:underline"
                               >
                                 {c.serviceName}
                               </Link>
                             ) : (
-                              <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs">
+                              <span className="bg-muted px-2 py-0.5 font-mono text-xs">
                                 {c.serviceName}
                               </span>
                             )}
@@ -732,8 +732,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                             className="px-4 py-3"
                             aria-label={`Status ${c.status}`}
                           >
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs">
-                              <span className="size-1.5 rounded-full bg-emerald-500" />
+                            <span className="inline-flex items-center gap-1.5 border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs">
+                              <span className="size-1.5 bg-emerald-500" />
                               <span>{c.status}</span>
                             </span>
                           </td>
@@ -799,7 +799,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               <div className="flex items-center gap-2">
                 <span
                   className={cn(
-                    "size-2 rounded-full",
+                    "size-2",
                     node.agentConnected ? "bg-emerald-500" : "bg-red-500"
                   )}
                 />

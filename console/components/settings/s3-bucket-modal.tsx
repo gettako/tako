@@ -266,13 +266,13 @@ function S3BucketFormContent({
       </DialogHeader>
 
       {/* Quick Presets */}
-      <div className="rounded-md border border-border bg-muted/20 p-3">
+      <div className="border border-border bg-muted/20 p-3">
         <div className="mb-2 flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-[11px] font-medium text-foreground">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
             <Sparkles className="size-3 text-primary" />
             Quick Provider Presets
           </span>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Click to autofill endpoint & path style
           </span>
         </div>
@@ -282,7 +282,7 @@ function S3BucketFormContent({
               key={preset.name}
               type="button"
               onClick={() => handleApplyPreset(preset)}
-              className="flex items-center justify-center rounded border border-border/80 bg-background/80 px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:bg-muted/50 hover:text-foreground"
+              className="flex items-center justify-center border border-border/80 bg-background/80 px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:bg-muted/50 hover:text-foreground"
             >
               {preset.name}
             </button>
@@ -313,7 +313,7 @@ function S3BucketFormContent({
                 className="text-xs"
                 required
               />
-              <FieldError id="s3-modal-name-error" className="text-[11px]">
+              <FieldError id="s3-modal-name-error" className="text-xs">
                 {errors.name}
               </FieldError>
             </Field>
@@ -337,7 +337,7 @@ function S3BucketFormContent({
                 className="font-mono text-xs"
                 required
               />
-              <FieldError id="s3-modal-bucket-error" className="text-[11px]">
+              <FieldError id="s3-modal-bucket-error" className="text-xs">
                 {errors.bucketName}
               </FieldError>
             </Field>
@@ -367,7 +367,7 @@ function S3BucketFormContent({
                 className="font-mono text-xs"
                 required
               />
-              <FieldError id="s3-modal-endpoint-error" className="text-[11px]">
+              <FieldError id="s3-modal-endpoint-error" className="text-xs">
                 {errors.endpoint}
               </FieldError>
             </Field>
@@ -390,7 +390,7 @@ function S3BucketFormContent({
                 }
                 className="font-mono text-xs"
               />
-              <FieldError id="s3-modal-region-error" className="text-[11px]">
+              <FieldError id="s3-modal-region-error" className="text-xs">
                 {errors.region}
               </FieldError>
             </Field>
@@ -418,7 +418,7 @@ function S3BucketFormContent({
               />
               <FieldError
                 id="s3-modal-access-key-error"
-                className="text-[11px]"
+                className="text-xs"
               >
                 {errors.accessKey}
               </FieldError>
@@ -459,7 +459,7 @@ function S3BucketFormContent({
               </div>
               <FieldError
                 id="s3-modal-secret-key-error"
-                className="text-[11px]"
+                className="text-xs"
               >
                 {errors.secretKey}
               </FieldError>
@@ -468,7 +468,7 @@ function S3BucketFormContent({
 
           {/* Toggles: Force Path Style and Default Target */}
           <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between rounded-md border border-border bg-muted/20 p-2.5">
+            <div className="flex items-center justify-between border border-border bg-muted/20 p-2.5">
               <div className="pr-2">
                 <label
                   htmlFor="s3-force-path-style"
@@ -476,7 +476,7 @@ function S3BucketFormContent({
                 >
                   Force Path Style (MinIO compatibility)
                 </label>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Use path-style URLs (endpoint/bucket) rather than
                   virtual-hosted URLs.
                 </p>
@@ -486,11 +486,11 @@ function S3BucketFormContent({
                 id="s3-force-path-style"
                 checked={forcePathStyle}
                 onChange={(e) => setForcePathStyle(e.target.checked)}
-                className="size-4 cursor-pointer rounded accent-primary"
+                className="size-4 cursor-pointer accent-primary"
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-md border border-border bg-muted/20 p-2.5">
+            <div className="flex items-center justify-between border border-border bg-muted/20 p-2.5">
               <div className="pr-2">
                 <label
                   htmlFor="s3-set-default"
@@ -498,7 +498,7 @@ function S3BucketFormContent({
                 >
                   Set as Default Ingress Storage Target
                 </label>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Primary target for cluster snapshots and automated backups.
                 </p>
               </div>
@@ -507,19 +507,19 @@ function S3BucketFormContent({
                 id="s3-set-default"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
-                className="size-4 cursor-pointer rounded accent-primary"
+                className="size-4 cursor-pointer accent-primary"
               />
             </div>
           </div>
 
           {/* Test Connection Button & Status inside Modal */}
-          <div className="rounded-md border border-border bg-muted/10 p-3">
+          <div className="border border-border bg-muted/10 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs">
                 <span className="font-medium text-foreground">
                   Credential Verification
                 </span>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Verify bucket reachability and credentials before saving.
                 </p>
               </div>
@@ -554,7 +554,7 @@ function S3BucketFormContent({
             {testResultText && (
               <div
                 className={cn(
-                  "mt-2 rounded p-2 font-mono text-xs",
+                  "mt-2 p-2 font-mono text-xs",
                   testStatus === "success" &&
                     "border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
                   testStatus === "error" &&

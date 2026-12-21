@@ -111,7 +111,7 @@ export function ServiceSettingsTabs({
   return (
     <aside
       className={cn(
-        "w-full shrink-0 transition-[width] duration-200 ease-in-out lg:sticky lg:top-6",
+        "w-full shrink-0 transition-[width] duration-180 ease-in-out lg:sticky lg:top-6",
         isCollapsed ? "lg:w-[68px]" : "lg:w-64"
       )}
     >
@@ -129,10 +129,10 @@ export function ServiceSettingsTabs({
               type="button"
               onClick={() => onSelect(tab.id)}
               className={cn(
-                "relative flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors",
+                "relative flex shrink-0 items-center gap-2 px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors",
                 isActive
                   ? isDanger
-                    ? "font-semibold text-white shadow-xs"
+                    ? "font-semibold text-white"
                     : "font-semibold text-foreground"
                   : isDanger
                     ? "border border-destructive/40 bg-card text-destructive hover:bg-destructive/10"
@@ -143,10 +143,10 @@ export function ServiceSettingsTabs({
                 <motion.div
                   layoutId="service-settings-mobile-indicator"
                   className={cn(
-                    "absolute inset-0 rounded-md",
-                    isDanger ? "bg-destructive" : "bg-muted"
+                    "absolute inset-0",
+                    isDanger ? "bg-destructive" : "border-l-2 border-primary bg-[var(--tk-tako-tint)]"
                   )}
-                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                  transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />
               )}
               <span className="relative z-10 flex items-center gap-2">
@@ -160,13 +160,13 @@ export function ServiceSettingsTabs({
       <nav
         aria-label="Service settings sections"
         className={cn(
-          "hidden [scrollbar-width:thin] space-y-1 rounded-lg border border-border bg-card shadow-xs transition-all duration-200 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
+          "hidden [scrollbar-width:thin] space-y-1 border border-border bg-card tk-card transition-all duration-180 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
           isCollapsed ? "p-1.5" : "p-2"
         )}
       >
         <div className="flex items-center justify-between px-2 py-1.5">
           {!isCollapsed && (
-            <span className="truncate font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            <span className="tk-label truncate text-muted-foreground">
               Service Settings
             </span>
           )}
@@ -175,7 +175,7 @@ export function ServiceSettingsTabs({
               type="button"
               onClick={onToggleCollapse}
               className={cn(
-                "flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                "flex size-6 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
                 isCollapsed && "mx-auto"
               )}
               title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -204,13 +204,13 @@ export function ServiceSettingsTabs({
                 isCollapsed ? `${tab.label} — ${tab.description}` : undefined
               }
               className={cn(
-                "relative flex items-center rounded-md text-xs font-medium transition-colors",
+                "relative flex items-center text-xs font-medium transition-colors",
                 isCollapsed
                   ? "mx-auto size-9 justify-center"
                   : "w-full justify-between px-3 py-2.5 text-left",
                 isActive
                   ? isDanger
-                    ? "font-semibold text-white shadow-xs"
+                    ? "font-semibold text-white"
                     : "font-semibold text-foreground"
                   : isDanger
                     ? "text-destructive hover:bg-destructive/10"
@@ -221,10 +221,10 @@ export function ServiceSettingsTabs({
                 <motion.div
                   layoutId="service-settings-desktop-indicator"
                   className={cn(
-                    "absolute inset-0 rounded-md",
-                    isDanger ? "bg-destructive" : "bg-muted"
+                    "absolute inset-0",
+                    isDanger ? "bg-destructive" : "border-l-2 border-primary bg-[var(--tk-tako-tint)]"
                   )}
-                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                  transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />
               )}
               <div
@@ -241,7 +241,7 @@ export function ServiceSettingsTabs({
                     <span className="truncate font-medium">{tab.label}</span>
                     <span
                       className={cn(
-                        "truncate text-[10px]",
+                        "truncate text-xs",
                         isActive
                           ? isDanger
                             ? "text-white/80"

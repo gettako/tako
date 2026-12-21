@@ -110,7 +110,7 @@ export function ProfileSessionsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-4 rounded-md border border-border bg-card p-5 ">
+      <div className="space-y-4 border border-border bg-card tk-card p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -146,7 +146,7 @@ export function ProfileSessionsTab() {
           <div
             role={feedback.tone === "error" ? "alert" : "status"}
             className={cn(
-              "flex items-start gap-2 rounded-md border px-3 py-2.5 text-xs",
+              "flex items-start gap-2 border px-3 py-2.5 text-xs",
               feedback.tone === "error"
                 ? "border-rose-500/40 bg-rose-500/10 text-rose-500"
                 : "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
@@ -174,8 +174,8 @@ export function ProfileSessionsTab() {
                     <span className="text-xs font-semibold text-foreground">
                       {currentSession.device}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
-                      <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                    <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
+                      <span className="size-1.5 animate-pulse bg-emerald-500" />
                       <span>Current Session</span>
                     </span>
                   </div>
@@ -205,12 +205,12 @@ export function ProfileSessionsTab() {
           </span>
 
           {otherSessions.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+            <div className="border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
               No other active operator sessions found. You are only signed in on
               this workstation.
             </div>
           ) : (
-            <div className="divide-y divide-border rounded-md border border-border">
+            <div className="divide-y divide-border border border-border">
               {otherSessions.map((session) => (
                 <div
                   key={session.id}

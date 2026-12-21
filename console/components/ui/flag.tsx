@@ -20,7 +20,7 @@ export function Flag({ src, alt, width, height, className, title }: FlagProps) {
       width={width}
       height={height}
       unoptimized
-      className={cn("w-auto shrink-0 rounded-[2px]", className)}
+      className={cn("w-auto shrink-0", className)}
       style={{ maxHeight: height ? `${height}px` : undefined }}
     />
   )

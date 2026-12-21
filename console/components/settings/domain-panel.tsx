@@ -186,7 +186,7 @@ export function DomainPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Globe}
           title="Cluster Domain & Ingress Routing"
@@ -230,10 +230,10 @@ export function DomainPanel() {
                 }
                 className="max-w-lg font-mono text-xs"
               />
-              <FieldError id="cluster-domain-error" className="text-[11px]">
+              <FieldError id="cluster-domain-error" className="text-xs">
                 {errors.domain}
               </FieldError>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 All edge service subdomains and control plane API endpoints
                 resolve under this namespace.
               </p>
@@ -246,7 +246,7 @@ export function DomainPanel() {
                   <span className="block text-xs font-semibold text-foreground">
                     DNS Configuration Instructions
                   </span>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Add the following A-Record at your DNS provider (Cloudflare,
                     Route53, Namecheap):
                   </p>
@@ -275,15 +275,15 @@ export function DomainPanel() {
               </div>
 
               {/* Record Spec Box */}
-              <div className="grid grid-cols-1 gap-2 rounded-md border border-border bg-card p-3 font-mono text-xs sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 border border-border bg-card p-3 font-mono text-xs sm:grid-cols-3">
                 <div>
-                  <span className="block font-sans text-[10px] text-muted-foreground">
+                  <span className="block font-sans text-xs text-muted-foreground">
                     Record Type
                   </span>
                   <span className="font-semibold text-foreground">A</span>
                 </div>
                 <div>
-                  <span className="block font-sans text-[10px] text-muted-foreground">
+                  <span className="block font-sans text-xs text-muted-foreground">
                     Hostname
                   </span>
                   <span className="font-semibold text-foreground">
@@ -291,7 +291,7 @@ export function DomainPanel() {
                   </span>
                 </div>
                 <div>
-                  <span className="block font-sans text-[10px] text-muted-foreground">
+                  <span className="block font-sans text-xs text-muted-foreground">
                     Target IPv4
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -320,7 +320,7 @@ export function DomainPanel() {
               {verificationResult && (
                 <div
                   className={cn(
-                    "flex items-center gap-2 rounded-md border p-2.5 text-xs",
+                    "flex items-center gap-2 border p-2.5 text-xs",
                     verificationResult.ok
                       ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
                       : "border-destructive/30 bg-destructive/10 text-destructive"
@@ -338,7 +338,7 @@ export function DomainPanel() {
                 <button
                   type="button"
                   onClick={() => setShowCustomIp(!showCustomIp)}
-                  className="text-[11px] font-medium text-primary hover:underline"
+                  className="text-xs font-medium text-primary hover:underline"
                 >
                   {showCustomIp
                     ? "Hide custom DNS IP override"
@@ -350,7 +350,7 @@ export function DomainPanel() {
                     data-invalid={Boolean(errors.customIp)}
                     className="mt-2 max-w-sm"
                   >
-                    <FieldLabel className="text-[11px]">
+                    <FieldLabel className="text-xs">
                       Custom Ingress IP / Load Balancer IPv4
                     </FieldLabel>
                     <Input
@@ -366,10 +366,10 @@ export function DomainPanel() {
                       }
                       className="h-8 font-mono text-xs"
                     />
-                    <FieldError id="custom-ip-error" className="text-[11px]">
+                    <FieldError id="custom-ip-error" className="text-xs">
                       {errors.customIp}
                     </FieldError>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       Leave blank to use the detected master node IP (
                       {detectedLeaderIp}).
                     </p>
@@ -386,7 +386,7 @@ export function DomainPanel() {
                     <ShieldCheck className="size-3.5 text-emerald-500" />
                     <span>Automatic Let&apos;s Encrypt TLS Certificates</span>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     Automatically provisions and renews SSL/TLS certificates via
                     Traefik ACME before expiration.
                   </p>
@@ -396,7 +396,7 @@ export function DomainPanel() {
                   aria-label="Toggle automatic Let's Encrypt TLS"
                   checked={sslAutoRenew}
                   onChange={(e) => setSslAutoRenew(e.target.checked)}
-                  className="size-4 cursor-pointer rounded accent-primary"
+                  className="size-4 cursor-pointer accent-primary"
                 />
               </div>
 
@@ -410,7 +410,7 @@ export function DomainPanel() {
                     type="button"
                     onClick={() => setDnsProvider("http01")}
                     className={cn(
-                      "w-full cursor-pointer space-y-1 rounded-md border p-3 text-left transition-all",
+                      "w-full cursor-pointer space-y-1 border p-3 text-left transition-all",
                       dnsProvider === "http01"
                         ? "border-foreground bg-muted text-foreground"
                         : "border-border bg-card text-muted-foreground hover:bg-muted/30"
@@ -424,7 +424,7 @@ export function DomainPanel() {
                         <CheckCircle2 className="size-3.5 text-primary" />
                       )}
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Standard verification on port 80. Recommended for direct
                       public subdomains.
                     </p>
@@ -434,7 +434,7 @@ export function DomainPanel() {
                     type="button"
                     onClick={() => setDnsProvider("cloudflare")}
                     className={cn(
-                      "w-full cursor-pointer space-y-1 rounded-md border p-3 text-left transition-all",
+                      "w-full cursor-pointer space-y-1 border p-3 text-left transition-all",
                       dnsProvider === "cloudflare"
                         ? "border-foreground bg-muted text-foreground"
                         : "border-border bg-card text-muted-foreground hover:bg-muted/30"
@@ -448,7 +448,7 @@ export function DomainPanel() {
                         <CheckCircle2 className="size-3.5 text-primary" />
                       )}
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Required for Wildcard Certificates (
                       <code>*.gettako.dev</code>) via Cloudflare API.
                     </p>
@@ -481,11 +481,11 @@ export function DomainPanel() {
                     />
                     <FieldError
                       id="cloudflare-token-error"
-                      className="text-[11px]"
+                      className="text-xs"
                     >
                       {errors.cloudflareToken}
                     </FieldError>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       Token permissions required: <code>Zone:DNS:Edit</code> and{" "}
                       <code>Zone:Zone:Read</code>.
                     </p>
@@ -502,7 +502,7 @@ export function DomainPanel() {
                   <div className="font-mono font-semibold text-foreground">
                     Traefik Let&apos;s Encrypt
                   </div>
-                  <div className="text-[10px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     Port 80 / 443 Ingress
                   </div>
                 </div>
@@ -514,7 +514,7 @@ export function DomainPanel() {
                   <div className="font-mono font-semibold text-foreground">
                     Every 60 Days
                   </div>
-                  <div className="text-[10px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     Zero downtime renewal
                   </div>
                 </div>
@@ -528,7 +528,7 @@ export function DomainPanel() {
                       ? "Cloudflare DNS-01"
                       : "HTTP-01 Challenge"}
                   </div>
-                  <div className="text-[10px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {dnsProvider === "cloudflare"
                       ? "Supports wildcard certificates"
                       : "Requires open HTTP port"}
