@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Nodes are placed automatically.** A node's public IP is looked up in the bundled offline country database on each heartbeat and its pin sits at that country's centre with its flag. Placing or labelling a node by hand makes it manual and the lookup never changes it again, even when its IP changes; *Reset to automatic* in the location dialog undoes that. A private or unknown address gets no pin. (#102)
 - **Restart count and last exit on a service.** Image services report each container's restart count, exit code, start time and whether it was OOM-killed. Compose containers are not reported yet, so a Compose service shows none of this. (#171)
 - **Traefik version on a node.** The node's Traefik page shows the version it runs, the upgrade dialog says what changes, and the button is disabled when the node already runs the version this release pins. (#162)
+- **Disk prune works on a node.** The agent now implements the `prune` action the console already dispatched: it removes dangling images and, when asked, unused build cache, never volumes, containers or tagged images. The console shows the space the agent actually freed, and a failed prune is reported as failed with the reason. (#191)
 
 ### Changed
 - **Plain words in the console and docs.** The Nodes page is titled Nodes. Edge node and edge agent are node and agent, telemetry is metrics, control plane is master, and the audit log no longer calls itself immutable, because nothing makes it so. Worker is agent everywhere a user reads it; the `TAKO_NODE_ROLE=worker` value is unchanged. Snapshot copy no longer claims encrypted archives; only the stored S3 credentials are encrypted.
@@ -24,10 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A Traefik upgrade the agent never received was reported as done.** An offline agent now answers 409, a rejected dispatch 502, and only an accepted upgrade is audited. (#162)
 - **Selected and hovered cards follow the theme accent** instead of a black border.
 - **Placeholder routes broke a node with a dotted sslip.io domain.** `app.1.2.3.4.sslip.io` and the canonical `app-1-2-3-4.sslip.io` produced the same router name, so the placeholder file held duplicate keys and Traefik rejected the whole file, which kept new routes on that node from loading. Router names are now unique per domain. (#176)
-
-### Known issues
-- Compose services do not report restart count or last exit yet; image services do. (#171)
-- Renaming a node does not stick: when its agent registers again, the name is overwritten with the node id. Rename it again after an agent restart or update. (#190)
+- **Node names survive an agent restart.** Registration overwrote the display name with the agent's own id or hostname every time, so renamed nodes reverted after each update. It now fills in the name only while the node has none (empty or still its id) and keeps refreshing the other metadata. (#190)
+- **Compose services now match their container telemetry.** Compose containers carry no tako service labels and their names do not reduce to the slug, so restart count and last exit never reached a Compose service. The agent now reads the slug from the Compose project label (`tako-app-<slug>`). Fixed in code, needs a retest on a live cluster with a multi-container Compose service. (#171)
 
 ## [0.4.0] - 2026-12-21
 

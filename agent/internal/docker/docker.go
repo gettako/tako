@@ -684,6 +684,9 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 
 		serviceID := cont.Labels["tako.service.id"]
 		serviceSlug := cont.Labels["tako.service.name"]
+		if serviceSlug == "" {
+			serviceSlug = composeProjectSlug(cont.Labels)
+		}
 
 		// Only monitor Tako application and database containers
 		isTakoContainer := serviceID != "" || serviceSlug != "" || strings.HasPrefix(strings.TrimPrefix(cName, "/"), "tako-app-")
@@ -890,6 +893,18 @@ func containerHealth(status string) string {
 		return "starting"
 	}
 	return ""
+}
+
+// composeProjectSlug is the service slug of a Compose container, read from its Compose project
+// label ("tako-app-<slug>"). Compose containers carry no tako.service labels and their names end
+// in "-<compose service>-<index>", which cannot be reduced to the slug reliably. It returns ""
+// for a container outside a Tako Compose project.
+func composeProjectSlug(labels map[string]string) string {
+	project := labels["com.docker.compose.project"]
+	if !strings.HasPrefix(project, "tako-app-") {
+		return ""
+	}
+	return strings.TrimPrefix(project, "tako-app-")
 }
 
 // extractServiceSlug parses the canonical service identifier from a container name.
