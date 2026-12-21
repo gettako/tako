@@ -1,7 +1,7 @@
 # Manual testing checklist
 
 Live verification log for Tako on a real cluster (master + external
-workers; three nodes since 2026-12-21). Each entry records what was
+workers; four nodes since 2026-12-21). Each entry records what was
 exercised against running servers, not just unit tests. Update the date and result when an area is retested; a pass
 older than the code it covered is a claim, not evidence.
 
@@ -9,10 +9,16 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-21, three-node cluster on
-`nightly+8db95ea`: placeholder page for undeployed domains (partial,
-#176 reopened), inline Compose domain target (#182), Traefik upgrade
-refusal (#162 partial). Earlier the same day on `nightly+403a9c3`
+Latest partial pass: 2026-12-21, four-node cluster on
+`nightly+6a90f79`: placeholder page including the router-name fix on
+the node that broke (#176), inline Compose domain target (#182),
+Traefik version display and upgrade refusal (#162), avatar upload
+after the migration repair (#165), automatic node country location
+(#102); restart count partial — image services report it, Compose
+services report nothing (#171), and a node rename is overwritten
+when its agent registers again (#190). Earlier the same day on
+`nightly+8db95ea`: placeholder page (partial, #176 reopened), inline
+Compose domain target, Traefik upgrade refusal. Earlier the same day on `nightly+403a9c3`
 (v0.4.0): third worker joined, project editing, node OS logo, node
 detail honesty, code editor scroll, Traefik upgrade confirmation,
 compose own-network routing; avatar upload failed on this cluster
@@ -97,14 +103,16 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   with the services to choose from (2026-12-21, #182; the earlier
   same-day failure generated a route to a container that does not
   exist and returned 502 while the service reported healthy)
-- ⚠️ Placeholder page for domains nothing is serving: undeployed and
+- ✅ Placeholder page for domains nothing is serving: undeployed and
   stopped domains answer 503 with Retry-After and noindex naming only
   the domain, JSON clients get JSON, the ACME challenge path is left
   to Traefik, a live service outranks it, and the Tako credit can be
-  hidden from settings; but on a node whose services carry an
-  explicit dotted sslip.io domain the generated placeholder file has
-  duplicate router names, Traefik rejects the whole file, and new
-  routes stop loading (2026-12-21, #176 reopened)
+  hidden from settings. The page is plain white with the Tako mark,
+  the domain in monospace and a stopped/undeployed state line, no
+  dark variant. Router names are unique per domain: on the node whose
+  services carry an explicit dotted sslip.io domain, a new service's
+  domain answered the placeholder before deploy and 200 after, where
+  new routes previously stopped loading (2026-12-21, #176)
 - ✅ WebSocket behind a Tako domain: upgrade handshake returns 101 and
   an echo frame round-trips through the ingress (2026-12-18)
 - ✅ Large upload through the ingress: 50 MB POST body received intact
@@ -174,13 +182,22 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   load average or hardcoded health/transport claims; Agent & Engine
   card shows agent version, Docker Engine version, kernel, heartbeat,
   and network rx/tx (2026-12-21, #160)
-- ⚠️ Traefik upgrade opens a confirmation dialog stating the pinned
+- ✅ Traefik upgrade opens a confirmation dialog stating the pinned
   image pull, container recreate, and brief ingress interruption, and
   can be cancelled; an upgrade the agent never received is refused
   (offline agent 409, rejected dispatch 502, audit only after the
   agent accepts, verified from deployed code and tests, not by
-  killing a production agent); the node's current Traefik version is
-  still not shown before confirming (2026-12-21, #162)
+  killing a production agent); the node's running Traefik version is
+  reported next to the pinned one on every node
+  (`GET /nodes/{id}/traefik/version`, 2026-12-21, #162)
+- ✅ Nodes are placed automatically at the country of their public
+  IP, resolved on the master from the bundled offline database:
+  every node reported `locationSource: auto` with its country, and
+  the console cards show the country name with no manual placement
+  (2026-12-21, #102)
+- ❌ A node rename does not survive its agent registering again: after
+  a platform update restarted every agent, all renamed nodes were
+  back to their node ids (2026-12-21, #190)
 - ✅ Commit-based build identity on master and agents; update check against
   the upstream branch
 - ✅ One-click OTA update of a two-node cluster, worker before master,
@@ -221,11 +238,11 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 - ✅ Invite flow end to end: invited member accepted, logged in,
   listed services, was refused an admin-only action with 403, and
   reusing the invite token was rejected (2026-12-19)
-- ❌ Avatar upload on a cluster that already consumed migration version
-  18 before `user_avatars` existed: valid PNG returns 500 "Could not
-  save the avatar" because the table was never created; non-image
-  files are correctly rejected with 400. Fresh installs unaffected
-  (2026-12-21, #165)
+- ✅ Avatar upload on a cluster that already consumed migration version
+  18 before `user_avatars` existed: after the repair migration a
+  valid PNG uploads with 200, the stored avatar is served back as a
+  re-encoded JPEG, a non-image is rejected with 400, and deleting
+  returns 204 with no avatar left behind (2026-12-21, #165)
 - ✅ Expired invite is rejected with "This invitation has expired"
   (2026-12-19)
 - ✅ Password change: wrong current password rejected, old password
@@ -302,6 +319,12 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 - ✅ Redeploy keeps the service healthy and the domain answering
 
 ## Observability
+
+- ⚠️ Restart count and last exit per container: image services report
+  `containers` with restartCount, exitCode, startedAt and oomKilled
+  in the API, but every Compose service reports none — its containers
+  carry no service labels and their names do not reduce to the
+  service slug, so the telemetry never matches (2026-12-21, #171)
 
 - ✅ Container logs readable from the console and API
 - ✅ Service metrics returned (freshness questioned in #86)
