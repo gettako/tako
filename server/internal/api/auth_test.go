@@ -252,9 +252,9 @@ func TestUserManagementAndPermissions(t *testing.T) {
 	if len(users) != 1 {
 		t.Fatalf("expected 1 user, got %d", len(users))
 	}
-	// Verify user avatar generation
-	if users[0].AvatarURL == "" {
-		t.Errorf("expected non-empty AvatarURL for user")
+	// No upload yet: no image URL, the console draws initials, nothing points at a third party.
+	if users[0].AvatarURL != "" {
+		t.Errorf("expected no AvatarURL without an upload, got %q", users[0].AvatarURL)
 	}
 
 	// 2. Test POST /api/v1/auth/users (create new user)

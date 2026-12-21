@@ -1,10 +1,7 @@
 package api
 
 import (
-	"crypto/md5"
-	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -36,14 +33,8 @@ type AuditLogResponse struct {
 	Timestamp  string                 `json:"timestamp"`
 }
 
-// md5Hex returns MD5 hex digest string used for Dicebear avatar seeds.
-func md5Hex(s string) string {
-	h := md5.Sum([]byte(s))
-	return hex.EncodeToString(h[:])
-}
-
 // mapAuditLogToResponse converts a db.AuditLog model into a formatted API response.
-func mapAuditLogToResponse(log db.AuditLog) AuditLogResponse {
+func mapAuditLogToResponse(log db.AuditLog, avatars map[string]int64) AuditLogResponse {
 	var meta map[string]interface{}
 	if log.Metadata != "" {
 		_ = json.Unmarshal([]byte(log.Metadata), &meta)
@@ -57,13 +48,10 @@ func mapAuditLogToResponse(log db.AuditLog) AuditLogResponse {
 		ip = "127.0.0.1"
 	}
 
+	// Only an uploaded avatar is linked; otherwise the console draws initials.
 	avatarURL := ""
-	if log.ActorEmail != "" {
-		cleanSeed := strings.ToLower(strings.TrimSpace(log.ActorEmail))
-		avatarURL = fmt.Sprintf("https://api.dicebear.com/10.x/big-smile/png?seed=%s", md5Hex(cleanSeed))
-	} else if log.ActorName != "" {
-		cleanSeed := strings.ToLower(strings.TrimSpace(log.ActorName))
-		avatarURL = fmt.Sprintf("https://api.dicebear.com/10.x/big-smile/png?seed=%s", md5Hex(cleanSeed))
+	if v, ok := avatars[log.ActorID]; ok && log.ActorID != "" {
+		avatarURL = avatarPath(log.ActorID, v)
 	}
 
 	return AuditLogResponse{
@@ -115,8 +103,9 @@ func registerAuditLogRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			resp := make([]AuditLogResponse, 0, len(logs))
+			avatars := avatarVersions(r.Context(), orch.DB())
 			for _, l := range logs {
-				resp = append(resp, mapAuditLogToResponse(l))
+				resp = append(resp, mapAuditLogToResponse(l, avatars))
 			}
 
 			w.Header().Set("Content-Type", "application/json")
@@ -171,7 +160,7 @@ func registerAuditLogRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusCreated)
-			_ = json.NewEncoder(w).Encode(mapAuditLogToResponse(*log))
+			_ = json.NewEncoder(w).Encode(mapAuditLogToResponse(*log, avatarVersions(r.Context(), orch.DB())))
 		})
 	})
 }
