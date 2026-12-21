@@ -107,7 +107,7 @@ func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // pageHTML is white on purpose: one look, no theme switching, no scripts, nothing to click.
-// The mark is a plain-stroke redraw of the Tako octopus in the terracotta accent.
+// The mark is the current Tako logo (the hexagon in docs/logo) redrawn inline in its own colours.
 const pageHTML = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -116,12 +116,12 @@ const pageHTML = `<!doctype html>
 <style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#1c1917;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{box-sizing:border-box;width:100%%;max-width:30rem;padding:24px}
-svg{display:block;width:40px;height:40px;margin-bottom:28px}
+svg{display:block;width:34px;height:36px;margin-bottom:28px}
 h1{margin:0 0 .5rem;font:500 1.375rem/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 p{margin:0;color:#57534e}
 footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #e7e5e4;font-size:.75rem;color:#78716c}
 </style></head><body><main>
-<svg viewBox="0 0 48 48" fill="none" stroke="#c7512f" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M15 25C9 21 10 7 24 7s15 14 9 18"/><path d="M24 22v14"/><path d="M19 27c-3 5-8 3-11 6M29 27c3 5 8 3 11 6"/><circle cx="24" cy="40" r="2.5"/><circle cx="6" cy="34" r="2.5"/><circle cx="42" cy="34" r="2.5"/></svg>
+<svg viewBox="0 0 370 400" aria-hidden="true"><path d="M183 22 345 108v172L183 375 23 285V108Zm0 0v168m0 10L23 288m160-88 162 85" fill="none" stroke="#ff552e" stroke-width="24" stroke-linejoin="round"/><rect x="150" y="165" width="68" height="70" rx="10" fill="#ff552e"/><circle cx="183" cy="22" r="24" fill="#ff552e"/><circle cx="23" cy="288" r="24" fill="#ff552e"/><circle cx="343" cy="287" r="24" fill="#10b981"/></svg>
 <h1>%s</h1>
 <p>%s</p>
 %s
