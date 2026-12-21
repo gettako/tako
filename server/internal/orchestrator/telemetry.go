@@ -1,6 +1,7 @@
 package orchestrator
 
 import (
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -75,6 +76,21 @@ type ServiceTelemetryPoint struct {
 	Health string `json:"health,omitempty"`
 }
 
+// ContainerRuntime is what Docker inspect says about one container: how often it was restarted and
+// how its last run ended. ExitCode, FinishedAt and OOMKilled describe that last exit and are zero
+// until the container has exited once.
+type ContainerRuntime struct {
+	Name         string    `json:"name"`
+	State        string    `json:"state,omitempty"`
+	Health       string    `json:"health,omitempty"`
+	RestartCount int       `json:"restartCount"`
+	ExitCode     int       `json:"exitCode"`
+	StartedAt    string    `json:"startedAt,omitempty"`
+	FinishedAt   string    `json:"finishedAt,omitempty"`
+	OOMKilled    bool      `json:"oomKilled"`
+	seen         time.Time `json:"-"`
+}
+
 // Troubled reports a container that is restarting or failing its health check.
 func (p ServiceTelemetryPoint) Troubled() bool {
 	return p.State == "restarting" || p.Health == "unhealthy"
@@ -85,6 +101,10 @@ type TelemetryStore struct {
 	mu      sync.RWMutex
 	latest  map[string]ServiceTelemetryPoint
 	history map[string][]ServiceTelemetryPoint
+	// runtime holds the latest ContainerRuntime of every container of a service, by service key and
+	// container name. A service with several containers (Compose, replicas) needs all of them: latest
+	// keeps only one sample per key.
+	runtime map[string]map[string]ContainerRuntime
 }
 
 // NewTelemetryStore constructs an initialized TelemetryStore.
@@ -92,6 +112,7 @@ func NewTelemetryStore() *TelemetryStore {
 	return &TelemetryStore{
 		latest:  make(map[string]ServiceTelemetryPoint),
 		history: make(map[string][]ServiceTelemetryPoint),
+		runtime: make(map[string]map[string]ContainerRuntime),
 	}
 }
 
@@ -134,7 +155,32 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 			}
 		}
 
+		rt := ContainerRuntime{
+			Name:         strings.TrimPrefix(c.GetName(), "/"),
+			State:        c.GetState(),
+			Health:       c.GetHealth(),
+			RestartCount: int(c.GetRestartCount()),
+			ExitCode:     int(c.GetExitCode()),
+			StartedAt:    c.GetStartedAt(),
+			FinishedAt:   c.GetFinishedAt(),
+			OOMKilled:    c.GetOomKilled(),
+			seen:         now,
+		}
+
 		for k := range keys {
+			if rt.Name != "" {
+				byName := t.runtime[k]
+				if byName == nil {
+					byName = make(map[string]ContainerRuntime)
+					t.runtime[k] = byName
+				}
+				for name, old := range byName {
+					if now.Sub(old.seen) > TelemetryFreshness {
+						delete(byName, name) // a replaced container must not linger
+					}
+				}
+				byName[rt.Name] = rt
+			}
 			// With several replicas, a troubled one is not hidden by a healthy one in the same batch.
 			if prev, ok := t.latest[k]; ok && prev.Timestamp.Equal(now) && prev.Troubled() && !pt.Troubled() {
 				pt.State, pt.Health = prev.State, prev.Health
@@ -191,6 +237,27 @@ func (t *TelemetryStore) GetLatest(serviceID, serviceSlug string) (ServiceTeleme
 	return ServiceTelemetryPoint{}, false
 }
 
+// GetContainerRuntimes returns the containers of a service that reported within TelemetryFreshness,
+// by name, matching on service id or slug.
+func (t *TelemetryStore) GetContainerRuntimes(serviceID, serviceSlug string) []ContainerRuntime {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+
+	for _, key := range []string{normalizeTelemetryKey(serviceID), normalizeTelemetryKey(serviceSlug)} {
+		var out []ContainerRuntime
+		for _, rt := range t.runtime[key] {
+			if time.Since(rt.seen) <= TelemetryFreshness {
+				out = append(out, rt)
+			}
+		}
+		if len(out) > 0 {
+			sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+			return out
+		}
+	}
+	return nil
+}
+
 // GetHistory returns up to 300 historic metric points for a service.
 func (t *TelemetryStore) GetHistory(serviceID, serviceSlug string) []ServiceTelemetryPoint {
 	t.mu.RLock()
@@ -245,6 +312,7 @@ func (t *TelemetryStore) PruneStale(olderThan time.Duration) int {
 		if pt.Timestamp.Before(cutoff) {
 			delete(t.latest, k)
 			delete(t.history, k)
+			delete(t.runtime, k)
 			pruned++
 		}
 	}

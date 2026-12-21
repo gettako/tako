@@ -321,6 +321,12 @@ func (o *Orchestrator) GetLatestServiceTelemetry(serviceID, serviceSlug string) 
 	return pt, true
 }
 
+// GetServiceContainerRuntimes returns restart and last-exit details of each container of a service
+// that is still reporting.
+func (o *Orchestrator) GetServiceContainerRuntimes(serviceID, serviceSlug string) []ContainerRuntime {
+	return o.telemetry.GetContainerRuntimes(serviceID, serviceSlug)
+}
+
 // TelemetryFreshness is how old a sample may be and still count as current. Agents report every
 // few seconds, so this allows for missed heartbeats without keeping a dead container's numbers.
 const TelemetryFreshness = 90 * time.Second

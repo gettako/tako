@@ -2,6 +2,7 @@ import type {
   ProjectService,
   ServiceContainer,
   ServiceDomain,
+  ContainerRuntime,
 } from "@/types/platform"
 
 export function getServiceContainers(
@@ -41,4 +42,12 @@ export function resolveDomainContainer(
     ) ??
     getMainContainer(service)
   )
+}
+
+/** How a container's last run ended; Docker's OOM flag decides, exit 137 alone proves nothing. */
+export function lastExitLabel(
+  c: Pick<ContainerRuntime, "exitCode" | "finishedAt" | "oomKilled">
+): string {
+  if (!c.finishedAt) return "Never exited"
+  return c.oomKilled ? "Out of memory" : `Exit ${c.exitCode}`
 }

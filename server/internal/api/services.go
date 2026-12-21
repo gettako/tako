@@ -195,8 +195,11 @@ type ServiceResponse struct {
 	// OOMKills is how many times the kernel killed the service for exceeding its memory limit in the
 	// last 24 hours; LastOOMAt is the latest of them. Docker restarts the container, so the status
 	// alone does not show it.
-	OOMKills                int                               `json:"oomKills,omitempty"`
-	LastOOMAt               string                            `json:"lastOomAt,omitempty"`
+	OOMKills  int    `json:"oomKills,omitempty"`
+	LastOOMAt string `json:"lastOomAt,omitempty"`
+	// Containers is the restart count and last exit of each running container, one for most services
+	// and one per container for Compose. Empty while the node is offline or the agent does not report it.
+	Containers              []orchestrator.ContainerRuntime   `json:"containers,omitempty"`
 	ProjectID               string                            `json:"projectId"`
 	NodeID                  string                            `json:"nodeId"`
 	NodeName                string                            `json:"nodeName,omitempty"`
@@ -754,6 +757,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					DomainDetails: domainDetailsByService[s.ID],
 				})
 				applyOOM(&sResp, oomByService[s.ID])
+				if usage != nil {
+					sResp.Containers = orch.GetServiceContainerRuntimes(s.ID, s.Slug)
+				}
 				sResp.ConnectionString = maskConnectionString(sResp.ConnectionString)
 				if nodeName != "" {
 					sResp.NodeName = nodeName
@@ -832,6 +838,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				Usage:         usage,
 			})
 			applyOOM(&sResp, orch.OOMSummaries(r.Context())[srv.ID])
+			if usage != nil {
+				sResp.Containers = orch.GetServiceContainerRuntimes(srv.ID, srv.Slug)
+			}
 			sResp.ConnectionString = maskConnectionString(sResp.ConnectionString)
 			if node.Name != "" {
 				sResp.NodeName = node.Name

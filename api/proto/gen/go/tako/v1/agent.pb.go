@@ -426,7 +426,16 @@ type ContainerTelemetry struct {
 	// Docker state: running, restarting, ... Empty from agents that do not report it.
 	State string `protobuf:"bytes,12,opt,name=state,proto3" json:"state,omitempty"`
 	// Docker health status: healthy, unhealthy, starting, or empty without a health check.
-	Health        string `protobuf:"bytes,13,opt,name=health,proto3" json:"health,omitempty"`
+	Health string `protobuf:"bytes,13,opt,name=health,proto3" json:"health,omitempty"`
+	// From Docker inspect, empty or zero from agents that do not report them. exit_code and
+	// finished_at describe the last exit and are only set once the container has exited at least once.
+	RestartCount int32 `protobuf:"varint,14,opt,name=restart_count,json=restartCount,proto3" json:"restart_count,omitempty"`
+	ExitCode     int32 `protobuf:"varint,15,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
+	// RFC 3339.
+	StartedAt  string `protobuf:"bytes,16,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
+	FinishedAt string `protobuf:"bytes,17,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
+	// Docker's own flag for the last exit; exit code 137 alone does not mean the kernel ran out of memory.
+	OomKilled     bool `protobuf:"varint,18,opt,name=oom_killed,json=oomKilled,proto3" json:"oom_killed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -550,6 +559,41 @@ func (x *ContainerTelemetry) GetHealth() string {
 		return x.Health
 	}
 	return ""
+}
+
+func (x *ContainerTelemetry) GetRestartCount() int32 {
+	if x != nil {
+		return x.RestartCount
+	}
+	return 0
+}
+
+func (x *ContainerTelemetry) GetExitCode() int32 {
+	if x != nil {
+		return x.ExitCode
+	}
+	return 0
+}
+
+func (x *ContainerTelemetry) GetStartedAt() string {
+	if x != nil {
+		return x.StartedAt
+	}
+	return ""
+}
+
+func (x *ContainerTelemetry) GetFinishedAt() string {
+	if x != nil {
+		return x.FinishedAt
+	}
+	return ""
+}
+
+func (x *ContainerTelemetry) GetOomKilled() bool {
+	if x != nil {
+		return x.OomKilled
+	}
+	return false
 }
 
 type HeartbeatRequest struct {
@@ -1224,7 +1268,7 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12#\n" +
 	"\rregistered_at\x18\x03 \x01(\tR\fregisteredAtJ\x04\b\x04\x10\x05R\n" +
-	"auth_token\"\xcc\x03\n" +
+	"auth_token\"\xed\x04\n" +
 	"\x12ContainerTelemetry\x12!\n" +
 	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -1241,7 +1285,15 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	" \x01(\x03R\rdiskReadBytes\x12(\n" +
 	"\x10disk_write_bytes\x18\v \x01(\x03R\x0ediskWriteBytes\x12\x14\n" +
 	"\x05state\x18\f \x01(\tR\x05state\x12\x16\n" +
-	"\x06health\x18\r \x01(\tR\x06health\"\x80\x06\n" +
+	"\x06health\x18\r \x01(\tR\x06health\x12#\n" +
+	"\rrestart_count\x18\x0e \x01(\x05R\frestartCount\x12\x1b\n" +
+	"\texit_code\x18\x0f \x01(\x05R\bexitCode\x12\x1d\n" +
+	"\n" +
+	"started_at\x18\x10 \x01(\tR\tstartedAt\x12\x1f\n" +
+	"\vfinished_at\x18\x11 \x01(\tR\n" +
+	"finishedAt\x12\x1d\n" +
+	"\n" +
+	"oom_killed\x18\x12 \x01(\bR\toomKilled\"\x80\x06\n" +
 	"\x10HeartbeatRequest\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x1f\n" +
 	"\vcpu_percent\x18\x02 \x01(\x01R\n" +

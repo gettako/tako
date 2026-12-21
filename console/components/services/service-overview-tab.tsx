@@ -5,7 +5,7 @@ import { Check, Copy, AlertTriangle, ExternalLink } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { ServiceMetricsChart } from "@/components/services/service-metrics-chart"
-import { resolveDomainContainer } from "@/lib/container"
+import { lastExitLabel, resolveDomainContainer } from "@/lib/container"
 import {
   domainEntryPoint,
   domainInternalPath,
@@ -225,6 +225,65 @@ export function ServiceOverviewTab({
             the limit in Settings or find the leak.
           </span>
         </p>
+      ) : null}
+
+      {service.containerRuntime?.length ? (
+        <section
+          aria-labelledby="containers-heading"
+          className="min-w-0 overflow-x-auto border border-border bg-card tk-enter"
+        >
+          <div className={cardHead}>
+            <h2 id="containers-heading" className={cardTitle}>
+              Containers
+            </h2>
+          </div>
+          <table className="w-full text-left text-xs">
+            <thead className="text-muted-foreground">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-normal">Name</th>
+                <th className="px-4 py-2 font-normal">Restarts</th>
+                <th className="px-4 py-2 font-normal">Last exit</th>
+                <th className="px-4 py-2 font-normal">Started</th>
+                <th className="px-4 py-2 font-normal">Exited</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {service.containerRuntime.map((c) => (
+                <tr key={c.name}>
+                  <td className="px-4 py-2 font-mono break-all text-foreground">
+                    {c.name}
+                  </td>
+                  <td
+                    className={cn(
+                      "px-4 py-2 tabular-nums",
+                      c.restartCount > 0
+                        ? "text-amber-500"
+                        : "text-muted-foreground"
+                    )}
+                  >
+                    {c.restartCount}
+                  </td>
+                  <td
+                    className={cn(
+                      "px-4 py-2",
+                      c.oomKilled
+                        ? "text-destructive"
+                        : "text-muted-foreground"
+                    )}
+                  >
+                    {lastExitLabel(c)}
+                  </td>
+                  <td className="px-4 py-2 text-muted-foreground">
+                    {formatRelativeTime(c.startedAt)}
+                  </td>
+                  <td className="px-4 py-2 text-muted-foreground">
+                    {c.finishedAt ? formatRelativeTime(c.finishedAt) : "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       ) : null}
 
       <ServiceMetricsChart
