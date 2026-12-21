@@ -42,7 +42,7 @@ export function OtaProgress({
         <span className="font-semibold text-foreground">
           Update to {run.target.slice(0, 7)}
         </span>
-        <span className="font-mono text-[10px] text-muted-foreground">
+        <span className="font-mono text-xs text-muted-foreground">
           {run.state}
         </span>
       </div>
@@ -82,7 +82,7 @@ export function OtaProgress({
                     <summary className="cursor-pointer text-[11px] text-muted-foreground">
                       Updater log
                     </summary>
-                    <pre className="mt-1 max-h-40 overflow-auto rounded border border-border bg-background p-2 font-mono text-[10px] leading-relaxed whitespace-pre-wrap text-foreground">
+                    <pre className="mt-1 max-h-40 overflow-auto rounded border border-border bg-background p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground">
                       {node.log}
                     </pre>
                   </details>

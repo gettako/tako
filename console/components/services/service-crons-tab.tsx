@@ -243,13 +243,13 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                       </td>
 
                       <td className="px-4 py-3.5">
-                        <span className="rounded bg-muted/60 px-2 py-0.5 font-mono text-[11px] text-foreground">
+                        <span className="rounded bg-muted/60 px-2 py-0.5 font-mono text-xs text-foreground">
                           {cron.schedule}
                         </span>
                       </td>
 
                       <td className="px-4 py-3.5">
-                        <span className="block max-w-xs truncate font-mono text-[11px] text-muted-foreground">
+                        <span className="block max-w-xs truncate font-mono text-xs text-muted-foreground">
                           {cron.command}
                         </span>
                       </td>
@@ -523,7 +523,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                   </div>
 
                   {r.output && (
-                    <pre className="overflow-x-auto rounded bg-zinc-950 p-2 font-mono text-[11px] text-zinc-300">
+                    <pre className="overflow-x-auto rounded bg-zinc-950 p-2 font-mono text-xs text-zinc-300">
                       {r.output}
                     </pre>
                   )}

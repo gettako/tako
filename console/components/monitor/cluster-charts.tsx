@@ -222,7 +222,7 @@ export function ClusterCharts({
             <h2 className="text-sm font-semibold text-foreground">
               Cluster Compute & Telemetry Trends
             </h2>
-            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground uppercase">
+            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground uppercase">
               {nodes.length} Nodes Aggregated
             </span>
           </div>
@@ -240,7 +240,7 @@ export function ClusterCharts({
               variant={range === t ? "default" : "ghost"}
               onClick={() => handleRangeChange(t)}
               className={cn(
-                "h-6 px-2.5 font-mono text-[11px]",
+                "h-6 px-2.5 font-mono text-xs",
                 range === t
                   ? "bg-muted font-semibold text-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -277,7 +277,7 @@ export function ClusterCharts({
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
-                  <span className="text-2xl font-bold tracking-tight text-foreground">
+                  <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
                     {activePoint?.cpu ?? 0}%
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -285,7 +285,7 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <span className="rounded bg-muted px-2 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
+              <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
                 {range} Window
               </span>
             </div>
@@ -311,7 +311,7 @@ export function ClusterCharts({
               ]}
             />
 
-            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
+            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-xs text-muted-foreground">
               <span>Snapshot at: {activePoint?.time}</span>
               <span className="font-semibold text-foreground">
                 {activePoint?.cpu}% utilization
@@ -329,7 +329,7 @@ export function ClusterCharts({
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
-                  <span className="text-2xl font-bold tracking-tight text-foreground">
+                  <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
                     {activePoint?.ramGb ?? 0} GB
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -337,7 +337,7 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-500">
+              <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-500">
                 Avg: {avgRamPercent}%
               </span>
             </div>
@@ -363,7 +363,7 @@ export function ClusterCharts({
               ]}
             />
 
-            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
+            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-xs text-muted-foreground">
               <span>Peak: {peakRamGb} GB</span>
               <span className="font-semibold text-emerald-500">
                 {Math.max(
@@ -395,7 +395,7 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-2 font-mono text-[10px]">
+              <div className="flex items-center gap-2 font-mono text-xs">
                 <span className="flex items-center gap-1 text-sky-400">
                   <span className="size-2 rounded-full bg-sky-400" /> RX
                 </span>
@@ -443,7 +443,7 @@ export function ClusterCharts({
               </p>
             )}
 
-            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
+            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-xs text-muted-foreground">
               <span>Peak RX: {peakRx} MB/s</span>
               <span className="font-semibold text-purple-400">
                 Peak TX: {peakTx} MB/s
@@ -461,7 +461,7 @@ export function ClusterCharts({
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
-                  <span className="text-2xl font-bold tracking-tight text-foreground">
+                  <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
                     {activePoint?.diskPercent ?? 0}%
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -470,7 +470,7 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <span className="rounded bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-500">
+              <span className="rounded bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-amber-500">
                 Avg: {avgDisk}%
               </span>
             </div>
@@ -503,7 +503,7 @@ export function ClusterCharts({
               </p>
             )}
 
-            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted-foreground">
+            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-xs text-muted-foreground">
               <span>Peak Write: {peakDiskWrite} MB/s</span>
               <span className="font-semibold text-amber-500">
                 Peak Read: {peakDiskRead} MB/s (Peak {peakDisk}%)

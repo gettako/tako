@@ -174,18 +174,18 @@ export function ProfileSessionsTab() {
                     <span className="text-xs font-semibold text-foreground">
                       {currentSession.device}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-500">
+                    <span className="inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
                       <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
                       <span>Current Session</span>
                     </span>
                   </div>
-                  <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 font-mono text-xs text-muted-foreground">
                     {currentSession.browser}
                   </p>
                 </div>
               </div>
 
-              <div className="text-right font-mono text-[11px] text-muted-foreground">
+              <div className="text-right font-mono text-xs text-muted-foreground">
                 <p className="flex items-center justify-end gap-1 font-medium text-foreground">
                   <Radio className="size-3 text-emerald-500" />
                   <span>{currentSession.lastActive}</span>
@@ -225,11 +225,11 @@ export function ProfileSessionsTab() {
                         <span className="text-xs font-medium text-foreground">
                           {session.device}
                         </span>
-                        <span className="font-mono text-[11px] text-muted-foreground">
+                        <span className="font-mono text-xs text-muted-foreground">
                           {session.browser}
                         </span>
                       </div>
-                      <div className="mt-0.5 flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
+                      <div className="mt-0.5 flex items-center gap-3 font-mono text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Globe className="size-3" />
                           <span>{session.location}</span>

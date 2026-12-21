@@ -166,7 +166,7 @@ export function ServiceSettingsTabs({
       >
         <div className="flex items-center justify-between px-2 py-1.5">
           {!isCollapsed && (
-            <span className="truncate font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+            <span className="truncate font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Service Settings
             </span>
           )}

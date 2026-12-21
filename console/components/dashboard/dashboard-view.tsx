@@ -94,7 +94,7 @@ function Metric({
       className="flex min-w-0 flex-col gap-1.5 px-4 py-4 transition-colors outline-none hover:bg-muted focus-visible:bg-muted sm:px-5"
     >
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="font-mono text-2xl font-medium text-foreground tabular-nums">
+      <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
         {value}
         {total && (
           <span className="text-base text-muted-foreground">/{total}</span>

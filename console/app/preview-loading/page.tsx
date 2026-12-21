@@ -23,7 +23,7 @@ export default function PreviewLoadingPage() {
       <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2">
         {showToolbar ? (
           <div className="flex items-center gap-2 rounded-full border border-border/80 bg-card/90 px-3.5 py-1.5 shadow-lg backdrop-blur-md">
-            <div className="flex items-center gap-1.5 border-r border-border/80 pr-2 font-mono text-[11px] font-semibold text-foreground">
+            <div className="flex items-center gap-1.5 border-r border-border/80 pr-2 font-mono text-xs font-semibold text-foreground">
               <SlidersHorizontal className="size-3 text-primary" />
               <span>Preview</span>
             </div>

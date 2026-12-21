@@ -61,7 +61,7 @@ export function LoginAppPanel({ masterUrl }: LoginAppPanelProps) {
           <ol className="space-y-2 text-xs leading-relaxed text-muted-foreground">
             {PAIRING_STEPS.map((step, index) => (
               <li key={step} className="flex gap-2.5">
-                <span className="font-mono text-[11px] text-foreground">
+                <span className="font-mono text-xs text-foreground">
                   {index + 1}.
                 </span>
                 <span>{step}</span>
@@ -70,7 +70,7 @@ export function LoginAppPanel({ masterUrl }: LoginAppPanelProps) {
           </ol>
 
           <div className="flex items-center gap-2 border-t border-border pt-3">
-            <span className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+            <span className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
               Master
             </span>
             <span className="truncate font-mono text-xs text-foreground">
@@ -88,7 +88,7 @@ export function LoginAppPanel({ masterUrl }: LoginAppPanelProps) {
           description="Phones holding a session issued by a pairing code on this master node."
           badge={
             PAIRED_DEVICES.length > 0 ? (
-              <span className="rounded border border-border/50 bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="rounded border border-border/50 bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                 {PAIRED_DEVICES.length}
               </span>
             ) : undefined
@@ -120,7 +120,7 @@ export function LoginAppPanel({ masterUrl }: LoginAppPanelProps) {
                   <p className="truncate text-xs font-semibold text-foreground">
                     {device.name}
                   </p>
-                  <p className="truncate font-mono text-[11px] text-muted-foreground">
+                  <p className="truncate font-mono text-xs text-muted-foreground">
                     {device.platform} · last seen {device.lastSeen}
                   </p>
                 </div>

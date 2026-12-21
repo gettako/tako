@@ -119,7 +119,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
             )}
 
             {/* Content within bar */}
-            <div className="relative z-10 flex items-center gap-1.5 font-mono text-[11px]">
+            <div className="relative z-10 flex items-center gap-1.5 font-mono text-xs">
               {durationText && (
                 <span
                   className={cn(
@@ -159,7 +159,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
               </p>
             )}
             {timeFormatted && (
-              <p className="font-mono text-[10px] text-muted-foreground/80">
+              <p className="font-mono text-xs text-muted-foreground/80">
                 Started: {timeFormatted}
               </p>
             )}
@@ -169,7 +169,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
 
       {/* 3. Bottom: Timestamp */}
       <span
-        className="min-h-[16px] truncate font-mono text-[11px] text-muted-foreground/70 select-none"
+        className="min-h-[16px] truncate font-mono text-xs text-muted-foreground/70 select-none"
         title={timeFormatted}
       >
         {timeFormatted || ""}

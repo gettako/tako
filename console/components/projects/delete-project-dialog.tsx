@@ -81,7 +81,7 @@ export function DeleteProjectDialog({
               </div>
 
               <div className="space-y-1.5">
-                <span className="block font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
+                <span className="block font-mono text-xs tracking-wide text-muted-foreground uppercase">
                   Project
                 </span>
                 <div className="rounded border border-border/80 bg-muted/20 px-3 py-2">
@@ -89,7 +89,7 @@ export function DeleteProjectDialog({
                     <span className="font-mono text-xs font-semibold text-foreground">
                       {project.name}
                     </span>
-                    <span className="font-mono text-[11px] text-muted-foreground">
+                    <span className="font-mono text-xs text-muted-foreground">
                       {project.slug}
                     </span>
                   </div>
@@ -138,7 +138,7 @@ export function DeleteProjectDialog({
               </div>
 
               <div className="space-y-1.5">
-                <span className="block font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
+                <span className="block font-mono text-xs tracking-wide text-muted-foreground uppercase">
                   Project identifier
                 </span>
                 <div className="rounded border border-border/80 bg-muted/20 px-3 py-2">

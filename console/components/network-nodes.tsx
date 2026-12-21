@@ -128,7 +128,7 @@ export function NetworkNodesAnimation({
           <span className="hidden sm:inline">• Outbound Reverse Stream</span>
         </div>
 
-        <div className="flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-1 font-mono text-xs text-muted-foreground">
           <LockIcon className="size-3" />
           <span>Outbound Only • No SSH</span>
         </div>
@@ -171,7 +171,7 @@ export function NetworkNodesAnimation({
                     </span>
                     <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
                   </div>
-                  <div className="flex items-center gap-1.5 font-mono text-[9px] text-zinc-500 dark:text-muted-foreground">
+                  <div className="flex items-center gap-1.5 font-mono text-xs text-zinc-500 dark:text-muted-foreground">
                     <span className="flex items-center text-muted-foreground">
                       <ArrowUpRightIcon className="size-2.5" />
                       <span>Outbound</span>
@@ -227,7 +227,7 @@ export function NetworkNodesAnimation({
       </div>
 
       {/* Bottom Bar: Architecture Overview */}
-      <div className="mt-4 flex items-center justify-between px-1 font-mono text-[11px] text-muted-foreground">
+      <div className="mt-4 flex items-center justify-between px-1 font-mono text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
           <span className="size-1.5 rounded-full bg-emerald-500" />
           <span className="font-medium text-foreground">Topology:</span>

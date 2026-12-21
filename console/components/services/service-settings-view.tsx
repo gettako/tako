@@ -1245,7 +1245,7 @@ export function ServiceSettingsView({
                     <span className="text-xs font-semibold text-foreground">
                       Configured Domains &amp; Routes
                     </span>
-                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                       {domains.length}
                     </span>
                   </div>
@@ -1299,18 +1299,18 @@ export function ServiceSettingsView({
                               {url}
                             </span>
                             {dom.isPrimary && (
-                              <span className="py-0.2 rounded bg-muted px-1.5 font-mono text-[10px] font-semibold text-foreground uppercase">
+                              <span className="py-0.2 rounded bg-muted px-1.5 font-mono text-xs font-semibold text-foreground uppercase">
                                 Primary
                               </span>
                             )}
                             {domainsNotRouted(targetNode) ? (
-                              <span className="rounded bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-600 uppercase dark:text-amber-400">
+                              <span className="rounded bg-amber-500/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-amber-600 uppercase dark:text-amber-400">
                                 Not routed
                               </span>
                             ) : (
                               <span
                                 className={cn(
-                                  "rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase",
+                                  "rounded px-1.5 py-0.5 font-mono text-xs font-semibold uppercase",
                                   secure
                                     ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                                     : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
@@ -1320,7 +1320,7 @@ export function ServiceSettingsView({
                               </span>
                             )}
                           </div>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
                             {!domainsNotRouted(targetNode) && (
                               <span
                                 className={cn(
@@ -1625,7 +1625,7 @@ export function ServiceSettingsView({
                     <span className="font-semibold text-foreground">
                       Assigned Node Capacity ({targetNode.name})
                     </span>
-                    <div className="mt-2 grid grid-cols-2 gap-3 font-mono text-[11px] text-muted-foreground sm:grid-cols-4">
+                    <div className="mt-2 grid grid-cols-2 gap-3 font-mono text-xs text-muted-foreground sm:grid-cols-4">
                       <div>
                         <span>Total Cores:</span>{" "}
                         <span className="font-bold text-foreground">
@@ -2518,7 +2518,7 @@ export function ServiceSettingsView({
                 <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
                   <div className="overflow-x-auto">
                     <table className="table-bleed w-full text-left text-xs whitespace-nowrap">
-                      <thead className="border-b border-border font-mono text-[11px] text-muted-foreground uppercase">
+                      <thead className="border-b border-border font-mono text-xs text-muted-foreground uppercase">
                         <tr>
                           <th className="px-3 py-3 font-medium">Status</th>
                           <th className="px-3 py-3 font-medium">Plan Name</th>
@@ -2578,7 +2578,7 @@ export function ServiceSettingsView({
                                 </div>
                               </td>
 
-                              <td className="px-3 py-3 font-mono text-[11px]">
+                              <td className="px-3 py-3 font-mono text-xs">
                                 <div className="flex items-center gap-1.5">
                                   <span className="max-w-[96px] truncate text-foreground">
                                     {plan.targetContainer}
@@ -2589,14 +2589,14 @@ export function ServiceSettingsView({
                                 </div>
                               </td>
 
-                              <td className="px-3 py-3 font-mono text-[11px] text-muted-foreground">
+                              <td className="px-3 py-3 font-mono text-xs text-muted-foreground">
                                 <div className="flex items-center gap-1">
                                   <Clock className="size-3 text-muted-foreground" />
                                   <span>{plan.cronSchedule}</span>
                                 </div>
                               </td>
 
-                              <td className="px-3 py-3 font-mono text-[11px] text-muted-foreground">
+                              <td className="px-3 py-3 font-mono text-xs text-muted-foreground">
                                 <div className="flex items-center gap-1">
                                   <Cloud className="size-3 shrink-0 text-primary" />
                                   <span className="max-w-[96px] truncate">
@@ -2622,7 +2622,7 @@ export function ServiceSettingsView({
                                       handleTriggerBackupNow(plan.id)
                                     }
                                     title="Run Backup Now"
-                                    className="h-7 gap-1 px-2 font-mono text-[11px]"
+                                    className="h-7 gap-1 px-2 font-mono text-xs"
                                   >
                                     {triggeringBackupId === plan.id ? (
                                       <Loader2 className="size-3 animate-spin" />
@@ -3039,7 +3039,7 @@ export function ServiceSettingsView({
               </div>
               <span
                 className={cn(
-                  "rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase",
+                  "rounded px-1.5 py-0.5 font-mono text-xs font-semibold uppercase",
                   !selectedEdgeEntryPoint
                     ? "bg-muted text-muted-foreground"
                     : newDomainHttps
@@ -3109,7 +3109,7 @@ export function ServiceSettingsView({
             </div>
 
             <div className="space-y-1.5">
-              <span className="block font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
+              <span className="block font-mono text-xs tracking-wide text-muted-foreground uppercase">
                 Service name
               </span>
               <div className="rounded border border-border/80 bg-muted/20 px-3 py-2.5">
@@ -3348,7 +3348,7 @@ export function ServiceSettingsView({
                           cronSchedule: "0 * * * *",
                         })
                       }
-                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-foreground hover:bg-muted"
+                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-muted"
                     >
                       Hourly
                     </button>
@@ -3360,7 +3360,7 @@ export function ServiceSettingsView({
                           cronSchedule: "0 2 * * *",
                         })
                       }
-                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-foreground hover:bg-muted"
+                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-muted"
                     >
                       Daily (2 AM)
                     </button>
@@ -3372,7 +3372,7 @@ export function ServiceSettingsView({
                           cronSchedule: "0 3 * * 0",
                         })
                       }
-                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-foreground hover:bg-muted"
+                      className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-muted"
                     >
                       Weekly (Sun)
                     </button>
@@ -3452,7 +3452,7 @@ export function ServiceSettingsView({
                   <Cloud className="size-3 text-primary" />
                   <span>S3 Destination URI Preview</span>
                 </div>
-                <div className="mt-0.5 font-mono text-[11px] break-all text-muted-foreground">
+                <div className="mt-0.5 font-mono text-xs break-all text-muted-foreground">
                   {(() => {
                     const target =
                       (settings.s3Buckets || []).find(

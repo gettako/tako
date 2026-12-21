@@ -19,19 +19,19 @@ colors:
   on-destructive: "#ffffff"
 typography:
   headline-display:
-    fontFamily: Inter
+    fontFamily: Plus Jakarta Sans
     fontSize: 48px
     fontWeight: 700
     lineHeight: 1.1
     letterSpacing: -0.03em
   headline-lg:
-    fontFamily: Inter
+    fontFamily: Plus Jakarta Sans
     fontSize: 32px
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: -0.02em
   headline-md:
-    fontFamily: Inter
+    fontFamily: Plus Jakarta Sans
     fontSize: 24px
     fontWeight: 600
     lineHeight: 1.25
@@ -52,13 +52,13 @@ typography:
     fontWeight: 400
     lineHeight: 1.4
   label-caps:
-    fontFamily: Geist Mono
-    fontSize: 11px
+    fontFamily: Iosevka
+    fontSize: 12px
     fontWeight: 500
     lineHeight: 1
     letterSpacing: 0.08em
   telemetry-code:
-    fontFamily: Geist Mono
+    fontFamily: Iosevka
     fontSize: 13px
     fontWeight: 400
     lineHeight: 1.4
@@ -159,8 +159,9 @@ All color pairings are tested and enforced to satisfy WCAG AA contrast ratios (4
 
 Typography prioritizes legibility, tabular data alignment, and clear visual hierarchy across dense dashboards and configuration panels.
 
-- **Interface Sans (Inter):** Configured via Next.js Font Optimization as `--font-sans`. Used for high-level headlines, narrative copy, form labels, and interactive button text. Font weights are restricted to Regular (400), Medium (500), Semi-Bold (600), and Bold (700).
-- **Telemetry Mono (Geist Mono):** Configured as `--font-mono`. Used for agent node IDs, latency readouts, timestamps, IP addresses, terminal logs, and system metrics. Tabular figures and fixed-pitch metrics ensure data tables remain aligned under dynamic updates.
+- **Interface Sans (Inter):** Configured via Next.js Font Optimization as `--font-sans`. Used for body copy, table content, form labels, small labels, and interactive button text. Font weights are Regular (400), Medium (500), Semi-Bold (600), and Bold (700).
+- **Headings (Plus Jakarta Sans):** Configured as `--font-heading`, weights 600 and 700, letter-spacing -0.02em. Used for page titles, panel and card titles, and large dashboard numbers, which also use tabular figures.
+- **Telemetry Mono (Iosevka):** Configured as `--font-mono`, self-hosted Iosevka Regular (latin subset, `app/fonts`), never below 12px. Used for agent node IDs, latency readouts, timestamps, IP addresses, terminal logs, and system metrics. Tabular figures and fixed-pitch metrics ensure data tables remain aligned under dynamic updates.
 
 ## Layout
 

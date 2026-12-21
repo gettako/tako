@@ -268,7 +268,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
               <span
                 className={cn(
-                  "rounded px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase",
+                  "rounded px-2 py-0.5 font-mono text-xs font-semibold tracking-wider uppercase",
                   node.role === NODE_ROLE.MASTER
                     ? "border border-border bg-muted text-primary"
                     : "bg-muted text-muted-foreground"
@@ -335,13 +335,13 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         {/* Quick Operations */}
         <div className="flex flex-wrap items-center gap-2">
           {agentRestartSuccess && (
-            <span className="inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-[11px] text-emerald-500">
+            <span className="inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
               <CheckCircle2 className="size-3" />
               <span>Agent update signal sent</span>
             </span>
           )}
           {pruneSuccess && (
-            <span className="inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-[11px] text-emerald-500">
+            <span className="inline-flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
               <CheckCircle2 className="size-3" />
               <span>Disk pruned</span>
             </span>
@@ -432,7 +432,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             <span className="font-medium text-foreground">CPU Utilization</span>
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
-            <span className="text-2xl font-bold text-foreground">
+            <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
               {node.cpuPercent}%
             </span>
             <span className="text-xs text-muted-foreground">
@@ -452,7 +452,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               style={{ width: `${node.cpuPercent}%` }}
             />
           </div>
-          <div className="mt-3 flex justify-between font-mono text-[11px] text-muted-foreground">
+          <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
             <span>Load Avg (1m, 5m, 15m)</span>
             <span className="font-medium text-foreground">
               {((node.cpuPercent / 100) * 2.1).toFixed(2)},{" "}
@@ -468,7 +468,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             <span className="font-medium text-foreground">Memory Usage</span>
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
-            <span className="text-2xl font-bold text-foreground">
+            <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
               {node.memoryPercent}%
             </span>
             <span className="text-xs text-muted-foreground">
@@ -488,7 +488,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               style={{ width: `${node.memoryPercent}%` }}
             />
           </div>
-          <div className="mt-3 flex justify-between font-mono text-[11px] text-muted-foreground">
+          <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
             <span>Available Free</span>
             <span className="font-medium text-foreground">
               {(node.totalMemoryGb - parseFloat(memoryUsedGb)).toFixed(1)} GB
@@ -503,7 +503,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             <HardDrive className="size-4 text-muted-foreground" />
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
-            <span className="text-2xl font-bold text-foreground">
+            <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
               {node.diskPercent}%
             </span>
             <span className="text-xs text-muted-foreground">overlay2 pool</span>
@@ -514,7 +514,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               style={{ width: `${node.diskPercent}%` }}
             />
           </div>
-          <div className="mt-3 flex justify-between font-mono text-[11px] text-muted-foreground">
+          <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
             <span>Mount /var/lib/docker</span>
             <span className="font-medium text-foreground">healthy</span>
           </div>
@@ -590,7 +590,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           )}
           <Layers className="size-3.5" />
           <span>Active Containers</span>
-          <span className="py-0.2 rounded bg-muted px-1.5 font-mono text-[10px]">
+          <span className="py-0.2 rounded bg-muted px-1.5 font-mono text-xs">
             {containers.length}
           </span>
         </button>
@@ -674,7 +674,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             ) : (
               <div className="overflow-x-auto rounded-md border border-border bg-card">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+                  <thead className="border-b border-border font-mono text-xs tracking-wider text-muted-foreground uppercase">
                     <tr>
                       <th className="px-4 py-3">Container</th>
                       <th className="px-4 py-3">Service</th>
@@ -715,12 +715,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                             {detailHref ? (
                               <Link
                                 href={detailHref}
-                                className="inline-block rounded bg-muted px-2 py-0.5 font-mono text-[11px] text-foreground transition-colors hover:bg-muted/80 hover:text-primary hover:underline"
+                                className="inline-block rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground transition-colors hover:bg-muted/80 hover:text-primary hover:underline"
                               >
                                 {c.serviceName}
                               </Link>
                             ) : (
-                              <span className="rounded bg-muted px-2 py-0.5 font-mono text-[11px]">
+                              <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs">
                                 {c.serviceName}
                               </span>
                             )}
@@ -732,7 +732,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                             className="px-4 py-3"
                             aria-label={`Status ${c.status}`}
                           >
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 font-mono text-[11px]">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs">
                               <span className="size-1.5 rounded-full bg-emerald-500" />
                               <span>{c.status}</span>
                             </span>

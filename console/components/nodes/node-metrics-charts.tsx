@@ -346,7 +346,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
               <h2 className="text-sm font-semibold text-foreground">
                 Node Resource Telemetry
               </h2>
-              <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground uppercase">
+              <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground uppercase">
                 <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
                 Live Agent Stream
               </span>
@@ -370,7 +370,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 setIsLoading(true)
               }}
               className={cn(
-                "h-6 rounded px-2 font-mono text-[11px] transition-colors",
+                "h-6 rounded px-2 font-mono text-xs transition-colors",
                 range === r
                   ? "bg-card font-semibold text-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -393,14 +393,14 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 CPU Utilization
               </span>
             </div>
-            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
               {node.totalCores} vCPUs • Load:{" "}
               {((node.cpuPercent / 100) * 2.1).toFixed(2)}
             </span>
           </div>
 
           <div className="mt-2 flex items-baseline gap-3 font-mono">
-            <span className="text-2xl font-bold tracking-tight text-foreground">
+            <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
               {activePoint?.cpu ?? node.cpuPercent}%
             </span>
             <span className="text-xs text-muted-foreground">
@@ -458,7 +458,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                       textAnchor="end"
                       fill="var(--color-muted-foreground)"
                       fontSize="9"
-                      fontFamily="monospace"
+                      fontFamily="var(--font-mono), monospace"
                     >
                       {val}%
                     </text>
@@ -533,13 +533,13 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 RAM Memory Allocation
               </span>
             </div>
-            <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-500">
+            <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-500">
               Total: {node.totalMemoryGb} GB
             </span>
           </div>
 
           <div className="mt-2 flex items-baseline gap-3 font-mono">
-            <span className="text-2xl font-bold tracking-tight text-foreground">
+            <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
               {activePoint?.ramGb ??
                 ((node.totalMemoryGb * node.memoryPercent) / 100).toFixed(
                   1
@@ -608,7 +608,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                       textAnchor="end"
                       fill="var(--color-muted-foreground)"
                       fontSize="9"
-                      fontFamily="monospace"
+                      fontFamily="var(--font-mono), monospace"
                     >
                       {val}G
                     </text>
@@ -683,7 +683,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 Network Bandwidth (I/O)
               </span>
             </div>
-            <div className="flex items-center gap-2 font-mono text-[10px]">
+            <div className="flex items-center gap-2 font-mono text-xs">
               <span className="flex items-center gap-1 text-sky-400">
                 <span className="size-2 rounded-full bg-sky-400" /> RX
               </span>
@@ -755,7 +755,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                       textAnchor="end"
                       fill="var(--color-muted-foreground)"
                       fontSize="9"
-                      fontFamily="monospace"
+                      fontFamily="var(--font-mono), monospace"
                     >
                       {val}M
                     </text>
@@ -848,7 +848,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                 Disk I/O Throughput & Storage
               </span>
             </div>
-            <div className="flex items-center gap-2 font-mono text-[10px]">
+            <div className="flex items-center gap-2 font-mono text-xs">
               <span className="flex items-center gap-1 text-amber-500">
                 <span className="size-2 rounded-full bg-amber-500" /> Read
               </span>
@@ -918,7 +918,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                       textAnchor="end"
                       fill="var(--color-muted-foreground)"
                       fontSize="9"
-                      fontFamily="monospace"
+                      fontFamily="var(--font-mono), monospace"
                     >
                       {val}M
                     </text>
@@ -1015,13 +1015,13 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                     Swap Memory Allocation
                   </span>
                 </div>
-                <span className="rounded bg-indigo-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-indigo-500">
+                <span className="rounded bg-indigo-500/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-indigo-500">
                   Total Swap: {maxSwapMb} MB
                 </span>
               </div>
 
               <div className="mt-2 flex items-baseline gap-3 font-mono">
-                <span className="text-2xl font-bold tracking-tight text-foreground">
+                <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
                   {activePoint?.swapUsedMb ?? 0} MB
                 </span>
                 <span className="text-xs text-muted-foreground">
@@ -1088,7 +1088,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                     <h3 className="text-xs font-semibold text-foreground">
                       Swap Space Allocation
                     </h3>
-                    <span className="rounded border border-border/80 bg-muted/40 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    <span className="rounded border border-border/80 bg-muted/40 px-2 py-0.5 font-mono text-xs text-muted-foreground">
                       No Swap Configured
                     </span>
                   </div>
@@ -1099,7 +1099,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
                   </p>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5 self-start font-mono text-[11px] text-emerald-500 sm:self-auto">
+              <div className="flex shrink-0 items-center gap-1.5 self-start font-mono text-xs text-emerald-500 sm:self-auto">
                 <CheckCircle2 className="size-3.5" />
                 <span>Deterministic Memory Guard</span>
               </div>

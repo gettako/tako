@@ -116,7 +116,7 @@ export function SearchableSelect({
                   {selectedOption ? selectedOption.label : placeholder}
                 </span>
                 {selectedOption?.badge && (
-                  <span className="py-0.2 rounded bg-muted px-1 font-mono text-[9px] text-muted-foreground">
+                  <span className="py-0.2 rounded bg-muted px-1 font-mono text-xs text-muted-foreground">
                     {selectedOption.badge}
                   </span>
                 )}
@@ -246,7 +246,7 @@ export function SearchableSelect({
                               {opt.badge && (
                                 <span
                                   className={cn(
-                                    "py-0.2 rounded px-1 font-mono text-[9px]",
+                                    "py-0.2 rounded px-1 font-mono text-xs",
                                     isSelected
                                       ? "bg-primary-foreground/20 text-primary-foreground"
                                       : "bg-muted text-muted-foreground"
@@ -259,7 +259,7 @@ export function SearchableSelect({
                             {opt.description && (
                               <div
                                 className={cn(
-                                  "truncate font-mono text-[10px]",
+                                  "truncate font-mono text-xs",
                                   isSelected
                                     ? "text-primary-foreground/80"
                                     : "text-muted-foreground"

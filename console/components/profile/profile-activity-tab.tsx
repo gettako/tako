@@ -77,7 +77,7 @@ export function ProfileActivityTab() {
                       <span className="text-xs font-semibold text-foreground">
                         {log.action}
                       </span>
-                      <span className="py-0.2 rounded border border-border bg-muted px-1.5 font-mono text-[10px] text-primary capitalize">
+                      <span className="py-0.2 rounded border border-border bg-muted px-1.5 font-mono text-xs text-primary capitalize">
                         {log.category}
                       </span>
                     </div>
@@ -91,7 +91,7 @@ export function ProfileActivityTab() {
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] text-muted-foreground sm:self-center">
+                <div className="flex shrink-0 items-center gap-1.5 font-mono text-xs text-muted-foreground sm:self-center">
                   <Clock className="size-3" />
                   <span>{log.timestamp}</span>
                 </div>

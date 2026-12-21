@@ -83,7 +83,7 @@ function DropdownMenuLabel({
     <div
       data-slot="dropdown-menu-label"
       className={cn(
-        "px-2.5 py-1 font-mono text-[10px] font-medium tracking-wider text-muted-foreground uppercase",
+        "px-2.5 py-1 font-mono text-xs font-medium tracking-wider text-muted-foreground uppercase",
         className
       )}
       {...props}

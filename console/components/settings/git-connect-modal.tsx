@@ -135,7 +135,7 @@ export function GitConnectModal({
                       `tako-${Math.floor(10000 + Math.random() * 90000)}`
                     )
                   }
-                  className="font-mono text-[11px] text-primary hover:underline"
+                  className="font-mono text-xs text-primary hover:underline"
                 >
                   generate random
                 </button>

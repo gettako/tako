@@ -113,7 +113,7 @@ export function PageHeader({
                 </span>
                 <div
                   className={cn(
-                    "hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium tracking-wide sm:inline-flex",
+                    "hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium tracking-wide sm:inline-flex",
                     status.badgeClass
                   )}
                 >

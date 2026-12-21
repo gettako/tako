@@ -160,7 +160,7 @@ export function DeploymentsQueueView() {
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Active Builds</span>
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-foreground">
+          <div className="mt-2 font-heading tabular-nums text-2xl font-bold text-foreground">
             {activeBuilding.length}
           </div>
           <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
@@ -172,7 +172,7 @@ export function DeploymentsQueueView() {
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Queued</span>
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-foreground">
+          <div className="mt-2 font-heading tabular-nums text-2xl font-bold text-foreground">
             {queuedItems.length}
           </div>
           <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
@@ -184,7 +184,7 @@ export function DeploymentsQueueView() {
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Recent Releases</span>
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-foreground">
+          <div className="mt-2 font-heading tabular-nums text-2xl font-bold text-foreground">
             {recent.length}
           </div>
           <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
@@ -221,7 +221,7 @@ export function DeploymentsQueueView() {
             <h2 className="text-sm font-semibold text-foreground">
               Active Deployment Queue
             </h2>
-            <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+            <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
               {queue.length}
             </span>
           </div>
@@ -247,7 +247,7 @@ export function DeploymentsQueueView() {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs">
-            <thead className="border-b border-border font-mono text-[11px] text-muted-foreground uppercase">
+            <thead className="border-b border-border font-mono text-xs text-muted-foreground uppercase">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Service / Project</th>
                 <th className="px-4 py-2.5 font-semibold">Node</th>
@@ -283,7 +283,7 @@ export function DeploymentsQueueView() {
                           {dep.serviceName || dep.serviceSlug || dep.serviceId}
                         </Link>
                         {dep.projectName && (
-                          <div className="font-mono text-[11px] text-muted-foreground">
+                          <div className="font-mono text-xs text-muted-foreground">
                             {dep.projectName}
                           </div>
                         )}
@@ -307,7 +307,7 @@ export function DeploymentsQueueView() {
                       <td className="px-4 py-3">
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
+                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium",
                             isQueued
                               ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
                               : "border-border bg-muted text-primary"
@@ -337,7 +337,7 @@ export function DeploymentsQueueView() {
                           size="xs"
                           disabled={cancellingId === dep.id}
                           onClick={() => handleCancelOne(dep)}
-                          className="gap-1 border-rose-500/40 font-mono text-[11px] text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+                          className="gap-1 border-rose-500/40 font-mono text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                         >
                           {cancellingId === dep.id ? (
                             <Loader2 className="size-3 animate-spin" />
@@ -365,7 +365,7 @@ export function DeploymentsQueueView() {
             <h2 className="text-sm font-semibold text-foreground">
               Recent Deployments
             </h2>
-            <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+            <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
               {filteredRecent.length}
             </span>
           </div>
@@ -373,7 +373,7 @@ export function DeploymentsQueueView() {
           <div className="flex flex-wrap items-center gap-2">
             <fieldset
               aria-label="Filter recent deployments by status"
-              className="order-2 flex max-w-full min-w-0 basis-full [scrollbar-width:none] items-center overflow-x-auto rounded-md border border-border bg-background p-0.5 font-mono text-[11px] sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
+              className="order-2 flex max-w-full min-w-0 basis-full [scrollbar-width:none] items-center overflow-x-auto rounded-md border border-border bg-background p-0.5 font-mono text-xs sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
             >
               {DEPLOYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
                 <button
@@ -407,7 +407,7 @@ export function DeploymentsQueueView() {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-xs">
-            <thead className="border-b border-border font-mono text-[11px] text-muted-foreground uppercase">
+            <thead className="border-b border-border font-mono text-xs text-muted-foreground uppercase">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Service</th>
                 <th className="px-4 py-2.5 font-semibold">Commit / Message</th>
@@ -444,7 +444,7 @@ export function DeploymentsQueueView() {
                           {dep.serviceName || dep.serviceSlug || dep.serviceId}
                         </Link>
                         {dep.projectName && (
-                          <div className="font-mono text-[11px] text-muted-foreground">
+                          <div className="font-mono text-xs text-muted-foreground">
                             {dep.projectName}
                           </div>
                         )}
@@ -458,14 +458,14 @@ export function DeploymentsQueueView() {
                             {dep.message}
                           </span>
                         </div>
-                        <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                        <div className="mt-0.5 font-mono text-xs text-muted-foreground">
                           {dep.branch || "main"} • by {dep.triggerBy}
                         </div>
                       </td>
                       <td className="px-4 py-3">
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
+                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium",
                             statusMeta.badgeClass
                           )}
                         >
@@ -496,7 +496,7 @@ export function DeploymentsQueueView() {
                             size="xs"
                             disabled={cancellingId === dep.id}
                             onClick={() => handleCancelOne(dep)}
-                            className="gap-1 border-rose-500/40 font-mono text-[11px] text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+                            className="gap-1 border-rose-500/40 font-mono text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                           >
                             {cancellingId === dep.id ? (
                               <Loader2 className="size-3 animate-spin" />
@@ -508,7 +508,7 @@ export function DeploymentsQueueView() {
                         ) : (
                           <Link
                             href={serviceHref(dep)}
-                            className="font-mono text-[11px] text-primary hover:underline"
+                            className="font-mono text-xs text-primary hover:underline"
                           >
                             Inspect
                           </Link>

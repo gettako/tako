@@ -43,11 +43,11 @@ export function ProfileHeader() {
               <span className="font-mono text-xs text-muted-foreground">
                 @{currentUser.handle}
               </span>
-              <span className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-primary capitalize">
+              <span className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-primary capitalize">
                 {currentUser.role === "admin" ? "Admin" : "Member"}
               </span>
               {currentUser.twoFactorEnabled && (
-                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-500">
+                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
                   <ShieldCheck className="size-3" />
                   <span>2FA Enforced</span>
                 </span>

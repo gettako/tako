@@ -150,7 +150,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
         badge={
           <span
             className={cn(
-              "rounded-sm border px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider uppercase",
+              "rounded-sm border px-2 py-0.5 font-mono text-xs font-medium tracking-wider uppercase",
               envStyles
             )}
           >
@@ -203,7 +203,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
               )}
             >
               <span>All</span>
-              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                 {projectServices.length}
               </span>
             </button>
@@ -226,7 +226,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
             >
               <span className="size-1.5 rounded-full bg-emerald-500" />
               <span>Running</span>
-              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
                 {runningCount}
               </span>
             </button>
@@ -250,7 +250,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
               >
                 <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
                 <span>Deploying</span>
-                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-primary">
+                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-primary">
                   {deployingCount}
                 </span>
               </button>
@@ -275,7 +275,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
               >
                 <span className="size-1.5 rounded-full bg-destructive" />
                 <span>Failed</span>
-                <span className="rounded bg-destructive/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-destructive">
+                <span className="rounded bg-destructive/10 px-1.5 py-0.5 font-mono text-xs font-bold text-destructive">
                   {failedCount}
                 </span>
               </button>
@@ -300,7 +300,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
               >
                 <span className="size-1.5 rounded-full bg-muted-foreground" />
                 <span>Stopped</span>
-                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                   {stoppedCount}
                 </span>
               </button>
@@ -308,7 +308,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
           </div>
 
           {/* Aggregates: Containers & Target Nodes */}
-          <div className="flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-3 font-mono text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
               <span>Containers:</span>
               <strong className="text-foreground">{totalContainers}</strong>

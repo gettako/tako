@@ -43,10 +43,10 @@ export function CommandResourceGroups({
                 <span className="truncate font-medium text-foreground">
                   {project.name}
                 </span>
-                <span className="truncate font-mono text-[11px] text-muted-foreground">
+                <span className="truncate font-mono text-xs text-muted-foreground">
                   {project.slug}
                 </span>
-                <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-foreground">
+                <span className="ml-auto shrink-0 font-mono text-xs text-muted-foreground">
                   {project.healthyServicesCount}/{project.servicesCount} healthy
                 </span>
               </CommandItem>
@@ -84,7 +84,7 @@ export function CommandResourceGroups({
                   <span className="truncate font-medium text-foreground">
                     {service.name}
                   </span>
-                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs tracking-wider text-muted-foreground uppercase">
                     {service.type === SERVICE_TYPE.DOCKERFILE
                       ? "Dockerfile"
                       : service.type === SERVICE_TYPE.IMAGE
@@ -92,7 +92,7 @@ export function CommandResourceGroups({
                         : "Compose"}
                   </span>
                   <span className="ml-auto flex shrink-0 items-center gap-2">
-                    <span className="font-mono text-[11px] text-muted-foreground">
+                    <span className="font-mono text-xs text-muted-foreground">
                       {targetNode ? targetNode.name : service.targetNodeId}
                     </span>
                     <span
@@ -123,11 +123,11 @@ export function CommandResourceGroups({
                 <span className="truncate font-medium text-foreground">
                   {node.name}
                 </span>
-                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs tracking-wider text-muted-foreground uppercase">
                   {node.role}
                 </span>
                 <span className="ml-auto flex shrink-0 items-center gap-2">
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="font-mono text-xs text-muted-foreground">
                     {node.ipAddress}
                   </span>
                   <span

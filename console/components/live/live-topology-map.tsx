@@ -629,12 +629,12 @@ export function LiveTopologyMap({
             {isStreaming ? "LIVE" : "PAUSED"}
           </span>
           {typeof onlineNodes === "number" && (
-            <span className="font-mono text-[11px] text-muted-foreground">
+            <span className="font-mono text-xs text-muted-foreground">
               {onlineNodes}/{totalNodes} online
             </span>
           )}
           {masterNode && (
-            <span className="hidden font-mono text-[11px] text-muted-foreground lg:inline">
+            <span className="hidden font-mono text-xs text-muted-foreground lg:inline">
               Master {masterNode.name}
             </span>
           )}
@@ -1041,7 +1041,7 @@ export function LiveTopologyMap({
                       />
                       <span>{geo.city}</span>
                       {isMaster ? (
-                        <span className="py-0.2 rounded bg-muted px-1 font-mono text-[9px] font-bold text-primary">
+                        <span className="py-0.2 rounded bg-muted px-1 font-mono text-xs font-bold text-primary">
                           MASTER
                         </span>
                       ) : (
@@ -1134,14 +1134,14 @@ export function LiveTopologyMap({
 
                     {/* Offline Warning Banner */}
                     {isDead && (
-                      <div className="mt-2 flex items-center gap-1.5 rounded border border-red-500/30 bg-red-500/10 px-2 py-1 font-mono text-[10px] text-red-600 dark:text-red-300">
+                      <div className="mt-2 flex items-center gap-1.5 rounded border border-red-500/30 bg-red-500/10 px-2 py-1 font-mono text-xs text-red-600 dark:text-red-300">
                         <AlertTriangle className="size-3 shrink-0 text-red-500" />
                         <span>Connection dropped</span>
                       </div>
                     )}
 
                     {/* Metrics Grid */}
-                    <div className="mt-2.5 grid grid-cols-2 gap-1.5 font-mono text-[11px]">
+                    <div className="mt-2.5 grid grid-cols-2 gap-1.5 font-mono text-xs">
                       <div className="border-t border-border pt-3">
                         <span className="text-[9.5px] text-muted-foreground">
                           Last heartbeat
@@ -1263,7 +1263,7 @@ export function LiveTopologyMap({
             setZoom(1)
             setPan({ x: 0, y: 0 })
           }}
-          className="flex size-7 items-center justify-center rounded-md font-mono text-[10px] text-muted-foreground transition-transform hover:text-foreground active:scale-95"
+          className="flex size-7 items-center justify-center rounded-md font-mono text-xs text-muted-foreground transition-transform hover:text-foreground active:scale-95"
           title="Reset to 1x view"
           aria-label="Reset to 1x view"
         >
@@ -1272,7 +1272,7 @@ export function LiveTopologyMap({
       </div>
 
       {attribution && (
-        <div className="pointer-events-none absolute bottom-14 left-1/2 z-30 -translate-x-1/2 font-mono text-[9px] whitespace-nowrap text-muted-foreground/80 sm:bottom-1.5">
+        <div className="pointer-events-none absolute bottom-14 left-1/2 z-30 -translate-x-1/2 font-mono text-xs whitespace-nowrap text-muted-foreground/80 sm:bottom-1.5">
           {attribution}
         </div>
       )}
@@ -1346,7 +1346,7 @@ export function LiveTopologyMap({
       {(placingNodeId || placeError) && (
         <div
           role={placeError ? "alert" : "status"}
-          className="absolute top-14 left-1/2 z-40 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-md border border-border/80 bg-background/95 px-3 py-1.5 font-mono text-[11px] shadow-md backdrop-blur-md sm:top-16"
+          className="absolute top-14 left-1/2 z-40 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-md border border-border/80 bg-background/95 px-3 py-1.5 font-mono text-xs shadow-md backdrop-blur-md sm:top-16"
         >
           {placeError ? (
             <span className="text-destructive">{placeError}</span>
@@ -1408,7 +1408,7 @@ export function LiveTopologyMap({
                     </h3>
                     <span
                       className={cn(
-                        "py-0.2 rounded px-1.5 font-mono text-[9px] font-bold uppercase",
+                        "py-0.2 rounded px-1.5 font-mono text-xs font-bold uppercase",
                         selectedNode.role === NODE_ROLE.MASTER
                           ? "bg-muted text-primary"
                           : "bg-muted text-muted-foreground"
@@ -1427,7 +1427,7 @@ export function LiveTopologyMap({
               <div className="flex items-center gap-1.5">
                 <span
                   className={cn(
-                    "rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase",
+                    "rounded-full px-2 py-0.5 font-mono text-xs font-bold uppercase",
                     selectedNode.status === NODE_STATUS.OFFLINE
                       ? "bg-red-500/15 text-red-500"
                       : "bg-emerald-500/15 text-emerald-500"
