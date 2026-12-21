@@ -199,7 +199,10 @@ type ServiceResponse struct {
 	LastOOMAt string `json:"lastOomAt,omitempty"`
 	// Containers is the restart count and last exit of each running container, one for most services
 	// and one per container for Compose. Empty while the node is offline or the agent does not report it.
-	Containers              []orchestrator.ContainerRuntime   `json:"containers,omitempty"`
+	Containers []orchestrator.ContainerRuntime `json:"containers,omitempty"`
+	// Pinned services sort first in lists; Notes is the operator's own free-text note.
+	Pinned                  bool                              `json:"pinned"`
+	Notes                   string                            `json:"notes,omitempty"`
 	ProjectID               string                            `json:"projectId"`
 	NodeID                  string                            `json:"nodeId"`
 	NodeName                string                            `json:"nodeName,omitempty"`
@@ -697,6 +700,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				_ = rows.Close()
 			}
 
+			opsByService := loadServiceOps(r, orch)
 			latestDeps := make(map[string]DeploymentResponse)
 			if rows, err := orch.DB().QueryContext(r.Context(), `
 				SELECT id, service_id, commit_hash, commit_message, branch, author, status, url, steps, duration_ms, started_at, finished_at, created_at
@@ -767,8 +771,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				if latest, ok := latestDeps[s.ID]; ok {
 					sResp.LastDeployment = &latest
 				}
+				applyServiceOps(&sResp, opsByService)
 				res = append(res, sResp)
 			}
+			pinnedFirst(res)
 
 			RespondJSON(w, http.StatusOK, res)
 		})
@@ -838,6 +844,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				Usage:         usage,
 			})
 			applyOOM(&sResp, orch.OOMSummaries(r.Context())[srv.ID])
+			applyServiceOps(&sResp, loadServiceOps(r, orch))
 			if usage != nil {
 				sResp.Containers = orch.GetServiceContainerRuntimes(srv.ID, srv.Slug)
 			}
@@ -1331,6 +1338,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		// POST /api/v1/services/{id}/maintenance
 		r.With(RequireAdmin).Get("/{id}/move-preview", handleMoveServicePreview(orch))
 		r.With(RequireAdmin).Post("/{id}/move", handleMoveService(orch))
+		r.With(RequireAdmin).Patch("/{id}/ops", handleUpdateServiceOps(orch))
 
 		r.Post("/{id}/maintenance", func(w http.ResponseWriter, r *http.Request) {
 			id := chi.URLParam(r, "id")

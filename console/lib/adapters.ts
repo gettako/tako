@@ -608,6 +608,8 @@ export function adaptService(service: ApiService): ProjectService {
     triggerType: service.triggerType === "tag" ? "tag" : "push",
     tagPattern: service.tagPattern || "",
     oomKills: service.oomKills || undefined,
+    pinned: service.pinned || undefined,
+    notes: service.notes || undefined,
     containerState: usage?.containerState || undefined,
     containerHealth: usage?.containerHealth || undefined,
     lastOomAt: service.lastOomAt || undefined,

@@ -285,6 +285,9 @@ export interface ProjectService {
   /** OOM kills in the last 24 hours and when the latest happened. */
   oomKills?: number;
   lastOomAt?: string;
+  /** Pinned services sort first; notes is the operator's own free-text note. */
+  pinned?: boolean;
+  notes?: string;
   /** Restart count and last exit of each running container, per container for Compose. */
   containerRuntime?: ContainerRuntime[];
   /** Docker state and health of the running container, when the agent reports them. */

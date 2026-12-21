@@ -1577,6 +1577,49 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           description: The target project already has a service with the same slug
+  /api/v1/services/{id}/ops:
+    patch:
+      summary: Pin a service or set its operator note
+      description: Pinned services sort first in the service list. The note is free text of up to 4000 characters for other operators. Only the fields sent change. Neither affects deploys, routing or status. Admin only.
+      operationId: updateServiceOps
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pinned:
+                  type: boolean
+                notes:
+                  type: string
+                  maxLength: 4000
+      responses:
+        '200':
+          description: The stored values
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pinned:
+                    type: boolean
+                  notes:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/health-check/test:
     post:
       summary: Test service health check endpoint
@@ -4744,6 +4787,12 @@ components:
       - created_at
       - updated_at
       properties:
+        pinned:
+          type: boolean
+          description: Pinned services sort first in lists.
+        notes:
+          type: string
+          description: Free-text operator note.
         oomKills:
           type: integer
           description: Times the kernel killed the service for exceeding its memory limit in the last 24 hours. Omitted when zero. Docker restarts the container, so the status alone does not show it.
