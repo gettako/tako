@@ -422,6 +422,14 @@ export interface ApiChannelInfo {
   options: ApiChannelOption[]
 }
 
+export interface ApiSystemDatabase {
+  /** False when the database has no file on disk. */
+  available: boolean
+  sizeBytes: number
+  /** The write-ahead log beside the main file; it counts toward the size. */
+  walBytes: number
+}
+
 export interface ApiSystemVersion {
   currentVersion: string
   commit?: string

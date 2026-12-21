@@ -50,6 +50,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { usePlatformData } from "@/context/platform-data-context"
+import { useSystemDatabase } from "@/hooks/use-settings"
+import { formatBytes } from "@/lib/adapters"
 import { resolveClusterDnsTargetIp } from "@/lib/domain"
 import { cn } from "@/lib/utils"
 
@@ -73,6 +75,11 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     checkSystemVersion,
     updateSystem,
   } = usePlatformData()
+
+  const { data: database } = useSystemDatabase()
+  const databaseSize = database?.available
+    ? ` ${formatBytes(database.sizeBytes + database.walBytes)}`
+    : ""
 
   const [updateModalOpen, setUpdateModalOpen] = React.useState(false)
   const [isCheckingUpdate, setIsCheckingUpdate] = React.useState(false)
@@ -353,7 +360,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             </span>
             <span className="font-semibold text-foreground">Single master</span>
             <span className="block truncate text-xs text-muted-foreground">
-              {masterNode?.name || "No master"} · SQLite
+              {masterNode?.name || "No master"} · SQLite{databaseSize}
             </span>
           </div>
 

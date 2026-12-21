@@ -54,6 +54,19 @@ export function formatRelativeTime(value?: string | null): string {
   return `${Math.round(abs / 86400)}d ago`
 }
 
+export function formatBytes(bytes: number): string {
+  const units = ["B", "KB", "MB", "GB", "TB"]
+  let value = Math.max(0, bytes)
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit++
+  }
+  const text =
+    unit === 0 || value >= 10 ? Math.round(value).toString() : value.toFixed(1)
+  return `${text.replace(/\.0$/, "")} ${units[unit]}`
+}
+
 export function formatDuration(durationMs?: number): string {
   if (!durationMs || durationMs <= 0) return "-"
   if (durationMs < 1000) return `${durationMs}ms`
