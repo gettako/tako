@@ -683,7 +683,7 @@ export function ServiceVolumeBackupsTab({
                           "border px-2 py-1 font-mono text-xs transition-colors",
                           volumeSource === vol.source &&
                             volumeTarget === vol.target
-                            ? "border-foreground bg-muted text-foreground"
+                            ? "border-primary bg-primary/10 text-foreground"
                             : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
                         )}
                       >

@@ -1027,10 +1027,10 @@ export function LiveTopologyMap({
                       className={cn(
                         "inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[9.5px] font-medium transition-all sm:text-[10.5px]",
                         isSelected
-                          ? "border-foreground bg-card font-semibold text-foreground ring-2 ring-border"
+                          ? "border-primary bg-card font-semibold text-foreground ring-2 ring-primary/30"
                           : isDead
                             ? "border-red-500/80 bg-red-950/90 text-red-200"
-                            : "border-border/80 bg-background/90 text-foreground hover:border-foreground/40"
+                            : "border-border/80 bg-background/90 text-foreground hover:border-primary/40"
                       )}
                     >
                       <span
