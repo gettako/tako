@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 import { LoginForm } from "@/components/login-form"
-import { TakoLogo } from "@/components/ui/tako-logo"
+import { TakoLockup } from "@/components/ui/tako-lockup"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { siteConfig } from "@/config/site"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -27,11 +27,8 @@ export function LoginView() {
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
       <aside className="hidden flex-col justify-between border-r border-border bg-muted p-10 lg:flex">
-        <Link href="/login" className="flex items-center gap-2.5">
-          <TakoLogo className="size-8" />
-          <span className="font-heading text-base font-semibold text-foreground">
-            {siteConfig.name}
-          </span>
+        <Link href="/login" className="flex items-center">
+          <TakoLockup height={32} />
         </Link>
 
         <div className="max-w-md">
@@ -65,11 +62,8 @@ export function LoginView() {
 
       <div className="flex min-h-svh flex-col bg-background">
         <header className="flex h-16 items-center justify-between px-6 lg:justify-end lg:px-10">
-          <Link href="/login" className="flex items-center gap-2.5 lg:hidden">
-            <TakoLogo className="size-8" />
-            <span className="font-heading text-base font-semibold text-foreground">
-              {siteConfig.name}
-            </span>
+          <Link href="/login" className="lg:hidden">
+            <TakoLockup height={32} />
           </Link>
           <ThemeToggle />
         </header>

@@ -6,8 +6,7 @@ import { BookOpen, ExternalLink, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { sidebarNavigationGroups } from "@/config/navigation"
-import { siteConfig } from "@/config/site"
-import { TakoLogo } from "@/components/ui/tako-logo"
+import { TakoLockup } from "@/components/ui/tako-lockup"
 import { isNavigationItemActive } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
@@ -42,8 +41,7 @@ export function MobileNavigation({
             onClick={onClose}
             className="flex items-center gap-2 font-semibold"
           >
-            <TakoLogo className="size-7" />
-            <span className="text-sm font-bold">{siteConfig.name}</span>
+            <TakoLockup height={26} />
           </Link>
           <Button
             size="icon-sm"

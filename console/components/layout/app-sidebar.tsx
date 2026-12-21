@@ -7,6 +7,7 @@ import { motion } from "motion/react"
 
 import { sidebarNavigationGroups } from "@/config/navigation"
 import { siteConfig } from "@/config/site"
+import { TakoLockup } from "@/components/ui/tako-lockup"
 import { TakoLogo } from "@/components/ui/tako-logo"
 import { isNavigationItemActive } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
@@ -38,11 +39,10 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
           className="flex items-center gap-2.5 overflow-hidden font-semibold tracking-tight transition-opacity hover:opacity-85"
           title={isCollapsed ? siteConfig.name : undefined}
         >
-          <TakoLogo className="size-7 shrink-0" />
-          {!isCollapsed && (
-            <span className="truncate text-sm font-bold tracking-tight text-foreground">
-              {siteConfig.name}
-            </span>
+          {isCollapsed ? (
+            <TakoLogo className="size-7 shrink-0" title={siteConfig.name} />
+          ) : (
+            <TakoLockup height={26} />
           )}
         </Link>
       </div>
