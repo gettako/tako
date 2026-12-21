@@ -17,6 +17,9 @@ type NotificationSettings struct {
 	NotificationsEnabled bool   `json:"notificationsEnabled"`
 	DiscordWebhook       string `json:"discordWebhook"`
 	SlackWebhook         string `json:"slackWebhook"`
+	// The console saves these names; accept them so stored settings dispatch.
+	WebhookURL      string `json:"webhookUrl"`
+	SlackWebhookURL string `json:"slackWebhookUrl"`
 	TelegramBotToken     string `json:"telegramBotToken"`
 	TelegramChatID       string `json:"telegramChatId"`
 	TelegramEnabled      bool   `json:"telegramEnabled"`
@@ -46,6 +49,12 @@ func (o *Orchestrator) DispatchDeploymentNotification(ctx context.Context, data 
 		return
 	}
 
+	if cfg.DiscordWebhook == "" {
+		cfg.DiscordWebhook = cfg.WebhookURL
+	}
+	if cfg.SlackWebhook == "" {
+		cfg.SlackWebhook = cfg.SlackWebhookURL
+	}
 	if dec, err := security.Decrypt(cfg.DiscordWebhook); err == nil {
 		cfg.DiscordWebhook = dec
 	}

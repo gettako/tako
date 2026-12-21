@@ -55,7 +55,7 @@ const inviteSchema = z.object({
     .trim()
     .min(1, "Email address is required.")
     .email("Enter a valid email address."),
-  inviteRole: z.enum(["admin", "member"]),
+  inviteRole: z.enum(["member"]),
   inviteExpiryDays: z
     .number()
     .int()
@@ -87,13 +87,6 @@ const INVITE_ROLE_OPTIONS: SelectOption[] = [
     badge: "DEV",
     description: "Can deploy services and view metrics",
   },
-  {
-    value: "admin",
-    label: "Admin (Full Control)",
-    badge: "ROOT",
-    description:
-      "Full control over nodes, secrets, storage, and cluster configuration",
-  },
 ]
 
 const INVITE_EXPIRY_OPTIONS: SelectOption[] = [
@@ -124,9 +117,7 @@ export function UsersPanel() {
 
   const [inviteModalOpen, setInviteModalOpen] = React.useState(false)
   const [inviteEmail, setInviteEmail] = React.useState("")
-  const [inviteRole, setInviteRole] = React.useState<"admin" | "member">(
-    "member"
-  )
+  const [inviteRole, setInviteRole] = React.useState<"member">("member")
   const [inviteExpiryDays, setInviteExpiryDays] = React.useState(7)
   const { errors, validate, clearError, setErrors } = useZodForm(inviteSchema)
   const [generatedInvite, setGeneratedInvite] =
@@ -524,7 +515,7 @@ export function UsersPanel() {
                     <SearchableSelect
                       value={inviteRole}
                       onChange={(val) => {
-                        setInviteRole(val as "admin" | "member")
+                        setInviteRole(val as "member")
                         clearError("inviteRole")
                       }}
                       options={INVITE_ROLE_OPTIONS}

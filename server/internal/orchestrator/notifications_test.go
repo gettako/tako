@@ -137,3 +137,14 @@ func TestDispatchDeploymentNotification(t *testing.T) {
 		}
 	}
 }
+
+func TestNotificationSettingsConsoleFieldNames(t *testing.T) {
+	var cfg NotificationSettings
+	raw := `{"notificationsEnabled":true,"webhookUrl":"https://discord.example/hook","slackWebhookUrl":"https://slack.example/hook"}`
+	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.WebhookURL == "" || cfg.SlackWebhookURL == "" {
+		t.Fatalf("console field names not decoded: %+v", cfg)
+	}
+}
