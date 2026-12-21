@@ -1,5 +1,5 @@
 ---
-title: "Deployments Guide"
+title: "Deployments"
 description: "Deploy from Git or a pre-built image, manage environment variables, and roll back safely."
 ---
 
@@ -14,14 +14,14 @@ You can deploy a service from source in a Git repository, from a Compose stack, 
 The agent clones the repository on the target node and builds the Dockerfile there.
 
 ### Configuration Steps
-1. Navigate to your project in the Tako Console and click **New Service**.
+1. Navigate to your project in the TAKO Console and click **New Service**.
 2. Select **Git Repository** as the deployment source.
 3. Configure the following parameters:
    - **Repository URL**: Standard HTTPS Git URL (e.g., `https://github.com/org/repo.git`).
    - **Target Branch**: Branch to track (e.g., `main` or `production`).
    - **Dockerfile Path**: Relative path to the Dockerfile within the repository (default: `Dockerfile`).
    - **Build Context**: Relative path for the Docker build context (default: `.`).
-   - **Private repositories**: Connect the GitHub App in **Settings → Git** and install it on the account or organization that owns the repository. Tako clones with a short-lived installation token; there is no personal access token or deploy key to attach.
+   - **Private repositories**: Connect the GitHub App in **Settings → Git** and install it on the account or organization that owns the repository. TAKO clones with a short-lived installation token; there is no personal access token or deploy key to attach.
 4. Click **Deploy Service**.
 
 ### The Build Execution Process
@@ -53,12 +53,12 @@ ghcr.io/org/api:v1.2.0
 
 ### Using Private Registries (GHCR, Docker Hub, Quay, Harbor, …)
 To deploy from a private registry:
-1. Go to **Settings > Registries** in the Tako Console.
+1. Go to **Settings > Registries** in the TAKO Console.
 2. Click **Add Registry** and select your provider:
    - **GitHub Container Registry (`ghcr.io`)**: Provide your GitHub username and a token with `read:packages` scope.
    - **Docker Hub (`docker.io`)**: Provide your Docker ID and Access Token.
    - **Custom Registry**: Provide the registry URL, username, and password or token. Any registry that accepts username/password (or token) authentication works; cloud registries that need short-lived IAM credentials are not supported directly.
-3. In your service configuration, reference the full image name (`ghcr.io/your-org/private-service:v1.0.0`). Tako automatically injects the authenticated pull credentials during deployment.
+3. In your service configuration, reference the full image name (`ghcr.io/your-org/private-service:v1.0.0`). TAKO automatically injects the authenticated pull credentials during deployment.
 
 ---
 
@@ -73,7 +73,7 @@ Environment variables configure runtime behavior without altering container imag
 
 ## 4. Port Management & Dynamic Ingress
 
-Tako simplifies network routing through local Traefik dynamic provider integration:
+TAKO simplifies network routing through local Traefik dynamic provider integration:
 - **Internal Port**: Specify the port your application listens on inside the container (e.g., `3000` for Next.js, `8080` for Go/Java).
 - **Public Host Port (Optional)**: If you are running services that require direct TCP access (such as PostgreSQL on `:5432` or Redis on `:6379`), you can bind an explicit host port.
 - **Port Conflicts**: If a host port is already taken on the node, TAKO drops only that binding and keeps the other published ports. The deploy log names the binding it dropped.
@@ -103,7 +103,7 @@ curl -X POST "https://console.yourdomain.com/api/v1/services/<SERVICE_ID>/deploy
 
 ### Example GitHub Actions Workflow
 ```yaml
-name: Deploy to Tako
+name: Deploy to TAKO
 on:
   push:
     branches: [main]
@@ -112,7 +112,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Tako Deployment
+      - name: Trigger TAKO Deployment
         run: |
           curl -X POST "${{ secrets.TAKO_SERVER_URL }}/api/v1/services/${{ secrets.TAKO_SERVICE_ID }}/deploy" \
             -H "Authorization: Bearer ${{ secrets.TAKO_SESSION_TOKEN }}" \

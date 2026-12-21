@@ -34,6 +34,14 @@
   "navbar": {
     "links": [
       {
+        "label": "Changelog",
+        "href": "https://github.com/gettako/tako/blob/main/CHANGELOG.md"
+      },
+      {
+        "label": "Support",
+        "href": "https://github.com/gettako/tako/blob/main/SUPPORT.md"
+      },
+      {
         "type": "github",
         "href": "https://github.com/gettako/tako"
       }
@@ -62,7 +70,7 @@
             ]
           },
           {
-            "group": "Operations & Workflows",
+            "group": "Operations",
             "icon": "server",
             "pages": [
               "guides/deployments",
@@ -80,12 +88,13 @@
             "group": "Deep Dive",
             "icon": "compass",
             "pages": [
+              "faq",
               "limitations",
               "comparison"
             ]
           },
           {
-            "group": "API Reference Guide",
+            "group": "API",
             "icon": "code",
             "pages": [
               "api-reference/overview"

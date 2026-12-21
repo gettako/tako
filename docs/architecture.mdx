@@ -5,7 +5,7 @@ description: "How the master, agents and Traefik routing fit together."
 
 ## Architectural Overview
 
-Tako splits into a **master** (`tako-server`) and an **agent** on every node, including the master itself.
+TAKO splits into a **master** (`tako-server`) and an **agent** on every node, including the master itself.
 
 ```mermaid
 flowchart TD
@@ -35,8 +35,8 @@ flowchart TD
     Edge -->|"deployed apps"| LocalApps
     Console -->|"/api/v1 proxy"| Server
     Server <--> DB
-    Server <-->|"outbound gRPC"| LocalAgent
-    Server <-->|"outbound gRPC"| WorkerAgent
+    Server <-->|"outbound gRPC · mTLS"| LocalAgent
+    Server <-->|"outbound gRPC · mTLS"| WorkerAgent
     LocalAgent --> LocalDocker
     LocalAgent --> LocalRoutes
     LocalDocker --> LocalApps
@@ -106,7 +106,7 @@ A deployment starts as a preview container next to the running one. Traffic only
 sequenceDiagram
     autonumber
     actor Operator as Operator
-    participant Console as Tako Console
+    participant Console as TAKO Console
     participant Server as tako-server
     participant DB as SQLite DB
     participant Agent as tako-agent
