@@ -4748,6 +4748,35 @@ components:
           type: string
           format: date-time
           description: When the latest of those OOM kills happened.
+        containers:
+          type: array
+          description: Restart count and last exit of each running container, from the agent's Docker inspect. One entry for most services, one per container for Compose. Omitted while the node is offline or the agent does not report it.
+          items:
+            type: object
+            required: [name, restartCount, exitCode, oomKilled]
+            properties:
+              name:
+                type: string
+              state:
+                type: string
+                description: Docker state, for example running or restarting.
+              health:
+                type: string
+              restartCount:
+                type: integer
+              exitCode:
+                type: integer
+                description: Exit code of the last exit. Only meaningful when finishedAt is set.
+              startedAt:
+                type: string
+                format: date-time
+              finishedAt:
+                type: string
+                format: date-time
+                description: When the container last exited. Omitted if it has never exited.
+              oomKilled:
+                type: boolean
+                description: Docker's flag for the last exit. Exit code 137 alone does not mean the kernel ran out of memory.
         id:
           type: string
           example: srv_web

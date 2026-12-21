@@ -718,19 +718,24 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 			defer cancel()
 
 			state, health := t.cont.State, containerHealth(t.cont.Status)
+			inspect, inspectErr := c.cli.ContainerInspect(statCtx, t.cont.ID)
 			statsResp, err := c.cli.ContainerStats(statCtx, t.cont.ID, false)
 			if err != nil {
 				// A restarting container has no stats but its state is what the console needs.
 				if state == "restarting" {
 					mu.Lock()
-					results = append(results, &takov1.ContainerTelemetry{
+					item := &takov1.ContainerTelemetry{
 						ContainerId: t.cont.ID,
 						Name:        strings.TrimPrefix(t.cName, "/"),
 						ServiceId:   t.serviceID,
 						ServiceSlug: t.serviceSlug,
 						State:       state,
 						Health:      health,
-					})
+					}
+					if inspectErr == nil {
+						applyRuntime(item, inspect)
+					}
+					results = append(results, item)
 					mu.Unlock()
 				}
 				return
@@ -835,6 +840,9 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 				State:          state,
 				Health:         health,
 			}
+			if inspectErr == nil {
+				applyRuntime(item, inspect)
+			}
 
 			mu.Lock()
 			results = append(results, item)
@@ -844,6 +852,30 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 
 	wg.Wait()
 	return results, nil
+}
+
+// applyRuntime copies what Docker inspect knows about restarts and the last exit. The exit code and
+// finish time are left empty for a container that has never exited: Docker reports 0 and the zero
+// time there, which would read as a clean exit.
+func applyRuntime(t *takov1.ContainerTelemetry, ins types.ContainerJSON) {
+	t.RestartCount = int32(ins.RestartCount)
+	if ins.ContainerJSONBase == nil || ins.State == nil {
+		return
+	}
+	t.StartedAt = dockerTime(ins.State.StartedAt)
+	t.FinishedAt = dockerTime(ins.State.FinishedAt)
+	if t.FinishedAt != "" {
+		t.ExitCode = int32(ins.State.ExitCode)
+		t.OomKilled = ins.State.OOMKilled
+	}
+}
+
+// dockerTime returns Docker's timestamp as is, or empty for its "never happened" zero time.
+func dockerTime(s string) string {
+	if s == "" || strings.HasPrefix(s, "0001-01-01") {
+		return ""
+	}
+	return s
 }
 
 // containerHealth reads the health status out of a container list "Status" such as
