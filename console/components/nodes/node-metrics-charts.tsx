@@ -5,9 +5,7 @@ import {
   Activity,
   ArrowDownRight,
   ArrowUpRight,
-  CheckCircle2,
   Cpu,
-  Database,
   HardDrive,
   Network,
   Server,
@@ -27,8 +25,6 @@ import {
 } from "@/lib/chart"
 import { cn } from "@/lib/utils"
 
-const METRICS_POLL_INTERVAL_MS = 5_000
-
 type TimeRange = "15m" | "1h" | "6h" | "24h"
 
 interface NodeMetricsChartsProps {
@@ -45,9 +41,6 @@ interface NodeMetricPoint {
   diskReadMb: number
   diskWriteMb: number
   diskPercent: number
-  swapUsedMb?: number
-  swapTotalMb?: number
-  swapPercent?: number
 }
 
 export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
@@ -88,9 +81,6 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
             Math.round((p.diskWriteKbps / 1024) * 10) / 10
           ),
           diskPercent: p.diskPercent,
-          swapUsedMb: 0,
-          swapTotalMb: 0,
-          swapPercent: p.swapPercent,
         }
       })
       setPoints(mapped)
@@ -106,14 +96,10 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
     cardWidth - CHART_PADDING.left - CHART_PADDING.right
   )
 
-  // Determine if swap is active on this node
   const activePoint =
     hoverIndex !== null && hoverIndex < points.length
       ? points[hoverIndex]
       : points[points.length - 1]
-  const hasSwap = points.some(
-    (p) => (p.swapTotalMb ?? 0) > 0 || (p.swapUsedMb ?? 0) > 0
-  )
 
   // Derived CPU values
   const cpuValues = React.useMemo(() => points.map((p) => p.cpu), [points])
@@ -209,30 +195,6 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
     [diskWriteCoords, cardWidth]
   )
 
-  // Derived Swap values (if any)
-  const swapValues = React.useMemo(
-    () => points.map((p) => p.swapUsedMb ?? 0),
-    [points]
-  )
-  const peakSwapMb = Math.max(...swapValues, 10)
-  const maxSwapMb = Math.max(
-    ...points.map((p) => p.swapTotalMb ?? 0),
-    peakSwapMb,
-    512
-  )
-  const swapCoords = React.useMemo(
-    () => getChartCoordinates(swapValues, 0, maxSwapMb, cardWidth),
-    [swapValues, maxSwapMb, cardWidth]
-  )
-  const swapLine = React.useMemo(
-    () => buildSmoothChartLine(swapCoords, cardWidth),
-    [swapCoords, cardWidth]
-  )
-  const swapArea = React.useMemo(
-    () => buildSmoothChartArea(swapCoords, cardWidth),
-    [swapCoords, cardWidth]
-  )
-
   const activeIndex = hoverIndex !== null ? hoverIndex : points.length - 1
 
   if (points.length === 0) {
@@ -240,9 +202,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
       <div className="flex h-64 flex-col items-center justify-center gap-2 border border-border text-center">
         <Activity className="size-5 text-muted-foreground" />
         <p className="text-xs font-medium text-foreground">
-          {isMetricsPending
-            ? "Loading node metrics…"
-            : "No metric samples yet"}
+          {isMetricsPending ? "Loading node metrics…" : "No metric samples yet"}
         </p>
         <p className="max-w-xs text-xs text-muted-foreground">
           Charts fill in once this node reports metrics for the selected window.
@@ -254,7 +214,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
   return (
     <div className="space-y-4">
       {/* Telemetry Header & Range Selector Toolbar */}
-      <div className="flex flex-col gap-3 border border-border bg-card tk-enter p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="tk-enter flex flex-col gap-3 border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
           <Activity className="size-4 shrink-0 text-primary" />
           <div>
@@ -262,14 +222,14 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
               <h2 className="text-sm font-semibold text-foreground">
                 Node resources
               </h2>
-              <span className="tk-label inline-flex items-center gap-1 bg-muted px-1.5 py-0.5 text-muted-foreground">
+              <span className="inline-flex items-center gap-1 bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
                 <span className="size-1.5 animate-pulse bg-emerald-500" />
-                Live Agent Stream
+                Polled every 15s
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Continuous time-series performance metrics for {node.name} (
-              {node.ipAddress})
+              Time-series performance metrics for {node.name} ({node.ipAddress}
+              ), refreshed by polling
             </p>
           </div>
         </div>
@@ -301,7 +261,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
       {/* 2-Column Responsive Charts Grid */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* 1. CPU Utilization Chart */}
-        <div className="flex flex-col border border-border bg-card tk-enter p-4">
+        <div className="tk-enter flex flex-col border border-border bg-card p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Cpu className="size-4 text-primary" />
@@ -310,13 +270,12 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
               </span>
             </div>
             <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-              {node.totalCores} vCPUs • Load:{" "}
-              {((node.cpuPercent / 100) * 2.1).toFixed(2)}
+              {node.totalCores} vCPUs
             </span>
           </div>
 
           <div className="mt-2 flex items-baseline gap-3 font-mono">
-            <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
+            <span className="font-heading text-2xl font-bold tracking-tight text-foreground tabular-nums">
               {activePoint?.cpu ?? node.cpuPercent}%
             </span>
             <span className="text-xs text-muted-foreground">
@@ -441,7 +400,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 2. RAM Memory Allocation Chart */}
-        <div className="flex flex-col border border-border bg-card tk-enter p-4">
+        <div className="tk-enter flex flex-col border border-border bg-card p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Server className="size-4 text-emerald-500" />
@@ -455,7 +414,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
           </div>
 
           <div className="mt-2 flex items-baseline gap-3 font-mono">
-            <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
+            <span className="font-heading text-2xl font-bold tracking-tight text-foreground tabular-nums">
               {activePoint?.ramGb ??
                 ((node.totalMemoryGb * node.memoryPercent) / 100).toFixed(
                   1
@@ -591,7 +550,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 3. Network Throughput (I/O) Chart */}
-        <div className="flex flex-col border border-border bg-card tk-enter p-4">
+        <div className="tk-enter flex flex-col border border-border bg-card p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Network className="size-4 text-sky-400" />
@@ -756,7 +715,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 4. Disk I/O (Read / Write) & Pool Chart */}
-        <div className="flex flex-col border border-border bg-card tk-enter p-4">
+        <div className="tk-enter flex flex-col border border-border bg-card p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <HardDrive className="size-4 text-amber-500" />
@@ -918,109 +877,6 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
               })}
             </svg>
           </div>
-        </div>
-
-        {/* 5. Swap Space Chart (jika ada / conditional) */}
-        <div className="flex flex-col border border-border bg-card tk-enter p-4 lg:col-span-2">
-          {hasSwap ? (
-            <>
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-2">
-                  <Database className="size-4 text-indigo-500" />
-                  <span className="font-heading text-sm font-semibold text-foreground">
-                    Swap Memory Allocation
-                  </span>
-                </div>
-                <span className="bg-indigo-500/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-indigo-500">
-                  Total Swap: {maxSwapMb} MB
-                </span>
-              </div>
-
-              <div className="mt-2 flex items-baseline gap-3 font-mono">
-                <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
-                  {activePoint?.swapUsedMb ?? 0} MB
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  Used:{" "}
-                  <span className="font-semibold text-indigo-500">
-                    {activePoint?.swapPercent ?? 0}%
-                  </span>{" "}
-                  • Available:{" "}
-                  {Math.max(0, maxSwapMb - (activePoint?.swapUsedMb ?? 0))} MB
-                </span>
-              </div>
-
-              <div className="relative mt-3 w-full">
-                <svg
-                  viewBox={`0 0 ${cardWidth} ${CHART_HEIGHT}`}
-                  className="h-auto w-full overflow-hidden select-none"
-                  onMouseLeave={() => setHoverIndex(null)}
-                >
-                  <defs>
-                    <linearGradient
-                      id={`node-swap-${node.id}`}
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="0%"
-                        stopColor="var(--color-foreground)"
-                        stopOpacity="0.25"
-                      />
-                      <stop
-                        offset="100%"
-                        stopColor="var(--color-foreground)"
-                        stopOpacity="0.0"
-                      />
-                    </linearGradient>
-                  </defs>
-
-                  {swapArea && (
-                    <path d={swapArea} fill={`url(#node-swap-${node.id})`} />
-                  )}
-                  {swapLine && (
-                    <path
-                      d={swapLine}
-                      fill="none"
-                      stroke="var(--color-foreground)"
-                      strokeWidth="1.25"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  )}
-                </svg>
-              </div>
-            </>
-          ) : (
-            <div className="flex flex-col justify-between gap-3 py-2 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center">
-                  <Database className="size-4 text-muted-foreground" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      Swap Space Allocation
-                    </h3>
-                    <span className="border border-border/80 bg-muted/40 px-2 py-0.5 font-mono text-xs text-muted-foreground">
-                      No Swap Configured
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Swap partition is disabled on this node. Linux
-                    container hosts operate with swap disabled for strict cgroup
-                    memory isolation and to prevent I/O thrashing.
-                  </p>
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5 self-start font-mono text-xs text-emerald-500 sm:self-auto">
-                <CheckCircle2 className="size-3.5" />
-                <span>Deterministic Memory Guard</span>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>

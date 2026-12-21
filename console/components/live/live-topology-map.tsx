@@ -119,9 +119,10 @@ export function LiveTopologyMap({
     return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${end.x.toFixed(2)} ${end.y.toFixed(2)}`
   }
 
-  // Identify Master hub node or default to the first node
+  // Only a node that actually reports the master role is the hub; without
+  // one there is no master to label or draw arcs to.
   const masterNode = React.useMemo(() => {
-    return nodes.find((n) => n.role === NODE_ROLE.MASTER) || nodes[0]
+    return nodes.find((n) => n.role === NODE_ROLE.MASTER)
   }, [nodes])
 
   const masterGeo: NodeGeo | null = React.useMemo(() => {
@@ -266,40 +267,6 @@ export function LiveTopologyMap({
     }[]
   >([])
 
-  // Live Node RPS Tracker
-  const [nodeRps, setNodeRps] = React.useState<Record<string, number>>({})
-  const nodeHitsRef = React.useRef<Record<string, number[]>>({})
-
-  // Compute live moving requests per second (RPS) per node
-  React.useEffect(() => {
-    if (!isStreaming) return
-
-    const rpsInterval = setInterval(() => {
-      const now = Date.now()
-      const windowMs = 4000
-      const nextRps: Record<string, number> = {}
-
-      for (const node of nodes) {
-        const hits = nodeHitsRef.current[node.id] || []
-        const recentHits = hits.filter((t) => now - t <= windowMs)
-        nodeHitsRef.current[node.id] = recentHits
-
-        if (recentHits.length > 0) {
-          nextRps[node.id] = Math.max(
-            1,
-            Math.round(recentHits.length / (windowMs / 1000))
-          )
-        } else {
-          nextRps[node.id] = 0
-        }
-      }
-
-      setNodeRps(nextRps)
-    }, 1000)
-
-    return () => clearInterval(rpsInterval)
-  }, [isStreaming, nodes])
-
   const processedTrafficIds = React.useRef<Set<string>>(new Set())
   const activeTimers = React.useRef<NodeJS.Timeout[]>([])
 
@@ -338,11 +305,6 @@ export function LiveTopologyMap({
       if (ev.statusCode >= 500) color = "#ef4444"
       else if (ev.statusCode >= 400) color = "#f59e0b"
       else if (ev.statusCode >= 300) color = "#38bdf8"
-
-      if (!nodeHitsRef.current[targetItem.node.id]) {
-        nodeHitsRef.current[targetItem.node.id] = []
-      }
-      nodeHitsRef.current[targetItem.node.id].push(Date.now())
 
       const rippleId = `ripple-${ev.id}`
       setActiveRipples((prev) => [
@@ -952,25 +914,6 @@ export function LiveTopologyMap({
                     onPlaceNode ? "cursor-grab touch-none" : "cursor-pointer"
                   )}
                 >
-                  {/* Live Node RPS Badge */}
-                  {(nodeRps[node.id] || 0) > 0 && !isDead && (
-                    <div className="pointer-events-none absolute -top-5.5 left-1/2 -translate-x-1/2">
-                      <span
-                        className={cn(
-                          "py-0.2 inline-flex items-center gap-1 border px-1.5 font-mono text-xs font-bold whitespace-nowrap transition-colors",
-                          (nodeRps[node.id] || 0) > 35
-                            ? "border-red-500/50 bg-red-950/90 text-red-300"
-                            : (nodeRps[node.id] || 0) > 15
-                              ? "border-amber-500/50 bg-amber-950/90 text-amber-300"
-                              : "border-emerald-500/50 bg-emerald-950/90 text-emerald-300"
-                        )}
-                      >
-                        <span className="size-1 animate-pulse bg-current" />
-                        <span>{nodeRps[node.id]} rps</span>
-                      </span>
-                    </div>
-                  )}
-
                   {/* Ephemeral HTTP arrival ripple ring */}
                   {activeRipples
                     .filter((r) => r.nodeId === node.id)
@@ -1036,7 +979,11 @@ export function LiveTopologyMap({
                       <span
                         className={cn(
                           "size-1.5 shrink-0",
-                          isDead ? "bg-red-500" : "animate-pulse bg-emerald-500"
+                          isDead
+                            ? "bg-red-500"
+                            : node.status === NODE_STATUS.DEGRADED
+                              ? "bg-amber-500"
+                              : "animate-pulse bg-emerald-500"
                         )}
                       />
                       <span>{geo.city}</span>
@@ -1048,10 +995,14 @@ export function LiveTopologyMap({
                         <span
                           className={cn(
                             "font-semibold",
-                            isDead ? "text-red-400" : "text-emerald-500"
+                            isDead
+                              ? "text-red-400"
+                              : node.status === NODE_STATUS.DEGRADED
+                                ? "text-amber-500"
+                                : "text-emerald-500"
                           )}
                         >
-                          {isDead ? "OFFLINE" : "ONLINE"}
+                          {node.status.toUpperCase()}
                         </span>
                       )}
                     </span>
@@ -1104,13 +1055,15 @@ export function LiveTopologyMap({
                         {/* Status indicator */}
                         <span
                           className={cn(
-                            "tk-label px-1.5 py-0.5",
+                            "px-1.5 py-0.5 tk-label",
                             isDead
                               ? "border border-red-500/40 bg-red-500/15 text-red-600 dark:text-red-400"
-                              : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                              : node.status === NODE_STATUS.DEGRADED
+                                ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                                : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                           )}
                         >
-                          {isDead ? "OFFLINE" : "ONLINE"}
+                          {node.status.toUpperCase()}
                         </span>
 
                         {/* Direct Close Button */}
@@ -1169,12 +1122,10 @@ export function LiveTopologyMap({
 
                       <div className="border-t border-border pt-3">
                         <span className="flex items-center gap-1 text-[9.5px] text-muted-foreground">
-                          <Layers className="size-2.5" /> Containers
+                          <Layers className="size-2.5" /> Services
                         </span>
                         <div className="font-bold text-foreground">
-                          {isDead
-                            ? "0 active"
-                            : `${node.runningContainers} active`}
+                          {node.servicesCount}
                         </div>
                       </div>
 
@@ -1408,7 +1359,7 @@ export function LiveTopologyMap({
                     </h3>
                     <span
                       className={cn(
-                        "tk-label py-0.2 px-1.5",
+                        "py-0.2 px-1.5 tk-label",
                         selectedNode.role === NODE_ROLE.MASTER
                           ? "bg-muted text-primary"
                           : "bg-muted text-muted-foreground"
@@ -1427,7 +1378,7 @@ export function LiveTopologyMap({
               <div className="flex items-center gap-1.5">
                 <span
                   className={cn(
-                    "tk-label px-2 py-0.5",
+                    "px-2 py-0.5 tk-label",
                     selectedNode.status === NODE_STATUS.OFFLINE
                       ? "bg-red-500/15 text-red-500"
                       : "bg-emerald-500/15 text-emerald-500"
@@ -1478,12 +1429,10 @@ export function LiveTopologyMap({
               </div>
               <div className="border-t border-border pt-3">
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Layers className="size-3" /> Containers
+                  <Layers className="size-3" /> Services
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
-                  {selectedNode.status === NODE_STATUS.OFFLINE
-                    ? "0 active"
-                    : `${selectedNode.runningContainers} active`}
+                  {selectedNode.servicesCount}
                 </div>
               </div>
               <div className="border-t border-border pt-3">

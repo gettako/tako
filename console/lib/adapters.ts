@@ -235,6 +235,8 @@ export function adaptNode(node: ApiNode): ClusterNode {
     totalCores: node.cpuTotalCores || 0,
     totalMemoryGb: Math.round((totalMemoryMb / 1024) * 10) / 10,
     diskTotalGb: Math.round(diskTotalGb * 10) / 10,
+    // Legacy alias of servicesCount, not a container count; kept because
+    // ClusterNode still requires the field. Label it "Services" in the UI.
     runningContainers: node.servicesCount || 0,
     servicesCount: node.servicesCount || 0,
     networkRxKbps: node.usage?.networkRxKbps,

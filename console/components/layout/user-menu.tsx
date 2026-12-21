@@ -71,12 +71,7 @@ export function UserMenu() {
           id={currentUser?.id}
           name={currentUser?.name}
           avatarUrl={currentUser?.avatarUrl}
-          fallback="SI"
           className="size-full text-xs"
-        />
-        <span
-          className="absolute -right-0.5 -bottom-0.5 size-2.5 border-2 border-background bg-emerald-500"
-          title="Cluster Admin Online"
         />
       </button>
 
@@ -93,27 +88,26 @@ export function UserMenu() {
                 id={currentUser?.id}
                 name={currentUser?.name}
                 avatarUrl={currentUser?.avatarUrl}
-                fallback="SI"
                 className="size-9 border border-border text-xs"
               />
               <div className="flex min-w-0 flex-col">
                 <span className="truncate text-xs font-bold text-foreground">
-                  {currentUser?.name || "Supian M"}
+                  {currentUser?.name || currentUser?.email || "Account"}
                 </span>
-                <span className="truncate font-mono text-xs text-muted-foreground">
-                  {currentUser?.email || "operator@gettako.dev"}
-                </span>
+                {currentUser?.email && (
+                  <span className="truncate font-mono text-xs text-muted-foreground">
+                    {currentUser.email}
+                  </span>
+                )}
               </div>
             </div>
-            <div className="mt-2 flex items-center justify-between">
-              <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-primary capitalize">
-                {currentUser?.role === "admin" ? "Admin" : "Member"}
-              </span>
-              <span className="flex items-center gap-1 font-mono text-xs text-emerald-500">
-                <span className="size-1.5 bg-emerald-500" />
-                Online
-              </span>
-            </div>
+            {currentUser?.role && (
+              <div className="mt-2">
+                <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-primary capitalize">
+                  {currentUser.role}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Navigation Links */}

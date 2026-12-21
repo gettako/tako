@@ -27,13 +27,8 @@ import {
   type SelectOption,
 } from "@/components/ui/searchable-select"
 import { useCreateProject } from "@/hooks/use-projects"
-import { usePlatformData } from "@/context/platform-data-context"
 import { useZodForm } from "@/hooks/use-zod-form"
-import {
-  PROJECT_ENVIRONMENT,
-  Project,
-  ProjectEnvironment,
-} from "@/types/platform"
+import { PROJECT_ENVIRONMENT, ProjectEnvironment } from "@/types/platform"
 
 export const projectFieldsSchema = z.object({
   name: z
@@ -61,25 +56,21 @@ export const projectFieldsSchema = z.object({
   ]),
 })
 
-const createProjectSchema = projectFieldsSchema.extend({
-  selectedNode: z.string().trim().min(1, "Select a target node."),
-})
-
 export const ENVIRONMENT_OPTIONS: SelectOption[] = [
   {
     value: PROJECT_ENVIRONMENT.PRODUCTION,
     label: "Production",
-    description: "Services on your nodes",
+    description: "Environment label for this project",
   },
   {
     value: PROJECT_ENVIRONMENT.STAGING,
     label: "Staging",
-    description: "Pre-production validation stack",
+    description: "Environment label for this project",
   },
   {
     value: PROJECT_ENVIRONMENT.PREVIEW,
     label: "Preview",
-    description: "Ephemeral testing branch",
+    description: "Environment label for this project",
   },
 ]
 
@@ -92,7 +83,6 @@ export function CreateProjectDialog({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
-  const { nodes } = usePlatformData()
   const createProjectMutation = useCreateProject()
   const [internalOpen, setInternalOpen] = React.useState(false)
   const isControlled = open !== undefined
@@ -105,27 +95,8 @@ export function CreateProjectDialog({
   const [environment, setEnvironment] = React.useState<ProjectEnvironment>(
     PROJECT_ENVIRONMENT.PRODUCTION
   )
-  const [selectedNode, setSelectedNode] = React.useState(
-    nodes[0]?.id || "node-master-sg"
-  )
-  const { errors, validate, clearError } = useZodForm(createProjectSchema)
-
-  const nodeOptions: SelectOption[] = React.useMemo(() => {
-    if (nodes.length === 0) {
-      return [
-        {
-          value: "node-master-sg",
-          label: "node-master-sg (Default Master)",
-          description: "142.250.190.46 - Singapore (master)",
-        },
-      ]
-    }
-    return nodes.map((n) => ({
-      value: n.id,
-      label: `${n.name} (${n.location.code})`,
-      description: `${n.ipAddress} - ${n.location.name} (${n.role})`,
-    }))
-  }, [nodes])
+  const [submitError, setSubmitError] = React.useState<string | null>(null)
+  const { errors, validate, clearError } = useZodForm(projectFieldsSchema)
 
   const handleNameChange = (val: string) => {
     setName(val)
@@ -139,24 +110,33 @@ export function CreateProjectDialog({
     )
   }
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (createProjectMutation.isPending) return
     const valid = validate({
       name,
       slug,
       description,
       environment,
-      selectedNode,
     })
     if (!valid) return
 
-    createProjectMutation.mutate({
-      name: name.trim(),
-      slug: slug || name.trim().toLowerCase(),
-      description:
-        description.trim() || "Managed deployment group orchestrated via gRPC",
-      environment,
-    })
+    setSubmitError(null)
+    try {
+      await createProjectMutation.mutateAsync({
+        name: name.trim(),
+        slug: slug || name.trim().toLowerCase(),
+        description: description.trim(),
+        environment,
+      })
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to create project."
+      )
+      return
+    }
     setName("")
     setSlug("")
     setDescription("")
@@ -173,8 +153,8 @@ export function CreateProjectDialog({
             <DialogTitle>Create Project</DialogTitle>
           </div>
           <DialogDescription>
-            Group related services, manage environment scopes, and coordinate
-            node deployment targets.
+            Group related services under one project. Each service picks its own
+            target node when it is created.
           </DialogDescription>
         </DialogHeader>
 
@@ -198,10 +178,7 @@ export function CreateProjectDialog({
                 }
                 className="text-xs"
               />
-              <FieldError
-                id="create-project-name-error"
-                className="text-xs"
-              >
+              <FieldError id="create-project-name-error" className="text-xs">
                 {errors.name}
               </FieldError>
             </Field>
@@ -222,10 +199,7 @@ export function CreateProjectDialog({
                 }
                 className="font-mono text-xs"
               />
-              <FieldError
-                id="create-project-slug-error"
-                className="text-xs"
-              >
+              <FieldError id="create-project-slug-error" className="text-xs">
                 {errors.slug}
               </FieldError>
             </Field>
@@ -255,49 +229,36 @@ export function CreateProjectDialog({
               </FieldError>
             </Field>
 
-            <div className="grid grid-cols-2 gap-3">
-              <Field data-invalid={Boolean(errors.environment)}>
-                <FieldLabel className="text-xs">Environment</FieldLabel>
-                <SearchableSelect
-                  value={environment}
-                  onChange={(val) => {
-                    setEnvironment(val as ProjectEnvironment)
-                    clearError("environment")
-                  }}
-                  options={ENVIRONMENT_OPTIONS}
-                  placeholder="Select environment..."
-                  searchPlaceholder="Filter environment..."
-                />
-                <FieldError
-                  id="create-project-environment-error"
-                  className="text-xs"
-                >
-                  {errors.environment}
-                </FieldError>
-              </Field>
-
-              <Field data-invalid={Boolean(errors.selectedNode)}>
-                <FieldLabel className="text-xs">Primary Target Node</FieldLabel>
-                <SearchableSelect
-                  value={selectedNode}
-                  onChange={(val) => {
-                    setSelectedNode(val)
-                    clearError("selectedNode")
-                  }}
-                  options={nodeOptions}
-                  placeholder="Select target node..."
-                  searchPlaceholder="Search nodes by name or IP..."
-                />
-                <FieldError
-                  id="create-project-node-error"
-                  className="text-xs"
-                >
-                  {errors.selectedNode}
-                </FieldError>
-              </Field>
-            </div>
+            <Field data-invalid={Boolean(errors.environment)}>
+              <FieldLabel className="text-xs">Environment</FieldLabel>
+              <SearchableSelect
+                value={environment}
+                onChange={(val) => {
+                  setEnvironment(val as ProjectEnvironment)
+                  clearError("environment")
+                }}
+                options={ENVIRONMENT_OPTIONS}
+                placeholder="Select environment..."
+                searchPlaceholder="Filter environment..."
+              />
+              <FieldError
+                id="create-project-environment-error"
+                className="text-xs"
+              >
+                {errors.environment}
+              </FieldError>
+            </Field>
           </FieldGroup>
         </form>
+
+        {submitError && (
+          <div
+            role="alert"
+            className="border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
+          >
+            {submitError}
+          </div>
+        )}
 
         <DialogFooter className="gap-2 sm:gap-3">
           <DialogClose

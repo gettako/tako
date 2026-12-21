@@ -93,37 +93,6 @@ function BranchField({
   )
 }
 
-function BuildPathField({
-  value,
-  label,
-  errorId,
-  error,
-  onChange,
-}: {
-  value: string
-  label: string
-  errorId: string
-  error?: string
-  onChange: (value: string) => void
-}) {
-  return (
-    <Field data-invalid={Boolean(error)}>
-      <FieldLabel className="text-xs">{label}</FieldLabel>
-      <Input
-        placeholder="/"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? errorId : undefined}
-        className="font-mono text-xs"
-      />
-      <FieldError id={errorId} className="text-xs">
-        {error}
-      </FieldError>
-    </Field>
-  )
-}
-
 export function SourceSection({
   form,
   set,
@@ -155,33 +124,17 @@ export function SourceSection({
     })
   )
 
-  const branchAndPath = (
-    branchLabel: string,
-    pathLabel: string,
-    prefix: string
-  ) => (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <BranchField
-        value={form.gitBranch}
-        label={branchLabel}
-        errorId={`${prefix}-branch-error`}
-        error={errors.gitBranch}
-        onChange={(value) => {
-          set({ gitBranch: value })
-          clearError("gitBranch")
-        }}
-      />
-      <BuildPathField
-        value={form.rootDirectory}
-        label={pathLabel}
-        errorId={`${prefix}-root-error`}
-        error={errors.rootDirectory}
-        onChange={(value) => {
-          set({ rootDirectory: value })
-          clearError("rootDirectory")
-        }}
-      />
-    </div>
+  const branchField = (branchLabel: string, prefix: string) => (
+    <BranchField
+      value={form.gitBranch}
+      label={branchLabel}
+      errorId={`${prefix}-branch-error`}
+      error={errors.gitBranch}
+      onChange={(value) => {
+        set({ gitBranch: value })
+        clearError("gitBranch")
+      }}
+    />
   )
 
   return (
@@ -290,11 +243,7 @@ export function SourceSection({
               </FieldError>
             </Field>
           </div>
-          {branchAndPath(
-            "Git Branch",
-            "Root Directory / Build Path",
-            "service"
-          )}
+          {branchField("Git Branch", "service")}
         </div>
       )}
 
@@ -320,11 +269,7 @@ export function SourceSection({
               {errors.publicGitUrl}
             </FieldError>
           </Field>
-          {branchAndPath(
-            "Branch / Tag / Ref",
-            "Build Context Subdirectory",
-            "service-public"
-          )}
+          {branchField("Branch / Tag / Ref", "service-public")}
         </div>
       )}
 

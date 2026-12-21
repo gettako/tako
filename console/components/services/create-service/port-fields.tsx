@@ -3,11 +3,8 @@ import { Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { SearchableSelect } from "@/components/ui/searchable-select"
-import type { RestartPolicy } from "@/lib/create-service"
 
 import { patchAt, type SectionProps } from "./shared"
-import { RESTART_POLICY_OPTIONS } from "./templates"
 
 interface PortFieldsProps extends SectionProps {
   error: string | null
@@ -71,7 +68,7 @@ export function PortFields({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {numberField({
           id: "service-host-port-error",
           label: "Host Port",
@@ -104,23 +101,6 @@ export function PortFields({
             clearError("replicas")
           },
         })}
-        <Field data-invalid={Boolean(errors.restartPolicy)}>
-          <FieldLabel className="text-xs">Restart Policy</FieldLabel>
-          <SearchableSelect
-            value={form.restartPolicy}
-            onChange={(val) => {
-              set({ restartPolicy: val as RestartPolicy })
-              clearError("restartPolicy")
-            }}
-            aria-label="Restart Policy"
-            options={RESTART_POLICY_OPTIONS}
-            placeholder="Select restart policy..."
-            searchPlaceholder="Search restart policy..."
-          />
-          <FieldError id="service-restart-policy-error" className="text-xs">
-            {errors.restartPolicy}
-          </FieldError>
-        </Field>
       </div>
 
       <label className="flex cursor-pointer items-start gap-2.5 text-xs">
@@ -132,10 +112,12 @@ export function PortFields({
         />
         <span className="leading-snug">
           <span className="block font-medium text-foreground">
-            Publish port directly on host (0.0.0.0)
+            Publish the host port directly on the host (0.0.0.0)
           </span>
           <span className="text-xs text-muted-foreground">
-            Leave unchecked to keep traffic private to Traefik / localhost.
+            Binds the Host Port above to the container port. Leave unchecked to
+            keep traffic private to Traefik / localhost; the host port is then
+            unused.
           </span>
         </span>
       </label>
@@ -218,7 +200,7 @@ export function PortFields({
                       protocol: e.target.value === "udp" ? "udp" : "tcp",
                     })
                   }
-                  className="tk-label h-8 border border-border bg-background px-2 sm:col-span-2"
+                  className="h-8 border border-border bg-background px-2 tk-label sm:col-span-2"
                 >
                   <option value="tcp">TCP</option>
                   <option value="udp">UDP</option>
