@@ -144,3 +144,23 @@ func TestPageIsPlainAndWhite(t *testing.T) {
 		t.Error("the domain is set in a monospace font")
 	}
 }
+
+// What the watermark lacks says why the domain is empty.
+func TestWatermarkShowsTheState(t *testing.T) {
+	undeployed := getState(New(), "a.example.com", "text/html", http.MethodGet, "").Body.String()
+	stopped := getState(New(), "a.example.com", "text/html", http.MethodGet, "stopped").Body.String()
+	if strings.Contains(undeployed, "<rect") || !strings.Contains(undeployed, "#d1fae5") {
+		t.Error("undeployed: no centre square, pale green corner dot")
+	}
+	if !strings.Contains(stopped, "<rect") || strings.Contains(stopped, "#d1fae5") {
+		t.Error("stopped: centre square, grey corner dot")
+	}
+	if !strings.Contains(undeployed, "#ff552e") || !strings.Contains(stopped, "#a8a29e") {
+		t.Error("the status dot is orange when undeployed and grey when stopped")
+	}
+	for _, body := range []string{undeployed, stopped} {
+		if strings.Contains(body, "{{") {
+			t.Errorf("unfilled placeholder in page:\n%s", body)
+		}
+	}
+}
