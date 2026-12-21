@@ -64,7 +64,7 @@ export const passwordSchema = z
     newPassword: z
       .string()
       .min(10, "Password must be at least 10 characters long.")
-      .regex(/[A-Z]/, "tk-label Include at least one letter.")
+      .regex(/[A-Z]/, "Include at least one uppercase letter.")
       .regex(/[0-9]/, "Include at least one number.")
       .regex(/[^A-Za-z0-9]/, "Include at least one special character."),
     confirmPassword: z.string().min(1, "Confirm your new password."),
