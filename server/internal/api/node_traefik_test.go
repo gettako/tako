@@ -116,7 +116,8 @@ func TestNodeTraefikConfigurationAPI(t *testing.T) {
 		t.Errorf("unexpected updated config: %+v", updatedCfg)
 	}
 
-	// 4. POST /api/v1/nodes/{id}/traefik/reload -> reloads routing and returns 200
+	// 4. POST /api/v1/nodes/{id}/traefik/reload -> dispatches nothing: the file
+	// provider applies changes on its own, so the route must not claim a reload.
 	reloadReq := httptest.NewRequest(http.MethodPost, "/api/v1/nodes/"+nodeID+"/traefik/reload", nil)
 	reloadW := httptest.NewRecorder()
 	router.ServeHTTP(reloadW, reloadReq)
@@ -125,8 +126,8 @@ func TestNodeTraefikConfigurationAPI(t *testing.T) {
 	}
 	var reloadResp map[string]any
 	_ = json.Unmarshal(reloadW.Body.Bytes(), &reloadResp)
-	if reloadResp["success"] != true {
-		t.Errorf("expected reload success=true, got %v", reloadResp["success"])
+	if reloadResp["reloaded"] != false {
+		t.Errorf("expected reloaded=false, got %v", reloadResp["reloaded"])
 	}
 
 	// 4b. POST /api/v1/nodes/{id}/traefik/upgrade -> dispatches upgrade sequence and returns 200/202
