@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"gettako.dev/tako/internal/events"
@@ -40,8 +42,10 @@ type Orchestrator struct {
 	masterNodeID string
 	pki          *pki.Authority
 
-	deployQ    deployQueue
-	reconciler deployReconciler
+	deployQ          deployQueue
+	placeholderOn    atomic.Bool
+	placeholderSyncs sync.Map // nodeID -> *placeholderSyncState
+	reconciler       deployReconciler
 }
 
 // New initializes an Orchestrator with database, event bus, and session stores.
