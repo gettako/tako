@@ -134,3 +134,24 @@ sequenceDiagram
     Server->>DB: Update deployment record
     Server->>Console: Stream final state to UI
 ```
+
+## Resource usage
+
+Measured with `docker stats` on the maintainer's own production cluster
+(four nodes, real workloads) on 22 December 2026, at idle between
+deployments:
+
+| Component | RAM | CPU |
+| :--- | :--- | :--- |
+| `tako-server` (master) | ~32 MiB | under 1% |
+| `tako-console` | ~53 MiB | ~0% |
+| `tako-agent` (each node) | 9–11 MiB | under 1% |
+| Traefik (each node) | 62–106 MiB, by routes served | under 1% |
+
+The whole master stack — server, console, agent and Traefik — idles at
+about 160 MiB. An agent node adds roughly 10 MiB for TAKO itself, plus
+Traefik. Your applications need whatever they need on top; builds are the
+main CPU and memory spike, and they run on the node being deployed to.
+
+These are one cluster's numbers on one date, not a benchmark. Measure
+your own with `docker stats` after installing.
