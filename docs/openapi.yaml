@@ -3084,6 +3084,35 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/system/database:
+    get:
+      summary: Get the size of the SQLite database
+      description: Returns the on-disk size of the master's SQLite database file and of its write-ahead log, in bytes. available is false when the database has no file.
+      operationId: getSystemDatabase
+      tags:
+      - System
+      responses:
+        '200':
+          description: Database size
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - available
+                - sizeBytes
+                - walBytes
+                properties:
+                  available:
+                    type: boolean
+                  sizeBytes:
+                    type: integer
+                    format: int64
+                  walBytes:
+                    type: integer
+                    format: int64
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
   /api/v1/system/version:
     get:
       summary: Get Tako system version and update status
