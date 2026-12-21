@@ -323,6 +323,9 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		// POST /api/v1/nodes/{id}/traefik/reload
 		r.With(RequireAdmin).Post("/{id}/traefik/reload", handleReloadNodeTraefik(orch))
 
+		// GET /api/v1/nodes/{id}/traefik/version
+		r.Get("/{id}/traefik/version", handleNodeTraefikVersion(orch))
+
 		// POST /api/v1/nodes/{id}/traefik/upgrade
 		r.With(RequireAdmin).Post("/{id}/traefik/upgrade", handleUpgradeNodeTraefik(orch))
 

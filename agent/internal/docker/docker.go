@@ -875,3 +875,33 @@ func extractServiceSlug(containerName, fallbackSlug string) string {
 	}
 	return clean
 }
+
+// ImageTag is the tag of an image reference, "v3.8.3" for "traefik:v3.8.3". An untagged reference,
+// or one pinned by digest only, has no tag and gives "".
+func ImageTag(image string) string {
+	if i := strings.Index(image, "@"); i >= 0 {
+		image = image[:i]
+	}
+	slash := strings.LastIndex(image, "/")
+	colon := strings.LastIndex(image, ":")
+	if colon < 0 || colon < slash {
+		return ""
+	}
+	return image[colon+1:]
+}
+
+// TraefikVersions reports the tag the node's Traefik container runs and the tag this release pins.
+func (c *Client) TraefikVersions(ctx context.Context) (current, pinned string, err error) {
+	pinned = ImageTag(TraefikImage)
+	if c == nil || c.cli == nil {
+		return "", pinned, fmt.Errorf("docker client not available")
+	}
+	info, err := c.cli.ContainerInspect(ctx, "tako-traefik")
+	if err != nil {
+		return "", pinned, err
+	}
+	if info.Config != nil {
+		current = ImageTag(info.Config.Image)
+	}
+	return current, pinned, nil
+}

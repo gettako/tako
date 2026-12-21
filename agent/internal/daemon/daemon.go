@@ -820,6 +820,23 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
+		if action == "traefik-version" {
+			cur, pinned, verErr := d.dockerCli.TraefikVersions(context.Background())
+			raw, _ := json.Marshal(map[string]string{"current": cur, "pinned": pinned})
+			msg := string(raw)
+			if verErr != nil {
+				msg = verErr.Error()
+			}
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: verErr == nil, Message: msg},
+				},
+			})
+			return
+		}
+
 		if action == "update-traefik" {
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
 				TaskId: taskID,

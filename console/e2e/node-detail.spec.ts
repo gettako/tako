@@ -46,6 +46,14 @@ test.describe("Node detail page", () => {
       })
     )
 
+    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/traefik/version`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ current: "v3.1.0", pinned: "v3.8.3" }),
+      })
+    )
+
     await page.goto(`/nodes/${MOCK_NODE.id}`)
     await expect(page.getByText(MOCK_NODE.name).first()).toBeVisible()
     await expect(page.getByText(MOCK_NODE.dockerVersion).first()).toBeVisible()
@@ -82,6 +90,7 @@ test.describe("Node detail page", () => {
     await page.getByRole("button", { name: /Upgrade Traefik Engine/ }).click()
     const dialog = page.getByRole("dialog")
     await expect(dialog.getByText(/briefly interrupted/)).toBeVisible()
+    await expect(dialog.getByText(/Running v3\.1\.0, this release pins v3\.8\.3/)).toBeVisible()
     await expect(dialog.getByText(/zero-downtime|latest/i)).toHaveCount(0)
     expect(upgrades).toBe(0)
     await dialog.getByRole("button", { name: "Cancel" }).click()

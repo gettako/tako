@@ -1,23 +1,23 @@
-import { withDeployDrain } from "@/lib/drain"
-import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api"
-import type { ClusterDomainConfig } from "@/types/platform"
+import { withDeployDrain } from "@/lib/drain";
+import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api";
+import type { ClusterDomainConfig } from "@/types/platform";
 
 export interface TraefikConfigFileMeta {
-  name: string
-  path: string
-  size: number
-  updatedAt: string
-  isCustom: boolean
-  type: string
+  name: string;
+  path: string;
+  size: number;
+  updatedAt: string;
+  isCustom: boolean;
+  type: string;
 }
 
 export interface TraefikConfigFileFull extends TraefikConfigFileMeta {
-  content: string
+  content: string;
 }
 
 export interface VerifyDomainResult {
-  ok: boolean
-  message: string
+  ok: boolean;
+  message: string;
 }
 
 export const DEFAULT_TRAEFIK_STATIC_YAML = `global:
@@ -57,7 +57,7 @@ certificatesResolvers:
       storage: "/acme.json"
       httpChallenge:
         entryPoint: web
-`
+`;
 
 export const DEFAULT_TAKO_CONSOLE_YAML = `# Dynamic configuration for Tako Console reverse proxy
 http:
@@ -91,7 +91,7 @@ http:
       loadBalancer:
         servers:
           - url: "http://tako-console:3000"
-`
+`;
 
 export const NEW_FILE_STARTER_TEMPLATE = `# Dynamic routing configuration for service
 http:
@@ -110,15 +110,15 @@ http:
       loadBalancer:
         servers:
           - url: "http://tako-app-my-service:8080"
-`
+`;
 
 export async function getDomainConfig(): Promise<ClusterDomainConfig> {
-  const raw = await apiGet<Record<string, unknown>>("/settings")
-  const domain = (raw.domain_settings || {}) as Record<string, unknown>
+  const raw = await apiGet<Record<string, unknown>>("/settings");
+  const domain = (raw.domain_settings || {}) as Record<string, unknown>;
   const stored =
     raw.platform_settings && typeof raw.platform_settings === "object"
       ? (raw.platform_settings as Record<string, unknown>)
-      : {}
+      : {};
 
   return {
     domain: String(domain.domain || stored.clusterDomain || ""),
@@ -136,29 +136,29 @@ export async function getDomainConfig(): Promise<ClusterDomainConfig> {
     sslIssuer: domain.sslIssuer ? String(domain.sslIssuer) : undefined,
     sslExpiresAt: domain.sslExpiresAt ? String(domain.sslExpiresAt) : undefined,
     dnsVerified: Boolean(domain.dnsVerified),
-  }
+  };
 }
 
 export async function updateDomainConfig(
-  config: Partial<ClusterDomainConfig>
+  config: Partial<ClusterDomainConfig>,
 ): Promise<void> {
-  await apiPut("/settings/domain_settings", { value: config })
+  await apiPut("/settings/domain_settings", { value: config });
 }
 
 export async function verifyDomain(
   domain: string,
-  ip?: string
+  ip?: string,
 ): Promise<VerifyDomainResult> {
   try {
     const res = await apiPost<{ ok?: boolean; message?: string }>(
       "/settings/domain/verify",
-      { domain, ip }
-    )
+      { domain, ip },
+    );
     return {
       ok: res.ok ?? true,
       message:
         res.message || `DNS A-Record verified successfully for ${domain}`,
-    }
+    };
   } catch (err) {
     return {
       ok: false,
@@ -166,26 +166,26 @@ export async function verifyDomain(
         err instanceof Error
           ? err.message
           : "Domain verification failed. Check DNS propagation.",
-    }
+    };
   }
 }
 
 export async function reloadTraefik(nodeId?: string): Promise<{ ok: boolean }> {
   const endpoint = nodeId
     ? `/nodes/${nodeId}/traefik/reload`
-    : "/traefik/reload"
-  return apiPost<{ ok: boolean }>(endpoint, {})
+    : "/traefik/reload";
+  return apiPost<{ ok: boolean }>(endpoint, {});
 }
 
 export async function getNodeTraefikFiles(
   nodeId: string,
-  isMaster = false
+  isMaster = false,
 ): Promise<TraefikConfigFileMeta[]> {
   try {
     const data = await apiGet<TraefikConfigFileMeta[]>(
-      `/nodes/${nodeId}/traefik/files`
-    )
-    return isMaster ? data : data.filter((f) => f.name !== "tako.yml")
+      `/nodes/${nodeId}/traefik/files`,
+    );
+    return isMaster ? data : data.filter((f) => f.name !== "tako.yml");
   } catch {
     const fallbackFiles: TraefikConfigFileMeta[] = [
       {
@@ -196,7 +196,7 @@ export async function getNodeTraefikFiles(
         isCustom: false,
         type: "yaml",
       },
-    ]
+    ];
     if (isMaster) {
       fallbackFiles.push({
         name: "tako.yml",
@@ -205,26 +205,26 @@ export async function getNodeTraefikFiles(
         updatedAt: new Date().toISOString(),
         isCustom: false,
         type: "yaml",
-      })
+      });
     }
-    return fallbackFiles
+    return fallbackFiles;
   }
 }
 
 export async function getNodeTraefikFile(
   nodeId: string,
-  fileName: string
+  fileName: string,
 ): Promise<TraefikConfigFileFull> {
   try {
     return await apiGet<TraefikConfigFileFull>(
-      `/nodes/${nodeId}/traefik/files/${encodeURIComponent(fileName)}`
-    )
+      `/nodes/${nodeId}/traefik/files/${encodeURIComponent(fileName)}`,
+    );
   } catch {
-    let content = NEW_FILE_STARTER_TEMPLATE
+    let content = NEW_FILE_STARTER_TEMPLATE;
     if (fileName === "traefik.yml") {
-      content = DEFAULT_TRAEFIK_STATIC_YAML
+      content = DEFAULT_TRAEFIK_STATIC_YAML;
     } else if (fileName === "tako.yml") {
-      content = DEFAULT_TAKO_CONSOLE_YAML
+      content = DEFAULT_TAKO_CONSOLE_YAML;
     }
     return {
       name: fileName,
@@ -234,36 +234,51 @@ export async function getNodeTraefikFile(
       isCustom: fileName !== "traefik.yml" && fileName !== "tako.yml",
       type: "yaml",
       content,
-    }
+    };
   }
 }
 
 export async function saveNodeTraefikFile(
   nodeId: string,
   fileName: string,
-  content: string
+  content: string,
 ): Promise<void> {
   await apiPut(
     `/nodes/${nodeId}/traefik/files/${encodeURIComponent(fileName)}`,
-    { content }
-  )
+    { content },
+  );
 }
 
 export async function deleteNodeTraefikFile(
   nodeId: string,
-  fileName: string
+  fileName: string,
 ): Promise<void> {
   await apiDelete(
-    `/nodes/${nodeId}/traefik/files/${encodeURIComponent(fileName)}`
-  )
+    `/nodes/${nodeId}/traefik/files/${encodeURIComponent(fileName)}`,
+  );
 }
 
 export async function reloadNodeTraefik(nodeId: string): Promise<void> {
-  await apiPost(`/nodes/${nodeId}/traefik/reload`, {})
+  await apiPost(`/nodes/${nodeId}/traefik/reload`, {});
 }
 
 export async function upgradeNodeTraefik(nodeId: string): Promise<void> {
   await withDeployDrain((force) =>
-    apiPost(`/nodes/${nodeId}/traefik/upgrade${force ? "?force=true" : ""}`, {})
-  )
+    apiPost(
+      `/nodes/${nodeId}/traefik/upgrade${force ? "?force=true" : ""}`,
+      {},
+    ),
+  );
+}
+
+export interface NodeTraefikVersion {
+  current: string;
+  pinned: string;
+}
+
+/** The Traefik tag the node runs and the tag this release pins; empty when the agent is offline. */
+export async function getNodeTraefikVersion(
+  nodeId: string,
+): Promise<NodeTraefikVersion> {
+  return apiGet<NodeTraefikVersion>(`/nodes/${nodeId}/traefik/version`);
 }
