@@ -19,7 +19,6 @@ import {
   HardDrive,
   Layers,
   MoreHorizontal,
-  Radio,
   RotateCw,
   Server,
   Shield,
@@ -28,7 +27,6 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { CodeHighlighter } from "@/components/ui/code-highlighter"
 import { motion } from "motion/react"
 import { Flag } from "@/components/ui/flag"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -53,6 +51,7 @@ import {
 import { copyToClipboard } from "@/lib/clipboard"
 import { activeStatusDotClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
+import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
 import { OsIcon } from "@/components/ui/os-icon"
 import {
   NODE_ROLE,
@@ -66,7 +65,6 @@ const STATUS_RESET_MS = 3000
 export const NODE_DETAIL_TAB = {
   METRICS: "metrics",
   CONTAINERS: "containers",
-  TELEMETRY: "telemetry",
   TRAEFIK: "traefik",
 } as const
 
@@ -456,14 +454,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               style={{ width: `${node.cpuPercent}%` }}
             />
           </div>
-          <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
-            <span>Load Avg (1m, 5m, 15m)</span>
-            <span className="font-medium text-foreground">
-              {((node.cpuPercent / 100) * 2.1).toFixed(2)},{" "}
-              {((node.cpuPercent / 100) * 1.8).toFixed(2)},{" "}
-              {((node.cpuPercent / 100) * 1.4).toFixed(2)}
-            </span>
-          </div>
         </div>
 
         {/* Memory Gauge */}
@@ -510,17 +500,15 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             <span className="font-heading tabular-nums text-2xl font-bold text-foreground">
               {node.diskPercent}%
             </span>
-            <span className="text-xs text-muted-foreground">overlay2 pool</span>
+            <span className="text-xs text-muted-foreground">
+              {node.diskTotalGb} GB
+            </span>
           </div>
           <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
             <div
               className="h-full bg-muted-foreground/60 transition-all duration-240"
               style={{ width: `${node.diskPercent}%` }}
             />
-          </div>
-          <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
-            <span>Mount /var/lib/docker</span>
-            <span className="font-medium text-foreground">healthy</span>
           </div>
         </div>
 
@@ -537,14 +525,39 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 {node.dockerVersion}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Transport:</span>
-              <span className="font-semibold text-emerald-500">mTLS 1.3</span>
-            </div>
+            {node.agentVersion && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Agent:</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate font-semibold text-foreground">
+                    {node.agentVersion}
+                  </span>
+                  <AgentBuildBadge build={node.agentBuild} />
+                </span>
+              </div>
+            )}
+            {node.kernelVersion && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Kernel:</span>
+                <span className="truncate text-foreground">
+                  {node.kernelVersion}
+                </span>
+              </div>
+            )}
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Last Heartbeat:</span>
               <span className="text-foreground">{node.lastHeartbeat}</span>
             </div>
+            {node.networkRxKbps !== undefined &&
+              node.networkTxKbps !== undefined && (
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Network:</span>
+                  <span className="text-foreground tabular-nums">
+                    rx {node.networkRxKbps.toFixed(1)} · tx{" "}
+                    {node.networkTxKbps.toFixed(1)} kB/s
+                  </span>
+                </div>
+              )}
           </div>
         </div>
       </div>
@@ -597,27 +610,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           <span className="py-0.2 bg-muted px-1.5 font-mono text-xs">
             {containers.length}
           </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab(NODE_DETAIL_TAB.TELEMETRY)}
-          className={cn(
-            "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
-            activeTab === NODE_DETAIL_TAB.TELEMETRY
-              ? "font-semibold text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {activeTab === NODE_DETAIL_TAB.TELEMETRY && (
-            <motion.div
-              layoutId="node-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-            />
-          )}
-          <Radio className="size-3.5" />
-          <span>Agent Report</span>
         </button>
 
         <button
@@ -793,48 +785,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 </table>
               </div>
             )}
-          </div>
-        )}
-
-        {/* Tab 2: Latest agent report */}
-        {activeTab === NODE_DETAIL_TAB.TELEMETRY && (
-          <div className="space-y-3">
-            <div className="flex flex-col gap-2 font-mono text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-2">
-                <span
-                  className={cn(
-                    "size-2",
-                    node.agentConnected ? "bg-emerald-500" : "bg-red-500"
-                  )}
-                />
-                <span className="font-medium text-foreground">
-                  {node.agentConnected
-                    ? "Agent connected"
-                    : "Agent not connected"}
-                </span>
-              </div>
-              <span>Last heartbeat: {node.lastHeartbeat}</span>
-            </div>
-
-            <CodeHighlighter
-              language="log"
-              code={[
-                `# Latest values reported by the agent on ${node.name} (${node.ipAddress})`,
-                `cpu: ${node.cpuPercent}%`,
-                `memory: ${memoryUsedGb}/${node.totalMemoryGb} GB (${node.memoryPercent}%)`,
-                `disk: ${node.diskPercent}% of ${node.diskTotalGb} GB`,
-                `containers: ${containers.length}`,
-                ...(node.networkRxKbps !== undefined &&
-                node.networkTxKbps !== undefined
-                  ? [
-                      `network: rx ${node.networkRxKbps.toFixed(1)} kB/s, tx ${node.networkTxKbps.toFixed(1)} kB/s`,
-                    ]
-                  : []),
-              ].join("\n")}
-              maxHeight="max-h-[500px]"
-              showLineNumbers={true}
-              showCopy={true}
-            />
           </div>
         )}
 
