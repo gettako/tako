@@ -248,26 +248,9 @@ export function ServiceSettingsView({
   const [isSavingGeneral, setIsSavingGeneral] = React.useState(false)
 
   // Domains state
-  const [domains, setDomains] = React.useState<ServiceDomain[]>(() => {
-    return (
-      service.domains || [
-        {
-          id: "dom-1",
-          domain: `${service.slug}.edge.gettako.dev`,
-          path: "/",
-          internalPath: "/",
-          entryPoint: "websecure",
-          https: true,
-          sslStatus: "active",
-          targetContainer: mainContainer?.name,
-          targetPort: mainContainerPort?.port ?? 443,
-          targetProtocol: mainContainerPort?.protocol ?? "tcp",
-          isPrimary: true,
-          createdAt: "2026-09-12",
-        },
-      ]
-    )
-  })
+  const [domains, setDomains] = React.useState<ServiceDomain[]>(
+    () => service.domains || []
+  )
   const [newDomainInput, setNewDomainInput] = React.useState("")
   const [newDomainPath, setNewDomainPath] = React.useState("/")
   const [newDomainInternalPath, setNewDomainInternalPath] = React.useState("/")
@@ -289,8 +272,6 @@ export function ServiceSettingsView({
     domain: string
     dns: DomainDnsResult
   } | null>(null)
-  const [forceHttps, setForceHttps] = React.useState(true)
-  const [http3Enabled, setHttp3Enabled] = React.useState(true)
 
   const selectedDomainContainer =
     serviceContainers.find(
@@ -1370,67 +1351,6 @@ export function ServiceSettingsView({
                 </div>
               </div>
 
-              {/* Edge Proxy Options */}
-              <div className="space-y-3 pt-2">
-                <span className="text-xs font-semibold text-foreground">
-                  Proxy configuration
-                </span>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between text-xs">
-                    <div>
-                      <div className="font-medium text-foreground">
-                        Force HTTPS Redirect
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        Redirect HTTP port 80 to 443 TLS
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      aria-label="Toggle force HTTPS redirect"
-                      onClick={() => setForceHttps(!forceHttps)}
-                      className={cn(
-                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
-                        forceHttps ? "bg-primary" : "bg-muted"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "pointer-events-none inline-block size-4 transform bg-white transition-transform",
-                          forceHttps ? "translate-x-4" : "translate-x-0"
-                        )}
-                      />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-border pt-4 text-xs">
-                    <div>
-                      <div className="font-medium text-foreground">
-                        HTTP/3 QUIC Acceleration
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        Serve HTTP/3 over UDP
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      aria-label="Toggle HTTP/3 QUIC acceleration"
-                      onClick={() => setHttp3Enabled(!http3Enabled)}
-                      className={cn(
-                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
-                        http3Enabled ? "bg-emerald-500" : "bg-muted"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "pointer-events-none inline-block size-4 transform bg-white transition-transform",
-                          http3Enabled ? "translate-x-4" : "translate-x-0"
-                        )}
-                      />
-                    </button>
-                  </div>
-                </div>
-              </div>
             </div>
           )}
 
