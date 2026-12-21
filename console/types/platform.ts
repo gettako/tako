@@ -371,6 +371,8 @@ export interface PlatformSettings {
   dnsProvider?: "http01" | "cloudflare"
   cloudflareApiToken?: string
   customDnsIp?: string
+  // Show the small Tako credit on the page a domain serves while nothing is deployed (default on)
+  placeholderBranding?: boolean
   // Backup schedule
   backupSchedule?: BackupScheduleConfig
 }
