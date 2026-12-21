@@ -10,13 +10,18 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 Latest partial pass: 2026-12-21, four-node cluster on
-`nightly+6a90f79`: placeholder page including the router-name fix on
-the node that broke (#176), inline Compose domain target (#182),
-Traefik version display and upgrade refusal (#162), avatar upload
-after the migration repair (#165), automatic node country location
-(#102); restart count partial — image services report it, Compose
-services report nothing (#171), and a node rename is overwritten
-when its agent registers again (#190). Earlier the same day on
+`nightly+7cbd528`: node disk prune on the demo node reported
+6,154,321,816 bytes reclaimed and disk usage fell by the same
+amount, with every container and volume still present (#191); an
+operator-set node name survived an agent restart (#190); Compose
+restart count partial — containers now match their service, but
+samples drop in and out between polls so multi-container stacks
+rarely report every container at once (#171). Earlier the same day
+on `nightly+6a90f79`: placeholder page including the router-name
+fix on the node that broke (#176), inline Compose domain target
+(#182), Traefik version display and upgrade refusal (#162), avatar
+upload after the migration repair (#165), automatic node country
+location (#102). Earlier the same day on
 `nightly+8db95ea`: placeholder page (partial, #176 reopened), inline
 Compose domain target, Traefik upgrade refusal. Earlier the same day on `nightly+403a9c3`
 (v0.4.0): third worker joined, project editing, node OS logo, node
@@ -195,9 +200,18 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   every node reported `locationSource: auto` with its country, and
   the console cards show the country name with no manual placement
   (2026-12-21, #102)
-- ❌ A node rename does not survive its agent registering again: after
-  a platform update restarted every agent, all renamed nodes were
-  back to their node ids (2026-12-21, #190)
+- ✅ An operator-set node name survives its agent registering again:
+  all four nodes renamed, the demo node's agent restarted, and the
+  name was still the operator's afterwards. The deploy that carried
+  the fix had already reverted three names before the new master
+  was answering, so they were set once more (2026-12-21, #190)
+- ✅ Node disk prune removes dangling images and build cache and
+  reports real numbers: on the demo node the agent reported 40
+  images deleted and 6,154,321,816 bytes reclaimed (5,997,910,463
+  of it build cache), disk usage fell from 32,050,221,056 to
+  25,897,398,272 bytes, and the container and volume lists were
+  identical before and after, every service healthy
+  (2026-12-21, #191)
 - ✅ Commit-based build identity on master and agents; update check against
   the upstream branch
 - ✅ One-click OTA update of a two-node cluster, worker before master,
@@ -320,11 +334,15 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 
 ## Observability
 
-- ⚠️ Restart count and last exit per container: image services report
-  `containers` with restartCount, exitCode, startedAt and oomKilled
-  in the API, but every Compose service reports none — its containers
-  carry no service labels and their names do not reduce to the
-  service slug, so the telemetry never matches (2026-12-21, #171)
+- ⚠️ Restart count and last exit per container: Compose containers
+  now match their service and report restartCount, exitCode,
+  startedAt and oomKilled, and single-container and four-container
+  stacks reported every container on every poll. But samples drop
+  in and out: over five polls 20 seconds apart a six-container
+  stack reported 4–5 containers, a three-container stack 1–2, and
+  one single-container service reported none on three polls, while
+  Docker showed every container running throughout
+  (2026-12-21, #171)
 
 - ✅ Container logs readable from the console and API
 - ✅ Service metrics returned (freshness questioned in #86)
