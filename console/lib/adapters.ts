@@ -557,7 +557,7 @@ export function adaptService(service: ApiService): ProjectService {
         internalPath: "/",
         entryPoint: "websecure",
         https: true,
-        sslStatus: "active" as const,
+        sslStatus: "pending" as const,
         targetContainer: `tako-app-${service.slug}`,
         targetPort: ports[0] || 80,
         targetProtocol: "tcp" as const,
