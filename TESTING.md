@@ -1,19 +1,23 @@
 # Manual testing checklist
 
-Live verification log for Tako on a real two-node cluster (master + external
-worker). Each entry records what was exercised against running servers, not
-just unit tests. Update the date and result when an area is retested; a pass
+Live verification log for Tako on a real cluster (master + external
+workers; three nodes since 2026-12-21). Each entry records what was
+exercised against running servers, not just unit tests. Update the date and result when an area is retested; a pass
 older than the code it covered is a claim, not evidence.
 
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-19, cluster on `dev+6d218fc` (registry
-credentials, autoscaling retest, canonical route retest, password
-change, CLI reset-password, honest control-plane labels, stable
-release images). Latest manual check: 2026-12-19, passkey with real
-Bitwarden confirmed working by the maintainer (#144), and the
+Latest partial pass: 2026-12-21, three-node cluster on
+`nightly+403a9c3` (v0.4.0): third worker joined, project editing,
+node OS logo, node detail honesty, code editor scroll, Traefik upgrade
+confirmation, compose own-network routing; avatar upload failed on
+this cluster (#165, migration number collision). Previous partial
+pass: 2026-12-19, cluster on `dev+6d218fc` (registry credentials,
+autoscaling retest, canonical route retest, password change, CLI
+reset-password, honest control-plane labels, stable release images).
+Latest manual check: 2026-12-19, passkey with real Bitwarden confirmed working by the maintainer (#144), and the
 compose-from-git default path retested live on `nightly+febf185` (#147).
 
 ## Deploy sources
@@ -80,6 +84,14 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 - ✅ Maintenance mode on a live domain: enabling returns 503 on the
   canonical and custom domains, disabling restores 200 and healthy
   status (2026-12-18)
+- ✅ Compose service with its own bridge network and a domain targeting
+  its web container: container attached to both its own network and
+  `tako-network` on deploy, domain answered 200 instead of 502;
+  disposable service removed after (2026-12-21, #157)
+- ❌ Domain passed inline at Compose service creation skips
+  targetService validation and generates a route to a container that
+  does not exist, so the domain returns 502 while the service reports
+  healthy (2026-12-21, #182)
 - ✅ WebSocket behind a Tako domain: upgrade handshake returns 101 and
   an echo frame round-trips through the ingress (2026-12-18)
 - ✅ Large upload through the ingress: 50 MB POST body received intact
@@ -139,6 +151,20 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 
 - ✅ Worker enrollment over mTLS with one-time token and CA fingerprint
   pinning; external worker verified (2026-12-17)
+- ✅ Third worker joined the production cluster over mTLS, ingress
+  restricted to that worker's address, node online with agent and
+  Traefik healthy (2026-12-21)
+- ✅ Node OS shown as logo only in card and table lists, full OS name
+  in the logo tooltip; node detail shows logo plus full OS text
+  (2026-12-21, #159)
+- ✅ Node detail has no duplicated Agent Report tab and no invented
+  load average or hardcoded health/transport claims; Agent & Engine
+  card shows agent version, Docker Engine version, kernel, heartbeat,
+  and network rx/tx (2026-12-21, #160)
+- ⚠️ Traefik upgrade opens a confirmation dialog stating the pinned
+  image pull, container recreate, and brief ingress interruption, and
+  can be cancelled; the node's current Traefik version is still not
+  shown before confirming (2026-12-21, #162)
 - ✅ Commit-based build identity on master and agents; update check against
   the upstream branch
 - ✅ One-click OTA update of a two-node cluster, worker before master,
@@ -179,6 +205,11 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 - ✅ Invite flow end to end: invited member accepted, logged in,
   listed services, was refused an admin-only action with 403, and
   reusing the invite token was rejected (2026-12-19)
+- ❌ Avatar upload on a cluster that already consumed migration version
+  18 before `user_avatars` existed: valid PNG returns 500 "Could not
+  save the avatar" because the table was never created; non-image
+  files are correctly rejected with 400. Fresh installs unaffected
+  (2026-12-21, #165)
 - ✅ Expired invite is rejected with "This invitation has expired"
   (2026-12-19)
 - ✅ Password change: wrong current password rejected, old password
@@ -221,6 +252,11 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   removed, replaced with one honest DNS hint (#50)
 - ✅ GitHub App connect return flow reports success with account and repo
   count (#53)
+- ✅ Project name, slug, description, and environment editable; a slug
+  conflict returns the server's 409 (2026-12-21, #158)
+- ✅ Traefik config code editor scrolled to the bottom of a file with
+  the line-number gutter and code staying aligned in one scroll
+  container (2026-12-21, #161)
 
 ## Installer and first run
 
