@@ -115,8 +115,14 @@ export async function upgradeNodeTraefik(
   )
 }
 
-export async function pruneNodeDisk(id: string): Promise<void> {
-  await apiPost(`/nodes/${id}/prune`, {})
+export interface PruneNodeDiskResult {
+  spaceReclaimedBytes: number
+  imagesDeleted: number
+  buildCacheDeletedBytes: number
+}
+
+export async function pruneNodeDisk(id: string): Promise<PruneNodeDiskResult> {
+  return apiPost<PruneNodeDiskResult>(`/nodes/${id}/prune`, {})
 }
 
 export async function getNodeMetrics(

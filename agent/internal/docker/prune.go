@@ -4,43 +4,48 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/docker/docker/api/types/build"
+	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/filters"
-	"github.com/docker/docker/api/types/image"
 )
 
-// diskPruner is the part of the Docker client a disk prune needs.
-type diskPruner interface {
-	ImagesPrune(ctx context.Context, pruneFilters filters.Args) (image.PruneReport, error)
-	BuildCachePrune(ctx context.Context, opts build.CachePruneOptions) (*build.CachePruneReport, error)
+// PruneResult is what a disk prune actually removed.
+type PruneResult struct {
+	ImagesDeleted          int    `json:"imagesDeleted"`
+	ImagesBytes            uint64 `json:"imagesBytes"`
+	BuildCacheDeleted      int    `json:"buildCacheDeleted"`
+	BuildCacheDeletedBytes uint64 `json:"buildCacheDeletedBytes"`
+	SpaceReclaimedBytes    uint64 `json:"spaceReclaimedBytes"`
 }
 
-// PruneDisk removes dangling images and, when buildCache is set, unused build cache, and reports
-// what it removed. It never touches volumes, and Docker keeps any image that a container (running
-// or stopped) still uses, so images of Tako services stay.
-func (c *Client) PruneDisk(ctx context.Context, buildCache bool) (string, error) {
+// danglingImages selects untagged images. Docker still keeps any of them that a container, running
+// or stopped, was created from, so a service's own images are never removed.
+func danglingImages() filters.Args {
+	return filters.NewArgs(filters.Arg("dangling", "true"))
+}
+
+// Prune removes dangling images and, when buildCache is set, build cache that no build is using
+// (all=true also drops cache that is only unused, not dangling). It never touches containers,
+// tagged images or volumes: Tako's data lives in volumes.
+func (c *Client) Prune(ctx context.Context, buildCache, all bool) (PruneResult, error) {
+	var res PruneResult
 	if c == nil || c.cli == nil {
-		return "", fmt.Errorf("docker client not available")
+		return res, fmt.Errorf("docker client not available")
 	}
-	return pruneDisk(ctx, c.cli, buildCache)
-}
-
-func pruneDisk(ctx context.Context, p diskPruner, buildCache bool) (string, error) {
-	images, err := p.ImagesPrune(ctx, filters.NewArgs(filters.Arg("dangling", "true")))
+	imgs, err := c.cli.ImagesPrune(ctx, danglingImages())
 	if err != nil {
-		return "", fmt.Errorf("remove dangling images: %w", err)
+		return res, fmt.Errorf("could not prune images: %w", err)
 	}
-	removed := len(images.ImagesDeleted)
-	reclaimed := images.SpaceReclaimed
-	msg := fmt.Sprintf("removed %d dangling images", removed)
-
+	res.ImagesDeleted = len(imgs.ImagesDeleted)
+	res.ImagesBytes = imgs.SpaceReclaimed
 	if buildCache {
-		report, err := p.BuildCachePrune(ctx, build.CachePruneOptions{})
+		cache, err := c.cli.BuildCachePrune(ctx, types.BuildCachePruneOptions{All: all})
 		if err != nil {
-			return "", fmt.Errorf("%s, then the build cache prune failed: %w", msg, err)
+			res.SpaceReclaimedBytes = res.ImagesBytes
+			return res, fmt.Errorf("pruned %d images but not the build cache: %w", res.ImagesDeleted, err)
 		}
-		reclaimed += report.SpaceReclaimed
-		msg += fmt.Sprintf(" and %d build cache records", len(report.CachesDeleted))
+		res.BuildCacheDeleted = len(cache.CachesDeleted)
+		res.BuildCacheDeletedBytes = cache.SpaceReclaimed
 	}
-	return fmt.Sprintf("%s, reclaimed %.1f MB", msg, float64(reclaimed)/(1024*1024)), nil
+	res.SpaceReclaimedBytes = res.ImagesBytes + res.BuildCacheDeletedBytes
+	return res, nil
 }

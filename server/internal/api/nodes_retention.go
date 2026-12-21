@@ -2,6 +2,7 @@ package api
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -34,11 +35,23 @@ type PruneNodeDiskRequest struct {
 	PruneBuildCache bool `json:"pruneBuildCache,omitempty"`
 }
 
-// PruneNodeDiskResponse carries the agent's own report of what the prune removed.
+// PruneNodeDiskResponse is what the agent reported it removed.
 type PruneNodeDiskResponse struct {
-	Success bool   `json:"success"`
-	Message string `json:"message"`
+	Success                bool   `json:"success"`
+	Message                string `json:"message"`
+	SpaceReclaimedBytes    uint64 `json:"spaceReclaimedBytes"`
+	ImagesDeleted          int    `json:"imagesDeleted"`
+	BuildCacheDeletedBytes uint64 `json:"buildCacheDeletedBytes"`
 }
+
+// pruneAction is the agent action for a prune: dangling images, plus build cache when asked.
+func pruneAction(buildCache, all bool) string {
+	raw, _ := json.Marshal(map[string]bool{"buildCache": buildCache, "all": all})
+	return "prune:" + string(raw)
+}
+
+// pruneTimeout allows for a large build cache on a slow disk.
+const pruneTimeout = 5 * time.Minute
 
 func handleGetNodeRetention(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -145,23 +158,30 @@ func handlePruneNodeDisk(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		// Without a request body the node's stored retention policy decides about the build cache.
 		var req PruneNodeDiskRequest
-		if DecodeJSON(r, &req) != nil {
-			req = PruneNodeDiskRequest{PruneBuildCache: true}
-			if policy, perr := orch.Queries().GetNodeRetentionPolicy(r.Context(), id); perr == nil {
-				req.PruneBuildCache = policy.PruneBuildCache == 1
-			}
-		}
-		action := "prune"
-		if req.PruneBuildCache {
-			action = "prune-build-cache"
+		_ = DecodeJSON(r, &req)
+
+		// The node's retention policy decides on build cache unless the request asks for it.
+		buildCache := req.PruneBuildCache
+		if policy, perr := orch.Queries().GetNodeRetentionPolicy(r.Context(), id); perr == nil {
+			buildCache = buildCache || policy.PruneBuildCache == 1
+		} else if errors.Is(perr, sql.ErrNoRows) {
+			buildCache = true // the default policy prunes build cache
 		}
 
-		// A failed prune is reported as failed; success carries what the agent says it removed.
-		report, err := orch.DispatchContainerActionWithResult(r.Context(), id, "tako-agent", action, 2*time.Minute)
+		// A failed dispatch, or an agent that could not prune, is a failed prune.
+		msg, err := orch.DispatchContainerActionWithResult(r.Context(), id, "tako-agent", pruneAction(buildCache, req.All), pruneTimeout)
 		if err != nil {
 			RespondError(w, http.StatusBadGateway, "The agent did not prune the disk: "+err.Error())
+			return
+		}
+		var report struct {
+			ImagesDeleted          int    `json:"imagesDeleted"`
+			BuildCacheDeletedBytes uint64 `json:"buildCacheDeletedBytes"`
+			SpaceReclaimedBytes    uint64 `json:"spaceReclaimedBytes"`
+		}
+		if err := json.Unmarshal([]byte(msg), &report); err != nil {
+			RespondError(w, http.StatusBadGateway, "The agent answered the prune with something unreadable. It may be an older version: update it.")
 			return
 		}
 
@@ -175,8 +195,11 @@ func handlePruneNodeDisk(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		})
 
 		RespondJSON(w, http.StatusOK, PruneNodeDiskResponse{
-			Success: true,
-			Message: fmt.Sprintf("%s: %s", node.Name, report),
+			Success:                true,
+			Message:                fmt.Sprintf("Removed %d images on node %s and reclaimed %d bytes.", report.ImagesDeleted, node.Name, report.SpaceReclaimedBytes),
+			SpaceReclaimedBytes:    report.SpaceReclaimedBytes,
+			ImagesDeleted:          report.ImagesDeleted,
+			BuildCacheDeletedBytes: report.BuildCacheDeletedBytes,
 		})
 	}
 }

@@ -1,5 +1,6 @@
 "use client"
 
+import { formatBytes } from "@/lib/adapters"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import * as React from "react"
 import { useScrollActiveTab } from "@/hooks/use-scroll-active-tab"
@@ -123,7 +124,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const [isRestartingAgent, setIsRestartingAgent] = React.useState(false)
   const [agentRestartSuccess, setAgentRestartSuccess] = React.useState(false)
   const [isPruning, setIsPruning] = React.useState(false)
-  const [pruneSuccess, setPruneSuccess] = React.useState(false)
+  const [pruneSuccess, setPruneSuccess] = React.useState<string | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
   const [locationDialogOpen, setLocationDialogOpen] = React.useState(false)
   const canEditLocation =
@@ -217,19 +218,20 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     if (!node) return
     setIsPruning(true)
     try {
-      await pruneDiskMutation.mutateAsync(node.id)
-      setPruneSuccess(true)
+      const pruned = await pruneDiskMutation.mutateAsync(node.id)
+      const freed = formatBytes(pruned.spaceReclaimedBytes)
+      setPruneSuccess(`Freed ${freed}`)
       addAuditLog({
         action: "Node Disk Pruned",
         category: "node",
         actor: { name: actorName, type: "user" },
         target: `${node.name} (${node.id})`,
-        details: `Cleaned up dangling images, dead build cache, and reclaimed disk on ${node.ipAddress}`,
+        details: `Removed ${pruned.imagesDeleted} dangling images and reclaimed ${freed} on ${node.ipAddress}`,
         status: "success",
       })
-      setTimeout(() => setPruneSuccess(false), STATUS_RESET_MS)
+      setTimeout(() => setPruneSuccess(null), STATUS_RESET_MS)
     } catch {
-      setPruneSuccess(false)
+      setPruneSuccess(null)
     } finally {
       setIsPruning(false)
     }
@@ -350,7 +352,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           {pruneSuccess && (
             <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
               <CheckCircle2 className="size-3" />
-              <span>Disk pruned</span>
+              <span>{pruneSuccess}</span>
             </span>
           )}
 

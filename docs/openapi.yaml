@@ -819,7 +819,7 @@ paths:
   /api/v1/nodes/{id}/prune:
     post:
       summary: Prune Docker images and build cache on node
-      description: Triggers immediate on-demand disk cleanup for unused Docker images, stopped containers, and build cache layers.
+      description: Triggers immediate on-demand disk cleanup on the node. It removes dangling images and, when the node's retention policy or the request asks for it, build cache. Never removes tagged images, containers or volumes. The numbers are what the agent reported removing. Answers 502 when the agent cannot prune, or is too old to know the action.
       operationId: pruneNodeDisk
       tags:
       - Nodes
@@ -838,9 +838,11 @@ paths:
               properties:
                 all:
                   type: boolean
+                  description: Also drop build cache that is merely unused, not only dangling.
                   example: false
                 pruneBuildCache:
                   type: boolean
+                  description: Prune build cache even if the node's retention policy has it off.
                   example: true
       responses:
         '200':
@@ -866,6 +868,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '502':
+          description: The agent could not prune; the message says why.
   /api/v1/events/nodes:
     get:
       summary: Node real-time SSE event stream
