@@ -13,7 +13,9 @@ agent nodes when you want more machines; see [Nodes](/guides/nodes).
 1 CPU and 1 GB RAM is enough for the master itself; your applications need
 whatever they need on top. Ubuntu, Debian, Rocky Linux and Arch are the
 tested families, on x86_64 or arm64. The full list is in the
-[Quickstart](/quickstart#requirements).
+[Quickstart](/quickstart#requirements). For scale: the whole master stack
+idles at about 160 MiB on the maintainer's production cluster; see
+[Resource usage](/architecture#resource-usage).
 
 ## Which ports have to be open?
 

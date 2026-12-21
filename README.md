@@ -46,8 +46,8 @@ Redis to run next to it.
 
 - **One master, many nodes.** Add a server with one command and deploy to it
   from the same console.
-- **Small footprint.** The agent is about 10 MB, and 1 CPU with 1 GB RAM is
-  enough for the master.
+- **Small footprint.** The agent is about 10 MB and the whole master stack
+  idles at about 160 MB; 1 CPU with 1 GB RAM is enough for the master.
 - **Honest scope.** Docker and Traefik, not Kubernetes. See the
   [limitations](https://docs.gettako.dev/limitations) before you commit.
 
