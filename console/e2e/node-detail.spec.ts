@@ -57,6 +57,12 @@ test.describe("Node detail page", () => {
       page.locator("span.font-mono").filter({ hasText: MOCK_NODE.os }).first()
     ).toBeVisible()
 
+    // Nothing on the page is invented or repeated.
+    await expect(page.getByText("Agent Report")).toHaveCount(0)
+    await expect(page.getByText(/Load Avg/)).toHaveCount(0)
+    await expect(page.getByText("mTLS 1.3")).toHaveCount(0)
+    await expect(page.getByText("Mount /var/lib/docker")).toHaveCount(0)
+
     // Switch to Containers tab and verify service container appears
     await page.getByRole("button", { name: /Containers/i }).click()
     await expect(
