@@ -250,7 +250,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   return (
     <div className="space-y-6">
       {/* Node Header Card */}
-      <div className="flex flex-col gap-5 border border-border bg-card tk-card p-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-5 border border-border bg-card tk-enter p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-4">
           <Flag
             src={node.location.flag}
@@ -672,7 +672,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 </div>
               </div>
             ) : (
-              <div className="overflow-x-auto border border-border bg-card tk-card">
+              <div className="overflow-x-auto border border-border bg-card tk-enter">
                 <table className="w-full text-left text-xs">
                   <thead className="tk-label border-b border-border text-muted-foreground">
                     <tr>

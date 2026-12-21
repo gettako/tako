@@ -323,7 +323,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   return (
     <div className="space-y-6">
       {/* 1. Control plane */}
-      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Sliders}
           title="Tako Control Plane Specifications"
@@ -451,7 +451,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
       {/* 2. Proactive Attention Notice (subsystems that need action, if any) */}
       {attentionItems.length > 0 && (
-        <div className="space-y-2.5 border border-border bg-card tk-card p-4">
+        <div className="space-y-2.5 border border-border bg-card tk-enter p-4">
           <div className="flex items-center gap-2.5 text-xs">
             <Info className="size-4 shrink-0 text-amber-500" />
             <span className="text-foreground">
@@ -492,7 +492,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       )}
 
       {/* 3. Platform Configuration & Subsystem Matrix (8 Domains) */}
-      <div className="space-y-4 border border-border bg-card tk-card p-5 sm:p-6">
+      <div className="space-y-4 border border-border bg-card tk-enter p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Server}
           title="Platform Subsystem & Configuration Readiness"

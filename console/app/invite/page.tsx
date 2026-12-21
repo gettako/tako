@@ -92,7 +92,7 @@ function InviteFormContent() {
           </p>
         </div>
 
-        <div className="border border-border bg-card tk-card p-6">
+        <div className="border border-border bg-card tk-enter p-6">
           {isSuccess ? (
             <div className="flex flex-col items-center space-y-3 py-4 text-center">
               <CheckCircle2 className="size-10 animate-in text-emerald-500 duration-240 slide-in-from-bottom-1" />

@@ -215,7 +215,7 @@ export function DeploymentsQueueView() {
       )}
 
       {/* Active Deployment Queue */}
-      <div className="overflow-hidden border border-border bg-card tk-card">
+      <div className="overflow-hidden border border-border bg-card tk-enter">
         <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
@@ -359,7 +359,7 @@ export function DeploymentsQueueView() {
       </div>
 
       {/* Recent Deployments Across Cluster */}
-      <div className="overflow-hidden border border-border bg-card tk-card">
+      <div className="overflow-hidden border border-border bg-card tk-enter">
         <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">

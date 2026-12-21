@@ -24,7 +24,7 @@ import { NODE_STATUS, SERVICE_STATUS, type ClusterNode } from "@/types/platform"
 
 const FLEET_PREVIEW_COUNT = 6
 
-const CARD = "border border-border bg-card tk-card"
+const CARD = "border border-border bg-card tk-enter"
 const CARD_HEAD =
   "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3"
 

@@ -33,7 +33,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
   const { triggerDeploy, activeDeployingId, nodes } = usePlatformData()
 
   return (
-    <div className="overflow-x-auto border border-border bg-card tk-card">
+    <div className="overflow-x-auto border border-border bg-card tk-enter">
       <table className="w-full text-left text-xs">
         <thead className="tk-label border-b border-border text-muted-foreground">
           <tr>

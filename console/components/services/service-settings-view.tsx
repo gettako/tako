@@ -931,7 +931,7 @@ export function ServiceSettingsView({
         >
           {/* Panel 1: General Settings */}
           {activeSection === "general" && (
-            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
               <div className="border-b border-border pb-4">
                 <h2 className="text-sm font-semibold text-foreground">
                   General Service Settings
@@ -1216,7 +1216,7 @@ export function ServiceSettingsView({
 
           {/* Panel 2: Domains & Routing */}
           {activeSection === "domains" && (
-            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
               <div className="border-b border-border pb-4">
                 <h2 className="text-sm font-semibold text-foreground">
                   Domains & Edge Routing
@@ -1436,7 +1436,7 @@ export function ServiceSettingsView({
 
           {/* Panel 3: Compute & Resources (Spec CPU & RAM per container) */}
           {activeSection === "specs" && (
-            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
               <div className="border-b border-border pb-4">
                 <h2 className="text-sm font-semibold text-foreground">
                   Compute Specs (CPU & RAM per Container)
@@ -1690,7 +1690,7 @@ export function ServiceSettingsView({
 
           {/* Panel 4: Environment Variables */}
           {activeSection === "env" && (
-            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
               <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-foreground">
@@ -1938,7 +1938,7 @@ export function ServiceSettingsView({
 
           {/* Panel 4b: Storage & Persistent Volumes */}
           {activeSection === "volumes" && (
-            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
               <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-foreground">
@@ -2119,7 +2119,7 @@ export function ServiceSettingsView({
 
           {/* Panel 5: Networking & Ports */}
           {activeSection === "networking" && (
-            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
               <div className="border-b border-border pb-4">
                 <h2 className="text-sm font-semibold text-foreground">
                   Networking & Port Mappings
@@ -2289,7 +2289,7 @@ export function ServiceSettingsView({
 
           {/* Panel 6: Health Checks */}
           {activeSection === "health" && (
-            <div className="space-y-6 border border-border bg-card tk-card p-5 sm:p-6">
+            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
               <div className="border-b border-border pb-4">
                 <h2 className="text-sm font-semibold text-foreground">
                   Container Health Check Probes
@@ -2451,7 +2451,7 @@ export function ServiceSettingsView({
 
           {/* Panel: Backups & S3 Storage (Table & Modal Workflow) */}
           {activeSection === "backups" && (
-            <div className="space-y-4 border border-border bg-card tk-card p-5 sm:p-6">
+            <div className="space-y-4 border border-border bg-card tk-enter p-5 sm:p-6">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-foreground">
@@ -2678,7 +2678,7 @@ export function ServiceSettingsView({
 
           {/* Panel 7: Danger Zone */}
           {activeSection === "danger" && (
-            <div className="space-y-6 border border-destructive/40 bg-card tk-card p-5 sm:p-6">
+            <div className="space-y-6 border border-destructive/40 bg-card tk-enter p-5 sm:p-6">
               <div className="border-b border-destructive/30 pb-4">
                 <h2 className="text-sm font-semibold text-destructive">
                   Danger Zone

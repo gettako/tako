@@ -238,7 +238,7 @@ export function ErrorView({
 
       <div className="w-full max-w-2xl space-y-6">
         {/* Main Error Card */}
-        <div className="border border-border bg-card tk-card p-6 sm:p-8">
+        <div className="border border-border bg-card tk-enter p-6 sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
               {/* Status Pill Badge */}
@@ -534,7 +534,7 @@ export function ErrorView({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Link
                 href="/nodes"
-                className="group flex items-center justify-between border border-border bg-card tk-card p-3.5 transition-colors hover:border-foreground"
+                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -554,7 +554,7 @@ export function ErrorView({
 
               <Link
                 href="/projects"
-                className="group flex items-center justify-between border border-border bg-card tk-card p-3.5 transition-colors hover:border-foreground"
+                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -574,7 +574,7 @@ export function ErrorView({
 
               <Link
                 href="/monitor"
-                className="group flex items-center justify-between border border-border bg-card tk-card p-3.5 transition-colors hover:border-foreground"
+                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -594,7 +594,7 @@ export function ErrorView({
 
               <Link
                 href="/audit-logs"
-                className="group flex items-center justify-between border border-border bg-card tk-card p-3.5 transition-colors hover:border-foreground"
+                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">

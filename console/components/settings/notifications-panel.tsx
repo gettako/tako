@@ -161,7 +161,7 @@ export function NotificationsPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Bell}
           title="Notification Channels"

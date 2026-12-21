@@ -174,7 +174,7 @@ export function S3StorageSection({
   return (
     <div className="space-y-6">
       {/* Tab Header Card */}
-      <div className="border border-border bg-card tk-card p-5 sm:p-6">
+      <div className="border border-border bg-card tk-enter p-5 sm:p-6">
         <SettingsSectionHeader
           icon={HardDrive}
           title="S3 & Object Storage Buckets"
@@ -272,7 +272,7 @@ export function S3StorageSection({
                 <div
                   key={b.id}
                   className={cn(
-                    "relative flex flex-col justify-between border bg-card tk-card p-4 transition-all sm:p-5",
+                    "relative flex flex-col justify-between border bg-card tk-enter p-4 transition-all sm:p-5",
                     b.isDefault
                       ? "border-border ring-1 ring-border"
                       : "border-border hover:border-border/80"

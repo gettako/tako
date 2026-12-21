@@ -184,7 +184,7 @@ export function UsersPanel() {
   return (
     <div className="space-y-6">
       {/* 1. Team Members List Card */}
-      <div className="space-y-5 border border-border bg-card tk-card p-5 sm:p-6">
+      <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Users}
           title="Team Members & Permissions"
@@ -322,7 +322,7 @@ export function UsersPanel() {
 
       {/* 2. Active Invites Table */}
       {invites.length > 0 && (
-        <div className="space-y-4 border border-border bg-card tk-card p-5 sm:p-6">
+        <div className="space-y-4 border border-border bg-card tk-enter p-5 sm:p-6">
           <SettingsSectionHeader
             icon={Mail}
             title="Pending Invite Links"

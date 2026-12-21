@@ -524,64 +524,25 @@ table .text-sm {
   animation: tk-draw 200ms var(--tk-ease) forwards;
 }
 
-/*
- * Panels: flat card with blueprint L marks on the four corners. The marks sit
- * over the 1px border, ignore the pointer and grow from 12px to 16px when the
- * panel is hovered or holds focus.
- */
-@property --tk-arm {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 12px;
-}
-
+/* Panels fade in and rise 4px; the stagger stops at the sixth. */
 @layer components {
-  .tk-card {
-    position: relative;
+  .tk-enter {
     animation: tk-rise var(--tk-dur-base) var(--tk-ease) backwards;
   }
-  .tk-card:nth-child(2) {
+  .tk-enter:nth-child(2) {
     animation-delay: 30ms;
   }
-  .tk-card:nth-child(3) {
+  .tk-enter:nth-child(3) {
     animation-delay: 60ms;
   }
-  .tk-card:nth-child(4) {
+  .tk-enter:nth-child(4) {
     animation-delay: 90ms;
   }
-  .tk-card:nth-child(5) {
+  .tk-enter:nth-child(5) {
     animation-delay: 120ms;
   }
-  .tk-card:nth-child(n + 6) {
+  .tk-enter:nth-child(n + 6) {
     animation-delay: 150ms;
-  }
-  .tk-card::after {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    pointer-events: none;
-    z-index: 1;
-    --tk-arm: 12px;
-    --tk-w: 2px;
-    background:
-      linear-gradient(var(--tk-tako), var(--tk-tako)) left top / var(--tk-arm) var(--tk-w),
-      linear-gradient(var(--tk-tako), var(--tk-tako)) left top / var(--tk-w) var(--tk-arm),
-      linear-gradient(var(--tk-tako), var(--tk-tako)) right top / var(--tk-arm) var(--tk-w),
-      linear-gradient(var(--tk-tako), var(--tk-tako)) right top / var(--tk-w) var(--tk-arm),
-      linear-gradient(var(--tk-tako), var(--tk-tako)) left bottom / var(--tk-arm) var(--tk-w),
-      linear-gradient(var(--tk-tako), var(--tk-tako)) left bottom / var(--tk-w) var(--tk-arm),
-      linear-gradient(var(--tk-tako), var(--tk-tako)) right bottom / var(--tk-arm) var(--tk-w),
-      linear-gradient(var(--tk-tako), var(--tk-tako)) right bottom / var(--tk-w) var(--tk-arm);
-    background-repeat: no-repeat;
-    transition: --tk-arm 150ms var(--tk-ease);
-  }
-  .tk-card:hover::after,
-  .tk-card:focus-within::after {
-    --tk-arm: 16px;
-  }
-  /* Clipped panels keep the marks inside the border instead of under the clip. */
-  .tk-card[class*="overflow-"]::after {
-    inset: 0;
   }
 }
 

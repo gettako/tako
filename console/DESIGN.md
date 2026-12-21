@@ -144,7 +144,7 @@ The visual direction draws from the iconic Japanese Tako (octopus) vermilion cor
 
 ## Colors
 
-Light is pure white with warm neutrals; dark is slate. Tako terracotta is used sparingly: the L corners on panels, the primary button, the active menu marker, links and the focus ring. It never fills large areas.
+Light is pure white with warm neutrals; dark is slate. Tako terracotta is used sparingly: the primary button, the active menu marker, links and the focus ring. It never fills large areas.
 
 - **Light:** background and cards `#ffffff`, text `#171412`, muted text `#6b625c`, border `#e7dfda`, hover and table header surface `#faf7f5`.
 - **Dark:** background `#020617` (slate-950), cards and panels `#0f172a` (slate-900), border `#1e293b` (slate-800), text `#f1f5f9`, muted text `#94a3b8`.
@@ -180,7 +180,7 @@ Everything is flat: no shadows, no gradients, no glow, no blur. Layers are told 
 
 No radius anywhere (`--tk-radius: 0`): cards, buttons, inputs, badges, dialogs, avatars and status dots are square. Spinners are the only circles.
 
-- **Corner marks:** every card, panel and dialog (`.tk-card`) carries four L marks, 12x12px, 2px thick, in Tako, drawn over the 1px border by a pseudo-element that ignores the pointer and does not affect layout. They grow to 16px in 150ms on hover or focus inside. Never on chips, badges, table rows or buttons. Panels that clip or scroll their content keep the marks just inside the border.
+- **No corner marks or other panel decoration.** Panels are a 1px border on a flat fill.
 
 ## Motion
 

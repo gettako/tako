@@ -254,7 +254,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
   return (
     <div className="space-y-4">
       {/* Telemetry Header & Range Selector Toolbar */}
-      <div className="flex flex-col gap-3 border border-border bg-card tk-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border border-border bg-card tk-enter p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
           <Activity className="size-4 shrink-0 text-primary" />
           <div>
@@ -301,7 +301,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
       {/* 2-Column Responsive Charts Grid */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* 1. CPU Utilization Chart */}
-        <div className="flex flex-col border border-border bg-card tk-card p-4">
+        <div className="flex flex-col border border-border bg-card tk-enter p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Cpu className="size-4 text-primary" />
@@ -441,7 +441,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 2. RAM Memory Allocation Chart */}
-        <div className="flex flex-col border border-border bg-card tk-card p-4">
+        <div className="flex flex-col border border-border bg-card tk-enter p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Server className="size-4 text-emerald-500" />
@@ -591,7 +591,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 3. Network Throughput (I/O) Chart */}
-        <div className="flex flex-col border border-border bg-card tk-card p-4">
+        <div className="flex flex-col border border-border bg-card tk-enter p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Network className="size-4 text-sky-400" />
@@ -756,7 +756,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 4. Disk I/O (Read / Write) & Pool Chart */}
-        <div className="flex flex-col border border-border bg-card tk-card p-4">
+        <div className="flex flex-col border border-border bg-card tk-enter p-4">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <HardDrive className="size-4 text-amber-500" />
@@ -921,7 +921,7 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
         </div>
 
         {/* 5. Swap Space Chart (jika ada / conditional) */}
-        <div className="flex flex-col border border-border bg-card tk-card p-4 lg:col-span-2">
+        <div className="flex flex-col border border-border bg-card tk-enter p-4 lg:col-span-2">
           {hasSwap ? (
             <>
               <div className="flex items-start justify-between">
