@@ -8,7 +8,6 @@ import {
   getNodeTraefikFiles,
   getNodeTraefikVersion,
   reloadNodeTraefik,
-  reloadTraefik,
   saveNodeTraefikFile,
   updateDomainConfig,
   upgradeNodeTraefik,
@@ -56,12 +55,6 @@ export function useVerifyDomain() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: domainKeys.config() });
     },
-  });
-}
-
-export function useReloadTraefik() {
-  return useMutation({
-    mutationFn: () => reloadTraefik(),
   });
 }
 
