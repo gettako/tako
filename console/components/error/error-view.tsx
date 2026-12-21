@@ -151,7 +151,7 @@ export function ErrorView({
       const pad = (n: number) => n.toString().padStart(2, "0")
       return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
     },
-    () => "2026-10-18 08:30:00"
+    () => ""
   )
 
   const config: StatusConfig = STATUS_CONFIGS[statusCode] || {
@@ -173,8 +173,7 @@ export function ErrorView({
   const is503 = statusCode === "503"
 
   const displayPath = diagnosticInfo?.path || currentPath || "/"
-  const displayTime =
-    diagnosticInfo?.timestamp || currentTimestamp || "2026-10-18 08:30:00"
+  const displayTime = diagnosticInfo?.timestamp || currentTimestamp
   const displayDigest = diagnosticInfo?.digest || config.defaultDigest
   const displayMessage = diagnosticInfo?.message || config.defaultMessage
 
@@ -202,10 +201,7 @@ export function ErrorView({
       )
     }
 
-    lines.push(
-      "CLUSTER_NODE: tako-master-sg01 (ap-southeast-1)",
-      "======================================"
-    )
+    lines.push("======================================")
 
     if (await copyToClipboard(lines.join("\n"))) {
       setCopiedReport(true)
