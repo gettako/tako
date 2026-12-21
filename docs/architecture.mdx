@@ -3,7 +3,7 @@ title: "Architecture"
 description: "How the master, agents and Traefik routing fit together."
 ---
 
-## Architectural Overview
+## Overview
 
 TAKO splits into a **master** (`tako-server`) and an **agent** on every node, including the master itself.
 
@@ -50,23 +50,23 @@ flowchart TD
 
 ---
 
-## Core Components
+## Components
 
-### 1. Master (`tako-server`)
-Written in **Go**, `tako-server` holds all platform state:
+### Master (`tako-server`)
+`tako-server` is written in Go and holds all platform state:
 - **REST API (`:8080`)**: Used by the console and by API clients to manage projects, services, deployments, nodes, users and audit logs.
 - **gRPC Server (`:50051`)**: Holds the persistent bidirectional streams agents dial in on. Connections use **mutual TLS**: the server presents a certificate from its internal CA and requires a node certificate on every call except enrollment (see [Agent security](#agent-security)).
 - **Embedded Database (SQLite WAL)**: Stores all metadata with no external database to operate. WAL mode allows concurrent reads alongside writes.
 - **Scheduler**: Places each deployment on the node chosen for the service and tracks its state through the deploy pipeline.
 
-### 2. Agent (`tako-agent`)
-A standalone **Go** daemon on every managed node:
-- **Outbound-Only gRPC Connection**: The agent initiates all network connections out to the master server. This eliminates the need to expose inbound management ports on agent nodes or manage shared SSH keys.
-- **Docker Engine Manager**: Communicates directly with the local Docker daemon over the UNIX socket (`/var/run/docker.sock`) to pull images, build containers, and verify health checks.
-- **Traefik Dynamic Provider**: Writes routing configurations directly to the local `/etc/tako/traefik/dynamic` directory.
+### Agent (`tako-agent`)
+A Go daemon on every node:
+- **Outbound only**: the agent opens every connection to the master. Agent nodes expose no inbound management port and there are no shared SSH keys.
+- **Docker**: talks to the local Docker daemon over its UNIX socket (`/var/run/docker.sock`) to pull images, build containers and run health checks.
+- **Routing**: writes Traefik route files to `/etc/tako/traefik/dynamic` on its node.
 
-### 3. Operator Console (`tako-console`)
-A modern web application built with **Next.js 16**, **React 19**, **Tailwind CSS**, and **Base UI / shadcn**:
+### Console (`tako-console`)
+Built with Next.js 16, React 19 and Tailwind CSS:
 - **API proxy**: Next.js API routes (`/api/v1/[...path]`) proxy browser requests to `tako-server`, so the browser only talks to the console origin.
 - **Live metrics**: Node CPU, RAM, disk and network metrics, container states and deployment progress, streamed from the server.
 
@@ -85,9 +85,9 @@ Agent connections use mutual TLS (TLS 1.3) with a certificate authority that liv
 
 ---
 
-## gRPC Communication Protocol
+## How agents talk to the master
 
-Communication between `tako-server` and `tako-agent` relies on gRPC services defined in `api/proto/tako/v1`. Besides `Enroll` and `RenewCertificate` (certificates), there are two bidirectional streams:
+`tako-server` and `tako-agent` talk over the gRPC services in `api/proto/tako/v1`. Besides `Enroll` and `RenewCertificate` (certificates), there are two bidirectional streams:
 
 1. **`StreamTasks`**:
    - The master dispatches deployment, restart, cancel, and rollback tasks to the agent.
@@ -98,7 +98,7 @@ Communication between `tako-server` and `tako-agent` relies on gRPC services def
 
 ---
 
-## Deployment Lifecycle
+## What happens during a deployment
 
 A deployment starts as a preview container next to the running one. Traffic only switches after the health check passes; if it fails, the previous release keeps serving:
 

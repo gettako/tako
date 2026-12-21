@@ -3,7 +3,7 @@ title: "Backups"
 description: "Snapshot the SQLite state to S3-compatible storage and restore a master from it."
 ---
 
-## Backup Architecture
+## What gets backed up
 
 All TAKO state — projects, services, deployments, users, settings —
 lives in one embedded SQLite database on the master. Backing up TAKO
@@ -17,15 +17,15 @@ means snapshotting that file.
 
 ---
 
-## 1. How Live SQLite Snapshots Work
+## How snapshots work
 
-Traditional SQLite file copying while a server is actively writing can result in database corruption. TAKO avoids this by leveraging SQLite's native online backup primitive:
+Copying the SQLite file while the server is writing can corrupt it. TAKO avoids this by using SQLite's online backup:
 
 ```text
 VACUUM INTO '/data/backups/temp-<snapshot-id>.db'
 ```
 
-### The Snapshot Sequence
+### Steps
 1. **Online snapshot**: The server runs SQLite's `VACUUM INTO`, which produces a consistent copy while the database stays in use.
 2. **Archive Compression**: The snapshot is compressed into a timestamped `.tar.gz` archive (e.g., `tako-cluster-snapshot-2026-11-05-040000.tar.gz`).
 3. **Integrity Checksum**: A SHA-256 cryptographic hash is generated and verified.
@@ -34,12 +34,12 @@ VACUUM INTO '/data/backups/temp-<snapshot-id>.db'
 
 ---
 
-## 2. Configuring S3 Cloud Storage
+## Configure S3 storage
 
-TAKO supports any S3-compatible storage provider, including **AWS S3**, **Cloudflare R2**, **MinIO**, **Backblaze B2**, and **Wasabi**.
+Any S3-compatible storage works, including **AWS S3**, **Cloudflare R2**, **MinIO**, **Backblaze B2**, and **Wasabi**.
 
-### Setup via Operator Console
-1. Navigate to **Settings → Backups & Snapshots** in the console.
+### In the console
+1. Open **Settings → Backups & Snapshots** in the console.
 2. Click **Configure S3 Bucket** and enter your credentials:
    - **Endpoint**: Custom S3 endpoint URL (e.g., `https://<account_id>.r2.cloudflarestorage.com` or `https://s3.us-east-1.amazonaws.com`).
    - **Region**: Storage region (e.g., `us-east-1` or `auto` for Cloudflare R2).
@@ -47,13 +47,13 @@ TAKO supports any S3-compatible storage provider, including **AWS S3**, **Cloudf
    - **Access Key ID**: Your S3 access key.
    - **Secret Access Key**: Your S3 secret key (encrypted at rest with AES-256-GCM).
    - **Set as Default**: Toggle ON to designate this destination for automated cluster snapshots.
-3. Click **Test & Save Configuration**. TAKO validates bucket connectivity and write permissions before saving.
+3. Click **Test & Save Configuration**. TAKO checks that it can reach and write to the bucket before saving.
 
 ---
 
-## 3. Creating Snapshots via REST API
+## Create a snapshot through the API
 
-You can trigger on-demand snapshots programmatically via cURL or scheduled cron jobs:
+Trigger a snapshot with curl, from CI or a cron job:
 
 ```bash
 curl -X POST "https://console.yourdomain.com/api/v1/backups/snapshot" \
@@ -81,15 +81,15 @@ curl -X POST "https://console.yourdomain.com/api/v1/backups/snapshot" \
 
 ---
 
-## 4. Disaster Recovery & Restoration
+## Restore
 
 If the master dies, install TAKO on a fresh server and restore the latest snapshot onto it:
 
-### Automated Restore via Console or API
+### From the console or API
 If the TAKO server is running:
 1. Open **Settings > Backups**.
 2. Select the snapshot and click **Restore**.
-3. Or dispatch an API restore request:
+3. Or call the API:
    ```bash
    curl -X POST "https://console.yourdomain.com/api/v1/backups/restore" \
      -H "Authorization: Bearer <ADMIN_API_TOKEN>" \
@@ -98,7 +98,7 @@ If the TAKO server is running:
    ```
 4. The server extracts the snapshot and replaces the database. Restart the stack afterwards so every component re-reads the restored state.
 
-### Manual Bare-Metal Recovery
+### By hand, when the server is down
 If the server is completely offline:
 1. Download the latest `.tar.gz` archive from your S3 bucket.
 2. Extract the archive:

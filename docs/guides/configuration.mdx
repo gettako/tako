@@ -3,13 +3,13 @@ title: "Configuration"
 description: "Environment variables and flags for tako-server, tako-agent and the console."
 ---
 
-## Configuration Overview
+## Overview
 
 Most people never touch these — the installer writes a working configuration to `/opt/tako`. This page is for when you run the components yourself.
 
 ---
 
-## 1. Master Server Configuration (`tako-server`)
+## Master (`tako-server`)
 
 The master reads configuration from the environment at startup.
 
@@ -27,7 +27,7 @@ The master reads configuration from the environment at startup.
 | `TAKO_BOOTSTRAP_DIR` | `/etc/tako/traefik/dynamic/.tako-bootstrap` | Directory where the server writes the CA certificate and a master-bound enrollment token for the local agent. Must be shared with that agent. |
 | `TAKO_TRUSTED_PROXIES` | *empty* | Comma-separated proxies trusted to set the client IP. Empty uses the defaults. |
 
-### Minimal Master `.env` Example
+### Minimal `.env`
 ```bash
 TAKO_ENV=production
 TAKO_HTTP_PORT=8080
@@ -39,7 +39,7 @@ TAKO_INITIAL_ADMIN_PASSWORD=change-me-immediately-123
 
 ---
 
-## 2. Agent Configuration (`tako-agent`)
+## Agent (`tako-agent`)
 
 The agent can be configured via environment variables or CLI flags passed to the binary.
 
@@ -57,7 +57,7 @@ The agent can be configured via environment variables or CLI flags passed to the
 | `--state-file` | `TAKO_STATE_FILE` | `/tmp/tako-agent.json` | Path where local node registration state is persisted. |
 | *N/A* | `TAKO_TRAEFIK_DYNAMIC_DIR`| `/etc/tako/traefik/dynamic` | Directory where Traefik dynamic YAML routes are written. |
 
-### Minimal Agent `.env` Example
+### Minimal `.env`
 ```bash
 TAKO_MASTER_URL=master.example.com:50051
 TAKO_ENROLL_TOKEN=<token from console>
@@ -70,7 +70,7 @@ TAKO_TRAEFIK_DYNAMIC_DIR=/etc/tako/traefik/dynamic
 
 ---
 
-## 3. Web Console Configuration (`tako-console`)
+## Console (`tako-console`)
 
 The Next.js operator console connects to the master server via its internal API proxy:
 

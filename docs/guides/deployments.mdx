@@ -3,17 +3,17 @@ title: "Deployments"
 description: "Deploy from Git or a pre-built image, manage environment variables, and roll back safely."
 ---
 
-## Deployment Workflows
+## How deployments work
 
 You can deploy a service from source in a Git repository, from a Compose stack, or from a pre-built image in a public or private registry.
 
 ---
 
-## 1. Deploying from a Git Repository
+## Deploy from a Git repository
 
 The agent clones the repository on the target node and builds the Dockerfile there.
 
-### Configuration Steps
+### Setup
 1. Navigate to your project in the TAKO Console and click **New Service**.
 2. Select **Git Repository** as the deployment source.
 3. Configure the following parameters:
@@ -24,7 +24,7 @@ The agent clones the repository on the target node and builds the Dockerfile the
    - **Private repositories**: Connect the GitHub App in **Settings → Git** and install it on the account or organization that owns the repository. TAKO clones with a short-lived installation token; there is no personal access token or deploy key to attach.
 4. Click **Deploy Service**.
 
-### The Build Execution Process
+### What happens during a build
 When a Git deployment is triggered:
 1. `tako-agent` checks out the target repository and captures the exact commit hash and author metadata.
 2. The agent executes a localized Docker build with cache optimizations.
@@ -39,11 +39,11 @@ Domains created before targets existed keep their old behavior until you re-add 
 
 ---
 
-## 2. Deploying Pre-Built Container Images
+## Deploy a pre-built image
 
 For teams with existing CI/CD pipelines (e.g., GitHub Actions building images and pushing to GHCR), deploying pre-built images provides the fastest and most reproducible workflow.
 
-### Using Public Registries
+### Public registries
 Specify standard container image references:
 ```text
 nginx:alpine
@@ -62,26 +62,28 @@ To deploy from a private registry:
 
 ---
 
-## 3. Environment Variables & Secret Encryption
+## Environment variables
 
-Environment variables configure runtime behavior without altering container images:
-- **AES-256-GCM Encryption**: Environment variable values and registry credentials are encrypted at rest before being stored in SQLite.
-- **Dynamic Injection**: Variables are injected securely into the container runtime environment during container creation.
-- **Bulk Import**: Paste raw `.env` formatted content directly into the console editor to update multiple variables simultaneously.
-
----
-
-## 4. Port Management & Dynamic Ingress
-
-TAKO simplifies network routing through local Traefik dynamic provider integration:
-- **Internal Port**: Specify the port your application listens on inside the container (e.g., `3000` for Next.js, `8080` for Go/Java).
-- **Public Host Port (Optional)**: If you are running services that require direct TCP access (such as PostgreSQL on `:5432` or Redis on `:6379`), you can bind an explicit host port.
-- **Port Conflicts**: If a host port is already taken on the node, TAKO drops only that binding and keeps the other published ports. The deploy log names the binding it dropped.
-- **Virtual Host Routing**: For HTTP/HTTPS web services, Traefik automatically routes incoming requests based on the configured domain names without needing host port conflicts.
+Values are encrypted at rest (AES-256-GCM) before they are stored in
+SQLite, registry credentials included, and injected into the container
+when it is created. To set many at once, paste `.env` content into the
+console editor.
 
 ---
 
-## 5. Health Checks & Rollbacks
+## Ports and domains
+
+Routing goes through Traefik on each node. Set the port your application
+listens on inside the container (for example `3000` for Next.js, `8080`
+for Go). For direct TCP access, such as PostgreSQL on `5432`, you can also
+bind an explicit host port; if that port is already taken on the node,
+TAKO drops only that binding, keeps the other published ports, and names
+the dropped binding in the deploy log. HTTP and HTTPS traffic is routed
+by domain name, so web services do not need host ports at all.
+
+---
+
+## Health checks and rollbacks
 
 Every deployment executes an automated verification routine:
 1. **Isolated Preview**: The new container starts on an internal port and generates a temporary dynamic preview route.
@@ -91,7 +93,7 @@ Every deployment executes an automated verification routine:
 
 ---
 
-## 6. Triggering Deployments from CI
+## Trigger a deployment from CI
 
 If the repository is connected through the GitHub App in **Settings → Git**, pushes to the tracked branch deploy automatically, and so do tags that match the service's tag pattern when its trigger is set to tags. A tag deploy records the tag on the deployment and leaves the service's configured branch alone. The GitHub App's webhook points at `/api/v1/webhooks/github` on your console domain; an app created by an older version that still points at `/api/webhooks/github` is corrected the next time repositories are synced. You can also trigger a deployment from any CI system with the REST API. Authenticate with the bearer token returned by `POST /api/v1/auth/login` — note this is a login session token, not a long-lived API key, so treat it like a password and expect to refresh it:
 
@@ -101,7 +103,7 @@ curl -X POST "https://console.yourdomain.com/api/v1/services/<SERVICE_ID>/deploy
   -H "Content-Type: application/json"
 ```
 
-### Example GitHub Actions Workflow
+### GitHub Actions example
 ```yaml
 name: Deploy to TAKO
 on:
