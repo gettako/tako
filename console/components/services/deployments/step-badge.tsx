@@ -99,7 +99,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
                   step.status === DEPLOYMENT_STEP_STATUS.RUNNING && "bg-border",
                   step.status === DEPLOYMENT_STEP_STATUS.FAILED &&
                     "bg-rose-500/10",
-                  isActive && "ring-1 ring-foreground"
+                  isActive && "ring-1 ring-primary"
                 )}
               />
             }

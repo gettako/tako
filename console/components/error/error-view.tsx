@@ -534,7 +534,7 @@ export function ErrorView({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Link
                 href="/nodes"
-                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-foreground"
+                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-primary/50"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -554,7 +554,7 @@ export function ErrorView({
 
               <Link
                 href="/projects"
-                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-foreground"
+                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-primary/50"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -574,7 +574,7 @@ export function ErrorView({
 
               <Link
                 href="/monitor"
-                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-foreground"
+                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-primary/50"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -594,7 +594,7 @@ export function ErrorView({
 
               <Link
                 href="/audit-logs"
-                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-foreground"
+                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-primary/50"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">

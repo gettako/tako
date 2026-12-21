@@ -523,7 +523,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 className="group flex w-full items-center justify-between gap-4 bg-card p-4 text-left transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <div className="flex min-w-0 items-start gap-3.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center text-primary transition-colors group-hover:border-foreground group-hover:bg-muted">
+                  <div className="flex size-9 shrink-0 items-center justify-center text-primary transition-colors group-hover:border-primary/50 group-hover:bg-muted">
                     <Icon className="size-4" />
                   </div>
                   <div className="min-w-0 space-y-1">
@@ -555,7 +555,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   </div>
                 </div>
 
-                <div className="flex size-8 shrink-0 items-center justify-center text-muted-foreground transition-all group-hover:border-foreground group-hover:bg-muted group-hover:text-primary">
+                <div className="flex size-8 shrink-0 items-center justify-center text-muted-foreground transition-all group-hover:border-primary/50 group-hover:bg-muted group-hover:text-primary">
                   <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
               </button>
@@ -648,7 +648,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                     className={cn(
                       "flex flex-col items-start border p-2 text-left transition-colors",
                       updateTarget === item.id
-                        ? "border-foreground bg-muted text-primary"
+                        ? "border-primary bg-primary/10 text-primary"
                         : "border-border bg-muted/20 text-muted-foreground hover:bg-muted/40"
                     )}
                   >
@@ -685,7 +685,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                         className={cn(
                           "border p-2 text-left text-xs font-semibold capitalize transition-colors",
                           selected
-                            ? "border-foreground bg-muted text-primary"
+                            ? "border-primary bg-primary/10 text-primary"
                             : "border-border bg-muted/20 text-foreground hover:bg-muted/40"
                         )}
                       >

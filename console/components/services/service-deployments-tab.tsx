@@ -456,7 +456,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               className={cn(
                 "gap-1.5 font-mono text-xs transition-colors",
                 showLogs
-                  ? "border-foreground bg-muted text-foreground"
+                  ? "border-primary bg-primary/10 text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >

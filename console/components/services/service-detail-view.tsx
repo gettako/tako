@@ -458,7 +458,7 @@ export function ServiceDetailView({
               className={cn(
                 "-mb-px flex min-h-11 items-center gap-2 border-b-2 px-3.5 text-sm whitespace-nowrap transition-colors first:pl-0 sm:min-h-10",
                 active
-                  ? "border-foreground font-semibold text-foreground"
+                  ? "border-primary font-semibold text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >

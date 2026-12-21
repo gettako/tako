@@ -282,7 +282,7 @@ function S3BucketFormContent({
               key={preset.name}
               type="button"
               onClick={() => handleApplyPreset(preset)}
-              className="flex items-center justify-center border border-border/80 bg-background/80 px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:bg-muted/50 hover:text-foreground"
+              className="flex items-center justify-center border border-border/80 bg-background/80 px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:bg-muted/50 hover:text-foreground"
             >
               {preset.name}
             </button>

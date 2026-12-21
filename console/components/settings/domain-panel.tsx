@@ -412,7 +412,7 @@ export function DomainPanel() {
                     className={cn(
                       "w-full cursor-pointer space-y-1 border p-3 text-left transition-all",
                       dnsProvider === "http01"
-                        ? "border-foreground bg-muted text-foreground"
+                        ? "border-primary bg-primary/10 text-foreground"
                         : "border-border bg-card text-muted-foreground hover:bg-muted/30"
                     )}
                   >
@@ -436,7 +436,7 @@ export function DomainPanel() {
                     className={cn(
                       "w-full cursor-pointer space-y-1 border p-3 text-left transition-all",
                       dnsProvider === "cloudflare"
-                        ? "border-foreground bg-muted text-foreground"
+                        ? "border-primary bg-primary/10 text-foreground"
                         : "border-border bg-card text-muted-foreground hover:bg-muted/30"
                     )}
                   >
