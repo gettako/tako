@@ -5,16 +5,13 @@ import {
   AlertCircle,
   Check,
   Copy,
-  Download,
   Eye,
   EyeOff,
   Fingerprint,
   Key,
-  KeyRound,
   Lock,
   Plus,
   QrCode,
-  RotateCw,
   Shield,
   ShieldAlert,
   ShieldCheck,
@@ -42,21 +39,8 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { useAddPasskey, usePasskeys, useRemovePasskey } from "@/hooks/use-auth"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
-import { setupTwoFactor } from "@/services/auth.service"
+import { setupTwoFactor, updatePassword } from "@/services/auth.service"
 import type { UserPasskey } from "@/types/platform"
-
-export const DEFAULT_RECOVERY_CODES = [
-  "A8F1-9B2C",
-  "4D5E-6F7A",
-  "8B9C-0D1E",
-  "2F3A-4B5C",
-  "6D7E-8F9A",
-  "0B1C-2D3E",
-  "4F5A-6B7C",
-  "8D9E-0F1A",
-]
-
-export const DEFAULT_TOTP_SECRET = "JBSW-Y3DP-EHPK-3PXP"
 
 export const passwordSchema = z
   .object({
@@ -128,10 +112,6 @@ export function ProfileSecurityTab() {
     clearError: clearTwoFactorError,
   } = useZodForm(twoFactorSchema)
   const [copiedSecret, setCopiedSecret] = React.useState(false)
-  const [copiedCodes, setCopiedCodes] = React.useState(false)
-  const [recoveryCodes, setRecoveryCodes] = React.useState<string[]>(
-    DEFAULT_RECOVERY_CODES
-  )
 
   React.useEffect(() => {
     if (!twoFactorModalOpen) return
@@ -197,7 +177,9 @@ export function ProfileSecurityTab() {
     hasSpecial,
   ].filter(Boolean).length
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const [passwordError, setPasswordError] = React.useState<string | null>(null)
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const valid = validatePassword({
       currentPassword,
@@ -207,21 +189,22 @@ export function ProfileSecurityTab() {
     if (!valid) return
 
     setPasswordStatus("saving")
-    setTimeout(() => {
+    setPasswordError(null)
+    try {
+      await updatePassword(currentPassword, newPassword)
       setPasswordStatus("success")
       setCurrentPassword("")
       setNewPassword("")
       setConfirmPassword("")
-      addAuditLog({
-        action: "Operator Password Changed",
-        category: "security",
-        actor: { name: currentUser.email, type: "user" },
-        target: currentUser.name,
-        details: "Updated cluster operator login password credential",
-        status: "success",
-      })
       setTimeout(() => setPasswordStatus(null), 3000)
-    }, 700)
+    } catch (err) {
+      setPasswordStatus(null)
+      setPasswordError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to change password."
+      )
+    }
   }
 
   const handleCopySecret = async () => {
@@ -229,41 +212,6 @@ export function ProfileSecurityTab() {
       setCopiedSecret(true)
       setTimeout(() => setCopiedSecret(false), 2000)
     }
-  }
-
-  const handleCopyCodes = async () => {
-    if (await copyToClipboard(recoveryCodes.join("\n"))) {
-      setCopiedCodes(true)
-      setTimeout(() => setCopiedCodes(false), 2000)
-    }
-  }
-
-  const handleDownloadCodes = () => {
-    const content = `Tako - 2FA Emergency Recovery Codes\nAccount: ${currentUser.email}\nGenerated: ${new Date().toISOString()}\n\n${recoveryCodes.join("\n")}\n\nKeep these codes in an encrypted vault or safe offline location.`
-    const blob = new Blob([content], { type: "text/plain" })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = `tako-recovery-codes-${currentUser.handle}.txt`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
-
-  const handleRegenerateCodes = () => {
-    const generated = Array.from({ length: 8 }).map(() => {
-      const part1 = Math.random().toString(36).substring(2, 6).toUpperCase()
-      const part2 = Math.random().toString(36).substring(2, 6).toUpperCase()
-      return `${part1}-${part2}`
-    })
-    setRecoveryCodes(generated)
-    addAuditLog({
-      action: "2FA Recovery Codes Regenerated",
-      category: "security",
-      actor: { name: currentUser.email, type: "user" },
-      target: "2FA TOTP",
-      details: "Regenerated 8 emergency single-use backup recovery codes",
-      status: "success",
-    })
   }
 
   const handleVerify2FACode = async (e: React.FormEvent) => {
@@ -394,6 +342,13 @@ export function ProfileSecurityTab() {
             noValidate
             className="space-y-4 lg:col-span-7"
           >
+            {passwordError && (
+              <div className="flex items-center gap-2 border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+                <AlertCircle className="size-4 shrink-0" />
+                <span>{passwordError}</span>
+              </div>
+            )}
+
             {passwordStatus === "success" && (
               <div className="flex items-center gap-2 border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-500">
                 <Check className="size-4 shrink-0" />
@@ -761,83 +716,7 @@ export function ProfileSecurityTab() {
           </div>
         </div>
 
-        {currentUser.twoFactorEnabled ? (
-          <div className="space-y-4 pt-1">
-            {/* Recovery Codes Grid */}
-            <div className="space-y-3 border-t border-border pt-3">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                    <KeyRound className="size-3.5 text-primary" />
-                    <span>Emergency Backup Recovery Codes</span>
-                  </span>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Each single-use code can be used to bypass 2FA if you lose
-                    access to your authenticator device.
-                  </p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleCopyCodes}
-                    className="gap-1 text-xs"
-                    title={
-                      copiedCodes
-                        ? "Copied recovery codes"
-                        : "Copy all recovery codes"
-                    }
-                    aria-label={
-                      copiedCodes
-                        ? "Copied recovery codes"
-                        : "Copy all recovery codes"
-                    }
-                  >
-                    {copiedCodes ? (
-                      <Check className="size-3 text-emerald-500" />
-                    ) : (
-                      <Copy className="size-3 text-muted-foreground" />
-                    )}
-                    <span>{copiedCodes ? "Copied" : "Copy All"}</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleDownloadCodes}
-                    className="gap-1 text-xs"
-                  >
-                    <Download className="size-3 text-muted-foreground" />
-                    <span>Download (.txt)</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleRegenerateCodes}
-                    className="gap-1 text-xs text-muted-foreground hover:text-foreground"
-                    title="Generate new set of codes"
-                  >
-                    <RotateCw className="size-3" />
-                    <span>Regenerate</span>
-                  </Button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 pt-2 sm:grid-cols-4">
-                {recoveryCodes.map((code, idx) => (
-                  <div
-                    key={idx}
-                    className="border border-border bg-card/60 px-2.5 py-1.5 text-center font-mono text-xs tracking-wider text-foreground"
-                  >
-                    {code}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : (
+        {!currentUser.twoFactorEnabled && (
           <div className="border border-dashed border-border p-8 text-center">
             <Shield className="mx-auto mb-2 size-8 text-muted-foreground opacity-50" />
             <p className="text-xs font-medium text-foreground">
