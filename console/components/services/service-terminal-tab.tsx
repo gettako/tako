@@ -34,62 +34,13 @@ interface CommandOutput {
   command: string
   output: string
   timestamp: string
-  cwd?: string
 }
 
-const INITIAL_WELCOME: string[] = [
-  "Tako Terminal (x86_64-linux)",
-  "Live interactive terminal session connected to container.",
-  "Run commands directly inside container PTY session.",
-]
-
-function getPromptMeta(service: ProjectService, cwd: string = "/app") {
-  return {
-    user: "root",
-    host: service.slug,
-    cwd: cwd,
-    branch: service.lastDeployment.branch || service.gitBranch || "main",
-    commit: (service.lastDeployment.commitHash || "a087061").slice(0, 7),
-  }
-}
-
-function TerminalPrompt({
-  service,
-  cwd = "/app",
-  children,
-}: {
-  service: ProjectService
-  cwd?: string
-  children: React.ReactNode
-}) {
-  const meta = getPromptMeta(service, cwd)
-
+function TerminalPrompt({ children }: { children: React.ReactNode }) {
   return (
-    <div className="space-y-0.5 font-mono text-[12px]">
-      <div className="flex flex-wrap items-center leading-none text-muted-foreground/60 select-none">
-        <span>┌─[</span>
-        <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-          {meta.user}
-        </span>
-        <span>@</span>
-        <span className="font-semibold text-sky-700 dark:text-cyan-400">
-          {meta.host}
-        </span>
-        <span>][</span>
-        <span className="text-amber-700 dark:text-amber-300">{meta.cwd}</span>
-        <span>] [</span>
-        <span className="text-violet-700 dark:text-violet-300">
-          {meta.branch}
-        </span>
-        <span className="ml-1 text-muted-foreground/80">{meta.commit}</span>
-        <span>]</span>
-      </div>
-
-      <div className="flex items-center gap-2 text-foreground dark:text-zinc-200">
-        <span className="text-muted-foreground/60 select-none">└─</span>
-        <span className="text-primary select-none">➣</span>
-        {children}
-      </div>
+    <div className="flex items-center gap-2 font-mono text-[12px] text-foreground dark:text-zinc-200">
+      <span className="text-primary select-none">$</span>
+      {children}
     </div>
   )
 }
@@ -100,9 +51,6 @@ export function ServiceTerminalTab({
   onToggleMinimize: _onToggleMinimize,
 }: ServiceTerminalTabProps) {
   const [isFullscreen, setIsFullscreen] = React.useState(false)
-  const [shell, setShell] = React.useState<
-    "/bin/sh" | "/bin/bash" | "/bin/zsh"
-  >("/bin/sh")
   const containers = React.useMemo(
     () => getServiceContainers(service),
     [service]
@@ -131,16 +79,6 @@ export function ServiceTerminalTab({
     [containers]
   )
 
-  const shellOptions: SelectOption[] = React.useMemo(
-    () => [
-      { value: "/bin/sh", label: "/bin/sh" },
-      { value: "/bin/bash", label: "/bin/bash" },
-      { value: "/bin/zsh", label: "/bin/zsh" },
-    ],
-    []
-  )
-
-  const [currentCwd, setCurrentCwd] = React.useState("/app")
   const [inputVal, setInputVal] = React.useState("")
   const [commandHistory, setCommandHistory] = React.useState<string[]>([])
   const [historyIndex, setHistoryIndex] = React.useState<number>(-1)
@@ -230,7 +168,6 @@ export function ServiceTerminalTab({
                 command: "",
                 output: chunk.trim(),
                 timestamp: new Date().toLocaleTimeString(),
-                cwd: currentCwd,
               },
             ]
           }
@@ -267,7 +204,7 @@ export function ServiceTerminalTab({
       ws?.close()
       wsRef.current = null
     }
-  }, [service.id, selectedContainer, currentCwd, reconnectKey])
+  }, [service.id, selectedContainer, reconnectKey])
 
   const terminalRef = React.useRef<HTMLDivElement>(null)
   const inputRef = React.useRef<HTMLInputElement>(null)
@@ -311,16 +248,6 @@ export function ServiceTerminalTab({
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [isFullscreen])
 
-  const handleTabAutocomplete = () => {
-    if (
-      wsRef.current &&
-      wsConnected &&
-      wsRef.current.readyState === WebSocket.OPEN
-    ) {
-      wsRef.current.send("\t")
-    }
-  }
-
   const executeCommand = (cmd: string) => {
     const trimmed = cmd.trim()
     if (!trimmed) return
@@ -352,7 +279,6 @@ export function ServiceTerminalTab({
           command: trimmed,
           output: "",
           timestamp: now,
-          cwd: currentCwd,
         },
       ])
       wsRef.current.send(trimmed + "\n")
@@ -360,13 +286,10 @@ export function ServiceTerminalTab({
       return
     }
 
-    if (lower === "exit") {
-      result =
-        "Session closed. Click 'Reconnect' to establish a new container terminal session."
-    } else {
-      result =
-        "Terminal session is disconnected. Click 'Connect' to establish an interactive container session."
-    }
+    result =
+      lower === "exit"
+        ? "There is no persistent session to exit. Each command runs as a separate exec in the container."
+        : "Terminal is disconnected. Use the reconnect button to connect again."
 
     setHistoryList((prev) => [
       ...prev,
@@ -375,18 +298,12 @@ export function ServiceTerminalTab({
         command: trimmed,
         output: result,
         timestamp: now,
-        cwd: currentCwd,
       },
     ])
     setInputVal("")
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Tab") {
-      e.preventDefault()
-      handleTabAutocomplete()
-      return
-    }
     if (e.key === "Enter") {
       executeCommand(inputVal)
     } else if (e.key === "ArrowUp") {
@@ -409,10 +326,8 @@ export function ServiceTerminalTab({
   }
 
   const handleCopyBuffer = async () => {
-    const meta = getPromptMeta(service, currentCwd)
-    const promptHeader = `┌─[${meta.user}@${meta.host}][${meta.cwd}] [${meta.branch} ${meta.commit}]`
     const bufferText = historyList
-      .map((h) => `${promptHeader}\n└─➣ ${h.command}\n${h.output}`)
+      .map((h) => (h.command ? `$ ${h.command}\n${h.output}` : h.output))
       .join("\n\n")
 
     if (await copyToClipboard(bufferText)) {
@@ -430,7 +345,6 @@ export function ServiceTerminalTab({
     }
     setWsConnected(false)
     setHistoryList([])
-    setCurrentCwd("/app")
     await new Promise((res) => setTimeout(res, 600))
     setReconnectKey((prev) => prev + 1)
     setIsReconnecting(false)
@@ -462,15 +376,15 @@ export function ServiceTerminalTab({
                 ? "animate-pulse bg-amber-500"
                 : wsConnected
                   ? "animate-pulse bg-emerald-500"
-                  : "bg-primary/80"
+                  : "bg-rose-500"
             )}
           />
           <span className="tk-label text-muted-foreground">
             {isReconnecting
               ? "reconnecting"
               : wsConnected
-                ? "WebSocket PTY Live"
-                : "Diagnostic Terminal"}
+                ? "connected"
+                : "disconnected"}
           </span>
         </div>
 
@@ -484,19 +398,6 @@ export function ServiceTerminalTab({
               onChange={(val) => setPreferredContainer(val)}
               options={containerOptions}
               placeholder="Select container..."
-            />
-          </div>
-
-          {/* Shell Selector */}
-          <div className="w-28">
-            <SearchableSelect
-              size="sm"
-              value={shell}
-              onChange={(val) =>
-                setShell(val as "/bin/sh" | "/bin/bash" | "/bin/zsh")
-              }
-              options={shellOptions}
-              placeholder="Select shell..."
             />
           </div>
 
@@ -585,11 +486,19 @@ export function ServiceTerminalTab({
           isFullscreen ? "h-[calc(100vh-90px)]" : "h-[450px]"
         )}
       >
-        {/* Welcome Banner */}
         <div className="mb-3 space-y-1 text-muted-foreground select-none dark:text-zinc-500">
-          {INITIAL_WELCOME.map((w, idx) => (
-            <div key={idx}>{w}</div>
-          ))}
+          <div>
+            Each command runs as a separate exec in the container. This is
+            not an interactive PTY session, so tab completion and
+            interactive programs are not available.
+          </div>
+          <div>
+            {wsConnected
+              ? `Connected to ${selectedContainer}.`
+              : isReconnecting
+                ? "Reconnecting..."
+                : "Disconnected. Use the reconnect button to connect."}
+          </div>
         </div>
 
         {/* Command History */}
@@ -597,7 +506,7 @@ export function ServiceTerminalTab({
           {historyList.map((item) => (
             <div key={item.id} className="space-y-1">
               {item.command ? (
-                <TerminalPrompt service={service} cwd={item.cwd || "/app"}>
+                <TerminalPrompt>
                   <span className="min-w-0 flex-1 font-medium break-all text-foreground dark:text-zinc-100">
                     {item.command}
                   </span>
@@ -630,7 +539,7 @@ export function ServiceTerminalTab({
         {/* Active Command Input Line */}
         {!isExecuting && (
           <div className="mt-3">
-            <TerminalPrompt service={service} cwd={currentCwd}>
+            <TerminalPrompt>
               <input
                 ref={inputRef}
                 type="text"
@@ -640,7 +549,7 @@ export function ServiceTerminalTab({
                 spellCheck={false}
                 autoComplete="off"
                 className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-foreground caret-emerald-500 outline-hidden [caret-shape:underscore] placeholder:text-muted-foreground dark:text-zinc-100 dark:caret-emerald-400 dark:placeholder:text-zinc-600"
-                placeholder="Type command here (e.g. ls, ps, env, top)..."
+                placeholder="Type a command (e.g. ls, ps, env)..."
               />
             </TerminalPrompt>
           </div>
@@ -651,15 +560,27 @@ export function ServiceTerminalTab({
       <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-4 border-t border-border bg-muted/20 px-4 py-1 font-mono text-[12px] text-muted-foreground">
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5">
-            <span className="size-2 bg-emerald-500" />
-            <span>Connected: {selectedContainer}</span>
+            <span
+              className={cn(
+                "size-2",
+                isReconnecting
+                  ? "animate-pulse bg-amber-500"
+                  : wsConnected
+                    ? "bg-emerald-500"
+                    : "bg-rose-500"
+              )}
+            />
+            <span>
+              {isReconnecting
+                ? "Reconnecting"
+                : wsConnected
+                  ? `Connected: ${selectedContainer}`
+                  : `Disconnected: ${selectedContainer}`}
+            </span>
           </span>
-          <span className="hidden sm:inline">•</span>
-          <span>Shell: {shell}</span>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="hidden sm:inline">UTF-8</span>
           <span>Buffer: {historyList.length} commands</span>
         </div>
       </div>

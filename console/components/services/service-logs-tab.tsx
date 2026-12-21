@@ -16,10 +16,6 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  SearchableSelect,
-  type SelectOption,
-} from "@/components/ui/searchable-select"
 import { useServiceLogs } from "@/hooks/use-deployments"
 import { copyToClipboard } from "@/lib/clipboard"
 import { cn } from "@/lib/utils"
@@ -40,14 +36,6 @@ interface ServiceLogsTabProps {
 }
 
 const MAX_LOG_ENTRIES = 500
-const STREAM_INTERVAL_MS = 2500
-
-function formatTimestamp(date: Date) {
-  const pad = (value: number) => value.toString().padStart(2, "0")
-  const padMs = (value: number) => value.toString().padStart(3, "0")
-
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${padMs(date.getMilliseconds())}`
-}
 
 function parseRawContainerLogs(
   rawText: string,
@@ -56,7 +44,7 @@ function parseRawContainerLogs(
   if (!rawText || !rawText.trim()) return []
   const lines = rawText.split("\n").filter((l) => l.trim().length > 0)
   return lines.map((line, idx) => {
-    let timestamp = formatTimestamp(new Date())
+    let timestamp = ""
     let message = line
     const match = line.match(/^\[(.*?)\]\s*(.*)$/)
     if (match) {
@@ -81,19 +69,9 @@ function parseRawContainerLogs(
   })
 }
 
-function getContainerNames(service: ProjectService) {
-  const main = `tako-app-${service.slug}`
-
-  return {
-    main,
-    sidecar: `${main}_sidecar`,
-  }
-}
-
 export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
   const [logs, setLogs] = React.useState<ServiceLogEntry[]>([])
   const [isStreaming, setIsStreaming] = React.useState(true)
-  const [containerFilter, setContainerFilter] = React.useState("all")
   const [levelFilter, setLevelFilter] = React.useState<string>("all")
   const [searchQuery, setSearchQuery] = React.useState("")
   const [autoScroll, setAutoScroll] = React.useState(true)
@@ -101,20 +79,11 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
 
   const logContainerRef = React.useRef<HTMLDivElement>(null)
 
-  const { main, sidecar } = getContainerNames(service)
+  const mainContainer = `tako-app-${service.slug}`
   const canStream = service.status === SERVICE_STATUS.RUNNING
   const streamActive = isStreaming && canStream
 
-  const containerOptions: SelectOption[] = React.useMemo(
-    () => [
-      { value: "all", label: "All containers" },
-      { value: main, label: main },
-      { value: sidecar, label: sidecar },
-    ],
-    [main, sidecar]
-  )
-
-  const targetContainer = containerFilter === "all" ? main : containerFilter
+  const targetContainer = mainContainer
   const { data: rawLogs, isPending: isLogsPending } = useServiceLogs(
     service.id,
     targetContainer,
@@ -135,10 +104,6 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
   const filteredLogs = React.useMemo(() => {
     return logs.filter((entry) => {
       if (levelFilter !== "all" && entry.level !== levelFilter) return false
-      if (containerFilter !== "all" && entry.container !== containerFilter) {
-        return false
-      }
-
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase()
         const text =
@@ -149,7 +114,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
 
       return true
     })
-  }, [logs, levelFilter, containerFilter, searchQuery])
+  }, [logs, levelFilter, searchQuery])
 
   React.useEffect(() => {
     if (!autoScroll) return
@@ -165,7 +130,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
   }, [filteredLogs, autoScroll])
 
   const formatLogLine = (entry: ServiceLogEntry) =>
-    `[${entry.timestamp}] ${entry.level.toUpperCase()} [${entry.container}] ${entry.message}`
+    `${entry.timestamp ? `[${entry.timestamp}] ` : ""}${entry.level.toUpperCase()} [${entry.container}] ${entry.message}`
 
   const copyLogs = async () => {
     const content = filteredLogs.map(formatLogLine).join("\n")
@@ -213,16 +178,9 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-          <div className="w-full sm:w-56">
-            <SearchableSelect
-              options={containerOptions}
-              value={containerFilter}
-              onChange={setContainerFilter}
-              placeholder="Filter container..."
-              searchPlaceholder="Search container..."
-              size="sm"
-            />
-          </div>
+          <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+            {mainContainer}
+          </span>
 
           <div className="flex w-full items-center gap-0.5 sm:w-auto">
             {["all", "error", "warn", "info"].map((level) => (
@@ -364,8 +322,6 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             {filteredLogs.map((entry) => {
               const isError = entry.level === "error"
               const isWarn = entry.level === "warn"
-              const containerLabel =
-                entry.container === sidecar ? "sidecar" : "main"
 
               return (
                 <div
@@ -380,7 +336,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
                   )}
                 >
                   <span className="shrink-0 text-muted-foreground/70">
-                    [{entry.timestamp}]
+                    [{entry.timestamp || "—"}]
                   </span>
 
                   <span
@@ -400,7 +356,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
                     className="tk-label shrink-0 bg-muted px-1 text-muted-foreground"
                     title={entry.container}
                   >
-                    {containerLabel}
+                    main
                   </span>
 
                   <span className="break-all">{entry.message}</span>

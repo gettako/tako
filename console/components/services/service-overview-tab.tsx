@@ -197,10 +197,10 @@ export function ServiceOverviewTab({
           <span className="text-xs text-muted-foreground">Network Ingress</span>
           <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {service.metrics.networkRxMb}
-            <span className="text-base text-muted-foreground"> MB</span>
+            <span className="text-base text-muted-foreground"> MB/s</span>
           </span>
           <span className="font-mono text-xs text-muted-foreground">
-            cumulative RX
+            RX rate
           </span>
         </div>
 
@@ -208,10 +208,10 @@ export function ServiceOverviewTab({
           <span className="text-xs text-muted-foreground">Network Egress</span>
           <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {service.metrics.networkTxMb}
-            <span className="text-base text-muted-foreground"> MB</span>
+            <span className="text-base text-muted-foreground"> MB/s</span>
           </span>
           <span className="font-mono text-xs text-muted-foreground">
-            cumulative TX
+            TX rate
           </span>
         </div>
       </section>
@@ -477,9 +477,17 @@ export function ServiceOverviewTab({
           <dl className="grid grid-cols-2 divide-x divide-border border-t border-border text-xs">
             <div className="px-4 py-3">
               <dt className="text-muted-foreground">Git Repository</dt>
-              <dd className="mt-1 truncate font-mono font-medium text-foreground">
-                {service.gitBranch}
+              <dd
+                className="mt-1 truncate font-mono font-medium text-foreground"
+                title={service.gitRepo || undefined}
+              >
+                {service.gitRepo || "—"}
               </dd>
+              {service.gitBranch && (
+                <dd className="mt-0.5 truncate font-mono text-muted-foreground">
+                  branch {service.gitBranch}
+                </dd>
+              )}
             </div>
             <div className="px-4 py-3">
               <dt className="text-muted-foreground">Restart Policy</dt>

@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Search,
   Terminal,
-  Zap,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -183,9 +182,6 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
   const [isRollingBack, setIsRollingBack] = React.useState(false)
   const [rollbackError, setRollbackError] = React.useState<string | null>(null)
 
-  // Webhook info modal
-  const [showWebhookInfo, setShowWebhookInfo] = React.useState(false)
-
   const logContainerRef = React.useRef<HTMLDivElement>(null)
   const errorLineRef = React.useRef<HTMLDivElement>(null)
 
@@ -206,8 +202,13 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
 
   // Derive logs for the selected deployment
   const logsForSelectedDeployment = React.useMemo(() => {
-    return generateLogsForDeployment(selectedDeployment, deploymentLogs)
-  }, [selectedDeployment, deploymentLogs])
+    // Live logs belong to the deployment currently streaming; never show
+    // them under an older deployment being inspected.
+    return generateLogsForDeployment(
+      selectedDeployment,
+      isSelectedDeploying ? deploymentLogs : []
+    )
+  }, [selectedDeployment, isSelectedDeploying, deploymentLogs])
 
   // Filter logs based on step selection, log level, and search text
   const filteredLogs = React.useMemo(() => {
@@ -473,15 +474,6 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               <span className="tk-label text-muted-foreground">
                 Pipeline Stages
               </span>
-              <button
-                type="button"
-                onClick={() => setShowWebhookInfo(true)}
-                className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline"
-                title="View Git webhook auto-deploy settings"
-              >
-                <Zap className="size-3 text-amber-500" />
-                <span>Auto-Deploy: ON</span>
-              </button>
             </div>
 
             <div className="flex items-center gap-3 font-mono text-xs">
@@ -858,55 +850,6 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
         </DialogContent>
       </Dialog>
 
-      {/* Webhook CI/CD Helper Modal */}
-      <Dialog open={showWebhookInfo} onOpenChange={setShowWebhookInfo}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-foreground">
-              <Zap className="size-4 text-primary" />
-              <span>Git Push Automation Webhook</span>
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              Tako automatically compiles and deploys every push to branch{" "}
-              <code className="text-foreground">{service.gitBranch}</code>.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-3 py-2 text-xs">
-            <div className="space-y-1.5 border border-border bg-muted/20 p-3 font-mono text-xs">
-              <span className="text-muted-foreground">
-                Incoming Webhook Endpoint:
-              </span>
-              <div className="bg-zinc-950 p-2 break-all text-zinc-200">
-                https://api.tako.internal/v1/webhooks/deploy/{service.id}
-              </div>
-            </div>
-
-            <p className="text-muted-foreground">
-              You can trigger deployments directly from GitHub Actions, GitLab
-              CI, or local git hooks without opening the console:
-            </p>
-
-            <div className="bg-zinc-950 p-2.5 font-mono text-xs text-zinc-300">
-              curl -X POST https://api.tako.internal/v1/webhooks/deploy/
-              {service.id} \
-              <br />
-              &nbsp;&nbsp;-H &quot;Authorization: Bearer tako_sec_***&quot;
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setShowWebhookInfo(false)}
-              className="text-xs"
-            >
-              Close
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

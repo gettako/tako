@@ -62,8 +62,6 @@ function deriveStepsFromLogs(
     }
   })
 
-  const hasLiveLog = (stepLogsMap.get("Live")?.length ?? 0) > 0
-
   return CANONICAL_STEPS.map((step, idx) => {
     const entries = stepLogsMap.get(step.name) || []
     const firstEntry = entries[0]
@@ -75,25 +73,17 @@ function deriveStepsFromLogs(
         ? `Container instantiation on node ${targetNodeId}`
         : step.defaultDesc)
 
-    if (hasFailed) {
-      if (idx < failedStepIdx) {
-        return {
-          name: step.name,
-          status: "success",
-          duration: "done",
-          startedAt,
-          description,
-        }
+    if (hasFailed && idx === failedStepIdx) {
+      return {
+        name: step.name,
+        status: "failed",
+        duration: "failed",
+        startedAt,
+        description,
       }
-      if (idx === failedStepIdx) {
-        return {
-          name: step.name,
-          status: "failed",
-          duration: "failed",
-          startedAt,
-          description,
-        }
-      }
+    }
+
+    if (hasFailed && idx > failedStepIdx) {
       return {
         name: step.name,
         status: "skipped",
@@ -102,7 +92,32 @@ function deriveStepsFromLogs(
       }
     }
 
-    if (hasLiveLog || (!isDeploying && entries.length > 0)) {
+    // A step only counts as done when a log line names that step. A Live
+    // line, a later step, or a finished deployment does not retroactively
+    // prove the steps in between ran.
+    if (entries.length === 0) {
+      if (isDeploying && idx > latestStepIdx) {
+        return {
+          name: step.name,
+          status: "pending",
+          duration: "pending",
+          description,
+        }
+      }
+      return {
+        name: step.name,
+        status: "skipped",
+        duration: "skipped",
+        description: "No record for this step",
+      }
+    }
+
+    if (
+      hasFailed ||
+      !isDeploying ||
+      idx < latestStepIdx ||
+      step.name === "Live"
+    ) {
       return {
         name: step.name,
         status: "success",
@@ -112,37 +127,12 @@ function deriveStepsFromLogs(
       }
     }
 
-    if (idx < latestStepIdx) {
-      // Step already finished
-      return {
-        name: step.name,
-        status: "success",
-        duration: "done",
-        startedAt,
-        description,
-      }
-    }
-
-    if (idx === latestStepIdx) {
-      // Current active step
-      return {
-        name: step.name,
-        status: "running",
-        duration: "in progress...",
-        startedAt,
-        description,
-      }
-    }
-
-    // Step yet to be reached
     return {
       name: step.name,
-      status: "pending",
-      duration: "pending",
-      description:
-        step.name === "Deploy"
-          ? `Container instantiation on node ${targetNodeId}`
-          : step.defaultDesc,
+      status: "running",
+      duration: "in progress...",
+      startedAt,
+      description,
     }
   })
 }

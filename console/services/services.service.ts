@@ -320,7 +320,7 @@ export async function triggerServiceBackup(
   filename?: string
   sizeBytes?: number
 }> {
-  return apiPost(`/services/${serviceId}/backup/run`, { planId })
+  return apiPost(`/services/${serviceId}/backup`, { backupId: planId })
 }
 
 export async function restoreServiceBackup(
