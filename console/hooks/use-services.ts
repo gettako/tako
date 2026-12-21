@@ -18,6 +18,7 @@ import {
   triggerServiceBackup,
   triggerServiceCron,
   updateService,
+  updateServiceOps,
   updateServiceCron,
   type CreateServiceInput,
 } from "@/services/services.service"
@@ -76,6 +77,26 @@ export function useUpdateService() {
       id: string
       updates: Partial<ProjectService>
     }) => updateService(id, updates),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: serviceKeys.all })
+      queryClient.invalidateQueries({
+        queryKey: serviceKeys.detail(variables.id),
+      })
+    },
+  })
+}
+
+export function useUpdateServiceOps() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      ops,
+    }: {
+      id: string
+      ops: { pinned?: boolean; notes?: string }
+    }) => updateServiceOps(id, ops),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: serviceKeys.all })
       queryClient.invalidateQueries({
