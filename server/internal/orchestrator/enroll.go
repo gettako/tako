@@ -193,14 +193,17 @@ func (o *Orchestrator) VerifyNodeCert(ctx context.Context, nodeID, serial string
 func (o *Orchestrator) RevokeNode(nodeID string) { o.agents.Revoke(nodeID) }
 
 // RegisterNode refreshes a mutually authenticated node's metadata; nodeID comes from its certificate.
+// The display name is only filled in while the node has none (empty or still its id), so a name an
+// operator set is never overwritten by the agent's own id or hostname.
 func (o *Orchestrator) RegisterNode(ctx context.Context, nodeID string, req *takov1.RegisterNodeRequest) (*takov1.RegisterNodeResponse, error) {
 	res, err := o.db.ExecContext(ctx, `UPDATE nodes SET
-		name = ?, ip_address = ?, public_ip = ?, status = 'online',
+		name = CASE WHEN (name = '' OR name = id) AND ? <> '' THEN ? ELSE name END,
+		ip_address = ?, public_ip = ?, status = 'online',
 		cpu_total_cores = ?, memory_total_mb = ?, disk_total_gb = ?,
 		docker_version = ?, os = ?, kernel_version = ?,
 		last_heartbeat = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
 		WHERE id = ?`,
-		req.GetName(), req.GetIpAddress(), req.GetPublicIp(),
+		req.GetName(), req.GetName(), req.GetIpAddress(), req.GetPublicIp(),
 		int64(req.GetCpuTotalCores()), req.GetMemoryTotalMb(), req.GetDiskTotalGb(),
 		req.GetDockerVersion(), req.GetOs(), req.GetKernelVersion(), nodeID)
 	if err != nil {
