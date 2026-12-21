@@ -141,6 +141,7 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			},
 		})
 
+		orch.RequestPlaceholderSync(srv.NodeID)
 		if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
 			_ = orch.SyncServiceRoutes(r.Context(), id)
 		}
@@ -204,6 +205,7 @@ func handleDeleteServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			},
 		})
 
+		orch.RequestPlaceholderSync(srv.NodeID)
 		if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
 			_ = orch.SyncServiceRoutes(r.Context(), id)
 		}
@@ -220,6 +222,7 @@ func handleSetServiceDomainPrimary(orch *orchestrator.Orchestrator) http.Handler
 
 		_, _ = orch.DB().ExecContext(r.Context(), "UPDATE service_domains SET is_primary = CASE WHEN id = ? THEN 1 ELSE 0 END WHERE service_id = ?", domID, id)
 		if srv, err := orch.Queries().GetServiceByID(r.Context(), id); err == nil {
+			orch.RequestPlaceholderSync(srv.NodeID)
 			if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
 				_ = orch.SyncServiceRoutes(r.Context(), id)
 			}

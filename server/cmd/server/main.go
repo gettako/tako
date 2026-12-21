@@ -60,6 +60,7 @@ func main() {
 
 	eventBus := events.NewBus()
 	orch := orchestrator.New(db, eventBus, "", cfg.NodeName)
+	orch.EnablePlaceholderSync()
 
 	// Ensure master node exists in cluster topology
 	masterIP := os.Getenv("TAKO_PRIVATE_IP")

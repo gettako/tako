@@ -102,6 +102,9 @@ func (h *AgentHandler) StreamTasks(stream takov1.AgentService_StreamTasksServer)
 	if h.orchestrator != nil {
 		sess = h.orchestrator.RegisterAgentSession(nodeID, taskChan)
 		defer h.orchestrator.UnregisterAgentSession(nodeID)
+		// A node that reconnects, or comes back after a restart, gets its placeholder routes
+		// brought up to date.
+		h.orchestrator.RequestPlaceholderSync(nodeID)
 	}
 
 	ctx := stream.Context()
