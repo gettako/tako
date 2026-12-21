@@ -76,6 +76,7 @@ type Querier interface {
 	UpdateCronJobStatus(ctx context.Context, arg UpdateCronJobStatusParams) error
 	UpdateDeploymentStatus(ctx context.Context, arg UpdateDeploymentStatusParams) error
 	UpdateNodeHeartbeat(ctx context.Context, arg UpdateNodeHeartbeatParams) error
+	UpdateNodeCountry(ctx context.Context, arg UpdateNodeCountryParams) error
 	UpdateNodeLocation(ctx context.Context, arg UpdateNodeLocationParams) error
 	UpdateNodeStatus(ctx context.Context, arg UpdateNodeStatusParams) error
 	UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error)

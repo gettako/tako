@@ -8,11 +8,12 @@ import type {
   ApiSnapshot,
   ApiUser,
   ApiRegistry,
-} from "@/lib/api"
-import { isPrivateIp } from "@/lib/ip"
-import { fromApiPortMappings } from "@/lib/ports"
-import { normalizeDeploymentStatus } from "@/lib/status"
-import { normalizeServiceVolumes } from "@/lib/volumes"
+} from "@/lib/api";
+import { countryCentroid } from "@/lib/country-centroids";
+import { isPrivateIp } from "@/lib/ip";
+import { fromApiPortMappings } from "@/lib/ports";
+import { normalizeDeploymentStatus } from "@/lib/status";
+import { normalizeServiceVolumes } from "@/lib/volumes";
 import {
   DEPLOYMENT_STATUS,
   DEPLOYMENT_STEP_STATUS,
@@ -38,129 +39,145 @@ import {
   type ServiceDomain,
   type ServiceStatus,
   type ServiceType,
-} from "@/types/platform"
+} from "@/types/platform";
 
 export function formatRelativeTime(value?: string | null): string {
-  if (!value) return "Never"
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return "Unknown"
+  if (!value) return "Never";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unknown";
 
-  const diffSeconds = Math.round((date.getTime() - Date.now()) / 1000)
-  const abs = Math.abs(diffSeconds)
-  if (abs < 10) return "Just now"
-  if (abs < 60) return `${abs}s ago`
-  if (abs < 3600) return `${Math.round(abs / 60)}m ago`
-  if (abs < 86400) return `${Math.round(abs / 3600)}h ago`
-  return `${Math.round(abs / 86400)}d ago`
+  const diffSeconds = Math.round((date.getTime() - Date.now()) / 1000);
+  const abs = Math.abs(diffSeconds);
+  if (abs < 10) return "Just now";
+  if (abs < 60) return `${abs}s ago`;
+  if (abs < 3600) return `${Math.round(abs / 60)}m ago`;
+  if (abs < 86400) return `${Math.round(abs / 3600)}h ago`;
+  return `${Math.round(abs / 86400)}d ago`;
 }
 
 export function formatBytes(bytes: number): string {
-  const units = ["B", "KB", "MB", "GB", "TB"]
-  let value = Math.max(0, bytes)
-  let unit = 0
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = Math.max(0, bytes);
+  let unit = 0;
   while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024
-    unit++
+    value /= 1024;
+    unit++;
   }
   const text =
-    unit === 0 || value >= 10 ? Math.round(value).toString() : value.toFixed(1)
-  return `${text.replace(/\.0$/, "")} ${units[unit]}`
+    unit === 0 || value >= 10 ? Math.round(value).toString() : value.toFixed(1);
+  return `${text.replace(/\.0$/, "")} ${units[unit]}`;
 }
 
 export function formatDuration(durationMs?: number): string {
-  if (!durationMs || durationMs <= 0) return "-"
-  if (durationMs < 1000) return `${durationMs}ms`
-  const seconds = durationMs / 1000
-  if (seconds < 60) return `${seconds.toFixed(1)}s`
-  const minutes = Math.floor(seconds / 60)
-  const rest = Math.round(seconds % 60)
-  return `${minutes}m ${rest}s`
+  if (!durationMs || durationMs <= 0) return "-";
+  if (durationMs < 1000) return `${durationMs}ms`;
+  const seconds = durationMs / 1000;
+  if (seconds < 60) return `${seconds.toFixed(1)}s`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = Math.round(seconds % 60);
+  return `${minutes}m ${rest}s`;
 }
 
 export function formatDateTime(value?: string | null): string {
-  if (!value) return "-"
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return "-"
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
   return date.toLocaleString(undefined, {
     year: "numeric",
     month: "short",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
-  })
+  });
 }
 
 // Per-node values are already rounded to 1 decimal; summing them re-introduces
 // float noise (e.g. 30.799999999999997), so round the fleet total the same way.
 export function sumTotalMemoryGb(
-  nodes: ReadonlyArray<Pick<ClusterNode, "totalMemoryGb">>
+  nodes: ReadonlyArray<Pick<ClusterNode, "totalMemoryGb">>,
 ): number {
   return (
     Math.round(nodes.reduce((acc, n) => acc + n.totalMemoryGb, 0) * 10) / 10
-  )
+  );
 }
 
 export function formatCommitHash(hash?: string | null, length = 7): string {
-  if (!hash) return "untracked"
-  const clean = hash.trim()
-  if (clean.length <= length) return clean
-  return clean.slice(0, length)
+  if (!hash) return "untracked";
+  const clean = hash.trim();
+  if (clean.length <= length) return clean;
+  return clean.slice(0, length);
 }
 
 function normalizeNodeStatus(status: string): NodeStatus {
-  if (status === NODE_STATUS.ONLINE) return NODE_STATUS.ONLINE
-  if (status === NODE_STATUS.DEGRADED) return NODE_STATUS.DEGRADED
-  return NODE_STATUS.OFFLINE
+  if (status === NODE_STATUS.ONLINE) return NODE_STATUS.ONLINE;
+  if (status === NODE_STATUS.DEGRADED) return NODE_STATUS.DEGRADED;
+  return NODE_STATUS.OFFLINE;
 }
 
 export function formatNodeLocation(location?: {
-  name?: string
-  city?: string
-  country?: string
+  name?: string;
+  city?: string;
+  country?: string;
 }): { display: string; country: string } {
-  if (!location) return { display: "Edge Host", country: "Global" }
+  if (!location) return { display: "Edge Host", country: "Global" };
 
-  const rawCountry = location.country?.trim() || ""
-  const rawCity = location.city?.trim() || ""
-  const rawName = location.name?.trim() || ""
+  const rawCountry = location.country?.trim() || "";
+  const rawCity = location.city?.trim() || "";
+  const rawName = location.name?.trim() || "";
 
   if (rawCity && rawCountry) {
     return {
       display: rawCity,
       country: rawCountry,
-    }
+    };
   }
 
   if (rawName.includes(",")) {
-    const parts = rawName.split(",").map((s) => s.trim())
-    const cityPart = parts[0]
-    const countryPart = parts[1] || parts[0]
+    const parts = rawName.split(",").map((s) => s.trim());
+    const cityPart = parts[0];
+    const countryPart = parts[1] || parts[0];
     return {
       display: cityPart,
       country: countryPart,
-    }
+    };
   }
 
   return {
     display: rawCity || rawName || rawCountry || "Edge Host",
     country: rawCountry || rawName || "Global",
+  };
+}
+
+function countryName(code: string): string {
+  try {
+    return (
+      new Intl.DisplayNames(["en"], { type: "region" }).of(
+        code.toUpperCase(),
+      ) ?? code
+    );
+  } catch {
+    return code;
   }
 }
 
 export function adaptNode(node: ApiNode): ClusterNode {
-  const totalMemoryMb = node.memoryTotalMb || 0
-  const memoryUsedMb = node.usage?.memoryUsedMb || 0
-  const diskTotalGb = node.usage?.diskTotalGb || node.diskTotalGb || 0
-  const diskUsedGb = node.usage?.diskUsedGb || 0
+  const totalMemoryMb = node.memoryTotalMb || 0;
+  const memoryUsedMb = node.usage?.memoryUsedMb || 0;
+  const diskTotalGb = node.usage?.diskTotalGb || node.diskTotalGb || 0;
+  const diskUsedGb = node.usage?.diskUsedGb || 0;
   const memoryPercent =
-    totalMemoryMb > 0 ? Math.min(100, (memoryUsedMb / totalMemoryMb) * 100) : 0
+    totalMemoryMb > 0 ? Math.min(100, (memoryUsedMb / totalMemoryMb) * 100) : 0;
   const diskPercent =
-    diskTotalGb > 0 ? Math.min(100, (diskUsedGb / diskTotalGb) * 100) : 0
+    diskTotalGb > 0 ? Math.min(100, (diskUsedGb / diskTotalGb) * 100) : 0;
 
-  const targetIp = (node.publicIp || node.ipAddress || "").trim()
+  const targetIp = (node.publicIp || node.ipAddress || "").trim();
   // The position is only what the user set. Nothing is looked up or guessed
   // from the IP address; private addresses are labelled as the local network.
-  const placed = node.location
+  const placed = node.location;
+  const auto =
+    node.locationSource !== "manual" && !placed
+      ? countryCentroid(node.locationCountry)
+      : null;
   const location = placed
     ? {
         code: "CUSTOM",
@@ -170,20 +187,30 @@ export function adaptNode(node: ApiNode): ClusterNode {
         lat: placed.latitude,
         lng: placed.longitude,
       }
-    : isPrivateIp(targetIp)
+    : auto && node.locationCountry
       ? {
-          code: "LOCAL",
-          name: node.label || "Local Network",
-          flag: "/images/flags/UN.png",
-          country: "Local Network",
-          city: node.label || undefined,
+          code: node.locationCountry.toUpperCase(),
+          name: countryName(node.locationCountry),
+          flag: `/images/flags/${node.locationCountry.toUpperCase()}.png`,
+          country: countryName(node.locationCountry),
+          lat: auto.lat,
+          lng: auto.lng,
+          automatic: true,
         }
-      : {
-          code: "UNKNOWN",
-          name: node.label || "Location not set",
-          flag: "/images/flags/UN.png",
-          city: node.label || undefined,
-        }
+      : isPrivateIp(targetIp)
+        ? {
+            code: "LOCAL",
+            name: node.label || "Local Network",
+            flag: "/images/flags/UN.png",
+            country: "Local Network",
+            city: node.label || undefined,
+          }
+        : {
+            code: "UNKNOWN",
+            name: node.label || "Location not set",
+            flag: "/images/flags/UN.png",
+            city: node.label || undefined,
+          };
 
   return {
     id: node.id,
@@ -216,7 +243,7 @@ export function adaptNode(node: ApiNode): ClusterNode {
     lastHeartbeat: formatRelativeTime(node.lastHeartbeat),
     lastHeartbeatAt: node.lastHeartbeat,
     location,
-  }
+  };
 }
 
 // Stable, deterministic node ordering: the master always leads the fleet,
@@ -224,23 +251,23 @@ export function adaptNode(node: ApiNode): ClusterNode {
 // telemetry (CPU%, status) must never factor into this order — sorting by a
 // value that changes every poll is what makes rows jump around on refresh.
 export function sortNodes<T extends Pick<ClusterNode, "name" | "role">>(
-  nodes: T[]
+  nodes: T[],
 ): T[] {
   return [...nodes].sort((a, b) => {
-    const aMaster = a.role === NODE_ROLE.MASTER ? 0 : 1
-    const bMaster = b.role === NODE_ROLE.MASTER ? 0 : 1
-    if (aMaster !== bMaster) return aMaster - bMaster
-    return a.name.localeCompare(b.name)
-  })
+    const aMaster = a.role === NODE_ROLE.MASTER ? 0 : 1;
+    const bMaster = b.role === NODE_ROLE.MASTER ? 0 : 1;
+    if (aMaster !== bMaster) return aMaster - bMaster;
+    return a.name.localeCompare(b.name);
+  });
 }
 
 export function adaptProject(project: ApiProject): Project {
-  const environments = Object.values(PROJECT_ENVIRONMENT)
+  const environments = Object.values(PROJECT_ENVIRONMENT);
   const environment = environments.includes(
-    project.environment as ProjectEnvironment
+    project.environment as ProjectEnvironment,
   )
     ? (project.environment as ProjectEnvironment)
-    : PROJECT_ENVIRONMENT.PRODUCTION
+    : PROJECT_ENVIRONMENT.PRODUCTION;
 
   return {
     id: project.id,
@@ -253,107 +280,107 @@ export function adaptProject(project: ApiProject): Project {
     targetNodeIds: [],
     updatedAt: formatRelativeTime(project.updatedAt),
     createdAt: project.createdAt,
-  }
+  };
 }
 
 function normalizeServiceType(
   type: string,
-  options?: { image?: string; repository?: string; composeFile?: string }
+  options?: { image?: string; repository?: string; composeFile?: string },
 ): ServiceType {
-  const normalizedType = (type || "").trim().toLowerCase()
-  const hasComposeFile = Boolean(options?.composeFile?.trim())
-  const hasImage = Boolean(options?.image?.trim())
-  const hasRepository = Boolean(options?.repository?.trim())
+  const normalizedType = (type || "").trim().toLowerCase();
+  const hasComposeFile = Boolean(options?.composeFile?.trim());
+  const hasImage = Boolean(options?.image?.trim());
+  const hasRepository = Boolean(options?.repository?.trim());
 
   if (
     normalizedType === SERVICE_TYPE.COMPOSE ||
     normalizedType === "compose" ||
     hasComposeFile
   ) {
-    return SERVICE_TYPE.COMPOSE
+    return SERVICE_TYPE.COMPOSE;
   }
   if (
     normalizedType === SERVICE_TYPE.IMAGE ||
     normalizedType === "docker-image" ||
     (hasImage && !hasRepository)
   ) {
-    return SERVICE_TYPE.IMAGE
+    return SERVICE_TYPE.IMAGE;
   }
-  return SERVICE_TYPE.DOCKERFILE
+  return SERVICE_TYPE.DOCKERFILE;
 }
 
 export interface NodeMetricsContainerSample {
-  service_id?: string
-  service_slug?: string
-  name?: string
-  cpu_percent?: number
-  memory_used_mb?: number
-  memory_limit_mb?: number
-  network_rx_kbps?: number
-  network_tx_kbps?: number
+  service_id?: string;
+  service_slug?: string;
+  name?: string;
+  cpu_percent?: number;
+  memory_used_mb?: number;
+  memory_limit_mb?: number;
+  network_rx_kbps?: number;
+  network_tx_kbps?: number;
 }
 
 function normalizeContainerName(name?: string): string {
-  return (name || "").trim().replace(/^\/+/, "").toLowerCase()
+  return (name || "").trim().replace(/^\/+/, "").toLowerCase();
 }
 
 export function applyContainerTelemetryToServices(
   services: ProjectService[],
-  containers: unknown
+  containers: unknown,
 ): ProjectService[] {
   if (
     !Array.isArray(containers) ||
     containers.length === 0 ||
     services.length === 0
   ) {
-    return services
+    return services;
   }
 
   const samples = containers.filter(
     (item): item is NodeMetricsContainerSample =>
-      Boolean(item) && typeof item === "object"
-  )
-  if (samples.length === 0) return services
+      Boolean(item) && typeof item === "object",
+  );
+  if (samples.length === 0) return services;
 
-  let changed = false
+  let changed = false;
   const next = services.map((service) => {
-    const svcId = service.id.trim().toLowerCase()
-    const svcSlug = service.slug.trim().toLowerCase()
-    const expectedName = svcSlug ? `tako-app-${svcSlug}` : ""
-    const expectedPrefix = expectedName ? `${expectedName}-` : ""
+    const svcId = service.id.trim().toLowerCase();
+    const svcSlug = service.slug.trim().toLowerCase();
+    const expectedName = svcSlug ? `tako-app-${svcSlug}` : "";
+    const expectedPrefix = expectedName ? `${expectedName}-` : "";
 
     const match = samples.find((c) => {
-      const sampleId = (c.service_id || "").trim().toLowerCase()
-      if (sampleId && svcId && sampleId === svcId) return true
+      const sampleId = (c.service_id || "").trim().toLowerCase();
+      if (sampleId && svcId && sampleId === svcId) return true;
 
-      const sampleSlug = (c.service_slug || "").trim().toLowerCase()
-      if (sampleSlug && svcSlug && sampleSlug === svcSlug) return true
+      const sampleSlug = (c.service_slug || "").trim().toLowerCase();
+      if (sampleSlug && svcSlug && sampleSlug === svcSlug) return true;
 
       if (expectedName) {
-        const containerName = normalizeContainerName(c.name)
+        const containerName = normalizeContainerName(c.name);
         if (
           containerName === expectedName ||
           containerName.startsWith(expectedPrefix)
         ) {
-          return true
+          return true;
         }
       }
-      return false
-    })
+      return false;
+    });
 
-    if (!match) return service
+    if (!match) return service;
 
-    const cpuPercent = Math.round((Number(match.cpu_percent) || 0) * 10) / 10
-    const memoryMb = Math.round(Number(match.memory_used_mb) || 0)
-    const sampleLimitMb = Math.round(Number(match.memory_limit_mb) || 0)
+    const cpuPercent = Math.round((Number(match.cpu_percent) || 0) * 10) / 10;
+    const memoryMb = Math.round(Number(match.memory_used_mb) || 0);
+    const sampleLimitMb = Math.round(Number(match.memory_limit_mb) || 0);
     const memoryLimitMb =
-      sampleLimitMb > 0 ? sampleLimitMb : service.metrics.memoryLimitMb
+      sampleLimitMb > 0 ? sampleLimitMb : service.metrics.memoryLimitMb;
     const networkRxMb = Number(
-      ((Number(match.network_rx_kbps) || 0) / 1024).toFixed(2)
-    )
+      ((Number(match.network_rx_kbps) || 0) / 1024).toFixed(2),
+    );
     const networkTxMb = Number(
-      ((Number(match.network_tx_kbps) || 0) / 1024).toFixed(2)
-    )
+      ((Number(match.network_tx_kbps) || 0) / 1024).toFixed(2),
+    );
 
     if (
       service.metrics.cpuPercent === cpuPercent &&
@@ -362,10 +389,10 @@ export function applyContainerTelemetryToServices(
       service.metrics.networkRxMb === networkRxMb &&
       service.metrics.networkTxMb === networkTxMb
     ) {
-      return service
+      return service;
     }
 
-    changed = true
+    changed = true;
     return {
       ...service,
       metrics: {
@@ -376,10 +403,10 @@ export function applyContainerTelemetryToServices(
         networkRxMb,
         networkTxMb,
       },
-    }
-  })
+    };
+  });
 
-  return changed ? next : services
+  return changed ? next : services;
 }
 
 function normalizeServiceStatus(status: string): ServiceStatus {
@@ -387,36 +414,36 @@ function normalizeServiceStatus(status: string): ServiceStatus {
     case "healthy":
     case "live":
     case SERVICE_STATUS.RUNNING:
-      return SERVICE_STATUS.RUNNING
+      return SERVICE_STATUS.RUNNING;
     case "queued":
     case "building":
     case SERVICE_STATUS.DEPLOYING:
-      return SERVICE_STATUS.DEPLOYING
+      return SERVICE_STATUS.DEPLOYING;
     case SERVICE_STATUS.FAILED:
     case "error":
     case "unhealthy":
-      return SERVICE_STATUS.FAILED
+      return SERVICE_STATUS.FAILED;
     default:
-      return SERVICE_STATUS.STOPPED
+      return SERVICE_STATUS.STOPPED;
   }
 }
 
 // Re-export for callers that import normalization helpers from adapters.
-export { normalizeDeploymentStatus }
+export { normalizeDeploymentStatus };
 
 function adaptSteps(deployment: ApiDeployment): DeploymentPipelineStep[] {
-  let raw = deployment.steps
+  let raw = deployment.steps;
   if (typeof raw === "string") {
     try {
-      raw = JSON.parse(raw)
+      raw = JSON.parse(raw);
     } catch {
-      raw = []
+      raw = [];
     }
   }
-  const steps = Array.isArray(raw) ? raw : []
+  const steps = Array.isArray(raw) ? raw : [];
   return steps.map((step) => {
-    const s = step as any
-    const durationMs = s.durationMs ?? s.duration_ms
+    const s = step as any;
+    const durationMs = s.durationMs ?? s.duration_ms;
     return {
       name: (s.name ?? "Log") as DeploymentPipelineStep["name"],
       status:
@@ -432,17 +459,17 @@ function adaptSteps(deployment: ApiDeployment): DeploymentPipelineStep[] {
       durationMs,
       duration: formatDuration(durationMs),
       description: s.logs?.length ? s.logs[s.logs.length - 1] : undefined,
-    }
-  })
+    };
+  });
 }
 
 export function adaptDeployment(deployment: ApiDeployment): DeploymentRecord {
-  const d = deployment as any
-  const durationMs = d.durationMs ?? d.duration_ms ?? 0
-  const startedAt = d.startedAt ?? d.started_at
-  const commitHash = d.commitHash ?? d.commit_hash ?? "untracked"
+  const d = deployment as any;
+  const durationMs = d.durationMs ?? d.duration_ms ?? 0;
+  const startedAt = d.startedAt ?? d.started_at;
+  const commitHash = d.commitHash ?? d.commit_hash ?? "untracked";
   const commitMessage =
-    d.commitMessage ?? d.commit_message ?? "No commit message recorded"
+    d.commitMessage ?? d.commit_message ?? "No commit message recorded";
 
   return {
     id: d.id,
@@ -468,7 +495,7 @@ export function adaptDeployment(deployment: ApiDeployment): DeploymentRecord {
     previewUrl: d.url || undefined,
     steps: adaptSteps(deployment),
     rawLogs: typeof d.logs === "string" ? d.logs : undefined,
-  }
+  };
 }
 
 function emptyDeployment(serviceId: string): DeploymentRecord {
@@ -482,12 +509,12 @@ function emptyDeployment(serviceId: string): DeploymentRecord {
     startedAt: "-",
     message: "No deployment has run for this service yet.",
     steps: [],
-  }
+  };
 }
 
 export function adaptDomain(
   domain: ApiDomain,
-  serviceSlug: string
+  serviceSlug: string,
 ): ServiceDomain {
   return {
     id: domain.id,
@@ -503,15 +530,15 @@ export function adaptDomain(
     targetProtocol: "tcp",
     isPrimary: domain.primary,
     createdAt: domain.createdAt,
-  }
+  };
 }
 
 export function isMaskedConnectionString(value?: string | null): boolean {
-  return Boolean(value && value.includes("********"))
+  return Boolean(value && value.includes("********"));
 }
 
 export function formatHostExposureLabel(publishToHost: boolean): string {
-  return publishToHost ? "Public 0.0.0.0" : "Private / Localhost"
+  return publishToHost ? "Public 0.0.0.0" : "Private / Localhost";
 }
 
 export function adaptService(service: ApiService): ProjectService {
@@ -519,8 +546,8 @@ export function adaptService(service: ApiService): ProjectService {
     image: service.image,
     repository: service.repository,
     composeFile: service.composeFile,
-  })
-  const ports = service.ports?.length ? service.ports : []
+  });
+  const ports = service.ports?.length ? service.ports : [];
   const domainDetails = service.domainDetails?.length
     ? service.domainDetails.map((domain) => adaptDomain(domain, service.slug))
     : (service.domains || []).map((domain, index) => ({
@@ -535,10 +562,10 @@ export function adaptService(service: ApiService): ProjectService {
         targetPort: ports[0] || 80,
         targetProtocol: "tcp" as const,
         isPrimary: index === 0,
-      }))
+      }));
 
-  const usage = service.usage
-  const memoryLimitMb = service.limits?.memoryMb || usage?.memoryLimitMb || 0
+  const usage = service.usage;
+  const memoryLimitMb = service.limits?.memoryMb || usage?.memoryLimitMb || 0;
 
   return {
     id: service.id,
@@ -573,7 +600,7 @@ export function adaptService(service: ApiService): ProjectService {
     commitHash: service.commitHash || undefined,
     watchPaths: Array.isArray(service.watchPaths)
       ? service.watchPaths.filter(
-          (p) => typeof p === "string" && p.trim().length > 0
+          (p) => typeof p === "string" && p.trim().length > 0,
         )
       : [],
     triggerType: service.triggerType === "tag" ? "tag" : "push",
@@ -626,27 +653,27 @@ export function adaptService(service: ApiService): ProjectService {
     registryId: service.registryId,
     createdAt: service.createdAt,
     updatedAt: service.updatedAt,
-  }
+  };
 }
 
 export function adaptDeploymentLog(
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
 ): DeploymentLogEntry {
-  let message = typeof payload.message === "string" ? payload.message : ""
-  const isError = payload.is_error === true || payload.status === "failed"
-  let step = typeof payload.step === "string" ? payload.step : "Log"
-  let timestamp = new Date().toLocaleTimeString()
+  let message = typeof payload.message === "string" ? payload.message : "";
+  const isError = payload.is_error === true || payload.status === "failed";
+  let step = typeof payload.step === "string" ? payload.step : "Log";
+  let timestamp = new Date().toLocaleTimeString();
 
   // Parse server logMsg pattern if present: "[15:04:05] [Step] Actual message"
   const prefixMatch = message.match(
-    /^\[(\d{2}:\d{2}:\d{2})\]\s+\[([^\]]+)\]\s+([\s\S]*)$/
-  )
+    /^\[(\d{2}:\d{2}:\d{2})\]\s+\[([^\]]+)\]\s+([\s\S]*)$/,
+  );
   if (prefixMatch) {
-    timestamp = prefixMatch[1]
+    timestamp = prefixMatch[1];
     if (step === "Log" || !step) {
-      step = prefixMatch[2]
+      step = prefixMatch[2];
     }
-    message = prefixMatch[3]
+    message = prefixMatch[3];
   }
 
   return {
@@ -655,16 +682,16 @@ export function adaptDeploymentLog(
     level: isError ? "error" : step === "Live" ? "success" : "info",
     step,
     message: message.trim(),
-  }
+  };
 }
 
 function auditCategory(targetType: string, action: string): AuditCategory {
-  const value = `${targetType} ${action}`.toLowerCase()
+  const value = `${targetType} ${action}`.toLowerCase();
   if (value.includes("deploy") || value.includes("service")) {
-    return "deployment"
+    return "deployment";
   }
-  if (value.includes("node") || value.includes("agent")) return "node"
-  if (value.includes("project")) return "project"
+  if (value.includes("node") || value.includes("agent")) return "node";
+  if (value.includes("project")) return "project";
   if (
     value.includes("user") ||
     value.includes("auth") ||
@@ -672,13 +699,13 @@ function auditCategory(targetType: string, action: string): AuditCategory {
     value.includes("session") ||
     value.includes("password")
   ) {
-    return "security"
+    return "security";
   }
-  return "config"
+  return "config";
 }
 
 export function adaptAuditLog(log: ApiAuditLog): AuditLogEntry {
-  const metadata = log.metadata || {}
+  const metadata = log.metadata || {};
   const details =
     Object.keys(metadata).length > 0
       ? Object.entries(metadata)
@@ -686,14 +713,14 @@ export function adaptAuditLog(log: ApiAuditLog): AuditLogEntry {
           .join(", ")
       : log.targetType
         ? `${log.targetType} ${log.targetId || log.targetName || ""}`.trim()
-        : "No additional metadata"
+        : "No additional metadata";
 
-  const actorName = log.actor.name || log.actor.email || "system"
+  const actorName = log.actor.name || log.actor.email || "system";
   const actorType = actorName.toLowerCase().includes("agent")
     ? "agent"
     : log.actor.id
       ? "user"
-      : "system"
+      : "system";
 
   return {
     id: log.id,
@@ -704,7 +731,7 @@ export function adaptAuditLog(log: ApiAuditLog): AuditLogEntry {
     target: log.targetName || log.targetId || log.targetType || "—",
     details,
     status: /fail|error|denied/i.test(log.action) ? "failure" : "success",
-  }
+  };
 }
 
 export function adaptUser(user: ApiUser): PlatformUser {
@@ -713,7 +740,7 @@ export function adaptUser(user: ApiUser): PlatformUser {
     user.role === USER_ROLE.ADMIN ||
     user.role === USER_ROLE.MEMBER
       ? user.role
-      : USER_ROLE.MEMBER
+      : USER_ROLE.MEMBER;
   return {
     id: user.id,
     name: user.name,
@@ -722,7 +749,7 @@ export function adaptUser(user: ApiUser): PlatformUser {
     avatarUrl: user.avatarUrl,
     twoFactorEnabled: Boolean(user.twoFactorEnabled),
     createdAt: user.createdAt,
-  }
+  };
 }
 
 export function adaptRegistry(registry: ApiRegistry): DockerRegistryConfig {
@@ -733,7 +760,7 @@ export function adaptRegistry(registry: ApiRegistry): DockerRegistryConfig {
     username: registry.username,
     password: registry.password,
     createdAt: registry.createdAt,
-  }
+  };
 }
 
 export function adaptSnapshot(snapshot: ApiSnapshot): ClusterSnapshot {
@@ -750,5 +777,5 @@ export function adaptSnapshot(snapshot: ApiSnapshot): ClusterSnapshot {
           : "in_progress",
     label: snapshot.label,
     createdAt: formatRelativeTime(snapshot.createdAt),
-  }
+  };
 }

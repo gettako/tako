@@ -44,6 +44,7 @@ type Orchestrator struct {
 
 	deployQ          deployQueue
 	placeholderOn    atomic.Bool
+	countryOf        atomic.Pointer[func(ip string) string]
 	placeholderSyncs sync.Map // nodeID -> *placeholderSyncState
 	reconciler       deployReconciler
 }
@@ -227,6 +228,7 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 		return nil, status.Errorf(codes.Internal, "failed to update heartbeat: %v", err)
 	}
 	o.setIngressStatus(ctx, nodeID, req.GetIngressStatus())
+	o.resolveNodeCountry(ctx, node)
 	o.setAgentBuild(ctx, nodeID, req)
 	o.reconcileInterruptedDeployments(ctx, nodeID, req)
 
