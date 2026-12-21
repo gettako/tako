@@ -9,7 +9,7 @@ import (
 
 func TestWritePlaceholderConfigRoutesEachDomainBelowTheApp(t *testing.T) {
 	dir := t.TempDir()
-	if err := WritePlaceholderConfig(dir, []string{"shop.example.com", "b.example.com", "app-1-2-3-4.sslip.io"}, "http://tako-agent:8088"); err != nil {
+	if err := WritePlaceholderConfig(dir, []string{"shop.example.com", "b.example.com", "app-1-2-3-4.sslip.io"}, nil, "http://tako-agent:8088"); err != nil {
 		t.Fatal(err)
 	}
 	raw, err := os.ReadFile(filepath.Join(dir, PlaceholderFile))
@@ -51,7 +51,7 @@ func TestWritePlaceholderConfigRoutesEachDomainBelowTheApp(t *testing.T) {
 
 func TestWritePlaceholderConfigSkipsUnsafeDomainsAndDuplicates(t *testing.T) {
 	dir := t.TempDir()
-	err := WritePlaceholderConfig(dir, []string{"ok.example.com", "OK.example.com", "bad`) || Host(`x", "", "a b.com", "*.example.com"}, "http://tako-agent:8088")
+	err := WritePlaceholderConfig(dir, []string{"ok.example.com", "OK.example.com", "bad`) || Host(`x", "", "a b.com", "*.example.com"}, nil, "http://tako-agent:8088")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,10 +68,10 @@ func TestWritePlaceholderConfigSkipsUnsafeDomainsAndDuplicates(t *testing.T) {
 
 func TestWritePlaceholderConfigRemovesTheFileWhenNothingIsLeft(t *testing.T) {
 	dir := t.TempDir()
-	if err := WritePlaceholderConfig(dir, []string{"a.example.com"}, "http://tako-agent:8088"); err != nil {
+	if err := WritePlaceholderConfig(dir, []string{"a.example.com"}, nil, "http://tako-agent:8088"); err != nil {
 		t.Fatal(err)
 	}
-	if err := WritePlaceholderConfig(dir, nil, "http://tako-agent:8088"); err != nil {
+	if err := WritePlaceholderConfig(dir, nil, nil, "http://tako-agent:8088"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, PlaceholderFile)); !os.IsNotExist(err) {
@@ -81,7 +81,7 @@ func TestWritePlaceholderConfigRemovesTheFileWhenNothingIsLeft(t *testing.T) {
 
 func TestPlaceholderFileIsNotTouchedByRemovingAService(t *testing.T) {
 	dir := t.TempDir()
-	if err := WritePlaceholderConfig(dir, []string{"a.example.com"}, "http://tako-agent:8088"); err != nil {
+	if err := WritePlaceholderConfig(dir, []string{"a.example.com"}, nil, "http://tako-agent:8088"); err != nil {
 		t.Fatal(err)
 	}
 	// A service called "tako" owns tako.yml and tako-*.yml.
@@ -90,5 +90,78 @@ func TestPlaceholderFileIsNotTouchedByRemovingAService(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, PlaceholderFile)); err != nil {
 		t.Fatalf("removing a service deleted the placeholder file: %v", err)
+	}
+}
+
+// topLevelKeys lists the mapping keys at one indentation level under a section, in order.
+func routerKeys(cfg string) []string {
+	var keys []string
+	in := false
+	for _, line := range strings.Split(cfg, "\n") {
+		switch {
+		case line == "  routers:":
+			in = true
+		case strings.HasPrefix(line, "  ") && !strings.HasPrefix(line, "   ") && line != "  routers:":
+			in = false
+		case in && strings.HasPrefix(line, "    ") && !strings.HasPrefix(line, "     ") && strings.HasSuffix(line, ":"):
+			keys = append(keys, strings.TrimSpace(strings.TrimSuffix(line, ":")))
+		}
+	}
+	return keys
+}
+
+// A dotted sslip.io domain and its dashed canonical form sanitize to the same string; the file
+// must still never repeat a router name, or Traefik rejects the whole file.
+func TestPlaceholderRouterNamesAreUniqueForDottedAndDashedDomains(t *testing.T) {
+	dir := t.TempDir()
+	domains := []string{
+		"app.203.0.113.7.sslip.io", "app-203-0-113-7.sslip.io",
+		"shop.example.com", "shop-example.com", "shop.example-com", "shop-example-com",
+	}
+	if err := WritePlaceholderConfig(dir, domains, nil, "http://tako-agent:8088"); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(dir, PlaceholderFile))
+	seen := map[string]bool{}
+	keys := routerKeys(string(raw))
+	for _, k := range keys {
+		if seen[k] {
+			t.Fatalf("router %q is defined twice:\n%s", k, raw)
+		}
+		seen[k] = true
+	}
+	// 2 sslip domains (HTTP only) + 4 custom domains (TLS and HTTP routers).
+	if want := 2 + 4*2; len(keys) != want {
+		t.Fatalf("routers = %d, want %d:\n%s", len(keys), want, raw)
+	}
+	for _, d := range domains {
+		if !strings.Contains(string(raw), "Host(`"+d+"`)") {
+			t.Errorf("%s lost its route", d)
+		}
+	}
+}
+
+func TestPlaceholderStateIsSetPerDomain(t *testing.T) {
+	dir := t.TempDir()
+	if err := WritePlaceholderConfig(dir, []string{"on.example.com", "off.example.com"}, map[string]bool{"off.example.com": true}, "http://tako-agent:8088"); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(dir, PlaceholderFile))
+	cfg := string(raw)
+	for _, want := range []string{"X-Tako-Placeholder: undeployed", "X-Tako-Placeholder: stopped"} {
+		if !strings.Contains(cfg, want) {
+			t.Errorf("missing %q:\n%s", want, cfg)
+		}
+	}
+	// off.example.com's routers use the stopped middleware, on.example.com's the undeployed one.
+	for _, c := range []struct{ host, mw string }{{"off.example.com", "tako-placeholder-stopped"}, {"on.example.com", "tako-placeholder-undeployed"}} {
+		i := strings.Index(cfg, "Host(`"+c.host+"`)")
+		block := cfg[i:]
+		if j := strings.Index(block[1:], "Host(`"); j > 0 {
+			block = block[:j+1]
+		}
+		if !strings.Contains(block, "- "+c.mw) {
+			t.Errorf("%s does not use %s:\n%s", c.host, c.mw, block)
+		}
 	}
 }

@@ -75,6 +75,11 @@ func TestPlaceholderDomainsCoverEveryAttachedDomainExceptTheConsole(t *testing.T
 	if !got.Branding {
 		t.Error("branding is on unless the operator turns it off")
 	}
+	// The stopped service's domain is reported as stopped; the healthy one's is not.
+	stoppedSet := strings.Join(got.Stopped, ",")
+	if !strings.Contains(stoppedSet, "old.example.com") || strings.Contains(stoppedSet, "shop.example.com") {
+		t.Errorf("stopped = %v", got.Stopped)
+	}
 }
 
 func TestPlaceholderBrandingFollowsPlatformSettings(t *testing.T) {

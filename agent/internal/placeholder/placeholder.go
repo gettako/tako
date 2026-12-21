@@ -15,6 +15,9 @@ import (
 	"sync/atomic"
 )
 
+// stateHeader is set by Traefik on every request to the page, replacing what a client sent.
+const stateHeader = "X-Tako-Placeholder"
+
 // retryAfterSeconds tells clients when to ask again.
 const retryAfterSeconds = "60"
 
@@ -53,8 +56,20 @@ func wantsJSON(accept string) bool {
 	return h < 0 || j < h
 }
 
+// statusLine is the one honest sentence for each state. It names nothing but the state.
+func statusLine(state string) string {
+	if state == "stopped" {
+		return "This site has been stopped."
+	}
+	return "Nothing has been deployed here yet."
+}
+
 func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	domain := requestedDomain(r.Host)
+	state := "undeployed"
+	if r.Header.Get(stateHeader) == "stopped" {
+		state = "stopped"
+	}
 	h := w.Header()
 	h.Set("Retry-After", retryAfterSeconds)
 	h.Set("X-Robots-Tag", "noindex, nofollow")
@@ -66,7 +81,8 @@ func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		if r.Method != http.MethodHead {
 			_ = json.NewEncoder(w).Encode(map[string]string{
-				"error":  "Nothing is serving this domain right now.",
+				"error":  statusLine(state),
+				"state":  state,
 				"domain": domain,
 			})
 		}
@@ -87,25 +103,27 @@ func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !p.hideBrand.Load() {
 		brand = `<footer>Tako</footer>`
 	}
-	_, _ = fmt.Fprintf(w, pageHTML, html.EscapeString(shown), html.EscapeString(shown), brand)
+	_, _ = fmt.Fprintf(w, pageHTML, html.EscapeString(shown), html.EscapeString(shown), html.EscapeString(statusLine(state)), brand)
 }
 
+// pageHTML is white on purpose: one look, no theme switching, no scripts, nothing to click.
+// The mark is a plain-stroke redraw of the Tako octopus in the terracotta accent.
 const pageHTML = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>%s is not available</title>
+<title>%s</title>
 <style>
-:root{color-scheme:light dark}
-body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:#fff;color:#171412}
-@media(prefers-color-scheme:dark){body{background:#020617;color:#f1f5f9}}
-main{padding:24px;max-width:32rem}
-h1{font-size:1.25rem;margin:0 0 .5rem}
-p{margin:0;opacity:.75}
-footer{margin-top:2rem;font-size:.75rem;opacity:.5}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#1c1917;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{box-sizing:border-box;width:100%%;max-width:30rem;padding:24px}
+svg{display:block;width:40px;height:40px;margin-bottom:28px}
+h1{margin:0 0 .5rem;font:500 1.375rem/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+p{margin:0;color:#57534e}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #e7e5e4;font-size:.75rem;color:#78716c}
 </style></head><body><main>
-<h1>%s is not available right now</h1>
-<p>Nothing is serving this domain at the moment. Try again in a little while.</p>
+<svg viewBox="0 0 48 48" fill="none" stroke="#c7512f" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M15 25C9 21 10 7 24 7s15 14 9 18"/><path d="M24 22v14"/><path d="M19 27c-3 5-8 3-11 6M29 27c3 5 8 3 11 6"/><circle cx="24" cy="40" r="2.5"/><circle cx="6" cy="34" r="2.5"/><circle cx="42" cy="34" r="2.5"/></svg>
+<h1>%s</h1>
+<p>%s</p>
 %s
 </main></body></html>
 `

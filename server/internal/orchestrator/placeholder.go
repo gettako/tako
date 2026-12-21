@@ -14,6 +14,9 @@ import (
 // routes with it, so a domain that left the list loses its route.
 type PlaceholderSyncPayload struct {
 	Domains []string `json:"domains"`
+	// Stopped are the domains whose every service was stopped by an operator, so the page can
+	// say so instead of "nothing deployed".
+	Stopped []string `json:"stopped"`
 	// Branding shows the small Tako credit on the placeholder page.
 	Branding bool `json:"branding"`
 }
@@ -23,7 +26,7 @@ type PlaceholderSyncPayload struct {
 // placeholder, so a live domain never shows it. The console's own domain is left out, and so is
 // anything attached to a database.
 func (o *Orchestrator) PlaceholderSync(ctx context.Context, nodeID string) (PlaceholderSyncPayload, error) {
-	out := PlaceholderSyncPayload{Domains: []string{}, Branding: true}
+	out := PlaceholderSyncPayload{Domains: []string{}, Stopped: []string{}, Branding: true}
 
 	services, err := o.queries.ListServicesByNode(ctx, nodeID)
 	if err != nil {
@@ -37,9 +40,19 @@ func (o *Orchestrator) PlaceholderSync(ctx context.Context, nodeID string) (Plac
 	}
 
 	seen := map[string]bool{}
-	add := func(d string) {
+	running := map[string]bool{} // a domain with any service that is not stopped is not "stopped"
+	stopped := map[string]bool{}
+	add := func(d string, isStopped bool) {
 		d = strings.ToLower(strings.TrimSpace(d))
-		if d == "" || d == console || seen[d] {
+		if d == "" || d == console {
+			return
+		}
+		if isStopped {
+			stopped[d] = true
+		} else {
+			running[d] = true
+		}
+		if seen[d] {
 			return
 		}
 		seen[d] = true
@@ -51,10 +64,15 @@ func (o *Orchestrator) PlaceholderSync(ctx context.Context, nodeID string) (Plac
 		}
 		domains, _ := o.queries.ListServiceDomains(ctx, srv.ID)
 		for _, d := range domains {
-			add(d.Domain)
+			add(d.Domain, srv.Status == "stopped")
 		}
 		if nodeIP != "" {
-			add(fmt.Sprintf("%s-%s.sslip.io", srv.Slug, strings.ReplaceAll(nodeIP, ".", "-")))
+			add(fmt.Sprintf("%s-%s.sslip.io", srv.Slug, strings.ReplaceAll(nodeIP, ".", "-")), srv.Status == "stopped")
+		}
+	}
+	for _, d := range out.Domains {
+		if stopped[d] && !running[d] {
+			out.Stopped = append(out.Stopped, d)
 		}
 	}
 

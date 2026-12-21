@@ -22,6 +22,9 @@ const SyncPlaceholdersActionPrefix = "sync-placeholders:"
 
 type placeholderSyncPayload struct {
 	Domains []string `json:"domains"`
+	// Stopped are the domains whose service was stopped by an operator; the rest have nothing
+	// deployed.
+	Stopped []string `json:"stopped,omitempty"`
 	// Branding shows the small Tako credit on the page. Absent means keep the current setting.
 	Branding *bool `json:"branding,omitempty"`
 }
@@ -51,7 +54,11 @@ func applyPlaceholderSync(page *placeholder.Page, dynamicDir, backend, action st
 	if payload.Branding != nil && page != nil {
 		page.SetBranding(*payload.Branding)
 	}
-	return traefik.WritePlaceholderConfig(dynamicDir, payload.Domains, backend)
+	stopped := make(map[string]bool, len(payload.Stopped))
+	for _, d := range payload.Stopped {
+		stopped[strings.ToLower(strings.TrimSpace(d))] = true
+	}
+	return traefik.WritePlaceholderConfig(dynamicDir, payload.Domains, stopped, backend)
 }
 
 // servePlaceholder runs the placeholder page until ctx ends.
