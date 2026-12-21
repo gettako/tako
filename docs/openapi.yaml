@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Tako Control Plane API
+  title: Tako Master API
   version: 1.0.0
   description: API specification for Tako, a self-hosted application deployment platform.
   license:
@@ -8,7 +8,7 @@ info:
     identifier: MIT
 servers:
 - url: /
-  description: Tako Control Plane Host
+  description: Tako master host
 - url: https://api.gettako.dev
   description: Production API
 security:
@@ -94,7 +94,7 @@ paths:
   /api/v1/nodes/enroll-token:
     post:
       summary: Generate node enrollment token
-      description: Generates a cryptographically random one-time token for attaching a new worker node.
+      description: Generates a cryptographically random one-time token for attaching a new agent node.
       operationId: createNodeEnrollToken
       tags:
       - Nodes
@@ -142,7 +142,7 @@ paths:
   /api/v1/nodes/{id}:
     get:
       summary: Get node detail
-      description: Retrieves detailed specification, active container count, and agent health telemetry for a server.
+      description: Retrieves detailed specification, active container count, and agent health and metrics for a server.
       operationId: getNode
       tags:
       - Nodes
@@ -197,7 +197,7 @@ paths:
     delete:
       summary: Remove node
       description: |-
-        Removes a worker node and revokes its certificate. The master node cannot be removed. Admin only.
+        Removes an agent node and revokes its certificate. The master node cannot be removed. Admin only.
 
         Without `uninstall`, services assigned to the node block the request unless `force=true`, which deletes their records but leaves containers running on the machine.
 
@@ -315,7 +315,7 @@ paths:
           $ref: '#/components/responses/NotFoundError'
   /api/v1/nodes/{id}/reboot:
     post:
-      summary: Reboot worker node host
+      summary: Reboot agent node host
       description: Dispatches a host reboot instruction to the node agent daemon.
       operationId: rebootNode
       tags:
@@ -869,7 +869,7 @@ paths:
   /api/v1/events/nodes:
     get:
       summary: Node real-time SSE event stream
-      description: Streams real-time Server-Sent Events containing node connectivity, heartbeats, and resource telemetry.
+      description: Streams real-time Server-Sent Events containing node connectivity, heartbeats, and resource metrics.
       operationId: streamNodeEvents
       tags:
       - Events
@@ -1202,7 +1202,7 @@ paths:
   /api/v1/services/{id}/deploy:
     post:
       summary: Trigger deployment
-      description: Initiates a new build and zero-downtime deployment pipeline for the specified service.
+      description: Initiates a new build and deployment for the specified service.
       operationId: triggerServiceDeploy
       tags:
       - Deployments
@@ -1825,7 +1825,7 @@ paths:
   /api/v1/services/{id}/volume-backups/trigger:
     post:
       summary: Trigger on-demand per-service volume backup
-      description: Archives a service volume or bind mount via the worker agent and uploads to S3 or local storage.
+      description: Archives a service volume or bind mount via the agent and uploads to S3 or local storage.
       operationId: triggerServiceVolumeBackup
       tags:
       - Services
@@ -3078,7 +3078,7 @@ paths:
   /api/v1/settings:
     get:
       summary: List all settings
-      description: Returns current control plane configuration settings.
+      description: Returns current master configuration settings.
       operationId: listSettings
       tags:
       - Settings
@@ -3309,7 +3309,7 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
     post:
       summary: Update the cluster to the head of main
-      description: Takes a snapshot, then builds and restarts each worker one at a time and the master last. Each node is verified on the new build and the run stops at the first one that is not, restoring that node's previous images. Refused with 409 while deployments run (deployments_in_progress, override with force=true), when an update is running (update_running) or when every node is current (up_to_date). Admin only.
+      description: Takes a snapshot, then builds and restarts each agent node one at a time and the master last. Each node is verified on the new build and the run stops at the first one that is not, restoring that node's previous images. Refused with 409 while deployments run (deployments_in_progress, override with force=true), when an update is running (update_running) or when every node is current (up_to_date). Admin only.
       operationId: startSystemOta
       tags:
       - System
@@ -3370,7 +3370,7 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
     post:
       summary: Move the whole cluster to the other channel
-      description: Checks that the target build's database schema and agent protocol are at least what runs now (409 switch_refused otherwise, in either direction), requires confirm=true for stable to nightly (409 confirmation_required), has every node check itself (409 preflight_failed), takes a labelled snapshot (502 snapshot_failed stops the move), then moves workers one at a time and the master last, the same ordered, gated run as an update. A node that does not end up on the new channel fails the run. Refused with 409 while deployments run (deployments_in_progress, override with force=true) or an update is running (update_running). Admin only.
+      description: Checks that the target build's database schema and agent protocol are at least what runs now (409 switch_refused otherwise, in either direction), requires confirm=true for stable to nightly (409 confirmation_required), has every node check itself (409 preflight_failed), takes a labelled snapshot (502 snapshot_failed stops the move), then moves agent nodes one at a time and the master last, the same ordered, gated run as an update. A node that does not end up on the new channel fails the run. Refused with 409 while deployments run (deployments_in_progress, override with force=true) or an update is running (update_running). Admin only.
       operationId: switchSystemChannel
       tags:
       - System
@@ -3410,7 +3410,7 @@ paths:
   /api/v1/metrics:
     get:
       summary: Get system and host metrics
-      description: Returns host-level telemetry (CPU, memory, disk, network) across cluster nodes.
+      description: Returns host-level metrics (CPU, memory, disk, network) across cluster nodes.
       operationId: getClusterMetrics
       tags:
       - Metrics
@@ -3427,7 +3427,7 @@ paths:
           type: string
       responses:
         '200':
-          description: Host metrics telemetry
+          description: Host metrics
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/webhooks/github:
@@ -4375,7 +4375,7 @@ components:
           example: v1.0.0
         agent_version_mismatch:
           type: boolean
-          description: True if the agent version differs from the expected control plane version
+          description: True if the agent version differs from the expected master version
           example: false
         cpu_percent:
           type: number
@@ -4486,7 +4486,7 @@ components:
             example: '2026-09-28T12:04:50Z'
           expected_agent_version:
             type: string
-            description: Agent version expected by the control plane
+            description: Agent version expected by the master
             example: v1.0.0
           max_concurrent_builds:
             type: integer
@@ -6792,7 +6792,7 @@ components:
       properties:
         domain:
           type: string
-          description: Active domain name or IP used to access the Tako control plane console.
+          description: Active domain name or IP used to access the Tako console.
           example: tako.mycompany.com
         ssl_provider:
           type: string
@@ -6841,7 +6841,7 @@ components:
       properties:
         domain:
           type: string
-          description: Fully qualified domain name or IP address for the Tako control plane.
+          description: Fully qualified domain name or IP address for the Tako master.
           example: tako.mycompany.com
         ssl_provider:
           type: string

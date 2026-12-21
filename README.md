@@ -70,7 +70,7 @@ deployment.
 | **Releases** | Health-checked switchover, automatic rollback, deploy on push or tag |
 | **Routing** | Traefik per node, automatic HTTPS with Let's Encrypt, several domains per service |
 | **Operate** | Live build and runtime logs, node and service metrics, OOM-kill detection, web terminal, cron jobs and workers |
-| **Data** | Managed databases, encrypted environment variables, S3 snapshots of the control plane |
+| **Data** | Managed databases, encrypted environment variables, S3 snapshots of the master state |
 | **Teams** | Roles, invite links, passkeys, 2FA, audit log, deployment alerts to Discord, Slack and Telegram |
 | **Updates** | Rolling update from the console, one node at a time, with checks and rollback |
 
@@ -89,14 +89,14 @@ flowchart LR
 ```
 
 The [architecture guide](https://docs.gettako.dev/architecture) covers the
-control plane, routing and agent security in detail.
+the master, routing and agent security in detail.
 
 ## Repository
 
 | Path | What is in it |
 | :--- | :--- |
-| [`server/`](server) | Control plane in Go: REST API, gRPC, orchestrator, SQLite |
-| [`agent/`](agent) | Node agent in Go: Docker, telemetry, Traefik routes |
+| [`server/`](server) | Master in Go: REST API, gRPC, orchestrator, SQLite |
+| [`agent/`](agent) | Node agent in Go: Docker, metrics, Traefik routes |
 | [`console/`](console) | Dashboard in Next.js and React |
 | [`api/`](api) | Protocol Buffers and the OpenAPI specification |
 | [`deploy/`](deploy) | Compose stacks and Traefik configuration |
