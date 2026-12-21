@@ -390,8 +390,9 @@ export function ServiceVolumeBackupsTab({
               <span>Volume Backup Schedules</span>
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Schedule encrypted, SHA-256 verified backups of persistent Docker
-              volumes and bind mounts to S3 or local node storage.
+              Schedule SHA-256 verified backups of persistent Docker volumes
+              and bind mounts to S3 or local node storage. Backups are not
+              encrypted.
             </p>
           </div>
           <div className="flex items-center gap-2">

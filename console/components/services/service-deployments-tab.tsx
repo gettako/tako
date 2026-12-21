@@ -759,10 +759,10 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground">
               <RotateCcw className="size-4 text-primary" />
-              <span>Confirm Instant Rollback</span>
+              <span>Confirm Rollback</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Zero-downtime container switch to a prior verified build image.
+              Switch back to a prior verified build image.
             </DialogDescription>
           </DialogHeader>
 
