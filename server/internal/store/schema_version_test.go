@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"github.com/pressly/goose/v3"
 	"testing"
 )
 
@@ -37,5 +38,30 @@ func TestSchemaVersionIsWhatMigrateApplies(t *testing.T) {
 	}
 	if want := SchemaVersion(); got != want || want < 16 {
 		t.Fatalf("applied schema %d, embedded %d", got, want)
+	}
+}
+
+// A cluster whose version 18 was a different migration must still get user_avatars.
+func TestAvatarTableExistsWhenVersion18WasSomethingElse(t *testing.T) {
+	db, err := OpenDB(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	goose.SetBaseFS(MigrationFS)
+	if err := goose.SetDialect("sqlite3"); err != nil {
+		t.Fatal(err)
+	}
+	if err := goose.UpTo(db, "migrations", 17); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO goose_db_version (version_id, is_applied) VALUES (18, 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`SELECT user_id, content_type, data FROM user_avatars LIMIT 1`); err != nil {
+		t.Fatalf("user_avatars is missing: %v", err)
 	}
 }
