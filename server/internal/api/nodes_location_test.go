@@ -90,9 +90,9 @@ func TestNodeLocation_SetClearAndValidate(t *testing.T) {
 		t.Fatalf("label only: %d label=%q loc=%+v", rec.Code, n.Label, n.Location)
 	}
 
-	// Clearing returns the node to unplaced but keeps its label.
+	// Clearing resets the node to automatic: no position, no label.
 	rec, n = do(http.MethodDelete, "/api/v1/nodes/node-loc/location", nil)
-	if rec.Code != http.StatusOK || n.Location != nil || n.Label != "Edge Kalimantan" {
+	if rec.Code != http.StatusOK || n.Location != nil || n.Label != "" || n.LocationSource != "auto" {
 		t.Fatalf("clear: %d label=%q %+v", rec.Code, n.Label, n.Location)
 	}
 

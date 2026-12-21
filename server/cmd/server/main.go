@@ -114,6 +114,7 @@ func main() {
 	if countries, err := geoip.Open(cfg.GeoIPDBPath); err == nil {
 		defer countries.Close()
 		api.SetCountryDB(countries)
+		orch.SetCountryResolver(countries.Country)
 		log.Printf("visitor country database loaded from %s", cfg.GeoIPDBPath)
 	}
 
