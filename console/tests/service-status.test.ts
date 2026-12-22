@@ -44,6 +44,30 @@ describe("serviceStatusReason", () => {
     expect(serviceStatusReason(svc({}), nodes)).toBeNull()
   })
 
+  it("flags a recent or repeated restart and names the worst container", () => {
+    const ago = (minutes: number) =>
+      new Date(Date.now() - minutes * 60_000).toISOString()
+    const container = (name: string, restartCount: number, exited: number) => ({
+      name,
+      restartCount,
+      exitCode: 1,
+      oomKilled: false,
+      finishedAt: ago(exited),
+    })
+    const reason = (...containerRuntime: ReturnType<typeof container>[]) =>
+      serviceStatusReason(svc({ containerRuntime }), nodes)
+
+    expect(reason(container("web", 1, 5))).toBe(
+      "Restarted once, last exit 5m ago"
+    )
+    expect(reason(container("web", 1, 5), container("worker", 9, 120))).toBe(
+      "worker restarted 9 times, last exit 2h ago"
+    )
+    expect(reason(container("web", 1, 120))).toBeNull()
+    expect(reason(container("web", 9, 60 * 48))).toBeNull()
+    expect(reason(container("web", 0, 5))).toBeNull()
+  })
+
   it("names an offline node first", () => {
     expect(
       serviceStatusReason(
