@@ -275,6 +275,16 @@ func (e *Executor) executeComposeDeploy(
 	next, _ := os.ReadFile(composePath)
 	if gone := missingServices(composeServiceNames(deployed), composeServiceNames(next)); len(gone) > 0 {
 		sendLog("Deploy", fmt.Sprintf("Warning: the compose file no longer has %s. Their containers will be removed.", strings.Join(gone, ", ")), false)
+		left, err := e.volumesLeftBy(ctx, projectName, gone)
+		if err != nil {
+			return err
+		}
+		if len(left) > 0 {
+			sendLog("Deploy", fmt.Sprintf("Warning: nothing will use the data in %s any more. The node keeps it.", strings.Join(left, ", ")), false)
+		}
+	}
+	if err := e.checkFreshVolumes(ctx, projectName, next, sendLog); err != nil {
+		return err
 	}
 	if err := ctx.Err(); err != nil {
 		return err

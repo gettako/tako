@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -66,7 +67,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		if trimmed == "" {
 			continue
 		}
-		if IsWildcardDomain(trimmed) {
+		if IsWildcardDomain(trimmed) || cfg.Hosts[trimmed].Plain {
 			httpDomains = append(httpDomains, trimmed)
 		} else {
 			tlsDomains = append(tlsDomains, trimmed)
@@ -80,6 +81,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 	}
 
 	auth := &authGroups{auth: cfg.Auth, configName: configName}
+	ports := &portServices{cfg: cfg, configName: configName, ports: []int{cfg.TargetPort}}
 
 	var b strings.Builder
 	b.WriteString(generatedFor + cfg.ServiceName + "\n")
@@ -91,14 +93,16 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		tlsRule := BuildHostRule(tlsDomains, cfg.PathPrefix)
 
 		// HTTPS router
-		for _, g := range auth.split(tlsDomains, cfg.Middlewares) {
-			b.WriteString(fmt.Sprintf("    %s-secure%s:\n", configName, g.suffix))
-			b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", BuildHostRule(g.domains, cfg.PathPrefix)))
-			b.WriteString("      entryPoints:\n        - websecure\n")
-			b.WriteString("      priority: 100\n")
-			b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
-			b.WriteString(fmt.Sprintf("      service: %s\n", configName))
-			writeMiddlewares(&b, g.middlewares)
+		for _, p := range ports.split(tlsDomains) {
+			for _, g := range auth.split(p.domains, cfg.Middlewares) {
+				b.WriteString(fmt.Sprintf("    %s-secure%s:\n", p.service, g.suffix))
+				b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", BuildHostRule(g.domains, cfg.PathPrefix)))
+				b.WriteString("      entryPoints:\n        - websecure\n")
+				b.WriteString("      priority: 100\n")
+				b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
+				b.WriteString(fmt.Sprintf("      service: %s\n", p.service))
+				writeMiddlewares(&b, g.middlewares)
+			}
 		}
 
 		// HTTP→HTTPS redirect router for custom domains
@@ -111,17 +115,19 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 	}
 
 	// Plain HTTP routers for sslip.io / nip.io preview domains
-	for _, g := range auth.split(httpDomains, cfg.Middlewares) {
-		b.WriteString(fmt.Sprintf("    %s-preview%s:\n", configName, g.suffix))
-		b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", BuildHostRule(g.domains, cfg.PathPrefix)))
-		b.WriteString("      entryPoints:\n        - web\n")
-		priority := cfg.Priority
-		if priority <= 0 {
-			priority = DefaultPriority
+	for _, p := range ports.split(httpDomains) {
+		for _, g := range auth.split(p.domains, cfg.Middlewares) {
+			b.WriteString(fmt.Sprintf("    %s-preview%s:\n", p.service, g.suffix))
+			b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", BuildHostRule(g.domains, cfg.PathPrefix)))
+			b.WriteString("      entryPoints:\n        - web\n")
+			priority := cfg.Priority
+			if priority <= 0 {
+				priority = DefaultPriority
+			}
+			b.WriteString(fmt.Sprintf("      priority: %d\n", priority))
+			b.WriteString(fmt.Sprintf("      service: %s\n", p.service))
+			writeMiddlewares(&b, g.middlewares)
 		}
-		b.WriteString(fmt.Sprintf("      priority: %d\n", priority))
-		b.WriteString(fmt.Sprintf("      service: %s\n", configName))
-		writeMiddlewares(&b, g.middlewares)
 	}
 
 	// Path-restricted routers outrank the host catch-all routers above.
@@ -153,7 +159,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 			if tls {
 				b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
 			}
-			b.WriteString(fmt.Sprintf("      service: %s\n", configName))
+			b.WriteString(fmt.Sprintf("      service: %s\n", ports.service(pr.Port)))
 			writeMiddlewares(&b, append(append([]string{}, extra...), cfg.Middlewares...))
 		}
 		if pr.EnableTLS && cfg.EnableTLS && !IsWildcardDomain(host) {
@@ -178,35 +184,38 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 
 	// Service backend — MUST use the actual Docker container hostname
 	b.WriteString("  services:\n")
-	b.WriteString(fmt.Sprintf("    %s:\n", configName))
-	b.WriteString("      loadBalancer:\n")
-	if cfg.MaintenanceMode {
-		// Empty backend servers cause Traefik v3 to return 503 Service Unavailable immediately
-		// without forwarding traffic to the application container.
-		b.WriteString("        # Maintenance mode active: empty servers list returns HTTP 503 Service Unavailable\n")
-		b.WriteString("        servers: []\n")
-		// SyncPreviews reads these back when maintenance ends.
-		for _, h := range backendHosts(cfg, containerHost) {
-			b.WriteString(fmt.Sprintf("        # paused: %s:%d\n", h, cfg.TargetPort))
-		}
-	} else {
-		if cfg.HealthCheckPath != "" {
-			interval := cfg.HealthCheckInterval
-			if interval <= 0 {
-				interval = 15
+	// Only the service's own port, the first one, is known to answer its health check.
+	for i, port := range ports.ports {
+		b.WriteString(fmt.Sprintf("    %s:\n", ports.service(port)))
+		b.WriteString("      loadBalancer:\n")
+		if cfg.MaintenanceMode {
+			// Empty backend servers cause Traefik v3 to return 503 Service Unavailable immediately
+			// without forwarding traffic to the application container.
+			b.WriteString("        # Maintenance mode active: empty servers list returns HTTP 503 Service Unavailable\n")
+			b.WriteString("        servers: []\n")
+			// SyncPreviews reads these back when maintenance ends.
+			for _, h := range backendHosts(cfg, containerHost) {
+				b.WriteString(fmt.Sprintf("        # paused: %s:%d\n", h, port))
 			}
-			timeout := cfg.HealthCheckTimeout
-			if timeout <= 0 {
-				timeout = 5
+		} else {
+			if cfg.HealthCheckPath != "" && i == 0 {
+				interval := cfg.HealthCheckInterval
+				if interval <= 0 {
+					interval = 15
+				}
+				timeout := cfg.HealthCheckTimeout
+				if timeout <= 0 {
+					timeout = 5
+				}
+				b.WriteString("        healthCheck:\n")
+				b.WriteString(fmt.Sprintf("          path: \"%s\"\n", cfg.HealthCheckPath))
+				b.WriteString(fmt.Sprintf("          interval: \"%ds\"\n", interval))
+				b.WriteString(fmt.Sprintf("          timeout: \"%ds\"\n", timeout))
 			}
-			b.WriteString("        healthCheck:\n")
-			b.WriteString(fmt.Sprintf("          path: \"%s\"\n", cfg.HealthCheckPath))
-			b.WriteString(fmt.Sprintf("          interval: \"%ds\"\n", interval))
-			b.WriteString(fmt.Sprintf("          timeout: \"%ds\"\n", timeout))
-		}
-		b.WriteString("        servers:\n")
-		for _, h := range backendHosts(cfg, containerHost) {
-			b.WriteString(fmt.Sprintf("          - url: \"http://%s:%d\"\n", h, cfg.TargetPort))
+			b.WriteString("        servers:\n")
+			for _, h := range backendHosts(cfg, containerHost) {
+				b.WriteString(fmt.Sprintf("          - url: \"http://%s:%d\"\n", h, port))
+			}
 		}
 	}
 
@@ -234,6 +243,42 @@ func routeOwner(path string) string {
 		return ""
 	}
 	return owner
+}
+
+// portServices hands out one Traefik service per port the domains use.
+type portServices struct {
+	cfg        RouteConfig
+	configName string
+	ports      []int // the service's own port first
+}
+
+func (s *portServices) service(port int) string {
+	if port <= 0 || port == s.cfg.TargetPort {
+		return s.configName
+	}
+	if !slices.Contains(s.ports, port) {
+		s.ports = append(s.ports, port)
+	}
+	return fmt.Sprintf("%s-port%d", s.configName, port)
+}
+
+type portGroup struct {
+	service string
+	domains []string
+}
+
+func (s *portServices) split(domains []string) []portGroup {
+	var out []portGroup
+	for _, d := range domains {
+		service := s.service(s.cfg.Hosts[d].Port)
+		i := slices.IndexFunc(out, func(g portGroup) bool { return g.service == service })
+		if i < 0 {
+			i = len(out)
+			out = append(out, portGroup{service: service})
+		}
+		out[i].domains = append(out[i].domains, d)
+	}
+	return out
 }
 
 func backendHosts(cfg RouteConfig, fallback string) []string {

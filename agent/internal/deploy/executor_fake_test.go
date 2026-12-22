@@ -22,6 +22,7 @@ import (
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/network"
+	"github.com/docker/docker/api/types/volume"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 )
 
@@ -49,6 +50,8 @@ type fakeDockerEngine struct {
 	listErr           error
 	networkConnects   []string
 	networkConnectErr error
+	volumes           []*volume.Volume
+	volumeErr         error
 	nextContainerSeq  int
 	containerLogs     map[string]string
 }
@@ -88,6 +91,16 @@ func (f *fakeDockerEngine) ContainerLogs(_ context.Context, containerID string, 
 		return "", fmt.Errorf("no such container: %s", containerID)
 	}
 	return out, nil
+}
+
+func (f *fakeDockerEngine) VolumeList(_ context.Context, options volume.ListOptions) (volume.ListResponse, error) {
+	var out []*volume.Volume
+	for _, v := range f.volumes {
+		if options.Filters.MatchKVList("label", v.Labels) {
+			out = append(out, v)
+		}
+	}
+	return volume.ListResponse{Volumes: out}, f.volumeErr
 }
 
 func (f *fakeDockerEngine) ImagePull(_ context.Context, refStr string, _ image.PullOptions) (io.ReadCloser, error) {

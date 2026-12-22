@@ -234,6 +234,13 @@ func (e *Executor) ExecuteDeployWithCallback(
 		}
 	}
 
+	var hostRoutes map[string]traefik.HostRoute
+	if raw := req.GetEnvVars()["_TAKO_HOST_ROUTES"]; raw != "" {
+		if err := json.Unmarshal([]byte(raw), &hostRoutes); err != nil {
+			return fmt.Errorf("invalid _TAKO_HOST_ROUTES: %w", err)
+		}
+	}
+
 	domainAuth, err := parseDomainAuth(req.GetEnvVars())
 	if err != nil {
 		return err
@@ -638,6 +645,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 				Domains:         canonicalDomains,
 				TargetPort:      targetPort,
 				PathRoutes:      pathRoutes,
+				Hosts:           hostRoutes,
 				EnableTLS:       hasCustomDomain,
 				Network:         "tako-network",
 				MaintenanceMode: maintenance,

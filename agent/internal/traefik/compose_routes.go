@@ -12,6 +12,8 @@ type ComposeRoute struct {
 	TargetPort    int      `json:"targetPort"`
 	Domains       []string `json:"domains"`
 	EnableTLS     bool     `json:"enableTls"`
+	// Hosts marks the domains that stay on plain HTTP.
+	Hosts map[string]HostRoute `json:"hosts,omitempty"`
 }
 
 // WriteComposeRoutes replaces every dynamic config of serviceName with one file per route.
@@ -50,6 +52,7 @@ func WriteComposeRoutes(dir, serviceName, legacyHost string, routes []ComposeRou
 			Domains:         p.route.Domains,
 			TargetPort:      p.route.TargetPort,
 			EnableTLS:       p.route.EnableTLS,
+			Hosts:           p.route.Hosts,
 			Network:         "tako-network",
 			MaintenanceMode: maintenance,
 			Auth:            auth,

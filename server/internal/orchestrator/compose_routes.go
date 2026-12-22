@@ -1,7 +1,9 @@
 package orchestrator
 
 import (
+	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -17,6 +19,14 @@ type ComposeRoute struct {
 	TargetPort    int      `json:"targetPort"`
 	Domains       []string `json:"domains"`
 	EnableTLS     bool     `json:"enableTls"`
+	// Hosts marks the domains that stay on plain HTTP.
+	Hosts map[string]HostRoute `json:"hosts,omitempty"`
+}
+
+// HostRoute is what one domain sets apart from the rest of its service.
+type HostRoute struct {
+	Port  int  `json:"port,omitempty"`  // 0 is the port of the service
+	Plain bool `json:"plain,omitempty"` // HTTP only, whatever the other domains use
 }
 
 // ComposeServicePorts returns each service of a compose file with the container ports it declares
@@ -140,6 +150,12 @@ func BuildComposeRoutes(srv db.Service, doms []db.ServiceDomain, extra []string)
 		if d.Ssl != 0 && !strings.HasSuffix(host, ".sslip.io") && !strings.HasSuffix(host, ".nip.io") {
 			routes[i].EnableTLS = true
 		}
+		if d.Ssl == 0 {
+			if routes[i].Hosts == nil {
+				routes[i].Hosts = map[string]HostRoute{}
+			}
+			routes[i].Hosts[host] = HostRoute{Plain: true}
+		}
 		if d.IsPrimary != 0 || primary < 0 {
 			primary = i
 		}
@@ -160,7 +176,39 @@ type PathRoute struct {
 	Domain       string `json:"domain"`
 	Path         string `json:"path"`
 	InternalPath string `json:"internalPath,omitempty"`
+	Port         int    `json:"port,omitempty"` // 0 is the port of the service
 	EnableTLS    bool   `json:"enableTls"`
+}
+
+// routesOf splits the domains of a service into whole hosts and path routes, and returns what
+// single hosts set for themselves.
+func routesOf(srv db.Service, doms []db.ServiceDomain) (hosts []string, paths []PathRoute, own map[string]HostRoute) {
+	compose := strings.TrimSpace(srv.ComposeFile) != ""
+	var ports []int64
+	_ = json.Unmarshal([]byte(srv.Ports), &ports) // no list means no declared port
+	own = map[string]HostRoute{}
+	for _, d := range doms {
+		host := strings.TrimSpace(d.Domain)
+		if host == "" {
+			continue
+		}
+		port := int(d.Port)
+		// 80 and 443 are what a domain gets when nobody chose a port, so they only count when the
+		// service declares them.
+		if (len(ports) > 0 && d.Port == ports[0]) || ((d.Port == 80 || d.Port == 443) && !slices.Contains(ports, d.Port)) {
+			port = 0
+		}
+		if pr, ok := pathRouteOf(d, compose); ok {
+			pr.Port = port
+			paths = append(paths, pr)
+			continue
+		}
+		hosts = append(hosts, host)
+		if r := (HostRoute{Port: port, Plain: d.Ssl == 0}); r != (HostRoute{}) {
+			own[host] = r
+		}
+	}
+	return hosts, paths, own
 }
 
 // pathRouteOf reports whether d is routed only under a path prefix. Compose services keep their

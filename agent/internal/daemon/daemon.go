@@ -1314,7 +1314,9 @@ type routeSyncPayload struct {
 	Routes []traefik.ComposeRoute `json:"routes,omitempty"`
 	// PathRoutes are domains restricted to a path prefix, kept out of Domains.
 	PathRoutes []traefik.PathRoute `json:"pathRoutes,omitempty"`
-	Auth       traefik.DomainAuth  `json:"auth,omitempty"`
+	// Hosts holds what single domains set apart from TargetPort and EnableTLS.
+	Hosts map[string]traefik.HostRoute `json:"hosts,omitempty"`
+	Auth  traefik.DomainAuth           `json:"auth,omitempty"`
 }
 
 // ApplyRouteSyncAction decodes a sync-routes action payload and writes or removes the
@@ -1371,6 +1373,7 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 		ContainerNames:  containerHosts,
 		Domains:         payload.Domains,
 		PathRoutes:      payload.PathRoutes,
+		Hosts:           payload.Hosts,
 		TargetPort:      targetPort,
 		EnableTLS:       payload.EnableTLS,
 		Network:         "tako-network",

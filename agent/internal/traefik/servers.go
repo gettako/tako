@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -26,22 +27,11 @@ func SyncServerHosts(dir, configName string, candidates []string, running func(h
 	}
 	lines := strings.Split(string(raw), "\n")
 
-	first, last := -1, -1
-	var indent, port string
 	current := map[string]bool{}
-	for i, l := range lines {
-		m := serverURLLine.FindStringSubmatch(l)
-		if m == nil {
-			continue
+	for _, l := range lines {
+		if m := serverURLLine.FindStringSubmatch(l); m != nil {
+			current[m[2]] = true
 		}
-		if first < 0 {
-			first, indent, port = i, m[1], m[3]
-		}
-		last = i
-		current[m[2]] = true
-	}
-	if first < 0 {
-		return false, nil
 	}
 	routed := false
 	for _, c := range candidates {
@@ -76,11 +66,20 @@ func SyncServerHosts(dir, configName string, candidates []string, running func(h
 		}
 	}
 
-	block := make([]string, 0, len(want))
-	for _, h := range want {
-		block = append(block, fmt.Sprintf("%s- url: \"http://%s:%s\"", indent, h, port))
+	// The file has one server list per port.
+	var out []string
+	inList := false
+	for _, l := range lines {
+		m := serverURLLine.FindStringSubmatch(l)
+		if m == nil {
+			out = append(out, l)
+		} else if !inList {
+			for _, h := range want {
+				out = append(out, fmt.Sprintf("%s- url: \"http://%s:%s\"", m[1], h, m[3]))
+			}
+		}
+		inList = m != nil
 	}
-	out := append(append(append([]string{}, lines[:first]...), block...), lines[last+1:]...)
 
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, []byte(strings.Join(out, "\n")), 0o644); err != nil {
@@ -89,7 +88,7 @@ func SyncServerHosts(dir, configName string, candidates []string, running func(h
 	return true, os.Rename(tmp, path)
 }
 
-// ServerHosts returns the backend hosts <configName>.yml routes to, in file order.
+// ServerHosts returns the backend hosts <configName>.yml routes to, each once, in file order.
 func ServerHosts(dir, configName string) []string {
 	raw, err := os.ReadFile(filepath.Join(dir, SanitizeName(configName)+".yml"))
 	if err != nil {
@@ -97,7 +96,7 @@ func ServerHosts(dir, configName string) []string {
 	}
 	var hosts []string
 	for _, l := range strings.Split(string(raw), "\n") {
-		if m := serverURLLine.FindStringSubmatch(l); m != nil {
+		if m := serverURLLine.FindStringSubmatch(l); m != nil && !slices.Contains(hosts, m[2]) {
 			hosts = append(hosts, m[2])
 		}
 	}
