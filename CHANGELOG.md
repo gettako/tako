@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
+## [0.6.4] - Unreleased
+
+### Changed
+- **The tab and the settings section of a service are part of its address.** Reload, shared links, Back and Forward keep them. Before, every reload went back to the overview. (#372)
+
 ## [0.6.3] - 2026-12-23
 
 Cleanup release: it fixes the low-priority bugs of the audit. No new features and no database migration.

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useScrollActiveTab } from "@/hooks/use-scroll-active-tab"
+import { useUrlParam } from "@/hooks/use-url-param"
 import Link from "next/link"
 import {
   AlertTriangle,
@@ -47,6 +48,8 @@ export const SERVICE_DETAIL_TAB = {
 type ServiceDetailTab =
   (typeof SERVICE_DETAIL_TAB)[keyof typeof SERVICE_DETAIL_TAB]
 
+const TAB_IDS = Object.values(SERVICE_DETAIL_TAB)
+
 export function ServiceDetailView({
   projectId,
   serviceId,
@@ -67,9 +70,7 @@ export function ServiceDetailView({
   const project = projects.find((p) => p.id === projectId)
   const targetNode = nodes.find((n) => n.id === service?.targetNodeId)
 
-  const [activeTab, setActiveTab] = React.useState<ServiceDetailTab>(
-    SERVICE_DETAIL_TAB.OVERVIEW
-  )
+  const [activeTab, setActiveTab] = useUrlParam("tab", TAB_IDS, "section")
 
   // Code editor state
   const remoteConfigContent =
