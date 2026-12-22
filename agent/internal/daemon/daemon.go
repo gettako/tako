@@ -931,6 +931,32 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
+		if rawPayload, ok := strings.CutPrefix(action, docker.ImageCheckActionPrefix); ok {
+			var payload docker.ImageCheckRequest
+			actResp := &takov1.ContainerActionResponse{}
+			if err := json.Unmarshal([]byte(rawPayload), &payload); err != nil {
+				actResp.Message = "invalid image check payload"
+			} else {
+				checkCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
+				res, err := d.dockerCli.CheckImageUpdate(checkCtx, payload)
+				cancel()
+				if err != nil {
+					actResp.Message = err.Error()
+				} else {
+					resBytes, _ := json.Marshal(res)
+					actResp.Success, actResp.Message = true, string(resBytes)
+				}
+			}
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: actResp,
+				},
+			})
+			return
+		}
+
 		if strings.HasPrefix(action, SyncPlaceholdersActionPrefix) {
 			var syncErr error
 			if os.Getenv("TAKO_INGRESS") != "disabled" {

@@ -24,7 +24,7 @@ import {
   type ProjectService,
 } from "@/types/platform"
 import { activeStatusDotClass } from "@/lib/status"
-import { formatCommitHash } from "@/lib/adapters"
+import { formatCommitHash, formatRelativeTime } from "@/lib/adapters"
 import { formatPortMappingDisplay } from "@/lib/ports"
 import { cn } from "@/lib/utils"
 
@@ -131,6 +131,13 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
 
         {statusReason && (
           <p className="mt-2 text-xs text-destructive">{statusReason}</p>
+        )}
+
+        {service.imageCheck?.updateAvailable && (
+          <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+            Update available, checked{" "}
+            {formatRelativeTime(service.imageCheck.checkedAt).toLowerCase()}
+          </p>
         )}
 
         {/* Description */}
