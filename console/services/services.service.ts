@@ -376,3 +376,21 @@ export function checkDomainDns(
     { domain }
   )
 }
+
+export interface DomainAuthUser {
+  username: string
+  /** Empty keeps the password already stored for this username. */
+  password: string
+}
+
+/** Replaces the users basic auth lets in to a domain. An empty list opens the domain. */
+export async function setDomainAuth(
+  serviceId: string,
+  domain: string,
+  users: DomainAuthUser[]
+): Promise<void> {
+  await apiPut(
+    `/services/${encodeURIComponent(serviceId)}/domains/${encodeURIComponent(domain)}/auth`,
+    { users }
+  )
+}

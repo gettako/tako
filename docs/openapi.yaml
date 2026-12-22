@@ -1178,6 +1178,67 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/domains/{domainId}/auth:
+    put:
+      summary: Set domain basic auth
+      description: >-
+        Replaces the users that HTTP basic auth lets in to a domain and applies them without a
+        redeploy. Requires an admin. Passwords are stored as bcrypt hashes and never returned.
+        When the node cannot apply the change, nothing is stored.
+      operationId: setServiceDomainAuth
+      tags:
+      - Domains
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: domainId
+        in: path
+        required: true
+        description: Domain id or domain name.
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - users
+              properties:
+                users:
+                  type: array
+                  maxItems: 20
+                  description: An empty list opens the domain.
+                  items:
+                    type: object
+                    required:
+                    - username
+                    properties:
+                      username:
+                        type: string
+                        pattern: '^[A-Za-z0-9._@-]{1,64}$'
+                      password:
+                        type: string
+                        minLength: 8
+                        maxLength: 72
+                        description: Leave out to keep the stored password of an existing username.
+      responses:
+        '200':
+          description: The domain, with its usernames in `authUsers`
+        '400':
+          description: Invalid username or password
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Requires an admin
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '502':
+          description: The node could not apply the change, so nothing was stored
   /api/v1/services/{id}/domains/{domainId}/primary:
     patch:
       summary: Set primary domain

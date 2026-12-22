@@ -5,11 +5,27 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store/db"
 	"github.com/go-chi/chi/v5"
 )
+
+func newDomainResponse(d db.ServiceDomain) ServiceDomainResponse {
+	return ServiceDomainResponse{
+		ID:            d.ID,
+		Domain:        d.Domain,
+		SSL:           d.Ssl != 0,
+		Primary:       d.IsPrimary != 0,
+		Port:          d.Port,
+		Path:          d.Path,
+		InternalPath:  d.InternalPath,
+		TargetService: d.TargetService,
+		CreatedAt:     d.CreatedAt.Format(time.RFC3339),
+		AuthUsers:     orchestrator.DomainAuthUsernames(d),
+	}
+}
 
 // handleListServiceDomains returns all custom and preview domains assigned to a service.
 func handleListServiceDomains(orch *orchestrator.Orchestrator) http.HandlerFunc {
@@ -26,18 +42,9 @@ func handleListServiceDomains(orch *orchestrator.Orchestrator) http.HandlerFunc 
 		}
 		res := make([]ServiceDomainResponse, 0, len(domainsDB))
 		for _, d := range domainsDB {
-			res = append(res, ServiceDomainResponse{
-				Ingress:       ingress,
-				ID:            d.ID,
-				Domain:        d.Domain,
-				SSL:           d.Ssl != 0,
-				Primary:       d.IsPrimary != 0,
-				Port:          d.Port,
-				Path:          d.Path,
-				InternalPath:  d.InternalPath,
-				TargetService: d.TargetService,
-				CreatedAt:     d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-			})
+			dom := newDomainResponse(d)
+			dom.Ingress = ingress
+			res = append(res, dom)
 		}
 		RespondJSON(w, http.StatusOK, res)
 	}
@@ -154,20 +161,9 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 
 		dns := checkDomainDNS(r.Context(), created.Domain, serviceNodeIP(r.Context(), orch, srv.NodeID))
 
-		RespondJSON(w, http.StatusCreated, ServiceDomainResponse{
-			Ingress:       ingress,
-			Warning:       warning,
-			DNS:           &dns,
-			ID:            created.ID,
-			Domain:        created.Domain,
-			SSL:           created.Ssl != 0,
-			Primary:       created.IsPrimary != 0,
-			Port:          created.Port,
-			Path:          created.Path,
-			InternalPath:  created.InternalPath,
-			TargetService: created.TargetService,
-			CreatedAt:     created.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-		})
+		res := newDomainResponse(created)
+		res.Ingress, res.Warning, res.DNS = ingress, warning, &dns
+		RespondJSON(w, http.StatusCreated, res)
 	}
 }
 

@@ -216,6 +216,7 @@ type ServiceDomain struct {
 	CreatedAt       time.Time `json:"created_at"`
 	TargetService   string    `json:"target_service"`
 	InternalPath    string    `json:"internal_path"`
+	BasicAuth       string    `json:"basic_auth"`
 }
 
 type ServiceEnvVar struct {
