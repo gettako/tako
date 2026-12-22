@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 
-import { serviceStatusReason } from "@/lib/service-status"
+import { hasFailingContainer, serviceStatusReason } from "@/lib/service-status"
 import type { DeploymentRecord } from "@/types/platform"
 
 const nodes = [
@@ -118,5 +118,44 @@ describe("serviceStatusReason", () => {
     expect(serviceStatusReason(svc({ oomKills: 3 }), nodes)).toContain(
       "3 times"
     )
+  })
+})
+
+describe("hasFailingContainer", () => {
+  const container = (over: object) => ({
+    name: "web",
+    restartCount: 0,
+    exitCode: 0,
+    oomKilled: false,
+    ...over,
+  })
+  const ago = (minutes: number) =>
+    new Date(Date.now() - minutes * 60_000).toISOString()
+
+  it("notices one failing container among healthy ones", () => {
+    const among = (over: object) =>
+      hasFailingContainer(
+        svc({ containerRuntime: [container({}), container(over)] })
+      )
+    expect(among({ state: "restarting" })).toBe(true)
+    expect(among({ health: "unhealthy" })).toBe(true)
+    // Up for a moment between two crashes.
+    expect(
+      among({ state: "running", restartCount: 100, finishedAt: ago(1) })
+    ).toBe(true)
+    expect(
+      among({ state: "running", restartCount: 100, finishedAt: ago(30) })
+    ).toBe(false)
+    expect(
+      among({ state: "running", restartCount: 1, finishedAt: ago(1) })
+    ).toBe(false)
+  })
+
+  it("leaves out services that are not meant to run or already count as failed", () => {
+    const restarting = { containerState: "restarting" }
+    expect(hasFailingContainer(svc(restarting))).toBe(true)
+    for (const status of ["stopped", "failed", "deploying"]) {
+      expect(hasFailingContainer(svc({ ...restarting, status }))).toBe(false)
+    }
   })
 })

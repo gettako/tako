@@ -29,8 +29,35 @@ function restartReason(
   const worst = flagged[0]
   const subject =
     (containers?.length ?? 0) > 1 ? `${worst.name} restarted` : "Restarted"
-  const times = worst.restartCount === 1 ? "once" : `${worst.restartCount} times`
+  const times =
+    worst.restartCount === 1 ? "once" : `${worst.restartCount} times`
   return `${subject} ${times}, last exit ${formatRelativeTime(worst.finishedAt)}`
+}
+
+/**
+ * Whether a service that should run has a container that does not: it is restarting or fails its
+ * health check. Between two restarts a crashing container reads as running, so one that keeps
+ * restarting still counts for a while after its last exit.
+ */
+export function hasFailingContainer(
+  service: Pick<
+    ProjectService,
+    "status" | "containerState" | "containerHealth" | "containerRuntime"
+  >
+): boolean {
+  if (service.status !== SERVICE_STATUS.RUNNING) return false
+  const failing = (state?: string, health?: string) =>
+    state === "restarting" || health === "unhealthy"
+  return (
+    failing(service.containerState, service.containerHealth) ||
+    (service.containerRuntime ?? []).some(
+      (c) =>
+        failing(c.state, c.health) ||
+        (c.restartCount >= 3 &&
+          !!c.finishedAt &&
+          Date.now() - new Date(c.finishedAt).getTime() < 5 * 60 * 1000)
+    )
+  )
 }
 
 /**
