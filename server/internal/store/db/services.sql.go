@@ -133,7 +133,7 @@ INSERT INTO service_domains (
     id, service_id, domain, ssl, is_primary, port, path, certificate_type, target_service, internal_path
 ) VALUES (
     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-) RETURNING id, service_id, domain, ssl, is_primary, port, path, certificate_type, created_at, target_service, internal_path
+) RETURNING id, service_id, domain, ssl, is_primary, port, path, certificate_type, created_at, target_service, internal_path, basic_auth
 `
 
 type CreateServiceDomainParams struct {
@@ -175,6 +175,7 @@ func (q *Queries) CreateServiceDomain(ctx context.Context, arg CreateServiceDoma
 		&i.CreatedAt,
 		&i.TargetService,
 		&i.InternalPath,
+		&i.BasicAuth,
 	)
 	return i, err
 }
@@ -378,7 +379,7 @@ func (q *Queries) ListAllServices(ctx context.Context) ([]Service, error) {
 }
 
 const listServiceDomains = `-- name: ListServiceDomains :many
-SELECT id, service_id, domain, ssl, is_primary, port, path, certificate_type, created_at, target_service, internal_path FROM service_domains WHERE service_id = ?
+SELECT id, service_id, domain, ssl, is_primary, port, path, certificate_type, created_at, target_service, internal_path, basic_auth FROM service_domains WHERE service_id = ?
 `
 
 func (q *Queries) ListServiceDomains(ctx context.Context, serviceID string) ([]ServiceDomain, error) {
@@ -402,6 +403,7 @@ func (q *Queries) ListServiceDomains(ctx context.Context, serviceID string) ([]S
 			&i.CreatedAt,
 			&i.TargetService,
 			&i.InternalPath,
+			&i.BasicAuth,
 		); err != nil {
 			return nil, err
 		}

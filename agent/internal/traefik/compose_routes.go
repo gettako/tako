@@ -18,7 +18,7 @@ type ComposeRoute struct {
 // resolve returns the container hostnames of a Compose service (empty service = legacy route,
 // where nil means "use legacyHost"). A targeted route whose service has no container is an
 // error and nothing is written, so a bad target never silently drops or misroutes traffic.
-func WriteComposeRoutes(dir, serviceName, legacyHost string, routes []ComposeRoute, maintenance bool, resolve func(service string) []string) error {
+func WriteComposeRoutes(dir, serviceName, legacyHost string, routes []ComposeRoute, maintenance bool, auth DomainAuth, resolve func(service string) []string) error {
 	type resolved struct {
 		route ComposeRoute
 		hosts []string
@@ -52,6 +52,7 @@ func WriteComposeRoutes(dir, serviceName, legacyHost string, routes []ComposeRou
 			EnableTLS:       p.route.EnableTLS,
 			Network:         "tako-network",
 			MaintenanceMode: maintenance,
+			Auth:            auth,
 		})
 		if err != nil {
 			return err

@@ -532,6 +532,7 @@ export function adaptDomain(
     targetProtocol: "tcp",
     isPrimary: domain.primary,
     createdAt: domain.createdAt,
+    authUsers: domain.authUsers,
   };
 }
 
