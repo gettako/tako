@@ -291,13 +291,6 @@ export async function mockApi(
     })
   )
 
-  await page.route("**/api/v1/events/services", (route) =>
-    route.fulfill({
-      contentType: "text/event-stream",
-      body: "event: ready\ndata: {}\n\n",
-    })
-  )
-
   const traefikFile = {
     name: "traefik.yml",
     path: "/etc/traefik/traefik.yml",

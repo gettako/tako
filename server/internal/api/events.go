@@ -18,7 +18,7 @@ var sseHeartbeat = 15 * time.Second
 const sseRetry = 3 * time.Second
 
 // registerEventsRoutes registers Server-Sent Events (SSE) streaming endpoints
-// for real-time node metrics (/events/nodes) and service updates (/events/services).
+// for real-time node metrics with service updates (/events/nodes) and service updates alone (/events/services).
 func registerEventsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	r.Route("/events", func(r chi.Router) {
 		// GET /api/v1/events/nodes
@@ -37,6 +37,9 @@ func registerEventsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}, map[events.EventType]string{
 				events.EventNodeStatusChanged: string(events.EventNodeStatusChanged),
 				events.EventNodeMetrics:       string(events.EventNodeMetrics),
+				// So that a console tab needs one stream: over HTTP/1.1 a browser opens six
+				// connections to a host, for all tabs together.
+				events.EventServiceUpdated: "services",
 			})
 		})
 

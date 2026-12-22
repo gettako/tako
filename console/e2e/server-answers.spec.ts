@@ -151,11 +151,11 @@ test("services are read again when their event stream reconnects", async ({
   await page.route("**/api/v1/services", (route) =>
     route.fulfill({ json: [{ ...MOCK_SERVICE, status }] })
   )
-  await page.route("**/api/v1/events/services", (route) => {
+  await page.route("**/api/v1/events/nodes", (route) => {
     if (++connections > 1) status = "stopped"
     return route.fulfill({
       contentType: "text/event-stream",
-      body: "retry: 1500\n\nevent: ready\ndata: {}\n\n",
+      body: `retry: 1500\n\nevent: snapshot\ndata: ${JSON.stringify([MOCK_NODE])}\n\n`,
     })
   })
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
@@ -462,4 +462,40 @@ test("a node shows no disk throughput", async ({ page }) => {
   await page.goto(`/nodes/${MOCK_NODE.id}`)
   await expect(page.getByText("Network Bandwidth (I/O)")).toBeVisible()
   await expect(page.getByText(/Disk I\/O/)).toHaveCount(0)
+})
+
+// #367: a browser allows six HTTP/1.1 connections to a host, for all tabs together.
+test("a tab holds one event stream", async ({ page }) => {
+  await mockApi(page)
+  await page.addInitScript(() => {
+    const opened: EventSource[] = []
+    const Native = window.EventSource
+    window.EventSource = class extends Native {
+      constructor(url: string | URL, init?: EventSourceInit) {
+        super(url, init)
+        opened.push(this)
+      }
+    }
+    Object.assign(window, {
+      openStreams: () =>
+        opened
+          .filter((source) => source.readyState !== Native.CLOSED)
+          .map((source) => new URL(source.url).pathname),
+    })
+  })
+  for (const path of [
+    "/dashboard",
+    "/live",
+    `/nodes/${MOCK_NODE.id}`,
+    `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`,
+  ]) {
+    const stream = page.waitForRequest("**/api/v1/events/nodes")
+    await page.goto(path)
+    await stream
+    expect(
+      await page.evaluate(() =>
+        (window as unknown as { openStreams: () => string[] }).openStreams()
+      )
+    ).toEqual(["/api/v1/events/nodes"])
+  }
 })

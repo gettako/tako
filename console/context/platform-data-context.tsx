@@ -912,13 +912,19 @@ export function PlatformDataProvider({
   React.useEffect(() => {
     if (status !== "authenticated") return
 
-    const closeNodes = subscribeSse("/events/nodes", {
+    const closeEvents = subscribeSse("/events/nodes", {
       onEvent: (event, data) => {
         if (event === "snapshot" && Array.isArray(data)) {
           // The backend's array order isn't stable across pushes, so every
           // snapshot gets re-sorted here too (master first, then name) —
           // otherwise the fleet list visibly reorders on every SSE tick.
           setNodes(sortNodes((data as ApiNode[]).map(adaptNode)))
+          // Sent on every connection, so also after changes of services were missed.
+          scheduleServiceRefresh()
+          return
+        }
+        if (event === "services") {
+          scheduleServiceRefresh()
           return
         }
         if (event === "node.status_changed") {
@@ -967,15 +973,6 @@ export function PlatformDataProvider({
       },
     })
 
-    const closeServices = subscribeSse("/events/services", {
-      onEvent: (event) => {
-        // "ready" comes on every connection, so also after changes were missed.
-        if (event === "services" || event === "ready") {
-          scheduleServiceRefresh()
-        }
-      },
-    })
-
     const telemetrySafetyTimer = setInterval(() => {
       if (
         typeof document === "undefined" ||
@@ -986,8 +983,7 @@ export function PlatformDataProvider({
     }, 15_000)
 
     return () => {
-      closeNodes()
-      closeServices()
+      closeEvents()
       clearInterval(telemetrySafetyTimer)
     }
   }, [status, scheduleNodeRefresh, scheduleServiceRefresh, refreshServices])
