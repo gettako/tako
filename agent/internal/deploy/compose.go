@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"syscall"
+	"time"
 
 	"gettako.dev/tako/agent/internal/docker"
 	"gettako.dev/tako/agent/internal/traefik"
@@ -51,6 +53,10 @@ func resolveComposeCommand(
 	return "", nil, fmt.Errorf("docker compose plugin is not installed (missing docker-cli-compose) and standalone docker-compose binary was not found; install docker-cli-compose or docker-compose on the agent host/image")
 }
 
+// commandWaitDelay is how long a cancelled command gets to exit before it is killed. Without it, a
+// child that keeps the output open would block the deploy, and every later one of the service.
+const commandWaitDelay = 10 * time.Second
+
 func defaultComposeRunner(ctx context.Context, dir string, args []string, onLine func(string)) error {
 	bin, prefixArgs, err := resolveComposeCommand(ctx, exec.LookPath, defaultComposeProbe)
 	if err != nil {
@@ -59,6 +65,10 @@ func defaultComposeRunner(ctx context.Context, dir string, args []string, onLine
 	cmdArgs := append(append([]string(nil), prefixArgs...), args...)
 	cmd := exec.CommandContext(ctx, bin, cmdArgs...)
 	cmd.Dir = dir
+	// docker runs Compose as a child process, so a cancel has to reach the whole group.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
+	cmd.WaitDelay = commandWaitDelay
 
 	pr, pw := io.Pipe()
 	cmd.Stdout = pw
@@ -84,10 +94,49 @@ func defaultComposeRunner(ctx context.Context, dir string, args []string, onLine
 	}()
 
 	waitErr := cmd.Wait()
+	if ctx.Err() != nil {
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) // whatever ignored SIGTERM; usually nothing is left
+	}
 	_ = pw.Close()
 	<-readDone
 	_ = pr.Close()
 	return waitErr
+}
+
+// composeFinishGrace is how long a deploy cancelled while it replaces containers gets to finish.
+const composeFinishGrace = 2 * time.Minute
+
+// outlive returns a context that ends composeFinishGrace after ctx does.
+func outlive(ctx context.Context) (context.Context, context.CancelFunc) {
+	longer, stop := context.WithCancel(context.WithoutCancel(ctx))
+	context.AfterFunc(ctx, func() { time.AfterFunc(composeFinishGrace, stop) })
+	return longer, stop
+}
+
+// runComposeUp runs up so that a cancel stops it while it pulls or builds, but not once it replaces
+// containers: stopping there would leave the service without some of them.
+func runComposeUp(ctx context.Context, runner ComposeCommandRunner, dir string, args []string, onLine func(string)) error {
+	runCtx, stop := outlive(ctx)
+	defer stop()
+	unwatch := context.AfterFunc(ctx, stop)
+	defer unwatch()
+	return runner(runCtx, dir, args, func(line string) {
+		if touchesContainers(line) {
+			unwatch()
+		}
+		onLine(line)
+	})
+}
+
+// touchesContainers reports whether a line of Compose output is about a container, as in
+// "Container web-1  Recreate" (v2) or "Recreating web_1 ..." (v1).
+func touchesContainers(line string) bool {
+	first, rest, _ := strings.Cut(line, " ")
+	switch first {
+	case "Container", "Creating", "Recreating", "Starting", "Stopping", "Removing":
+		return !strings.HasPrefix(rest, "network ") && !strings.HasPrefix(rest, "volume ")
+	}
+	return false
 }
 
 const takoNetwork = "tako-network"
@@ -227,18 +276,28 @@ func (e *Executor) executeComposeDeploy(
 	if gone := missingServices(composeServiceNames(deployed), composeServiceNames(next)); len(gone) > 0 {
 		sendLog("Deploy", fmt.Sprintf("Warning: the compose file no longer has %s. Their containers will be removed.", strings.Join(gone, ", ")), false)
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	sendLog("Deploy", fmt.Sprintf("Deploying Docker Compose stack %s...", projectName), false)
+	began := time.Now()
 	args := []string{"-p", projectName, "-f", upFile, "--env-file", envPath, "up", "-d", "--remove-orphans"}
 	if build {
 		args = append(args, "--build")
 	}
-	if err := runner(ctx, upDir, args, func(line string) {
+	if err := runComposeUp(ctx, runner, upDir, args, func(line string) {
 		sendLog("Deploy", line, false)
 	}); err != nil {
 		sendLog("Deploy", fmt.Sprintf("Docker Compose deployment failed: %v", err), true)
 		return fmt.Errorf("docker compose up failed: %w", err)
 	}
 	up = true
+	// The containers are replaced, so a cancel comes too late: the routes have to follow.
+	finishCtx, stop := outlive(ctx)
+	defer stop()
+	settle := func() error {
+		return e.settleCompose(finishCtx, projectName, req.GetEnvVars(), began, sendLog)
+	}
 
 	dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
 	if dynamicDir == "" {
@@ -264,7 +323,7 @@ func (e *Executor) executeComposeDeploy(
 			if service == "" || e.dockerCli == nil {
 				return nil
 			}
-			all, err := e.dockerCli.ListContainers(ctx, false)
+			all, err := e.dockerCli.ListContainers(finishCtx, false)
 			if err != nil {
 				return nil
 			}
@@ -272,11 +331,15 @@ func (e *Executor) executeComposeDeploy(
 		}
 		// Traefik only sits on tako-network. A service with networks of its own is not on it,
 		// so attach every route target before the route is written.
-		if err := e.attachRouteTargets(ctx, routes, projectName, sendLog); err != nil {
+		if err := e.attachRouteTargets(finishCtx, routes, projectName, sendLog); err != nil {
 			return err
 		}
 		maintenance := req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true"
 		if err := traefik.WriteComposeRoutes(dynamicDir, serviceName, projectName, routes, maintenance, domainAuth, resolve); err != nil {
+			// A target that crashed has no running container to route to: say that instead.
+			if settleErr := settle(); settleErr != nil {
+				return settleErr
+			}
 			sendLog("Routing", fmt.Sprintf("Domain routing failed: %v", err), true)
 			return fmt.Errorf("compose domain routing failed: %w", err)
 		}
@@ -306,6 +369,10 @@ func (e *Executor) executeComposeDeploy(
 			sendLog("Routing", fmt.Sprintf("Domain routing failed: %v", err), true)
 			return fmt.Errorf("compose domain routing failed: %w", err)
 		}
+	}
+
+	if err := settle(); err != nil {
+		return err
 	}
 
 	sendLog("Live", fmt.Sprintf("Compose stack %s is live and running!", projectName), false)

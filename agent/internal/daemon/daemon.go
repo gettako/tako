@@ -102,6 +102,13 @@ func (d *Daemon) activeDeploymentIDs() []string {
 // container's stop_grace_period must be longer, or Docker kills it first.
 const defaultShutdownGrace = 5 * time.Minute
 
+// deployTimeout is when the master gives up on a deployment, too. A variable for tests.
+var deployTimeout = 15 * time.Minute
+
+// removeWait is how long removing a service waits for its running deploy to end, so that the deploy
+// does not bring containers back afterwards. The master waits 15 seconds for some removals.
+const removeWait = 10 * time.Second
+
 func shutdownGrace() time.Duration {
 	if v := os.Getenv("TAKO_SHUTDOWN_GRACE"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
@@ -700,8 +707,8 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			depKey = taskID
 		}
 		// A deploy outlives a shutdown signal so it can finish (see waitForDeploys); only an
-		// explicit cancel-deploy stops it.
-		deployCtx, deployCancel := context.WithCancel(context.WithoutCancel(ctx))
+		// explicit cancel-deploy stops it, or its time limit in case that never arrives.
+		deployCtx, deployCancel := context.WithTimeout(context.WithoutCancel(ctx), deployTimeout)
 		d.registerActiveDeploy(depKey, deployCancel)
 		defer func() {
 			d.unregisterActiveDeploy(depKey)
@@ -710,9 +717,17 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 
 		log.Printf("[tako-agent] executing deploy task %s for service %s", taskID, deployReq.GetServiceName())
 		if err := d.executor.ExecuteDeployWithCallback(deployCtx, deployReq, sendDeployLog); err != nil {
-			if errors.Is(err, context.Canceled) || deployCtx.Err() != nil {
-				log.Printf("[tako-agent] deploy task %s cancelled cleanly", depKey)
-				return
+			// The master waits for this after a cancel: nothing of the deploy runs any more.
+			if ctxErr := deployCtx.Err(); ctxErr != nil {
+				cause := "it was cancelled"
+				if errors.Is(ctxErr, context.DeadlineExceeded) {
+					cause = fmt.Sprintf("it did not finish within %v", deployTimeout)
+				}
+				if errors.Is(err, ctxErr) {
+					err = errors.New(cause)
+				} else {
+					err = fmt.Errorf("%s: %w", cause, err)
+				}
 			}
 			sendDeployLog(&takov1.DeployLogChunk{
 				DeploymentId: deployReq.GetDeploymentId(),
@@ -1010,6 +1025,18 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
+		if rawPayload, ok := strings.CutPrefix(action, TraefikFilesActionPrefix); ok {
+			ok, msg := d.runTraefikFiles(ctx, rawPayload)
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: ok, Message: msg},
+				},
+			})
+			return
+		}
+
 		if action == DomainAuthProbeAction {
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
 				TaskId: taskID,
@@ -1042,6 +1069,17 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 				},
 			})
 			return
+		}
+
+		if action == "remove" || action == "delete" {
+			waitCtx, cancel := context.WithTimeout(ctx, removeWait)
+			unlock, err := d.executor.LockService(waitCtx, containerID)
+			cancel()
+			if err != nil {
+				log.Printf("[tako-agent] removing %s while a deploy of it still runs", containerID)
+			} else {
+				defer unlock()
+			}
 		}
 
 		var err error

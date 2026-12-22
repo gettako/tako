@@ -50,6 +50,7 @@ type fakeDockerEngine struct {
 	networkConnects   []string
 	networkConnectErr error
 	nextContainerSeq  int
+	containerLogs     map[string]string
 }
 
 func newFakeDockerEngine() *fakeDockerEngine {
@@ -59,14 +60,18 @@ func newFakeDockerEngine() *fakeDockerEngine {
 	}
 }
 
-func (f *fakeDockerEngine) ListContainers(_ context.Context, _ bool) ([]types.Container, error) {
+func (f *fakeDockerEngine) ListContainers(_ context.Context, all bool) ([]types.Container, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.listErr != nil {
 		return nil, f.listErr
 	}
-	out := make([]types.Container, len(f.containers))
-	copy(out, f.containers)
+	var out []types.Container
+	for _, c := range f.containers {
+		if all || c.State != "exited" {
+			out = append(out, c)
+		}
+	}
 	return out, nil
 }
 
@@ -75,6 +80,14 @@ func (f *fakeDockerEngine) NetworkConnect(_ context.Context, networkID, containe
 	defer f.mu.Unlock()
 	f.networkConnects = append(f.networkConnects, networkID+"<-"+containerID)
 	return f.networkConnectErr
+}
+
+func (f *fakeDockerEngine) ContainerLogs(_ context.Context, containerID string, _ int) (string, error) {
+	out, ok := f.containerLogs[containerID]
+	if !ok {
+		return "", fmt.Errorf("no such container: %s", containerID)
+	}
+	return out, nil
 }
 
 func (f *fakeDockerEngine) ImagePull(_ context.Context, refStr string, _ image.PullOptions) (io.ReadCloser, error) {
@@ -159,6 +172,9 @@ func (f *fakeDockerEngine) ContainerStart(_ context.Context, containerID string,
 
 func (f *fakeDockerEngine) ContainerInspect(_ context.Context, containerID string) (types.ContainerJSON, error) {
 	f.mu.Lock()
+	if f.inspectCalls == nil {
+		f.inspectCalls = make(map[string]int)
+	}
 	call := f.inspectCalls[containerID]
 	f.inspectCalls[containerID] = call + 1
 	fn := f.inspectFn

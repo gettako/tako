@@ -40,6 +40,7 @@ func syncComposeRepo(ctx context.Context, repoURL, branch, commitHash, dir strin
 		{"-C", dir, "checkout", "-f", "FETCH_HEAD"},
 	} {
 		cmd := exec.CommandContext(ctx, "git", args...)
+		cmd.WaitDelay = commandWaitDelay
 		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 		if out, err := cmd.CombinedOutput(); err != nil {
 			msg := redactCredentials(strings.TrimSpace(string(out)), repoURL)

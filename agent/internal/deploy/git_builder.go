@@ -252,6 +252,7 @@ func cloneRepo(ctx context.Context, repoURL, branch, commitHash, dir string, sen
 	cloneArgs = append(cloneArgs, "--", repoURL, dir)
 
 	cmd := exec.CommandContext(ctx, "git", cloneArgs...)
+	cmd.WaitDelay = commandWaitDelay
 	// Prevent Git from hanging indefinitely on credential prompt if network or auth fails
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 	out, err := cmd.CombinedOutput()
@@ -279,6 +280,7 @@ func cloneRepo(ctx context.Context, repoURL, branch, commitHash, dir string, sen
 func checkoutCommit(ctx context.Context, dir, commit string) error {
 	git := func(args ...string) error {
 		cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
+		cmd.WaitDelay = commandWaitDelay
 		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 		if out, err := cmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("%s (%w)", strings.TrimSpace(string(out)), err)

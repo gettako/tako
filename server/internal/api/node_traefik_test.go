@@ -204,6 +204,7 @@ func TestNodeTraefikFilesAPI(t *testing.T) {
 	regResp, err := testutil.RegisterNode(orch, context.Background(), &takov1.RegisterNodeRequest{
 		NodeId:        "node-files-01",
 		Name:          "tako-files-node",
+		Role:          "leader",
 		IpAddress:     "192.168.1.101",
 		CpuTotalCores: 4,
 		MemoryTotalMb: 8192,

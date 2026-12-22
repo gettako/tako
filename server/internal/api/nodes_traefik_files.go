@@ -558,10 +558,84 @@ func saveNodeTraefikFiles(ctx context.Context, orch *orchestrator.Orchestrator, 
 	return err
 }
 
+// isMasterNode reports whether node is the one this server runs on, whose Traefik files are on the
+// local disk.
+func isMasterNode(orch *orchestrator.Orchestrator, node db.Node) bool {
+	return node.Role == "master" || node.Role == "leader" || node.ID == orch.MasterNodeID()
+}
+
+// traefikFilesRequest asks a node's agent for its Traefik files; op is list, read, write or delete.
+type traefikFilesRequest struct {
+	Op      string `json:"op"`
+	Name    string `json:"name,omitempty"`
+	Content string `json:"content,omitempty"`
+}
+
+// workerTraefikFiles runs req on the agent of a node other than the master and answers the request
+// itself when that fails. A list has no content in it.
+func workerTraefikFiles(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, nodeID string, req traefikFilesRequest) ([]TraefikConfigFileContent, bool) {
+	if orch.GetAgentSession(nodeID) == nil {
+		RespondError(w, http.StatusBadGateway, "this node is offline, so its Traefik files cannot be reached")
+		return nil, false
+	}
+	payload, err := json.Marshal(req)
+	if err != nil {
+		RespondError(w, http.StatusInternalServerError, err.Error())
+		return nil, false
+	}
+	msg, err := orch.DispatchContainerActionWithResult(r.Context(), nodeID, "", "traefik-files:"+string(payload), 15*time.Second)
+	if err != nil {
+		reason := err.Error()
+		// An older agent answers with the whole action, file content included.
+		if strings.HasPrefix(reason, "unsupported action") {
+			reason = "the agent on this node is too old to manage Traefik files. Update the agent first"
+		}
+		RespondError(w, http.StatusBadGateway, reason)
+		return nil, false
+	}
+	var res struct {
+		Files   []TraefikConfigFileContent `json:"files"`
+		Missing bool                       `json:"missing"`
+	}
+	if err := json.Unmarshal([]byte(msg), &res); err != nil {
+		RespondError(w, http.StatusBadGateway, "unexpected answer from the agent on this node")
+		return nil, false
+	}
+	if res.Missing {
+		RespondError(w, http.StatusNotFound, "file not found")
+		return nil, false
+	}
+	if (req.Op == "read" || req.Op == "write") && len(res.Files) != 1 {
+		RespondError(w, http.StatusBadGateway, "unexpected answer from the agent on this node")
+		return nil, false
+	}
+	for i := range res.Files {
+		f := &res.Files[i]
+		f.Path = "/etc/tako/traefik/dynamic/" + f.Name
+		if f.Name == "traefik.yml" {
+			f.Path = "/etc/tako/traefik/traefik.yml"
+		}
+		f.IsCustom = true
+		f.Type = getTraefikFileType(f.Name)
+	}
+	return res.Files, true
+}
+
+func auditTraefikFile(ctx context.Context, orch *orchestrator.Orchestrator, node db.Node, action string, metadata map[string]interface{}) {
+	metadata["node_id"] = node.ID
+	_, _ = orch.RecordAudit(ctx, orchestrator.AuditLogInput{
+		Action:     action,
+		TargetType: "node",
+		TargetID:   node.ID,
+		TargetName: node.Name,
+		Metadata:   metadata,
+	})
+}
+
 func handleListNodeTraefikFiles(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "id")
-		_, err := orch.Queries().GetNodeByID(r.Context(), id)
+		node, err := orch.Queries().GetNodeByID(r.Context(), id)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				RespondError(w, http.StatusNotFound, "node not found")
@@ -571,15 +645,24 @@ func handleListNodeTraefikFiles(orch *orchestrator.Orchestrator) http.HandlerFun
 			return
 		}
 
-		filesMap, err := loadNodeTraefikFiles(r.Context(), orch, id)
-		if err != nil {
-			RespondError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-
-		list := make([]TraefikConfigFile, 0, len(filesMap))
-		for _, f := range filesMap {
-			list = append(list, f.TraefikConfigFile)
+		list := []TraefikConfigFile{}
+		if isMasterNode(orch, node) {
+			filesMap, err := loadNodeTraefikFiles(r.Context(), orch, id)
+			if err != nil {
+				RespondError(w, http.StatusInternalServerError, err.Error())
+				return
+			}
+			for _, f := range filesMap {
+				list = append(list, f.TraefikConfigFile)
+			}
+		} else {
+			files, ok := workerTraefikFiles(w, r, orch, id, traefikFilesRequest{Op: "list"})
+			if !ok {
+				return
+			}
+			for _, f := range files {
+				list = append(list, f.TraefikConfigFile)
+			}
 		}
 
 		sort.Slice(list, func(i, j int) bool {
@@ -606,13 +689,20 @@ func handleGetNodeTraefikFile(orch *orchestrator.Orchestrator) http.HandlerFunc 
 			return
 		}
 
-		_, err := orch.Queries().GetNodeByID(r.Context(), id)
+		node, err := orch.Queries().GetNodeByID(r.Context(), id)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				RespondError(w, http.StatusNotFound, "node not found")
 				return
 			}
 			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		if !isMasterNode(orch, node) {
+			if files, ok := workerTraefikFiles(w, r, orch, id, traefikFilesRequest{Op: "read", Name: filename}); ok {
+				RespondJSON(w, http.StatusOK, files[0])
+			}
 			return
 		}
 
@@ -660,6 +750,24 @@ func handleSaveNodeTraefikFile(orch *orchestrator.Orchestrator) http.HandlerFunc
 
 		if len(req.Content) > 512*1024 {
 			RespondError(w, http.StatusBadRequest, "file size exceeds maximum allowed limit (512KB)")
+			return
+		}
+
+		if !isMasterNode(orch, node) {
+			if filename == "traefik.yml" {
+				RespondError(w, http.StatusBadRequest, "traefik.yml of this node can only be changed on the node itself, in /etc/tako/traefik/traefik.yml")
+				return
+			}
+			if getTraefikFileType(filename) != "yaml" {
+				RespondError(w, http.StatusBadRequest, "only .yml and .yaml files can be saved on this node")
+				return
+			}
+			files, ok := workerTraefikFiles(w, r, orch, id, traefikFilesRequest{Op: "write", Name: filename, Content: req.Content})
+			if !ok {
+				return
+			}
+			auditTraefikFile(r.Context(), orch, node, "save_node_traefik_file", map[string]interface{}{"filename": filename, "size": len(req.Content)})
+			RespondJSON(w, http.StatusOK, files[0])
 			return
 		}
 
@@ -721,17 +829,7 @@ func handleSaveNodeTraefikFile(orch *orchestrator.Orchestrator) http.HandlerFunc
 			}
 		}
 
-		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-			Action:     "save_node_traefik_file",
-			TargetType: "node",
-			TargetID:   id,
-			TargetName: node.Name,
-			Metadata: map[string]interface{}{
-				"filename": filename,
-				"size":     len(req.Content),
-				"node_id":  id,
-			},
-		})
+		auditTraefikFile(r.Context(), orch, node, "save_node_traefik_file", map[string]interface{}{"filename": filename, "size": len(req.Content)})
 
 		RespondJSON(w, http.StatusOK, fileItem)
 	}
@@ -762,6 +860,15 @@ func handleDeleteNodeTraefikFile(orch *orchestrator.Orchestrator) http.HandlerFu
 			return
 		}
 
+		if !isMasterNode(orch, node) {
+			if _, ok := workerTraefikFiles(w, r, orch, id, traefikFilesRequest{Op: "delete", Name: filename}); !ok {
+				return
+			}
+			auditTraefikFile(r.Context(), orch, node, "delete_node_traefik_file", map[string]interface{}{"filename": filename})
+			RespondJSON(w, http.StatusOK, map[string]any{"success": true, "name": filename})
+			return
+		}
+
 		filesMap, err := loadNodeTraefikFiles(r.Context(), orch, id)
 		if err != nil {
 			RespondError(w, http.StatusInternalServerError, err.Error())
@@ -789,16 +896,7 @@ func handleDeleteNodeTraefikFile(orch *orchestrator.Orchestrator) http.HandlerFu
 			_ = SyncConsoleTraefikConfig(r.Context(), orch)
 		}
 
-		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-			Action:     "delete_node_traefik_file",
-			TargetType: "node",
-			TargetID:   id,
-			TargetName: node.Name,
-			Metadata: map[string]interface{}{
-				"filename": filename,
-				"node_id":  id,
-			},
-		})
+		auditTraefikFile(r.Context(), orch, node, "delete_node_traefik_file", map[string]interface{}{"filename": filename})
 
 		RespondJSON(w, http.StatusOK, map[string]any{
 			"success": true,

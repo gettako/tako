@@ -27,6 +27,8 @@ func (e *Executor) releaseServiceHostPort(
 	if e.dockerCli == nil || targetPort <= 0 {
 		return
 	}
+	// The container is removed before it is recreated: a cancel in between would lose it.
+	ctx = context.WithoutCancel(ctx)
 
 	runningContainers, err := e.dockerCli.ListContainers(ctx, false)
 	if err != nil {
