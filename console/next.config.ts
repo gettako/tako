@@ -37,6 +37,17 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        // The rule above replaces the server's own header. Icons come from outside, and an SVG
+        // opened on its own would run its scripts in the console's origin.
+        source: "/api/v1/services/:id/icon",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+          },
+        ],
+      },
     ]
   },
   async redirects() {

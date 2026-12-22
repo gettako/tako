@@ -4,6 +4,7 @@ import {
   apiPatch,
   apiPost,
   apiPut,
+  apiRequest,
   type ApiCronJob,
   type ApiCronRun,
   type ApiService,
@@ -156,6 +157,24 @@ export async function moveService(
 /** Compares the running image with the registry's. Pulls and deploys nothing. */
 export async function checkServiceImage(id: string): Promise<ImageCheck> {
   return apiPost<ImageCheck>(`/services/${encodeURIComponent(id)}/image-check`)
+}
+
+/** Uploads a logo that replaces the favicon. */
+export async function uploadServiceIcon(id: string, logo: File): Promise<void> {
+  await apiRequest(`/services/${encodeURIComponent(id)}/icon`, {
+    method: "PUT",
+    headers: { "Content-Type": logo.type },
+    body: logo,
+  })
+}
+
+/** Removes the uploaded logo, which brings the favicon back. */
+export async function resetServiceIcon(id: string): Promise<void> {
+  await apiDelete(`/services/${encodeURIComponent(id)}/icon`)
+}
+
+export async function refreshServiceIcon(id: string): Promise<void> {
+  await apiPost(`/services/${encodeURIComponent(id)}/icon/refresh`)
 }
 
 /** Sets the pin state and/or operator note of a service. Only the fields passed change. */
