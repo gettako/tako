@@ -51,7 +51,13 @@ export function useVerifyDomain() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (domain: string) => verifyDomain(domain),
+    mutationFn: ({
+      domain,
+      expectedIp,
+    }: {
+      domain: string
+      expectedIp?: string
+    }) => verifyDomain(domain, expectedIp),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: domainKeys.config() })
     },

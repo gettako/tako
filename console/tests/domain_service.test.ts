@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, mock } from "bun:test"
 
-import { getDomainConfig } from "../services/domain.service"
+import {
+  getDomainConfig,
+  getNodeTraefikFiles,
+  verifyDomain,
+} from "../services/domain.service"
 import { describeDomainDns } from "../lib/domain"
 
 describe("getDomainConfig", () => {
@@ -70,6 +74,59 @@ describe("getDomainConfig", () => {
 
     const config = await getDomainConfig()
     expect(config.sslAutoRenew).toBe(false)
+  })
+})
+
+describe("domain checks and traefik files", () => {
+  const originalFetch = global.fetch
+
+  afterEach(() => {
+    global.fetch = originalFetch
+  })
+
+  function mockRoute(call: string, reply: unknown) {
+    const bodies: unknown[] = []
+    global.fetch = mock(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const known = `${init?.method} ${String(url)}` === call
+      if (init?.body) bodies.push(JSON.parse(String(init.body)))
+      return Response.json(known ? reply : { error: "not found" }, {
+        status: known ? 200 : 404,
+      })
+    }) as unknown as typeof fetch
+    return bodies
+  }
+
+  // #309: the server always answers valid: true; dnsVerified holds the result.
+  it("reports a domain as verified only when the server says so", async () => {
+    const call = "POST /api/v1/settings/domain/verify"
+    const answers = [
+      { valid: true, dnsVerified: false, message: "No DNS A record found." },
+      { valid: true, dnsVerified: true, message: "DNS points here." },
+      { ok: false, dnsVerified: true, message: "Certificate is missing." },
+      { valid: true },
+    ]
+    const seen = []
+    for (const answer of answers) {
+      mockRoute(call, answer)
+      seen.push((await verifyDomain("a.example.com")).ok)
+    }
+    expect(seen).toEqual([false, true, false, false])
+  })
+
+  it("asks the server to check the custom address", async () => {
+    const bodies = mockRoute("POST /api/v1/settings/domain/verify", {})
+    await verifyDomain("a.example.com", "198.51.100.42")
+    expect(bodies).toEqual([
+      { domain: "a.example.com", expectedIp: "198.51.100.42" },
+    ])
+  })
+
+  // #255
+  it("keeps tako.yml in the file list the server sends", async () => {
+    mockRoute("GET /api/v1/nodes/n1/traefik/files", [{ name: "tako.yml" }])
+    expect((await getNodeTraefikFiles("n1")).map((f) => f.name)).toEqual([
+      "tako.yml",
+    ])
   })
 })
 

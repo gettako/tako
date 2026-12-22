@@ -27,7 +27,7 @@ import {
   type ApiSystemVersion,
   type ApiUser,
 } from "@/lib/api"
-import { keepGitHubAppConnections } from "@/lib/git"
+import { keepGitHubAppConnections, normalizeRepositoryUrl } from "@/lib/git"
 import { toApiPortMappings } from "@/lib/ports"
 import { getAuditLogs, createAuditLog } from "@/services/audit.service"
 import {
@@ -279,7 +279,7 @@ interface PlatformDataContextType {
     owner: string,
     isOrg?: boolean
   ) => Promise<void>
-  completeGitHubAppSetup: (code: string) => Promise<any>
+  completeGitHubAppSetup: (code: string, state: string | null) => Promise<any>
 
   snapshots: ClusterSnapshot[]
   createSnapshot: () => Promise<ClusterSnapshot>
@@ -1205,6 +1205,14 @@ export function PlatformDataProvider({
       }
 
       // Normalize UI field aliases to Core REST API fields
+      if (payload.gitRepo !== undefined) {
+        payload.repository = normalizeRepositoryUrl(String(payload.gitRepo))
+        delete payload.gitRepo
+      }
+      if (payload.gitBranch !== undefined) {
+        payload.branch = payload.gitBranch
+        delete payload.gitBranch
+      }
       if (payload.composeContent !== undefined) {
         payload.composeFile = payload.composeContent
         delete payload.composeContent
@@ -1491,7 +1499,14 @@ export function PlatformDataProvider({
   )
 
   const completeGitHubAppSetup = React.useCallback(
-    async (code: string) => {
+    async (code: string, state: string | null) => {
+      const sent = sessionStorage.getItem("tako_github_manifest_state")
+      sessionStorage.removeItem("tako_github_manifest_state")
+      if (!sent || state !== sent) {
+        throw new Error(
+          "GitHub App not connected: this link does not match a setup started in this tab. Use Connect Provider to start again."
+        )
+      }
       const app = await apiPost<any>("/github/manifest/convert", { code })
       await refreshSettings()
       return app
@@ -1501,32 +1516,10 @@ export function PlatformDataProvider({
 
   const disconnectGitProvider = React.useCallback(
     async (id: string) => {
-      if (id === "git-github-app" || id.includes("github-app")) {
-        try {
-          await apiDelete("/github/app")
-        } catch {
-          // Continue cleanup
-        }
-      }
-
-      const existingRaw = await apiGet<Record<string, unknown>>(
-        "/settings"
-      ).catch(() => ({}) as Record<string, unknown>)
-      const storedProviders = Array.isArray(existingRaw.git_providers)
-        ? (existingRaw.git_providers as Record<string, unknown>[])
-        : []
-      const nextProviders = storedProviders.filter((p) => String(p.id) !== id)
-      await persistSetting("git_providers", nextProviders)
-
-      const storedRepos = Array.isArray(existingRaw.synced_repos)
-        ? (existingRaw.synced_repos as Record<string, unknown>[])
-        : []
-      const nextRepos = storedRepos.filter((r) => String(r.providerId) !== id)
-      await persistSetting("synced_repos", nextRepos)
-
+      await serviceDisconnectGitProvider(id)
       await refreshSettings()
     },
-    [persistSetting, refreshSettings]
+    [refreshSettings]
   )
 
   const testS3Bucket = React.useCallback(
@@ -1657,7 +1650,7 @@ export function PlatformDataProvider({
   const verifyDomain = React.useCallback(
     async (domain: string, expectedIp?: string) => {
       const response = await apiPost<{
-        valid: boolean
+        ok?: boolean
         dnsVerified: boolean
         sslActive: boolean
         sslStatus: ClusterDomainConfig["sslStatus"]
@@ -1677,7 +1670,10 @@ export function PlatformDataProvider({
         dnsVerified: response.dnsVerified,
         lastCheckedAt: response.lastCheckedAt,
       }))
-      return { ok: response.valid, message: response.message }
+      return {
+        ok: response.ok ?? response.dnsVerified,
+        message: response.message,
+      }
     },
     []
   )
@@ -1841,33 +1837,27 @@ export function PlatformDataProvider({
   )
 
   const syncGitRepos = React.useCallback(async () => {
-    try {
-      const data = await apiPost<any[]>("/github/installations/sync", {})
-      if (Array.isArray(data)) {
-        setSyncedRepos(
-          data.map((r: any) => ({
-            id: String(r.id || ""),
-            providerId: String(r.providerId || "github"),
-            name: String(r.name || ""),
-            fullName: String(r.fullName || ""),
-            defaultBranch: String(r.defaultBranch || "main"),
-            isPrivate: Boolean(r.isPrivate ?? r.private),
-            htmlUrl: String(r.htmlUrl || ""),
-            updatedAt: String(r.updatedAt || "Just now"),
-            autoDeploy: Boolean(r.autoDeploy ?? true),
-            installationId:
-              typeof r.installationId === "number"
-                ? r.installationId
-                : undefined,
-            account: r.account ? String(r.account) : undefined,
-            accountType: r.accountType ? String(r.accountType) : undefined,
-          }))
-        )
-      }
-      await refreshSettings()
-    } catch {
-      // fallback
+    const data = await apiPost<any[]>("/github/installations/sync", {})
+    if (Array.isArray(data)) {
+      setSyncedRepos(
+        data.map((r: any) => ({
+          id: String(r.id || ""),
+          providerId: String(r.providerId || "github"),
+          name: String(r.name || ""),
+          fullName: String(r.fullName || ""),
+          defaultBranch: String(r.defaultBranch || "main"),
+          isPrivate: Boolean(r.isPrivate ?? r.private),
+          htmlUrl: String(r.htmlUrl || ""),
+          updatedAt: String(r.updatedAt || "Just now"),
+          autoDeploy: Boolean(r.autoDeploy ?? true),
+          installationId:
+            typeof r.installationId === "number" ? r.installationId : undefined,
+          account: r.account ? String(r.account) : undefined,
+          accountType: r.accountType ? String(r.accountType) : undefined,
+        }))
+      )
     }
+    await refreshSettings()
   }, [refreshSettings])
 
   const toggleRepoAutoDeploy = React.useCallback(

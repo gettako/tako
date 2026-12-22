@@ -1,0 +1,207 @@
+import { expect, test, type Page } from "@playwright/test"
+
+import { mockApi } from "./fixtures/mock-api"
+
+const PROVIDERS = ["acme", "example"].map((login, index) => ({
+  id: `git-gh-${login}`,
+  type: "github",
+  name: `GitHub (${login})`,
+  username: login,
+  connected: true,
+  authMethod: "github_app",
+  installationId: index + 1,
+}))
+const REPOS = [
+  {
+    id: "repo-1",
+    providerId: "git-gh-acme",
+    account: "acme",
+    name: "web",
+    fullName: "acme/web",
+    defaultBranch: "main",
+  },
+]
+
+/** Answers like the server's settings and GitHub routes and refuses anything else. */
+async function mockGitHub(page: Page) {
+  await mockApi(page, { authenticated: true })
+  const state = {
+    settings: { git_providers: PROVIDERS, synced_repos: REPOS } as Record<
+      string,
+      unknown
+    >,
+    settingsDown: false,
+    deleteStatus: 200,
+    syncStatus: 200,
+    calls: [] as string[],
+  }
+  await page.route("**/api/v1/settings/**", (route) => {
+    state.calls.push(
+      `${route.request().method()} ${new URL(route.request().url()).pathname}`
+    )
+    return route.fulfill({ status: 404, json: { error: "not mocked" } })
+  })
+  await page.route("**/api/v1/settings", (route) =>
+    state.settingsDown
+      ? route.fulfill({ status: 500, json: { error: "database is locked" } })
+      : route.fulfill({ json: state.settings })
+  )
+  await page.route(/\/api\/v1\/(git|github)\//, (route) => {
+    const request = route.request()
+    const call = `${request.method()} ${new URL(request.url()).pathname}`
+    state.calls.push(call)
+    switch (call) {
+      case "DELETE /api/v1/github/app":
+        if (state.deleteStatus !== 200) {
+          return route.fulfill({
+            status: state.deleteStatus,
+            json: { error: "administrator privileges required" },
+          })
+        }
+        state.settings = { git_providers: [], synced_repos: [] }
+        return route.fulfill({ json: { ok: true } })
+      case "POST /api/v1/github/installations/sync":
+        return state.syncStatus === 200
+          ? route.fulfill({ json: REPOS })
+          : route.fulfill({
+              status: state.syncStatus,
+              json: { error: "GitHub sync failed: GitHub returned 503" },
+            })
+      case "GET /api/v1/github/manifest":
+        return route.fulfill({ json: { url: "https://example.com" } })
+      case "POST /api/v1/github/manifest/convert":
+        return request.postDataJSON()?.code === "good-code"
+          ? route.fulfill({ status: 201, json: { connected: true } })
+          : route.fulfill({ status: 400, json: { error: "bad code" } })
+      default:
+        return route.fulfill({ status: 404, json: { error: "not found" } })
+    }
+  })
+  return state
+}
+
+const convert = "POST /api/v1/github/manifest/convert"
+
+async function openDisconnect(page: Page) {
+  await page.goto("/settings#git")
+  await page.getByRole("button", { name: "Disconnect" }).first().click()
+  return page.getByRole("dialog")
+}
+
+// #305
+test("disconnecting removes the GitHub App and every account on it", async ({
+  page,
+}) => {
+  const github = await mockGitHub(page)
+  const dialog = await openDisconnect(page)
+  await expect(dialog).toContainText("@acme, @example")
+  await dialog.getByRole("button", { name: "Disconnect" }).click()
+
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText("GitHub (acme)")).toHaveCount(0)
+  await expect(page.getByText("GitHub (example)")).toHaveCount(0)
+  expect(github.calls).toContain("DELETE /api/v1/github/app")
+})
+
+// #305
+test("a refused disconnect stays open with the reason", async ({ page }) => {
+  const github = await mockGitHub(page)
+  github.deleteStatus = 403
+  const dialog = await openDisconnect(page)
+  await dialog.getByRole("button", { name: "Disconnect" }).click()
+
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "administrator privileges required"
+  )
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(page.getByText("GitHub (acme)")).toBeVisible()
+})
+
+// #306
+test("a failed settings read during a disconnect writes nothing and shows an error", async ({
+  page,
+}) => {
+  const github = await mockGitHub(page)
+  const dialog = await openDisconnect(page)
+  github.settingsDown = true
+  await dialog.getByRole("button", { name: "Disconnect" }).click()
+
+  await expect(dialog.getByRole("alert")).toHaveText("database is locked")
+  expect(github.calls.filter((call) => call.startsWith("PUT"))).toEqual([])
+})
+
+// #307
+test("a failed sync shows the error, keeps the list and never says Synced", async ({
+  page,
+}) => {
+  const github = await mockGitHub(page)
+  github.syncStatus = 502
+  await page.goto("/settings#git")
+  await expect(page.getByText("acme/web").first()).toBeVisible()
+  await page.getByRole("button", { name: "Sync Repos" }).click()
+
+  const alert = page.getByRole("alert").filter({ hasText: "GitHub sync" })
+  await expect(alert).toHaveText("GitHub sync failed: GitHub returned 503")
+  await expect(page.getByRole("button", { name: "Sync Repos" })).toBeVisible()
+  await expect(page.getByText("acme/web").first()).toBeVisible()
+
+  github.syncStatus = 200
+  await page.getByRole("button", { name: "Sync Repos" }).click()
+  await expect(page.getByRole("button", { name: "Synced" })).toBeVisible()
+  await expect(alert).toHaveCount(0)
+})
+
+// #307
+test("coming back from an installation does not claim a sync that failed", async ({
+  page,
+}) => {
+  const github = await mockGitHub(page)
+  github.syncStatus = 502
+  await page.goto("/settings?tab=git&setup_action=installed")
+  await expect(
+    page.getByRole("alert").filter({ hasText: "GitHub sync failed" })
+  ).toBeVisible()
+  await expect(page.getByText("Repositories are synced")).toHaveCount(0)
+})
+
+// #314
+for (const query of ["", "&state=forged"]) {
+  test(`refuses a GitHub code this tab did not ask for (${query || "no state"})`, async ({
+    page,
+  }) => {
+    const github = await mockGitHub(page)
+    await page.goto(`/settings?tab=git&setup=github&code=good-code${query}`)
+
+    await expect(page.getByText(/GitHub App not connected/)).toBeVisible()
+    expect(github.calls).not.toContain(convert)
+    expect(page.url()).not.toContain("code=")
+  })
+}
+
+// #314
+test("accepts the state it sent to GitHub, once", async ({ page }) => {
+  const github = await mockGitHub(page)
+  let sent = ""
+  await page.route("https://github.com/**", (route) => {
+    sent = new URL(route.request().url()).searchParams.get("state") ?? ""
+    return route.fulfill({ contentType: "text/html", body: "GitHub" })
+  })
+  await page.goto("/settings#git")
+  await page.getByRole("button", { name: "Connect Provider" }).click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Personal Account" })
+    .click()
+  await page.getByRole("dialog").locator("button[type=submit]").click()
+  await page.waitForURL("https://github.com/**")
+  expect(sent).not.toBe("")
+
+  const back = `/settings?tab=git&setup=github&code=good-code&state=${sent}`
+  await page.goto(back)
+  await expect(page.getByText(/GitHub App created/)).toBeVisible()
+  expect(github.calls.filter((call) => call === convert)).toHaveLength(1)
+
+  await page.goto(back)
+  await expect(page.getByText(/GitHub App not connected/)).toBeVisible()
+  expect(github.calls.filter((call) => call === convert)).toHaveLength(1)
+})
