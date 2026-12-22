@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { formatRelativeTime } from "@/lib/adapters"
 import { serviceStatusReason } from "@/lib/service-status"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
@@ -119,6 +120,12 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   {serviceStatusReason(service, nodes) && (
                     <p className="mt-1 text-xs text-destructive">
                       {serviceStatusReason(service, nodes)}
+                    </p>
+                  )}
+                  {service.imageCheck?.updateAvailable && (
+                    <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                      Update available, checked{" "}
+                      {formatRelativeTime(service.imageCheck.checkedAt).toLowerCase()}
                     </p>
                   )}
                 </td>

@@ -198,6 +198,7 @@ func (o *Orchestrator) resolveInterrupted(ctx context.Context, nodeID, depID str
 
 	serviceStatus := ""
 	if outcome == outcomeLive {
+		o.clearImageCheck(ctx, srv.ID)
 		serviceStatus = "healthy"
 		_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET status = 'superseded' WHERE service_id = ? AND id != ? AND status = 'live'", srv.ID, depID)
 		if dep.CommitHash != "" {

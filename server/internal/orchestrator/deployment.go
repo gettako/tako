@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -1496,42 +1495,8 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		if depTrigger == "autoscale" {
 			envMap["_TAKO_REPLACE_LIVE"] = "true"
 		}
-		var activeRegistry *db.Registry
-		if srv.RegistryID != "" {
-			if reg, err := o.queries.GetRegistryByID(bgCtx, srv.RegistryID); err == nil {
-				activeRegistry = &reg
-			}
-		} else if srv.Image != "" {
-			if regs, err := o.queries.ListRegistries(bgCtx); err == nil {
-				for _, r := range regs {
-					cleanURL := strings.TrimPrefix(strings.TrimPrefix(r.ServerUrl, "https://"), "http://")
-					cleanURL = strings.TrimSuffix(cleanURL, "/")
-					if strings.HasPrefix(srv.Image, cleanURL+"/") || strings.HasPrefix(srv.Image, cleanURL+":") {
-						activeRegistry = &r
-						break
-					}
-					if strings.Contains(cleanURL, "docker.io") && (strings.HasPrefix(srv.Image, "docker.io/") || (!strings.Contains(srv.Image, "/") && !strings.Contains(srv.Image, "."))) {
-						activeRegistry = &r
-						break
-					}
-				}
-			}
-		}
-
-		if activeRegistry != nil {
-			regPassword, _ := security.Decrypt(activeRegistry.Password)
-			serverAddr := activeRegistry.ServerUrl
-			if strings.Contains(serverAddr, "docker.io") {
-				serverAddr = "https://index.docker.io/v1/"
-			}
-			authConfig := map[string]string{
-				"username":      activeRegistry.Username,
-				"password":      regPassword,
-				"serveraddress": serverAddr,
-			}
-			if authBytes, err := json.Marshal(authConfig); err == nil {
-				envMap["_TAKO_REGISTRY_AUTH"] = base64.StdEncoding.EncodeToString(authBytes)
-			}
+		if auth := o.registryAuth(bgCtx, srv); auth != "" {
+			envMap["_TAKO_REGISTRY_AUTH"] = auth
 		}
 
 		deployReq := &takov1.DeployRequest{
@@ -1608,6 +1573,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 					Url:        previewURL,
 				})
 				if finalStatus == "live" {
+					o.clearImageCheck(bgCtx, srv.ID)
 					// Only one deployment serves traffic; older live ones stay as rollback targets.
 					_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET status = 'superseded' WHERE service_id = ? AND id != ? AND status = 'live'", srv.ID, depID)
 					if curDep.CommitHash != "" {

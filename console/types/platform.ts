@@ -280,6 +280,16 @@ export interface ContainerRuntime {
   oomKilled: boolean;
 }
 
+/** The last "check for update" of an image service. `error` says why it could not be made. */
+export interface ImageCheck {
+  image: string;
+  runningDigest?: string;
+  latestDigest?: string;
+  updateAvailable: boolean;
+  error?: string;
+  checkedAt: string;
+}
+
 export interface ProjectService {
   id: string;
   /** OOM kills in the last 24 hours and when the latest happened. */
@@ -290,6 +300,7 @@ export interface ProjectService {
   notes?: string;
   /** Restart count and last exit of each running container, per container for Compose. */
   containerRuntime?: ContainerRuntime[];
+  imageCheck?: ImageCheck;
   /** Docker state and health of the running container, when the agent reports them. */
   containerState?: string;
   containerHealth?: string;
