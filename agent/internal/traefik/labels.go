@@ -26,6 +26,8 @@ type RouteConfig struct {
 	Middlewares    []string
 	PathPrefix     string
 	PathRoutes     []PathRoute
+	// Hosts holds what a domain sets for itself; the others use TargetPort and EnableTLS.
+	Hosts map[string]HostRoute
 	// Auth protects hosts with HTTP basic auth.
 	Auth DomainAuth
 	// Priority ranks the plain HTTP router when several files claim the same host. 0 means
@@ -46,12 +48,19 @@ const DefaultPriority = 100
 // labels, whose priority is the length of its rule. That router knows nothing about basic auth.
 const PreviewPriority = 99
 
+// HostRoute is what one domain sets apart from the rest of its service.
+type HostRoute struct {
+	Port  int  `json:"port,omitempty"`  // 0 is the port of the service
+	Plain bool `json:"plain,omitempty"` // HTTP only, whatever the other domains use
+}
+
 // PathRoute routes requests for one domain under Path to the service. InternalPath is what the
 // service sees in place of Path; "" or "/" strips the prefix, and equal to Path leaves it as is.
 type PathRoute struct {
 	Domain       string `json:"domain"`
 	Path         string `json:"path"`
 	InternalPath string `json:"internalPath,omitempty"`
+	Port         int    `json:"port,omitempty"` // 0 is the port of the service
 	EnableTLS    bool   `json:"enableTls"`
 }
 

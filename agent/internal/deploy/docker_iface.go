@@ -9,12 +9,14 @@ import (
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/network"
+	"github.com/docker/docker/api/types/volume"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 )
 
 // dockerEngine is the minimal subset of Docker Engine operations used by Executor.
 type dockerEngine interface {
 	ListContainers(ctx context.Context, all bool) ([]types.Container, error)
+	VolumeList(ctx context.Context, options volume.ListOptions) (volume.ListResponse, error)
 	ImagePull(ctx context.Context, refStr string, options image.PullOptions) (io.ReadCloser, error)
 	ImageInspectWithRaw(ctx context.Context, imageID string) (types.ImageInspect, []byte, error)
 	ImageBuild(ctx context.Context, buildContext io.Reader, options types.ImageBuildOptions) (types.ImageBuildResponse, error)
@@ -45,6 +47,10 @@ func (a *dockerClientAdapter) ImagePull(ctx context.Context, refStr string, opti
 
 func (a *dockerClientAdapter) ImageInspectWithRaw(ctx context.Context, imageID string) (types.ImageInspect, []byte, error) {
 	return a.cli.RawClient().ImageInspectWithRaw(ctx, imageID)
+}
+
+func (a *dockerClientAdapter) VolumeList(ctx context.Context, options volume.ListOptions) (volume.ListResponse, error) {
+	return a.cli.RawClient().VolumeList(ctx, options)
 }
 
 func (a *dockerClientAdapter) ImageBuild(ctx context.Context, buildContext io.Reader, options types.ImageBuildOptions) (types.ImageBuildResponse, error) {

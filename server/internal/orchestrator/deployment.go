@@ -931,6 +931,8 @@ type ServiceRouteSyncPayload struct {
 	Routes []ComposeRoute `json:"routes,omitempty"`
 	// PathRoutes are domains restricted to a path prefix; they are not in Domains.
 	PathRoutes []PathRoute `json:"pathRoutes,omitempty"`
+	// Hosts holds what single domains set apart from TargetPort and EnableTLS.
+	Hosts map[string]HostRoute `json:"hosts,omitempty"`
 	// Auth maps hosts to basic auth credentials; "*" covers the hosts Tako adds itself.
 	Auth map[string][]string `json:"auth,omitempty"`
 }
@@ -947,37 +949,15 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 	}
 	o.refreshIconIfDomainChanged(ctx, srv.ID)
 
-	domainsDB, _ := o.queries.ListServiceDomains(ctx, srv.ID)
-	domainList := make([]string, 0, len(domainsDB)+1)
-	enableTLS := false
-	targetPort := 0
-
-	compose := strings.TrimSpace(srv.ComposeFile) != ""
-	var pathRoutes []PathRoute
-	for _, d := range domainsDB {
-		trimmed := strings.TrimSpace(d.Domain)
-		if trimmed == "" {
-			continue
-		}
-		pr, isPath := pathRouteOf(d, compose)
-		if isPath {
-			pathRoutes = append(pathRoutes, pr)
-			enableTLS = enableTLS || pr.EnableTLS
-		} else {
-			domainList = append(domainList, trimmed)
-		}
-		if d.IsPrimary != 0 && d.Port > 0 {
-			targetPort = int(d.Port)
-		} else if targetPort == 0 && d.Port > 0 {
-			targetPort = int(d.Port)
-		}
-		if isPath {
-			continue
-		}
-		if d.Ssl != 0 && !strings.HasSuffix(trimmed, ".sslip.io") && !strings.HasSuffix(trimmed, ".nip.io") {
-			enableTLS = true
-		}
+	domainsDB, err := o.queries.ListServiceDomains(ctx, srv.ID)
+	if err != nil {
+		return fmt.Errorf("reading the domains failed: %w", err)
 	}
+	domainList, pathRoutes, hosts := routesOf(srv, domainsDB)
+	enableTLS := slices.ContainsFunc(domainsDB, func(d db.ServiceDomain) bool {
+		host := strings.TrimSpace(d.Domain)
+		return d.Ssl != 0 && !strings.HasSuffix(host, ".sslip.io") && !strings.HasSuffix(host, ".nip.io")
+	})
 
 	// Include canonical sslip.io domain for non-database services
 	node, errNode := o.queries.GetNodeByID(ctx, srv.NodeID)
@@ -1002,14 +982,12 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 		domainList = append(domainList, canonicalDomain)
 	}
 
-	if targetPort <= 0 {
-		var ports []int32
-		_ = json.Unmarshal([]byte(srv.Ports), &ports)
-		if len(ports) > 0 && ports[0] > 0 {
-			targetPort = int(ports[0])
-		} else {
-			targetPort = 80
-		}
+	// The same port a deploy uses.
+	targetPort := 80
+	var ports []int32
+	_ = json.Unmarshal([]byte(srv.Ports), &ports)
+	if len(ports) > 0 && ports[0] > 0 {
+		targetPort = int(ports[0])
 	}
 
 	auth, err := o.serviceDomainAuth(ctx, srv, domainsDB)
@@ -1021,6 +999,7 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 		ServiceName:     srv.Slug,
 		Domains:         domainList,
 		PathRoutes:      pathRoutes,
+		Hosts:           hosts,
 		TargetPort:      targetPort,
 		EnableTLS:       enableTLS,
 		MaintenanceMode: srv.MaintenanceMode != 0,
@@ -1238,17 +1217,9 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 	sess := o.GetAgentSession(srv.NodeID)
 	if sess != nil {
 		// Gather domains
-		domainsDB, _ := o.queries.ListServiceDomains(bgCtx, srv.ID)
-		domainList := make([]string, 0, len(domainsDB)+2)
-		var pathRoutes []PathRoute
-		composeSrv := strings.TrimSpace(srv.ComposeFile) != ""
-		for _, d := range domainsDB {
-			if pr, ok := pathRouteOf(d, composeSrv); ok {
-				pathRoutes = append(pathRoutes, pr)
-				continue
-			}
-			domainList = append(domainList, d.Domain)
-		}
+		domainsDB, domainsErr := o.queries.ListServiceDomains(bgCtx, srv.ID)
+		domainList, pathRoutes, hosts := routesOf(srv, domainsDB)
+		ownDomains := len(domainList)
 
 		// Compute node IP & canonical domain (e.g. tako-demo-hello-43-156-243-241.sslip.io)
 		if srv.Type != "database" {
@@ -1343,6 +1314,10 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				Steps:  "[]",
 			})
 			markError()
+		}
+		if domainsErr != nil {
+			failBeforeDispatch("Reading the domains failed: " + domainsErr.Error())
+			return
 		}
 
 		doneCh := make(chan struct{})
@@ -1556,8 +1531,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		}
 		if strings.TrimSpace(srv.ComposeFile) != "" {
 			envMap["_TAKO_COMPOSE_FILE"] = srv.ComposeFile
-			domainsDB, _ := o.queries.ListServiceDomains(bgCtx, srv.ID)
-			routes, rerr := BuildComposeRoutes(srv, domainsDB, domainList[len(domainsDB):])
+			routes, rerr := BuildComposeRoutes(srv, domainsDB, domainList[ownDomains:])
 			if rerr != nil {
 				// The agent fails the deploy with this message instead of routing to a guessed container.
 				envMap["_TAKO_DOMAIN_ROUTES_ERROR"] = rerr.Error()
@@ -1569,6 +1543,10 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		if len(pathRoutes) > 0 {
 			b, _ := json.Marshal(pathRoutes)
 			envMap["_TAKO_PATH_ROUTES"] = string(b)
+		}
+		if len(hosts) > 0 {
+			b, _ := json.Marshal(hosts)
+			envMap["_TAKO_HOST_ROUTES"] = string(b)
 		}
 		auth, authErr := o.serviceDomainAuth(pipeCtx, srv, domainsDB)
 		if authErr != nil {
@@ -1686,7 +1664,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 					o.refreshIconSoon(srv.ID)
 					// The agent wrote routes with the credentials from the start of the deploy.
 					if doms, err := o.queries.ListServiceDomains(bgCtx, srv.ID); err == nil {
-						if now, err := domainAuth(doms, composeSrv); err == nil && !reflect.DeepEqual(now, auth) {
+						if now, err := domainAuth(doms, strings.TrimSpace(srv.ComposeFile) != ""); err == nil && !reflect.DeepEqual(now, auth) {
 							if err := o.SyncServiceRoutes(bgCtx, srv.ID); err != nil {
 								log.Printf("[tako-server] basic auth of %s changed during its deploy and was not applied: %v", srv.Slug, err)
 							}
