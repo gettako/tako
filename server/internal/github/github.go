@@ -3,7 +3,6 @@
 package github
 
 import (
-	"bytes"
 	"context"
 	"crypto"
 	"crypto/hmac"
@@ -18,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -191,100 +191,70 @@ func CreateAppJWT(appID int64, privateKeyPEM string) (string, error) {
 
 // ExchangeManifestCode exchanges the GitHub App Manifest code for app credentials.
 func ExchangeManifestCode(ctx context.Context, code string) (*AppConfig, error) {
-	// Call official GitHub App Manifest conversions endpoint
-	apiURL := fmt.Sprintf("https://api.github.com/app-manifests/%s/conversions", code)
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, apiURL, bytes.NewBuffer(nil))
-	if err == nil {
-		httpReq.Header.Set("Accept", "application/vnd.github+json")
-		httpReq.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-		httpReq.Header.Set("User-Agent", "Tako-Cloud")
-
-		client := &http.Client{Timeout: 10 * time.Second}
-		resp, err := client.Do(httpReq)
-		if err == nil {
-			defer resp.Body.Close()
-			if resp.StatusCode == http.StatusCreated {
-				var ghResp struct {
-					ID            int64  `json:"id"`
-					Slug          string `json:"slug"`
-					Name          string `json:"name"`
-					ClientID      string `json:"client_id"`
-					ClientSecret  string `json:"client_secret"`
-					WebhookSecret string `json:"webhook_secret"`
-					PEM           string `json:"pem"`
-					HTMLURL       string `json:"html_url"`
-					Owner         struct {
-						Login     string `json:"login"`
-						AvatarURL string `json:"avatar_url"`
-						Type      string `json:"type"`
-						HTMLURL   string `json:"html_url"`
-					} `json:"owner"`
-				}
-				if decodeErr := json.NewDecoder(resp.Body).Decode(&ghResp); decodeErr == nil {
-					now := time.Now().UTC().Format(time.RFC3339)
-					slug := ghResp.Slug
-					if slug == "" {
-						slug = strings.ToLower(strings.ReplaceAll(ghResp.Name, " ", "-"))
-					}
-					appName := ghResp.Name
-					if appName == "" {
-						appName = "Tako"
-					}
-					return &AppConfig{
-						AppID:         ghResp.ID,
-						Slug:          slug,
-						Name:          appName,
-						ClientID:      ghResp.ClientID,
-						ClientSecret:  ghResp.ClientSecret,
-						WebhookSecret: ghResp.WebhookSecret,
-						PrivateKey:    ghResp.PEM,
-						Owner: Owner{
-							Login:     ghResp.Owner.Login,
-							AvatarURL: ghResp.Owner.AvatarURL,
-							Type:      ghResp.Owner.Type,
-							HTMLURL:   ghResp.Owner.HTMLURL,
-						},
-						HTMLURL:    ghResp.HTMLURL,
-						InstallURL: fmt.Sprintf("https://github.com/apps/%s/installations/new", slug),
-						Connected:  true,
-						CreatedAt:  now,
-						UpdatedAt:  now,
-					}, nil
-				}
-			} else if !strings.HasPrefix(code, "test-") && !strings.HasPrefix(code, "mock-") {
-				bodyBytes, _ := io.ReadAll(resp.Body)
-				return nil, fmt.Errorf("GitHub API returned status %d: %s", resp.StatusCode, string(bodyBytes))
-			}
-		} else if !strings.HasPrefix(code, "test-") && !strings.HasPrefix(code, "mock-") {
-			return nil, fmt.Errorf("failed to contact GitHub API: %w", err)
-		}
+	apiURL := fmt.Sprintf("%s/app-manifests/%s/conversions", APIBaseURL, url.PathEscape(code))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, apiURL, nil)
+	if err != nil {
+		return nil, err
 	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+	req.Header.Set("User-Agent", "Tako-Cloud")
 
-	// For mock/test environments in automated tests (code starts with test- or mock-)
-	if strings.HasPrefix(code, "test-") || strings.HasPrefix(code, "mock-") {
-		now := time.Now().UTC().Format(time.RFC3339)
-		mockSlug := fmt.Sprintf("tako-%d", time.Now().Unix()%100000)
-		return &AppConfig{
-			AppID:         int64(987600 + time.Now().Unix()%1000),
-			Slug:          mockSlug,
-			Name:          "Tako",
-			ClientID:      fmt.Sprintf("Iv1.tako%x", time.Now().UnixNano()%0xffffff),
-			ClientSecret:  fmt.Sprintf("ghs_sec_%x", time.Now().UnixNano()),
-			WebhookSecret: fmt.Sprintf("whsec_%x", time.Now().UnixNano()),
-			PrivateKey:    "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA0mockKeyTakoCloud...\n-----END RSA PRIVATE KEY-----",
-			Owner: Owner{
-				Login:     "TakōAdmin",
-				AvatarURL: "https://avatars.githubusercontent.com/u/1000001?v=4",
-				Type:      "User",
-				HTMLURL:   "https://github.com/TakōAdmin",
-			},
-			HTMLURL:    fmt.Sprintf("https://github.com/apps/%s", mockSlug),
-			InstallURL: fmt.Sprintf("https://github.com/apps/%s/installations/new", mockSlug),
-			Connected:  true,
-			CreatedAt:  now,
-			UpdatedAt:  now,
-		}, nil
+	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to contact GitHub API: %w", err)
 	}
-
-	return nil, fmt.Errorf("invalid manifest conversion code")
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusCreated {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return nil, fmt.Errorf("GitHub API returned status %d: %s", resp.StatusCode, body)
+	}
+	var ghResp struct {
+		ID            int64  `json:"id"`
+		Slug          string `json:"slug"`
+		Name          string `json:"name"`
+		ClientID      string `json:"client_id"`
+		ClientSecret  string `json:"client_secret"`
+		WebhookSecret string `json:"webhook_secret"`
+		PEM           string `json:"pem"`
+		HTMLURL       string `json:"html_url"`
+		Owner         struct {
+			Login     string `json:"login"`
+			AvatarURL string `json:"avatar_url"`
+			Type      string `json:"type"`
+			HTMLURL   string `json:"html_url"`
+		} `json:"owner"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&ghResp); err != nil {
+		return nil, fmt.Errorf("failed to decode the GitHub App: %w", err)
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	slug := ghResp.Slug
+	if slug == "" {
+		slug = strings.ToLower(strings.ReplaceAll(ghResp.Name, " ", "-"))
+	}
+	appName := ghResp.Name
+	if appName == "" {
+		appName = "Tako"
+	}
+	return &AppConfig{
+		AppID:         ghResp.ID,
+		Slug:          slug,
+		Name:          appName,
+		ClientID:      ghResp.ClientID,
+		ClientSecret:  ghResp.ClientSecret,
+		WebhookSecret: ghResp.WebhookSecret,
+		PrivateKey:    ghResp.PEM,
+		Owner: Owner{
+			Login:     ghResp.Owner.Login,
+			AvatarURL: ghResp.Owner.AvatarURL,
+			Type:      ghResp.Owner.Type,
+			HTMLURL:   ghResp.Owner.HTMLURL,
+		},
+		HTMLURL:    ghResp.HTMLURL,
+		InstallURL: fmt.Sprintf("https://github.com/apps/%s/installations/new", slug),
+		Connected:  true,
+		CreatedAt:  now,
+		UpdatedAt:  now,
+	}, nil
 }

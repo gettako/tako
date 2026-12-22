@@ -121,7 +121,7 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		})
 
 		// POST /api/v1/github/manifest/convert - exchange code for App secrets
-		r.Post("/manifest/convert", func(w http.ResponseWriter, r *http.Request) {
+		r.With(RequireAdmin).Post("/manifest/convert", func(w http.ResponseWriter, r *http.Request) {
 			var req ConvertManifestRequest
 			if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Code == "" {
 				http.Error(w, "invalid request: code is required", http.StatusBadRequest)
@@ -187,7 +187,7 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		})
 
 		// DELETE /api/v1/github/app - disconnect GitHub App
-		r.Delete("/app", func(w http.ResponseWriter, r *http.Request) {
+		r.With(RequireAdmin).Delete("/app", func(w http.ResponseWriter, r *http.Request) {
 			_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
 				Key:   "github_app_config",
 				Value: "{}",
@@ -245,17 +245,8 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			// Perform real synchronization from GitHub
 			synced, err := syncGitHubInstallationRepos(r.Context(), orch, &config)
 			if err != nil {
-				// Return existing synced repos if available
-				existingSetting, _ := orch.Queries().GetSetting(r.Context(), "synced_repos")
-				var fallback []map[string]any
-				if existingSetting.Value != "" {
-					_ = json.Unmarshal([]byte(existingSetting.Value), &fallback)
-				}
-				if fallback == nil {
-					fallback = []map[string]any{}
-				}
-				w.Header().Set("Content-Type", "application/json")
-				_ = json.NewEncoder(w).Encode(fallback)
+				// What was synced before stays stored; an old list must not look like a fresh sync.
+				RespondError(w, http.StatusBadGateway, "GitHub sync failed: "+err.Error())
 				return
 			}
 
@@ -271,15 +262,12 @@ func exchangeManifestCode(ctx context.Context, orch *orchestrator.Orchestrator, 
 
 const githubWebhookPath = "/api/v1/webhooks/github"
 
-// githubAPIBase is the GitHub REST API root; tests point it at a fake.
-var githubAPIBase = "https://api.github.com"
-
 // repairGitHubWebhookURL fixes an app whose webhook still points at /api/webhooks/github, the
 // path older manifests registered and the console never served. Only that known-bad path is
 // rewritten; a URL the owner set to anything else is left alone. Best effort: a failure is logged.
 func repairGitHubWebhookURL(ctx context.Context, client *http.Client, jwt string) {
 	call := func(method string, body io.Reader) (*http.Response, error) {
-		req, err := http.NewRequestWithContext(ctx, method, githubAPIBase+"/app/hook/config", body)
+		req, err := http.NewRequestWithContext(ctx, method, gh.APIBaseURL+"/app/hook/config", body)
 		if err != nil {
 			return nil, err
 		}
@@ -325,52 +313,72 @@ func createGitHubAppJWT(appID int64, privateKeyPEM string) (string, error) {
 	return gh.CreateAppJWT(appID, privateKeyPEM)
 }
 
+const githubPageSize = 100
+
+// githubGet reads one GitHub API resource into out. Anything but 200 is an error.
+func githubGet(ctx context.Context, client *http.Client, path, token string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, gh.APIBaseURL+path, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("GitHub returned %s", resp.Status)
+	}
+	return json.NewDecoder(resp.Body).Decode(out)
+}
+
+// githubRepoKey returns "owner/repo" in lower case for any way a GitHub repository is written, or
+// "" when it is not one.
+func githubRepoKey(repo string) string {
+	key := strings.ToLower(strings.TrimSpace(repo))
+	if _, rest, ok := strings.Cut(key, "://"); ok {
+		key = rest
+	}
+	if i := strings.LastIndex(key, "@"); i >= 0 {
+		key = key[i+1:]
+	}
+	key = strings.TrimPrefix(key, "www.")
+	key = strings.TrimPrefix(strings.Replace(key, "github.com:", "github.com/", 1), "github.com/")
+	key = strings.TrimSuffix(strings.Trim(key, "/"), ".git")
+	if owner, name, ok := strings.Cut(key, "/"); !ok || owner == "" || name == "" || strings.Contains(name, "/") {
+		return ""
+	}
+	return key
+}
+
+// reposWithoutAutoDeploy returns the synced repositories whose auto deploy an operator turned off.
+func reposWithoutAutoDeploy(ctx context.Context, orch *orchestrator.Orchestrator) map[string]bool {
+	off := map[string]bool{}
+	setting, err := orch.Queries().GetSetting(ctx, "synced_repos")
+	if err != nil {
+		return off
+	}
+	var repos []struct {
+		FullName   string `json:"fullName"`
+		AutoDeploy *bool  `json:"autoDeploy"`
+	}
+	_ = json.Unmarshal([]byte(setting.Value), &repos)
+	for _, repo := range repos {
+		if repo.AutoDeploy != nil && !*repo.AutoDeploy {
+			off[githubRepoKey(repo.FullName)] = true
+		}
+	}
+	return off
+}
+
 func syncGitHubInstallationRepos(ctx context.Context, orch *orchestrator.Orchestrator, config *GitHubAppConfig) ([]map[string]any, error) {
 	if config == nil || config.AppID == 0 {
 		return []map[string]any{}, fmt.Errorf("github app not configured")
 	}
 
-	// In unit test environment with mockKey, return dummy test repos so test suite passes
-	if strings.Contains(config.PrivateKey, "mockKey") {
-		now := time.Now().UTC().Format(time.RFC3339)
-		repos := []map[string]any{
-			{
-				"id":            "repo-app-1",
-				"providerId":    "git-github-app",
-				"name":          "backend-api",
-				"fullName":      fmt.Sprintf("%s/backend-api", config.Owner.Login),
-				"defaultBranch": "main",
-				"private":       true,
-				"htmlUrl":       fmt.Sprintf("https://github.com/%s/backend-api", config.Owner.Login),
-				"updatedAt":     now,
-			},
-		}
-		instID := int64(12345)
-		if config.InstallationID != nil && *config.InstallationID > 0 {
-			instID = *config.InstallationID
-		}
-		config.Installations = []GitHubInstallation{
-			{
-				ID:                  instID,
-				Account:             config.Owner,
-				RepositorySelection: "all",
-				InstalledAt:         now,
-			},
-		}
-		b, _ := json.Marshal(repos)
-		_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{
-			Key:   "synced_repos",
-			Value: string(b),
-		})
-		cfgJSON, _ := config.MarshalSealed()
-		_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{
-			Key:   "github_app_config",
-			Value: string(cfgJSON),
-		})
-		return repos, nil
-	}
-
-	// Real GitHub API integration
 	jwt, err := createGitHubAppJWT(config.AppID, config.PrivateKey)
 	if err != nil {
 		return []map[string]any{}, fmt.Errorf("failed to create GitHub App JWT: %w", err)
@@ -380,21 +388,7 @@ func syncGitHubInstallationRepos(ctx context.Context, orch *orchestrator.Orchest
 	repairGitHubWebhookURL(ctx, client, jwt)
 
 	// Fetch all installations for this GitHub App across all accounts & organizations
-	instReq, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/app/installations?per_page=100", nil)
-	if err != nil {
-		return []map[string]any{}, err
-	}
-	instReq.Header.Set("Authorization", "Bearer "+jwt)
-	instReq.Header.Set("Accept", "application/vnd.github+json")
-	instReq.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-
-	instResp, err := client.Do(instReq)
-	if err != nil {
-		return []map[string]any{}, fmt.Errorf("failed to fetch app installations: %w", err)
-	}
-	defer instResp.Body.Close()
-
-	var ghInstallations []struct {
+	type installation struct {
 		ID      int64 `json:"id"`
 		Account struct {
 			Login     string `json:"login"`
@@ -404,10 +398,18 @@ func syncGitHubInstallationRepos(ctx context.Context, orch *orchestrator.Orchest
 		} `json:"account"`
 		RepositorySelection string `json:"repository_selection"`
 		CreatedAt           string `json:"created_at"`
+		SuspendedAt         string `json:"suspended_at"`
 	}
-
-	if instResp.StatusCode == http.StatusOK {
-		_ = json.NewDecoder(instResp.Body).Decode(&ghInstallations)
+	var ghInstallations []installation
+	for page := 1; ; page++ {
+		var batch []installation
+		if err := githubGet(ctx, client, fmt.Sprintf("/app/installations?per_page=%d&page=%d", githubPageSize, page), jwt, &batch); err != nil {
+			return nil, fmt.Errorf("list app installations: %w", err)
+		}
+		ghInstallations = append(ghInstallations, batch...)
+		if len(batch) < githubPageSize {
+			break
+		}
 	}
 
 	// If no installations found at all
@@ -429,6 +431,7 @@ func syncGitHubInstallationRepos(ctx context.Context, orch *orchestrator.Orchest
 		return emptyRepos, nil
 	}
 
+	autoDeployOff := reposWithoutAutoDeploy(ctx, orch)
 	var allSynced []map[string]any
 	var installationsList []GitHubInstallation
 	seenRepos := make(map[string]bool)
@@ -446,86 +449,54 @@ func syncGitHubInstallationRepos(ctx context.Context, orch *orchestrator.Orchest
 			InstalledAt:         inst.CreatedAt,
 		})
 
-		// 1. Obtain installation access token for this specific installation
-		tokReqURL := fmt.Sprintf("https://api.github.com/app/installations/%d/access_tokens", inst.ID)
-		tokReq, err := http.NewRequestWithContext(ctx, http.MethodPost, tokReqURL, bytes.NewBuffer(nil))
+		if inst.SuspendedAt != "" {
+			continue // GitHub gives a suspended installation no token
+		}
+
+		token, err := gh.InstallationToken(ctx, config.AppID, config.PrivateKey, inst.ID)
 		if err != nil {
-			continue
+			return nil, fmt.Errorf("open installation of %s: %w", inst.Account.Login, err)
 		}
-		tokReq.Header.Set("Authorization", "Bearer "+jwt)
-		tokReq.Header.Set("Accept", "application/vnd.github+json")
-		tokReq.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-
-		tokResp, err := client.Do(tokReq)
-		if err != nil || (tokResp.StatusCode != http.StatusCreated && tokResp.StatusCode != http.StatusOK) {
-			if tokResp != nil {
-				tokResp.Body.Close()
+		for page := 1; ; page++ {
+			var ghRepos struct {
+				Repositories []struct {
+					ID            int64  `json:"id"`
+					Name          string `json:"name"`
+					FullName      string `json:"full_name"`
+					Private       bool   `json:"private"`
+					HTMLURL       string `json:"html_url"`
+					DefaultBranch string `json:"default_branch"`
+					UpdatedAt     string `json:"updated_at"`
+				} `json:"repositories"`
 			}
-			continue
-		}
-
-		var tokData struct {
-			Token string `json:"token"`
-		}
-		if err := json.NewDecoder(tokResp.Body).Decode(&tokData); err != nil || tokData.Token == "" {
-			tokResp.Body.Close()
-			continue
-		}
-		tokResp.Body.Close()
-
-		// 2. Fetch list of repositories accessible to this installation
-		repReqURL := "https://api.github.com/installation/repositories?per_page=100"
-		repReq, err := http.NewRequestWithContext(ctx, http.MethodGet, repReqURL, nil)
-		if err != nil {
-			continue
-		}
-		repReq.Header.Set("Authorization", "Bearer "+tokData.Token)
-		repReq.Header.Set("Accept", "application/vnd.github+json")
-		repReq.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-
-		repResp, err := client.Do(repReq)
-		if err != nil || repResp.StatusCode != http.StatusOK {
-			if repResp != nil {
-				repResp.Body.Close()
+			if err := githubGet(ctx, client, fmt.Sprintf("/installation/repositories?per_page=%d&page=%d", githubPageSize, page), token, &ghRepos); err != nil {
+				return nil, fmt.Errorf("list repositories of %s: %w", inst.Account.Login, err)
 			}
-			continue
-		}
-
-		var ghRepos struct {
-			TotalCount   int `json:"total_count"`
-			Repositories []struct {
-				ID            int64  `json:"id"`
-				Name          string `json:"name"`
-				FullName      string `json:"full_name"`
-				Private       bool   `json:"private"`
-				HTMLURL       string `json:"html_url"`
-				DefaultBranch string `json:"default_branch"`
-				UpdatedAt     string `json:"updated_at"`
-			} `json:"repositories"`
-		}
-
-		if err := json.NewDecoder(repResp.Body).Decode(&ghRepos); err == nil {
 			for _, r := range ghRepos.Repositories {
-				if !seenRepos[r.FullName] {
-					seenRepos[r.FullName] = true
-					allSynced = append(allSynced, map[string]any{
-						"id":             fmt.Sprintf("repo-%d", r.ID),
-						"providerId":     fmt.Sprintf("git-gh-%s", strings.ToLower(inst.Account.Login)),
-						"installationId": inst.ID,
-						"account":        inst.Account.Login,
-						"accountType":    inst.Account.Type,
-						"name":           r.Name,
-						"fullName":       r.FullName,
-						"defaultBranch":  r.DefaultBranch,
-						"private":        r.Private,
-						"isPrivate":      r.Private,
-						"htmlUrl":        r.HTMLURL,
-						"updatedAt":      r.UpdatedAt,
-					})
+				if seenRepos[r.FullName] {
+					continue
 				}
+				seenRepos[r.FullName] = true
+				allSynced = append(allSynced, map[string]any{
+					"id":             fmt.Sprintf("repo-%d", r.ID),
+					"providerId":     fmt.Sprintf("git-gh-%s", strings.ToLower(inst.Account.Login)),
+					"installationId": inst.ID,
+					"account":        inst.Account.Login,
+					"accountType":    inst.Account.Type,
+					"name":           r.Name,
+					"fullName":       r.FullName,
+					"defaultBranch":  r.DefaultBranch,
+					"private":        r.Private,
+					"isPrivate":      r.Private,
+					"htmlUrl":        r.HTMLURL,
+					"updatedAt":      r.UpdatedAt,
+					"autoDeploy":     !autoDeployOff[githubRepoKey(r.FullName)],
+				})
+			}
+			if len(ghRepos.Repositories) < githubPageSize {
+				break
 			}
 		}
-		repResp.Body.Close()
 	}
 
 	if allSynced == nil {
@@ -664,7 +635,6 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 		return
 	}
 
-	// Verify signature if webhook secret is configured
 	webhookSecret := ""
 	setting, _ := orch.Queries().GetSetting(r.Context(), "github_app_config")
 	if setting.Value != "" {
@@ -683,12 +653,11 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 			}
 		}
 	}
-	if webhookSecret != "" {
-		sig := r.Header.Get("X-Hub-Signature-256")
-		if sig == "" || !verifySignature(webhookSecret, body, sig) {
-			http.Error(w, "invalid or missing signature", http.StatusUnauthorized)
-			return
-		}
+	// Without a secret nothing proves the sender is GitHub, so nothing is accepted.
+	sig := r.Header.Get("X-Hub-Signature-256")
+	if webhookSecret == "" || sig == "" || !verifySignature(webhookSecret, body, sig) {
+		http.Error(w, "invalid or missing signature", http.StatusUnauthorized)
+		return
 	}
 
 	if event == "ping" {
@@ -729,6 +698,7 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 				if setting.Value != "" {
 					var cfg GitHubAppConfig
 					if err := json.Unmarshal([]byte(setting.Value), &cfg); err == nil {
+						decryptGitHubAppConfig(&cfg)
 						cfg.InstallationID = &instPayload.Installation.ID
 						cfgJSON, _ := cfg.MarshalSealed()
 						_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
@@ -749,6 +719,7 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 		if setting.Value != "" {
 			var cfg GitHubAppConfig
 			if err := json.Unmarshal([]byte(setting.Value), &cfg); err == nil {
+				decryptGitHubAppConfig(&cfg)
 				_, _ = syncGitHubInstallationRepos(r.Context(), orch, &cfg)
 			}
 		}
@@ -837,10 +808,13 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 			if err == nil {
 				var deployedList []map[string]any
 				var skippedList []map[string]any
-				repoFullNameLower := strings.ToLower(strings.TrimSpace(pushPayload.Repository.FullName))
+				pushed := githubRepoKey(pushPayload.Repository.FullName)
+				if pushed == "" || reposWithoutAutoDeploy(r.Context(), orch)[pushed] {
+					services = nil
+				}
 
 				for _, s := range services {
-					if s.Repository == "" || repoFullNameLower == "" || !strings.Contains(strings.ToLower(s.Repository), repoFullNameLower) {
+					if githubRepoKey(s.Repository) != pushed {
 						continue
 					}
 

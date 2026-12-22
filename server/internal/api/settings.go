@@ -226,8 +226,12 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
+			admin := isAdmin(r)
 			result := make(map[string]any)
 			for _, item := range list {
+				if !admin && !memberSettingKeys[item.Key] {
+					continue
+				}
 				var parsed any
 				if err := json.Unmarshal([]byte(item.Value), &parsed); err == nil {
 					decrypted := decryptSettingValue(item.Key, parsed)
@@ -238,6 +242,9 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 			}
 
+			if !admin {
+				result = maskCredentials(result).(map[string]any)
+			}
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(result)
 		})
@@ -245,6 +252,11 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		// GET /api/v1/settings/{key}
 		r.Get("/{key}", func(w http.ResponseWriter, r *http.Request) {
 			key := chi.URLParam(r, "key")
+			admin := isAdmin(r)
+			if !admin && !memberSettingKeys[key] {
+				RespondError(w, http.StatusForbidden, "administrator privileges required")
+				return
+			}
 			setting, err := orch.Queries().GetSetting(r.Context(), key)
 			if err != nil {
 				http.Error(w, "setting not found", http.StatusNotFound)
@@ -255,6 +267,9 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			if err := json.Unmarshal([]byte(setting.Value), &parsed); err == nil {
 				decrypted := decryptSettingValue(key, parsed)
 				sanitized := sanitizeSettingValue(key, decrypted)
+				if !admin {
+					sanitized = maskCredentials(sanitized)
+				}
 				w.Header().Set("Content-Type", "application/json")
 				_ = json.NewEncoder(w).Encode(sanitized)
 				return
@@ -757,6 +772,42 @@ func scrubSettingSecrets(settingKey string, val any) (any, bool) {
 	default:
 		return val, false
 	}
+}
+
+// memberSettingKeys are the settings the console needs for every user. All others, such as pending
+// invitations, are for admins.
+var memberSettingKeys = map[string]bool{
+	"platform_settings":  true,
+	"domain_settings":    true,
+	"backup_schedule":    true,
+	"s3_buckets":         true,
+	"git_providers":      true,
+	"synced_repos":       true,
+	"user_profile_extra": true,
+}
+
+func isAdmin(r *http.Request) bool {
+	user, ok := GetUserFromContext(r.Context())
+	return ok && user.Role == "admin"
+}
+
+// maskCredentials also hides what admins may read back, such as webhook URLs and access key IDs.
+func maskCredentials(val any) any {
+	switch v := val.(type) {
+	case map[string]any:
+		for k, item := range v {
+			if s, ok := item.(string); ok && s != "" && isEncryptedSettingField(k) {
+				v[k] = secretMask
+				continue
+			}
+			v[k] = maskCredentials(item)
+		}
+	case []any:
+		for i := range v {
+			v[i] = maskCredentials(v[i])
+		}
+	}
+	return val
 }
 
 func sanitizeSettingValue(settingKey string, val any) any {

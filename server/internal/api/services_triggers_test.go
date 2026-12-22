@@ -3,6 +3,9 @@ package api
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -47,6 +50,14 @@ func TestMatchGlobPath(t *testing.T) {
 	}
 }
 
+const triggerWebhookSecret = "trigger-secret"
+
+func signGitHubWebhook(r *http.Request, body []byte) {
+	mac := hmac.New(sha256.New, []byte(triggerWebhookSecret))
+	mac.Write(body)
+	r.Header.Set("X-Hub-Signature-256", "sha256="+hex.EncodeToString(mac.Sum(nil)))
+}
+
 func TestServiceDeployTriggers_CRUDAndWebhookFlow(t *testing.T) {
 	dbConn, err := store.OpenDB(filepath.Join(t.TempDir(), "triggers.db"))
 	if err != nil {
@@ -61,6 +72,7 @@ func TestServiceDeployTriggers_CRUDAndWebhookFlow(t *testing.T) {
 	orch := orchestrator.New(dbConn, bus, "test-secret")
 	router := newTestRouter(t, dbConn, orch)
 	ctx := context.Background()
+	_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{Key: "github_webhook_secret", Value: triggerWebhookSecret})
 
 	_, _ = orch.Queries().CreateNode(ctx, db.CreateNodeParams{ID: "node-tr", Name: "master", Role: "leader", Status: "online"})
 	proj, _ := orch.Queries().CreateProject(ctx, db.CreateProjectParams{
@@ -163,6 +175,7 @@ func TestServiceDeployTriggers_CRUDAndWebhookFlow(t *testing.T) {
 	}`)
 	wDel := httptest.NewRecorder()
 	reqDel := httptest.NewRequest(http.MethodPost, "/api/v1/webhooks/github", bytes.NewReader(deletedPush))
+	signGitHubWebhook(reqDel, deletedPush)
 	reqDel.Header.Set("X-GitHub-Event", "push")
 	router.ServeHTTP(wDel, reqDel)
 	if wDel.Code != http.StatusOK {
@@ -183,6 +196,7 @@ func TestServiceDeployTriggers_CRUDAndWebhookFlow(t *testing.T) {
 	}`)
 	wSkip := httptest.NewRecorder()
 	reqSkip := httptest.NewRequest(http.MethodPost, "/api/v1/webhooks/github", bytes.NewReader(skipPush))
+	signGitHubWebhook(reqSkip, skipPush)
 	reqSkip.Header.Set("X-GitHub-Event", "push")
 	router.ServeHTTP(wSkip, reqSkip)
 	if wSkip.Code != http.StatusOK {
@@ -219,6 +233,7 @@ func TestServiceDeployTriggers_CRUDAndWebhookFlow(t *testing.T) {
 	}`)
 	wMatch := httptest.NewRecorder()
 	reqMatch := httptest.NewRequest(http.MethodPost, "/api/v1/webhooks/github", bytes.NewReader(matchPush))
+	signGitHubWebhook(reqMatch, matchPush)
 	reqMatch.Header.Set("X-GitHub-Event", "push")
 	router.ServeHTTP(wMatch, reqMatch)
 	var matchResp map[string]any
@@ -237,6 +252,7 @@ func TestServiceDeployTriggers_CRUDAndWebhookFlow(t *testing.T) {
 	}`)
 	wBadTag := httptest.NewRecorder()
 	reqBadTag := httptest.NewRequest(http.MethodPost, "/api/v1/webhooks/github", bytes.NewReader(badTagPush))
+	signGitHubWebhook(reqBadTag, badTagPush)
 	reqBadTag.Header.Set("X-GitHub-Event", "push")
 	router.ServeHTTP(wBadTag, reqBadTag)
 	if tagDeps, _ := orch.Queries().ListDeploymentsByService(ctx, tagSvc.ID); len(tagDeps) != 0 {
@@ -253,6 +269,7 @@ func TestServiceDeployTriggers_CRUDAndWebhookFlow(t *testing.T) {
 	}`)
 	wGoodTag := httptest.NewRecorder()
 	reqGoodTag := httptest.NewRequest(http.MethodPost, "/api/v1/webhooks/github", bytes.NewReader(goodTagPush))
+	signGitHubWebhook(reqGoodTag, goodTagPush)
 	reqGoodTag.Header.Set("X-GitHub-Event", "push")
 	router.ServeHTTP(wGoodTag, reqGoodTag)
 	var goodTagResp map[string]any

@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	gh "gettako.dev/tako/internal/github"
 )
 
 // An app registered with the old webhook path heals itself; any other URL is left alone.
@@ -33,10 +35,10 @@ func TestRepairGitHubWebhookURL(t *testing.T) {
 			}
 			_ = json.NewEncoder(w).Encode(map[string]string{"url": tc.current})
 		}))
-		old := githubAPIBase
-		githubAPIBase = fake.URL
+		old := gh.APIBaseURL
+		gh.APIBaseURL = fake.URL
 		repairGitHubWebhookURL(context.Background(), &http.Client{Timeout: 5 * time.Second}, "jwt")
-		githubAPIBase = old
+		gh.APIBaseURL = old
 		fake.Close()
 		if patched != tc.want {
 			t.Errorf("current %q: patched %q, want %q", tc.current, patched, tc.want)
