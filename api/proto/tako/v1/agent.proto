@@ -150,6 +150,7 @@ message MasterTask {
     ExecCommandRequest exec = 4;
     ContainerActionRequest container_action = 5;
     GetContainerLogsRequest container_logs = 6;
+    TerminalInput terminal = 7;
   }
 }
 
@@ -161,5 +162,6 @@ message AgentTaskResult {
     ExecCommandResponse exec_result = 4;
     ContainerActionResponse container_action_result = 5;
     ContainerLogsResponse container_logs_result = 6;
+    TerminalOutput terminal_output = 7;
   }
 }

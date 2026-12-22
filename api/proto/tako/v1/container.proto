@@ -58,3 +58,29 @@ message ContainerLogsResponse {
   string logs = 1;
   string error = 2;
 }
+
+// Master to agent, for one interactive shell. The task ID names the session, and its messages
+// must be handled in the order they arrive.
+message TerminalInput {
+  // Set only on the first message, which opens the shell.
+  string container_id = 1;
+  // Keystrokes.
+  bytes data = 2;
+  // Terminal size, when it changed.
+  uint32 cols = 3;
+  uint32 rows = 4;
+  // Output bytes the viewer has taken since the last ack. The agent stops reading from the shell
+  // while too many are outstanding, so one busy shell cannot fill the task stream.
+  uint32 ack = 5;
+  bool close = 6;
+}
+
+message TerminalOutput {
+  bytes data = 1;
+  // The shell runs; sent once, before any data.
+  bool ready = 2;
+  // The last message of the session.
+  bool closed = 3;
+  int32 exit_code = 4;
+  string error = 5;
+}

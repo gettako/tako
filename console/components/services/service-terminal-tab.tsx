@@ -1,16 +1,18 @@
 "use client"
 
+import "@xterm/xterm/css/xterm.css"
+
 import * as React from "react"
 import {
   Check,
   Copy,
-  Loader2,
   Maximize2,
   Minimize2,
   RefreshCw,
-  Terminal,
-  Trash2,
+  Terminal as TerminalIcon,
 } from "lucide-react"
+import { useTheme } from "next-themes"
+import type { Terminal } from "@xterm/xterm"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -18,456 +20,300 @@ import {
   type SelectOption,
 } from "@/components/ui/searchable-select"
 import { DEFAULT_PORTS } from "@/lib/api"
-import { getServiceContainers } from "@/lib/container"
-import { ProjectService } from "@/types/platform"
 import { copyToClipboard } from "@/lib/clipboard"
+import { getServiceContainers } from "@/lib/container"
 import { cn } from "@/lib/utils"
+import type { ProjectService } from "@/types/platform"
 
-interface ServiceTerminalTabProps {
-  service: ProjectService
-  isMinimized?: boolean
-  onToggleMinimize?: () => void
-}
+type Session =
+  | { state: "connecting" | "connected" }
+  | { state: "closed"; message: string; failed: boolean }
 
-interface CommandOutput {
-  id: string
-  command: string
-  output: string
-  timestamp: string
-}
+/** Control messages from the server. Output itself comes in binary frames. */
+type ServerMessage =
+  | { type: "ready" }
+  | { type: "exit"; code: number }
+  | { type: "error"; message: string }
 
-function TerminalPrompt({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-2 font-mono text-[12px] text-foreground dark:text-zinc-200">
-      <span className="text-primary select-none">$</span>
-      {children}
-    </div>
-  )
-}
+function terminalUrl(serviceId: string, params: Record<string, string>) {
+  let protocol = window.location.protocol === "https:" ? "wss:" : "ws:"
+  let host = window.location.host
 
-export function ServiceTerminalTab({
-  service,
-  isMinimized: _isMinimized = false,
-  onToggleMinimize: _onToggleMinimize,
-}: ServiceTerminalTabProps) {
-  const [isFullscreen, setIsFullscreen] = React.useState(false)
-  const containers = React.useMemo(
-    () => getServiceContainers(service),
-    [service]
-  )
-  const [preferredContainer, setPreferredContainer] = React.useState<string>(
-    () => {
-      const main = containers.find((container) => container.isMain)
-      return main?.name ?? containers[0]?.name ?? `tako_${service.slug}`
-    }
-  )
-  const selectedContainer = containers.some(
-    (container) => container.name === preferredContainer
-  )
-    ? preferredContainer
-    : (containers.find((container) => container.isMain)?.name ??
-      containers[0]?.name ??
-      `tako_${service.slug}`)
+  const customServer =
+    process.env.NEXT_PUBLIC_TAKO_SERVER_URL ||
+    localStorage.getItem("tako_server_url") ||
+    ""
 
-  const containerOptions: SelectOption[] = React.useMemo(
-    () =>
-      containers.map((container) => ({
-        value: container.name,
-        label: `${container.name}${container.isMain ? " (main)" : ""}`,
-        description: `${container.ports.length} exposed port${container.ports.length === 1 ? "" : "s"}`,
-      })),
-    [containers]
-  )
-
-  const [inputVal, setInputVal] = React.useState("")
-  const [commandHistory, setCommandHistory] = React.useState<string[]>([])
-  const [historyIndex, setHistoryIndex] = React.useState<number>(-1)
-  const [historyList, setHistoryList] = React.useState<CommandOutput[]>([])
-  const [copiedBuffer, setCopiedBuffer] = React.useState(false)
-  const [isReconnecting, setIsReconnecting] = React.useState(false)
-  const [isExecuting, setIsExecuting] = React.useState(false)
-  const [wsConnected, setWsConnected] = React.useState(false)
-  const [reconnectKey, setReconnectKey] = React.useState(0)
-  const wsRef = React.useRef<WebSocket | null>(null)
-
-  // Establish WebSocket connection to backend terminal when available
-  React.useEffect(() => {
-    if (typeof window === "undefined") return
-    const token = localStorage.getItem("tako_token") || ""
-    if (!token) return
-
-    let protocol = window.location.protocol === "https:" ? "wss:" : "ws:"
-    let host = window.location.host
-
-    const customServer =
-      process.env.NEXT_PUBLIC_TAKO_SERVER_URL ||
-      localStorage.getItem("tako_server_url") ||
-      ""
-
-    if (customServer && customServer.trim()) {
-      try {
-        const parsed = new URL(customServer)
-        host = parsed.host
-        if (parsed.protocol === "https:") {
-          protocol = "wss:"
-        } else if (parsed.protocol === "http:") {
-          protocol = "ws:"
-        }
-      } catch {
-        // retain default host and protocol
-      }
-    } else if (
-      window.location.port === "3000" ||
-      window.location.port === "3001" ||
-      window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1" ||
-      window.location.hostname.startsWith("192.168.") ||
-      window.location.hostname.startsWith("10.") ||
-      /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(window.location.hostname)
-    ) {
-      host = `${window.location.hostname}:${DEFAULT_PORTS.HTTP}`
-    }
-    const wsUrl = `${protocol}//${host}/api/v1/services/${service.id}/terminal?token=${encodeURIComponent(token)}&container=${encodeURIComponent(selectedContainer)}`
-
-    let ws: WebSocket | null = null
+  if (customServer && customServer.trim()) {
     try {
-      ws = new WebSocket(wsUrl)
-      ws.onopen = () => {
-        setWsConnected(true)
+      const parsed = new URL(customServer)
+      host = parsed.host
+      if (parsed.protocol === "https:") {
+        protocol = "wss:"
+      } else if (parsed.protocol === "http:") {
+        protocol = "ws:"
       }
-      ws.onmessage = (event) => {
-        const text = typeof event.data === "string" ? event.data : ""
-        if (!text || text.includes("Error: service not found")) return
+    } catch {
+      // retain default host and protocol
+    }
+  } else if (
+    window.location.port === "3000" ||
+    window.location.port === "3001" ||
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1" ||
+    window.location.hostname.startsWith("192.168.") ||
+    window.location.hostname.startsWith("10.") ||
+    /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(window.location.hostname)
+  ) {
+    host = `${window.location.hostname}:${DEFAULT_PORTS.HTTP}`
+  }
+  return `${protocol}//${host}/api/v1/services/${encodeURIComponent(serviceId)}/terminal?${new URLSearchParams(params)}`
+}
 
-        const isDone = text.includes("__TAKO_EXEC_DONE__")
-        let chunk = text
-          .split("\0")
-          .join("")
-          .replace(/[\r\n]*__TAKO_EXEC_DONE__[\r\n]*/g, "")
-          // eslint-disable-next-line no-control-regex
-          .replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")
-          .replace(/\r/g, "")
+function terminalColors(host: HTMLElement) {
+  const style = getComputedStyle(host)
+  return {
+    background: style.backgroundColor,
+    foreground: style.color,
+    cursor: style.color,
+    cursorAccent: style.backgroundColor,
+    selectionBackground: "#d9775766",
+  }
+}
 
-        // Filter out trailing shell prompt symbols
-        chunk = chunk.replace(/[\r\n]*#\s*$/, "")
+export function ServiceTerminalTab({ service }: { service: ProjectService }) {
+  const [isFullscreen, setIsFullscreen] = React.useState(false)
+  const [copied, setCopied] = React.useState(false)
+  const [preferredContainer, setPreferredContainer] = React.useState("")
+  const [session, setSession] = React.useState<Session>({ state: "connecting" })
+  const [attempt, setAttempt] = React.useState(0)
+  const hostRef = React.useRef<HTMLDivElement>(null)
+  const termRef = React.useRef<Terminal | null>(null)
+  const { resolvedTheme } = useTheme()
 
-        if (isDone) {
-          setIsExecuting(false)
-        }
+  const containers = getServiceContainers(service)
+  const container = (
+    containers.find((c) => c.name === preferredContainer) ??
+    containers.find((c) => c.isMain) ??
+    containers[0]
+  ).name
+  const containerOptions: SelectOption[] = containers.map((c) => ({
+    value: c.name,
+    label: `${c.name}${c.isMain ? " (main)" : ""}`,
+  }))
 
-        if (!chunk && !isDone) {
+  React.useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    let disposed = false
+    let cleanup = () => {}
+
+    const start = async () => {
+      // xterm needs a window, so it cannot be part of the server render.
+      const [{ Terminal }, { FitAddon }] = await Promise.all([
+        import("@xterm/xterm"),
+        import("@xterm/addon-fit"),
+      ])
+      if (disposed) return
+
+      const term = new Terminal({
+        cursorBlink: true,
+        fontFamily: getComputedStyle(host).fontFamily,
+        fontSize: 13,
+        minimumContrastRatio: 4.5,
+        scrollback: 5000,
+        theme: terminalColors(host),
+      })
+      const fit = new FitAddon()
+      term.loadAddon(fit)
+      term.open(host)
+      fit.fit()
+      termRef.current = term
+
+      const ws = new WebSocket(
+        terminalUrl(service.id, {
+          token: localStorage.getItem("tako_token") ?? "",
+          container,
+          cols: String(term.cols),
+          rows: String(term.rows),
+        })
+      )
+      ws.binaryType = "arraybuffer"
+      let ended = false
+      const end = (message: string, failed: boolean) => {
+        if (disposed || ended) return
+        ended = true
+        term.options.disableStdin = true
+        term.options.cursorBlink = false
+        setSession({ state: "closed", message, failed })
+      }
+      const send = (data: Uint8Array<ArrayBuffer> | string) => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(data)
+      }
+
+      ws.onmessage = (event: MessageEvent<ArrayBuffer | string>) => {
+        if (typeof event.data !== "string") {
+          const bytes = new Uint8Array(event.data)
+          // The node sends more only once this is drawn, so a flood of output stays interruptible.
+          term.write(bytes, () =>
+            send(JSON.stringify({ type: "ack", bytes: bytes.length }))
+          )
           return
         }
+        const message = JSON.parse(event.data) as ServerMessage
+        if (message.type === "ready") {
+          setSession({ state: "connected" })
+          term.focus()
+        } else if (message.type === "exit") {
+          end(`The shell ended with exit code ${message.code}.`, false)
+        } else {
+          end(message.message, true)
+        }
+      }
+      ws.onclose = () => end("The connection to the server was lost.", true)
 
-        setHistoryList((prev) => {
-          if (prev.length === 0) {
-            if (!chunk.trim()) return prev
-            return [
-              {
-                id: `ws-${Date.now()}-${Math.random()}`,
-                command: "",
-                output: chunk.trim(),
-                timestamp: new Date().toLocaleTimeString(),
-              },
-            ]
-          }
+      const encoder = new TextEncoder()
+      term.onData((data) => send(encoder.encode(data)))
+      // Mouse reports may hold bytes that are not valid UTF-8.
+      term.onBinary((data) =>
+        send(Uint8Array.from(data, (char) => char.charCodeAt(0)))
+      )
+      term.onResize(({ cols, rows }) =>
+        send(JSON.stringify({ type: "resize", cols, rows }))
+      )
+      const observer = new ResizeObserver(() => fit.fit())
+      observer.observe(host)
 
-          const last = prev[prev.length - 1]
-          let updatedOutput = last.output
-          if (chunk) {
-            updatedOutput = updatedOutput ? `${updatedOutput}${chunk}` : chunk
-          }
-
-          return [
-            ...prev.slice(0, -1),
-            {
-              ...last,
-              output: updatedOutput,
-            },
-          ]
+      cleanup = () => {
+        observer.disconnect()
+        ws.close()
+        term.dispose()
+        termRef.current = null
+      }
+    }
+    start().catch(() => {
+      if (!disposed)
+        setSession({
+          state: "closed",
+          message: "The terminal could not be loaded.",
+          failed: true,
         })
-      }
-      ws.onerror = () => {
-        setWsConnected(false)
-        setIsExecuting(false)
-      }
-      ws.onclose = () => {
-        setWsConnected(false)
-        setIsExecuting(false)
-      }
-      wsRef.current = ws
-    } catch {
-      // WebSocket connection attempt failed
-    }
-
-    return () => {
-      ws?.close()
-      wsRef.current = null
-    }
-  }, [service.id, selectedContainer, reconnectKey])
-
-  const terminalRef = React.useRef<HTMLDivElement>(null)
-  const inputRef = React.useRef<HTMLInputElement>(null)
-
-  // Auto-focus input when command execution finishes
-  React.useEffect(() => {
-    if (!isExecuting) {
-      inputRef.current?.focus()
-    }
-  }, [isExecuting])
-
-  // Safety fallback: reset isExecuting if no response after 35 seconds
-  React.useEffect(() => {
-    if (!isExecuting) return
-    const timeout = setTimeout(() => {
-      setIsExecuting(false)
-    }, 35000)
-    return () => clearTimeout(timeout)
-  }, [isExecuting])
-
-  // Keep the viewport pinned to the latest output after layout settles.
-  React.useEffect(() => {
-    const node = terminalRef.current
-    if (!node) return
-
-    const frame = requestAnimationFrame(() => {
-      node.scrollTop = node.scrollHeight
     })
 
-    return () => cancelAnimationFrame(frame)
-  }, [historyList, inputVal, isFullscreen])
+    return () => {
+      disposed = true
+      cleanup()
+    }
+  }, [service.id, container, attempt])
 
-  // ESC key to exit fullscreen
   React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isFullscreen) {
-        setIsFullscreen(false)
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [isFullscreen])
+    // The theme class lands on the page after this effect.
+    const frame = requestAnimationFrame(() => {
+      if (termRef.current && hostRef.current)
+        termRef.current.options.theme = terminalColors(hostRef.current)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [resolvedTheme])
 
-  const executeCommand = (cmd: string) => {
-    const trimmed = cmd.trim()
-    if (!trimmed) return
-
-    setCommandHistory((prev) => [trimmed, ...prev])
-    setHistoryIndex(-1)
-
-    const now = new Date().toLocaleTimeString()
-    let result = ""
-
-    const lower = trimmed.toLowerCase()
-
-    if (lower === "clear") {
-      setHistoryList([])
-      setInputVal("")
-      return
-    }
-
-    if (
-      wsRef.current &&
-      wsConnected &&
-      wsRef.current.readyState === WebSocket.OPEN
-    ) {
-      setIsExecuting(true)
-      setHistoryList((prev) => [
-        ...prev,
-        {
-          id: `cmd-${Date.now()}`,
-          command: trimmed,
-          output: "",
-          timestamp: now,
-        },
-      ])
-      wsRef.current.send(trimmed + "\n")
-      setInputVal("")
-      return
-    }
-
-    result =
-      lower === "exit"
-        ? "There is no persistent session to exit. Each command runs as a separate exec in the container."
-        : "Terminal is disconnected. Use the reconnect button to connect again."
-
-    setHistoryList((prev) => [
-      ...prev,
-      {
-        id: `cmd-${Date.now()}`,
-        command: trimmed,
-        output: result,
-        timestamp: now,
-      },
-    ])
-    setInputVal("")
+  const reconnect = () => {
+    setSession({ state: "connecting" })
+    setAttempt((n) => n + 1)
   }
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      executeCommand(inputVal)
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault()
-      if (commandHistory.length === 0) return
-      const nextIndex = Math.min(commandHistory.length - 1, historyIndex + 1)
-      setHistoryIndex(nextIndex)
-      setInputVal(commandHistory[nextIndex] || "")
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault()
-      if (historyIndex <= 0) {
-        setHistoryIndex(-1)
-        setInputVal("")
-      } else {
-        const nextIndex = historyIndex - 1
-        setHistoryIndex(nextIndex)
-        setInputVal(commandHistory[nextIndex] || "")
-      }
+  const copyOutput = async () => {
+    const term = termRef.current
+    if (!term) return
+    let text = term.getSelection()
+    if (!text) {
+      term.selectAll()
+      text = term.getSelection().trimEnd()
+      term.clearSelection()
+    }
+    if (await copyToClipboard(text)) {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
     }
   }
 
-  const handleCopyBuffer = async () => {
-    const bufferText = historyList
-      .map((h) => (h.command ? `$ ${h.command}\n${h.output}` : h.output))
-      .join("\n\n")
-
-    if (await copyToClipboard(bufferText)) {
-      setCopiedBuffer(true)
-      setTimeout(() => setCopiedBuffer(false), 2000)
-    }
-  }
-
-  const handleReconnect = async () => {
-    setIsReconnecting(true)
-    setIsExecuting(false)
-    if (wsRef.current) {
-      wsRef.current.close()
-      wsRef.current = null
-    }
-    setWsConnected(false)
-    setHistoryList([])
-    await new Promise((res) => setTimeout(res, 600))
-    setReconnectKey((prev) => prev + 1)
-    setIsReconnecting(false)
-  }
+  const fullscreenLabel = isFullscreen ? "Exit full screen" : "Full screen"
+  const copyLabel = copied ? "Copied" : "Copy selection or all output"
 
   return (
     <div
       className={cn(
-        "flex flex-col border border-border bg-card tk-enter transition-all",
-        isFullscreen
-          ? "fixed inset-0 z-50 border-none bg-background p-4"
-          : "h-[540px]"
+        "flex flex-col border border-border bg-card",
+        isFullscreen ? "fixed inset-0 z-50 border-none" : "h-[540px]"
       )}
     >
-      {/* Terminal Header & Toolbar */}
-      <div className="flex flex-col gap-2 border-b border-border/80 px-3 py-2 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex items-center gap-2">
-          <Terminal className="size-4 text-primary" />
-          <span className="font-mono text-xs font-bold tracking-tight text-foreground">
-            SERVICE TERMINAL
-          </span>
-          <span className="hidden bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground sm:inline">
-            {selectedContainer}
-          </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <div className="flex items-center gap-2 text-xs">
+          <TerminalIcon className="size-4 text-primary" />
+          <span className="font-semibold text-foreground">Terminal</span>
           <span
             className={cn(
-              "flex size-1.5",
-              isReconnecting
-                ? "animate-pulse bg-amber-500"
-                : wsConnected
-                  ? "animate-pulse bg-emerald-500"
-                  : "bg-rose-500"
+              "size-1.5",
+              session.state === "connecting" && "bg-amber-500",
+              session.state === "connected" && "bg-emerald-500",
+              session.state === "closed" && "bg-muted-foreground"
             )}
           />
-          <span className="tk-label text-muted-foreground">
-            {isReconnecting
-              ? "reconnecting"
-              : wsConnected
-                ? "connected"
-                : "disconnected"}
-          </span>
+          <output className="text-muted-foreground">
+            {session.state === "connecting"
+              ? "Connecting"
+              : session.state === "connected"
+                ? "Connected"
+                : "Disconnected"}
+          </output>
         </div>
 
-        {/* Toolbar Controls */}
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-          {/* Container Selector */}
+        <div className="flex items-center gap-2">
           <div className="w-40 sm:w-56">
             <SearchableSelect
               size="sm"
-              value={selectedContainer}
-              onChange={(val) => setPreferredContainer(val)}
+              value={container}
+              onChange={(name) => {
+                if (name === container) return
+                setSession({ state: "connecting" })
+                setPreferredContainer(name)
+              }}
               options={containerOptions}
-              placeholder="Select container..."
+              aria-label="Container"
             />
           </div>
-
-          {/* Clear Buffer */}
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
-            onClick={() => setHistoryList([])}
+            onClick={copyOutput}
             className="size-7 text-muted-foreground hover:text-foreground"
-            title="Clear output buffer"
-            aria-label="Clear output buffer"
+            title={copyLabel}
+            aria-label={copyLabel}
           >
-            <Trash2 className="size-3" />
-          </Button>
-
-          {/* Copy Buffer */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            onClick={handleCopyBuffer}
-            className="size-7 text-muted-foreground hover:text-foreground"
-            title={
-              copiedBuffer ? "Copied terminal buffer" : "Copy terminal buffer"
-            }
-            aria-label={
-              copiedBuffer ? "Copied terminal buffer" : "Copy terminal buffer"
-            }
-          >
-            {copiedBuffer ? (
+            {copied ? (
               <Check className="size-3 text-emerald-500" />
             ) : (
               <Copy className="size-3" />
             )}
           </Button>
-
-          {/* Reconnect */}
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
-            disabled={isReconnecting}
-            onClick={handleReconnect}
+            onClick={reconnect}
             className="size-7 text-muted-foreground hover:text-foreground"
-            title="Restart terminal stream"
-            aria-label="Restart terminal stream"
+            title="Start a new session"
+            aria-label="Start a new session"
           >
-            <RefreshCw
-              className={cn("size-3", isReconnecting && "animate-spin")}
-            />
+            <RefreshCw className="size-3" />
           </Button>
-
-          {/* Maximize / Minimize toggle */}
           <Button
             type="button"
-            variant={isFullscreen ? "default" : "outline"}
+            variant="outline"
             size="icon-xs"
             onClick={() => setIsFullscreen((prev) => !prev)}
             className="size-7"
-            title={
-              isFullscreen
-                ? "Minimize terminal (Esc)"
-                : "Maximize terminal to fullscreen"
-            }
-            aria-label={
-              isFullscreen
-                ? "Minimize terminal (Esc)"
-                : "Maximize terminal to fullscreen"
-            }
+            title={fullscreenLabel}
+            aria-label={fullscreenLabel}
           >
             {isFullscreen ? (
               <Minimize2 className="size-3" />
@@ -478,111 +324,35 @@ export function ServiceTerminalTab({
         </div>
       </div>
 
-      {/* Terminal Viewport */}
-      <div
-        ref={terminalRef}
-        className={cn(
-          "min-h-0 flex-1 overflow-y-auto bg-muted/10 p-4 font-mono text-[12px] leading-relaxed text-foreground select-text dark:bg-background dark:text-foreground/90",
-          isFullscreen ? "h-[calc(100vh-90px)]" : "h-[450px]"
-        )}
-      >
-        <div className="mb-3 space-y-1 text-muted-foreground select-none dark:text-zinc-500">
-          <div>
-            Each command runs as a separate exec in the container. This is
-            not an interactive PTY session, so tab completion and
-            interactive programs are not available.
-          </div>
-          <div>
-            {wsConnected
-              ? `Connected to ${selectedContainer}.`
-              : isReconnecting
-                ? "Reconnecting..."
-                : "Disconnected. Use the reconnect button to connect."}
-          </div>
-        </div>
-
-        {/* Command History */}
-        <div className="space-y-3">
-          {historyList.map((item) => (
-            <div key={item.id} className="space-y-1">
-              {item.command ? (
-                <TerminalPrompt>
-                  <span className="min-w-0 flex-1 font-medium break-all text-foreground dark:text-zinc-100">
-                    {item.command}
-                  </span>
-                </TerminalPrompt>
-              ) : null}
-              {item.output ? (
-                <div
-                  className={cn(
-                    "font-mono leading-normal whitespace-pre-wrap",
-                    item.command
-                      ? "pl-2 text-foreground/90 dark:text-zinc-300"
-                      : "font-semibold text-emerald-600 dark:text-emerald-400"
-                  )}
-                >
-                  {item.output}
-                </div>
-              ) : null}
-              {item.command &&
-              isExecuting &&
-              item.id === historyList[historyList.length - 1]?.id ? (
-                <div className="flex items-center gap-2 pl-2 text-xs text-muted-foreground">
-                  <Loader2 className="size-3 animate-spin text-primary" />
-                  <span>Executing...</span>
-                </div>
-              ) : null}
-            </div>
-          ))}
-        </div>
-
-        {/* Active Command Input Line */}
-        {!isExecuting && (
-          <div className="mt-3">
-            <TerminalPrompt>
-              <input
-                ref={inputRef}
-                type="text"
-                value={inputVal}
-                onChange={(e) => setInputVal(e.target.value)}
-                onKeyDown={handleKeyDown}
-                spellCheck={false}
-                autoComplete="off"
-                className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-foreground caret-emerald-500 outline-hidden [caret-shape:underscore] placeholder:text-muted-foreground dark:text-zinc-100 dark:caret-emerald-400 dark:placeholder:text-zinc-600"
-                placeholder="Type a command (e.g. ls, ps, env)..."
-              />
-            </TerminalPrompt>
-          </div>
-        )}
-      </div>
-
-      {/* Terminal Status Footer */}
-      <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-4 border-t border-border bg-muted/20 px-4 py-1 font-mono text-[12px] text-muted-foreground">
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5">
-            <span
-              className={cn(
-                "size-2",
-                isReconnecting
-                  ? "animate-pulse bg-amber-500"
-                  : wsConnected
-                    ? "bg-emerald-500"
-                    : "bg-rose-500"
-              )}
-            />
-            <span>
-              {isReconnecting
-                ? "Reconnecting"
-                : wsConnected
-                  ? `Connected: ${selectedContainer}`
-                  : `Disconnected: ${selectedContainer}`}
-            </span>
+      {session.state === "closed" && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 border-b border-border px-3 py-2 text-xs"
+        >
+          <span
+            className={
+              session.failed ? "text-destructive" : "text-muted-foreground"
+            }
+          >
+            {session.message}
           </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="text-xs"
+            onClick={reconnect}
+          >
+            Reconnect
+          </Button>
         </div>
+      )}
 
-        <div className="flex items-center gap-3">
-          <span>Buffer: {historyList.length} commands</span>
-        </div>
+      <div className="min-h-0 flex-1 bg-background p-3">
+        <div
+          ref={hostRef}
+          className="h-full overflow-hidden bg-background font-mono text-foreground"
+        />
       </div>
     </div>
   )
