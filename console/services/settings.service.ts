@@ -5,6 +5,7 @@ import {
   apiPatch,
   apiPost,
   apiPut,
+  type ApiBackupStatus,
   type ApiRegistry,
   type ApiSnapshot,
   type ApiOtaRun,
@@ -77,6 +78,10 @@ export async function getSnapshots(): Promise<ClusterSnapshot[]> {
   } catch {
     return []
   }
+}
+
+export async function getBackupStatus(): Promise<ApiBackupStatus> {
+  return apiGet<ApiBackupStatus>("/backups/status")
 }
 
 export async function createSnapshot(): Promise<ClusterSnapshot> {

@@ -3657,6 +3657,18 @@ paths:
           description: Operation succeeded
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/backups/status:
+    get:
+      summary: Backup freshness
+      description: Age, location and state of the last cluster snapshot and of the volume backups of each service that has them. States are failed, never, stale, copy_failed, ok and none.
+      operationId: getBackupStatus
+      tags:
+      - Backups
+      responses:
+        '200':
+          description: The snapshot and each service's volume backups
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
   /api/v1/backups/snapshots:
     get:
       summary: List backup snapshots
