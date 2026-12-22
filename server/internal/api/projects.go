@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
+	"slices"
+	"strings"
 
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/security"
@@ -43,6 +46,22 @@ type ProjectResponse struct {
 	UpdatedAt            string   `json:"updatedAt"`
 	ServicesCount        int      `json:"servicesCount"`
 	HealthyServicesCount int      `json:"healthyServicesCount"`
+}
+
+var (
+	nonSlugChars = regexp.MustCompile(`[^a-z0-9]+`)
+	projectSlug  = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+)
+
+// invalidProjectFields applies the console's rules for a project and says what is wrong, if anything.
+func invalidProjectFields(slug, environment string) string {
+	if len(slug) > 63 || !projectSlug.MatchString(slug) {
+		return "invalid slug: use up to 63 lowercase letters, numbers and single hyphens"
+	}
+	if !slices.Contains([]string{"production", "staging", "preview"}, environment) {
+		return "invalid environment: use production, staging or preview"
+	}
+	return ""
 }
 
 // mapProjectToResponse converts a db.Project entity into an API response, computing overall project health status.
@@ -132,10 +151,14 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 			if req.Slug == "" {
-				req.Slug = req.Name
+				req.Slug = strings.Trim(nonSlugChars.ReplaceAllString(strings.ToLower(req.Name), "-"), "-")
 			}
 			if req.Environment == "" {
 				req.Environment = "production"
+			}
+			if msg := invalidProjectFields(req.Slug, req.Environment); msg != "" {
+				RespondError(w, http.StatusBadRequest, msg)
+				return
 			}
 			tagsJSON, _ := json.Marshal(req.Tags)
 
@@ -237,6 +260,18 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			env := p.Environment
 			if req.Environment != nil && *req.Environment != "" {
 				env = *req.Environment
+			}
+			// Values stored before these rules existed stay valid until they are changed.
+			checkSlug, checkEnv := slug, env
+			if slug == p.Slug {
+				checkSlug = "unchanged"
+			}
+			if env == p.Environment {
+				checkEnv = "production"
+			}
+			if msg := invalidProjectFields(checkSlug, checkEnv); msg != "" {
+				RespondError(w, http.StatusBadRequest, msg)
+				return
 			}
 
 			tagsStr := p.Tags
@@ -372,6 +407,10 @@ type ProjectEnvVarResponse struct {
 func handleListProjectEnvVars(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "id")
+		if _, err := orch.Queries().GetProjectByID(r.Context(), id); err != nil {
+			RespondError(w, http.StatusNotFound, "project not found")
+			return
+		}
 		vars, err := orch.Queries().ListProjectEnvVars(r.Context(), id)
 		if err != nil {
 			RespondError(w, http.StatusInternalServerError, err.Error())
@@ -404,59 +443,25 @@ func handleUpdateProjectEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 			return
 		}
 
-		var reqVars []struct {
-			Key      string `json:"key"`
-			Value    string `json:"value"`
-			IsSecret bool   `json:"isSecret"`
-		}
+		var reqVars []envVarInput
 		if err := DecodeJSON(r, &reqVars); err != nil {
 			RespondError(w, http.StatusBadRequest, "invalid request body")
 			return
 		}
-
-		// Secrets are write-only: a secret sent back as the mask keeps its stored value.
-		kept := map[string]string{}
-		if existing, listErr := orch.Queries().ListProjectEnvVars(r.Context(), id); listErr == nil {
-			for _, ev := range existing {
-				if ev.IsSecret == 1 {
-					kept[ev.Key] = ev.Value
-				}
-			}
+		saved, err := saveProjectEnvVars(r.Context(), orch, id, reqVars)
+		if err != nil {
+			respondEnvError(w, err)
+			return
 		}
-
-		_ = orch.Queries().DeleteProjectEnvVars(r.Context(), id)
-
-		res := make([]ProjectEnvVarResponse, 0, len(reqVars))
-		for _, v := range reqVars {
-			if v.Key == "" {
-				continue
-			}
-			isSec := int64(0)
-			valToStore := v.Value
-			if v.IsSecret {
-				isSec = 1
-				if old, ok := kept[v.Key]; ok && v.Value == secretMask {
-					valToStore = old
-				} else if enc, err := security.Encrypt(v.Value); err == nil {
-					valToStore = enc
-				}
-			}
-			ev, err := orch.Queries().CreateProjectEnvVar(r.Context(), db.CreateProjectEnvVarParams{
-				ID:        "penv-" + randomHexID(8),
-				ProjectID: id,
-				Key:       v.Key,
-				Value:     valToStore,
-				IsSecret:  isSec,
+		res := make([]ProjectEnvVarResponse, 0, len(saved))
+		for _, ev := range saved {
+			res = append(res, ProjectEnvVarResponse{
+				ID:        ev.ID,
+				ProjectID: ev.ProjectID,
+				Key:       ev.Key,
+				Value:     maskIfSecret(ev.Value, ev.IsSecret == 1),
+				IsSecret:  ev.IsSecret == 1,
 			})
-			if err == nil {
-				res = append(res, ProjectEnvVarResponse{
-					ID:        ev.ID,
-					ProjectID: ev.ProjectID,
-					Key:       ev.Key,
-					Value:     maskIfSecret(v.Value, v.IsSecret),
-					IsSecret:  ev.IsSecret == 1,
-				})
-			}
 		}
 
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
@@ -477,6 +482,10 @@ func handleDeleteProjectEnvVar(orch *orchestrator.Orchestrator) http.HandlerFunc
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "id")
 		key := chi.URLParam(r, "key")
+		if _, err := orch.Queries().GetProjectByID(r.Context(), id); err != nil {
+			RespondError(w, http.StatusNotFound, "project not found")
+			return
+		}
 		if err := orch.Queries().DeleteProjectEnvVarByKey(r.Context(), db.DeleteProjectEnvVarByKeyParams{
 			ProjectID: id,
 			Key:       key,
