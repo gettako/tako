@@ -4,12 +4,16 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net"
 	"net/http"
+	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -313,44 +317,13 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				backupScheduleMu.Lock()
 				defer backupScheduleMu.Unlock()
 			}
-
-			// If existing setting exists, preserve secrets that were not changed (still masked)
-			if existing, err := orch.Queries().GetSetting(r.Context(), key); err == nil && existing.Value != "" {
-				var existingParsed any
-				if err := json.Unmarshal([]byte(existing.Value), &existingParsed); err == nil {
-					existingDecrypted := decryptSettingValue(key, existingParsed)
-					req.Value = restoreRedactedValues(req.Value, existingDecrypted)
-					if key == "domain_settings" {
-						req.Value = mergeDomainSettings(req.Value, existingDecrypted)
-					}
-				}
-			}
-
-			if key == "backup_schedule" {
-				keepLastBackup(r.Context(), orch, req.Value)
-			}
-
-			encryptedValue := encryptSettingValue(key, req.Value)
-			valBytes, err := json.Marshal(encryptedValue)
-			if err != nil {
-				RespondError(w, http.StatusBadRequest, "invalid value serialization")
+			var setting db.ClusterSetting
+			if err := inTx(r.Context(), orch, func(q *db.Queries) (err error) {
+				setting, err = storeSetting(r.Context(), q, key, req.Value)
+				return err
+			}); err != nil {
+				RespondError(w, http.StatusInternalServerError, "could not save the settings: "+err.Error())
 				return
-			}
-
-			setting, err := orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-				Key:   key,
-				Value: string(valBytes),
-			})
-			if err != nil {
-				RespondError(w, http.StatusInternalServerError, err.Error())
-				return
-			}
-
-			if key == "domain_settings" {
-				_ = SyncConsoleTraefikConfig(r.Context(), orch)
-			}
-			if key == "domain_settings" || key == "platform_settings" {
-				orch.RequestPlaceholderSyncAll(r.Context())
 			}
 
 			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
@@ -359,6 +332,10 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				TargetID:   key,
 				TargetName: key,
 			})
+			if err := applySettings(r.Context(), orch, key); err != nil {
+				RespondError(w, http.StatusInternalServerError, err.Error())
+				return
+			}
 
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(setting)
@@ -368,7 +345,7 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.With(RequireAdmin).Post("/", func(w http.ResponseWriter, r *http.Request) {
 			var batch map[string]any
 			if err := json.NewDecoder(r.Body).Decode(&batch); err != nil {
-				http.Error(w, "invalid request body", http.StatusBadRequest)
+				RespondError(w, http.StatusBadRequest, "invalid request body")
 				return
 			}
 
@@ -379,42 +356,31 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 			}
 
-			for k, v := range batch {
-				if existing, err := orch.Queries().GetSetting(r.Context(), k); err == nil && existing.Value != "" {
-					var existingParsed any
-					if err := json.Unmarshal([]byte(existing.Value), &existingParsed); err == nil {
-						existingDecrypted := decryptSettingValue(k, existingParsed)
-						v = restoreRedactedValues(v, existingDecrypted)
-						if k == "domain_settings" {
-							v = mergeDomainSettings(v, existingDecrypted)
-						}
+			if _, ok := batch["backup_schedule"]; ok {
+				backupScheduleMu.Lock()
+				defer backupScheduleMu.Unlock()
+			}
+			if err := inTx(r.Context(), orch, func(q *db.Queries) error {
+				for k, v := range batch {
+					if _, err := storeSetting(r.Context(), q, k, v); err != nil {
+						return fmt.Errorf("%s: %w", k, err)
 					}
 				}
-				encryptedVal := encryptSettingValue(k, v)
-				valBytes, err := json.Marshal(encryptedVal)
-				if err != nil {
-					continue
-				}
-				_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-					Key:   k,
-					Value: string(valBytes),
-				})
+				return nil
+			}); err != nil {
+				RespondError(w, http.StatusInternalServerError, "nothing was saved: "+err.Error())
+				return
 			}
-
-			if _, hasDomainSettings := batch["domain_settings"]; hasDomainSettings {
-				_ = SyncConsoleTraefikConfig(r.Context(), orch)
-			}
-			_, hasPlatform := batch["platform_settings"]
-			if _, hasDomainSettings := batch["domain_settings"]; hasDomainSettings || hasPlatform {
-				orch.RequestPlaceholderSyncAll(r.Context())
-			}
-
 			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 				Action:     "batch_update_settings",
 				TargetType: "settings",
 				TargetID:   "cluster",
 				TargetName: "Cluster Settings",
 			})
+			if err := applySettings(r.Context(), orch, slices.Collect(maps.Keys(batch))...); err != nil {
+				RespondError(w, http.StatusInternalServerError, err.Error())
+				return
+			}
 
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]bool{"success": true})
@@ -624,6 +590,44 @@ func handleVerifyDomain(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(resp)
 	}
+}
+
+// storeSetting saves a setting. Credentials sent back masked keep their stored value.
+func storeSetting(ctx context.Context, q *db.Queries, key string, value any) (db.ClusterSetting, error) {
+	existing, err := q.GetSetting(ctx, key)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return db.ClusterSetting{}, err
+	}
+	var stored any
+	if existing.Value != "" && json.Unmarshal([]byte(existing.Value), &stored) == nil {
+		stored = decryptSettingValue(key, stored)
+		value = restoreRedactedValues(value, stored)
+		switch key {
+		case "domain_settings":
+			value = mergeDomainSettings(value, stored)
+		case "backup_schedule":
+			keepLastBackup(stored, value)
+		}
+	}
+	raw, err := json.Marshal(encryptSettingValue(key, value))
+	if err != nil {
+		return db.ClusterSetting{}, err
+	}
+	return q.SetSetting(ctx, db.SetSettingParams{Key: key, Value: string(raw)})
+}
+
+// applySettings brings the ingress in line with settings that were just saved.
+func applySettings(ctx context.Context, orch *orchestrator.Orchestrator, keys ...string) error {
+	domain := slices.Contains(keys, "domain_settings")
+	if domain || slices.Contains(keys, "platform_settings") {
+		orch.RequestPlaceholderSyncAll(ctx)
+	}
+	if domain {
+		if err := SyncConsoleTraefikConfig(ctx, orch); err != nil {
+			return fmt.Errorf("the settings are saved, but the console's route could not be written: %w", err)
+		}
+	}
+	return nil
 }
 
 var sensitiveSettingKeys = map[string]bool{
@@ -856,17 +860,14 @@ func maskCredentials(val any) any {
 
 // keepLastBackup carries the result of the last snapshot over to an edited schedule. Only a snapshot
 // may change it: without it the next one is due at once.
-func keepLastBackup(ctx context.Context, orch *orchestrator.Orchestrator, value any) {
+func keepLastBackup(stored, value any) {
 	next, ok := value.(map[string]any)
 	if !ok {
 		return
 	}
-	var stored map[string]any
-	if row, err := orch.Queries().GetSetting(ctx, "backup_schedule"); err == nil {
-		_ = json.Unmarshal([]byte(row.Value), &stored)
-	}
+	last, _ := stored.(map[string]any)
 	for _, field := range []string{"lastBackupAt", "lastBackupStatus"} {
-		if v, ok := stored[field]; ok {
+		if v, ok := last[field]; ok {
 			next[field] = v
 		}
 	}
@@ -1122,6 +1123,11 @@ func dispatchTestWebhook(ctx context.Context, client *http.Client, channel, targ
 	postReq.Header.Set("Content-Type", "application/json")
 	resp, err := client.Do(postReq)
 	if err != nil {
+		// The error repeats the URL, which holds the channel's secret.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
 		return NotificationChannelResult{
 			Channel: channel,
 			OK:      false,
@@ -1192,10 +1198,12 @@ func handleTestNotifications(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		var succeeded []string
+		var succeeded, failed []string
 		for _, res := range results {
 			if res.OK {
 				succeeded = append(succeeded, res.Channel)
+			} else {
+				failed = append(failed, fmt.Sprintf("%s (%s)", res.Channel, res.Error))
 			}
 		}
 
@@ -1213,15 +1221,19 @@ func handleTestNotifications(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		if len(succeeded) == 0 {
 			RespondJSON(w, http.StatusBadGateway, map[string]any{
 				"ok":      false,
-				"error":   "All configured notification channels failed.",
+				"error":   "All configured notification channels failed: " + strings.Join(failed, ", ") + ".",
 				"results": results,
 			})
 			return
 		}
 
+		message := fmt.Sprintf("Test alert dispatched via %s.", strings.Join(succeeded, ", "))
+		if len(failed) > 0 {
+			message += fmt.Sprintf(" Failed: %s.", strings.Join(failed, ", "))
+		}
 		RespondJSON(w, http.StatusOK, map[string]any{
 			"ok":      true,
-			"message": fmt.Sprintf("Test alert dispatched via %s.", strings.Join(succeeded, ", ")),
+			"message": message,
 			"results": results,
 		})
 	}

@@ -8,6 +8,7 @@ import (
 	"gettako.dev/tako/internal/testutil"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"gettako.dev/tako/internal/api"
@@ -118,13 +119,47 @@ func TestSystemUpdateIsTraefikOnly(t *testing.T) {
 		return w
 	}
 
-	w := post("traefik")
-	if w.Code != http.StatusOK {
-		t.Fatalf("expected 200 OK, got %d: %s", w.Code, w.Body.String())
+	// #327: an update no node accepted is not a success.
+	if w := post("traefik"); w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), `"error":"No node accepted the Traefik update: Worker Update Test`) {
+		t.Fatalf("no agent connected: %d %s", w.Code, w.Body)
 	}
-	var resp api.SystemUpdateResponse
-	if err := json.NewDecoder(w.Body).Decode(&resp); err != nil || !resp.Success || len(resp.UpdatedComponents) != 1 {
-		t.Fatalf("unexpected response %+v (%v)", resp, err)
+	connect := func(id string, accept bool) {
+		tasks := make(chan *takov1.MasterTask, 1)
+		sess := orch.RegisterAgentSession(id, tasks)
+		go func() {
+			for task := range tasks {
+				ok := accept && task.GetContainerAction().GetAction() == "update-traefik"
+				sess.HandleResult(&takov1.AgentTaskResult{TaskId: task.TaskId, Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: ok, Message: "no space left"},
+				}})
+			}
+		}()
+		t.Cleanup(func() { close(tasks) })
+	}
+	update := func() (resp api.SystemUpdateResponse) {
+		t.Helper()
+		w := post("traefik")
+		if err := json.NewDecoder(w.Body).Decode(&resp); err != nil || w.Code != http.StatusOK || len(resp.UpdatedComponents) != 1 {
+			t.Fatalf("update = %d %+v (%v)", w.Code, resp, err)
+		}
+		return resp
+	}
+	connect("node-worker-upd", true)
+	if resp := update(); !resp.Success || len(resp.Nodes) != 1 || !resp.Nodes[0].OK {
+		t.Fatalf("every node accepted: %+v", resp)
+	}
+	if _, err := testutil.RegisterNode(orch, context.Background(), &takov1.RegisterNodeRequest{NodeId: "node-full", Name: "Full", IpAddress: "10.0.0.10"}); err != nil {
+		t.Fatal(err)
+	}
+	connect("node-full", false)
+	resp := update()
+	if resp.Success || !strings.Contains(resp.Message, "1 of 2 nodes") || !strings.Contains(resp.Message, "Full (no space left)") {
+		t.Fatalf("one node refused: %+v", resp)
+	}
+	for _, n := range resp.Nodes {
+		if n.OK != (n.NodeID == "node-worker-upd") || n.OK != (n.Error == "") {
+			t.Errorf("node = %+v", n)
+		}
 	}
 
 	// The old targets are gone; Tako updates through /system/ota.

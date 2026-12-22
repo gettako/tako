@@ -31,6 +31,32 @@ type AuditLogResponse struct {
 	Metadata   map[string]interface{} `json:"metadata,omitempty"`
 	IPAddress  string                 `json:"ipAddress"`
 	Timestamp  string                 `json:"timestamp"`
+	Category   string                 `json:"category"` // deployment, node, project, security or config
+	Status     string                 `json:"status"`   // success or failure
+}
+
+// auditCategory groups entries by what they changed. Entries the console wrote itself, before only
+// the server could, have the category as their target type.
+func auditCategory(targetType string) string {
+	switch targetType {
+	case "service", "deployment":
+		return "deployment"
+	case "node", "project", "security":
+		return targetType
+	case "user", "user_security", "user_session":
+		return "security"
+	default:
+		return "config"
+	}
+}
+
+// auditStatus reads the outcome out of the metadata: failed actions carry an error, and the entries
+// the console wrote a status.
+func auditStatus(meta map[string]interface{}) string {
+	if _, failed := meta["error"]; failed || meta["status"] == "failure" {
+		return "failure"
+	}
+	return "success"
 }
 
 // mapAuditLogToResponse converts a db.AuditLog model into a formatted API response.
@@ -64,6 +90,8 @@ func mapAuditLogToResponse(log db.AuditLog, avatars map[string]int64) AuditLogRe
 		Metadata:   meta,
 		IPAddress:  strings.TrimSpace(log.IpAddress),
 		Timestamp:  log.Timestamp.Format("2006-01-02T15:04:05Z07:00"),
+		Category:   auditCategory(log.TargetType),
+		Status:     auditStatus(meta),
 	}
 }
 
@@ -105,57 +133,6 @@ func registerAuditLogRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(resp)
-		})
-
-		r.Post("/", func(w http.ResponseWriter, r *http.Request) {
-			var req struct {
-				ActorID    string                 `json:"actorId"`
-				ActorName  string                 `json:"actorName"`
-				ActorEmail string                 `json:"actorEmail"`
-				Action     string                 `json:"action"`
-				TargetType string                 `json:"targetType"`
-				TargetID   string                 `json:"targetId"`
-				TargetName string                 `json:"targetName"`
-				Metadata   map[string]interface{} `json:"metadata"`
-				IPAddress  string                 `json:"ipAddress"`
-			}
-			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-			ip := extractRequestIP(r)
-			actorID := req.ActorID
-			actorName := req.ActorName
-			actorEmail := req.ActorEmail
-
-			if u, ok := GetUserFromContext(r.Context()); ok {
-				actorID = u.ID
-				actorName = u.Name
-				actorEmail = u.Email
-			} else if u, err := resolveAuthUser(r, orch); err == nil {
-				actorID = u.ID
-				actorName = u.Name
-				actorEmail = u.Email
-			}
-
-			log, err := orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-				ActorID:    actorID,
-				ActorName:  actorName,
-				ActorEmail: actorEmail,
-				Action:     req.Action,
-				TargetType: req.TargetType,
-				TargetID:   req.TargetID,
-				TargetName: req.TargetName,
-				Metadata:   req.Metadata,
-				IPAddress:  ip,
-			})
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusCreated)
-			_ = json.NewEncoder(w).Encode(mapAuditLogToResponse(*log, avatarVersions(r.Context(), orch.DB())))
 		})
 	})
 }

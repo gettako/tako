@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -37,7 +38,9 @@ type ServiceBackupConfig struct {
 	LastBackupStatus    string `json:"lastBackupStatus,omitempty"`
 }
 
-func defaultServiceBackupConfigs(srv db.Service) []ServiceBackupConfig {
+// defaultServiceBackupConfig is what a manual run uses when the service has no plan. It is never
+// stored or shown as one.
+func defaultServiceBackupConfig(srv db.Service) ServiceBackupConfig {
 	slug := srv.Slug
 	if slug == "" {
 		slug = srv.ID
@@ -51,67 +54,57 @@ func defaultServiceBackupConfigs(srv db.Service) []ServiceBackupConfig {
 		name = strings.ToUpper(dbType[:1]) + dbType[1:] + " Backup"
 	}
 
-	return []ServiceBackupConfig{
-		{
-			ID:                  "backup-" + randomHexID(6),
-			Name:                name,
-			Enabled:             false,
-			CronSchedule:        "0 2 * * *", // 02:00 AM daily
-			TargetContainer:     "tako-app-" + slug,
-			DatabaseType:        dbType,
-			DatabaseName:        "",
-			DatabaseUser:        "",
-			RetentionDays:       14,
-			DestinationBucketID: "",
-			Prefix:              fmt.Sprintf("services/%s/backups/", slug),
-			LastBackupStatus:    "idle",
-		},
+	return ServiceBackupConfig{
+		Name:            name,
+		CronSchedule:    "0 2 * * *",
+		TargetContainer: "tako-app-" + slug,
+		DatabaseType:    dbType,
+		RetentionDays:   14,
+		Prefix:          fmt.Sprintf("services/%s/backups/", slug),
 	}
 }
 
-func parseStoredBackupConfigs(settingValue string, srv db.Service) []ServiceBackupConfig {
-	if settingValue == "" {
-		return defaultServiceBackupConfigs(srv)
+// loadServiceBackupConfigs returns the stored plans, none when nothing was ever saved.
+func loadServiceBackupConfigs(ctx context.Context, orch *orchestrator.Orchestrator, serviceID string) ([]ServiceBackupConfig, error) {
+	setting, err := orch.Queries().GetSetting(ctx, "service_backup_"+serviceID)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && setting.Value == "") {
+		return []ServiceBackupConfig{}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("could not read the backup plans: %w", err)
 	}
 
-	// Try array first
 	var list []ServiceBackupConfig
-	if err := json.Unmarshal([]byte(settingValue), &list); err == nil && len(list) > 0 {
-		return list
+	if err := json.Unmarshal([]byte(setting.Value), &list); err == nil {
+		return append([]ServiceBackupConfig{}, list...), nil // [] for a stored null
 	}
 
-	// Fallback: try single object migration
+	// Older versions stored a single plan.
 	var single ServiceBackupConfig
-	if err := json.Unmarshal([]byte(settingValue), &single); err == nil && single.CronSchedule != "" {
+	if err := json.Unmarshal([]byte(setting.Value), &single); err == nil && single.CronSchedule != "" {
 		if single.ID == "" {
-			single.ID = "backup-" + randomHexID(6)
+			single.ID = "backup-default"
 		}
 		if single.Name == "" {
 			single.Name = "Default Backup"
 		}
-		return []ServiceBackupConfig{single}
+		return []ServiceBackupConfig{single}, nil
 	}
-
-	return defaultServiceBackupConfigs(srv)
+	return nil, errors.New("the stored backup plans are unreadable")
 }
 
 func handleGetServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "id")
-		srv, err := orch.Queries().GetServiceByID(r.Context(), id)
-		if err != nil {
+		if _, err := orch.Queries().GetServiceByID(r.Context(), id); err != nil {
 			RespondError(w, http.StatusNotFound, "service not found")
 			return
 		}
-
-		key := fmt.Sprintf("service_backup_%s", id)
-		setting, err := orch.Queries().GetSetting(r.Context(), key)
-		if err != nil || setting.Value == "" {
-			RespondJSON(w, http.StatusOK, defaultServiceBackupConfigs(srv))
+		configs, err := loadServiceBackupConfigs(r.Context(), orch, id)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-
-		configs := parseStoredBackupConfigs(setting.Value, srv)
 		RespondJSON(w, http.StatusOK, configs)
 	}
 }
@@ -207,11 +200,10 @@ func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFun
 		}
 
 		key := fmt.Sprintf("service_backup_%s", id)
-		var storedConfigs []ServiceBackupConfig
-		if setting, sErr := orch.Queries().GetSetting(r.Context(), key); sErr == nil && setting.Value != "" {
-			storedConfigs = parseStoredBackupConfigs(setting.Value, srv)
-		} else {
-			storedConfigs = defaultServiceBackupConfigs(srv)
+		storedConfigs, err := loadServiceBackupConfigs(r.Context(), orch, id)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
 		}
 
 		// Optional request body overrides for backupId, containerName, databaseType, or destinationBucketId
@@ -225,7 +217,7 @@ func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFun
 		}
 		_ = DecodeJSON(r, &triggerReq)
 
-		var selectedConfig ServiceBackupConfig
+		selectedConfig := defaultServiceBackupConfig(srv)
 		selectedIndex := -1
 		if triggerReq.BackupID != "" {
 			for idx, c := range storedConfigs {

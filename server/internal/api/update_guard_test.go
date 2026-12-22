@@ -67,7 +67,7 @@ func TestUpdatesAreRefusedWhileDeploying(t *testing.T) {
 	if w := post("/api/v1/system/update", `{"target":"traefik"}`); w.Code != http.StatusConflict {
 		t.Fatalf("system update: expected 409, got %d: %s", w.Code, w.Body.String())
 	}
-	if w := post("/api/v1/system/update", `{"target":"traefik","force":true}`); w.Code != http.StatusOK {
+	if w := post("/api/v1/system/update", `{"target":"traefik","force":true}`); strings.Contains(w.Body.String(), "deployments_in_progress") {
 		t.Fatalf("forced system update: got %d: %s", w.Code, w.Body.String())
 	}
 
