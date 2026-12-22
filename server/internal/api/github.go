@@ -832,7 +832,7 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 						if tagPat != "" && !matchGlobPath(tagPat, refName) {
 							continue
 						}
-						dep, depErr := orch.TriggerDeployWithParams(r.Context(), s.ID, refName, commitHash)
+						dep, depErr := orch.TriggerPushDeploy(r.Context(), s.ID, refName, commitHash)
 						if depErr == nil {
 							_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 								Action:     "github_tag_deploy",
@@ -897,7 +897,7 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 					}
 
 					// Trigger automated deployment
-					dep, depErr := orch.TriggerDeployWithParams(r.Context(), s.ID, refName, commitHash)
+					dep, depErr := orch.TriggerPushDeploy(r.Context(), s.ID, refName, commitHash)
 					if depErr == nil {
 						deployedList = append(deployedList, map[string]any{
 							"serviceId":    s.ID,

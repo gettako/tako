@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"strings"
 	"sync"
 	"time"
 
@@ -74,6 +73,9 @@ func decideInterrupted(containers []*takov1.DeploymentContainerState, wantReplic
 	}
 	starting := false
 	for _, c := range containers {
+		if c.GetState() == "completed" {
+			continue
+		}
 		if c.GetState() != "running" {
 			return outcomeFailed, fmt.Sprintf("container %s is %s", c.GetContainerName(), c.GetState())
 		}
@@ -130,7 +132,7 @@ func (o *Orchestrator) reconcileInterruptedDeployments(ctx context.Context, node
 		active[id] = true
 	}
 	for _, depID := range o.reconciler.observe(nodeID, candidates, active) {
-		if o.resolveInterrupted(ctx, nodeID, depID, req.GetDeploymentContainers()) {
+		if o.resolveInterrupted(ctx, nodeID, depID, req) {
 			o.reconciler.forget(nodeID, depID)
 		}
 	}
@@ -138,7 +140,7 @@ func (o *Orchestrator) reconcileInterruptedDeployments(ctx context.Context, node
 
 // resolveInterrupted persists the outcome of one interrupted deployment. It reports whether the
 // deployment reached a final state.
-func (o *Orchestrator) resolveInterrupted(ctx context.Context, nodeID, depID string, all []*takov1.DeploymentContainerState) bool {
+func (o *Orchestrator) resolveInterrupted(ctx context.Context, nodeID, depID string, req *takov1.HeartbeatRequest) bool {
 	dep, err := o.queries.GetDeploymentByID(ctx, depID)
 	if err != nil || (dep.Status != "building" && dep.Status != "deploying") {
 		return err == nil
@@ -147,18 +149,25 @@ func (o *Orchestrator) resolveInterrupted(ctx context.Context, nodeID, depID str
 	if err != nil {
 		return false
 	}
-	// Compose containers carry no deployment label, so there is nothing to check them against.
-	if srv.Type == "compose" || strings.TrimSpace(srv.ComposeFile) != "" {
-		return false
+	compose := IsCompose(srv)
+	if compose && !req.GetReportsComposeDeployments() {
+		return false // an older agent, whose containers say nothing about the deployment
 	}
 
 	var mine []*takov1.DeploymentContainerState
-	for _, c := range all {
+	for _, c := range req.GetDeploymentContainers() {
 		if c.GetDeploymentId() == depID {
 			mine = append(mine, c)
 		}
 	}
-	outcome, reason := decideInterrupted(mine, int(srv.Replicas), srv.Type != "database")
+	replicas := int(srv.Replicas)
+	if compose {
+		replicas = len(mine) // the stack decides how many containers it has
+	}
+	outcome, reason := decideInterrupted(mine, replicas, srv.Type != "database")
+	if compose && len(mine) == 0 {
+		reason = "the agent did not finish it, so the stack may be partly updated"
+	}
 	if outcome == outcomePending {
 		return false
 	}
@@ -171,12 +180,7 @@ func (o *Orchestrator) resolveInterrupted(ctx context.Context, nodeID, depID str
 	}
 	var steps []DeploymentStepJSON
 	_ = json.Unmarshal([]byte(dep.Steps), &steps)
-	for i := range steps {
-		if steps[i].Status == "running" {
-			steps[i].Status = stepStatus
-			steps[i].FinishedAt = formatStepTime(now)
-		}
-	}
+	endRunningSteps(steps, stepStatus, now)
 	stepsBytes, _ := json.Marshal(steps)
 	logMsg := fmt.Sprintf("[%s] [Reconcile] The agent no longer runs this deployment: %s. Marked %s.\n", now.Format("15:04:05"), reason, status)
 	durationMs := now.Sub(dep.CreatedAt).Milliseconds()

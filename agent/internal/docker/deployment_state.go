@@ -7,19 +7,44 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/docker/docker/api/types"
+
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
 // DeploymentContainerStates lists the containers created by deployments (label
 // tako.deployment.id), running or not, so the master can resolve a deployment whose executor
-// died with the agent. dynamicDir is the Traefik dynamic config directory.
-func (c *Client) DeploymentContainerStates(ctx context.Context, dynamicDir string) ([]*takov1.DeploymentContainerState, error) {
+// died with the agent. dynamicDir is the Traefik dynamic config directory. Compose containers have
+// no such label: composeDeployment names the deployment that a project runs, or "".
+func (c *Client) DeploymentContainerStates(ctx context.Context, dynamicDir string, composeDeployment func(project string) string) ([]*takov1.DeploymentContainerState, error) {
 	all, err := c.ListContainers(ctx, true)
 	if err != nil {
 		return nil, err
 	}
+	return deploymentStates(all, dynamicDir, composeDeployment), nil
+}
+
+func deploymentStates(all []types.Container, dynamicDir string, composeDeployment func(project string) string) []*takov1.DeploymentContainerState {
 	var out []*takov1.DeploymentContainerState
 	for _, ct := range all {
+		if project := ct.Labels["com.docker.compose.project"]; strings.HasPrefix(project, "tako-app-") && len(ct.Names) > 0 {
+			depID := composeDeployment(project)
+			if depID == "" || strings.EqualFold(ct.Labels["com.docker.compose.oneoff"], "true") {
+				continue
+			}
+			state := ct.State
+			if state == "exited" && strings.HasPrefix(ct.Status, "Exited (0)") {
+				state = "completed"
+			}
+			out = append(out, &takov1.DeploymentContainerState{
+				DeploymentId:  depID,
+				ContainerName: strings.TrimPrefix(ct.Names[0], "/"),
+				State:         state,
+				Health:        healthFromStatus(ct.Status),
+				Routed:        true, // the deployment is only recorded after its routes were written
+			})
+			continue
+		}
 		depID := ct.Labels["tako.deployment.id"]
 		if depID == "" || len(ct.Names) == 0 {
 			continue
@@ -33,7 +58,7 @@ func (c *Client) DeploymentContainerStates(ctx context.Context, dynamicDir strin
 			Routed:        routeTargets(dynamicDir, ct.Labels["tako.service.name"], name),
 		})
 	}
-	return out, nil
+	return out
 }
 
 // healthFromStatus extracts the health state from Docker's human readable status, for example

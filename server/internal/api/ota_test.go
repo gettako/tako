@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
@@ -138,6 +139,8 @@ func TestOTAStopsAtTheFirstNodeThatDoesNotComeBack(t *testing.T) {
 	if nodeState(r, "w2") != otaSkipped || nodeState(r, "m") != otaSkipped {
 		t.Fatalf("nodes after the failure must be left alone: %+v", r.Nodes)
 	}
+	h.mu.Lock() // the node that timed out is still watched
+	defer h.mu.Unlock()
 	for _, d := range h.dispatch {
 		if d != "w1:ota-update" && d != "w1:ota-status" { // reading its verdict is not touching it
 			t.Fatalf("nothing but the failing node may be touched: %v", h.dispatch)
@@ -300,5 +303,110 @@ func TestOTAPreflightNamesEveryNodeThatCannotUpdate(t *testing.T) {
 	h.preflight = map[string]string{"w2": "disk"}
 	if got, _ := c.Preflight(context.Background(), []string{"m"}); len(got) != 0 {
 		t.Fatalf("%+v", got)
+	}
+}
+
+// lateHost is a cluster whose worker-a needs longer than the node window.
+func lateHost() *fakeHost {
+	h := newHost()
+	h.status = map[string]string{}
+	h.onUpdate = func(h *fakeHost, id string) {
+		if id != "w1" {
+			h.setCommit(id, otaTarget)
+		}
+	}
+	return h
+}
+
+func (h *fakeHost) setStatus(id, status string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.status[id] = status
+}
+
+// Regression test for #266: a build that took longer than the window failed the whole update, although
+// the node was still working on it.
+func TestOTAWaitsForANodeThatShowsProgress(t *testing.T) {
+	h := lateHost()
+	c := newOTACoordinator(h, "")
+	c.poll, c.nodeWindow = time.Millisecond, 150*time.Millisecond
+	if _, err := c.Start(context.Background(), otaTarget, "", "aaaaaaa1", []string{"w1", "w2"}); err != nil {
+		t.Fatal(err)
+	}
+	for i := range 20 {
+		h.setStatus("w1", fmt.Sprintf(`{"target":"%s","state":"building","time":"%d"}`, otaTarget, i))
+		time.Sleep(20 * time.Millisecond)
+	}
+	if r := c.Current(); r.State != "running" {
+		t.Fatalf("a node that shows progress was given up: %+v", r)
+	}
+	h.setCommit("w1", otaTarget)
+	if r := waitRun(t, c); r.State != "succeeded" {
+		t.Fatalf("%+v", r)
+	}
+}
+
+// Progress does not extend an update forever.
+func TestOTAGivesUpAtTheLimit(t *testing.T) {
+	h := lateHost()
+	c := newOTACoordinator(h, "")
+	c.poll, c.nodeWindow, c.nodeLimit = time.Millisecond, time.Minute, 100*time.Millisecond
+	if _, err := c.Start(context.Background(), otaTarget, "", "aaaaaaa1", []string{"w1"}); err != nil {
+		t.Fatal(err)
+	}
+	if r := waitRun(t, c); r.State != "failed" || !r.Nodes[0].TimedOut {
+		t.Fatalf("%+v", r)
+	}
+}
+
+// Regression test for #266: a node that finished after its deadline stayed failed, and the nodes
+// behind it were never updated.
+func TestOTAGoesOnAfterALateSuccess(t *testing.T) {
+	dir := t.TempDir()
+	h := lateHost()
+	update := h.onUpdate
+	h.onUpdate = func(h *fakeHost, id string) {
+		if id == "m" {
+			_ = os.WriteFile(filepath.Join(dir, "ota-status.json"), []byte(`{"target":"`+otaTarget+`","state":"done"}`), 0o644)
+		}
+		update(h, id)
+	}
+	c := newOTACoordinator(h, dir)
+	c.poll, c.nodeWindow = time.Millisecond, 50*time.Millisecond
+	if _, err := c.Start(context.Background(), otaTarget, "", "aaaaaaa1", nil); err != nil {
+		t.Fatal(err)
+	}
+	if r := waitRun(t, c); r.State != "failed" || nodeState(r, "w2") != otaSkipped {
+		t.Fatalf("%+v", r)
+	}
+	h.setCommit("w1", otaTarget)
+	for deadline := time.Now().Add(5 * time.Second); c.Current().State != "succeeded"; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("%+v", c.Current())
+		}
+	}
+	for _, n := range c.Current().Nodes {
+		if n.State != otaSucceeded || n.TimedOut {
+			t.Errorf("node = %+v", n)
+		}
+	}
+}
+
+// The master's own update restarts this server, so its late success is found after a restart.
+func TestOTALateMasterIsFoundAfterARestart(t *testing.T) {
+	dir := t.TempDir()
+	run := OTARun{ID: "ota-1", Target: otaTarget, State: "failed", Nodes: []OTANode{
+		{NodeID: "m", Name: "master", Master: true, State: otaFailed, TimedOut: true, StartedAt: time.Now()},
+	}}
+	b, _ := json.Marshal(run)
+	_ = os.WriteFile(filepath.Join(dir, "ota-run.json"), b, 0o644)
+	c := newOTACoordinator(newHost(), dir)
+	c.poll = time.Millisecond
+	c.Resume(context.Background())
+	_ = os.WriteFile(filepath.Join(dir, "ota-status.json"), []byte(`{"target":"`+otaTarget+`","state":"done"}`), 0o644)
+	for deadline := time.Now().Add(5 * time.Second); c.Current().State != "succeeded"; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("%+v", c.Current())
+		}
 	}
 }

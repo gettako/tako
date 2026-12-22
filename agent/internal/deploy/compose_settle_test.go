@@ -204,7 +204,7 @@ func TestComposeDeployNamesTheCrashInsteadOfTheRoute(t *testing.T) {
 }
 
 // Regression test for #253: a cancel stops a compose deploy while it builds, but once containers are
-// being replaced the update has to finish.
+// being replaced that has to finish. It then ends as cancelled and says that the new ones are there.
 func TestComposeCancelStopsTheBuildButNotTheReplacement(t *testing.T) {
 	for _, tc := range []struct {
 		name, line string
@@ -244,7 +244,7 @@ func TestComposeCancelStopsTheBuildButNotTheReplacement(t *testing.T) {
 					errorLogs++
 				}
 			})
-			if tc.stops != errors.Is(err, context.Canceled) || live == tc.stops {
+			if !errors.Is(err, context.Canceled) || live || errors.Is(err, ErrContainersReplaced) == tc.stops {
 				t.Fatalf("err = %v, live = %v", err, live)
 			}
 			if errorLogs != 0 {

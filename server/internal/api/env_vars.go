@@ -174,7 +174,9 @@ func respondEnvError(w http.ResponseWriter, err error) {
 
 // redeployForEnv redeploys a deployed service so new variables reach its containers, and says in a
 // response header whether it did. A stopped service or one in maintenance gets them on its next deploy.
-func redeployForEnv(w http.ResponseWriter, ctx context.Context, orch *orchestrator.Orchestrator, srv db.Service) {
+// It returns what to tell the user when the variables are saved but the redeploy did not start, and
+// puts that in a header too: the list of variables has no room for it.
+func redeployForEnv(w http.ResponseWriter, ctx context.Context, orch *orchestrator.Orchestrator, srv db.Service) string {
 	should := false
 	if srv.MaintenanceMode == 0 && srv.Status != "stopped" && srv.Status != "maintenance" {
 		switch srv.Status {
@@ -191,11 +193,15 @@ func redeployForEnv(w http.ResponseWriter, ctx context.Context, orch *orchestrat
 			}
 		}
 	}
-	triggered := "false"
+	triggered, warning := "false", ""
 	if should {
-		if _, err := orch.TriggerEnvRedeploy(ctx, srv.ID); err == nil {
+		if _, err := orch.TriggerEnvRedeploy(ctx, srv.ID); err != nil {
+			warning = "Saved, but the running containers keep the old variables because the redeploy did not start: " + err.Error()
+			w.Header().Set("X-Tako-Redeploy-Error", warning)
+		} else {
 			triggered = "true"
 		}
 	}
 	w.Header().Set("X-Tako-Redeploy-Triggered", triggered)
+	return warning
 }

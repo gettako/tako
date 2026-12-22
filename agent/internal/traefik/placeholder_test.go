@@ -51,7 +51,7 @@ func TestWritePlaceholderConfigRoutesEachDomainBelowTheApp(t *testing.T) {
 
 func TestWritePlaceholderConfigSkipsUnsafeDomainsAndDuplicates(t *testing.T) {
 	dir := t.TempDir()
-	err := WritePlaceholderConfig(dir, []string{"ok.example.com", "OK.example.com", "bad`) || Host(`x", "", "a b.com", "*.example.com"}, nil, "http://tako-agent:8088")
+	err := WritePlaceholderConfig(dir, []string{"ok.example.com", "OK.example.com", "bad`) || Host(`x", "", "a b.com", "*"}, nil, "http://tako-agent:8088")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestWritePlaceholderConfigSkipsUnsafeDomainsAndDuplicates(t *testing.T) {
 	if strings.Count(string(cfg), "Host(`ok.example.com`)") != 2 { // secure + web router
 		t.Errorf("duplicate domain written twice:\n%s", cfg)
 	}
-	for _, bad := range []string{"bad`", "a b.com", "*.example.com", "Host(``)"} {
+	for _, bad := range []string{"bad`", "a b.com", "Host(`*`)", "Host(``)"} {
 		if strings.Contains(string(cfg), bad) {
 			t.Errorf("unsafe domain %q reached the config:\n%s", bad, cfg)
 		}
@@ -162,6 +162,39 @@ func TestPlaceholderStateIsSetPerDomain(t *testing.T) {
 		}
 		if !strings.Contains(block, "- "+c.mw) {
 			t.Errorf("%s does not use %s:\n%s", c.host, c.mw, block)
+		}
+	}
+}
+
+// Regression test for #278: *.domains and localhost were sent to HTTPS with a certificate that can
+// never be issued, and a *.domain had no placeholder at all.
+func TestDomainsWithoutACertificateStayOnHTTP(t *testing.T) {
+	dir := t.TempDir()
+	hosts := []string{"*.example.com", "localhost", "app.localhost"}
+	if err := WritePlaceholderConfig(dir, hosts, nil, "http://tako-agent:8088"); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteDynamicConfig(dir, RouteConfig{
+		ServiceName: "web", ConfigName: "web", Domains: hosts, TargetPort: 3000, EnableTLS: true,
+		PathRoutes: []PathRoute{{Domain: "localhost", Path: "/api", EnableTLS: true}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{PlaceholderFile, "web.yml"} {
+		raw, err := os.ReadFile(filepath.Join(dir, file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg := string(raw)
+		for _, host := range hosts {
+			if !strings.Contains(cfg, "Host(`"+host+"`)") {
+				t.Errorf("%s has no route for %s:\n%s", file, host, cfg)
+			}
+		}
+		for _, bad := range []string{"websecure", "certResolver", "redirect-ssl"} {
+			if strings.Contains(cfg, bad) {
+				t.Errorf("%s contains %s:\n%s", file, bad, cfg)
+			}
 		}
 	}
 }
