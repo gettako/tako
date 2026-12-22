@@ -527,6 +527,31 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 - ❌ Compose deploy still reported live while its container was
   health-starting and not yet serving, corroborating the open
   issue on `nightly+d5f758f` (2026-12-22, #248)
+- ✅ Audit fix batches PR #349, #350, #351, #353, #354 live on the
+  leader node on `nightly+e0f2ed7` (workers still on
+  `nightly+b8a463c`): same slug in another project refused 409
+  naming node and project (#250); stop really exited the container
+  and start brought it back (#256); branch/repository edits persist
+  (#303); domain verify with a wrong expected IP returns
+  `ok: false` and a partial domain save preserves DNS/SSL state
+  (#309); fresh audit entries carry the real actor (#310);
+  clearing a volume backup bucket/prefix persists (#328); saving
+  the backup schedule keeps `lastBackupAt` and fires no immediate
+  snapshot (#340); service backup with no bucket records
+  `local_only`, no S3 claim (#289). Disposable projects/services
+  removed after (2026-12-22)
+- ⚠️ Same batches, partial: failing-dump backup path not induced
+  (#288); rollback of a real never-live deployment not exercised,
+  bogus id refused 404 (#260); maintenance traffic not re-probed
+  (#270); domain route-sync warning and replace-failure paths not
+  induced (#257, #274); console manifest state check not exercised
+  in a browser, bogus code rejected 400 (#314); completed snapshot
+  verified on disk at recorded size, failing archive write not
+  induced (#259); schedule-timing, S3, GitHub disconnect/sync,
+  agent reconnect, node drain, compose rollback, OTA rollback and
+  down-alert paths rest on regression tests, not induced on the
+  production cluster (#285, #286, #287, #297, #323, #305, #306,
+  #307, #247, #254, #261, #264, #283) (2026-12-22)
 
 - ✅ Container logs readable from the console and API
 - ✅ Service metrics returned (freshness questioned in #86)
