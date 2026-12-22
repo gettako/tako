@@ -3669,6 +3669,81 @@ paths:
           description: List of backup records
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/backups/snapshots/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    patch:
+      summary: Pin or unpin a snapshot
+      description: Retention skips pinned snapshots. Requires the admin role.
+      operationId: pinBackupSnapshot
+      tags:
+      - Backups
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - pinned
+              properties:
+                pinned:
+                  type: boolean
+      responses:
+        '200':
+          description: The snapshot
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: No such snapshot
+    delete:
+      summary: Delete a snapshot
+      description: Deletes the local file, the S3 copy and the list entry. Requires the admin role.
+      operationId: deleteBackupSnapshot
+      tags:
+      - Backups
+      responses:
+        '204':
+          description: Every copy is deleted
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: No such snapshot
+        '409':
+          description: It is the newest snapshot, or a running update may roll back to it
+        '502':
+          description: A copy could not be deleted; the error says which one
+  /api/v1/backups/snapshots/{id}/download:
+    get:
+      summary: Download a snapshot
+      description: Streams the archive through the server, from S3 when there is no local copy. Requires the admin role.
+      operationId: downloadBackupSnapshot
+      tags:
+      - Backups
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The archive
+          content:
+            application/gzip:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: No such snapshot, or no copy of it is left
+        '502':
+          description: The S3 copy could not be read
   /api/v1/backups/snapshot:
     post:
       summary: Trigger immediate backup snapshot

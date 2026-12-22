@@ -29,8 +29,28 @@ VACUUM INTO '/data/backups/temp-<snapshot-id>.db'
 1. **Online snapshot**: The server runs SQLite's `VACUUM INTO`, which produces a consistent copy while the database stays in use.
 2. **Archive Compression**: The snapshot is compressed into a timestamped `.tar.gz` archive (e.g., `tako-cluster-snapshot-2026-11-05-040000.tar.gz`).
 3. **Integrity Checksum**: A SHA-256 cryptographic hash is generated and verified.
-4. **S3 copy**: If a default S3 bucket is configured, the archive is uploaded using AWS SigV4. The archive is **not encrypted**, so keep that bucket private. Retention deletes local copies only; copies already in S3 stay there.
+4. **S3 copy**: If a default S3 bucket is configured, the archive is uploaded using AWS SigV4. The archive is **not encrypted**, so keep that bucket private.
 5. **Audit Record**: Snapshot metadata (size in MB, duration in ms, checksum) is recorded in cluster audit logs.
+
+---
+
+## Keep, delete and download
+
+Snapshots older than 30 days are deleted, from the server and from S3, whether or not the schedule is on. Change the number under **Settings → Backups & Snapshots**. Retention always leaves:
+
+- the 3 newest snapshots, whatever their age
+- snapshots you pinned
+- archives in the bucket that this cluster has no record of
+
+You can delete a snapshot from the same page, except the newest one and the one a running update may roll back to. If one copy cannot be deleted, the snapshot stays in the list and the error says which copy is left.
+
+**Download** sends the archive through the server, so it works without an S3 bucket.
+
+<Warning>
+  Store a downloaded archive like a password. It is not encrypted. Secret
+  variables inside it stay encrypted, but service settings, user accounts and
+  other variables can be read.
+</Warning>
 
 ---
 

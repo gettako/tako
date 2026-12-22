@@ -111,7 +111,7 @@ func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		}
 
 		snapshotID := ""
-		if snap, err := ExecuteSnapshot(r.Context(), orch); err == nil && snap != nil {
+		if snap, err := ExecuteLabeledSnapshot(r.Context(), orch, "before updating to "+short(target)); err == nil && snap != nil {
 			snapshotID = snap.ID
 		}
 		if dbConn := orch.DB(); dbConn != nil {
