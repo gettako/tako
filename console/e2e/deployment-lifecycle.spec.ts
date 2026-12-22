@@ -308,7 +308,9 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
       .click()
     await page.getByRole("button", { name: /View Output/i }).click()
     await expect(page.getByText(/Logs: commit 9c7028d/i)).toBeVisible()
-    await expect(page.getByText(/Building Docker image/i)).toBeVisible()
+    await expect(page.getByText("Built image v1.0.0")).toBeVisible()
+    // Lines streamed by the newer deploy stay out of the older release's logs.
+    await expect(page.getByText(/Building Docker image/i)).toHaveCount(0)
 
     // Rollback to the superseded deployment
     const rollbackBtn = page.getByRole("button", { name: "Rollback" }).first()

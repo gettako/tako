@@ -50,7 +50,7 @@ test.describe("Edge states, validation, and HTTP error responses", () => {
     )
 
     await page.goto("/projects")
-    await expect(page.getByText("Control plane unavailable")).toBeVisible()
+    await expect(page.getByText("Master unavailable")).toBeVisible()
     await expect(page.getByText("Internal Server Error")).toBeVisible()
   })
 
