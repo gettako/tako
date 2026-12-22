@@ -1577,6 +1577,47 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           description: The target project already has a service with the same slug
+  /api/v1/services/{id}/image-check:
+    post:
+      summary: Check an image service for an update
+      description: Has the service's node compare the digest of its running image with the one the registry serves for the configured tag, using the stored registry credentials where they apply. Nothing is pulled or redeployed. A check that could not be made answers 200 with the reason in `error`. The result is also returned as `imageCheck` on the service until its next deploy.
+      operationId: checkServiceImage
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The outcome of the check
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  image:
+                    type: string
+                  runningDigest:
+                    type: string
+                  latestDigest:
+                    type: string
+                  updateAvailable:
+                    type: boolean
+                  error:
+                    type: string
+                    description: Why the check could not be made
+                  checkedAt:
+                    type: string
+                    format: date-time
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/ops:
     patch:
       summary: Pin a service or set its operator note

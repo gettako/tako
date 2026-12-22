@@ -4,6 +4,7 @@ import * as React from "react"
 import { Check, Copy, AlertTriangle, ExternalLink } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { ServiceImageCheck } from "@/components/services/service-image-check"
 import { ServiceMetricsChart } from "@/components/services/service-metrics-chart"
 import { lastExitLabel, resolveDomainContainer } from "@/lib/container"
 import {
@@ -23,7 +24,7 @@ import { useServiceMetrics } from "@/hooks/use-services"
 import { cn } from "@/lib/utils"
 import { domainsNotRouted } from "@/lib/ingress"
 import { getDeploymentStatusMeta } from "@/lib/status"
-import { NODE_STATUS } from "@/types/platform"
+import { NODE_STATUS, SERVICE_TYPE } from "@/types/platform"
 
 interface ServiceOverviewTabProps {
   service: ProjectService
@@ -475,20 +476,24 @@ export function ServiceOverviewTab({
           </div>
 
           <dl className="grid grid-cols-2 divide-x divide-border border-t border-border text-xs">
-            <div className="px-4 py-3">
-              <dt className="text-muted-foreground">Git Repository</dt>
-              <dd
-                className="mt-1 truncate font-mono font-medium text-foreground"
-                title={service.gitRepo || undefined}
-              >
-                {service.gitRepo || "—"}
-              </dd>
-              {service.gitBranch && (
-                <dd className="mt-0.5 truncate font-mono text-muted-foreground">
-                  branch {service.gitBranch}
+            {service.type === SERVICE_TYPE.IMAGE ? (
+              <ServiceImageCheck service={service} />
+            ) : (
+              <div className="px-4 py-3">
+                <dt className="text-muted-foreground">Git Repository</dt>
+                <dd
+                  className="mt-1 truncate font-mono font-medium text-foreground"
+                  title={service.gitRepo || undefined}
+                >
+                  {service.gitRepo || "—"}
                 </dd>
-              )}
-            </div>
+                {service.gitBranch && (
+                  <dd className="mt-0.5 truncate font-mono text-muted-foreground">
+                    branch {service.gitBranch}
+                  </dd>
+                )}
+              </div>
+            )}
             <div className="px-4 py-3">
               <dt className="text-muted-foreground">Restart Policy</dt>
               <dd className="mt-1 font-mono font-medium text-foreground">

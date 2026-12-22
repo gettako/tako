@@ -13,6 +13,7 @@ import { normalizeRepositoryUrl } from "@/lib/git"
 import { toApiPortMappings } from "@/lib/ports"
 import { normalizeServiceVolumes } from "@/lib/volumes"
 import type {
+  ImageCheck,
   PortMapping,
   ProjectService,
   ServiceBackupConfig,
@@ -150,6 +151,11 @@ export async function moveService(
     { projectId }
   )
   return adaptService(moved)
+}
+
+/** Compares the running image with the registry's. Pulls and deploys nothing. */
+export async function checkServiceImage(id: string): Promise<ImageCheck> {
+  return apiPost<ImageCheck>(`/services/${encodeURIComponent(id)}/image-check`)
 }
 
 /** Sets the pin state and/or operator note of a service. Only the fields passed change. */

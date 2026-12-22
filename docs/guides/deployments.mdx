@@ -60,6 +60,10 @@ To deploy from a private registry:
    - **Custom Registry**: Provide the registry URL, username, and password or token. Any registry that accepts username/password (or token) authentication works; cloud registries that need short-lived IAM credentials are not supported directly.
 3. In your service configuration, reference the full image name (`ghcr.io/your-org/private-service:v1.0.0`). TAKO automatically injects the authenticated pull credentials during deployment.
 
+### Checking for a newer image
+
+**Check for update** on an image service's overview asks the registry which image your tag points to now and compares it with the one that is running. Nothing is pulled or redeployed. When they differ, the service shows **Update available** until you deploy it. An image pinned to a digest cannot be checked, because it never changes.
+
 ---
 
 ## Environment variables

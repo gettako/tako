@@ -17,6 +17,8 @@ export const CUSTOM_EVENTS = {
   UNAUTHORIZED: "tako:unauthorized",
 } as const;
 
+import type { ImageCheck } from "@/types/platform";
+
 export const API_BASE = "/api/v1" as const;
 
 export class ApiError extends Error {
@@ -232,6 +234,7 @@ export interface ApiService {
   notes?: string;
   lastOomAt?: string;
   containers?: ApiContainerRuntime[];
+  imageCheck?: ImageCheck;
   autoScaling?: ApiServiceAutoScaling;
   envVars?: ApiServiceEnvVar[];
   volumes?: ApiServiceVolume[];
