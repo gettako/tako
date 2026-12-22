@@ -23,7 +23,7 @@
   --tako-coral-deep: #db3e1f;
   --tako-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --sidebar-width: 17rem;
-  --content-width: 58rem;
+  --content-width: 48rem;
 }
 
 html {
@@ -70,7 +70,6 @@ code,
   background-color: var(--tako-ink) !important;
 }
 
-.dark pre,
 .dark code {
   background-color: var(--tako-ink-2) !important;
 }
@@ -83,12 +82,47 @@ kbd {
   font-feature-settings: normal;
 }
 
-pre {
-  border: 1px solid var(--tako-line);
+/* A code block is one flat box: only the outer element has a border and a background. */
+.code-block,
+.code-group {
+  background-color: #fafafa !important;
+  border: 1px solid var(--tako-line) !important;
 }
 
-.dark pre {
-  border-color: var(--tako-line-ink);
+.dark .code-block,
+.dark .code-group {
+  background-color: var(--tako-ink-2) !important;
+  border-color: var(--tako-line-ink) !important;
+}
+
+.code-block-background,
+html.dark div.code-block-background,
+pre,
+pre code,
+.dark pre code {
+  background-color: transparent !important;
+}
+
+[data-fade-overlay] {
+  display: none;
+}
+
+.code-block [data-testid="copy-code-button"] {
+  background-color: #ffffff !important;
+  border: 1px solid var(--tako-line-strong);
+}
+
+.code-block [data-testid="copy-code-button"] svg {
+  color: var(--tako-text-3);
+}
+
+.dark .code-block [data-testid="copy-code-button"] {
+  background-color: var(--tako-ink) !important;
+  border-color: #3f4254;
+}
+
+.dark .code-block [data-testid="copy-code-button"] svg {
+  color: #a1a1aa;
 }
 
 /* Headings: tight tracking like the site headlines. */
@@ -190,17 +224,17 @@ h3 {
   padding-right: 2rem !important;
 }
 
-#content-area {
-  margin-left: 0 !important;
-  min-width: 0 !important;
-  max-width: var(--content-width, 58rem) !important;
-  width: 100% !important;
+/* The text and its table of contents sit together, centered in the space beside the sidebar. */
+#content-container {
+  justify-content: center;
 }
 
-@media (min-width: 1536px) {
-  :root {
-    --content-width: 64rem;
-  }
+#content-area {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  min-width: 0 !important;
+  max-width: var(--content-width) !important;
+  width: 100% !important;
 }
 
 /* Keep sidebar and table-of-contents entries on one line. */
