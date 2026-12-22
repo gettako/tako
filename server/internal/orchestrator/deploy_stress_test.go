@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"gettako.dev/tako/internal/db"
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/store/db"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
