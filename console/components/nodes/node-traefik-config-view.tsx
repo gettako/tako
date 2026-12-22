@@ -56,6 +56,7 @@ export function NodeTraefikConfigView({
   const {
     data: rawFiles = [],
     isLoading: isLoadingList,
+    error: listError,
     refetch: fetchFiles,
   } = useNodeTraefikFiles(node.id)
 
@@ -72,10 +73,12 @@ export function NodeTraefikConfigView({
     }
   }, [files, selectedFileName])
 
-  const { data: fileData, isLoading: isLoadingFile } = useNodeTraefikFile(
-    node.id,
-    selectedFileName
-  )
+  const {
+    data: fileData,
+    isLoading: isLoadingFile,
+    error: fileError,
+    refetch: fetchFile,
+  } = useNodeTraefikFile(node.id, selectedFileName)
 
   const [fileContent, setFileContent] = React.useState<string>("")
   const [savedContent, setSavedContent] = React.useState<string>("")
@@ -109,7 +112,9 @@ export function NodeTraefikConfigView({
   const [newFileName, setNewFileName] = React.useState("")
   const [createError, setCreateError] = React.useState<string | null>(null)
 
-  const isDirty = fileContent !== savedContent
+  const shownError =
+    errorMessage ?? listError?.message ?? fileError?.message ?? null
+  const isDirty = Boolean(fileData) && fileContent !== savedContent
   const isSaving = saveFileMutation.isPending
   const isUpgradingTraefik = upgradeTraefikMutation.isPending
 
@@ -242,7 +247,10 @@ export function NodeTraefikConfigView({
           <Button
             size="sm"
             variant="outline"
-            onClick={() => void fetchFiles()}
+            onClick={() => {
+              void fetchFiles()
+              if (fileError) void fetchFile()
+            }}
             disabled={isLoadingList}
             className="gap-1.5 text-xs"
             title="Refresh files"
@@ -292,6 +300,7 @@ export function NodeTraefikConfigView({
               setCreateError(null)
               setIsCreateOpen(true)
             }}
+            disabled={Boolean(listError)}
             className="gap-1.5 text-xs"
           >
             <Plus className="size-3.5" />
@@ -300,10 +309,13 @@ export function NodeTraefikConfigView({
         </div>
       </div>
 
-      {errorMessage && (
-        <div className="flex items-center gap-2 border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+      {shownError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive"
+        >
           <AlertCircle className="size-4 shrink-0" />
-          <span>{errorMessage}</span>
+          <span>{shownError}</span>
         </div>
       )}
 
@@ -368,7 +380,9 @@ export function NodeTraefikConfigView({
                 <div className="mt-1 space-y-0.5 border-l border-border/80 pl-3.5">
                   {dynamicFiles.length === 0 ? (
                     <div className="py-2 text-xs text-muted-foreground italic">
-                      No dynamic files yet
+                      {listError
+                        ? "Files could not be read"
+                        : "No dynamic files yet"}
                     </div>
                   ) : (
                     dynamicFiles.map((file) => {
@@ -495,6 +509,10 @@ export function NodeTraefikConfigView({
               <div className="flex min-h-[350px] items-center justify-center font-mono text-xs text-muted-foreground">
                 <RefreshCw className="mr-2 size-4 animate-spin text-primary" />
                 Loading {selectedFileName}...
+              </div>
+            ) : !fileData ? (
+              <div className="flex min-h-[350px] items-center justify-center text-xs text-muted-foreground">
+                {selectedFileName} could not be read.
               </div>
             ) : (
               <CodeEditor

@@ -30,6 +30,15 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { cn } from "@/lib/utils"
 import { type GitProviderConfig } from "@/types/platform"
 
+const messageOf = (err: unknown, fallback: string) =>
+  err instanceof Error && err.message ? err.message : fallback
+
+function dropUrlParams(...names: string[]) {
+  const url = new URL(window.location.href)
+  for (const name of names) url.searchParams.delete(name)
+  window.history.replaceState({}, "", url.toString())
+}
+
 export function GitPanel() {
   const {
     gitProviders,
@@ -42,6 +51,7 @@ export function GitPanel() {
   const [connectModalOpen, setConnectModalOpen] = React.useState(false)
   const [isSyncing, setIsSyncing] = React.useState(false)
   const [syncedSuccess, setSyncedSuccess] = React.useState(false)
+  const [syncError, setSyncError] = React.useState<string | null>(null)
 
   // Notification banners
   const [setupSuccessMessage, setSetupSuccessMessage] = React.useState<
@@ -54,6 +64,21 @@ export function GitPanel() {
 
   const [providerToDisconnect, setProviderToDisconnect] =
     React.useState<GitProviderConfig | null>(null)
+  const [isDisconnecting, setIsDisconnecting] = React.useState(false)
+  const [disconnectError, setDisconnectError] = React.useState<string | null>(
+    null
+  )
+
+  const runSync = React.useCallback(async (): Promise<boolean> => {
+    try {
+      await syncGitRepos()
+      setSyncError(null)
+      return true
+    } catch (err: unknown) {
+      setSyncError(messageOf(err, "GitHub sync failed."))
+      return false
+    }
+  }, [syncGitRepos])
 
   const hasConnectedProviders = gitProviders.some((prov) => prov.connected)
   const primaryAppProvider = gitProviders.find(
@@ -72,17 +97,11 @@ export function GitPanel() {
     const installationId = params.get("installation_id")
 
     if (setupAction === "installed" || installationId) {
-      syncGitRepos()
-        .then(() => {
-          setSetupSuccessMessage(
-            "GitHub App installed. Repositories are synced."
-          )
-          const url = new URL(window.location.href)
-          url.searchParams.delete("setup_action")
-          url.searchParams.delete("installation_id")
-          window.history.replaceState({}, "", url.toString())
-        })
-        .catch(() => {})
+      void runSync().then((synced) => {
+        if (!synced) return
+        setSetupSuccessMessage("GitHub App installed. Repositories are synced.")
+        dropUrlParams("setup_action", "installation_id")
+      })
       return
     }
 
@@ -92,26 +111,24 @@ export function GitPanel() {
     ) {
       const timer = setTimeout(() => {
         setIsProcessingCode(true)
-        completeGitHubAppSetup(code)
+        // The code and state work once, so a reload must not send them again.
+        dropUrlParams("code", "setup", "state")
+        completeGitHubAppSetup(code, params.get("state"))
           .then((app: any) => {
             const installUrl = app?.installUrl
             setSetupSuccessMessage(
               "GitHub App created. Next, install it on your account or organization."
             )
-            const url = new URL(window.location.href)
-            url.searchParams.delete("code")
-            url.searchParams.delete("setup")
-            url.searchParams.delete("state")
-            window.history.replaceState({}, "", url.toString())
             if (installUrl) {
               window.open(installUrl, "_blank")
             }
           })
           .catch((err: unknown) => {
             setSetupErrorMessage(
-              err instanceof Error
-                ? err.message
-                : "Failed to exchange GitHub App authorization code."
+              messageOf(
+                err,
+                "Failed to exchange GitHub App authorization code."
+              )
             )
           })
           .finally(() => {
@@ -120,29 +137,47 @@ export function GitPanel() {
       }, 0)
       return () => clearTimeout(timer)
     }
-  }, [completeGitHubAppSetup, syncGitRepos])
+  }, [completeGitHubAppSetup, runSync])
 
   // Auto-sync when window regains focus (e.g., returning from GitHub App installation in another tab)
   React.useEffect(() => {
     if (typeof window === "undefined") return
     const onFocus = () => {
       if (hasConnectedProviders) {
-        void syncGitRepos()
+        void runSync()
       }
     }
     window.addEventListener("focus", onFocus)
     return () => window.removeEventListener("focus", onFocus)
-  }, [hasConnectedProviders, syncGitRepos])
+  }, [hasConnectedProviders, runSync])
 
   const handleTriggerSync = async () => {
     if (!hasConnectedProviders) return
     setIsSyncing(true)
+    const synced = await runSync()
+    setIsSyncing(false)
+    setSyncedSuccess(synced)
+    if (synced) setTimeout(() => setSyncedSuccess(false), 2000)
+  }
+
+  const closeDisconnect = () => {
+    if (isDisconnecting) return
+    setProviderToDisconnect(null)
+    setDisconnectError(null)
+  }
+
+  const handleDisconnect = async () => {
+    if (!providerToDisconnect) return
+    setIsDisconnecting(true)
+    setDisconnectError(null)
     try {
-      await syncGitRepos()
-      setSyncedSuccess(true)
-      setTimeout(() => setSyncedSuccess(false), 2000)
+      await disconnectGitProvider(providerToDisconnect.id)
+      setSyncError(null)
+      setProviderToDisconnect(null)
+    } catch (err: unknown) {
+      setDisconnectError(messageOf(err, "Failed to disconnect GitHub."))
     } finally {
-      setIsSyncing(false)
+      setIsDisconnecting(false)
     }
   }
 
@@ -185,6 +220,16 @@ export function GitPanel() {
           >
             Dismiss
           </button>
+        </div>
+      )}
+
+      {syncError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 border border-destructive/30 bg-destructive/10 p-3.5 text-xs text-destructive"
+        >
+          <ShieldAlert className="size-4 shrink-0" />
+          <span>{syncError}</span>
         </div>
       )}
 
@@ -260,7 +305,7 @@ export function GitPanel() {
           {gitProviders.map((prov) => (
             <div
               key={prov.id}
-              className="flex items-center justify-between border-t border-border pt-3"
+              className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"
             >
               <div className="flex items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center bg-card">
@@ -344,7 +389,7 @@ export function GitPanel() {
       </div>
 
       {/* Reminder banner if app is connected but 0 repos synced */}
-      {hasConnectedProviders && syncedRepos.length === 0 && (
+      {hasConnectedProviders && syncedRepos.length === 0 && !syncError && (
         <div className="flex flex-col items-start justify-between gap-3 border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-600 sm:flex-row sm:items-center dark:text-amber-400">
           <div className="flex items-center gap-2">
             <ShieldAlert className="size-4 shrink-0" />
@@ -387,27 +432,34 @@ export function GitPanel() {
       {/* Disconnect Provider Confirmation Dialog */}
       <Dialog
         open={!!providerToDisconnect}
-        onOpenChange={(open) => !open && setProviderToDisconnect(null)}
+        onOpenChange={(open) => !open && closeDisconnect()}
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <ShieldAlert className="size-4 shrink-0" />
-              <span>Disconnect Git Provider?</span>
+              <span>Disconnect GitHub App?</span>
             </DialogTitle>
             <DialogDescription className="pt-1 text-xs leading-relaxed">
-              Revoking access to &ldquo;{providerToDisconnect?.name}&rdquo; will
-              stop automated push-to-deploy webhooks. Active running services
-              will remain unaffected.
+              This disconnects every account on the app:{" "}
+              {gitProviders.map((prov) => `@${prov.username}`).join(", ")}.
+              Pushes stop deploying. Running services keep running.
             </DialogDescription>
           </DialogHeader>
+
+          {disconnectError && (
+            <p role="alert" className="text-xs text-destructive">
+              {disconnectError}
+            </p>
+          )}
 
           <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setProviderToDisconnect(null)}
+              onClick={closeDisconnect}
+              disabled={isDisconnecting}
               className="text-xs"
             >
               Cancel
@@ -416,16 +468,12 @@ export function GitPanel() {
               type="button"
               variant="destructive"
               size="sm"
-              onClick={() => {
-                if (providerToDisconnect) {
-                  disconnectGitProvider(providerToDisconnect.id)
-                  setProviderToDisconnect(null)
-                }
-              }}
+              onClick={handleDisconnect}
+              disabled={isDisconnecting}
               className="gap-1.5 text-xs"
             >
               <Trash2 className="size-3.5" />
-              <span>Disconnect</span>
+              <span>{isDisconnecting ? "Disconnecting..." : "Disconnect"}</span>
             </Button>
           </DialogFooter>
         </DialogContent>

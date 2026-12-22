@@ -35,15 +35,8 @@ test.describe("Node detail page", () => {
       })
     )
 
-    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/traefik**`, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          config:
-            "http:\n  routers:\n    storefront:\n      rule: Host(`storefront.gettako.dev`)",
-        }),
-      })
+    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/traefik/files`, (route) =>
+      route.fulfill({ json: [] })
     )
 
     await page.route(

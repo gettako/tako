@@ -223,8 +223,16 @@ export async function getGitProviders(): Promise<GitProviderConfig[]> {
   }
 }
 
+/**
+ * Every provider is an account of the one GitHub App, so this disconnects them
+ * all. The server clears the providers and repositories itself.
+ */
 export async function disconnectGitProvider(id: string): Promise<void> {
-  await apiDelete(`/git/providers/${id}`)
+  await apiDelete("/github/app")
+  const { git_providers: stored } = await getSettings()
+  if (Array.isArray(stored) && stored.some((p) => p?.id === id)) {
+    throw new Error("The GitHub App is still connected. Try again.")
+  }
 }
 
 export async function getSyncedRepos(): Promise<SyncedGitRepo[]> {

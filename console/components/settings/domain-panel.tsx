@@ -1,7 +1,15 @@
 "use client"
 
 import * as React from "react"
-import { Check, CheckCircle2, Copy, Globe, Loader2, Save } from "lucide-react"
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Copy,
+  Globe,
+  Loader2,
+  Save,
+} from "lucide-react"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
@@ -71,13 +79,17 @@ export function DomainPanel() {
   const [customIp, setCustomIp] = React.useState(domainConfig.customDnsIp || "")
   const { errors, validate, clearError } = useZodForm(domainSchema)
 
+  // Keyed on each value: Verify reloads the config and must keep unsaved input.
+  const storedDomain = initialDomainConfig?.domain
+  const storedIp = initialDomainConfig?.customDnsIp
   React.useEffect(() => {
-    if (initialDomainConfig) {
-      setDomain(initialDomainConfig.domain)
-      setCustomIp(initialDomainConfig.customDnsIp || "")
-      setShowCustomIp(Boolean(initialDomainConfig.customDnsIp))
-    }
-  }, [initialDomainConfig])
+    if (storedDomain !== undefined) setDomain(storedDomain)
+  }, [storedDomain])
+  React.useEffect(() => {
+    if (storedIp === undefined) return
+    setCustomIp(storedIp)
+    setShowCustomIp(Boolean(storedIp))
+  }, [storedIp])
 
   const [verificationResult, setVerificationResult] = React.useState<{
     ok: boolean
@@ -91,6 +103,7 @@ export function DomainPanel() {
       : null
   )
   const [saved, setSaved] = React.useState(false)
+  const [saveError, setSaveError] = React.useState<string | null>(null)
   const [copiedIp, setCopiedIp] = React.useState(false)
 
   const isVerifying = verifyDomainMutation.isPending
@@ -99,8 +112,12 @@ export function DomainPanel() {
   const effectiveIp = customIp.trim() || detectedLeaderIp
 
   const handleVerifyDns = async () => {
+    if (!validate({ domain, customIp })) return
     try {
-      const res = await verifyDomainMutation.mutateAsync(domain.trim())
+      const res = await verifyDomainMutation.mutateAsync({
+        domain: domain.trim(),
+        expectedIp: customIp.trim() || undefined,
+      })
       setVerificationResult({
         ok: res.ok,
         message: res.message,
@@ -128,10 +145,21 @@ export function DomainPanel() {
     const valid = validate({ domain, customIp })
     if (!valid) return
 
-    await updateDomainMutation.mutateAsync({
-      domain: domain.trim(),
-      customDnsIp: customIp.trim(),
-    })
+    setSaved(false)
+    setSaveError(null)
+    try {
+      await updateDomainMutation.mutateAsync({
+        domain: domain.trim(),
+        customDnsIp: customIp.trim(),
+      })
+    } catch (err: unknown) {
+      setSaveError(
+        err instanceof Error
+          ? err.message
+          : "Failed to save the domain settings."
+      )
+      return
+    }
     setSaved(true)
     setTimeout(() => setSaved(false), 3000)
   }
@@ -259,7 +287,11 @@ export function DomainPanel() {
                       : "border-destructive/30 bg-destructive/10 text-destructive"
                   )}
                 >
-                  <CheckCircle2 className="size-3.5 shrink-0" />
+                  {verificationResult.ok ? (
+                    <CheckCircle2 className="size-3.5 shrink-0" />
+                  ) : (
+                    <AlertCircle className="size-3.5 shrink-0" />
+                  )}
                   <span className="font-mono text-xs leading-relaxed">
                     {verificationResult.message}
                   </span>
@@ -303,13 +335,19 @@ export function DomainPanel() {
                       {errors.customIp}
                     </FieldError>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Only changes the target shown above. Leave blank to use
-                      the detected master node IP ({detectedLeaderIp}).
+                      The address shown above and checked by Verify. Leave blank
+                      to use the detected master node IP ({detectedLeaderIp}).
                     </p>
                   </Field>
                 )}
               </div>
             </div>
+
+            {saveError && (
+              <p role="alert" className="text-xs text-destructive">
+                {saveError}
+              </p>
+            )}
 
             <div className="flex justify-end border-t border-border pt-3">
               <Button type="submit" size="sm" className="gap-1.5 text-xs">

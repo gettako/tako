@@ -74,17 +74,22 @@ export async function updateDomainConfig(
 
 export async function verifyDomain(
   domain: string,
-  ip?: string
+  expectedIp?: string
 ): Promise<VerifyDomainResult> {
   try {
-    const res = await apiPost<{ ok?: boolean; message?: string }>(
-      "/settings/domain/verify",
-      { domain, ip }
-    )
+    const res = await apiPost<{
+      ok?: boolean
+      dnsVerified?: boolean
+      message?: string
+    }>("/settings/domain/verify", { domain, expectedIp })
+    const ok = res.ok ?? res.dnsVerified ?? false
     return {
-      ok: res.ok ?? true,
+      ok,
       message:
-        res.message || `DNS A-Record verified successfully for ${domain}`,
+        res.message ||
+        (ok
+          ? `DNS A-Record verified successfully for ${domain}`
+          : `DNS for ${domain} is not verified.`),
     }
   } catch (err) {
     return {
@@ -98,13 +103,9 @@ export async function verifyDomain(
 }
 
 export async function getNodeTraefikFiles(
-  nodeId: string,
-  isMaster = false
+  nodeId: string
 ): Promise<TraefikConfigFileMeta[]> {
-  const data = await apiGet<TraefikConfigFileMeta[]>(
-    `/nodes/${nodeId}/traefik/files`
-  )
-  return isMaster ? data : data.filter((f) => f.name !== "tako.yml")
+  return apiGet<TraefikConfigFileMeta[]>(`/nodes/${nodeId}/traefik/files`)
 }
 
 export async function getNodeTraefikFile(
