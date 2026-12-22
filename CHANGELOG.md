@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
+
+## [0.6.0] - 2026-12-22
+
 ### Added
 - **Move a service to another node.** *Service Settings, Danger Zone, Move to node* deploys the running revision on the new node and removes the service from the old one only once that is live; a failed or cancelled move leaves it where it was. Databases, Compose stacks and services with volumes or bind mounts are refused with the reason. The dialog lists the DNS records to change, because a custom domain is down after the move until its record points to the new node. (#151)
 - **Service icons.** A service shows its uploaded logo, else the favicon of its primary domain, else the icon of its type. The master fetches and serves the favicon, only from public addresses, so opening the console contacts no service. (#169)
