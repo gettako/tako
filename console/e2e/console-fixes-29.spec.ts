@@ -60,12 +60,14 @@ test.describe("Console bug fixes (#29)", () => {
   }) => {
     await mockApi(page, { authenticated: true })
 
-    await page.route(`**/api/v1/services/${MOCK_SERVICE.id}/logs**`, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ logs: "" }),
-      })
+    await page.route(
+      `**/api/v1/services/${MOCK_SERVICE.id}/container-logs?**`,
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ logs: "" }),
+        })
     )
     await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, (route) =>
       route.fulfill({

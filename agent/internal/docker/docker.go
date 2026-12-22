@@ -392,6 +392,17 @@ func (c *Client) Logs(ctx context.Context, containerName string, tailLines int) 
 	}
 
 	target, err := c.resolveTarget(ctx, containerName)
+	if project, service, ok := ParseComposeTarget(containerName); ok && err != nil {
+		// An exited container still has its log.
+		all, _ := c.ListContainers(ctx, true)
+		if names := ComposeServiceContainers(all, project, service); len(names) > 0 {
+			target, err = names[0], nil
+		}
+	}
+	if err != nil {
+		return "", err
+	}
+	info, err := c.cli.ContainerInspect(ctx, target)
 	if err != nil {
 		return "", err
 	}
@@ -413,7 +424,15 @@ func (c *Client) Logs(ctx context.Context, containerName string, tailLines int) 
 	defer reader.Close()
 
 	var outBuf, errBuf bytes.Buffer
-	_, _ = stdcopy.StdCopy(&outBuf, &errBuf, reader)
+	if info.Config != nil && info.Config.Tty {
+		// With a TTY, Docker sends the output as it is, without the stream headers.
+		_, err = io.Copy(&outBuf, reader)
+	} else {
+		_, err = stdcopy.StdCopy(&outBuf, &errBuf, reader)
+	}
+	if err != nil && outBuf.Len()+errBuf.Len() == 0 {
+		return "", err
+	}
 
 	res := outBuf.String()
 	if errBuf.Len() > 0 {
