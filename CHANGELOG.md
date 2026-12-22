@@ -9,9 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
-## [0.6.3] - Unreleased
+## [0.6.3] - 2026-12-23
 
 Cleanup release: it fixes the low-priority bugs of the audit. No new features and no database migration.
+
+With it, no bug of the audit is left open: critical, high, medium and low are all closed. Many fixes were also checked on a live cluster; the rest rely on automated tests. The remaining feature requests wait until after 1.0.
 
 **Before you update**
 - Update the server and the console together. With an older server, service changes appear up to 15 seconds late.
