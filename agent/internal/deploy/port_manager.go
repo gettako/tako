@@ -3,10 +3,16 @@ package deploy
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 
+	"gettako.dev/tako/agent/internal/docker"
+	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/mount"
 	"github.com/docker/docker/api/types/network"
+	"github.com/docker/go-connections/nat"
 )
 
 // releaseServiceHostPort releases conflicting host port bindings for services that publish to host ports.
@@ -48,7 +54,7 @@ func (e *Executor) releaseServiceHostPort(
 		isServiceContainer := false
 		if c.Labels["tako.service.id"] == serviceID {
 			isServiceContainer = true
-		} else {
+		} else if !docker.OwnedByOther(c, serviceName) {
 			for _, n := range c.Names {
 				if strings.HasPrefix(n, prefix) || n == exactLegacy {
 					isServiceContainer = true
@@ -92,7 +98,7 @@ func (e *Executor) releaseServiceHostPort(
 		_ = e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{})
 		_ = e.dockerCli.ContainerRemove(ctx, c.ID, container.RemoveOptions{Force: true})
 
-		// Recreate container without host port bindings so it remains alive on Traefik network
+		// Recreate the container without this host port so it remains alive on Traefik network
 		cfg := inspect.Config
 		if cfg != nil {
 			cfg.Hostname = ""
@@ -103,10 +109,7 @@ func (e *Executor) releaseServiceHostPort(
 		recreated, createErr := e.dockerCli.ContainerCreate(
 			ctx,
 			cfg,
-			&container.HostConfig{
-				RestartPolicy: container.RestartPolicy{Name: "unless-stopped"},
-				PortBindings:  nil, // No host port binding
-			},
+			hostConfigWithoutPort(inspect, targetPort),
 			&network.NetworkingConfig{
 				EndpointsConfig: map[string]*network.EndpointSettings{
 					"tako-network": {},
@@ -122,4 +125,39 @@ func (e *Executor) releaseServiceHostPort(
 			sendLog("Deploy", fmt.Sprintf("Released host port %d by stopping preview container %s", targetPort, cName), false)
 		}
 	}
+}
+
+// hostConfigWithoutPort returns the container's own host config, volumes and limits included, minus
+// its bindings to hostPort.
+func hostConfigWithoutPort(inspect types.ContainerJSON, hostPort int) *container.HostConfig {
+	if inspect.ContainerJSONBase == nil || inspect.HostConfig == nil {
+		return &container.HostConfig{RestartPolicy: container.RestartPolicy{Name: "unless-stopped"}}
+	}
+	cfg := *inspect.HostConfig
+	cfg.PortBindings = nat.PortMap{}
+	for port, bindings := range inspect.HostConfig.PortBindings {
+		for _, b := range bindings {
+			if b.HostPort != strconv.Itoa(hostPort) {
+				cfg.PortBindings[port] = append(cfg.PortBindings[port], b)
+			}
+		}
+	}
+
+	// Volumes the image declares are only in Mounts; without a bind the new container gets empty ones.
+	configured := map[string]bool{}
+	for _, b := range cfg.Binds {
+		if parts := strings.Split(b, ":"); len(parts) > 1 {
+			configured[parts[1]] = true
+		}
+	}
+	for _, m := range cfg.Mounts {
+		configured[m.Target] = true
+	}
+	cfg.Binds = slices.Clone(cfg.Binds)
+	for _, m := range inspect.Mounts {
+		if m.Type == mount.TypeVolume && m.Name != "" && !configured[m.Destination] {
+			cfg.Binds = append(cfg.Binds, m.Name+":"+m.Destination)
+		}
+	}
+	return &cfg
 }

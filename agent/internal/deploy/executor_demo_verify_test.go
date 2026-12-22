@@ -13,6 +13,7 @@ import (
 // TestExecuteDeploy_DemoVerifyRepo tests real git clone and deployment lifecycle
 // for the official demo repository: https://github.com/supianidz/tako-demo-verify.
 func TestExecuteDeploy_DemoVerifyRepo(t *testing.T) {
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
 	executor := deploy.NewExecutor(nil) // nil docker client for simulated runtime
 	stream := &mockDeployStream{}
 

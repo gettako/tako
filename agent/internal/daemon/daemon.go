@@ -1307,21 +1307,8 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 	containerHost := "tako-app-" + serviceName
 	var containerHosts []string
 	if dockerCli != nil {
-		allResolved := dockerCli.ResolveAllContainers(ctx, containerHost)
-		if len(allResolved) > 0 {
-			containerHost = allResolved[0]
-			// Preserve all sibling replicas belonging to the active deployment revision
-			if idx := strings.LastIndex(containerHost, "-r"); idx > 0 {
-				revPrefix := containerHost[:idx+2]
-				for _, h := range allResolved {
-					if strings.HasPrefix(h, revPrefix) {
-						containerHosts = append(containerHosts, h)
-					}
-				}
-			}
-			if len(containerHosts) == 0 {
-				containerHosts = []string{containerHost}
-			}
+		if containerHosts = dockerCli.LiveReplicas(ctx, serviceName); len(containerHosts) > 0 {
+			containerHost = containerHosts[0]
 		}
 	}
 
@@ -1353,7 +1340,7 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 		MaintenanceMode: payload.MaintenanceMode,
 		Auth:            payload.Auth,
 	}
-	if err := traefik.SyncPreviewAuth(dynamicDir, serviceName, payload.Auth); err != nil {
+	if err := traefik.SyncPreviews(dynamicDir, serviceName, payload.Auth, payload.MaintenanceMode); err != nil {
 		return err
 	}
 	return traefik.WriteDynamicConfig(dynamicDir, cfg)

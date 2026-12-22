@@ -147,7 +147,7 @@ func (e *Executor) executeComposeDeploy(
 	serviceName string,
 	composeContent string,
 	sendLog func(step, msg string, isError bool),
-) error {
+) (err error) {
 	projectName := composeProjectName(serviceName)
 	projectDir := filepath.Join(composeBaseDir(), projectName)
 	if err := os.MkdirAll(projectDir, 0o700); err != nil {
@@ -155,12 +155,26 @@ func (e *Executor) executeComposeDeploy(
 	}
 
 	composePath := filepath.Join(projectDir, "compose.yml")
+	envPath := filepath.Join(projectDir, ".env")
 	deployed, _ := os.ReadFile(composePath) // what runs now, if anything
+	deployedEnv, _ := os.ReadFile(envPath)
+	up := false
+	defer func() {
+		if err == nil || up {
+			return
+		}
+		// Stop and remove read these files, so they must keep describing the stack that runs.
+		if deployed != nil {
+			_ = os.WriteFile(composePath, deployed, 0o644)
+			_ = os.WriteFile(envPath, deployedEnv, 0o600)
+		} else if left, _ := os.ReadFile(composePath); len(composeServiceNames(left)) == 0 {
+			_ = os.Remove(composePath)
+		}
+	}()
 	if err := os.WriteFile(composePath, []byte(composeContent), 0o644); err != nil {
 		return fmt.Errorf("failed to write compose file: %w", err)
 	}
 
-	envPath := filepath.Join(projectDir, ".env")
 	envContent := formatDotEnvContent(req.GetEnvVars())
 	if err := os.WriteFile(envPath, []byte(envContent), 0o600); err != nil {
 		return fmt.Errorf("failed to write compose .env file: %w", err)
@@ -189,9 +203,6 @@ func (e *Executor) executeComposeDeploy(
 			}
 			if strings.TrimSpace(req.GetDockerfile()) == "" {
 				if err := checkDetectedCompose(srcDir, repoFile, content, composeContent); err != nil {
-					if deployed != nil {
-						_ = os.WriteFile(composePath, deployed, 0o644) // stop and start still act on it
-					}
 					sendLog("Build", err.Error(), true)
 					return err
 				}
@@ -227,6 +238,7 @@ func (e *Executor) executeComposeDeploy(
 		sendLog("Deploy", fmt.Sprintf("Docker Compose deployment failed: %v", err), true)
 		return fmt.Errorf("docker compose up failed: %w", err)
 	}
+	up = true
 
 	dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
 	if dynamicDir == "" {
@@ -280,7 +292,7 @@ func (e *Executor) executeComposeDeploy(
 				break
 			}
 		}
-		_ = traefik.WriteDynamicConfig(dynamicDir, traefik.RouteConfig{
+		if err := traefik.WriteDynamicConfig(dynamicDir, traefik.RouteConfig{
 			ServiceName:     serviceName,
 			ConfigName:      serviceName,
 			ContainerName:   projectName,
@@ -290,7 +302,10 @@ func (e *Executor) executeComposeDeploy(
 			Network:         "tako-network",
 			MaintenanceMode: req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true",
 			Auth:            domainAuth,
-		})
+		}); err != nil {
+			sendLog("Routing", fmt.Sprintf("Domain routing failed: %v", err), true)
+			return fmt.Errorf("compose domain routing failed: %w", err)
+		}
 	}
 
 	sendLog("Live", fmt.Sprintf("Compose stack %s is live and running!", projectName), false)

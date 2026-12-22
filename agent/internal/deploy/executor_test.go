@@ -115,6 +115,7 @@ func TestExecuteDeploy_LocalGitRepo(t *testing.T) {
 }
 
 func TestExecuteDeploy_PublishToHost(t *testing.T) {
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
 	executor := deploy.NewExecutor(nil) // nil docker client for simulated run
 
 	stream := &mockDeployStream{}
