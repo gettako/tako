@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -36,6 +37,7 @@ type fakeDockerEngine struct {
 	pulledImages      []string
 	builtOpts         []types.ImageBuildOptions
 	cachedImages      map[string]bool
+	imageLabels       map[string]string
 	pullErr           error
 	buildErr          error
 	buildStreamBody   string
@@ -89,7 +91,10 @@ func (f *fakeDockerEngine) ImageInspectWithRaw(_ context.Context, imageID string
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.cachedImages[imageID] {
-		return types.ImageInspect{ID: "sha256:cached"}, nil, nil
+		raw, _ := json.Marshal(map[string]any{"Id": "sha256:cached", "Config": map[string]any{"Labels": f.imageLabels}})
+		var img types.ImageInspect
+		err := json.Unmarshal(raw, &img)
+		return img, raw, err
 	}
 	return types.ImageInspect{}, nil, errors.New("image not found")
 }
@@ -515,13 +520,38 @@ func TestHandleGitBuild_CachedAndImageBuild(t *testing.T) {
 		eng := newFakeDockerEngine()
 		eng.cachedImages["tako/app:abc12345"] = true
 		exec := newTestExecutor(eng)
-		hash, err := exec.handleGitBuild(context.Background(), &takov1.DeployRequest{
+		req := &takov1.DeployRequest{
 			ServiceName: "app",
 			CommitHash:  "abc12345",
 			Repository:  "https://example.invalid/unused.git",
-		}, "tako/app:abc12345", func(_, _ string, _ bool) {})
+		}
+		eng.imageLabels = map[string]string{buildInputsLabel: buildInputs(req, "abc12345")}
+		hash, err := exec.handleGitBuild(context.Background(), req, "tako/app:abc12345", func(_, _ string, _ bool) {})
 		if err != nil || hash != "abc12345" {
 			t.Fatalf("expected cached hit abc12345, got hash=%q err=%v", hash, err)
+		}
+	})
+
+	t.Run("rebuilds the same commit when the Dockerfile setting changed", func(t *testing.T) {
+		repoDir, commit := initLocalRepo(t, map[string]string{"README.md": "hello"})
+		eng := newFakeDockerEngine()
+		eng.cachedImages["tako/app:x"] = true
+		exec := newTestExecutor(eng)
+		build := func(dockerfile string) {
+			t.Helper()
+			req := &takov1.DeployRequest{ServiceName: "app", CommitHash: commit, Repository: repoDir, Dockerfile: dockerfile}
+			if _, err := exec.handleGitBuild(context.Background(), req, "tako/app:x", func(_, _ string, _ bool) {}); err != nil {
+				t.Fatal(err)
+			}
+			eng.imageLabels = eng.builtOpts[len(eng.builtOpts)-1].Labels
+		}
+		for i, step := range []struct {
+			dockerfile string
+			builds     int
+		}{{"FROM alpine:3.20\n", 1}, {"FROM alpine:3.20\n", 1}, {"FROM alpine:3.21\n", 2}} {
+			if build(step.dockerfile); len(eng.builtOpts) != step.builds {
+				t.Fatalf("deploy %d: %d builds so far, want %d", i+1, len(eng.builtOpts), step.builds)
+			}
 		}
 	})
 

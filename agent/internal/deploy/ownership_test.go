@@ -158,3 +158,67 @@ func TestCloneRepoChecksOutThePinnedCommitOrFails(t *testing.T) {
 		t.Errorf("a missing commit built %s", got)
 	}
 }
+
+func TestDeployWaitsAsLongAsTheConfiguredHealthCheck(t *testing.T) {
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+	eng := newFakeDockerEngine()
+	eng.inspectFn = func(_ string, call int) (types.ContainerJSON, error) {
+		status := "starting"
+		if call >= 70 {
+			status = "healthy"
+		}
+		return types.ContainerJSON{ContainerJSONBase: &types.ContainerJSONBase{State: &types.ContainerState{Running: true, Health: &types.Health{Status: status}}}}, nil
+	}
+	err := newTestExecutor(eng).ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
+		DeploymentId: "dep-1", ServiceId: "srv-web", ServiceName: "web", Image: "nginx", CommitHash: "11111111",
+		EnvVars: map[string]string{"TAKO_HEALTHCHECK_PATH": "/", "TAKO_HEALTHCHECK_INITIAL_DELAY": "60"},
+	}, nil)
+	if err != nil {
+		t.Fatalf("a service with an initial delay of 60s that is healthy after 70s failed: %v", err)
+	}
+}
+
+func TestFailedComposeDeployKeepsTheFilesOfTheRunningStack(t *testing.T) {
+	base := t.TempDir()
+	t.Setenv("TAKO_COMPOSE_DIR", base)
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+	var upErr error
+	ex := &Executor{composeRunner: func(context.Context, string, []string, func(string)) error { return upErr }}
+	deploy := func(service, compose, repo, value string) error {
+		env := map[string]string{"_TAKO_COMPOSE_FILE": compose, "VALUE": value}
+		if compose == "" {
+			env["_TAKO_COMPOSE_FROM_GIT"] = "1"
+		}
+		return ex.ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{DeploymentId: "dep-1", ServiceName: service, Repository: repo, EnvVars: env}, nil)
+	}
+	files := func() string {
+		a, _ := os.ReadFile(filepath.Join(base, "tako-app-stack", "compose.yml"))
+		b, _ := os.ReadFile(filepath.Join(base, "tako-app-stack", ".env"))
+		return string(a) + string(b)
+	}
+	const good = "services:\n  web:\n    image: nginx\n"
+	if err := deploy("stack", good, "", "one"); err != nil {
+		t.Fatal(err)
+	}
+	want := files()
+	if err := deploy("stack", "", filepath.Join(base, "no-such-repo"), "two"); err == nil {
+		t.Fatal("a missing repository deployed")
+	}
+	if got := files(); got != want {
+		t.Fatalf("after a failed checkout:\n%s\nwant:\n%s", got, want)
+	}
+	upErr = os.ErrInvalid
+	if err := deploy("stack", "services:\n  web:\n    image: broken\n", "", "two"); err == nil {
+		t.Fatal("a failed up deployed")
+	}
+	if got := files(); got != want {
+		t.Fatalf("after a failed up:\n%s\nwant:\n%s", got, want)
+	}
+
+	if err := deploy("fresh", "", filepath.Join(base, "no-such-repo"), ""); err == nil {
+		t.Fatal("a missing repository deployed")
+	}
+	if _, err := os.Stat(filepath.Join(base, "tako-app-fresh", "compose.yml")); !os.IsNotExist(err) {
+		t.Fatal("a first deploy that never got a compose file left an empty one behind")
+	}
+}

@@ -468,7 +468,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 		sendLog("Health check", "Verifying service container status...", false)
 		maxAttempts := 15
 		if healthConfig != nil {
-			maxAttempts = 35 // Allow up to 35s for health check warming up
+			maxAttempts = max(35, int(healthBudget(healthConfig)/time.Second))
 		}
 
 		for _, rName := range replicaNames {
@@ -626,6 +626,12 @@ func parseDomainAuth(env map[string]string) (traefik.DomainAuth, error) {
 		return nil, fmt.Errorf("invalid _TAKO_DOMAIN_AUTH: %w", err)
 	}
 	return auth, nil
+}
+
+// healthBudget is how long Docker can take to settle on healthy or unhealthy: the initial delay,
+// then every retry with its interval and timeout, plus the probe that was running when the delay ended.
+func healthBudget(h *container.HealthConfig) time.Duration {
+	return h.StartPeriod + time.Duration(h.Retries+1)*(h.Interval+h.Timeout)
 }
 
 // buildContainerHealthConfig builds a Docker container HealthConfig using protocol-appropriate

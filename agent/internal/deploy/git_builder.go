@@ -6,7 +6,9 @@ import (
 	"archive/tar"
 	"bufio"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -85,6 +87,14 @@ func normalizeRepoURL(raw string) string {
 	return s
 }
 
+const buildInputsLabel = "tako.build.inputs"
+
+// buildInputs identifies what an image is built from.
+func buildInputs(req *takov1.DeployRequest, commit string) string {
+	sum := sha256.Sum256([]byte(strings.Join([]string{normalizeRepoURL(req.GetRepository()), commit, strings.TrimSpace(req.GetDockerfile())}, "\x00")))
+	return hex.EncodeToString(sum[:])
+}
+
 // handleGitBuild clones the Git repository, resolves commits, and builds or caches the Docker image.
 func (e *Executor) handleGitBuild(
 	ctx context.Context,
@@ -94,9 +104,10 @@ func (e *Executor) handleGitBuild(
 ) (string, error) {
 	commitHash := req.GetCommitHash()
 
-	// Reuse existing cached image for this commit if explicitly specified and already built locally
+	// Reuse the image on this node when it was built from the same commit with the same Dockerfile setting.
 	if e.dockerCli != nil && commitHash != "" && commitHash != "main" && commitHash != "master" {
-		if _, _, err := e.dockerCli.ImageInspectWithRaw(ctx, targetImage); err == nil {
+		img, _, err := e.dockerCli.ImageInspectWithRaw(ctx, targetImage)
+		if err == nil && img.Config != nil && img.Config.Labels[buildInputsLabel] == buildInputs(req, commitHash) {
 			sendLog("Build", fmt.Sprintf("Using cached local image %s for commit %s", targetImage, commitHash), false)
 			return commitHash, nil
 		}
@@ -171,6 +182,7 @@ func (e *Executor) handleGitBuild(
 			Tags:       buildTags,
 			Dockerfile: dockerfileName,
 			Remove:     true,
+			Labels:     map[string]string{buildInputsLabel: buildInputs(req, actualHash)},
 		}
 
 		if auth := req.GetEnvVars()["_TAKO_REGISTRY_AUTH"]; auth != "" {
