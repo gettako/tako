@@ -24,9 +24,12 @@ func (o *Orchestrator) ActiveDeployments(ctx context.Context, nodeIDs []string) 
 		WHERE d.status IN ('queued', 'building', 'deploying') AND d.created_at > datetime('now', ?)`
 	args := []any{staleDeploymentWindow}
 	if len(nodeIDs) > 0 {
-		query += " AND s.node_id IN (?" + strings.Repeat(",?", len(nodeIDs)-1) + ")"
-		for _, id := range nodeIDs {
-			args = append(args, id)
+		in := " IN (?" + strings.Repeat(",?", len(nodeIDs)-1) + ")"
+		query += " AND (s.node_id" + in + " OR d.move_to" + in + ")" // a move involves both nodes
+		for range 2 {
+			for _, id := range nodeIDs {
+				args = append(args, id)
+			}
 		}
 	}
 	query += " ORDER BY d.created_at"
