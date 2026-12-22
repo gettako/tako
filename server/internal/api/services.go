@@ -629,7 +629,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					RespondError(w, http.StatusConflict, "service with this slug already exists")
 					return
 				}
-				RespondError(w, http.StatusInternalServerError, err.Error())
+				RespondError(w, deployErrorStatus(err), err.Error())
 				return
 			}
 
@@ -1431,7 +1431,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			dep, err := orch.TriggerDeployWithParams(r.Context(), id, req.Branch, req.CommitHash)
 			if err != nil {
-				RespondError(w, http.StatusInternalServerError, err.Error())
+				RespondError(w, deployErrorStatus(err), err.Error())
 				return
 			}
 

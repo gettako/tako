@@ -229,6 +229,8 @@ export function adaptNode(node: ApiNode): ClusterNode {
     kernelVersion: node.kernelVersion || undefined,
     agentConnected: Boolean(node.agentConnected),
     ingressStatus: node.ingressStatus,
+    draining: Boolean(node.draining),
+    drained: Boolean(node.drained),
     cpuPercent: Math.round((node.usage?.cpuPercent || 0) * 10) / 10,
     memoryPercent: Math.round(memoryPercent * 10) / 10,
     diskPercent: Math.round(diskPercent * 10) / 10,

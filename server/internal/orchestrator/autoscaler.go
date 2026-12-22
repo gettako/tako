@@ -47,6 +47,7 @@ func (o *Orchestrator) evaluateAutoScaling(ctx context.Context) {
 		       cooldown_seconds, memory_limit_mb
 		FROM services
 		WHERE auto_scaling_enabled = 1 AND status IN ('live', 'healthy')
+		  AND node_id NOT IN (SELECT id FROM nodes WHERE draining = 1)
 	`)
 	if err != nil {
 		return

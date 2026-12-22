@@ -6,6 +6,7 @@ import Link from "next/link"
 import { Check, Copy, Server } from "lucide-react"
 
 import { BackupsCard } from "@/components/dashboard/backups-card"
+import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
@@ -150,6 +151,7 @@ function NodeName({ node }: { node: ClusterNode }) {
       </Link>
       <span className="text-xs text-muted-foreground">{node.role}</span>
       <NodeIngressBadge status={node.ingressStatus} />
+      <NodeDrainBadge node={node} />
     </div>
   )
 }

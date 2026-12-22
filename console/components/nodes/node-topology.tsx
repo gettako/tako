@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { Maximize2, Minus, Plus } from "lucide-react"
 
+import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import { Button } from "@/components/ui/button"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -112,6 +113,7 @@ function NodeBox({
           </Link>
           <span className="text-xs text-muted-foreground">{node.role}</span>
           <NodeIngressBadge status={node.ingressStatus} />
+          <NodeDrainBadge node={node} />
         </div>
         <p className="mt-0.5 pl-4 text-xs text-muted-foreground">
           {describeIngress(node, services)}

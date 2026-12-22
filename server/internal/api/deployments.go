@@ -322,7 +322,7 @@ func registerDeploymentRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					RespondError(w, http.StatusBadRequest, err.Error())
 					return
 				}
-				RespondError(w, http.StatusInternalServerError, err.Error())
+				RespondError(w, deployErrorStatus(err), err.Error())
 				return
 			}
 

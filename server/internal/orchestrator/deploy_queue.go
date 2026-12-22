@@ -107,6 +107,10 @@ func (o *Orchestrator) startPipeline(srv db.Service, depID, previewDomain, previ
 	go func() {
 		defer release()
 		wait()
+		if o.moveTarget(context.Background(), depID) != "" {
+			o.moveSlots <- struct{}{}
+			defer func() { <-o.moveSlots }()
+		}
 		if o.deployQ.isCancelled(depID) {
 			o.deployQ.unregisterActive(depID)
 			return
