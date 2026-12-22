@@ -5,6 +5,7 @@ import { Check, Copy, AlertTriangle, ExternalLink } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { ServiceImageCheck } from "@/components/services/service-image-check"
+import { ServiceHealthHistory } from "@/components/services/service-health-history"
 import { ServiceMetricsChart } from "@/components/services/service-metrics-chart"
 import { CERTIFICATE_TONE_CLASS, describeCertificate } from "@/lib/certificate"
 import { lastExitLabel, resolveDomainContainer } from "@/lib/container"
@@ -233,6 +234,8 @@ export function ServiceOverviewTab({
           </span>
         </p>
       ) : null}
+
+      <ServiceHealthHistory serviceId={service.id} />
 
       {service.containerRuntime?.length ? (
         <section

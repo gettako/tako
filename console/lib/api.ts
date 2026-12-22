@@ -18,7 +18,7 @@ export const CUSTOM_EVENTS = {
   UNAUTHORIZED: "tako:unauthorized",
 } as const;
 
-import type { DomainCertificate, ImageCheck } from "@/types/platform";
+import type { DomainCertificate, HealthChange, ImageCheck } from "@/types/platform";
 
 export const API_BASE = "/api/v1" as const;
 
@@ -239,6 +239,7 @@ export interface ApiService {
   notes?: string;
   lastOomAt?: string;
   containers?: ApiContainerRuntime[];
+  health?: HealthChange;
   imageCheck?: ImageCheck;
   icon?: { url: string; uploaded: boolean };
   autoScaling?: ApiServiceAutoScaling;

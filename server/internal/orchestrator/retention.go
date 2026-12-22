@@ -78,6 +78,10 @@ func (c *RetentionCleaner) Prune(ctx context.Context, retentionDays int) {
 		log.Printf("[orchestrator] pruned %d old node metrics (>%d days)", rows, retentionDays)
 	}
 
+	if err := c.pruneHealth(ctx, time.Now()); err != nil {
+		log.Printf("[orchestrator] retention cleanup service_health error: %v", err)
+	}
+
 	if c.sessions != nil {
 		if pruned := c.sessions.PruneExpired(); pruned > 0 {
 			log.Printf("[orchestrator] pruned %d expired user sessions", pruned)

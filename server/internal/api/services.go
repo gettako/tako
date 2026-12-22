@@ -203,6 +203,8 @@ type ServiceResponse struct {
 	// Containers is the restart count and last exit of each running container, one for most services
 	// and one per container for Compose. Empty while the node is offline or the agent does not report it.
 	Containers []orchestrator.ContainerRuntime `json:"containers,omitempty"`
+	// Health is the state the service was last seen going into, and since when.
+	Health *orchestrator.HealthChange `json:"health,omitempty"`
 	// ImageCheck is the last "check for update" of an image service, gone after its next deploy.
 	ImageCheck *orchestrator.ImageCheck `json:"imageCheck,omitempty"`
 	// Icon is absent when the console should draw the type icon.
@@ -771,6 +773,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				if latest, ok := latestDeps[s.ID]; ok {
 					sResp.LastDeployment = &latest
 				}
+				if health, ok := orch.CurrentHealth(s.ID); ok {
+					sResp.Health = &health
+				}
 				applyServiceOps(&sResp, opsByService)
 				sResp.Icon = icons[s.ID]
 				if check, ok := imageChecks[s.ID]; ok {
@@ -840,6 +845,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			})
 			applyOOM(&sResp, orch.OOMSummaries(r.Context())[srv.ID])
 			applyServiceOps(&sResp, loadServiceOps(r, orch))
+			if health, ok := orch.CurrentHealth(srv.ID); ok {
+				sResp.Health = &health
+			}
 			sResp.Icon = orch.ServiceIcons(r.Context())[srv.ID]
 			if check, ok := orch.ImageChecks(r.Context())[srv.ID]; ok {
 				sResp.ImageCheck = &check
@@ -1341,6 +1349,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.With(RequireAdmin).Post("/{id}/move-node", handleMoveNode(orch))
 		r.With(RequireAdmin).Patch("/{id}/ops", handleUpdateServiceOps(orch))
 		r.Post("/{id}/image-check", handleCheckServiceImage(orch))
+		r.Get("/{id}/health-history", handleServiceHealthHistory(orch))
 		r.Get("/{id}/icon", handleGetServiceIcon(orch))
 		r.Put("/{id}/icon", handleUploadServiceIcon(orch))
 		r.Delete("/{id}/icon", handleResetServiceIcon(orch))
