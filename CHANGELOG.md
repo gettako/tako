@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
 ### Fixed
+- **Secret variables stay secret and are not lost.** Variables entered while creating a service are stored, a masked value never replaces the real one, and an edit is saved completely or not at all. Duplicate names are refused. (#298, #302, #304, #312, #322)
+- Changing variables through the API redeploys the service, whichever endpoint is used. (#293)
+- **Metrics say when they cannot be read** instead of showing invented or empty values, and the cluster chart shows its history again. (#320)
+- Access logs cover all nodes before the limit applies, answer 404 for an unknown service, and no longer include the raw proxy line. (#311, #318, #319)
+- Scheduled jobs with a range and a step, such as `1-30/5`, run. (#258)
+- Deleting or promoting a domain that does not exist no longer takes the primary mark off another domain. (#292)
+- Overlapping container restarts count correctly in the health history. (#294)
+- The API checks a project's slug and environment by the same rules as the console. (#344)
 - **The Logs tab of a service was always empty.** It shows the log again, in the order it was written, and says why when a log cannot be read. Compose services have a container picker. Logs of containers with a TTY and of exited Compose containers need the updated agent. (#239)
 - **A worker that restarts itself now and then no longer counts as restarting for five minutes.** A container is in a crash loop when it restarted three times within five minutes, whatever its total restart count. (#238)
 
