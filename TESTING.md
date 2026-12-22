@@ -9,8 +9,17 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-22, four-node cluster on
-`nightly+f239469`, covering the PRs merged since 0.5.0 (#199-#214):
+Latest partial pass: 2026-12-22 (second wave), four-node cluster on
+`nightly+3ae5d75`, covering the fixes and features merged after the
+first wave that day: dashboard reports failing services (#215),
+service CPU/memory summed over containers (#216), a Compose service
+without a path is refused when the repository file is a different
+stack (#217), topology canvas with drag, pan, zoom and heartbeat
+flow (#218), GitHub link in the navigation (#219), node drain with
+blockers and 409 for new work (#221), service health history
+(#222), plain-words console copy (#233) and the docs layout (#234).
+No regressions found; disposable services removed after. First wave
+that day, four-node cluster on `nightly+f239469`, covering the PRs merged since 0.5.0 (#199-#214):
 Compose telemetry complete on every poll and restart warnings on the
 cards (#171), image update check (#172), domain basic auth (#174),
 certificate state per domain (#170), snapshot pin/download/delete
@@ -389,12 +398,39 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   had restarted 112 times showed that flag with its last exit.
   This replaces the partial of 2026-12-21, when samples dropped
   in and out between polls (2026-12-22, #171)
-- ❌ Dashboard header ignores restarting containers: it said "All
-  systems operational" while two services were restart-looping and
-  the service-down alert was firing (2026-12-22, #215)
-- ❌ Service CPU/memory is one container's sample, not the service
-  total: multi-container values jump between polls and can read
-  0 MB for a running stack (2026-12-22, #216)
+- ✅ Dashboard header reports failing services: with a disposable
+  service in error state it showed a red "1 failed" badge, "Services
+  14/17 1 failed" and a banner naming the service and since when,
+  instead of "All systems operational" (2026-12-22, #215; the
+  failing state was the original finding that morning)
+- ✅ Service CPU/memory is the sum over all containers: values for
+  multi-container stacks were stable across polls (SIOPEN v4
+  1,131 MB, Poka about 1,503 MB) instead of jumping between single
+  containers (2026-12-22, #216)
+- ✅ A Compose service without a file path whose stored stack differs
+  from the repository file is refused before anything runs, naming
+  the missing services and the path that matches the stored stack;
+  no containers were created (2026-12-22, #217)
+- ✅ Node drain: preview lists blockers per service; draining moved
+  the one movable disposable service to the target, left Compose
+  stacks running with reasons, refused creating a service on the
+  draining node with 409 and a plain reason, and stop-draining
+  returned the node to normal (2026-12-22, #221)
+- ✅ Service health history: uptime and 24-hour/7-day timelines on
+  the service page; a disposable failing service recorded stopped
+  then down with the cause, 0% up (2026-12-22, #222)
+- ✅ Topology canvas: drag a node and its line follows, pan, zoom,
+  fit, reset layout, animated heartbeat flow on the lines
+  (2026-12-22, #218)
+- ✅ GitHub link in the navigation ("Star on GitHub") points at the
+  repository (2026-12-22, #219)
+- ✅ Console copy in plain words: the Compose editor header states
+  the real file ("Compose file: compose.infra.yaml"), settings and
+  dashboard no longer use invented subsystem names (2026-12-22,
+  #233)
+- ✅ Docs layout: content column sits next to its table of contents
+  with a normal gutter and a code block is one box with the copy
+  button inside (2026-12-22, #234)
 - ✅ Certificate state per domain: every custom domain reported a
   valid certificate with issuer, expiry and days left; generated
   sslip.io hosts are excluded by design. Expiring, default and
