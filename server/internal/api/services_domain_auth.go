@@ -113,7 +113,7 @@ func handleSetServiceDomainAuth(orch *orchestrator.Orchestrator) http.HandlerFun
 				}
 			}
 		}
-		res := newDomainResponse(updated)
+		res := newDomainResponse(updated, orch.DomainCertificates(r.Context()))
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "update_service_domain_auth",
 			TargetType: "service",

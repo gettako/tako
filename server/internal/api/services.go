@@ -150,6 +150,8 @@ type ServiceDomainResponse struct {
 	CreatedAt     string `json:"createdAt"`
 	// AuthUsers are the usernames HTTP basic auth lets in. Empty means the domain is open.
 	AuthUsers []string `json:"authUsers,omitempty"`
+	// Certificate is what Traefik served at the last check, unset before the first one.
+	Certificate *orchestrator.DomainCertificate `json:"certificate,omitempty"`
 	// Ingress is the ingress status of the node serving the domain: active, disabled (no Traefik),
 	// degraded (Traefik down) or unknown. Anything but active means the domain is not routed.
 	Ingress string `json:"ingress,omitempty"`
@@ -661,13 +663,14 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			domainsByService := make(map[string][]string)
 			domainDetailsByService := make(map[string][]ServiceDomainResponse)
+			certs := orch.DomainCertificates(r.Context())
 			if rows, err := orch.DB().QueryContext(r.Context(), "SELECT service_id, id, domain, ssl, is_primary, port, path, internal_path, target_service, certificate_type, created_at, basic_auth FROM service_domains"); err == nil {
 				for rows.Next() {
 					var sID string
 					var d db.ServiceDomain
 					if err := rows.Scan(&sID, &d.ID, &d.Domain, &d.Ssl, &d.IsPrimary, &d.Port, &d.Path, &d.InternalPath, &d.TargetService, &d.CertificateType, &d.CreatedAt, &d.BasicAuth); err == nil {
 						domainsByService[sID] = append(domainsByService[sID], d.Domain)
-						domainDetailsByService[sID] = append(domainDetailsByService[sID], newDomainResponse(d))
+						domainDetailsByService[sID] = append(domainDetailsByService[sID], newDomainResponse(d, certs))
 					}
 				}
 				_ = rows.Close()
@@ -798,9 +801,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			domainsDB, _ := orch.Queries().ListServiceDomains(r.Context(), srv.ID)
 			domains := make([]string, 0, len(domainsDB))
 			domainDetails := make([]ServiceDomainResponse, 0, len(domainsDB))
+			certs := orch.DomainCertificates(r.Context())
 			for _, d := range domainsDB {
 				domains = append(domains, d.Domain)
-				domainDetails = append(domainDetails, newDomainResponse(d))
+				domainDetails = append(domainDetails, newDomainResponse(d, certs))
 			}
 
 			envDB, _ := orch.Queries().ListServiceEnvVars(r.Context(), srv.ID)
@@ -1305,9 +1309,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			domains, _ := orch.Queries().ListServiceDomains(r.Context(), id)
 			domainStrings := make([]string, len(domains))
 			domainDetails := make([]ServiceDomainResponse, len(domains))
+			certs := orch.DomainCertificates(r.Context())
 			for i, d := range domains {
 				domainStrings[i] = d.Domain
-				domainDetails[i] = newDomainResponse(d)
+				domainDetails[i] = newDomainResponse(d, certs)
 			}
 			envVars, _ := orch.Queries().ListServiceEnvVars(r.Context(), id)
 			envResponses := make([]ServiceEnvVarResponse, len(envVars))

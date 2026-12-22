@@ -66,10 +66,25 @@ proxy's. Set `forwardedHeaders.trustedIPs` on the Traefik entry points to
 the proxy ranges so Traefik logs the real visitor address, otherwise every
 request resolves to the proxy's country, or to none.
 
+## Domain certificates
+
+TAKO reads the certificate Traefik actually serves for each HTTPS domain,
+by connecting to Traefik on the service's node. A healthy certificate is
+read every six hours, anything else every five minutes. The service page
+shows the issuer, the expiry date and the days left, and says so when:
+
+- the certificate has 14 days or less left, or has expired;
+- Traefik should have renewed it already and has not;
+- no certificate was issued, so Traefik serves its default one. Check that
+  the domain's DNS points at the node and that port `80` is open.
+
+The dashboard lists every domain in one of these states.
+
 ## Alerts
 
 Deployment results (live, failed and rolled back) are sent to Discord,
-Slack or Telegram. Configure channels under **Settings → Notifications**
+Slack or Telegram, and so is a certificate that comes within 14 days of
+expiry, once, and again if it expires. Configure channels under **Settings → Notifications**
 and use **Send Test Alert** to check each one; a test with no channel
 configured fails instead of reporting success. Node outages, security
 events and backup failures are not sent yet. The audit log in the

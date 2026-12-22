@@ -241,6 +241,24 @@ export interface ServiceDomain {
   createdAt?: string;
   /** Usernames HTTP basic auth lets in. Empty or unset means the domain is open. */
   authUsers?: string[];
+  /** What Traefik served at the last check. Unset before the first one. */
+  certificate?: DomainCertificate;
+}
+
+export interface DomainCertificate {
+  status:
+    | "valid"
+    | "expiring"
+    | "renewal_late"
+    | "expired"
+    | "default"
+    | "mismatch"
+    | "unchecked";
+  issuer?: string;
+  expiresAt?: string;
+  daysLeft: number;
+  error?: string;
+  checkedAt: string;
 }
 
 export interface ServiceResourceSpecs {
