@@ -5,6 +5,31 @@ All notable changes to TAKO will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Move a service to another node.** *Service Settings, Danger Zone, Move to node* deploys the running revision on the new node and removes the service from the old one only once that is live; a failed or cancelled move leaves it where it was. Databases, Compose stacks and services with volumes or bind mounts are refused with the reason. The dialog lists the DNS records to change, because a custom domain is down after the move until its record points to the new node. (#151)
+- **Service icons.** A service shows its uploaded logo, else the favicon of its primary domain, else the icon of its type. The master fetches and serves the favicon, only from public addresses, so opening the console contacts no service. (#169)
+- **Alert rules.** Notification channels can report node disk and memory, offline nodes, services that are down, and failed or overdue backups, with one message when a rule fires and one when it clears. Rules are under *Settings*. A delivery that a channel refuses is now recorded and shown. (#179)
+- **Cluster topology.** A third view on the Nodes page shows the master, its workers and the services on each, with offline agents marked. (#164)
+- **Backup age on the dashboard.** The last cluster snapshot and each service's last volume backup are listed with their age and location, and failed, overdue or missing backups are flagged. (#180)
+- **Delete, download and pin cluster snapshots.** Deleting removes every copy. (#166)
+- **Certificate state per domain.** The service page shows the issuer and validity of the certificate each domain is really served with, the dashboard lists the ones that need attention, and channels get an alert 14 days before expiry and at expiry. (#170)
+- **Password protection for a domain.** An admin can put HTTP basic auth in front of a service domain. The service's `sslip.io` addresses take the primary domain's users. (#174)
+- **Check for a newer image.** An image service can be compared with the registry's current image under its tag. Nothing is pulled or deployed. (#172)
+- **Diff when pasting a `.env`.** The preview shows what is added, changed and missing, with secrets masked. Missing variables stay unless you choose to delete them. (#175)
+
+### Changed
+- Snapshot retention no longer depends on the schedule. It defaults to 30 days, also deletes the S3 copy, and always keeps the 3 newest and pinned snapshots. (#166)
+- A raw `.env` that does not parse is refused with the line of the error instead of being saved. (#175)
+- Services that restarted recently or repeatedly are flagged. (#171)
+
+### Fixed
+- **Services whose names start the same affected each other.** With `web` and `web-api` on one node, stopping, removing or deploying `web` could also remove containers or routes of `web-api`. Nodes need the updated agent. (#210)
+- **Running containers dropped out of the metrics** because Docker's stats call took as long as the agent's timeout. (#171)
+- A restore lost service pins and notes and replaced the snapshot list. (#166)
+- A scheduled snapshot that failed left no record. (#180)
+
 ## [0.5.0] - 2026-12-21
 
 ### Added
