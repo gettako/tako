@@ -297,7 +297,7 @@ func uploadFileToPresignedURL(ctx context.Context, putURL, filePath string, size
 	req.ContentLength = sizeBytes
 	req.Header.Set("Content-Type", "application/gzip")
 
-	client := &http.Client{Timeout: 5 * time.Minute}
+	client := &http.Client{Timeout: transferTimeout}
 	resp, err := client.Do(req)
 	if err != nil {
 		return err
@@ -311,13 +311,16 @@ func uploadFileToPresignedURL(ctx context.Context, putURL, filePath string, size
 	return nil
 }
 
+// transferTimeout matches how long the master waits for a volume backup or restore.
+const transferTimeout = 6 * time.Hour
+
 func downloadFileFromPresignedURL(ctx context.Context, getURL, destPath string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
 	if err != nil {
 		return err
 	}
 
-	client := &http.Client{Timeout: 5 * time.Minute}
+	client := &http.Client{Timeout: transferTimeout}
 	resp, err := client.Do(req)
 	if err != nil {
 		return err
