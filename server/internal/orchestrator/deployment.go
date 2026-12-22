@@ -1200,6 +1200,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		// The service moved while this deployment waited in the queue.
 		srv.NodeID = cur.NodeID
 		previewDomain, previewURL = o.previewAddress(bgCtx, srv, srv.CommitHash, depID)
+		_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET url = ? WHERE id = ?", previewURL, depID)
 	}
 
 	// Check if active agent is connected for this node
