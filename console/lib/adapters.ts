@@ -533,6 +533,7 @@ export function adaptDomain(
     isPrimary: domain.primary,
     createdAt: domain.createdAt,
     authUsers: domain.authUsers,
+    certificate: domain.certificate,
   };
 }
 

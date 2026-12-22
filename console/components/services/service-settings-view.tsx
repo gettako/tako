@@ -73,6 +73,7 @@ import {
   parseWatchPathsInput,
 } from "@/services/services.service"
 import { useZodForm } from "@/hooks/use-zod-form"
+import { CERTIFICATE_TONE_CLASS, describeCertificate } from "@/lib/certificate"
 import { getServiceContainers, resolveDomainContainer } from "@/lib/container"
 import {
   checkDomainDns,
@@ -238,8 +239,10 @@ export function ServiceSettingsView({
   } | null>(null)
   const [authDomain, setAuthDomain] = React.useState<string | null>(null)
   // Read from the server's copy: the local list is only updated by edits made here.
+  const savedDomain = (domain: string) =>
+    service.domains?.find((d) => d.domain === domain)
   const domainAuthUsers = (domain: string) =>
-    service.domains?.find((d) => d.domain === domain)?.authUsers ?? []
+    savedDomain(domain)?.authUsers ?? []
   const [domainDeleteError, setDomainDeleteError] = React.useState<
     string | null
   >(null)
@@ -1218,6 +1221,9 @@ export function ServiceSettingsView({
                     const entryPoint = domainEntryPoint(dom)
                     const targetContainer = resolveDomainContainer(service, dom)
                     const url = domainUrl(dom)
+                    const certificate = describeCertificate(
+                      savedDomain(dom.domain)?.certificate
+                    )
                     const isProtected = domainAuthUsers(dom.domain).length > 0
 
                     return (
@@ -1261,17 +1267,19 @@ export function ServiceSettingsView({
                             {!domainsNotRouted(targetNode) && (
                               <span
                                 className={cn(
-                                  "flex items-center gap-1",
-                                  secure ? "text-emerald-500" : "text-amber-500"
+                                  "flex w-full items-center gap-1",
+                                  secure
+                                    ? CERTIFICATE_TONE_CLASS[certificate.tone]
+                                    : "text-amber-700 dark:text-amber-400"
                                 )}
                               >
-                                {secure ? (
-                                  <ShieldCheck className="size-3" />
+                                {secure && certificate.tone === "ok" ? (
+                                  <ShieldCheck className="size-3 shrink-0" />
                                 ) : (
-                                  <ShieldOff className="size-3" />
+                                  <ShieldOff className="size-3 shrink-0" />
                                 )}
                                 <span>
-                                  {secure ? "TLS active" : "TLS disabled"}
+                                  {secure ? certificate.text : "TLS disabled"}
                                 </span>
                               </span>
                             )}

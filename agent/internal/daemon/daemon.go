@@ -931,6 +931,25 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
+		if rawPayload, ok := strings.CutPrefix(action, traefik.CertificateCheckActionPrefix); ok {
+			var domains []string
+			actResp := &takov1.ContainerActionResponse{}
+			if err := json.Unmarshal([]byte(rawPayload), &domains); err != nil {
+				actResp.Message = "invalid certificate check payload"
+			} else {
+				resBytes, _ := json.Marshal(traefik.CheckCertificates(ctx, traefik.TLSAddrs, domains))
+				actResp.Success, actResp.Message = true, string(resBytes)
+			}
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: actResp,
+				},
+			})
+			return
+		}
+
 		if rawPayload, ok := strings.CutPrefix(action, docker.ImageCheckActionPrefix); ok {
 			var payload docker.ImageCheckRequest
 			actResp := &takov1.ContainerActionResponse{}
