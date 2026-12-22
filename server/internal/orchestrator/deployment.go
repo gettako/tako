@@ -63,6 +63,12 @@ type DeploymentConfigSnapshot struct {
 	HealthCheckTimeout      int64  `json:"healthCheckTimeout,omitempty"`
 	HealthCheckRetries      int64  `json:"healthCheckRetries,omitempty"`
 	HealthCheckInitialDelay int64  `json:"healthCheckInitialDelay,omitempty"`
+	// What is built and mounted. nil means the snapshot predates it, so a rollback leaves it alone.
+	ComposeFile  *string `json:"composeFile,omitempty"`
+	Dockerfile   *string `json:"dockerfile,omitempty"`
+	BuildCommand *string `json:"buildCommand,omitempty"`
+	Volumes      *string `json:"volumes,omitempty"`
+	PortMappings *string `json:"portMappings,omitempty"`
 	// Env holds the service env vars exactly as stored (secrets stay encrypted). nil means the
 	// snapshot predates env capture, so a rollback leaves the current env untouched.
 	Env []SnapshotEnvVar `json:"env,omitempty"`
@@ -87,6 +93,11 @@ func (o *Orchestrator) marshalDeploymentConfigSnapshot(ctx context.Context, srv 
 		HealthCheckTimeout:      srv.HealthCheckTimeout,
 		HealthCheckRetries:      srv.HealthCheckRetries,
 		HealthCheckInitialDelay: srv.HealthCheckInitialDelay,
+		ComposeFile:             &srv.ComposeFile,
+		Dockerfile:              &srv.Dockerfile,
+		BuildCommand:            &srv.BuildCommand,
+		Volumes:                 &srv.Volumes,
+		PortMappings:            &srv.PortMappings,
 	}
 	if envDB, err := o.queries.ListServiceEnvVars(ctx, srv.ID); err == nil {
 		snap.Env = make([]SnapshotEnvVar, 0, len(envDB))
@@ -612,6 +623,13 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 			p.Slug = "srv-" + randomHex(4)
 		}
 	}
+	o.moveMu.Lock() // no move or other create may take the name meanwhile
+	defer o.moveMu.Unlock()
+	if taken, err := o.slugTaken(ctx, p.NodeID, p.Slug, ""); err != nil {
+		return nil, err
+	} else if taken != "" {
+		return nil, fmt.Errorf("%w: %s", ErrSlugTaken, taken)
+	}
 	p.Type = NormalizeServiceType(p.Type, p.Image, p.Repository, p.ComposeFile)
 	if p.Branch == "" {
 		p.Branch = "main"
@@ -1016,12 +1034,7 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 		payload.Routes = routes
 		payload.HealthCheckPath = ""
 	}
-	payloadBytes, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-
-	return o.DispatchContainerAction(ctx, srv.NodeID, "tako-app-"+srv.Slug, "sync-routes:"+string(payloadBytes))
+	return o.sendRoutes(ctx, srv, payload)
 }
 
 // RecordSkippedDeployment persists a skipped deployment record when a webhook push does not match watch paths.
@@ -1613,12 +1626,32 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			return
 		}
 
+		finished, timedOut := doneCh, false
+		select {
+		case <-pipeCtx.Done():
+		case <-doneCh:
+		case <-time.After(o.deployTimeout):
+			// The agent still works on it and would put it live later. Its answer decides.
+			timedOut = true
+			_ = o.DispatchContainerAction(bgCtx, srv.NodeID, depID, "cancel-deploy")
+			select {
+			case <-pipeCtx.Done():
+			case <-doneCh:
+			case <-time.After(o.deployCancelGrace):
+			}
+		}
+		stepsMu.Lock()
+		if timedOut && !slices.ContainsFunc(stepsState, func(s DeploymentStepJSON) bool { return s.Name == "Live" }) {
+			finished = nil // whatever ended it, it ran out of time
+		}
+		stepsMu.Unlock()
+
 		select {
 		case <-pipeCtx.Done():
 			// Cancelled while active; CancelDeployment has already persisted status="cancelled"
 			// and preserved the previous live service state. Never overwrite with failed or trigger rollback.
 			return
-		case <-doneCh:
+		case <-finished:
 			if o.deployQ.isCancelled(depID) || pipeCtx.Err() != nil {
 				return
 			}
@@ -1781,7 +1814,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				}
 			}
 			return
-		case <-time.After(15 * time.Minute):
+		default:
 			logMsg := fmt.Sprintf("[%s] Error: Deployment timeout after 15 minutes\n", time.Now().Format("15:04:05"))
 			_ = o.queries.AppendDeploymentLog(bgCtx, db.AppendDeploymentLogParams{
 				ID:     depID,
@@ -1869,11 +1902,11 @@ func (o *Orchestrator) GetDeployment(ctx context.Context, depID string) (db.Depl
 	return o.queries.GetDeploymentByID(ctx, depID)
 }
 
-// ErrInvalidRollbackTarget indicates a deployment cannot be used as a rollback target (e.g. failed).
 // ErrNodeNotFound means a service was asked to run on a node that is not registered.
 var ErrNodeNotFound = errors.New("node not found")
 
-var ErrInvalidRollbackTarget = errors.New("cannot rollback to a failed deployment")
+// ErrInvalidRollbackTarget means the deployment to go back to never went live.
+var ErrInvalidRollbackTarget = errors.New("cannot roll back to a deployment that never went live")
 
 // ErrDeploymentNotCancellable indicates a deployment is already in a terminal state and cannot be cancelled.
 var ErrDeploymentNotCancellable = errors.New("deployment cannot be cancelled in its current state")
@@ -2025,7 +2058,9 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 	if err != nil {
 		return nil, fmt.Errorf("deployment %s not found: %w", depID, err)
 	}
-	if targetDep.Status == "failed" {
+	switch targetDep.Status {
+	case "live", "healthy", "superseded":
+	default: // its configuration was never seen working
 		return nil, fmt.Errorf("%w: %s", ErrInvalidRollbackTarget, depID)
 	}
 
@@ -2065,6 +2100,14 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 				srv.HealthCheckRetries = snap.HealthCheckRetries
 			}
 			srv.HealthCheckInitialDelay = snap.HealthCheckInitialDelay
+			for field, was := range map[*string]*string{
+				&srv.ComposeFile: snap.ComposeFile, &srv.Dockerfile: snap.Dockerfile, &srv.BuildCommand: snap.BuildCommand,
+				&srv.Volumes: snap.Volumes, &srv.PortMappings: snap.PortMappings,
+			} {
+				if was != nil {
+					*field = *was
+				}
+			}
 			if snap.Env != nil {
 				o.restoreServiceEnv(ctx, srv.ID, snap.Env)
 			}
@@ -2084,6 +2127,11 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 			health_check_timeout = ?,
 			health_check_retries = ?,
 			health_check_initial_delay = ?,
+			compose_file = ?,
+			dockerfile = ?,
+			build_command = ?,
+			volumes = ?,
+			port_mappings = ?,
 			updated_at = CURRENT_TIMESTAMP
 		WHERE id = ?`,
 		srv.CommitHash,
@@ -2095,6 +2143,11 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 		srv.HealthCheckTimeout,
 		srv.HealthCheckRetries,
 		srv.HealthCheckInitialDelay,
+		srv.ComposeFile,
+		srv.Dockerfile,
+		srv.BuildCommand,
+		srv.Volumes,
+		srv.PortMappings,
 		srv.ID,
 	)
 

@@ -187,11 +187,7 @@ func (o *Orchestrator) RemoveServiceRoutes(ctx context.Context, serviceID string
 	if srv.Type == "database" {
 		return nil
 	}
-	raw, err := json.Marshal(ServiceRouteSyncPayload{ServiceName: srv.Slug})
-	if err != nil {
-		return err
-	}
-	return o.DispatchContainerAction(ctx, srv.NodeID, "tako-app-"+srv.Slug, "sync-routes:"+string(raw))
+	return o.sendRoutes(ctx, srv, ServiceRouteSyncPayload{ServiceName: srv.Slug})
 }
 
 // HasLiveDeployment reports whether the service has a deployment that went live, i.e. whether

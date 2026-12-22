@@ -195,6 +195,8 @@ type ServiceEnvVarResponse struct {
 // ServiceResponse is the comprehensive API model for an application or database service workload.
 type ServiceResponse struct {
 	ID string `json:"id"`
+	// Warning says what an update stored but could not apply to the node yet.
+	Warning string `json:"warning,omitempty"`
 	// OOMKills is how many times the kernel killed the service for exceeding its memory limit in the
 	// last 24 hours; LastOOMAt is the latest of them. Docker restarts the container, so the status
 	// alone does not show it.
@@ -645,6 +647,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				MemoryLimitMB:    createMem,
 			})
 			if err != nil {
+				if errors.Is(err, orchestrator.ErrSlugTaken) {
+					RespondError(w, http.StatusConflict, err.Error())
+					return
+				}
 				if isSQLiteUniqueErr(err) {
 					RespondError(w, http.StatusConflict, "service with this slug already exists")
 					return
@@ -1072,6 +1078,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						RespondError(w, http.StatusBadRequest, err.Error())
 						return
 					}
+					if _, _, err := normalizeDomainPaths(d.Path, d.InternalPath); err != nil {
+						RespondError(w, http.StatusBadRequest, err.Error())
+						return
+					}
 				}
 			}
 
@@ -1166,7 +1176,6 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					MinReplicas:             minRPtr,
 					MaxReplicas:             maxRPtr,
 					TargetCPUPercent:        targetCPUPtr,
-					MaintenanceMode:         req.MaintenanceMode,
 					HealthCheckPath:         req.HealthCheckPath,
 					HealthCheckPort:         req.HealthCheckPort,
 					HealthCheckInterval:     req.HealthCheckInterval,
@@ -1180,6 +1189,14 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					return
 				}
 				srv = *updated
+				if req.MaintenanceMode != nil && *req.MaintenanceMode != (srv.MaintenanceMode != 0) {
+					switched, err := setMaintenance(r.Context(), orch, srv, *req.MaintenanceMode)
+					if err != nil {
+						RespondError(w, http.StatusBadGateway, err.Error())
+						return
+					}
+					srv = *switched
+				}
 
 				// Dispatch live limit update to active container
 				if cpuPtr != nil || memPtr != nil || swapPtr != nil {
@@ -1203,6 +1220,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 			}
 
+			routeWarning := ""
 			targetStatus := req.Status
 			action := strings.ToLower(strings.TrimSpace(req.Action))
 
@@ -1219,31 +1237,41 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					ID:     id,
 					Status: targetStatus,
 				})
+				// The status changes first so that nothing takes the stop for a crash.
+				undoStatus := func(message string) {
+					_ = orch.Queries().UpdateServiceStatus(context.WithoutCancel(r.Context()), db.UpdateServiceStatusParams{ID: id, Status: srv.Status})
+					orch.RequestPlaceholderSync(srv.NodeID)
+					RespondError(w, http.StatusBadGateway, message)
+				}
 				containerName := "tako-app-" + srv.Slug
 				if targetStatus == "stopped" || action == "stop" {
-					_ = orch.DispatchContainerAction(r.Context(), srv.NodeID, containerName, "stop")
+					// A container that is already gone is as stopped as it gets.
+					if err := orch.DispatchContainerAction(r.Context(), srv.NodeID, containerName, "stop"); err != nil && !strings.Contains(err.Error(), "No such container") {
+						undoStatus("The agent did not stop the service: " + err.Error())
+						return
+					}
 					// A stopped service keeps no route, so its domains fall back to the placeholder
 					// instead of Traefik's bare 502.
-					_ = orch.RemoveServiceRoutes(r.Context(), id)
+					if err := orch.RemoveServiceRoutes(r.Context(), id); err != nil {
+						orch.RequestPlaceholderSync(srv.NodeID)
+						RespondError(w, http.StatusBadGateway, "The service is stopped, but its routes are still there: "+err.Error())
+						return
+					}
 				} else if targetStatus == "healthy" || targetStatus == "running" {
 					dispatchAction := "restart"
 					if srv.Status == "stopped" || action == "start" {
 						dispatchAction = "start"
 					}
-					dispatchErr := orch.DispatchContainerAction(r.Context(), srv.NodeID, containerName, dispatchAction)
-					if action == "restart" && dispatchErr != nil {
-						// The restart did not happen, so the service is not healthy:
-						// put the previous status back and say so.
-						_ = orch.Queries().UpdateServiceStatus(r.Context(), db.UpdateServiceStatusParams{
-							ID:     id,
-							Status: srv.Status,
-						})
-						orch.RequestPlaceholderSync(srv.NodeID)
-						RespondError(w, http.StatusBadGateway, "The agent did not restart the service: "+dispatchErr.Error())
+					if err := orch.DispatchContainerAction(r.Context(), srv.NodeID, containerName, dispatchAction); err != nil {
+						undoStatus("The agent did not " + dispatchAction + " the service: " + err.Error())
 						return
 					}
 					if srv.Status == "stopped" && orch.HasLiveDeployment(r.Context(), id) {
-						_ = orch.SyncServiceRoutes(r.Context(), id)
+						if err := orch.SyncServiceRoutes(r.Context(), id); err != nil {
+							orch.RequestPlaceholderSync(srv.NodeID)
+							RespondError(w, http.StatusBadGateway, "The service is started, but its routes are not back: "+err.Error())
+							return
+						}
 					}
 				}
 				srv.Status = targetStatus
@@ -1266,7 +1294,16 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						basicAuth[d.Domain] = d.BasicAuth
 					}
 				}
-				_, _ = orch.DB().ExecContext(r.Context(), "DELETE FROM service_domains WHERE service_id = ?", id)
+				tx, err := orch.DB().BeginTx(r.Context(), nil)
+				if err != nil {
+					RespondError(w, http.StatusInternalServerError, err.Error())
+					return
+				}
+				defer func() { _ = tx.Rollback() }()
+				if _, err := tx.ExecContext(r.Context(), "DELETE FROM service_domains WHERE service_id = ?", id); err != nil {
+					RespondError(w, http.StatusInternalServerError, err.Error())
+					return
+				}
 				for _, d := range *req.Domains {
 					domName := strings.TrimSpace(strings.ToLower(d.Domain))
 					if domName == "" {
@@ -1277,10 +1314,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						port = 80
 					}
 					target, _ := orchestrator.ResolveDomainTarget(srv, d.TargetService)
-					path, internalPath, perr := normalizeDomainPaths(d.Path, d.InternalPath)
-					if perr != nil {
-						continue
-					}
+					path, internalPath, _ := normalizeDomainPaths(d.Path, d.InternalPath) // checked above
 					sslVal := int64(1)
 					if d.SSL != nil && !*d.SSL {
 						sslVal = 0
@@ -1289,7 +1323,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					if d.IsPrimary {
 						isPri = 1
 					}
-					_, _ = orch.Queries().CreateServiceDomain(r.Context(), db.CreateServiceDomainParams{
+					_, err := orch.Queries().WithTx(tx).CreateServiceDomain(r.Context(), db.CreateServiceDomainParams{
 						ID:              "dom-" + randomHexID(8),
 						ServiceID:       id,
 						Domain:          domName,
@@ -1301,14 +1335,23 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						CertificateType: "letsencrypt",
 						TargetService:   target,
 					})
-					if auth := basicAuth[domName]; auth != "" {
-						_, _ = orch.DB().ExecContext(r.Context(), "UPDATE service_domains SET basic_auth = ? WHERE service_id = ? AND domain = ?", auth, id, domName)
+					if auth := basicAuth[domName]; err == nil && auth != "" {
+						_, err = tx.ExecContext(r.Context(), "UPDATE service_domains SET basic_auth = ? WHERE service_id = ? AND domain = ?", auth, id, domName)
+					}
+					if isSQLiteUniqueErr(err) {
+						RespondError(w, http.StatusConflict, "domain already exists: "+domName)
+						return
+					}
+					if err != nil {
+						RespondError(w, http.StatusInternalServerError, err.Error())
+						return
 					}
 				}
-				orch.RequestPlaceholderSync(srv.NodeID)
-				if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
-					_ = orch.SyncServiceRoutes(r.Context(), id)
+				if err := tx.Commit(); err != nil {
+					RespondError(w, http.StatusInternalServerError, err.Error())
+					return
 				}
+				routeWarning = applyDomainRoutes(r.Context(), orch, srv)
 			}
 
 			domains, _ := orch.Queries().ListServiceDomains(r.Context(), id)
@@ -1330,9 +1373,11 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 			}
 
-			RespondJSON(w, http.StatusOK, mapServiceToResponse(srv, domainStrings, envResponses, ServiceEnrichment{
+			res := mapServiceToResponse(srv, domainStrings, envResponses, ServiceEnrichment{
 				DomainDetails: domainDetails,
-			}))
+			})
+			res.Warning = routeWarning
+			RespondJSON(w, http.StatusOK, res)
 		})
 
 		// POST /api/v1/services/{id}/maintenance
@@ -1350,7 +1395,8 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 		r.Post("/{id}/maintenance", func(w http.ResponseWriter, r *http.Request) {
 			id := chi.URLParam(r, "id")
-			if _, err := orch.Queries().GetServiceByID(r.Context(), id); err != nil {
+			srv, err := orch.Queries().GetServiceByID(r.Context(), id)
+			if err != nil {
 				RespondError(w, http.StatusNotFound, "service not found")
 				return
 			}
@@ -1361,50 +1407,11 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				RespondError(w, http.StatusBadRequest, "invalid request body")
 				return
 			}
-			updated, err := orch.UpdateService(r.Context(), id, orchestrator.UpdateServiceParams{
-				MaintenanceMode: &req.Enabled,
-			})
+			updated, err := setMaintenance(r.Context(), orch, srv, req.Enabled)
 			if err != nil {
-				RespondError(w, http.StatusInternalServerError, err.Error())
+				RespondError(w, http.StatusBadGateway, err.Error())
 				return
 			}
-
-			// Update service status cleanly for maintenance enable/disable
-			nextStatus := updated.Status
-			if req.Enabled {
-				nextStatus = "maintenance"
-			} else {
-				// Restore real health status when disabling maintenance mode
-				hasLive := false
-				if deps, depErr := orch.Queries().ListDeploymentsByService(r.Context(), updated.ID); depErr == nil {
-					for _, d := range deps {
-						if d.Status == "live" || d.Status == "healthy" {
-							hasLive = true
-							break
-						}
-					}
-				}
-				if !hasLive {
-					if _, hasTelemetry := orch.GetLatestServiceTelemetry(updated.ID, updated.Slug); hasTelemetry {
-						hasLive = true
-					}
-				}
-				if hasLive {
-					nextStatus = "healthy"
-				} else if updated.Status == "maintenance" || updated.Status == "unhealthy" {
-					nextStatus = "stopped"
-				}
-			}
-			if nextStatus != updated.Status {
-				_ = orch.Queries().UpdateServiceStatus(r.Context(), db.UpdateServiceStatusParams{
-					ID:     updated.ID,
-					Status: nextStatus,
-				})
-				updated.Status = nextStatus
-			}
-
-			// Push Traefik route update immediately (503 empty backend when enabled, restored container backend when disabled)
-			_ = orch.SyncServiceRoutes(r.Context(), updated.ID)
 
 			domainsDB, _ := orch.Queries().ListServiceDomains(r.Context(), updated.ID)
 			domains := make([]string, 0, len(domainsDB))
