@@ -203,3 +203,24 @@ test("a template with a database gets a password of its own", async ({
   expect(passwords[1]).not.toBe(passwords[0])
   expect(created[0].composeFile).toContain("${POSTGRES_PASSWORD}")
 })
+
+// #321: the browser gives up on an event stream for good after an answer that is not 200.
+test("event streams come back after a proxy error", async ({ page }) => {
+  await mockApi(page)
+  let calls = 0
+  await page.route("**/api/v1/events/nodes", (route) => {
+    calls++
+    return calls === 1
+      ? route.fulfill({ status: 502, body: "Bad Gateway" })
+      : route.fulfill({
+          contentType: "text/event-stream",
+          body: `event: snapshot\ndata: ${JSON.stringify([
+            { ...MOCK_NODE, name: "renamed-node" },
+          ])}\n\n`,
+        })
+  })
+  await page.goto("/dashboard")
+  await expect(page.getByText("renamed-node").first()).toBeVisible({
+    timeout: 15_000,
+  })
+})

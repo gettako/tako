@@ -818,10 +818,6 @@ export function ServiceSettingsView({
 
   // Remove a backup plan
   const handleRemoveBackupPlan = async (idToRemove: string) => {
-    if (backupConfigs.length <= 1) {
-      alert("At least one backup configuration plan is required.")
-      return
-    }
     const nextList = backupConfigs.filter((c) => c.id !== idToRemove)
     setBackupConfigs(nextList)
 
@@ -2338,20 +2334,18 @@ export function ServiceSettingsView({
                                     <Edit2 className="size-3 text-muted-foreground" />
                                   </Button>
 
-                                  {backupConfigs.length > 1 && (
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() =>
-                                        handleRemoveBackupPlan(plan.id)
-                                      }
-                                      title="Delete Plan"
-                                      className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                    >
-                                      <Trash2 className="size-3" />
-                                    </Button>
-                                  )}
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() =>
+                                      handleRemoveBackupPlan(plan.id)
+                                    }
+                                    title="Delete Plan"
+                                    className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                  >
+                                    <Trash2 className="size-3" />
+                                  </Button>
                                 </div>
                               </td>
                             </tr>

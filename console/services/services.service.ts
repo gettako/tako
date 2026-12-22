@@ -328,16 +328,12 @@ export async function getServiceMetrics(
   serviceId: string,
   range = "1h"
 ): Promise<ServiceMetricPoint[]> {
-  try {
-    const res = await apiGet<
-      ServiceMetricPoint[] | { points?: ServiceMetricPoint[] }
-    >(`/services/${encodeURIComponent(serviceId)}/metrics?range=${range}`)
-    if (Array.isArray(res)) return res
-    if (res && Array.isArray(res.points)) return res.points
-    return []
-  } catch {
-    return []
-  }
+  const res = await apiGet<
+    ServiceMetricPoint[] | { points?: ServiceMetricPoint[] }
+  >(`/services/${encodeURIComponent(serviceId)}/metrics?range=${range}`)
+  if (Array.isArray(res)) return res
+  if (res && Array.isArray(res.points)) return res.points
+  return []
 }
 
 export async function getServiceBackups(

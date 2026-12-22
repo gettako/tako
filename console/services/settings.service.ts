@@ -5,6 +5,7 @@ import {
   apiPatch,
   apiPost,
   apiPut,
+  apiRequest,
   type ApiAlertRule,
   type ApiAlerts,
   type ApiBackupStatus,
@@ -74,9 +75,18 @@ export async function updateSettings(
   await persistSetting("platform_settings", updates)
 }
 
-export async function getSnapshots(): Promise<ClusterSnapshot[]> {
-  const data = await apiGet<ApiSnapshot[]>("/backups/snapshots")
-  return data.map(adaptSnapshot)
+/** `warning` is set when the server could not read the bucket, so some are missing. */
+export async function getSnapshots(): Promise<{
+  snapshots: ClusterSnapshot[]
+  warning: string
+}> {
+  let warning = ""
+  const data = await apiRequest<ApiSnapshot[]>(
+    "/backups/snapshots",
+    {},
+    (headers) => (warning = headers.get("X-Tako-Warning") ?? "")
+  )
+  return { snapshots: data.map(adaptSnapshot), warning }
 }
 
 export async function getBackupStatus(): Promise<ApiBackupStatus> {
