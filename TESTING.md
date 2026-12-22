@@ -9,8 +9,20 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-21, four-node cluster on
-`nightly+7cbd528`: node disk prune on the demo node reported
+Latest partial pass: 2026-12-22, four-node cluster on
+`nightly+f239469`, covering the PRs merged since 0.5.0 (#199-#214):
+Compose telemetry complete on every poll and restart warnings on the
+cards (#171), image update check (#172), domain basic auth (#174),
+certificate state per domain (#170), snapshot pin/download/delete
+(#166), backup age on the dashboard (#180), alert rules firing for
+genuinely restart-looping services (#179), service icons (#169),
+cluster topology (#164), same-prefix services kept apart (#210),
+stateless service moved between nodes (#151), .env paste diff
+(#175) and the PTY terminal (#163). Two findings filed: dashboard
+header ignores restarting containers (#215) and service CPU/memory
+shows one container's sample (#216). Disposable services and
+snapshots were removed after. Previous partial pass: 2026-12-21,
+four-node cluster on `nightly+7cbd528`: node disk prune on the demo node reported
 6,154,321,816 bytes reclaimed and disk usage fell by the same
 amount, with every container and volume still present (#191); an
 operator-set node name survived an agent restart (#190); Compose
@@ -122,6 +134,10 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   an echo frame round-trips through the ingress (2026-12-18)
 - ✅ Large upload through the ingress: 50 MB POST body received intact
   (2026-12-18)
+- ✅ Domain basic auth without a redeploy: a disposable domain
+  answered 401 without credentials, 401 with a wrong password and
+  200 with the right one; clearing the users opened it again, and
+  only usernames were ever returned (2026-12-22, #174)
 
 ## Deployments
 
@@ -235,8 +251,18 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   runs (#130)
 - ⬜ Manual rollback of an OTA cluster update
 - ⬜ Uninstall / unenroll a worker on a disposable host
-- ⬜ Move a service from one node to another (planned pain point for v1;
-  stateless services only)
+- ✅ Move a stateless service to another node: preview refused a
+  Compose stack and a stopped service with reasons and warned that
+  the domain still pointed at the old node; the move deployed on
+  the target, flipped the service's node only once live, removed
+  the old container from the source, and the service answered on
+  the target (2026-12-22, #151)
+- ✅ Cluster topology view: master left, workers right, services
+  grouped by project per node, heartbeat-labelled connection
+  lines, no layout breakage (2026-12-22, #164)
+- ✅ Stopping a service whose name is a prefix of another
+  (`verify-web` next to `verify-web-api`) left the other service
+  running with its route intact (2026-12-22, #210)
 
 ## Backup and restore
 
@@ -246,6 +272,15 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 - ✅ Host reboot: agent, Traefik, and services recover on their own
 - ✅ External backup (restic) restore proven against a real snapshot,
   database integrity check clean (2026-12-18)
+- ✅ Snapshot pin, download and delete: a disposable snapshot was
+  pinned, downloaded byte-for-byte, unpinned and deleted once a
+  newer one existed; deleting the newest was refused with 409 and
+  the reason; every step audited. S3 copies not exercised, no
+  bucket on this cluster (2026-12-22, #166)
+- ✅ Backup age on the dashboard: the Backups card showed the last
+  cluster snapshot's age and location and said plainly that no
+  schedule is set, matching `GET /backups/status`
+  (2026-12-22, #180)
 
 ## Accounts and security
 
@@ -304,6 +339,18 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 - ✅ Traefik config code editor scrolled to the bottom of a file with
   the line-number gutter and code staying aligned in one scroll
   container (2026-12-21, #161)
+- ✅ Paste .env diff: added variables listed with secrets masked, a
+  multiline quoted value preserved, comments ignored, a broken line
+  named by number with Apply disabled until fixed; cancelled
+  without applying (2026-12-22, #175)
+- ✅ Service icons: favicon refresh fetched real icons served from
+  the master origin and shown in the service list; a domain with
+  no favicon returned an honest error. Uploaded-logo override not
+  exercised (2026-12-22, #169)
+- ✅ Service terminal is one PTY shell: working directory persists
+  across commands, output flood stays controllable through the ack
+  flow, exit reports its code. Tab completion not proven, the test
+  container only had busybox sh (2026-12-22, #163)
 
 ## Installer and first run
 
@@ -334,15 +381,28 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 
 ## Observability
 
-- ⚠️ Restart count and last exit per container: Compose containers
-  now match their service and report restartCount, exitCode,
-  startedAt and oomKilled, and single-container and four-container
-  stacks reported every container on every poll. But samples drop
-  in and out: over five polls 20 seconds apart a six-container
-  stack reported 4–5 containers, a three-container stack 1–2, and
-  one single-container service reported none on three polls, while
-  Docker showed every container running throughout
-  (2026-12-21, #171)
+- ✅ Restart count and last exit per container: after the one-shot
+  stats fix, all 6 containers of two multi-container Compose stacks
+  were reported on every poll, restart counts included, while both
+  stacks were genuinely restart-looping (counts over 100). The
+  cards showed the restarting warning, and a service whose worker
+  had restarted 112 times showed that flag with its last exit.
+  This replaces the partial of 2026-12-21, when samples dropped
+  in and out between polls (2026-12-22, #171)
+- ❌ Dashboard header ignores restarting containers: it said "All
+  systems operational" while two services were restart-looping and
+  the service-down alert was firing (2026-12-22, #215)
+- ❌ Service CPU/memory is one container's sample, not the service
+  total: multi-container values jump between polls and can read
+  0 MB for a running stack (2026-12-22, #216)
+- ✅ Certificate state per domain: every custom domain reported a
+  valid certificate with issuer, expiry and days left; generated
+  sslip.io hosts are excluded by design. Expiring, default and
+  mismatch states not exercised live (2026-12-22, #170)
+- ✅ Image update check: two `latest` services reported a newer
+  image with digests, a pinned-version service reported current,
+  Compose and Dockerfile services were refused with a reason, and
+  nothing was pulled (2026-12-22, #172)
 
 - ✅ Container logs readable from the console and API
 - ✅ Service metrics returned (freshness questioned in #86)
@@ -355,6 +415,11 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 
 - ⚠️ Notification channel configuration is stored; a test send to a real
   Discord/Telegram webhook has not been proven end to end
+- ⚠️ Alert rules evaluate correctly: the six defaults are enabled
+  and `service_down` fired for two genuinely restart-looping
+  services with no delivery failures recorded, but this cluster
+  has no channel configured, so delivery to a real destination is
+  still unproven (2026-12-22, #179)
 - ✅ GitHub App installation syncs repositories across personal and
   organization accounts
 - ✅ Repository picker in the create-service dialog lists the synced
