@@ -95,6 +95,13 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
   },
 ]
 
+/** A Compose service sets limits and replicas in its compose file. */
+export function serviceSettingsTabs(serviceType: ServiceType) {
+  return SERVICE_SETTINGS_TABS.filter(
+    (tab) => tab.id !== "specs" || serviceType !== SERVICE_TYPE.COMPOSE
+  )
+}
+
 interface ServiceSettingsTabsProps {
   serviceType: ServiceType
   activeSection: SettingsSection
@@ -110,10 +117,7 @@ export function ServiceSettingsTabs({
   isCollapsed = false,
   onToggleCollapse,
 }: ServiceSettingsTabsProps) {
-  // A Compose service sets limits and replicas in its compose file.
-  const tabs = SERVICE_SETTINGS_TABS.filter(
-    (tab) => tab.id !== "specs" || serviceType !== SERVICE_TYPE.COMPOSE
-  )
+  const tabs = serviceSettingsTabs(serviceType)
   const chipsRef = useScrollActiveTab<HTMLDivElement>(activeSection)
   return (
     <aside
