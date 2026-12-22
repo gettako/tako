@@ -379,3 +379,26 @@ func TestComposeProjectSlug(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveAllContainers_LeavesServicesWithALongerName(t *testing.T) {
+	labels := func(slug string) map[string]string { return map[string]string{"tako.service.name": slug} }
+	containers := []types.Container{
+		{ID: "1", Names: []string{"/tako-app-web-a1b2c3d4"}, Labels: labels("web"), State: "running", Created: 100},
+		{ID: "2", Names: []string{"/tako-app-web-a1b2c3d4-r2"}, Labels: labels("web"), State: "running", Created: 101},
+		{ID: "3", Names: []string{"/tako-app-web-api-0badcafe"}, Labels: labels("web-api"), State: "running", Created: 900},
+		{ID: "4", Names: []string{"/tako-app-web-stack-db-1"}, Labels: map[string]string{"com.docker.compose.project": "tako-app-web-stack"}, State: "running", Created: 901},
+	}
+	c, _, _ := newTestDockerClient(t, containers)
+	for name, want := range map[string]string{
+		"tako-app-web":              "tako-app-web-a1b2c3d4-r2,tako-app-web-a1b2c3d4",
+		"tako-app-web-a1b2c3d4":     "tako-app-web-a1b2c3d4-r2,tako-app-web-a1b2c3d4",
+		"tako-app-web-ffffffff":     "tako-app-web-a1b2c3d4-r2,tako-app-web-a1b2c3d4", // a revision that is gone
+		"tako-app-web-api":          "tako-app-web-api-0badcafe",
+		"tako-app-web-stack":        "tako-app-web-stack-db-1",
+		"tako-app-web-api-0badcafe": "tako-app-web-api-0badcafe",
+	} {
+		if got := strings.Join(c.ResolveAllContainers(context.Background(), name), ","); got != want {
+			t.Errorf("%s resolves to %s, want %s", name, got, want)
+		}
+	}
+}
