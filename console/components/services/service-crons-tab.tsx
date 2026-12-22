@@ -11,7 +11,6 @@ import {
   Terminal,
   CheckCircle2,
   XCircle,
-  AlertCircle,
   HelpCircle,
 } from "lucide-react"
 
@@ -27,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { EmptyState } from "@/components/ui/empty-state"
+import { LoadError } from "@/components/ui/load-error"
 import {
   useCreateServiceCron,
   useDeleteServiceCron,
@@ -51,20 +51,18 @@ const CRON_PRESETS = [
 ]
 
 export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
+  const cronsQuery = useServiceCrons(service.id)
   const {
     data: crons = [],
     isLoading,
     isFetching: isRefreshing,
     refetch: refetchCrons,
-    error: cronsError,
-  } = useServiceCrons(service.id)
+  } = cronsQuery
 
   const createCronMutation = useCreateServiceCron(service.id)
   const updateCronMutation = useUpdateServiceCron(service.id)
   const deleteCronMutation = useDeleteServiceCron(service.id)
   const triggerCronMutation = useTriggerServiceCron(service.id)
-
-  const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
 
   // Create Modal State
   const [isCreateOpen, setIsCreateOpen] = React.useState(false)
@@ -77,11 +75,12 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
   const [selectedCron, setSelectedCron] = React.useState<ApiCronJob | null>(
     null
   )
-  const { data: runs = [], isLoading: isLoadingRuns } = useServiceCronRuns(
+  const runsQuery = useServiceCronRuns(
     service.id,
     selectedCron?.id || "",
     Boolean(selectedCron)
   )
+  const { data: runs = [], isLoading: isLoadingRuns } = runsQuery
   const [runningJobId, setRunningJobId] = React.useState<string | null>(null)
 
   const handleRefresh = () => {
@@ -188,12 +187,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
         </div>
       </div>
 
-      {errorMessage && (
-        <div className="flex items-center gap-2 border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
-          <AlertCircle className="size-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
+      <LoadError what="cron jobs" query={cronsQuery} />
 
       {/* Crons List */}
       {isLoading ? (
@@ -203,7 +197,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             <span>Loading scheduled tasks...</span>
           </div>
         </div>
-      ) : crons.length === 0 ? (
+      ) : !cronsQuery.data ? null : crons.length === 0 ? (
         <EmptyState
           icon={Clock}
           title="No cron jobs configured"
@@ -486,11 +480,12 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           </DialogHeader>
 
           <div className="flex-1 space-y-3 overflow-y-auto py-2 pr-1">
+            <LoadError what="the runs" query={runsQuery} />
             {isLoadingRuns ? (
               <div className="flex h-36 items-center justify-center">
                 <RotateCw className="size-4 animate-spin text-primary" />
               </div>
-            ) : runs.length === 0 ? (
+            ) : runsQuery.isSuccess && runs.length === 0 ? (
               <div className="border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                 No runs recorded yet. Click &apos;Run Now&apos; to trigger
                 execution.

@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useZodForm } from "@/hooks/use-zod-form"
+import { failureMessage } from "@/lib/failure"
 import { isHttpUrl } from "@/lib/validation"
 
 const notificationsSchema = z
@@ -61,13 +62,7 @@ const notificationsSchema = z
   })
 
 export function NotificationsPanel() {
-  const {
-    settings,
-    currentUser,
-    updateSettings,
-    addAuditLog,
-    testNotifications,
-  } = usePlatformData()
+  const { settings, updateSettings, testNotifications } = usePlatformData()
 
   const [notificationsEnabled, setNotificationsEnabled] = React.useState(
     settings.notificationsEnabled ?? true
@@ -94,6 +89,8 @@ export function NotificationsPanel() {
   const [testStatus, setTestStatus] = React.useState<string | null>(null)
   const [testError, setTestError] = React.useState("")
   const [saved, setSaved] = React.useState(false)
+  const [isSaving, setIsSaving] = React.useState(false)
+  const [saveError, setSaveError] = React.useState("")
 
   const handleSendTestAlert = async () => {
     setTestStatus("testing")
@@ -111,17 +108,6 @@ export function NotificationsPanel() {
       })
       if (res.ok) {
         setTestStatus("success")
-        addAuditLog({
-          action: "Notification Test Sent",
-          category: "config",
-          actor: {
-            name: currentUser.email || currentUser.name || "admin@gettako.dev",
-            type: "user",
-          },
-          target: "Outbound Webhooks",
-          details: res.message || "Test alert sent to the configured channels",
-          status: "success",
-        })
       } else {
         setTestStatus("error")
         setTestError(res.error || "The test alert was not delivered.")
@@ -134,7 +120,7 @@ export function NotificationsPanel() {
     }
   }
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     const valid = validate({
       notificationsEnabled,
@@ -146,16 +132,24 @@ export function NotificationsPanel() {
     })
     if (!valid) return
 
-    updateSettings({
-      notificationsEnabled,
-      webhookUrl: discordWebhook.trim(),
-      slackWebhookUrl: slackWebhook.trim(),
-      telegramEnabled,
-      telegramBotToken: telegramBotToken.trim(),
-      telegramChatId: telegramChatId.trim(),
-    })
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
+    setSaveError("")
+    setIsSaving(true)
+    try {
+      await updateSettings({
+        notificationsEnabled,
+        webhookUrl: discordWebhook.trim(),
+        slackWebhookUrl: slackWebhook.trim(),
+        telegramEnabled,
+        telegramBotToken: telegramBotToken.trim(),
+        telegramChatId: telegramChatId.trim(),
+      })
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
+    } catch (err) {
+      setSaveError(failureMessage("save the settings", err))
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -352,8 +346,19 @@ export function NotificationsPanel() {
               </div>
             </div>
 
+            {saveError && (
+              <p role="alert" className="text-xs text-destructive">
+                {saveError}
+              </p>
+            )}
+
             <div className="flex justify-end border-t border-border pt-3">
-              <Button type="submit" size="sm" className="gap-1.5 text-xs">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isSaving}
+                className="gap-1.5 text-xs"
+              >
                 {saved ? (
                   <>
                     <Check className="size-3 text-emerald-500" />

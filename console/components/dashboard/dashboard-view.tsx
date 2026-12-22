@@ -13,6 +13,7 @@ import { CreateProjectDialog } from "@/components/projects/create-project-dialog
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { usePlatformData } from "@/context/platform-data-context"
+import { useAuditLogs } from "@/hooks/use-audit"
 import { useBackupStatus } from "@/hooks/use-settings"
 import { hasBackupProblem } from "@/lib/backup-status"
 import { copyToClipboard } from "@/lib/clipboard"
@@ -306,7 +307,8 @@ function ServiceProblems({
 }
 
 export function DashboardView() {
-  const { nodes, projects, services, auditLogs } = usePlatformData()
+  const { nodes, projects, services } = usePlatformData()
+  const { data: auditLogs = [] } = useAuditLogs()
   const { data: backupStatus } = useBackupStatus()
   const backupProblem = hasBackupProblem(backupStatus)
 

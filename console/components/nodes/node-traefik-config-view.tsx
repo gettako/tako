@@ -42,15 +42,9 @@ import { cn } from "@/lib/utils"
 
 interface NodeTraefikConfigViewProps {
   node: ClusterNode
-  actorName: string
-  onAuditLog?: (action: string, target: string, details: string) => void
 }
 
-export function NodeTraefikConfigView({
-  node,
-  actorName: _actorName,
-  onAuditLog,
-}: NodeTraefikConfigViewProps) {
+export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
   const isMaster = node.role === NODE_ROLE.MASTER
 
   const {
@@ -125,12 +119,6 @@ export function NodeTraefikConfigView({
       await upgradeTraefikMutation.mutateAsync()
       setUpgradeSuccess(true)
       setTimeout(() => setUpgradeSuccess(false), 3000)
-
-      onAuditLog?.(
-        "Traefik Upgrade Requested",
-        node.name,
-        `Requested the Traefik upgrade on ${node.ipAddress}; the agent pulls the pinned image and recreates the container`
-      )
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : "Failed to upgrade Traefik"
@@ -153,12 +141,6 @@ export function NodeTraefikConfigView({
       setSavedContent(fileContent)
       setSaveSuccess(true)
       setTimeout(() => setSaveSuccess(false), 3000)
-
-      onAuditLog?.(
-        "Traefik File Saved",
-        `${node.name} (${selectedFileName})`,
-        `Updated Traefik configuration file ${selectedFileName} on ${node.ipAddress}`
-      )
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save file"
       setErrorMessage(msg)
@@ -177,11 +159,6 @@ export function NodeTraefikConfigView({
 
     try {
       await deleteFileMutation.mutateAsync(filename)
-      onAuditLog?.(
-        "Traefik File Deleted",
-        `${node.name} (${filename})`,
-        `Deleted Traefik dynamic configuration file ${filename} on ${node.ipAddress}`
-      )
       setSelectedFileName("traefik.yml")
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to delete file"

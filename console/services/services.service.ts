@@ -284,12 +284,8 @@ export async function deleteService(id: string): Promise<void> {
 export async function getServiceCrons(
   serviceId: string
 ): Promise<ApiCronJob[]> {
-  try {
-    const data = await apiGet<ApiCronJob[]>(`/services/${serviceId}/crons`)
-    return data || []
-  } catch {
-    return []
-  }
+  const data = await apiGet<ApiCronJob[]>(`/services/${serviceId}/crons`)
+  return data || []
 }
 
 export async function createServiceCron(
@@ -325,13 +321,7 @@ export async function getServiceCronRuns(
   serviceId: string,
   cronId: string
 ): Promise<ApiCronRun[]> {
-  try {
-    return await apiGet<ApiCronRun[]>(
-      `/services/${serviceId}/crons/${cronId}/runs`
-    )
-  } catch {
-    return []
-  }
+  return apiGet<ApiCronRun[]>(`/services/${serviceId}/crons/${cronId}/runs`)
 }
 
 export async function getServiceMetrics(
@@ -353,16 +343,11 @@ export async function getServiceMetrics(
 export async function getServiceBackups(
   serviceId: string
 ): Promise<ServiceBackupConfig[]> {
-  try {
-    const cfgs = await apiGet<ServiceBackupConfig[] | ServiceBackupConfig>(
-      `/services/${serviceId}/backup`
-    )
-    if (Array.isArray(cfgs)) return cfgs
-    if (cfgs) return [cfgs]
-    return []
-  } catch {
-    return []
-  }
+  const cfgs = await apiGet<ServiceBackupConfig[] | ServiceBackupConfig>(
+    `/services/${serviceId}/backup`
+  )
+  if (Array.isArray(cfgs)) return cfgs
+  return cfgs ? [cfgs] : []
 }
 
 export async function saveServiceBackups(

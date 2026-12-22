@@ -23,6 +23,7 @@ import {
 } from "@/types/platform"
 import { activeStatusDotClass } from "@/lib/status"
 import { formatCommitHash, formatRelativeTime } from "@/lib/adapters"
+import { failureMessage } from "@/lib/failure"
 import { formatPortMappingDisplay } from "@/lib/ports"
 import { cn } from "@/lib/utils"
 
@@ -39,9 +40,15 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
     service.status === SERVICE_STATUS.DEPLOYING
   const isRunning = service.status === SERVICE_STATUS.RUNNING
 
-  const handleDeploy = (e: React.MouseEvent) => {
+  const [deployError, setDeployError] = React.useState("")
+  const handleDeploy = async (e: React.MouseEvent) => {
     e.stopPropagation()
-    triggerDeploy(service.id)
+    setDeployError("")
+    try {
+      await triggerDeploy(service.id)
+    } catch (err) {
+      setDeployError(failureMessage(`deploy ${service.name}`, err))
+    }
   }
 
   const primaryPort = service.portMappings[0]
@@ -187,6 +194,12 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
           <span className="truncate">{service.lastDeployment.startedAt}</span>
         </div>
       </div>
+
+      {deployError && (
+        <p role="alert" className="mt-3 text-xs text-destructive">
+          {deployError}
+        </p>
+      )}
 
       {/* Footer Actions */}
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3">

@@ -1,8 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test"
+import { afterEach, describe, expect, it, mock } from "bun:test"
 
 import {
   formatSessionError,
-  getCurrentUser,
   getSessions,
   login,
   mapCurrentUser,
@@ -37,9 +36,21 @@ describe("mapCurrentUser", () => {
     expect(result.handle).toBe("operator")
   })
 
-  it("prefers an explicit handle override over the email-derived one", () => {
-    const result = mapCurrentUser(BASE_USER, { handle: "custom-handle" })
-    expect(result.handle).toBe("custom-handle")
+  // #308
+  it("keeps the handle and timezone the user saved", () => {
+    const result = mapCurrentUser({
+      ...BASE_USER,
+      handle: "sam",
+      timezone: "Asia/Makassar",
+    })
+    expect(result.handle).toBe("sam")
+    expect(result.timezone).toBe("Asia/Makassar")
+  })
+
+  it("shows defaults for a user who never saved them", () => {
+    const result = mapCurrentUser({ ...BASE_USER, handle: "", timezone: "" })
+    expect(result.handle).toBe("operator")
+    expect(result.timezone).toBe("UTC")
   })
 
   it("falls back to 'member' for an unrecognized role", () => {
@@ -50,68 +61,6 @@ describe("mapCurrentUser", () => {
   it("keeps a recognized role (admin)", () => {
     const result = mapCurrentUser({ ...BASE_USER, role: "admin" })
     expect(result.role).toBe("admin")
-  })
-
-  it("ignores extra overrides that are undefined or empty strings", () => {
-    const result = mapCurrentUser(BASE_USER, { title: "", bio: undefined })
-    expect(result.title).toBe("")
-    expect(result.bio).toBe("")
-  })
-})
-
-describe("getCurrentUser", () => {
-  const originalFetch = global.fetch
-
-  beforeEach(() => {
-    // lib/api's getAuthToken/setAuthToken guard on typeof window, which is
-    // undefined in bun:test, so apiRequest just skips auth header handling.
-  })
-
-  afterEach(() => {
-    global.fetch = originalFetch
-  })
-
-  it("merges /settings.user_profile_extra into the mapped profile", async () => {
-    global.fetch = mock(async (input: RequestInfo | URL) => {
-      const url = String(input)
-      if (url.includes("/auth/me")) {
-        return new Response(
-          JSON.stringify({ authenticated: true, user: BASE_USER }),
-          { status: 200, headers: { "content-type": "application/json" } }
-        )
-      }
-      if (url.includes("/settings")) {
-        return new Response(
-          JSON.stringify({
-            user_profile_extra: { title: "SRE", timezone: "Asia/Makassar" },
-          }),
-          { status: 200, headers: { "content-type": "application/json" } }
-        )
-      }
-      throw new Error(`Unexpected fetch to ${url}`)
-    }) as unknown as typeof fetch
-
-    const profile = await getCurrentUser()
-    expect(profile.title).toBe("SRE")
-    expect(profile.timezone).toBe("Asia/Makassar")
-    expect(profile.email).toBe(BASE_USER.email)
-  })
-
-  it("falls back to an empty extra profile when /settings fails", async () => {
-    global.fetch = mock(async (input: RequestInfo | URL) => {
-      const url = String(input)
-      if (url.includes("/auth/me")) {
-        return new Response(
-          JSON.stringify({ authenticated: true, user: BASE_USER }),
-          { status: 200, headers: { "content-type": "application/json" } }
-        )
-      }
-      return new Response("Internal Error", { status: 500 })
-    }) as unknown as typeof fetch
-
-    const profile = await getCurrentUser()
-    expect(profile.timezone).toBe("UTC")
-    expect(profile.email).toBe(BASE_USER.email)
   })
 })
 

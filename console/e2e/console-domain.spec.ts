@@ -7,6 +7,7 @@ async function mockDomain(page: Page) {
   await mockApi(page, { authenticated: true })
   const state = {
     saveStatus: 200,
+    saves: 0,
     stored: { domain: "old.example.com" } as Record<string, unknown>,
   }
   await page.route("**/api/v1/settings", (route) =>
@@ -18,7 +19,6 @@ async function mockDomain(page: Page) {
     const call = `${request.method()} ${new URL(request.url()).pathname}`
     if (call === "POST /api/v1/settings/domain/verify" && body.domain) {
       const dnsVerified = body.expectedIp === "198.51.100.42"
-      state.stored = { ...state.stored, domain: body.domain, dnsVerified }
       return route.fulfill({
         json: {
           domain: body.domain,
@@ -31,6 +31,7 @@ async function mockDomain(page: Page) {
       })
     }
     if (call === "PUT /api/v1/settings/domain_settings" && body.value) {
+      state.saves++
       return state.saveStatus === 200
         ? route.fulfill({ json: {} })
         : route.fulfill({
@@ -69,6 +70,23 @@ test("a domain without a DNS record is not shown as verified", async ({
   await expect(page.getByPlaceholder("e.g. 198.51.100.42")).toHaveValue(
     "198.51.100.42"
   )
+})
+
+// #359
+test("verifying another domain does not save it", async ({ page }) => {
+  const state = await mockDomain(page)
+  await page.getByRole("button", { name: "Verify DNS & SSL" }).click()
+  await expect(page.getByText(/No DNS A record found/)).toBeVisible()
+  await expect(page.getByPlaceholder("e.g. tako.example.com")).toHaveValue(
+    "console.example.com"
+  )
+  await expect(page.getByText("Domain Settings Saved")).toHaveCount(0)
+  expect(state.saves).toBe(0)
+
+  await page.goto("/settings")
+  await expect(
+    page.getByRole("button", { name: "Configure Cluster Domain" })
+  ).toContainText("old.example.com")
 })
 
 // #309

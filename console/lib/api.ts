@@ -1,3 +1,5 @@
+import type { AuditCategory } from "@/types/platform"
+
 export const DEFAULT_PORTS = {
   HTTP: 8080,
   GRPC: 50051,
@@ -279,6 +281,8 @@ export interface ApiAuditLog {
   metadata?: Record<string, unknown>
   ipAddress: string
   timestamp: string
+  category?: AuditCategory
+  status?: "success" | "failure"
 }
 
 export interface ApiUser {
@@ -296,6 +300,8 @@ export interface ApiCurrentUser {
   name: string
   email: string
   role: string
+  handle?: string
+  timezone?: string
   avatarUrl?: string
   twoFactorEnabled: boolean
   createdAt?: string

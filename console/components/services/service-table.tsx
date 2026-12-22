@@ -15,6 +15,7 @@ import {
   type ProjectService,
 } from "@/types/platform"
 import { activeStatusDotClass } from "@/lib/status"
+import { failureMessage } from "@/lib/failure"
 import { formatPortMappingDisplay } from "@/lib/ports"
 import { cn } from "@/lib/utils"
 
@@ -25,9 +26,23 @@ interface ServiceTableProps {
 
 export function ServiceTable({ services, onDelete }: ServiceTableProps) {
   const { triggerDeploy, activeDeployingId, nodes } = usePlatformData()
+  const [deployError, setDeployError] = React.useState("")
+  const handleDeploy = async (service: ProjectService) => {
+    setDeployError("")
+    try {
+      await triggerDeploy(service.id)
+    } catch (err) {
+      setDeployError(failureMessage(`deploy ${service.name}`, err))
+    }
+  }
 
   return (
     <div className="tk-enter overflow-x-auto border border-border bg-card">
+      {deployError && (
+        <p role="alert" className="px-4 py-3 text-xs text-destructive">
+          {deployError}
+        </p>
+      )}
       <table className="w-full text-left text-xs">
         <thead className="border-b border-border tk-label text-muted-foreground">
           <tr>
@@ -152,7 +167,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                       size="xs"
                       variant="outline"
                       disabled={isDeploying}
-                      onClick={() => triggerDeploy(service.id)}
+                      onClick={() => void handleDeploy(service)}
                       className="h-7 gap-1 text-xs"
                     >
                       <RotateCw className="size-3 text-primary" />

@@ -79,7 +79,7 @@ export function DomainPanel() {
   const [customIp, setCustomIp] = React.useState(domainConfig.customDnsIp || "")
   const { errors, validate, clearError } = useZodForm(domainSchema)
 
-  // Keyed on each value: Verify reloads the config and must keep unsaved input.
+  // Keyed on each value, so a reload of the config keeps unsaved input.
   const storedDomain = initialDomainConfig?.domain
   const storedIp = initialDomainConfig?.customDnsIp
   React.useEffect(() => {

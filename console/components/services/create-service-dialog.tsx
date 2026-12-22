@@ -29,6 +29,7 @@ import { serviceSchema } from "@/lib/create-service-schema"
 import { buildGitHubCloneUrl, normalizeRepositoryUrl } from "@/lib/git"
 import { blocksNewDomains } from "@/lib/ingress"
 import { validatePortMapping } from "@/lib/ports"
+import { randomHex } from "@/lib/random"
 import { normalizeServiceVolumes, validateServiceVolume } from "@/lib/volumes"
 import {
   SERVICE_TYPE,
@@ -115,8 +116,7 @@ function CreateServiceContent({
   initialType,
   onClose,
 }: CreateServiceContentProps) {
-  const { addAuditLog, currentUser, nodes, refresh, syncedRepos } =
-    usePlatformData()
+  const { nodes, refresh, syncedRepos } = usePlatformData()
   const accounts = React.useMemo(
     () => groupReposByAccount(syncedRepos),
     [syncedRepos]
@@ -328,6 +328,14 @@ function CreateServiceContent({
       if (row.key.trim().length > 0) environmentVars[row.key] = row.value
     }
 
+    const template =
+      form.type === SERVICE_TYPE.COMPOSE && form.sourceMode === "template"
+        ? COMPOSE_TEMPLATES.find((t) => t.id === form.selectedComposeTemplate)
+        : undefined
+    for (const key of template?.passwords ?? []) {
+      environmentVars[key] ||= randomHex(24)
+    }
+
     // The primary host port only exists when publishing to the host; send it
     // as an explicit mapping so the chosen host port is the one bound.
     const validExtraPorts: PortMapping[] = form.publishToHost
@@ -393,15 +401,6 @@ function CreateServiceContent({
     }
 
     await refresh()
-
-    addAuditLog({
-      action: "service.create",
-      category: "project",
-      actor: { name: currentUser.email || currentUser.name, type: "user" },
-      target: `${name} (${TYPE_COPY[form.type].target})`,
-      details: `Created service on node ${form.targetNode} with ${form.cpuLimit} vCPU, ${form.memoryLimitMb}MB RAM limit`,
-      status: "success",
-    })
 
     onClose()
   }

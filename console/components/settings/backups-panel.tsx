@@ -38,6 +38,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { LoadError } from "@/components/ui/load-error"
 import {
   SearchableSelect,
   SelectOption,
@@ -53,6 +54,7 @@ import {
 import { useZodForm } from "@/hooks/use-zod-form"
 import { formatBytes } from "@/lib/adapters"
 import { copyToClipboard } from "@/lib/clipboard"
+import { failureMessage } from "@/lib/failure"
 import { snapshotLocation, snapshotOrigin } from "@/lib/snapshots"
 import { isValidTime } from "@/lib/validation"
 import { ClusterSnapshot, S3BucketConfig, USER_ROLE } from "@/types/platform"
@@ -117,7 +119,8 @@ const FREQUENCY_OPTIONS: SelectOption[] = [
 
 export function BackupsPanel() {
   const { settings, currentUser } = usePlatformData()
-  const { data: snapshots = [], isPending: isSnapshotsPending } = useSnapshots()
+  const snapshotsQuery = useSnapshots()
+  const { data: snapshots = [] } = snapshotsQuery
   const createSnapshotMutation = useCreateSnapshot()
   const restoreSnapshotMutation = useRestoreSnapshot()
   const updateBackupScheduleMutation = useUpdateBackupSchedule()
@@ -155,7 +158,7 @@ export function BackupsPanel() {
   const [scheduleSaved, setScheduleSaved] = React.useState(false)
 
   // Manual Backup State
-  const [isCreatingSnapshot, setIsCreatingSnapshot] = React.useState(false)
+  const isCreatingSnapshot = createSnapshotMutation.isPending
   const [snapshotSuccess, setSnapshotSuccess] = React.useState(false)
 
   // Restore Modal State
@@ -163,7 +166,7 @@ export function BackupsPanel() {
   const [selectedSnapshot, setSelectedSnapshot] =
     React.useState<ClusterSnapshot | null>(null)
   const [confirmText, setConfirmText] = React.useState("")
-  const [isRestoring, setIsRestoring] = React.useState(false)
+  const isRestoring = restoreSnapshotMutation.isPending
   const [copiedChecksum, setCopiedChecksum] = React.useState<string | null>(
     null
   )
@@ -178,42 +181,42 @@ export function BackupsPanel() {
     })
     if (!valid) return
 
-    updateBackupScheduleMutation.mutate({
-      enabled,
-      frequency,
-      timeUtc,
-      retentionDays: Number(retentionDays),
-    })
-    setScheduleSaved(true)
-    setTimeout(() => setScheduleSaved(false), 2000)
+    updateBackupScheduleMutation.mutate(
+      {
+        enabled,
+        frequency,
+        timeUtc,
+        retentionDays: Number(retentionDays),
+      },
+      {
+        onSuccess: () => {
+          setScheduleSaved(true)
+          setTimeout(() => setScheduleSaved(false), 2000)
+        },
+      }
+    )
   }
 
-  const handleTriggerManualBackup = async () => {
-    setIsCreatingSnapshot(true)
-    try {
-      await createSnapshotMutation.mutateAsync()
-      setSnapshotSuccess(true)
-      setTimeout(() => setSnapshotSuccess(false), 2500)
-    } finally {
-      setIsCreatingSnapshot(false)
-    }
-  }
+  const handleTriggerManualBackup = () =>
+    createSnapshotMutation.mutate(undefined, {
+      onSuccess: () => {
+        setSnapshotSuccess(true)
+        setTimeout(() => setSnapshotSuccess(false), 2500)
+      },
+    })
 
   const handleOpenRestore = (snap: ClusterSnapshot) => {
     setSelectedSnapshot(snap)
     setConfirmText("")
+    restoreSnapshotMutation.reset()
     setRestoreModalOpen(true)
   }
 
-  const handleConfirmRestore = async () => {
+  const handleConfirmRestore = () => {
     if (!selectedSnapshot) return
-    setIsRestoring(true)
-    try {
-      await restoreSnapshotMutation.mutateAsync(selectedSnapshot.id)
-      setRestoreModalOpen(false)
-    } finally {
-      setIsRestoring(false)
-    }
+    restoreSnapshotMutation.mutate(selectedSnapshot.id, {
+      onSuccess: () => setRestoreModalOpen(false),
+    })
   }
 
   const handleCopyChecksum = async (id: string, checksum: string) => {
@@ -259,6 +262,12 @@ export function BackupsPanel() {
             </Button>
           }
         />
+
+        {createSnapshotMutation.error && (
+          <p role="alert" className="text-xs text-destructive">
+            {failureMessage("create a snapshot", createSnapshotMutation.error)}
+          </p>
+        )}
 
         <form onSubmit={handleSaveSchedule} noValidate className="space-y-4">
           <FieldGroup className="gap-4">
@@ -355,8 +364,22 @@ export function BackupsPanel() {
               stay.
             </p>
 
+            {updateBackupScheduleMutation.error && (
+              <p role="alert" className="text-xs text-destructive">
+                {failureMessage(
+                  "save the schedule",
+                  updateBackupScheduleMutation.error
+                )}
+              </p>
+            )}
+
             <div className="flex justify-end pt-2">
-              <Button type="submit" size="sm" className="gap-1.5 text-xs">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={updateBackupScheduleMutation.isPending}
+                className="gap-1.5 text-xs"
+              >
                 {scheduleSaved ? (
                   <>
                     <Check className="size-3 text-emerald-500" />
@@ -388,6 +411,8 @@ export function BackupsPanel() {
           }
         />
 
+        <LoadError what="snapshots" query={snapshotsQuery} />
+
         {pinSnapshotMutation.error && (
           <p role="alert" className="text-xs text-destructive">
             {pinSnapshotMutation.error.message}
@@ -408,7 +433,7 @@ export function BackupsPanel() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-xs">
-                {snapshots.length === 0 ? (
+                {snapshotsQuery.isSuccess && snapshots.length === 0 ? (
                   <tr>
                     <td
                       colSpan={4}
@@ -602,6 +627,15 @@ export function BackupsPanel() {
               </div>
             </DialogDescription>
           </DialogHeader>
+
+          {restoreSnapshotMutation.error && (
+            <p role="alert" className="text-xs text-destructive">
+              {failureMessage(
+                "restore the snapshot",
+                restoreSnapshotMutation.error
+              )}
+            </p>
+          )}
 
           <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
             <Button
