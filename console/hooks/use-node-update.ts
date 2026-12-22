@@ -2,44 +2,25 @@
 
 import * as React from "react"
 
-import { ApiError, type ApiOtaRun } from "@/lib/api"
-import { isOtaRunning } from "@/lib/ota"
-import { getOtaRun, startOta } from "@/services/settings.service"
+import { useOtaRun } from "@/hooks/use-settings"
+import { ApiError } from "@/lib/api"
+import { startOta } from "@/services/settings.service"
 
 /**
  * Updates single nodes through the same checked, rolling-back update as the whole cluster, and
- * follows the run it starts. The control plane restarts during the master's step, so a failed
- * poll then is reported as reconnecting, not as an error.
+ * shows the running update whoever started it.
  */
 export function useNodeUpdate() {
-  const [run, setRun] = React.useState<ApiOtaRun | null>(null)
+  const { run, running, reconnecting, setRun } = useOtaRun()
   const [error, setError] = React.useState("")
-  const [reconnecting, setReconnecting] = React.useState(false)
-  const following = isOtaRunning(run)
+  // A finished run is shown only when this page saw it running, until it is dismissed.
+  const [shownId, setShownId] = React.useState<string | null>(null)
+  if (run && running && shownId !== run.id) setShownId(run.id)
 
-  React.useEffect(() => {
-    if (!following) return
-    let cancelled = false
-    const timer = setInterval(async () => {
-      try {
-        const next = await getOtaRun()
-        if (cancelled) return
-        setRun(next)
-        setReconnecting(false)
-      } catch {
-        if (!cancelled) setReconnecting(true)
-      }
-    }, 3000)
-    return () => {
-      cancelled = true
-      clearInterval(timer)
-    }
-  }, [following])
-
-  const start = React.useCallback(async (nodeId: string) => {
+  const start = async (nodeId: string) => {
     setError("")
     try {
-      setRun(await startOta([nodeId]))
+      await setRun(await startOta([nodeId]))
     } catch (e) {
       setError(
         e instanceof ApiError ? e.message : "Could not start the update."
@@ -47,22 +28,22 @@ export function useNodeUpdate() {
       // Rethrow so callers do not show a success check for an update that never started.
       throw e
     }
-  }, [])
+  }
 
-  const busyIds = following
+  const busyIds = running
     ? (run?.nodes ?? [])
         .filter((n) => n.state === "pending" || n.state === "updating")
         .map((n) => n.nodeId)
     : []
 
   return {
-    run,
+    run: run && run.id === shownId ? run : null,
     error,
     reconnecting,
     busyIds,
     start,
     dismiss: () => {
-      setRun(null)
+      setShownId(null)
       setError("")
     },
   }
