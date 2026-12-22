@@ -25,6 +25,10 @@ test("shows which compose file an empty path stands for", async ({ page }) => {
     route.fulfill({ json: service })
   )
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
+  await page.getByRole("button", { name: "Docker Compose" }).click()
+  await expect(
+    page.getByText("Compose file: auto-detected in the repository")
+  ).toBeVisible()
   await page.getByRole("button", { name: "Service Settings" }).click()
 
   const hint = page.getByText("The last deploy used compose.yaml.")

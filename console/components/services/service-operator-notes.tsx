@@ -52,7 +52,7 @@ export function ServiceOperatorNotes({ service }: { service: ProjectService }) {
           </h2>
           <p className="text-xs text-muted-foreground">
             A pinned service stays at the top of its lists. The note is for
-            warnings other operators should see before touching this service.
+            warnings other users should see before touching this service.
           </p>
         </div>
         <Button

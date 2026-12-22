@@ -341,8 +341,8 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-bold text-foreground sm:text-base">
                 {isSelectedActiveRelease
-                  ? "Deployment Pipeline"
-                  : "Inspecting Release"}
+                  ? "Deployment"
+                  : "Viewing an older deployment"}
               </span>
 
               {/* Status Pill */}
@@ -376,7 +376,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                         : isSelectedSuperseded
                           ? "Superseded"
                           : isSelectedActiveRelease
-                            ? "Active Production"
+                            ? "Active"
                             : selectedStatusMeta.label}
                 </span>
               </div>
@@ -431,7 +431,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 className="gap-1.5 font-mono text-xs font-semibold text-primary-foreground"
               >
                 <Rocket className="size-3.5" />
-                <span>Deploy Workload</span>
+                <span>Deploy</span>
               </Button>
             )}
 
@@ -442,7 +442,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 size="sm"
                 onClick={handleSelectActiveProduction}
                 className="gap-1 font-mono text-xs text-foreground hover:border-primary hover:text-primary"
-                title="Return to currently active production release"
+                title="Back to the active deployment"
               >
                 <span>Jump to Active</span>
                 <ArrowRight className="size-3" />
@@ -787,8 +787,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                   <div className="text-xs leading-relaxed text-amber-500 dark:text-amber-400">
                     Rollback tells the agent on{" "}
-                    <strong>{service.targetNodeId}</strong> to swap ingress
-                    traffic to container image{" "}
+                    <strong>{service.targetNodeId}</strong> to run container image{" "}
                     <strong title={rollbackTarget.commitHash}>
                       tako/{service.slug}:
                       {formatCommitHash(rollbackTarget.commitHash)}

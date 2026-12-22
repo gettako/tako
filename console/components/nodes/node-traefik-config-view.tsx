@@ -122,9 +122,9 @@ export function NodeTraefikConfigView({
       setTimeout(() => setUpgradeSuccess(false), 3000);
 
       onAuditLog?.(
-        "Traefik Upgrade Dispatched",
+        "Traefik Upgrade Requested",
         node.name,
-        `Dispatched the Traefik upgrade to ${node.ipAddress}; the agent pulls the pinned image and recreates the container`,
+        `Requested the Traefik upgrade on ${node.ipAddress}; the agent pulls the pinned image and recreates the container`,
       );
     } catch (err: unknown) {
       const msg =
@@ -225,7 +225,7 @@ export function NodeTraefikConfigView({
           <div className="flex items-center gap-2">
             <Server className="size-4 text-primary" />
             <h3 className="text-sm font-semibold text-foreground">
-              Traefik Ingress & Configuration Manager
+              Traefik configuration
             </h3>
             <span className="bg-muted px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
               {runningVersion ? `Traefik ${runningVersion}` : "File Provider"}
@@ -278,7 +278,7 @@ export function NodeTraefikConfigView({
             )}
             <span>
               {upgradeSuccess
-                ? "Upgrade dispatched"
+                ? "Upgrade requested"
                 : isUpgradingTraefik
                   ? "Upgrading..."
                   : "Upgrade Traefik"}
@@ -453,10 +453,10 @@ export function NodeTraefikConfigView({
               <div className="mt-0.5 flex items-center gap-3 font-mono text-xs text-muted-foreground">
                 <span>
                   {selectedFileName === "traefik.yml"
-                    ? "Static Core Spec (Read/Write)"
+                    ? "Traefik static configuration"
                     : selectedFileName === "tako.yml"
-                      ? "Console Dynamic Ingress"
-                      : "Service Dynamic Ingress"}
+                      ? "Console routes"
+                      : "Service routes"}
                 </span>
                 {selectedFileMeta?.size !== undefined && (
                   <>
@@ -477,7 +477,7 @@ export function NodeTraefikConfigView({
                 {saveSuccess ? (
                   <>
                     <Check className="size-3.5 text-emerald-300" />
-                    <span>Saved!</span>
+                    <span>Saved</span>
                   </>
                 ) : (
                   <>

@@ -23,7 +23,6 @@ interface CodeEditorProps {
   onSave?: () => void
   isSaved?: boolean
   title?: string
-  statusInfo?: string
 }
 
 export function CodeEditor({
@@ -41,7 +40,6 @@ export function CodeEditor({
   onSave,
   isSaved = false,
   title,
-  statusInfo,
 }: CodeEditorProps) {
   const [copied, setCopied] = React.useState(false)
 
@@ -112,11 +110,6 @@ export function CodeEditor({
           <span className="tk-label border border-border/80 bg-background/80 px-1.5 py-0.5 text-muted-foreground">
             {language}
           </span>
-          {statusInfo && (
-            <span className="hidden text-xs text-muted-foreground sm:inline">
-              {statusInfo}
-            </span>
-          )}
         </div>
 
         <div className="flex items-center gap-2">

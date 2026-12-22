@@ -163,8 +163,8 @@ export function CreateServiceDropdown({
                 </span>
               </div>
               <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                Multi-container stack orchestrating microservices, networks, and
-                persistent volumes.
+                Run several containers, networks and volumes from one Compose
+                file.
               </p>
             </div>
           </button>

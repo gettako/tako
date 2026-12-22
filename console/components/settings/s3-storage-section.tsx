@@ -178,7 +178,7 @@ export function S3StorageSection({
         <SettingsSectionHeader
           icon={HardDrive}
           title="S3 & Object Storage Buckets"
-          description="Manage multi-destination S3-compatible buckets for artifact layers, volumes, and cluster backups."
+          description="S3-compatible buckets for cluster snapshots and volume backups."
           action={
             <Button
               type="button"
@@ -249,7 +249,7 @@ export function S3StorageSection({
         <EmptyState
           icon={HardDrive}
           title="No S3 Storage Buckets Configured"
-          description="Configure an S3-compatible bucket to securely store and sync cluster snapshots and automated backups."
+          description="Add an S3-compatible bucket to store cluster snapshots and volume backups in it."
           actionLabel="Add First S3 Bucket"
           onAction={handleOpenAdd}
         />
@@ -320,7 +320,7 @@ export function S3StorageSection({
                         {currentTest === "testing" ? (
                           <span className="inline-flex items-center gap-1 border border-muted bg-muted/40 px-2 py-0.5 font-mono text-xs text-muted-foreground">
                             <Loader2 className="size-3 animate-spin text-primary" />
-                            <span>Checking Handshake...</span>
+                            <span>Testing connection...</span>
                           </span>
                         ) : currentTest === "success" ? (
                           <span className="inline-flex items-center gap-1 border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">

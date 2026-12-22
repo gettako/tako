@@ -89,7 +89,7 @@ export const TIMEZONE_OPTIONS: SelectOption[] = [
 const ADMIN_CAPABILITIES = [
   "Manage team members and roles",
   "Enroll, reboot and remove nodes",
-  "Update the platform, snapshot and restore",
+  "Update Tako, take and restore snapshots",
   "Open a shell in service containers",
 ]
 
@@ -153,12 +153,8 @@ export function ProfileGeneralTab() {
           <div>
             <h2 className="text-sm font-semibold flex items-center gap-2 text-foreground">
               <User className="size-4 text-primary" />
-              <span>Operator Identity & Access Profile</span>
+              <span>Profile</span>
             </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Personal credentials, operational timezone, and cluster role
-              attributes.
-            </p>
           </div>
           {saved && (
             <span className="flex animate-in items-center gap-1.5 font-mono text-xs text-emerald-500 fade-in">
@@ -202,7 +198,7 @@ export function ProfileGeneralTab() {
 
                 <Field data-invalid={Boolean(errors.handle)}>
                   <FieldLabel htmlFor="operator-handle" className="text-xs">
-                    Handle / Username
+                    Username
                   </FieldLabel>
                   <div className="relative">
                     <span className="absolute top-2.5 left-3 font-mono text-xs text-muted-foreground">
@@ -235,7 +231,7 @@ export function ProfileGeneralTab() {
 
               <Field data-invalid={Boolean(errors.email)}>
                 <FieldLabel htmlFor="operator-email" className="text-xs">
-                  Primary Alert & Account Email
+                  Email
                 </FieldLabel>
                 <Input
                   id="operator-email"
@@ -245,7 +241,7 @@ export function ProfileGeneralTab() {
                     setEmail(e.target.value)
                     clearError("email")
                   }}
-                  placeholder="operator@gettako.dev"
+                  placeholder="you@example.com"
                   aria-invalid={Boolean(errors.email)}
                   aria-describedby={
                     errors.email ? "operator-email-error" : undefined
@@ -264,7 +260,7 @@ export function ProfileGeneralTab() {
                   className="flex items-center gap-1.5 text-xs"
                 >
                   <Globe className="size-3 text-primary" />
-                  <span>Operational Timezone</span>
+                  <span>Timezone</span>
                 </FieldLabel>
                 <SearchableSelect
                   id="operator-timezone"
@@ -278,8 +274,7 @@ export function ProfileGeneralTab() {
                   searchPlaceholder="Search timezone..."
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Applied to timestamps across the console
-                  streams, logs, and node heartbeats.
+                  Used for timestamps in the console.
                 </p>
                 <FieldError
                   id="operator-timezone-error"
@@ -313,11 +308,8 @@ export function ProfileGeneralTab() {
               <div className="flex items-center justify-between border-b border-border/60 pb-3">
                 <div>
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                    <span>Cluster Access & Role</span>
+                    <span>Role</span>
                   </span>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Privilege boundary and authority level.
-                  </p>
                 </div>
                 <span className="border border-border bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-primary capitalize">
                   {currentUser.role === "admin" ? "Admin" : "Member"}
@@ -328,7 +320,7 @@ export function ProfileGeneralTab() {
               {currentUser.role === "admin" && (
                 <div className="space-y-1.5 font-mono text-xs">
                   <span className="tk-label block text-muted-foreground">
-                    Authorized Capabilities
+                    Admins can
                   </span>
                   <ul className="space-y-1.5 text-xs text-muted-foreground">
                     {ADMIN_CAPABILITIES.map((capability) => (
@@ -345,16 +337,16 @@ export function ProfileGeneralTab() {
             {/* Quick Status Info */}
             <div className="space-y-2 border-t border-border pt-3 text-xs">
               <div className="flex items-center justify-between font-mono text-xs">
-                <span className="text-muted-foreground">Security State:</span>
+                <span className="text-muted-foreground">Two-factor:</span>
                 {currentUser.twoFactorEnabled ? (
                   <span className="inline-flex items-center gap-1 font-medium text-emerald-500">
                     <span className="size-1.5 bg-emerald-500" />
-                    <span>2FA Protected</span>
+                    <span>On</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 font-medium text-amber-500">
                     <span className="size-1.5 bg-amber-500" />
-                    <span>2FA Not Enabled</span>
+                    <span>Off</span>
                   </span>
                 )}
               </div>

@@ -215,11 +215,11 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     try {
       await restartAgentMutation.mutateAsync(node.id)
       addAuditLog({
-        action: "Agent Restart Dispatched",
+        action: "Agent Restart Requested",
         category: "node",
         actor: { name: actorName, type: "user" },
         target: `${node.name} (${node.id})`,
-        details: `Triggered remote agent update and reload sequence on ${node.ipAddress}`,
+        details: `Requested a restart of the agent on ${node.ipAddress}`,
         status: "success",
       })
       setAgentRestartSuccess(true)

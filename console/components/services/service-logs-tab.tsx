@@ -161,7 +161,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
         <div className="flex items-center gap-2">
           <ScrollText className="size-4 text-primary" />
           <span className="font-mono text-xs font-bold tracking-tight text-foreground">
-            SERVICE LOG STREAM
+            Logs
           </span>
           <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
             {filteredLogs.length} lines
@@ -245,8 +245,8 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             title={
               canStream
                 ? isStreaming
-                  ? "Pause log stream"
-                  : "Resume log stream"
+                  ? "Pause updates"
+                  : "Resume updates"
                 : "Service is not running"
             }
           >
@@ -312,7 +312,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
         {filteredLogs.length === 0 ? (
           <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
             {isLogsPending && streamActive
-              ? "Connecting to container log stream..."
+              ? "Loading logs..."
               : logs.length === 0
                 ? "No container logs available yet."
                 : "No service logs matching the current filter."}

@@ -47,8 +47,8 @@ export function ClusterMonitorView() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Cluster Monitor"
-          description="Aggregate compute, memory and service counts for every node."
+          title="Monitor"
+          description="CPU, memory and services across all nodes."
         />
 
         <EmptyState
@@ -65,11 +65,11 @@ export function ClusterMonitorView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Cluster Monitor"
-        description="Aggregate compute, memory and service counts, and resource trends for every node."
+        title="Monitor"
+        description="CPU, memory and services across all nodes."
         secondary={[
           {
-            label: "Live Wall",
+            label: "Fullscreen",
             icon: Maximize2,
             iconClassName: "text-emerald-500",
             href: "/live?from=monitor",
