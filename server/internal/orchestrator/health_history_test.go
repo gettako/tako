@@ -315,3 +315,32 @@ func TestJoinOutages(t *testing.T) {
 		t.Fatalf("joined = %v, want %v", got, want)
 	}
 }
+
+// #279: maintenance is a state of its own, whatever the container does meanwhile.
+func TestHealthHistoryRecordsMaintenance(t *testing.T) {
+	rig := newHealthRig(t)
+	step := func(sql string, containers ...*takov1.ContainerTelemetry) {
+		t.Helper()
+		rig.now = rig.now.Add(time.Minute)
+		if sql != "" {
+			rig.exec(sql)
+		}
+		rig.check(containers...)
+	}
+	rig.check(box("1"))
+	step(`UPDATE services SET status = 'maintenance', maintenance_mode = 1 WHERE id = 's'`, box("1"))
+	step("") // the container died
+	rig.expect("running maintenance")
+	if up := Uptime(rig.history(), rig.now.Add(-time.Hour), rig.now.Add(time.Hour)); up == nil || *up != 100 {
+		t.Errorf("uptime = %v, want maintenance left out", up)
+	}
+
+	step(`INSERT INTO deployments (id, service_id, status) VALUES ('new', 's', 'building')`)
+	step(`UPDATE deployments SET status = 'live' WHERE id = 'new'`)
+	step(`UPDATE services SET status = 'healthy' WHERE id = 's'`, box("1")) // what a finished deploy leaves
+	rig.expect("running maintenance deploying maintenance")
+	step(`UPDATE services SET status = 'unhealthy' WHERE id = 's'`) // its node went offline
+	rig.expect("running maintenance deploying maintenance")
+	step(`UPDATE services SET status = 'healthy', maintenance_mode = 0 WHERE id = 's'`, box("1"))
+	rig.expect("running maintenance deploying maintenance running")
+}

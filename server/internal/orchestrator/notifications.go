@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -42,15 +43,17 @@ type DeploymentNotificationData struct {
 
 // notificationConfig returns the stored channels with their secrets decrypted, and false when
 // notifications are off.
-func (o *Orchestrator) notificationConfig(ctx context.Context) (NotificationSettings, bool) {
+func (o *Orchestrator) notificationConfig(ctx context.Context) (NotificationSettings, bool, error) {
 	var cfg NotificationSettings
 	row, err := o.queries.GetSetting(ctx, "platform_settings")
-	if err != nil || row.Value == "" {
-		return cfg, false
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && row.Value == "") {
+		return cfg, false, nil
 	}
-
-	if err := json.Unmarshal([]byte(row.Value), &cfg); err != nil || !cfg.NotificationsEnabled {
-		return cfg, false
+	if err == nil {
+		err = json.Unmarshal([]byte(row.Value), &cfg)
+	}
+	if err != nil || !cfg.NotificationsEnabled {
+		return cfg, false, err
 	}
 
 	if cfg.DiscordWebhook == "" {
@@ -68,22 +71,19 @@ func (o *Orchestrator) notificationConfig(ctx context.Context) (NotificationSett
 	if dec, err := security.Decrypt(cfg.TelegramBotToken); err == nil {
 		cfg.TelegramBotToken = dec
 	}
-	return cfg, true
+	return cfg, true, nil
 }
 
-// ErrNoNotificationChannel means an alert was not sent because notifications are off or no channel
-// is configured.
-var ErrNoNotificationChannel = errors.New("no notification channel is configured")
-
-// ErrNotDelivered means every configured channel refused an alert, so sending it again cannot
-// repeat it anywhere.
-var ErrNotDelivered = errors.New("no channel took the alert")
-
-// SendAlert posts a message to every configured channel and reports the channels that refused it.
-func (o *Orchestrator) SendAlert(ctx context.Context, title, body string) error {
-	cfg, ok := o.notificationConfig(ctx)
+// SendAlert posts a message to every configured channel that want picks. took lists the channels that
+// accepted it, missed the ones to try again: they refused it, or refused the last message so recently
+// that they are left alone for now. Both are empty when no channel is configured.
+func (o *Orchestrator) SendAlert(ctx context.Context, now time.Time, title, body string, want func(channel string) bool) (took, missed []string, err error) {
+	cfg, ok, err := o.notificationConfig(ctx)
+	if err != nil {
+		return nil, nil, fmt.Errorf("read the notification channels: %w", err)
+	}
 	if !ok {
-		return ErrNoNotificationChannel
+		return nil, nil, nil
 	}
 	type target struct {
 		channel, url string
@@ -100,23 +100,46 @@ func (o *Orchestrator) SendAlert(ctx context.Context, title, body string) error 
 		targets = append(targets, target{"Telegram", "https://api.telegram.org/bot" + cfg.TelegramBotToken + "/sendMessage",
 			map[string]any{"chat_id": cfg.TelegramChatID, "text": title + "\n" + body}})
 	}
-	if len(targets) == 0 {
-		return ErrNoNotificationChannel
-	}
 
 	client := &http.Client{Timeout: 5 * time.Second}
-	var failed []error
 	for _, t := range targets {
+		if !want(t.channel) {
+			continue
+		}
+		if now.Before(o.retryAt(ctx, t.channel)) {
+			missed = append(missed, t.channel)
+			continue
+		}
 		err := postAlert(ctx, client, t.url, t.payload)
-		o.recordDelivery(ctx, t.channel, title, err)
+		o.recordDelivery(ctx, now, t.channel, title, err)
 		if err != nil {
-			failed = append(failed, fmt.Errorf("%s: %w", t.channel, err))
+			missed = append(missed, t.channel)
+		} else {
+			took = append(took, t.channel)
 		}
 	}
-	if len(failed) == len(targets) {
-		failed = append(failed, ErrNotDelivered)
+	return took, missed, nil
+}
+
+const maxRetryPause = 30 * time.Minute
+
+// retryAt is when a channel that failed may be tried again: a minute after the first failure, twice
+// as long after each further one.
+func (o *Orchestrator) retryAt(ctx context.Context, channel string) time.Time {
+	var failedAt string
+	var attempts int
+	err := o.db.QueryRowContext(ctx, "SELECT failed_at, attempts FROM notification_failures WHERE channel = ?", channel).Scan(&failedAt, &attempts)
+	if err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			log.Printf("[orchestrator] could not read the failed deliveries of %s: %v", channel, err)
+		}
+		return time.Time{}
 	}
-	return errors.Join(failed...)
+	at, err := time.Parse(time.RFC3339, failedAt)
+	if err != nil {
+		return time.Time{}
+	}
+	return at.Add(min(time.Minute<<min(max(attempts-1, 0), 10), maxRetryPause))
 }
 
 // NotificationFailure is the last delivery a channel refused.
@@ -146,7 +169,7 @@ func (o *Orchestrator) NotificationFailures(ctx context.Context) ([]Notification
 }
 
 // recordDelivery keeps a failed delivery until the channel works again.
-func (o *Orchestrator) recordDelivery(ctx context.Context, channel, title string, cause error) {
+func (o *Orchestrator) recordDelivery(ctx context.Context, now time.Time, channel, title string, cause error) {
 	if o.db == nil {
 		return
 	}
@@ -157,8 +180,9 @@ func (o *Orchestrator) recordDelivery(ctx context.Context, channel, title string
 		log.Printf("[orchestrator] %s did not take %q: %v", channel, title, cause)
 		_, err = o.db.ExecContext(ctx, `
 			INSERT INTO notification_failures (channel, title, error, failed_at) VALUES (?, ?, ?, ?)
-			ON CONFLICT(channel) DO UPDATE SET title = excluded.title, error = excluded.error, failed_at = excluded.failed_at`,
-			channel, title, cause.Error(), time.Now().UTC().Format(time.RFC3339))
+			ON CONFLICT(channel) DO UPDATE SET title = excluded.title, error = excluded.error, failed_at = excluded.failed_at,
+				attempts = attempts + 1`,
+			channel, title, cause.Error(), now.UTC().Format(time.RFC3339))
 	}
 	if err != nil {
 		log.Printf("[orchestrator] could not record the delivery to %s: %v", channel, err)
@@ -190,7 +214,10 @@ func postAlert(ctx context.Context, client *http.Client, target string, payload 
 
 // DispatchDeploymentNotification sends rich automated status notifications to configured Discord, Slack, and Telegram webhooks.
 func (o *Orchestrator) DispatchDeploymentNotification(ctx context.Context, data DeploymentNotificationData) {
-	cfg, ok := o.notificationConfig(ctx)
+	cfg, ok, err := o.notificationConfig(ctx)
+	if err != nil {
+		log.Printf("[orchestrator] deployment notification for %s: read the notification channels: %v", data.ServiceName, err)
+	}
 	if !ok {
 		return
 	}
@@ -199,7 +226,7 @@ func (o *Orchestrator) DispatchDeploymentNotification(ctx context.Context, data 
 
 	deliver := func(channel string, send func() error) {
 		// The deployment's own context may end before the channel answers.
-		o.recordDelivery(context.WithoutCancel(ctx), channel, "Deployment of "+data.ServiceName, send())
+		o.recordDelivery(context.WithoutCancel(ctx), time.Now(), channel, "Deployment of "+data.ServiceName, send())
 	}
 
 	// 1. Discord Webhook

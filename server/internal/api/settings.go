@@ -4,12 +4,17 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
 	"maps"
 	"net"
 	"net/http"
+	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -313,44 +318,13 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				backupScheduleMu.Lock()
 				defer backupScheduleMu.Unlock()
 			}
-
-			// If existing setting exists, preserve secrets that were not changed (still masked)
-			if existing, err := orch.Queries().GetSetting(r.Context(), key); err == nil && existing.Value != "" {
-				var existingParsed any
-				if err := json.Unmarshal([]byte(existing.Value), &existingParsed); err == nil {
-					existingDecrypted := decryptSettingValue(key, existingParsed)
-					req.Value = restoreRedactedValues(req.Value, existingDecrypted)
-					if key == "domain_settings" {
-						req.Value = mergeDomainSettings(req.Value, existingDecrypted)
-					}
-				}
-			}
-
-			if key == "backup_schedule" {
-				keepLastBackup(r.Context(), orch, req.Value)
-			}
-
-			encryptedValue := encryptSettingValue(key, req.Value)
-			valBytes, err := json.Marshal(encryptedValue)
-			if err != nil {
-				RespondError(w, http.StatusBadRequest, "invalid value serialization")
+			var setting db.ClusterSetting
+			if err := inTx(r.Context(), orch, func(q *db.Queries) (err error) {
+				setting, err = storeSetting(r.Context(), q, key, req.Value)
+				return err
+			}); err != nil {
+				RespondError(w, http.StatusInternalServerError, "could not save the settings: "+err.Error())
 				return
-			}
-
-			setting, err := orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-				Key:   key,
-				Value: string(valBytes),
-			})
-			if err != nil {
-				RespondError(w, http.StatusInternalServerError, err.Error())
-				return
-			}
-
-			if key == "domain_settings" {
-				_ = SyncConsoleTraefikConfig(r.Context(), orch)
-			}
-			if key == "domain_settings" || key == "platform_settings" {
-				orch.RequestPlaceholderSyncAll(r.Context())
 			}
 
 			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
@@ -359,6 +333,10 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				TargetID:   key,
 				TargetName: key,
 			})
+			if err := applySettings(r.Context(), orch, key); err != nil {
+				RespondError(w, http.StatusInternalServerError, err.Error())
+				return
+			}
 
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(setting)
@@ -368,7 +346,7 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.With(RequireAdmin).Post("/", func(w http.ResponseWriter, r *http.Request) {
 			var batch map[string]any
 			if err := json.NewDecoder(r.Body).Decode(&batch); err != nil {
-				http.Error(w, "invalid request body", http.StatusBadRequest)
+				RespondError(w, http.StatusBadRequest, "invalid request body")
 				return
 			}
 
@@ -379,42 +357,31 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 			}
 
-			for k, v := range batch {
-				if existing, err := orch.Queries().GetSetting(r.Context(), k); err == nil && existing.Value != "" {
-					var existingParsed any
-					if err := json.Unmarshal([]byte(existing.Value), &existingParsed); err == nil {
-						existingDecrypted := decryptSettingValue(k, existingParsed)
-						v = restoreRedactedValues(v, existingDecrypted)
-						if k == "domain_settings" {
-							v = mergeDomainSettings(v, existingDecrypted)
-						}
+			if _, ok := batch["backup_schedule"]; ok {
+				backupScheduleMu.Lock()
+				defer backupScheduleMu.Unlock()
+			}
+			if err := inTx(r.Context(), orch, func(q *db.Queries) error {
+				for k, v := range batch {
+					if _, err := storeSetting(r.Context(), q, k, v); err != nil {
+						return fmt.Errorf("%s: %w", k, err)
 					}
 				}
-				encryptedVal := encryptSettingValue(k, v)
-				valBytes, err := json.Marshal(encryptedVal)
-				if err != nil {
-					continue
-				}
-				_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-					Key:   k,
-					Value: string(valBytes),
-				})
+				return nil
+			}); err != nil {
+				RespondError(w, http.StatusInternalServerError, "nothing was saved: "+err.Error())
+				return
 			}
-
-			if _, hasDomainSettings := batch["domain_settings"]; hasDomainSettings {
-				_ = SyncConsoleTraefikConfig(r.Context(), orch)
-			}
-			_, hasPlatform := batch["platform_settings"]
-			if _, hasDomainSettings := batch["domain_settings"]; hasDomainSettings || hasPlatform {
-				orch.RequestPlaceholderSyncAll(r.Context())
-			}
-
 			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 				Action:     "batch_update_settings",
 				TargetType: "settings",
 				TargetID:   "cluster",
 				TargetName: "Cluster Settings",
 			})
+			if err := applySettings(r.Context(), orch, slices.Collect(maps.Keys(batch))...); err != nil {
+				RespondError(w, http.StatusInternalServerError, err.Error())
+				return
+			}
 
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]bool{"success": true})
@@ -473,157 +440,234 @@ func handleVerifyDomain(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		nodes, _ := orch.Queries().ListNodes(r.Context())
-		clusterHasPublicIP := clusterNodesHavePublicIP(nodes)
-
-		// Resolve ExpectedIP if empty: prefer online leader's PublicIp, then online node PublicIp,
-		// falling back to non-loopback private IP before 127.0.0.1.
-		expectedIP := strings.TrimSpace(req.ExpectedIP)
-		if expectedIP == "" {
-			expectedIP = resolveExpectedNodeIP(nodes)
-		}
-		if expectedIP == "" {
-			expectedIP = "127.0.0.1"
-		}
-
-		lookupDomain := domain
-		if strings.HasPrefix(lookupDomain, "*.") {
-			lookupDomain = lookupDomain[2:]
-		}
-
-		// DNS resolution check
-		var resolvedIPs []string
-		dnsVerified := false
-		isLocalDomain := lookupDomain == "localhost" || lookupDomain == "127.0.0.1" || strings.HasSuffix(lookupDomain, ".local")
-		disallowPrivateMatch := !isLocalDomain && (clusterHasPublicIP || isPublicIP(expectedIP))
-
-		if isLocalDomain {
-			resolvedIPs = []string{"127.0.0.1"}
-			dnsVerified = (expectedIP == "127.0.0.1" || expectedIP == "")
-		} else if embeddedIP := extractWildcardDNSIP(lookupDomain); embeddedIP != "" {
-			resolvedIPs = []string{embeddedIP}
-			if embeddedIP == expectedIP && !(disallowPrivateMatch && isPrivateOrLoopbackIP(embeddedIP)) {
-				dnsVerified = true
-			}
-		} else {
-			lookupCtx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
-			defer cancel()
-			ips, err := lookupDomainIPs(lookupCtx, lookupDomain)
-			if err == nil {
-				for _, ip := range ips {
-					ipStr := ip.String()
-					resolvedIPs = append(resolvedIPs, ipStr)
-					if ipStr == expectedIP && !(disallowPrivateMatch && isPrivateOrLoopbackIP(ipStr)) {
-						dnsVerified = true
-					}
-				}
-			}
-		}
-
-		// TLS/SSL reachability check
-		sslActive := false
-		sslStatus := "pending_dns"
-		sslIssuer := ""
-		sslExpiresAt := ""
-
-		if dnsVerified {
-			sslStatus = "pending_acme"
-			dialer := &net.Dialer{Timeout: 2 * time.Second}
-			conn, err := tls.DialWithDialer(dialer, "tcp", net.JoinHostPort(lookupDomain, "443"), &tls.Config{
-				InsecureSkipVerify: true,
-				ServerName:         lookupDomain,
-			})
-			if err == nil {
-				defer conn.Close()
-				state := conn.ConnectionState()
-				if len(state.PeerCertificates) > 0 {
-					cert := state.PeerCertificates[0]
-					sslActive = true
-					sslStatus = "active"
-					if cert.Issuer.CommonName != "" {
-						sslIssuer = cert.Issuer.CommonName
-					} else if len(cert.Issuer.Organization) > 0 {
-						sslIssuer = cert.Issuer.Organization[0]
-					} else {
-						sslIssuer = "Let's Encrypt Authority"
-					}
-					sslExpiresAt = cert.NotAfter.Format(time.RFC3339)
-				}
-			}
-		}
-
-		nowStr := time.Now().UTC().Format(time.RFC3339)
-		var message string
-		if sslActive {
-			message = fmt.Sprintf("Domain %s is properly pointed to %s with active TLS certificate (%s).", domain, expectedIP, sslIssuer)
-		} else if dnsVerified {
-			message = fmt.Sprintf("DNS points to %s. Let's Encrypt TLS certificate issue/challenge is being negotiated via Traefik.", expectedIP)
-		} else {
-			if len(resolvedIPs) == 0 {
-				message = fmt.Sprintf("No DNS A record found for %s. Point an A record to cluster leader IP %s.", domain, expectedIP)
-			} else {
-				message = fmt.Sprintf("DNS for %s resolves to [%s], but cluster leader expects %s.", domain, strings.Join(resolvedIPs, ", "), expectedIP)
-			}
-		}
-
-		resp := VerifyDomainResponse{
-			Domain:        domain,
-			OK:            dnsVerified,
-			Valid:         true,
-			DnsVerified:   dnsVerified,
-			ResolvedIPs:   resolvedIPs,
-			ExpectedIP:    expectedIP,
-			SSLActive:     sslActive,
-			SSLStatus:     sslStatus,
-			SSLIssuer:     sslIssuer,
-			SSLExpiresAt:  sslExpiresAt,
-			Message:       message,
-			LastCheckedAt: nowStr,
-		}
-
-		// Update domain_settings in cluster_settings table
-		if existing, err := orch.Queries().GetSetting(r.Context(), "domain_settings"); err == nil && existing.Value != "" {
-			var current map[string]any
-			if err := json.Unmarshal([]byte(existing.Value), &current); err == nil {
-				if stored, _ := current["domain"].(string); cleanDomain(stored) != domain {
-					dropVerifiedState(current)
-				}
-				current["domain"] = domain
-				current["dnsVerified"] = dnsVerified
-				current["sslActive"] = sslActive
-				current["sslStatus"] = sslStatus
-				if sslIssuer != "" {
-					current["sslIssuer"] = sslIssuer
-				}
-				if sslExpiresAt != "" {
-					current["sslExpiresAt"] = sslExpiresAt
-				}
-				current["lastCheckedAt"] = nowStr
-				if valBytes, err := json.Marshal(current); err == nil {
-					_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-						Key:   "domain_settings",
-						Value: string(valBytes),
-					})
-				}
-			}
-		}
-
+		resp := checkDomain(r.Context(), orch, domain, req.ExpectedIP)
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "verify_cluster_domain",
 			TargetType: "settings",
 			TargetID:   "domain_settings",
 			TargetName: domain,
 			Metadata: map[string]interface{}{
-				"dns_verified": dnsVerified,
-				"ssl_active":   sslActive,
-				"ssl_status":   sslStatus,
-				"expected_ip":  expectedIP,
+				"dns_verified": resp.DnsVerified,
+				"ssl_active":   resp.SSLActive,
+				"ssl_status":   resp.SSLStatus,
+				"expected_ip":  resp.ExpectedIP,
 			},
 		})
 
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(resp)
 	}
+}
+
+// checkDomain looks up where the domain points and which certificate it serves. It changes nothing.
+func checkDomain(ctx context.Context, orch *orchestrator.Orchestrator, domain, wantIP string) VerifyDomainResponse {
+	nodes, _ := orch.Queries().ListNodes(ctx)
+	clusterHasPublicIP := clusterNodesHavePublicIP(nodes)
+
+	// Resolve ExpectedIP if empty: prefer online leader's PublicIp, then online node PublicIp,
+	// falling back to non-loopback private IP before 127.0.0.1.
+	expectedIP := strings.TrimSpace(wantIP)
+	if expectedIP == "" {
+		expectedIP = resolveExpectedNodeIP(nodes)
+	}
+	if expectedIP == "" {
+		expectedIP = "127.0.0.1"
+	}
+
+	lookupDomain := domain
+	if strings.HasPrefix(lookupDomain, "*.") {
+		lookupDomain = lookupDomain[2:]
+	}
+
+	// DNS resolution check
+	var resolvedIPs []string
+	dnsVerified := false
+	isLocalDomain := lookupDomain == "localhost" || lookupDomain == "127.0.0.1" || strings.HasSuffix(lookupDomain, ".local")
+	disallowPrivateMatch := !isLocalDomain && (clusterHasPublicIP || isPublicIP(expectedIP))
+
+	if isLocalDomain {
+		resolvedIPs = []string{"127.0.0.1"}
+		dnsVerified = (expectedIP == "127.0.0.1" || expectedIP == "")
+	} else if embeddedIP := extractWildcardDNSIP(lookupDomain); embeddedIP != "" {
+		resolvedIPs = []string{embeddedIP}
+		if embeddedIP == expectedIP && !(disallowPrivateMatch && isPrivateOrLoopbackIP(embeddedIP)) {
+			dnsVerified = true
+		}
+	} else {
+		lookupCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		defer cancel()
+		ips, err := lookupDomainIPs(lookupCtx, lookupDomain)
+		if err == nil {
+			for _, ip := range ips {
+				ipStr := ip.String()
+				resolvedIPs = append(resolvedIPs, ipStr)
+				if ipStr == expectedIP && !(disallowPrivateMatch && isPrivateOrLoopbackIP(ipStr)) {
+					dnsVerified = true
+				}
+			}
+		}
+	}
+
+	// TLS/SSL reachability check
+	sslActive := false
+	sslStatus := "pending_dns"
+	sslIssuer := ""
+	sslExpiresAt := ""
+
+	if dnsVerified {
+		sslStatus = "pending_acme"
+		dialer := &net.Dialer{Timeout: 2 * time.Second}
+		conn, err := tls.DialWithDialer(dialer, "tcp", net.JoinHostPort(lookupDomain, "443"), &tls.Config{
+			InsecureSkipVerify: true,
+			ServerName:         lookupDomain,
+		})
+		if err == nil {
+			defer conn.Close()
+			state := conn.ConnectionState()
+			if len(state.PeerCertificates) > 0 {
+				cert := state.PeerCertificates[0]
+				sslActive = true
+				sslStatus = "active"
+				if cert.Issuer.CommonName != "" {
+					sslIssuer = cert.Issuer.CommonName
+				} else if len(cert.Issuer.Organization) > 0 {
+					sslIssuer = cert.Issuer.Organization[0]
+				} else {
+					sslIssuer = "Let's Encrypt Authority"
+				}
+				sslExpiresAt = cert.NotAfter.Format(time.RFC3339)
+			}
+		}
+	}
+
+	nowStr := time.Now().UTC().Format(time.RFC3339)
+	var message string
+	if sslActive {
+		message = fmt.Sprintf("Domain %s is properly pointed to %s with active TLS certificate (%s).", domain, expectedIP, sslIssuer)
+	} else if dnsVerified {
+		message = fmt.Sprintf("DNS points to %s. Let's Encrypt TLS certificate issue/challenge is being negotiated via Traefik.", expectedIP)
+	} else {
+		if len(resolvedIPs) == 0 {
+			message = fmt.Sprintf("No DNS A record found for %s. Point an A record to cluster leader IP %s.", domain, expectedIP)
+		} else {
+			message = fmt.Sprintf("DNS for %s resolves to [%s], but cluster leader expects %s.", domain, strings.Join(resolvedIPs, ", "), expectedIP)
+		}
+	}
+
+	return VerifyDomainResponse{
+		Domain:        domain,
+		OK:            dnsVerified,
+		Valid:         true,
+		DnsVerified:   dnsVerified,
+		ResolvedIPs:   resolvedIPs,
+		ExpectedIP:    expectedIP,
+		SSLActive:     sslActive,
+		SSLStatus:     sslStatus,
+		SSLIssuer:     sslIssuer,
+		SSLExpiresAt:  sslExpiresAt,
+		Message:       message,
+		LastCheckedAt: nowStr,
+	}
+}
+
+// How long the recorded state of the console's domain holds. A certificate comes minutes after the save.
+const consoleDomainCheckEvery = 5 * time.Minute
+
+// StartConsoleDomainWatcher records the state of the saved console domain, soon after each save and
+// then regularly. A save does not wait for it, DNS can be slow.
+func StartConsoleDomainWatcher(ctx context.Context, orch *orchestrator.Orchestrator, interval time.Duration) {
+	go func() {
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-ticker.C:
+				if err := recordConsoleDomain(ctx, orch, now); err != nil {
+					log.Printf("[tako-server] check the console domain: %v", err)
+				}
+			}
+		}
+	}()
+}
+
+func recordConsoleDomain(ctx context.Context, orch *orchestrator.Orchestrator, now time.Time) error {
+	row, err := orch.Queries().GetSetting(ctx, "domain_settings")
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && row.Value == "") {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var settings map[string]any
+	if err := json.Unmarshal([]byte(row.Value), &settings); err != nil {
+		return err
+	}
+	stored, _ := settings["domain"].(string)
+	domain := cleanDomain(stored)
+	lastCheck, _ := settings["lastCheckedAt"].(string)
+	checkedAt, _ := time.Parse(time.RFC3339, lastCheck)
+	if domain == "" || now.Sub(checkedAt) < consoleDomainCheckEvery {
+		return nil
+	}
+
+	wantIP, _ := settings["customDnsIp"].(string)
+	res := checkDomain(ctx, orch, domain, wantIP)
+	dropVerifiedState(settings)
+	settings["dnsVerified"], settings["sslActive"], settings["sslStatus"] = res.DnsVerified, res.SSLActive, res.SSLStatus
+	settings["lastCheckedAt"] = res.LastCheckedAt
+	if res.SSLActive {
+		settings["sslIssuer"], settings["sslExpiresAt"] = res.SSLIssuer, res.SSLExpiresAt
+	}
+	value, err := json.Marshal(settings)
+	if err != nil {
+		return err
+	}
+	// Settings saved during the check win; the next round checks those.
+	_, err = orch.DB().ExecContext(ctx, "UPDATE cluster_settings SET value = ? WHERE key = 'domain_settings' AND value = ?", string(value), row.Value)
+	return err
+}
+
+// storeSetting saves a setting. Credentials sent back masked keep their stored value.
+func storeSetting(ctx context.Context, q *db.Queries, key string, value any) (db.ClusterSetting, error) {
+	existing, err := q.GetSetting(ctx, key)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return db.ClusterSetting{}, err
+	}
+	var stored any
+	if existing.Value != "" && json.Unmarshal([]byte(existing.Value), &stored) == nil {
+		stored = decryptSettingValue(key, stored)
+		value = restoreRedactedValues(value, stored)
+		switch key {
+		case "domain_settings":
+			value = mergeDomainSettings(value, stored)
+		case "backup_schedule":
+			keepLastBackup(stored, value)
+		}
+	}
+	if settings, ok := value.(map[string]any); ok && key == "domain_settings" {
+		delete(settings, "lastCheckedAt") // due for StartConsoleDomainWatcher
+	}
+	raw, err := json.Marshal(encryptSettingValue(key, value))
+	if err != nil {
+		return db.ClusterSetting{}, err
+	}
+	return q.SetSetting(ctx, db.SetSettingParams{Key: key, Value: string(raw)})
+}
+
+// applySettings brings the ingress in line with settings that were just saved.
+func applySettings(ctx context.Context, orch *orchestrator.Orchestrator, keys ...string) error {
+	domain := slices.Contains(keys, "domain_settings")
+	if domain || slices.Contains(keys, "platform_settings") {
+		orch.RequestPlaceholderSyncAll(ctx)
+	}
+	if domain {
+		if err := SyncConsoleTraefikConfig(ctx, orch); err != nil {
+			return fmt.Errorf("the settings are saved, but the console's route could not be written: %w", err)
+		}
+	}
+	return nil
 }
 
 var sensitiveSettingKeys = map[string]bool{
@@ -822,13 +866,12 @@ func scrubSettingSecrets(settingKey string, val any) (any, bool) {
 // memberSettingKeys are the settings the console needs for every user. All others, such as pending
 // invitations, are for admins.
 var memberSettingKeys = map[string]bool{
-	"platform_settings":  true,
-	"domain_settings":    true,
-	"backup_schedule":    true,
-	"s3_buckets":         true,
-	"git_providers":      true,
-	"synced_repos":       true,
-	"user_profile_extra": true,
+	"platform_settings": true,
+	"domain_settings":   true,
+	"backup_schedule":   true,
+	"s3_buckets":        true,
+	"git_providers":     true,
+	"synced_repos":      true,
 }
 
 func isAdmin(r *http.Request) bool {
@@ -857,17 +900,14 @@ func maskCredentials(val any) any {
 
 // keepLastBackup carries the result of the last snapshot over to an edited schedule. Only a snapshot
 // may change it: without it the next one is due at once.
-func keepLastBackup(ctx context.Context, orch *orchestrator.Orchestrator, value any) {
+func keepLastBackup(stored, value any) {
 	next, ok := value.(map[string]any)
 	if !ok {
 		return
 	}
-	var stored map[string]any
-	if row, err := orch.Queries().GetSetting(ctx, "backup_schedule"); err == nil {
-		_ = json.Unmarshal([]byte(row.Value), &stored)
-	}
+	last, _ := stored.(map[string]any)
 	for _, field := range []string{"lastBackupAt", "lastBackupStatus"} {
-		if v, ok := stored[field]; ok {
+		if v, ok := last[field]; ok {
 			next[field] = v
 		}
 	}
@@ -1123,6 +1163,11 @@ func dispatchTestWebhook(ctx context.Context, client *http.Client, channel, targ
 	postReq.Header.Set("Content-Type", "application/json")
 	resp, err := client.Do(postReq)
 	if err != nil {
+		// The error repeats the URL, which holds the channel's secret.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
 		return NotificationChannelResult{
 			Channel: channel,
 			OK:      false,
@@ -1193,10 +1238,12 @@ func handleTestNotifications(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		var succeeded []string
+		var succeeded, failed []string
 		for _, res := range results {
 			if res.OK {
 				succeeded = append(succeeded, res.Channel)
+			} else {
+				failed = append(failed, fmt.Sprintf("%s (%s)", res.Channel, res.Error))
 			}
 		}
 
@@ -1214,15 +1261,19 @@ func handleTestNotifications(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		if len(succeeded) == 0 {
 			RespondJSON(w, http.StatusBadGateway, map[string]any{
 				"ok":      false,
-				"error":   "All configured notification channels failed.",
+				"error":   "All configured notification channels failed: " + strings.Join(failed, ", ") + ".",
 				"results": results,
 			})
 			return
 		}
 
+		message := fmt.Sprintf("Test alert dispatched via %s.", strings.Join(succeeded, ", "))
+		if len(failed) > 0 {
+			message += fmt.Sprintf(" Failed: %s.", strings.Join(failed, ", "))
+		}
 		RespondJSON(w, http.StatusOK, map[string]any{
 			"ok":      true,
-			"message": fmt.Sprintf("Test alert dispatched via %s.", strings.Join(succeeded, ", ")),
+			"message": message,
 			"results": results,
 		})
 	}

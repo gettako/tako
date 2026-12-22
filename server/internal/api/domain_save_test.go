@@ -94,7 +94,6 @@ func TestSavingTheDomainKeepsItsVerifiedState(t *testing.T) {
 func TestVerifyDomainSaysWhetherItPassed(t *testing.T) {
 	h, orch := setupTestRouter(t)
 	rig := hubRig{t: t, h: h, orch: orch}
-	rig.call(http.MethodPut, "/api/v1/settings/domain_settings", `{"value":{"domain":"203-0-113-7.sslip.io","sslIssuer":"R11","sslExpiresAt":"2027-01-01T00:00:00Z"}}`)
 	for ip, want := range map[string]bool{"127.0.0.1": true, "203.0.113.9": false} {
 		code, body := rig.call(http.MethodPost, "/api/v1/settings/domain/verify", `{"domain":"127-0-0-1.sslip.io","expectedIp":"`+ip+`"}`)
 		var res map[string]any
@@ -102,9 +101,6 @@ func TestVerifyDomainSaysWhetherItPassed(t *testing.T) {
 		if code != http.StatusOK || res["ok"] != want || res["dnsVerified"] != want {
 			t.Errorf("expecting %s: %d %s", ip, code, body)
 		}
-	}
-	if got := domainSettings(t, orch); got["sslIssuer"] == "R11" || got["sslExpiresAt"] == "2027-01-01T00:00:00Z" {
-		t.Errorf("the certificate of the previous domain is still stored: %v", got)
 	}
 }
 

@@ -41,7 +41,7 @@ func TestServiceBackupEndpoints(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &srvResp))
 	srvID := srvResp.ID
 
-	// 2. GET default service backup configurations
+	// 2. No plan is stored yet (#325)
 	req = httptest.NewRequest(http.MethodGet, "/api/v1/services/"+srvID+"/backup", nil)
 	rec = httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
@@ -49,10 +49,7 @@ func TestServiceBackupEndpoints(t *testing.T) {
 
 	var configs []api.ServiceBackupConfig
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &configs))
-	require.NotEmpty(t, configs)
-	assert.False(t, configs[0].Enabled)
-	assert.Equal(t, "0 2 * * *", configs[0].CronSchedule)
-	assert.Equal(t, "services/test-app/backups/", configs[0].Prefix)
+	require.Equal(t, "[]\n", rec.Body.String(), "a service without a plan must not show an invented one")
 
 	// 3. PUT updated multi-backup configuration (e.g. Postgres + Redis)
 	updateBody := `[

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -1232,6 +1233,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				targetStatus = "healthy"
 			}
 
+			performed := ""
 			if targetStatus != "" {
 				_ = orch.Queries().UpdateServiceStatus(r.Context(), db.UpdateServiceStatusParams{
 					ID:     id,
@@ -1257,6 +1259,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						RespondError(w, http.StatusBadGateway, "The service is stopped, but its routes are still there: "+err.Error())
 						return
 					}
+					performed = "stop_service"
 				} else if targetStatus == "healthy" || targetStatus == "running" {
 					dispatchAction := "restart"
 					if srv.Status == "stopped" || action == "start" {
@@ -1273,6 +1276,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 							return
 						}
 					}
+					performed = dispatchAction + "_service"
 				}
 				srv.Status = targetStatus
 				// The placeholder says "stopped" or "not deployed" by the service's state.
@@ -1352,6 +1356,24 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					return
 				}
 				routeWarning = applyDomainRoutes(r.Context(), orch, srv)
+			}
+
+			audit := func(name string, metadata map[string]any) {
+				_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+					Action: name, TargetType: "service", TargetID: srv.ID, TargetName: srv.Name, Metadata: metadata,
+				})
+			}
+			if performed != "" {
+				audit(performed, nil)
+			}
+			changed := []string{}
+			for part, sent := range map[string]bool{"settings": hasConfigUpdate, "environment": req.EnvVars != nil, "domains": req.Domains != nil} {
+				if sent {
+					changed = append(changed, part)
+				}
+			}
+			if slices.Sort(changed); len(changed) > 0 {
+				audit("update_service", map[string]any{"changed": strings.Join(changed, ", ")})
 			}
 
 			domains, _ := orch.Queries().ListServiceDomains(r.Context(), id)

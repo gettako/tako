@@ -224,6 +224,14 @@ func TestServiceBackupReportsWhatHappened(t *testing.T) {
 		t.Errorf("the dump did not get the decrypted password: %s", command)
 	}
 
+	// #325: a run without a plan does not leave one behind.
+	if _, body := rig.request(http.MethodGet, path, ""); body != "[]\n" {
+		t.Errorf("a manual run invented a plan: %s", body)
+	}
+	if code, body := rig.request(http.MethodPut, path, `[{"id":"p","databaseType":"mysql"}]`); code != http.StatusOK {
+		t.Fatalf("save plan = %d %s", code, body)
+	}
+
 	for name, res := range map[string]*takov1.AgentTaskResult{"failed": execResult("", 2), "empty": execResult("", 0)} {
 		mu.Lock()
 		result = res
@@ -237,6 +245,34 @@ func TestServiceBackupReportsWhatHappened(t *testing.T) {
 		}
 		if _, body := rig.request(http.MethodGet, path, ""); !strings.Contains(body, `"lastBackupStatus":"failed"`) {
 			t.Errorf("%s dump is not recorded: %s", name, body)
+		}
+	}
+}
+
+// #325: plans that cannot be read are an error, not an empty list that the next save would replace.
+func TestUnreadableServiceBackupPlansAreAnError(t *testing.T) {
+	rig := newSnapshotRig(t)
+	srv := rig.service("none")
+	path, key := "/api/v1/services/"+srv.ID+"/backup", "service_backup_"+srv.ID
+	for stored, want := range map[string]int{`[]`: 200, `null`: 200, `{"cronSchedule":"0 3 * * *"}`: 200, `{broken`: 500, `{}`: 500, `"text"`: 500} {
+		if _, err := rig.orch.Queries().SetSetting(context.Background(), db.SetSettingParams{Key: key, Value: stored}); err != nil {
+			t.Fatal(err)
+		}
+		code, first := rig.request(http.MethodGet, path, "")
+		if code != want || (want == 500 && !strings.Contains(first, `"error"`)) {
+			t.Errorf("GET with %s stored = %d %s, want %d", stored, code, first, want)
+		}
+		if _, second := rig.request(http.MethodGet, path, ""); second != first {
+			t.Errorf("two reads of %s differ: %s and %s", stored, first, second)
+		}
+		if want != 500 {
+			continue
+		}
+		if code, _ := rig.request(http.MethodPost, path, `{}`); code != 500 {
+			t.Errorf("a run with %s stored = %d, want 500", stored, code)
+		}
+		if row, _ := rig.orch.Queries().GetSetting(context.Background(), key); row.Value != stored {
+			t.Errorf("the unreadable plans were replaced by %s", row.Value)
 		}
 	}
 }
