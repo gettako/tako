@@ -108,6 +108,74 @@ func TestComposeDeployFromRepository(t *testing.T) {
 	}
 }
 
+// Two stacks in one repository: without a path, the infrastructure service used to deploy the
+// application's compose.yaml, which removed its database containers as orphans.
+func TestComposeDeployRefusesAnotherStackFromTheSameRepository(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	base := t.TempDir()
+	t.Setenv("TAKO_COMPOSE_DIR", base)
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+	const (
+		app   = "services:\n  web:\n    build: .\n  worker:\n    build: .\n"
+		infra = "services:\n  db:\n    image: postgres\n  cache:\n    image: valkey\n"
+	)
+	repo := t.TempDir()
+	gitIn(t, repo, "init", "-q", "-b", "main")
+	commit := func(files map[string]string) {
+		for name, content := range files {
+			if err := os.WriteFile(filepath.Join(repo, name), []byte(content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		gitIn(t, repo, "add", "-A")
+		gitIn(t, repo, "commit", "-q", "-m", "change")
+	}
+	commit(map[string]string{"compose.yaml": app, "compose.infra.yaml": infra})
+
+	ups := 0
+	ex := &Executor{composeRunner: func(context.Context, string, []string, func(string)) error { ups++; return nil }}
+	var logs string
+	deploy := func(stored, path string) error {
+		logs = ""
+		return ex.ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
+			DeploymentId: "dep-1", ServiceName: "infra", Repository: repo, Branch: "main", Dockerfile: path,
+			EnvVars: map[string]string{"_TAKO_COMPOSE_FILE": stored},
+		}, func(c *takov1.DeployLogChunk) { logs += c.Message + "\n" })
+	}
+	onDisk := func() string {
+		b, _ := os.ReadFile(filepath.Join(base, "tako-app-infra", "compose.yml"))
+		return string(b)
+	}
+
+	if err := deploy(infra, "compose.infra.yaml"); err != nil {
+		t.Fatal(err)
+	}
+	err := deploy(infra+"  pooler:\n    image: pgbouncer\n", "")
+	if err == nil || !strings.Contains(err.Error(), "compose.infra.yaml matches") || ups != 1 {
+		t.Fatalf("err = %v after %d deploys", err, ups)
+	}
+	if onDisk() != infra {
+		t.Fatalf("stop and start would act on another stack:\n%s", onDisk())
+	}
+
+	// Sharing one service with the wrong stack does not make it the right one.
+	commit(map[string]string{"compose.yaml": app + "  cache:\n    image: valkey\n"})
+	if err := deploy(infra, ""); err == nil || ups != 1 {
+		t.Fatalf("err = %v after %d deploys", err, ups)
+	}
+
+	// The own stack may change, and what goes away is named.
+	if err := deploy(app, ""); err != nil || !strings.Contains(logs, "no longer has db.") {
+		t.Fatalf("err = %v, logs:\n%s", err, logs)
+	}
+	commit(map[string]string{"compose.yaml": "services:\n  web:\n    build: .\n  jobs:\n    build: .\n"})
+	if err := deploy(app, ""); err != nil || !strings.Contains(logs, "no longer has cache, worker.") {
+		t.Fatalf("err = %v, logs:\n%s", err, logs)
+	}
+}
+
 func TestComposeDeployFromRepositoryWithoutPathAutoDetects(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not installed")
