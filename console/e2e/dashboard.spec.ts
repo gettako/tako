@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test"
 
-import { mockApi, MOCK_NODE, MOCK_PROJECT, MOCK_SERVICE } from "./fixtures/mock-api"
+import {
+  mockApi,
+  MOCK_NODE,
+  MOCK_PROJECT,
+  MOCK_SERVICE,
+} from "./fixtures/mock-api"
 
 test.describe("Authenticated dashboard", () => {
   test.beforeEach(async ({ page }) => {
@@ -67,6 +72,63 @@ test.describe("Authenticated dashboard", () => {
       page.getByText("2 domains with a certificate problem")
     ).toBeVisible()
     await page.screenshot({ path: "test-results/certificates.png" })
+  })
+
+  test("shows how old each backup is and flags problems", async ({ page }) => {
+    const ago = (hours: number) =>
+      new Date(Date.now() - hours * 3_600_000).toISOString()
+    await page.route("**/api/v1/backups/status", (route) =>
+      route.fulfill({
+        json: {
+          snapshot: {
+            state: "copy_failed",
+            scheduled: true,
+            lastSuccessAt: ago(5),
+            locations: ["local"],
+            error: "s3 response 403",
+          },
+          services: [
+            {
+              serviceId: "a",
+              serviceName: "analytics",
+              projectId: "p",
+              state: "ok",
+              scheduled: true,
+              lastSuccessAt: ago(2),
+              locations: ["s3"],
+            },
+            {
+              serviceId: "b",
+              serviceName: "postgres",
+              projectId: "p",
+              state: "failed",
+              scheduled: true,
+              lastSuccessAt: ago(72),
+              locations: ["s3"],
+              failedAt: ago(1),
+            },
+          ],
+        },
+      })
+    )
+    await page.goto("/")
+    const card = page.getByRole("region", { name: "Backups" })
+    await expect(card.getByRole("listitem")).toHaveText([
+      /Cluster snapshot.*5h ago.*S3 upload failed.*This server/,
+      /postgres.*3d ago.*Failed 1h ago.*S3/,
+      /analytics.*2h ago.*S3/,
+    ])
+    await expect(page.getByText("Backups need attention")).toBeVisible()
+    await expect(card.getByText("No backup schedule")).toBeHidden()
+    await card.getByRole("link", { name: "Settings" }).click()
+    await expect(page).toHaveURL(/\/settings#backups$/)
+  })
+
+  test("says so when no backup schedule is set", async ({ page }) => {
+    await page.goto("/")
+    const card = page.getByRole("region", { name: "Backups" })
+    await expect(card).toContainText("No backup schedule is set")
+    await expect(card).toContainText("Never")
   })
 
   test("navigates to Projects via the sidebar and lists the mocked project", async ({

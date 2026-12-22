@@ -328,6 +328,24 @@ export interface ApiSnapshot {
   createdAt: string;
 }
 
+export interface ApiBackupHealth {
+  state: "failed" | "never" | "stale" | "copy_failed" | "ok" | "none";
+  scheduled: boolean;
+  lastSuccessAt?: string;
+  locations?: ("local" | "s3")[];
+  failedAt?: string;
+  error?: string;
+}
+
+export interface ApiBackupStatus {
+  snapshot: ApiBackupHealth;
+  services: (ApiBackupHealth & {
+    serviceId: string;
+    serviceName: string;
+    projectId: string;
+  })[];
+}
+
 export interface ApiVolumeBackupConfig {
   id: string;
   serviceId: string;

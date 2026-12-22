@@ -85,7 +85,6 @@ func listAllSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) ([]C
 	}
 	buckets, _ := loadS3Buckets(ctx, orch)
 
-	backupDir := getBackupDir()
 	merged := listStoredSnapshots(ctx, orch)
 	seen := map[string]bool{}
 	for i := range merged {
@@ -95,10 +94,8 @@ func listAllSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) ([]C
 			s.Source = "local"
 		}
 		s.Locations = nil
-		if isSafeSnapshotFilename(s.Filename) {
-			if _, err := os.Stat(filepath.Join(backupDir, s.Filename)); err == nil {
-				s.Locations = append(s.Locations, "local")
-			}
+		if hasLocalCopy(*s) {
+			s.Locations = append(s.Locations, "local")
 		}
 		recorded := s.S3BucketID != "" && slices.ContainsFunc(buckets, func(b S3BucketConfig) bool { return b.ID == s.S3BucketID })
 		listed := bucket != nil && listErr == nil && (s.S3BucketID == "" || s.S3BucketID == bucket.ID)
