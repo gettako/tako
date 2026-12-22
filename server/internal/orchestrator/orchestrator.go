@@ -45,6 +45,7 @@ type Orchestrator struct {
 	deployQ          deployQueue
 	moveMu           sync.Mutex
 	moveSlots        chan struct{}
+	health           healthRecorder
 	leavingMu        sync.Mutex
 	leaving          map[string]int // node ID -> moved services whose containers are being removed
 	placeholderOn    atomic.Bool

@@ -105,6 +105,7 @@ func main() {
 	// Start background orchestrator supervisors
 	orch.StartLivenessWatcher(ctx, 5*time.Second, 15)
 	orch.StartAutoScaler(ctx, 15*time.Second)
+	orch.StartHealthRecorder(ctx, 10*time.Second)
 	orch.StartRetentionCleaner(ctx, 24*time.Hour, 90)
 	orch.StartCertificateWatcher(ctx, 5*time.Minute)
 	api.StartBackupScheduler(ctx, orch, 1*time.Minute)

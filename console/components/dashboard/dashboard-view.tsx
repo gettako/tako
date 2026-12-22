@@ -23,6 +23,7 @@ import {
   sumTotalMemoryGb,
 } from "@/lib/adapters"
 import { CERTIFICATE_TONE_CLASS, describeCertificate } from "@/lib/certificate"
+import { HEALTH_META, isTrouble } from "@/lib/health-history"
 import { hasFailingContainer } from "@/lib/service-status"
 import { statusDotClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
@@ -274,7 +275,7 @@ function ServiceProblems({
             key={service.id}
             className="flex items-center justify-between gap-3 py-2.5"
           >
-            <span className="min-w-0 truncate text-sm">
+            <span className="min-w-0 text-sm break-words">
               <span className="font-mono font-medium text-foreground">
                 {service.name}
               </span>
@@ -282,6 +283,12 @@ function ServiceProblems({
                 <span className="text-muted-foreground">
                   {" "}
                   on {service.targetNodeName}
+                </span>
+              )}
+              {service.health && isTrouble(service.health.state) && (
+                <span className="text-muted-foreground">
+                  , {HEALTH_META[service.health.state].label.toLowerCase()}{" "}
+                  since {formatDateTime(service.health.at)}
                 </span>
               )}
             </span>

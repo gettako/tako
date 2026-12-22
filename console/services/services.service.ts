@@ -14,6 +14,7 @@ import { normalizeRepositoryUrl } from "@/lib/git"
 import { toApiPortMappings } from "@/lib/ports"
 import { normalizeServiceVolumes } from "@/lib/volumes"
 import type {
+  HealthChange,
   ImageCheck,
   PortMapping,
   ProjectService,
@@ -436,4 +437,13 @@ export async function setDomainAuth(
     `/services/${encodeURIComponent(serviceId)}/domains/${encodeURIComponent(domain)}/auth`,
     { users }
   )
+}
+
+/** Every change of health in the last seven days, oldest first, and the uptime. */
+export function getHealthHistory(id: string) {
+  return apiGet<{
+    uptime24h?: number
+    uptime7d?: number
+    changes: HealthChange[]
+  }>(`/services/${encodeURIComponent(id)}/health-history`)
 }

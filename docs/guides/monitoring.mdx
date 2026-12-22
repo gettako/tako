@@ -27,6 +27,16 @@ The service page shows CPU, memory and network from the container's own samples,
 
 If the kernel kills a service for exceeding its memory limit (OOM kill), Docker restarts the container and the service looks healthy again. TAKO records each kill: the service overview shows how many happened in the last 24 hours and when the last one was, the API returns `oomKills` and `lastOomAt` on the service, and the audit log gets a `service_oom_killed` entry. If it keeps happening, raise the memory limit under **Settings** or look for a leak.
 
+## Health history
+
+The overview of a service shows its last 24 hours and 7 days: the uptime, and every change between running, restarting, unhealthy, down, stopped and deploying, with its time and cause. The dashboard says since when a service has been failing.
+
+- TAKO checks every 10 seconds and stores changes only, for seven days. A restart that was over between two checks is still recorded, with the times Docker reports.
+- Uptime is the time running out of the time running, restarting, unhealthy or down. Stopping or deploying a service does not lower it.
+- With several containers, one that is restarting or unhealthy is enough for the whole service to count as such.
+- **Down** means the last deploy failed with nothing older serving, no container is running, or the node is offline. Containers on an offline node may still serve; TAKO cannot see them.
+- If the master itself was off for more than five minutes, that time is **Unknown** and does not count.
+
 ## Logs
 
 - **Build and runtime logs** stream live in the service view during and

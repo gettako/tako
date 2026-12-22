@@ -1887,6 +1887,49 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           description: The move is refused; the error names every reason
+  /api/v1/services/{id}/health-history:
+    get:
+      summary: Get the health history of a service
+      description: Returns every change of health in the last seven days and the uptime over 24 hours and 7 days. States are `running`, `restarting`, `unhealthy`, `down`, `stopped`, `deploying` and `unknown`, the last for time the master itself was not running. Uptime is the share of time running out of the time running, restarting, unhealthy or down, so stopping a service or deploying it does not lower it.
+      operationId: getServiceHealthHistory
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The uptime percentages, left out while there is nothing to measure, and the changes from old to new. The first change is the state at the start of the seven days.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - changes
+                properties:
+                  uptime24h:
+                    type: number
+                  uptime7d:
+                    type: number
+                  changes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        state:
+                          type: string
+                        detail:
+                          type: string
+                        at:
+                          type: string
+                          format: date-time
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/image-check:
     post:
       summary: Check an image service for an update

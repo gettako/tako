@@ -292,6 +292,22 @@ export interface ServiceMetrics {
 }
 
 /** Docker inspect data of one running container; exitCode, finishedAt and oomKilled describe the last exit. */
+export type HealthState =
+  | "running"
+  | "restarting"
+  | "unhealthy"
+  | "down"
+  | "stopped"
+  | "deploying"
+  | "unknown";
+
+/** A state a service went into, and when. */
+export interface HealthChange {
+  state: HealthState;
+  detail?: string;
+  at: string;
+}
+
 export interface ContainerRuntime {
   name: string;
   state?: string;
@@ -323,6 +339,8 @@ export interface ProjectService {
   notes?: string;
   /** Restart count and last exit of each running container, per container for Compose. */
   containerRuntime?: ContainerRuntime[];
+  /** The last recorded change of health. */
+  health?: HealthChange;
   imageCheck?: ImageCheck;
   /** Absent when the service has neither a logo nor a favicon. */
   icon?: { url: string; uploaded: boolean };
