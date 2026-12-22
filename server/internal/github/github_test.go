@@ -6,6 +6,8 @@ import (
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/pem"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"gettako.dev/tako/internal/github"
@@ -65,21 +67,30 @@ func TestCreateAppJWT(t *testing.T) {
 	}
 }
 
-func TestExchangeManifestCodeMock(t *testing.T) {
-	ctx := context.Background()
-	cfg, err := github.ExchangeManifestCode(ctx, "test-manifest-code")
-	if err != nil {
-		t.Fatalf("ExchangeManifestCode failed: %v", err)
-	}
-	if !cfg.Connected {
-		t.Errorf("expected connected=true")
-	}
-	if cfg.AppID == 0 {
-		t.Errorf("expected non-zero AppID")
-	}
+func TestExchangeManifestCode(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.EscapedPath() != "/app-manifests/good/conversions" {
+			http.Error(w, "Not Found", http.StatusNotFound)
+			return
+		}
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"id":7,"slug":"tako-x","name":"Tako X","pem":"key","webhook_secret":"s"}`))
+	}))
+	defer srv.Close()
+	old := github.APIBaseURL
+	github.APIBaseURL = srv.URL
+	defer func() { github.APIBaseURL = old }()
 
-	pub := github.ToPublicResponse(cfg)
-	if pub.AppID != cfg.AppID {
-		t.Errorf("expected matching public AppID")
+	cfg, err := github.ExchangeManifestCode(context.Background(), "good")
+	if err != nil || !cfg.Connected || cfg.AppID != 7 || cfg.WebhookSecret != "s" {
+		t.Fatalf("config = %+v, %v", cfg, err)
+	}
+	if pub := github.ToPublicResponse(cfg); pub.AppID != 7 {
+		t.Errorf("public AppID = %d", pub.AppID)
+	}
+	for _, code := range []string{"test-manifest-code", "mock-test-code-123", "../good"} {
+		if cfg, err := github.ExchangeManifestCode(context.Background(), code); err == nil {
+			t.Errorf("code %q was accepted: %+v", code, cfg)
+		}
 	}
 }

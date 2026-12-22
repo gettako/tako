@@ -21,6 +21,8 @@ import (
 func TestGitHubAppAPI(t *testing.T) {
 	router, orch := setupTestRouter(t)
 	ctx := context.Background()
+	hub := newFakeGitHub(t)
+	hub.repos = map[int64][]string{54321: {"TakoAdmin/backend-api"}}
 
 	// 1. GET /api/v1/github/manifest
 	t.Run("Generate Manifest", func(t *testing.T) {
@@ -87,7 +89,7 @@ func TestGitHubAppAPI(t *testing.T) {
 	// 3. POST /api/v1/github/manifest/convert
 	var appID int64
 	t.Run("Convert Manifest Code", func(t *testing.T) {
-		payload := map[string]string{"code": "mock-test-code-123"}
+		payload := map[string]string{"code": "real-code"}
 		data, _ := json.Marshal(payload)
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/github/manifest/convert", bytes.NewReader(data))
 		rec := httptest.NewRecorder()
@@ -198,7 +200,7 @@ func TestGitHubAppAPI(t *testing.T) {
 			Name:       "GH Service",
 			Slug:       "gh-service",
 			Type:       "app",
-			Repository: "https://github.com/TakōAdmin/backend-api.git",
+			Repository: "https://github.com/TakoAdmin/backend-api.git",
 			Branch:     "main",
 		})
 		if err != nil {
@@ -208,8 +210,8 @@ func TestGitHubAppAPI(t *testing.T) {
 		pushBody := []byte(`{
 			"ref": "refs/heads/main",
 			"repository": {
-				"clone_url": "https://github.com/TakōAdmin/backend-api.git",
-				"full_name": "TakōAdmin/backend-api"
+				"clone_url": "https://github.com/TakoAdmin/backend-api.git",
+				"full_name": "TakoAdmin/backend-api"
 			},
 			"head_commit": {
 				"id": "commit9876543210",
