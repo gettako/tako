@@ -52,6 +52,7 @@ func Authenticate(orch *orchestrator.Orchestrator) func(http.Handler) http.Handl
 
 			ctx := context.WithValue(r.Context(), authUserContextKey, user)
 			ctx = context.WithValue(ctx, authSessionContextKey, sess)
+			ctx = orchestrator.WithAuditActor(ctx, orchestrator.AuditActor{ID: user.ID, Name: user.Name, Email: user.Email})
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
