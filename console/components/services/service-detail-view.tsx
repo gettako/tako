@@ -86,6 +86,7 @@ export function ServiceDetailView({
   const [isSavingConfig, setIsSavingConfig] = React.useState(false)
   const [isRestarting, setIsRestarting] = React.useState(false)
   const [restartSuccess, setRestartSuccess] = React.useState(false)
+  const [actionError, setActionError] = React.useState<string | null>(null)
   const [isStartingDeploy, setIsStartingDeploy] = React.useState(false)
   const [copiedNodeIp, setCopiedNodeIp] = React.useState(false)
 
@@ -148,10 +149,25 @@ export function ServiceDetailView({
     }
   }
 
+  const runAction = async (action: "restart" | "stop" | "start") => {
+    setActionError(null)
+    try {
+      await updateService(service.id, { action })
+      return true
+    } catch (err) {
+      setActionError(
+        err instanceof Error && err.message
+          ? err.message
+          : `Failed to ${action} the service.`
+      )
+      return false
+    }
+  }
+
   const handleRestartService = async () => {
     setIsRestarting(true)
     try {
-      await updateService(service.id, { action: "restart" })
+      if (!(await runAction("restart"))) return
       setRestartSuccess(true)
       addAuditLog({
         action: "Container Restarted",
@@ -169,7 +185,7 @@ export function ServiceDetailView({
 
   const handleToggleState = async () => {
     const nextAction = isRunning ? "stop" : "start"
-    await updateService(service.id, { action: nextAction })
+    if (!(await runAction(nextAction))) return
     addAuditLog({
       action: isRunning ? "Service Stopped" : "Service Started",
       category: "node",
@@ -270,6 +286,12 @@ export function ServiceDetailView({
 
           {statusReason && (
             <p className="mt-2 text-sm text-destructive">{statusReason}</p>
+          )}
+
+          {actionError && (
+            <p role="alert" className="mt-2 text-sm text-destructive">
+              {actionError}
+            </p>
           )}
 
           {targetNode && (

@@ -146,6 +146,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   })
   const isAdmin =
     currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
+  const [restartError, setRestartError] = React.useState<string | null>(null)
   const [restartingServiceId, setRestartingServiceId] = React.useState<
     string | null
   >(null)
@@ -256,6 +257,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
   const handleRestartService = async (serviceId: string) => {
     setRestartingServiceId(serviceId)
+    setRestartError(null)
     try {
       await updateService(serviceId, { action: "restart" })
       addAuditLog({
@@ -266,8 +268,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         details: `Triggered restart of service on node ${node.name}`,
         status: "success",
       })
-    } catch (e) {
-      console.error(e)
+    } catch (err) {
+      setRestartError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to restart the service."
+      )
     } finally {
       setRestartingServiceId(null)
     }
@@ -723,6 +729,11 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
         {activeTab === NODE_DETAIL_TAB.CONTAINERS && (
           <div className="space-y-4">
+            {restartError && (
+              <p role="alert" className="text-xs text-destructive">
+                {restartError}
+              </p>
+            )}
             {containers.length === 0 ? (
               <div className="border border-dashed border-border p-8 text-center">
                 <Layers className="mx-auto size-8 text-muted-foreground/60" />
