@@ -50,6 +50,7 @@ import { Input } from "@/components/ui/input"
 import { DomainAuthDialog } from "@/components/services/domain-auth-dialog"
 import { MoveServiceDialog } from "@/components/services/move-service-dialog"
 import { PasteEnvDialog } from "@/components/services/paste-env-dialog"
+import { ServiceIconSettings } from "@/components/services/service-icon-settings"
 import { ServiceOperatorNotes } from "@/components/services/service-operator-notes"
 import { useUpdateServiceEnvVars } from "@/hooks/use-env"
 import {
@@ -1137,7 +1138,8 @@ export function ServiceSettingsView({
           )}
 
           {activeSection === "general" && (
-            <div className="mt-6">
+            <div className="mt-6 space-y-6">
+              <ServiceIconSettings service={service} />
               <ServiceOperatorNotes service={service} />
             </div>
           )}

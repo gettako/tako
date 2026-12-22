@@ -4,17 +4,15 @@ import * as React from "react"
 import Link from "next/link"
 import {
   ArrowRight,
-  Boxes,
-  FileCode2,
   GitCommit,
   Loader2,
-  Package,
   Pin,
   RotateCw,
   Server,
   Trash2,
 } from "lucide-react"
 
+import { ServiceIcon } from "@/components/ui/service-icon"
 import { Button } from "@/components/ui/button"
 import { serviceStatusReason } from "@/lib/service-status"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -60,13 +58,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex size-8 shrink-0 items-center justify-center border border-border bg-muted/40 text-foreground">
-              {service.type === SERVICE_TYPE.DOCKERFILE ? (
-                <FileCode2 className="size-4 text-primary" />
-              ) : service.type === SERVICE_TYPE.IMAGE ? (
-                <Package className="size-4 text-sky-500" />
-              ) : (
-                <Boxes className="size-4 text-emerald-500" />
-              )}
+              <ServiceIcon service={service} className="size-5" />
             </div>
             <div className="min-w-0 flex-1">
               <Link
@@ -117,10 +109,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
               <Loader2 className="size-3 animate-spin text-primary" />
             ) : (
               <span
-                className={cn(
-                  "size-1.5",
-                  activeStatusDotClass(isRunning)
-                )}
+                className={cn("size-1.5", activeStatusDotClass(isRunning))}
               />
             )}
             <span className="capitalize">
