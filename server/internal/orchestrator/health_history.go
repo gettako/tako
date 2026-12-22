@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"slices"
 	"sync"
 	"time"
 
@@ -146,7 +147,10 @@ func (o *Orchestrator) recordHealth(ctx context.Context, now time.Time) error {
 		h.restarts[srv.ID] = tracks
 		next := o.serviceHealth(ctx, srv, last, containers, tracks, deploying[srv.ID], live[srv.ID], now)
 
-		// A restart that was over before this check still happened.
+		// A restart that was over before this check still happened. Containers restart in any order
+		// and at the same time, while the history is one line: sort the outages and join the
+		// ones that overlap.
+		var outages []outage
 		for _, c := range containers {
 			track, known := before[c.Name]
 			if !known || c.RestartCount <= track.last() || last.State != HealthRunning || next.State != HealthRunning {
@@ -157,7 +161,10 @@ func (o *Orchestrator) recordHealth(ctx context.Context, now time.Time) error {
 			if errStop != nil || errStart != nil || !stopped.After(last.At) || !started.After(stopped) || started.After(now) {
 				continue
 			}
-			for _, change := range []HealthChange{{HealthRestarting, containerDetail(c, containers, "restarted"), stopped}, {HealthRunning, "", started}} {
+			outages = append(outages, outage{stopped, started, containerDetail(c, containers, "restarted")})
+		}
+		for _, out := range joinOutages(outages) {
+			for _, change := range []HealthChange{{HealthRestarting, out.detail, out.from}, {HealthRunning, "", out.to}} {
 				if err := o.saveHealth(ctx, srv.ID, change); err != nil {
 					return err
 				}
@@ -184,6 +191,28 @@ func (o *Orchestrator) recordHealth(ctx context.Context, now time.Time) error {
 	}
 	_, err = o.db.ExecContext(ctx, "INSERT INTO service_health_clock (id, checked_at) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET checked_at = excluded.checked_at", now.UnixMilli())
 	return err
+}
+
+// outage is the time a container was down during a restart.
+type outage struct {
+	from, to time.Time
+	detail   string
+}
+
+// joinOutages returns the outages in time order, with overlapping ones joined into one.
+func joinOutages(all []outage) []outage {
+	slices.SortStableFunc(all, func(a, b outage) int { return a.from.Compare(b.from) })
+	var out []outage
+	for _, next := range all {
+		if n := len(out); n > 0 && !next.from.After(out[n-1].to) {
+			if next.to.After(out[n-1].to) {
+				out[n-1].to = next.to
+			}
+			continue
+		}
+		out = append(out, next)
+	}
+	return out
 }
 
 // loadHealth reads the last state of every service. If nothing was checked for a while, the time

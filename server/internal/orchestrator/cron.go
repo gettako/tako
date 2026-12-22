@@ -13,39 +13,44 @@ import (
 	"gettako.dev/tako/internal/store/db"
 )
 
-// MatchCronPart checks if an integer val matches a cron field (e.g. "*", "*/5", "1,2", "1-5", "10")
+// MatchCronPart reports whether val matches a cron field: "*", "10", "1-5", a step over any of
+// those ("*/5", "1-30/5", "5/15"), or a comma-separated list of them.
 func MatchCronPart(part string, val int) bool {
-	part = strings.TrimSpace(part)
-	if part == "*" {
-		return true
-	}
-	if strings.HasPrefix(part, "*/") {
-		step, err := strconv.Atoi(strings.TrimPrefix(part, "*/"))
-		if err == nil && step > 0 {
-			return val%step == 0
+	for _, token := range strings.Split(part, ",") {
+		if matchCronToken(strings.TrimSpace(token), val) {
+			return true
 		}
 	}
-	if strings.Contains(part, ",") {
-		sub := strings.Split(part, ",")
-		for _, s := range sub {
-			if MatchCronPart(s, val) {
-				return true
-			}
+	return false
+}
+
+func matchCronToken(token string, val int) bool {
+	base, stepText, stepped := strings.Cut(token, "/")
+	step := 1
+	if stepped {
+		n, err := strconv.Atoi(stepText)
+		if err != nil || n <= 0 {
+			return false
 		}
+		step = n
+	}
+	if base == "*" {
+		return val%step == 0
+	}
+	first, last, isRange := strings.Cut(base, "-")
+	start, err := strconv.Atoi(first)
+	if err != nil {
 		return false
 	}
-	if strings.Contains(part, "-") {
-		sub := strings.Split(part, "-")
-		if len(sub) == 2 {
-			start, e1 := strconv.Atoi(sub[0])
-			end, e2 := strconv.Atoi(sub[1])
-			if e1 == nil && e2 == nil {
-				return val >= start && val <= end
-			}
+	end := start
+	if isRange {
+		if end, err = strconv.Atoi(last); err != nil {
+			return false
 		}
+	} else if stepped {
+		end = val // "5/15" runs from 5 to the end of the field
 	}
-	num, err := strconv.Atoi(part)
-	return err == nil && num == val
+	return val >= start && val <= end && (val-start)%step == 0
 }
 
 // ValidateCron validates a 5-field standard cron expression or a supported @ alias.

@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
+	"slices"
+	"strings"
 
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/security"
@@ -43,6 +46,22 @@ type ProjectResponse struct {
 	UpdatedAt            string   `json:"updatedAt"`
 	ServicesCount        int      `json:"servicesCount"`
 	HealthyServicesCount int      `json:"healthyServicesCount"`
+}
+
+var (
+	nonSlugChars = regexp.MustCompile(`[^a-z0-9]+`)
+	projectSlug  = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+)
+
+// invalidProjectFields applies the console's rules for a project and says what is wrong, if anything.
+func invalidProjectFields(slug, environment string) string {
+	if len(slug) > 63 || !projectSlug.MatchString(slug) {
+		return "invalid slug: use up to 63 lowercase letters, numbers and single hyphens"
+	}
+	if !slices.Contains([]string{"production", "staging", "preview"}, environment) {
+		return "invalid environment: use production, staging or preview"
+	}
+	return ""
 }
 
 // mapProjectToResponse converts a db.Project entity into an API response, computing overall project health status.
@@ -132,10 +151,14 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 			if req.Slug == "" {
-				req.Slug = req.Name
+				req.Slug = strings.Trim(nonSlugChars.ReplaceAllString(strings.ToLower(req.Name), "-"), "-")
 			}
 			if req.Environment == "" {
 				req.Environment = "production"
+			}
+			if msg := invalidProjectFields(req.Slug, req.Environment); msg != "" {
+				RespondError(w, http.StatusBadRequest, msg)
+				return
 			}
 			tagsJSON, _ := json.Marshal(req.Tags)
 
@@ -237,6 +260,18 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			env := p.Environment
 			if req.Environment != nil && *req.Environment != "" {
 				env = *req.Environment
+			}
+			// Values stored before these rules existed stay valid until they are changed.
+			checkSlug, checkEnv := slug, env
+			if slug == p.Slug {
+				checkSlug = "unchanged"
+			}
+			if env == p.Environment {
+				checkEnv = "production"
+			}
+			if msg := invalidProjectFields(checkSlug, checkEnv); msg != "" {
+				RespondError(w, http.StatusBadRequest, msg)
+				return
 			}
 
 			tagsStr := p.Tags

@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -298,5 +299,19 @@ func TestUptime(t *testing.T) {
 		if (got == nil) != (c.want < 0) || got != nil && *got != c.want {
 			t.Errorf("%s = %v, want %v", name, got, c.want)
 		}
+	}
+}
+
+func TestJoinOutages(t *testing.T) {
+	at := func(minute int) time.Time { return time.Date(2026, 12, 22, 10, minute, 0, 0, time.UTC) }
+	got := joinOutages([]outage{
+		{at(10), at(11), "late"},
+		{at(0), at(5), "long"},
+		{at(1), at(2), "inside"},
+		{at(4), at(7), "overlapping"},
+	})
+	want := []outage{{at(0), at(7), "long"}, {at(10), at(11), "late"}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("joined = %v, want %v", got, want)
 	}
 }

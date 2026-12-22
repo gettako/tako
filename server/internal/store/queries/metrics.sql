@@ -28,7 +28,7 @@ WITH node_minute_samples AS (
         MAX(disk_total_gb) as max_disk_total,
         AVG(network_rx_kbps) as avg_rx,
         AVG(network_tx_kbps) as avg_tx,
-        MIN(recorded_at) as sample_recorded_at
+        CAST(MIN(strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at)) AS TEXT) as sample_recorded_at
     FROM node_metrics
     WHERE recorded_at >= datetime('now', ? || ' seconds')
     GROUP BY strftime('%Y-%m-%d %H:%M', recorded_at), node_id
