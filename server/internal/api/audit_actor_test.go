@@ -69,10 +69,25 @@ func TestAuditWithoutAUser(t *testing.T) {
 		t.Fatalf("the API invents an address: %d %s", code, body)
 	}
 	ctx := context.WithValue(context.Background(), orchestrator.ClientIPContextKey, "203.0.113.7")
-	if _, err := r.orch.RecordAudit(ctx, orchestrator.AuditLogInput{Action: "login_passkey"}); err != nil {
+	if _, err := r.orch.RecordAudit(ctx, orchestrator.AuditLogInput{Action: "some_action"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := r.audits("login_passkey"); got[0].ActorID != "anonymous" || got[0].IpAddress != "203.0.113.7" {
+	if got := r.audits("some_action"); got[0].ActorID != "anonymous" || got[0].IpAddress != "203.0.113.7" {
 		t.Fatalf("audit without a session = %+v", got[0])
+	}
+}
+
+// #310: whoever accepts an invitation has no session yet, but is known.
+func TestAuditOfAnAcceptedInvitationNamesTheNewUser(t *testing.T) {
+	r := newHubRig(t)
+	if _, err := r.orch.Queries().SetSetting(context.Background(), db.SetSettingParams{Key: "user_invites", Value: `[{"token":"invite-token","email":"dana@example.com","role":"member"}]`}); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := r.call(http.MethodPost, "/api/v1/auth/invite/accept", `{"token":"invite-token","email":"dana@example.com","name":"Dana","password":"long-enough-1"}`, "X-No-Auth", "true"); code != http.StatusOK {
+		t.Fatalf("accept = %d %s", code, body)
+	}
+	got := r.audits("accept_invite")
+	if len(got) != 1 || got[0].ActorID != got[0].TargetID || got[0].ActorName != "Dana" || got[0].ActorEmail != "dana@example.com" || got[0].IpAddress != "192.0.2.1" {
+		t.Fatalf("audit = %+v", got)
 	}
 }

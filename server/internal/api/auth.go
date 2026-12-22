@@ -1127,6 +1127,9 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		avatar := userAvatarURL(r.Context(), orch, user.ID, user.AvatarUrl.String)
 
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			ActorID:    user.ID,
+			ActorName:  user.Name,
+			ActorEmail: user.Email,
 			Action:     "accept_invite",
 			TargetType: "user",
 			TargetID:   user.ID,
