@@ -70,6 +70,8 @@ type alertSample struct {
 	bad                bool
 	// fired and recovered are the message titles; detail goes into the body of the first.
 	fired, recovered, detail string
+	// stoppedAt is when the target was last taken out of the rule while it was bad.
+	stoppedAt time.Time
 }
 
 // collectAlertSamples reads every rule's targets. A target whose value is unknown right now, such as
@@ -166,15 +168,22 @@ func collectAlertSamples(ctx context.Context, orch *orchestrator.Orchestrator, r
 		if h.State == backupCopyFailed {
 			reason = "It was taken, but the upload to S3 failed."
 		}
-		samples = append(samples, alertSample{
-			rule: ruleBackupFailed, target: target, name: name, bad: h.State == backupFailed || h.State == backupCopyFailed,
-			fired: noun + " failed", recovered: noun + " works again",
-			detail: fmt.Sprintf("%s Last success: %s.", reason, last),
-		}, alertSample{
-			rule: ruleBackupOverdue, target: target, name: name, bad: h.overdue,
-			fired: noun + " is overdue", recovered: noun + " is up to date again",
-			detail: fmt.Sprintf("Its scheduled time has passed. Last success: %s.", last),
-		})
+		failed := h.State == backupFailed || h.State == backupCopyFailed
+		// Without a schedule nothing is late, and a failed backup is only over when one succeeds.
+		if failed || h.Scheduled || !h.failing {
+			samples = append(samples, alertSample{
+				rule: ruleBackupFailed, target: target, name: name, bad: failed, stoppedAt: h.stoppedAt,
+				fired: noun + " failed", recovered: noun + " works again",
+				detail: fmt.Sprintf("%s Last success: %s.", reason, last),
+			})
+		}
+		if h.Scheduled {
+			samples = append(samples, alertSample{
+				rule: ruleBackupOverdue, target: target, name: name, bad: h.overdue, stoppedAt: h.stoppedAt,
+				fired: noun + " is overdue", recovered: noun + " is up to date again",
+				detail: fmt.Sprintf("Its scheduled time has passed. Last success: %s.", last),
+			})
+		}
 	}
 	snapshot := snapshotHealth(ctx, orch, now)
 	backup("snapshot", "Cluster snapshot", "The cluster snapshot", snapshot)
@@ -292,6 +301,9 @@ func evaluateAlerts(ctx context.Context, orch *orchestrator.Orchestrator, now ti
 		if !rules[sample.rule].Enabled {
 			continue
 		}
+		if s := states[key]; s.firing && !sample.bad && sample.stoppedAt.After(s.firedAt) {
+			continue
+		}
 		state, before := states[key], states[key]
 		delete(states, key)
 		state.name = sample.name
@@ -306,7 +318,7 @@ func evaluateAlerts(ctx context.Context, orch *orchestrator.Orchestrator, now ti
 		}
 	}
 
-	// What is left was not sampled: the rule is off or the target is gone. Neither is a recovery.
+	// What is left was not sampled: the rule or the backup schedule is off, or the target is gone. None is a recovery.
 	for key, state := range states {
 		if (unknown[key] && rules[key[0]].Enabled) || (!state.firing && state.bad == 0 && len(state.told) == 0) {
 			continue
@@ -314,6 +326,30 @@ func evaluateAlerts(ctx context.Context, orch *orchestrator.Orchestrator, now ti
 		state.bad, state.good, state.firing, state.told = 0, 0, false, nil
 		if err := saveAlertState(ctx, orch, key, state); err != nil {
 			return fmt.Errorf("save alert state: %w", err)
+		}
+	}
+	return nil
+}
+
+// endAlertsOfDeletedPlan ends the backup alerts of a service without a recovery message, unless
+// another plan of the service still gives a reason for them.
+func endAlertsOfDeletedPlan(ctx context.Context, orch *orchestrator.Orchestrator, serviceID string) error {
+	volumes, err := volumeBackupHealth(ctx, orch, time.Now())
+	if err != nil {
+		return err
+	}
+	failed, overdue := false, false
+	for _, v := range volumes {
+		if v.ServiceID == serviceID {
+			failed, overdue = v.State == backupFailed, v.overdue
+		}
+	}
+	for rule, stays := range map[string]bool{ruleBackupFailed: failed, ruleBackupOverdue: overdue} {
+		if stays {
+			continue
+		}
+		if _, err := orch.DB().ExecContext(ctx, "UPDATE alert_states SET bad = 0, firing = 0, told = '' WHERE rule = ? AND target = ?", rule, serviceID); err != nil {
+			return err
 		}
 	}
 	return nil

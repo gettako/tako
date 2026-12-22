@@ -3950,8 +3950,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserSummary'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/auth/users/{id}:
     delete:
       summary: Delete user
@@ -3974,6 +3978,8 @@ paths:
                 $ref: '#/components/schemas/SuccessResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/auth/invite/accept:
     post:
       summary: Accept team invitation
@@ -4646,9 +4652,7 @@ paths:
                     deployed:
                       type: boolean
                     deployments:
-                      type:
-                      - array
-                      - 'null'
+                      type: array
                       items:
                         type: object
                         required:
@@ -4662,9 +4666,7 @@ paths:
                           tag:
                             type: string
                     skipped:
-                      type:
-                      - array
-                      - 'null'
+                      type: array
                       items:
                         type: object
                         required:
@@ -7170,18 +7172,6 @@ components:
         diskPercent:
           type: integer
           format: int64
-        diskRead:
-          type: integer
-          format: int64
-        diskWrite:
-          type: integer
-          format: int64
-        swapUsedMb:
-          type: integer
-          format: int64
-        swapTotalMb:
-          type: integer
-          format: int64
     ServiceMetricPoint:
       type: object
       required:
@@ -7753,7 +7743,7 @@ components:
         finishedAt:
           type: string
           format: date-time
-          description: '`0001-01-01T00:00:00Z` while it runs'
+          description: Left out while it runs
         nodes:
           type: array
           items:

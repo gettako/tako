@@ -205,6 +205,9 @@ func TestServiceDeployTriggers_CRUDAndWebhookFlow(t *testing.T) {
 	var skipResp map[string]any
 	_ = json.Unmarshal(wSkip.Body.Bytes(), &skipResp)
 	skippedItems, _ := skipResp["skipped"].([]any)
+	if list, ok := skipResp["deployments"].([]any); !ok || len(list) != 0 {
+		t.Errorf("deployments = %v, want an empty list (#369)", skipResp["deployments"])
+	}
 	if len(skippedItems) != 1 {
 		t.Fatalf("expected 1 skipped deployment in webhook response, got %+v", skipResp)
 	}

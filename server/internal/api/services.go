@@ -351,6 +351,23 @@ const (
 	composeReplicasMessage = "Replicas and autoscaling do not apply to a Docker Compose service. Set deploy.replicas per service in the compose file."
 )
 
+func serviceUsage(pt orchestrator.ServiceTelemetryPoint, node db.Node) *ServiceUsageResponse {
+	limit := pt.MemoryLimitMB
+	// Docker gives a container without a limit the memory of the host, once per container.
+	if node.MemoryTotalMb > 0 {
+		limit = min(limit, node.MemoryTotalMb)
+	}
+	return &ServiceUsageResponse{
+		CPUPercent:      pt.CPUPercent,
+		MemoryUsedMB:    pt.MemoryUsedMB,
+		MemoryLimitMB:   limit,
+		NetworkRxKBps:   pt.NetworkRxKBps,
+		NetworkTxKBps:   pt.NetworkTxKBps,
+		ContainerState:  pt.State,
+		ContainerHealth: pt.Health,
+	}
+}
+
 func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVarResponse, enrichments ...ServiceEnrichment) ServiceResponse {
 	var ports []int32
 	_ = json.Unmarshal([]byte(s.Ports), &ports)
@@ -801,15 +818,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				var usage *ServiceUsageResponse
 				if !hasNode || node.Status != "offline" {
 					if pt, ok := orch.GetLatestServiceTelemetry(s.ID, s.Slug); ok {
-						usage = &ServiceUsageResponse{
-							CPUPercent:      pt.CPUPercent,
-							MemoryUsedMB:    pt.MemoryUsedMB,
-							MemoryLimitMB:   pt.MemoryLimitMB,
-							NetworkRxKBps:   pt.NetworkRxKBps,
-							NetworkTxKBps:   pt.NetworkTxKBps,
-							ContainerState:  pt.State,
-							ContainerHealth: pt.Health,
-						}
+						usage = serviceUsage(pt, node)
 					}
 				}
 				sResp := mapServiceToResponse(s, domains, envVars, ServiceEnrichment{
@@ -882,15 +891,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			var usage *ServiceUsageResponse
 			if pt, ok := orch.GetLatestServiceTelemetry(srv.ID, srv.Slug); ok && node.Status != "offline" {
-				usage = &ServiceUsageResponse{
-					CPUPercent:      pt.CPUPercent,
-					MemoryUsedMB:    pt.MemoryUsedMB,
-					MemoryLimitMB:   pt.MemoryLimitMB,
-					NetworkRxKBps:   pt.NetworkRxKBps,
-					NetworkTxKBps:   pt.NetworkTxKBps,
-					ContainerState:  pt.State,
-					ContainerHealth: pt.Health,
-				}
+				usage = serviceUsage(pt, node)
 			}
 
 			sResp := mapServiceToResponse(srv, domains, envVars, ServiceEnrichment{

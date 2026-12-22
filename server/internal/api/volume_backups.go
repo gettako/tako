@@ -443,6 +443,9 @@ func handleDeleteVolumeBackupConfig(orch *orchestrator.Orchestrator) http.Handle
 			RespondError(w, http.StatusNotFound, "volume backup config not found")
 			return
 		}
+		if err := endAlertsOfDeletedPlan(r.Context(), orch, serviceID); err != nil {
+			log.Printf("[tako-alerts] end the backup alerts of service %s: %v", serviceID, err)
+		}
 		RespondJSON(w, http.StatusOK, map[string]bool{"success": true})
 	}
 }

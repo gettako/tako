@@ -229,7 +229,7 @@ func jsonFields(rt reflect.Type) (map[string]reflect.Type, []string) {
 			name = f.Name
 		}
 		fields[name] = f.Type
-		if !strings.Contains(opts, "omitempty") {
+		if !strings.Contains(opts, "omit") {
 			always = append(always, name)
 		}
 	}
