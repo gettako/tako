@@ -5,10 +5,14 @@ import {
   getServiceEnvVars,
   normalizeEnvVarsPayload,
   applyEnvPaste,
-  parseRawEnv,
+  parseDotenv,
   previewEnvPaste,
   updateServiceEnvVars,
+  type SaveEnvVarItem,
 } from "../services/env.service"
+
+const parseRawEnv = (raw: string, current?: SaveEnvVarItem[]) =>
+  parseDotenv(raw, current).items
 
 const originalFetch = globalThis.fetch
 
@@ -122,12 +126,6 @@ describe("parseRawEnv", () => {
     ])
   })
 
-  it("does not strip mismatched quotes", () => {
-    expect(parseRawEnv("FOO=\"bar'")).toEqual([
-      { key: "FOO", value: "\"bar'", isSecret: false },
-    ])
-  })
-
   it("flags keys or raw lines that look like secrets, keys, or tokens", () => {
     const result = parseRawEnv(
       "API_SECRET=abc\nAPI_KEY=def\nAUTH_TOKEN=ghi\nPLAIN=jkl"
@@ -230,6 +228,89 @@ describe("previewEnvPaste", () => {
       "A=1",
       "B=changed",
       "C=3",
+    ])
+  })
+})
+
+describe("parseDotenv", () => {
+  it("reads values that span lines and keeps line numbers right after them", () => {
+    const { items, errors } = parseDotenv(
+      'PEM="-----BEGIN-----\nabc\n-----END-----"\nnot valid=1\nLAST=x'
+    )
+    expect(items.map((i) => [i.key, i.value])).toEqual([
+      ["PEM", "-----BEGIN-----\nabc\n-----END-----"],
+      ["LAST", "x"],
+    ])
+    expect(errors).toEqual([{ line: 4, message: "not a valid variable name" }])
+  })
+
+  it("names the line of an unclosed quote and still reads the next one", () => {
+    const { items, errors } = parseDotenv("A=1\nB=\"open\nC=3")
+    expect(items.map((i) => i.key)).toEqual(["A", "C"])
+    expect(errors.map((e) => e.line)).toEqual([2])
+  })
+
+  it("expands escapes in double quotes only", () => {
+    const { items } = parseDotenv(`A="x\\ny"\nB='x\\ny'`)
+    expect(items.map((i) => i.value)).toEqual(["x\ny", "x\\ny"])
+  })
+
+  it("drops trailing comments, but not a # inside a value", () => {
+    const { items } = parseDotenv(
+      "A=1 # note\nB=a#b\nC='x # y' # note\nD= # empty"
+    )
+    expect(items.map((i) => i.value)).toEqual(["1", "a#b", "x # y", ""])
+  })
+
+  it("takes the last value of a repeated key and accepts CRLF", () => {
+    expect(parseDotenv("A=1\r\nA=2\r\n").items.map((i) => i.value)).toEqual([
+      "2",
+    ])
+  })
+
+  it("keeps an existing secret secret when its value changes", () => {
+    const current = [{ key: "DB_PASS", value: "••••••••", isSecret: true }]
+    expect(parseDotenv("DB_PASS=new", current).items[0].isSecret).toBe(true)
+  })
+
+  it("refuses a mask for a variable that has no stored secret", () => {
+    const { items, errors } = parseDotenv("DB_PASS=••••••••")
+    expect(items).toEqual([])
+    expect(errors[0].line).toBe(1)
+  })
+
+  it("reads back what formatRawEnv writes", () => {
+    for (const value of [
+      "a\nb",
+      "it's # \\n \"q\"\nz",
+      " padded ",
+      "x # y",
+      "C:\\new",
+      "\r\n'",
+      '"quoted"',
+    ]) {
+      const { items, errors } = parseDotenv(formatRawEnv([{ key: "A", value }]))
+      expect(errors).toEqual([])
+      expect(items[0].value).toBe(value)
+    }
+  })
+})
+
+describe("variables missing from a paste", () => {
+  const current = [
+    { key: "A", value: "1" },
+    { key: "B", value: "2" },
+  ]
+  const preview = previewEnvPaste(current, [{ key: "A", value: "9" }])
+
+  it("are listed, kept by default and deleted only on request", () => {
+    expect(preview.missing.map((i) => i.key)).toEqual(["B"])
+    expect(applyEnvPaste(current, preview).map((i) => i.key)).toEqual([
+      "A",
+      "B",
+    ])
+    expect(applyEnvPaste(current, preview, true).map((i) => i.key)).toEqual([
+      "A",
     ])
   })
 })

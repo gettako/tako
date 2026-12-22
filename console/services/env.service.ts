@@ -61,62 +61,130 @@ export async function updateServiceEnvVars(
 /** What the server returns for a secret. Sending it back keeps the stored value. */
 export const SECRET_MASK = "••••••••"
 
+export interface DotenvError {
+  line: number
+  message: string
+}
+
+export interface ParsedDotenv {
+  items: SaveEnvVarItem[]
+  errors: DotenvError[]
+}
+
+const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_.-]*$/
+const SECRET_HINT = /secret|key|token|password/i
+const DOUBLE_QUOTE_ESCAPES: Record<string, string> = {
+  n: "\n",
+  r: "\r",
+  t: "\t",
+  '"': '"',
+  "\\": "\\",
+}
+
+/** Index of the quote that closes a value opened just before `from`, or -1. */
+function closingQuote(text: string, quote: string, from: number): number {
+  for (let i = from; i < text.length; i++) {
+    if (quote === '"' && text[i] === "\\") i++
+    else if (text[i] === quote) return i
+  }
+  return -1
+}
+
 /**
- * Parses a pasted .env. A line whose value is the secret mask stays secret when
- * `current` already holds that key as one, whatever the key is called.
+ * Parses a .env file. Quoted values may span lines, and a repeated key takes its
+ * last value. A key `current` holds as a secret stays one, whatever it is called.
  */
-export function parseRawEnv(
+export function parseDotenv(
   raw: string,
   current: SaveEnvVarItem[] = []
-): SaveEnvVarItem[] {
+): ParsedDotenv {
   const secretKeys = new Set(
     current.filter((item) => item.isSecret).map((item) => item.key)
   )
-  return raw
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith("#"))
-    .map((rawLine) => {
-      let line = rawLine
-      // Copied .env files often start lines with `export `.
-      line = line.replace(/^export\s+/, "")
-      const eq = line.indexOf("=")
-      if (eq === -1) {
-        return { key: line, value: "", isSecret: false }
+  const items = new Map<string, SaveEnvVarItem>()
+  const errors: DotenvError[] = []
+  const lines = raw.split(/\r?\n/)
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = i + 1
+    const text = lines[i].trim().replace(/^export\s+/, "")
+    if (!text || text.startsWith("#")) continue
+
+    const eq = text.indexOf("=")
+    const key = (eq === -1 ? text : text.slice(0, eq)).trim()
+    if (!ENV_KEY.test(key)) {
+      errors.push({
+        line,
+        message: key ? "not a valid variable name" : "no variable name before =",
+      })
+      continue
+    }
+
+    let value = eq === -1 ? "" : text.slice(eq + 1).trim()
+    const quote = value[0]
+    if (quote === '"' || quote === "'") {
+      // Untrimmed, so whitespace at the end of a line inside the quotes is kept.
+      const rest = [lines[i].slice(lines[i].indexOf("=") + 1).trimStart()]
+        .concat(lines.slice(i + 1))
+        .join("\n")
+      const end = closingQuote(rest, quote, 1)
+      if (end === -1) {
+        errors.push({ line, message: `${quote} is never closed` })
+        continue
       }
-      let val = line.slice(eq + 1).trim()
-      if (
-        (val.startsWith('"') && val.endsWith('"')) ||
-        (val.startsWith("'") && val.endsWith("'"))
-      ) {
-        val = val.slice(1, -1)
+      value = rest.slice(1, end)
+      i += value.split("\n").length - 1
+      const after = rest.slice(end + 1).split("\n", 1)[0].trim()
+      if (after && !after.startsWith("#")) {
+        errors.push({ line: i + 1, message: "text after the closing quote" })
+        continue
       }
-      const key = line.slice(0, eq).trim()
-      if (val === SECRET_MASK && secretKeys.has(key)) {
-        return { key, value: val, isSecret: true }
+      if (quote === '"') {
+        value = value.replace(
+          /\\(.)/g,
+          (match, char: string) => DOUBLE_QUOTE_ESCAPES[char] ?? match
+        )
       }
-      return {
-        key,
-        value: val,
-        isSecret:
-          line.toLowerCase().includes("secret") ||
-          line.toLowerCase().includes("key") ||
-          line.toLowerCase().includes("token"),
-      }
+    } else {
+      value = value.replace(/(^|\s)#.*$/, "").trimEnd()
+    }
+
+    if (value === SECRET_MASK && !secretKeys.has(key)) {
+      errors.push({ line, message: "value is masked, paste the real one" })
+      continue
+    }
+    items.set(key, {
+      key,
+      value,
+      isSecret: secretKeys.has(key) || SECRET_HINT.test(`${key}=${value}`),
     })
-    .filter((item) => item.key.length > 0)
+  }
+  return { items: [...items.values()], errors }
+}
+
+function formatEnvValue(value: string): string {
+  if (!/[\n\r"'#]|^\s|\s$/.test(value)) return value
+  if (!/['\r]/.test(value)) return `'${value}'`
+  const escaped = value
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/\r/g, "\\r")
+    .replace(/\n/g, "\\n")
+  return `"${escaped}"`
 }
 
 export function formatRawEnv(
   envVars: Array<{ key: string; value: string }>
 ): string {
-  return envVars.map((e) => `${e.key}=${e.value}`).join("\n")
+  return envVars.map((e) => `${e.key}=${formatEnvValue(e.value)}`).join("\n")
 }
 
 export interface EnvPastePreview {
   added: SaveEnvVarItem[]
   overwritten: SaveEnvVarItem[]
   unchanged: SaveEnvVarItem[]
+  /** Set now but absent from the paste. Kept unless the operator says otherwise. */
+  missing: SaveEnvVarItem[]
 }
 
 /** Sorts pasted variables by what applying them does to the current list. */
@@ -125,7 +193,13 @@ export function previewEnvPaste(
   pasted: SaveEnvVarItem[]
 ): EnvPastePreview {
   const byKey = new Map(current.map((item) => [item.key, item]))
-  const preview: EnvPastePreview = { added: [], overwritten: [], unchanged: [] }
+  const pastedKeys = new Set(pasted.map((item) => item.key))
+  const preview: EnvPastePreview = {
+    added: [],
+    overwritten: [],
+    unchanged: [],
+    missing: current.filter((item) => item.key && !pastedKeys.has(item.key)),
+  }
   for (const item of pasted) {
     const existing = byKey.get(item.key)
     if (!existing) preview.added.push(item)
@@ -138,13 +212,19 @@ export function previewEnvPaste(
 /** Applies a preview: overwritten keys keep their place, added keys go last. */
 export function applyEnvPaste<T extends SaveEnvVarItem>(
   current: T[],
-  preview: EnvPastePreview
+  preview: EnvPastePreview,
+  deleteMissing = false
 ): SaveEnvVarItem[] {
+  const deleted = new Set(
+    deleteMissing ? preview.missing.map((item) => item.key) : []
+  )
   const overwrites = new Map(
     preview.overwritten.map((item) => [item.key, item])
   )
   return [
-    ...current.map((item) => overwrites.get(item.key) ?? item),
+    ...current
+      .filter((item) => !deleted.has(item.key))
+      .map((item) => overwrites.get(item.key) ?? item),
     ...preview.added,
   ]
 }

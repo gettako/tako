@@ -46,16 +46,14 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { MoveServiceDialog } from "@/components/services/move-service-dialog"
+import { PasteEnvDialog } from "@/components/services/paste-env-dialog"
 import { ServiceOperatorNotes } from "@/components/services/service-operator-notes"
 import { useUpdateServiceEnvVars } from "@/hooks/use-env"
 import {
-  applyEnvPaste,
   formatRawEnv,
   normalizeEnvVarsPayload,
-  parseRawEnv,
-  previewEnvPaste,
+  parseDotenv,
 } from "@/services/env.service"
 import {
   SearchableSelect,
@@ -297,16 +295,9 @@ export function ServiceSettingsView({
   const [envMode, setEnvMode] = React.useState<"kv" | "raw">("kv")
   const [envVars, setEnvVars] = React.useState(service.envVars || [])
   const [envRawText, setEnvRawText] = React.useState(() =>
-    (service.envVars || []).map((e) => `${e.key}=${e.value}`).join("\n")
+    formatRawEnv(service.envVars || [])
   )
-  const [pasteText, setPasteText] = React.useState<string | null>(null)
-  const pastePreview = React.useMemo(
-    () =>
-      pasteText === null
-        ? null
-        : previewEnvPaste(envVars, parseRawEnv(pasteText, envVars)),
-    [pasteText, envVars]
-  )
+  const [pasteOpen, setPasteOpen] = React.useState(false)
   const [envSaveError, setEnvSaveError] = React.useState<string | null>(null)
   const isSavingEnvRef = React.useRef(false)
 
@@ -599,8 +590,17 @@ export function ServiceSettingsView({
     isSavingEnvRef.current = true
     setEnvSaveError(null)
     try {
-      const sourceItems =
-        envMode === "raw" ? parseRawEnv(envRawText, envVars) : envVars
+      let sourceItems = envVars
+      if (envMode === "raw") {
+        const { items, errors } = parseDotenv(envRawText, envVars)
+        // Saving replaces the whole list, so a line that did not parse would be deleted.
+        if (errors.length > 0) {
+          throw new Error(
+            errors.map((e) => `Line ${e.line}: ${e.message}`).join(". ")
+          )
+        }
+        sourceItems = items
+      }
       const normalized = normalizeEnvVarsPayload(sourceItems)
       const saved = await updateEnvMutation.mutateAsync(normalized)
       setEnvVars(saved)
@@ -1597,84 +1597,19 @@ export function ServiceSettingsView({
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() =>
-                        setPasteText(pasteText === null ? "" : null)
-                      }
+                      onClick={() => setPasteOpen(true)}
                       className="font-mono text-xs"
                     >
                       Paste .env
                     </Button>
                   </div>
 
-                  {pasteText !== null && pastePreview && (
-                    <div className="space-y-3 border border-border p-3">
-                      <Textarea
-                        value={pasteText}
-                        onChange={(e) => setPasteText(e.target.value)}
-                        placeholder={"KEY=value\nOTHER=value"}
-                        aria-label="Pasted .env"
-                        className="min-h-32 font-mono"
-                      />
-                      {pasteText.trim() !== "" && (
-                        <ul className="space-y-1 font-mono text-xs">
-                          {pastePreview.added.map((item) => (
-                            <li
-                              key={item.key}
-                              className="text-emerald-600 dark:text-emerald-400"
-                            >
-                              + {item.key}
-                            </li>
-                          ))}
-                          {pastePreview.overwritten.map((item) => (
-                            <li
-                              key={item.key}
-                              className="text-amber-600 dark:text-amber-400"
-                            >
-                              ~ {item.key} (overwrites)
-                            </li>
-                          ))}
-                          {pastePreview.unchanged.map((item) => (
-                            <li
-                              key={item.key}
-                              className="text-muted-foreground"
-                            >
-                              = {item.key}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setPasteText(null)}
-                          className="text-xs"
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={
-                            pastePreview.added.length +
-                              pastePreview.overwritten.length ===
-                            0
-                          }
-                          onClick={() => {
-                            setEnvVars(applyEnvPaste(envVars, pastePreview))
-                            setPasteText(null)
-                          }}
-                          className="text-xs"
-                        >
-                          Add{" "}
-                          {pastePreview.added.length +
-                            pastePreview.overwritten.length}{" "}
-                          to list
-                        </Button>
-                      </div>
-                    </div>
-                  )}
+                  <PasteEnvDialog
+                    open={pasteOpen}
+                    onOpenChange={setPasteOpen}
+                    current={envVars}
+                    onApply={setEnvVars}
+                  />
                 </div>
               ) : (
                 <CodeEditor
