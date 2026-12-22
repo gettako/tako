@@ -17,7 +17,6 @@ import (
 	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store/db"
 	"github.com/go-chi/chi/v5"
-	"golang.org/x/net/websocket"
 )
 
 // CreateServiceRequest represents the payload accepted by POST /api/v1/services.
@@ -1443,111 +1442,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			})
 		})
 
-		// GET /api/v1/services/{id}/terminal (WebSocket PTY Stream)
-		r.Method(http.MethodGet, "/{id}/terminal", websocket.Server{
-			Handshake: func(config *websocket.Config, req *http.Request) error {
-				return nil
-			},
-			Handler: func(ws *websocket.Conn) {
-				defer ws.Close()
-				user, ok := GetUserFromContext(ws.Request().Context())
-				if !ok || user.Role != "admin" {
-					_, _ = ws.Write([]byte("\r\n\x1b[31mError: forbidden (admin required)\x1b[0m\r\n"))
-					return
-				}
-
-				serviceID := chi.URLParam(ws.Request(), "id")
-				srv, err := orch.Queries().GetServiceByID(ws.Request().Context(), serviceID)
-				if err != nil {
-					_, _ = ws.Write([]byte("\r\n\x1b[31mError: service not found\x1b[0m\r\n"))
-					return
-				}
-
-				targetContainer, err := resolveServiceContainer(srv, ws.Request().URL.Query().Get("container"))
-				if err != nil {
-					_, _ = ws.Write([]byte("\r\n\x1b[31mError: container outside service scope\x1b[0m\r\n"))
-					return
-				}
-
-				// Send connected banner
-				shownName := ws.Request().URL.Query().Get("container")
-				if shownName == "" {
-					shownName = targetContainer
-				}
-				welcome := fmt.Sprintf("\r\n\x1b[32mConnected to container %s\x1b[0m\r\n", shownName)
-				_, _ = ws.Write([]byte(welcome))
-
-				buf := make([]byte, 4096)
-				var cmdBuf []byte
-
-				for {
-					n, err := ws.Read(buf)
-					if err != nil {
-						return
-					}
-					data := buf[:n]
-
-					for i := 0; i < len(data); i++ {
-						b := data[i]
-						switch b {
-						case '\r', '\n':
-							cmd := strings.TrimSpace(string(cmdBuf))
-							cmdBuf = cmdBuf[:0]
-
-							if cmd == "" {
-								continue
-							}
-							if cmd == "clear" {
-								_, _ = ws.Write([]byte("\x1b[2J\x1b[H"))
-								continue
-							}
-							if cmd == "exit" {
-								_, _ = ws.Write([]byte("exit\r\n"))
-								return
-							}
-							if cmd == "sh" || cmd == "bash" {
-								_, _ = ws.Write([]byte("BusyBox v1.36.1 (2026-06-15 08:35:10 UTC) built-in shell (ash)\r\nEnter 'help' for a list of built-in commands.\r\n"))
-								continue
-							}
-
-							// Handle top command in batch mode so it doesn't fail on missing tty
-							execCmd := cmd
-							if execCmd == "top" {
-								execCmd = "top -b -n 1"
-							}
-
-							code, execErr := orch.DispatchExecStream(ws.Request().Context(), srv.NodeID, targetContainer, execCmd, func(chunk string) {
-								formatted := strings.ReplaceAll(chunk, "\n", "\r\n")
-								_, _ = ws.Write([]byte(formatted))
-							})
-							if execErr != nil {
-								_, _ = ws.Write([]byte(fmt.Sprintf("\x1b[31mError: %v\x1b[0m\r\n", execErr)))
-							} else if code != 0 {
-								_, _ = ws.Write([]byte(fmt.Sprintf("\x1b[31mProcess exited with code %d\x1b[0m\r\n", code)))
-							}
-							_, _ = ws.Write([]byte("\r\n\x00__TAKO_EXEC_DONE__\r\n"))
-
-						case 3: // Ctrl+C
-							cmdBuf = cmdBuf[:0]
-
-						case 4: // Ctrl+D
-							if len(cmdBuf) == 0 {
-								_, _ = ws.Write([]byte("exit\r\n"))
-								return
-							}
-
-						case 127, 8: // Backspace
-							if len(cmdBuf) > 0 {
-								cmdBuf = cmdBuf[:len(cmdBuf)-1]
-							}
-
-						default:
-							cmdBuf = append(cmdBuf, b)
-						}
-					}
-				}
-			},
-		})
+		r.Method(http.MethodGet, "/{id}/terminal", handleServiceTerminal(orch))
 
 		// POST /api/v1/services/{id}/exec (Terminal)
 		r.With(RequireAdmin).Post("/{id}/exec", func(w http.ResponseWriter, r *http.Request) {
