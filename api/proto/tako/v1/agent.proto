@@ -116,6 +116,8 @@ message HeartbeatRequest {
   // Container events since the last heartbeat that the master cannot see from telemetry,
   // such as a process killed by the out-of-memory killer.
   repeated ContainerEvent container_events = 17;
+  // True once deployment_containers also covers Docker Compose stacks.
+  bool reports_compose_deployments = 18;
 }
 
 message ContainerEvent {
@@ -129,7 +131,8 @@ message ContainerEvent {
 message DeploymentContainerState {
   string deployment_id = 1;
   string container_name = 2;
-  // Docker state: running, exited, created, ...
+  // Docker state: running, exited, created, ... or "completed" for a container of a Compose stack
+  // that ended with exit code 0.
   string state = 3;
   // Docker health status: healthy, unhealthy, starting, or empty without a health check.
   string health = 4;

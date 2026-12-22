@@ -219,3 +219,35 @@ func TestDeployStopsAtItsTimeLimit(t *testing.T) {
 		t.Fatalf("still active: %v", ids)
 	}
 }
+
+// Regression test for #243: the agent has to remember which deployment a stack runs, also after its
+// own container is replaced, and must not claim one that failed.
+func TestComposeDeploymentIsRememberedOnlyWhenItSucceeded(t *testing.T) {
+	bin := t.TempDir()
+	docker := "#!/bin/sh\ncase \"$*\" in *up*) exit \"${FAKE_UP_EXIT:-0}\";; esac\nexit 0\n"
+	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(docker), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+":/usr/bin:/bin")
+	t.Setenv("TAKO_COMPOSE_DIR", t.TempDir())
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+	state := filepath.Join(t.TempDir(), "agent.json")
+	run := func(depID string) {
+		d := &Daemon{cfg: Config{StateFile: state}, executor: deploy.NewExecutor(nil)}
+		d.handleTask(context.Background(), &taskStream{}, &takov1.MasterTask{TaskId: depID, Task: &takov1.MasterTask_Deploy{
+			Deploy: &takov1.DeployRequest{DeploymentId: depID, ServiceName: "stack", EnvVars: map[string]string{
+				"_TAKO_COMPOSE_FILE": "services:\n  web:\n    image: web\n",
+			}},
+		}})
+	}
+	restarted := &Daemon{cfg: Config{StateFile: state}}
+	run("dep-1")
+	if got := restarted.composeDeployment("tako-app-stack"); got != "dep-1" {
+		t.Fatalf("recorded %q, want dep-1", got)
+	}
+	t.Setenv("FAKE_UP_EXIT", "1")
+	run("dep-2")
+	if got := restarted.composeDeployment("tako-app-stack"); got != "dep-1" {
+		t.Fatalf("recorded %q after a failed deployment, want dep-1", got)
+	}
+}

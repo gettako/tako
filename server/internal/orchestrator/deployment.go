@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
@@ -567,6 +568,47 @@ func NormalizeServiceType(rawType, image, repository, composeFile string) string
 	return t
 }
 
+// ErrDomainTaken means a domain already belongs to a service.
+var ErrDomainTaken = errors.New("domain already exists")
+
+// createServiceDomains attaches the domains a new service is created with, the first as its primary.
+func (o *Orchestrator) createServiceDomains(ctx context.Context, srv db.Service, domains []string) error {
+	if len(domains) == 0 {
+		return nil
+	}
+	// A Compose stack has no container named after the service: the route needs the compose service
+	// that answers.
+	target, err := ResolveDomainTarget(srv, "")
+	if err != nil {
+		return err
+	}
+	port := defaultDomainPort(srv, target)
+	for i, domain := range domains {
+		params := db.CreateServiceDomainParams{
+			TargetService:   target,
+			ID:              "dom-" + randomHex(8),
+			ServiceID:       srv.ID,
+			Domain:          domain,
+			Port:            port,
+			Path:            "/",
+			CertificateType: "letsencrypt",
+		}
+		if i == 0 {
+			params.IsPrimary = 1
+		}
+		if WhyNoCertificate(domain) == "" {
+			params.Ssl = 1
+		}
+		if _, err := o.queries.CreateServiceDomain(ctx, params); err != nil {
+			if strings.Contains(err.Error(), "UNIQUE constraint failed: service_domains.domain") {
+				return fmt.Errorf("%w: %s", ErrDomainTaken, domain)
+			}
+			return fmt.Errorf("store domain %s: %w", domain, err)
+		}
+	}
+	return nil
+}
+
 // CreateService creates a new service, associates domains and environment variables.
 func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams) (*db.Service, error) {
 	if p.ProjectID == "" {
@@ -781,6 +823,10 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		memLimit = *p.MemoryLimitMB
 	}
 
+	if p.Type == "compose" {
+		cpuLimit, memLimit = 0, 0 // a stack limits its containers in its own file
+	}
+
 	replicas := p.Replicas
 	if replicas <= 0 {
 		replicas = 1
@@ -816,21 +862,11 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 
 	// Insert domains (skip for databases)
 	if p.Type != "database" {
-		for _, domain := range p.Domains {
-			// A Compose stack has no container named after the service: the route needs the
-			// compose service that answers. The API already refused a stack where it is ambiguous.
-			target, _ := ResolveDomainTarget(db.Service{ComposeFile: p.ComposeFile}, "")
-			_, _ = o.queries.CreateServiceDomain(ctx, db.CreateServiceDomainParams{
-				TargetService:   target,
-				ID:              "dom-" + randomHex(8),
-				ServiceID:       serviceID,
-				Domain:          domain,
-				Ssl:             1,
-				IsPrimary:       1,
-				Port:            80,
-				Path:            "/",
-				CertificateType: "letsencrypt",
-			})
+		if err := o.createServiceDomains(ctx, srv, p.Domains); err != nil {
+			if delErr := o.queries.DeleteService(context.WithoutCancel(ctx), serviceID); delErr != nil {
+				return nil, fmt.Errorf("%w; the service %s could not be removed again: %v", err, p.Name, delErr)
+			}
+			return nil, err
 		}
 	}
 
@@ -1082,6 +1118,11 @@ func (o *Orchestrator) triggerDeploy(ctx context.Context, serviceID, branch, com
 	return o.triggerDeployAs(ctx, serviceID, branch, commitHash, "manual", "Manual deployment trigger", onStart)
 }
 
+// TriggerPushDeploy deploys what a webhook reported. A later push takes its place while it waits.
+func (o *Orchestrator) TriggerPushDeploy(ctx context.Context, serviceID, ref, commitHash string) (*db.Deployment, error) {
+	return o.triggerDeployAs(ctx, serviceID, ref, commitHash, pushTrigger, "Push to "+ref, nil)
+}
+
 // triggerDeployAs is triggerDeploy with the deployment's trigger and commit message set by the caller.
 func (o *Orchestrator) triggerDeployAs(ctx context.Context, serviceID, branch, commitHash, trigger, message string, onStart func()) (*db.Deployment, error) {
 	srv, err := o.queries.GetServiceByID(ctx, serviceID)
@@ -1178,7 +1219,7 @@ func (o *Orchestrator) previewAddress(ctx context.Context, srv db.Service, commi
 			nodeIP = node.IpAddress
 		}
 	}
-	return buildPreviewURL(commit, depID, nodeIP)
+	return buildPreviewURL(srv.Slug, commit, depID, nodeIP)
 }
 
 func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomain, previewURL string) {
@@ -1211,6 +1252,20 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		srv.NodeID = cur.NodeID
 		previewDomain, previewURL = o.previewAddress(bgCtx, srv, srv.CommitHash, depID)
 		_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET url = ? WHERE id = ?", previewURL, depID)
+	}
+	var depTrigger string
+	_ = o.db.QueryRowContext(bgCtx, "SELECT trigger FROM deployments WHERE id = ?", depID).Scan(&depTrigger)
+	scaling := depTrigger == "autoscale" || depTrigger == "scale"
+	if scaling {
+		// Another revision may have gone live, and the count may have changed, while this one waited.
+		if cur, err := o.queries.GetServiceByID(bgCtx, srv.ID); err == nil {
+			srv.Replicas = cur.Replicas
+		}
+		if commit := o.liveCommit(bgCtx, srv); commit != srv.CommitHash {
+			srv.CommitHash = commit
+			previewDomain, previewURL = o.previewAddress(bgCtx, srv, commit, depID)
+			_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET commit_hash = ?, url = ? WHERE id = ?", commit, previewURL, depID)
+		}
 	}
 
 	// Check if active agent is connected for this node
@@ -1306,17 +1361,15 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			},
 		}
 
-		failBeforeDispatch := func(reason string) {
-			_ = o.queries.AppendDeploymentLog(bgCtx, db.AppendDeploymentLogParams{
-				ID:     depID,
-				Logs:   fmt.Sprintf("[%s] Error: %s\n", time.Now().Format("15:04:05"), reason),
-				Status: "failed",
-				Steps:  "[]",
-			})
+		fail := func(reason string) {
+			stepsMu.Lock()
+			steps := slices.Clone(stepsState)
+			stepsMu.Unlock()
+			o.failDeployment(bgCtx, depID, reason, steps)
 			markError()
 		}
 		if domainsErr != nil {
-			failBeforeDispatch("Reading the domains failed: " + domainsErr.Error())
+			fail("Reading the domains failed: " + domainsErr.Error())
 			return
 		}
 
@@ -1550,7 +1603,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		}
 		auth, authErr := o.serviceDomainAuth(pipeCtx, srv, domainsDB)
 		if authErr != nil {
-			failBeforeDispatch("Domains need basic auth: " + authErr.Error())
+			fail("Domains need basic auth: " + authErr.Error())
 			return
 		}
 		if auth != nil {
@@ -1562,11 +1615,9 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			replicas = 1
 		}
 		envMap["_TAKO_REPLICAS"] = fmt.Sprintf("%d", replicas)
-		// An autoscale deploy only changes the replica count, so it replaces the live revision
+		// A scaling deploy only changes the replica count, so it replaces the live revision
 		// instead of adding another one next to it.
-		var depTrigger string
-		_ = o.db.QueryRowContext(bgCtx, "SELECT trigger FROM deployments WHERE id = ?", depID).Scan(&depTrigger)
-		if depTrigger == "autoscale" {
+		if scaling {
 			envMap["_TAKO_REPLACE_LIVE"] = "true"
 		}
 		if auth := o.registryAuth(bgCtx, srv); auth != "" {
@@ -1600,7 +1651,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			},
 		}:
 		case <-time.After(5 * time.Second):
-			failBeforeDispatch("Agent task queue full")
+			fail("Agent task queue full")
 			return
 		}
 
@@ -1693,8 +1744,6 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			// Auto-Rollback on Health Check Failure
 			if finalStatus == "failed" && moveTo == "" {
 				// Never trigger auto-rollback if this deployment was itself a rollback attempt (hard stop).
-				var depTrigger string
-				_ = o.db.QueryRowContext(bgCtx, "SELECT trigger FROM deployments WHERE id = ?", depID).Scan(&depTrigger)
 				if depTrigger == "auto_rollback" || depTrigger == "manual_rollback" {
 					stopMsg := fmt.Sprintf("[%s] [Auto-Rollback Stopped] Rollback deployment failed; refusing to trigger another auto-rollback to prevent an infinite loop.\n",
 						time.Now().Format("15:04:05"))
@@ -1793,14 +1842,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			}
 			return
 		default:
-			logMsg := fmt.Sprintf("[%s] Error: Deployment timeout after 15 minutes\n", time.Now().Format("15:04:05"))
-			_ = o.queries.AppendDeploymentLog(bgCtx, db.AppendDeploymentLogParams{
-				ID:     depID,
-				Logs:   logMsg,
-				Status: "failed",
-				Steps:  "[]",
-			})
-			markError()
+			fail("Deployment timeout after 15 minutes")
 			return
 		}
 	}
@@ -1873,6 +1915,48 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			"is_error":      true,
 		},
 	})
+}
+
+// endRunningSteps closes the steps that were still running and reports whether there was one.
+func endRunningSteps(steps []DeploymentStepJSON, status string, now time.Time) bool {
+	ended := false
+	for i := range steps {
+		if steps[i].Status != "running" {
+			continue
+		}
+		ended = true
+		steps[i].Status, steps[i].FinishedAt = status, formatStepTime(now)
+		if started, err := parseStepTime(steps[i].StartedAt); err == nil {
+			steps[i].DurationMS = max(now.Sub(started).Milliseconds(), 0)
+		}
+	}
+	return ended
+}
+
+// failDeployment ends a deployment the agent gave no result for, and keeps the steps it got through.
+func (o *Orchestrator) failDeployment(ctx context.Context, depID, reason string, steps []DeploymentStepJSON) {
+	dep, err := o.queries.GetDeploymentByID(ctx, depID)
+	if err != nil {
+		log.Printf("[orchestrator] could not record that %s failed (%s): %v", depID, reason, err)
+		return
+	}
+	now := time.Now().UTC()
+	if !endRunningSteps(steps, "failed", now) {
+		at := formatStepTime(now)
+		steps = append(steps, DeploymentStepJSON{Name: "Deploy", Status: "failed", StartedAt: at, FinishedAt: at, Logs: []string{reason}})
+	}
+	stepsJSON, _ := json.Marshal(steps)
+	if err := o.queries.UpdateDeploymentStatus(ctx, db.UpdateDeploymentStatusParams{
+		ID:         depID,
+		Status:     "failed",
+		DurationMs: now.Sub(dep.CreatedAt).Milliseconds(),
+		FinishedAt: sql.NullTime{Time: now, Valid: true},
+		Steps:      string(stepsJSON),
+		Logs:       dep.Logs + fmt.Sprintf("[%s] Error: %s\n", now.Format("15:04:05"), reason),
+		Url:        dep.Url,
+	}); err != nil {
+		log.Printf("[orchestrator] could not record that %s failed (%s): %v", depID, reason, err)
+	}
 }
 
 // GetDeployment retrieves deployment details.
@@ -2211,7 +2295,10 @@ func cleanAlnum(s string) string {
 	return sb.String()
 }
 
-func buildPreviewURL(commitHash, depID, nodeIP string) (domain string, url string) {
+// buildPreviewURL names a preview after the revision and the service, because services of one
+// repository share revisions. The address is a label of its own: in web-2-10-0-0-1.sslip.io the DNS
+// service would read 2.10.0.0.
+func buildPreviewURL(slug, commitHash, depID, nodeIP string) (domain string, url string) {
 	cleanIP := "127.0.0.1"
 	if nodeIP != "" {
 		cleanIP = strings.Split(nodeIP, ":")[0]
@@ -2233,6 +2320,12 @@ func buildPreviewURL(commitHash, depID, nodeIP string) (domain string, url strin
 		}
 	}
 
-	domain = fmt.Sprintf("%s-%s.sslip.io", commit8, dashedIP)
+	const maxSlug = 63 - 8 - 1 // what a DNS label leaves after the revision
+	if len(slug) > maxSlug {
+		sum := sha256.Sum256([]byte(slug))
+		slug = slug[:maxSlug-9] + "-" + hex.EncodeToString(sum[:4])
+	}
+	// The agent finds the preview by the revision in front.
+	domain = fmt.Sprintf("%s-%s.%s.sslip.io", commit8, slug, dashedIP)
 	return domain, "http://" + domain
 }
