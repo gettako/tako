@@ -14,6 +14,7 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 Reliability release: it fixes the critical and high-priority bugs of an audit of the whole codebase. No new features.
 
 **Before you update**
+- Take a snapshot. This release adds two database migrations, and a rollback restores containers, not the database.
 - Turn SSL on for every domain that must keep HTTPS. The setting was ignored and now counts. (#272)
 - Check domains with a port of their own: traffic now goes to that port. (#272)
 - Set a GitHub webhook secret if you have none, or pushes stop deploying. (#300)
@@ -31,7 +32,7 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 - **A node refuses a second service with the same name.** Containers and routes carry that name, so the two would replace each other. Services that already share a name are not renamed; give one of them another name. (#250)
 - **Each domain uses its own port and SSL setting.** They were ignored. A domain with SSL off loses HTTPS and its redirect on the next deploy or domain change, so check that setting before you update. Port 80 or 443 on a domain means the port of the service unless the service declares it. (#272)
 - **A Compose deploy is live only once its containers stay up.** It takes about 10 seconds longer, and a stack with a container that crashes, fails or is unhealthy now fails and rolls back, even if that container was broken before. (#248)
-- **Deploys of one service run one after the other,** and a cancelled or timed-out deploy stops on the node without taking the running version down. One that is already switching over finishes. (#253)
+- **Deploys of one service run one after the other,** and a cancelled or timed-out deploy stops on the node without taking the running version down. One that is already switching over finishes. Containers that a cancelled Compose deploy had already created can keep running. (#253)
 - **Stopping, starting, restarting or maintenance on an offline node answers 502** and leaves the status as it was. It used to say it worked. (#256, #270)
 - **A rollback restores the Compose file, Dockerfile settings, volumes and ports of that deployment,** and only a deployment that once was live can be restored. An edit that failed to deploy is replaced by the restored version. (#260, #261)
 - **An update that cannot go back safely says so.** It ends as `failed` instead of `rolled_back` when the previous version does not really run again, and it does not start when the current image cannot be kept. The first update after this release still uses the old script. (#264)
