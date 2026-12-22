@@ -21,7 +21,7 @@ Cleanup release: it fixes the low-priority bugs of the audit. No new features an
 - **The disk throughput chart and the swap value of a node are gone.** No node ever reported them. Disk usage stays. (#338)
 - The settings overview calls registries and storage buckets "Configured". It said "Authenticated" and "Storage Ready" without testing them. (#333)
 - Testing a bucket shows the real answer of the server and no longer saves anything. (#342)
-- In the API, `finishedAt` of an update is left out until it ends, and the push webhook always sends lists. (#369)
+- In the API, `finishedAt` of an update is left out until it ends, and the push webhook always sends lists. An invite with an unknown role makes a member. (#369)
 
 ### Fixed
 - **Backup plans and buckets that could not be saved no longer look saved.** The stored ones stay on screen, with the reason. (#329)
@@ -29,13 +29,14 @@ Cleanup release: it fixes the low-priority bugs of the audit. No new features an
 - **Several console tabs can stay open over plain HTTP.** From the third tab on, pages could hang. (#367)
 - Turning off a backup schedule no longer sends a false recovery message. (#296)
 - The health history shows the current reason a service is down, not the first one. (#295)
-- A service without a memory limit no longer shows a multiple of the memory of its server. (#246)
+- A service without a memory limit no longer shows a multiple of the memory of its server. Its settings say "No limit". (#246)
 - A failed update check no longer leaves "Up to date" on screen. (#341)
 - The metrics chart of a service is empty when the chosen range has no data. It kept showing the previous range. (#336)
 - Compose services no longer show a restart policy that Tako made up. (#337)
+- On the nodes page, the update button and the links no longer stick out of a narrow card.
 - A failed change of the visitor countries or the placeholder page setting shows the reason. (#343)
 
-## [0.6.2] - Unreleased
+## [0.6.2] - 2026-12-23
 
 Reliability release: it fixes the medium-priority bugs of the audit. No new features.
 
@@ -49,7 +50,7 @@ Reliability release: it fixes the medium-priority bugs of the audit. No new feat
 
 ### Changed
 - **A new number of replicas takes effect right away.** Tako redeploys the live version with it; before, nothing happened until the next deploy. Other settings that were saved but not deployed go live with it. (#277)
-- **Compose services refuse CPU and memory limits, more than one replica and autoscaling.** They were saved and shown but never applied. (#245, #277)
+- **Compose services refuse CPU and memory limits, more than one replica and autoscaling.** They were saved and shown but never applied. Creating a service with limits still works, but the limits are dropped with a warning. (#245, #277)
 - **Cancelling a Compose deploy, or running out of time, undoes it.** Its new containers used to keep running. The previous version is deployed again, also with automatic rollback off, and a first deploy is removed. Volumes are kept. Nodes need the updated agent. (#253)
 - **After a push, only the newest commit is deployed.** Older ones still in the queue are marked as skipped. (#244)
 - **Preview addresses contain the service name:** `<commit>-<service>.<ip>.sslip.io`, from the next deploy on. Two services on the same commit used to share one. (#275)
@@ -57,10 +58,11 @@ Reliability release: it fixes the medium-priority bugs of the audit. No new feat
 - Creating a service with a domain that is already in use fails with a 409 and creates nothing. The domain used to be dropped silently. (#273)
 - **Handle and time zone belong to each user.** All users shared one setting before. Members can change their own. (#308)
 - **Only the server writes the audit log.** Entries carry a category and whether the action worked. Details such as exact CPU numbers are no longer recorded. (#334)
+- **Downloading, pinning or deleting a snapshot answers 502 when the S3 bucket cannot be read** and the snapshot is not known otherwise. It used to be a 404. (#324)
 - **Verifying a domain changes nothing.** It used to replace the saved console domain. A saved domain is checked about 10 seconds after the save and then every 5 minutes. (#359)
 - Saving several settings at once saves all or none, and saving the console domain fails when its route cannot be written. (#356)
 - A Traefik update reports each node and answers 502 when no node accepted it. (#327)
-- A slow node no longer fails an update while it is still building. It fails after 20 minutes without progress or after 3 hours, and an update that succeeds late continues with the other nodes. (#266)
+- A slow node no longer fails an update while it is still building. It fails after 20 minutes without progress or after 3 hours, and an update that succeeds late continues with the other nodes. Older agents send no progress, so in the update to this release a node that needs more than 20 minutes can still be shown as failed. (#266)
 - The Compose templates use published images and a random database password for each service. The Microservices template is gone. (#332)
 - After a timeout, the master waits up to 150 seconds for the agent to stop the deploy, not 30. (#253)
 
