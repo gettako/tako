@@ -1103,11 +1103,6 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			}
 		}
 
-		assignedRole := "member"
-		if invRole, ok := matched["role"].(string); ok && invRole != "" && invRole != "admin" {
-			assignedRole = invRole
-		}
-
 		// Consume invite
 		newJSON, _ := json.Marshal(remaining)
 		_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
@@ -1143,7 +1138,7 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 				Name:         req.Name,
 				Email:        req.Email,
 				PasswordHash: string(hash),
-				Role:         assignedRole,
+				Role:         "member", // an invite never makes an administrator
 				AvatarUrl:    sql.NullString{String: "", Valid: false},
 			})
 			if err != nil {
