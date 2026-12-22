@@ -142,6 +142,7 @@ function CreateServiceContent({
   )
   const [volumeError, setVolumeError] = React.useState<string | null>(null)
   const [submitError, setSubmitError] = React.useState<string | null>(null)
+  const [createdWarning, setCreatedWarning] = React.useState("")
 
   const formRef = React.useRef<HTMLFormElement>(null)
   const pendingFocus = React.useRef(false)
@@ -289,6 +290,10 @@ function CreateServiceContent({
         cpuReservation: 0.05,
         memoryReservationMb: 32,
         restartPolicy: "unless-stopped",
+        // A Compose service has no fields for these.
+        ...(form.type === SERVICE_TYPE.COMPOSE
+          ? { cpuLimit: 1, memoryLimitMb: 512, replicas: 1 }
+          : {}),
       })
     ) {
       failSubmit()
@@ -360,8 +365,9 @@ function CreateServiceContent({
 
     const name = form.name.trim()
     setSubmitError(null)
+    let warning: string | undefined
     try {
-      await createServiceMutation.mutateAsync({
+      const created = await createServiceMutation.mutateAsync({
         projectId,
         nodeId: form.targetNode,
         name,
@@ -391,6 +397,7 @@ function CreateServiceContent({
         },
         replicas: form.replicas,
       })
+      warning = created.warning
     } catch (err) {
       setSubmitError(
         err instanceof Error && err.message
@@ -402,7 +409,8 @@ function CreateServiceContent({
 
     await refresh()
 
-    onClose()
+    if (warning) setCreatedWarning(warning)
+    else onClose()
   }
 
   const copy = TYPE_COPY[form.type]
@@ -462,12 +470,12 @@ function CreateServiceContent({
         />
       </form>
 
-      {submitError && (
+      {(submitError || createdWarning) && (
         <div
           role="alert"
           className="mx-6 mb-3 border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
         >
-          {submitError}
+          {submitError || createdWarning}
         </div>
       )}
 
@@ -475,22 +483,24 @@ function CreateServiceContent({
         <DialogClose
           render={
             <Button variant="outline" size="sm" className="text-xs">
-              Cancel
+              {createdWarning ? "Close" : "Cancel"}
             </Button>
           }
         />
-        <Button
-          type="submit"
-          form="create-service-form"
-          size="sm"
-          disabled={createServiceMutation.isPending}
-          className="gap-1.5 text-xs font-semibold"
-        >
-          <Rocket className="size-3.5" />
-          <span>
-            {createServiceMutation.isPending ? "Deploying..." : "Deploy"}
-          </span>
-        </Button>
+        {!createdWarning && (
+          <Button
+            type="submit"
+            form="create-service-form"
+            size="sm"
+            disabled={createServiceMutation.isPending}
+            className="gap-1.5 text-xs font-semibold"
+          >
+            <Rocket className="size-3.5" />
+            <span>
+              {createServiceMutation.isPending ? "Deploying..." : "Deploy"}
+            </span>
+          </Button>
+        )}
       </DialogFooter>
     </>
   )

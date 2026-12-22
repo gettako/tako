@@ -17,6 +17,7 @@ import {
 
 import { useScrollActiveTab } from "@/hooks/use-scroll-active-tab"
 import { cn } from "@/lib/utils"
+import { SERVICE_TYPE, type ServiceType } from "@/types/platform"
 import { motion } from "motion/react"
 
 export type SettingsSection =
@@ -95,6 +96,7 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
 ]
 
 interface ServiceSettingsTabsProps {
+  serviceType: ServiceType
   activeSection: SettingsSection
   onSelect: (section: SettingsSection) => void
   isCollapsed?: boolean
@@ -102,11 +104,16 @@ interface ServiceSettingsTabsProps {
 }
 
 export function ServiceSettingsTabs({
+  serviceType,
   activeSection,
   onSelect,
   isCollapsed = false,
   onToggleCollapse,
 }: ServiceSettingsTabsProps) {
+  // A Compose service sets limits and replicas in its compose file.
+  const tabs = SERVICE_SETTINGS_TABS.filter(
+    (tab) => tab.id !== "specs" || serviceType !== SERVICE_TYPE.COMPOSE
+  )
   const chipsRef = useScrollActiveTab<HTMLDivElement>(activeSection)
   return (
     <aside
@@ -119,7 +126,7 @@ export function ServiceSettingsTabs({
         ref={chipsRef}
         className="flex scrollbar-none gap-1.5 overflow-x-auto pb-2 lg:hidden"
       >
-        {SERVICE_SETTINGS_TABS.map((tab) => {
+        {tabs.map((tab) => {
           const isActive = activeSection === tab.id
           const isDanger = tab.id === "danger"
 
@@ -192,7 +199,7 @@ export function ServiceSettingsTabs({
           )}
         </div>
 
-        {SERVICE_SETTINGS_TABS.map((tab) => {
+        {tabs.map((tab) => {
           const Icon = tab.icon
           const isActive = activeSection === tab.id
           const isDanger = tab.id === "danger"

@@ -224,3 +224,102 @@ test("event streams come back after a proxy error", async ({ page }) => {
     timeout: 15_000,
   })
 })
+
+async function serviceSettings(page: Page, tab: RegExp, service: object = {}) {
+  await answerOn(page, "GET", "**/api/v1/services", [
+    { ...MOCK_SERVICE, ...service },
+  ])
+  await answerOn(page, "GET", `**/api/v1/services/${MOCK_SERVICE.id}`, {
+    ...MOCK_SERVICE,
+    ...service,
+  })
+  await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: tab }).first().click()
+}
+
+// #290: the variables were saved, but the containers still ran with the old ones.
+test("a redeploy that did not start is not shown as saved variables", async ({
+  page,
+}) => {
+  await mockApi(page)
+  const reason =
+    "Saved, but not applied: the node is draining and takes no deployments"
+  await page.route(`**/api/v1/services/${MOCK_SERVICE.id}/env`, (route) =>
+    route.fulfill({
+      json: route.request().postDataJSON() ?? [],
+      headers: { "X-Tako-Redeploy-Error": reason },
+    })
+  )
+  await serviceSettings(page, /Environment Variables/)
+  await page.getByRole("button", { name: "Add Variable" }).click()
+  await page.getByPlaceholder("KEY").last().fill("APP_ENV")
+  await page.getByPlaceholder("VALUE").last().fill("production")
+  await page.getByRole("button", { name: "Save Variables" }).click()
+  await expect(page.getByRole("alert").getByText(reason)).toBeVisible()
+  await expect(page.getByText("Variables Saved")).toHaveCount(0)
+})
+
+test("replicas that did not change show the reason", async ({ page }) => {
+  await mockApi(page)
+  const warning =
+    "Saved, but the service still runs 1 replicas because the redeploy did not start: the node is draining"
+  await answerOn(page, "PATCH", `**/api/v1/services/${MOCK_SERVICE.id}`, {
+    ...MOCK_SERVICE,
+    replicas: 2,
+    warning,
+  })
+  await serviceSettings(page, /CPU & Memory/)
+  await page.getByRole("button", { name: "Save limits" }).click()
+  await expect(page.getByRole("alert").getByText(warning)).toBeVisible()
+  await expect(page.getByText("Specs Saved")).toHaveCount(0)
+})
+
+// #245, #277: none of these ever had an effect on a Compose service.
+test("a Compose service offers no limits and no replicas", async ({ page }) => {
+  await mockApi(page)
+  await serviceSettings(page, /Domains & Routing/, {
+    type: "compose",
+    composeFile: "services: {}",
+  })
+  await expect(page.getByRole("button", { name: /CPU & Memory/ })).toHaveCount(
+    0
+  )
+})
+
+test("a new Compose service is created without limits, and a warning is shown", async ({
+  page,
+}) => {
+  await mockApi(page)
+  const warning = "The service was created, but one setting has no effect."
+  const created: Record<string, unknown>[] = []
+  await page.route("**/api/v1/services", (route) => {
+    if (route.request().method() !== "POST") return route.fallback()
+    created.push(route.request().postDataJSON())
+    return route.fulfill({
+      status: 201,
+      json: { ...MOCK_SERVICE, id: "service-2", warning },
+    })
+  })
+  await page.goto(`/projects/${MOCK_PROJECT.id}`)
+  await page
+    .getByRole("button", { name: /Service/ })
+    .first()
+    .click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("tab", { name: "Compose" }).click()
+  await dialog
+    .getByRole("button", { name: "Deploy from Stack Template" })
+    .click()
+  await dialog.getByPlaceholder("e.g. auth-gateway").fill("stack")
+  await dialog.getByRole("button", { name: /^Advanced/ }).click()
+  await expect(dialog.getByText("Replicas")).toHaveCount(0)
+  await expect(dialog.getByText(/vCPU/)).toHaveCount(0)
+  await dialog.locator('button[type="submit"]').click()
+
+  await expect(dialog.getByRole("alert").getByText(warning)).toBeVisible()
+  await expect(dialog.locator('button[type="submit"]')).toHaveCount(0)
+  expect(created).toHaveLength(1)
+  expect(created[0]).not.toHaveProperty("limits")
+  expect(created[0]).not.toHaveProperty("replicas")
+})

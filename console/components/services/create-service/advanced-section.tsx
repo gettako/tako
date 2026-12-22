@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react"
 
 import { advancedSummary } from "@/lib/create-service"
 import { cn } from "@/lib/utils"
-import type { ClusterNode } from "@/types/platform"
+import { SERVICE_TYPE, type ClusterNode } from "@/types/platform"
 
 import { EnvEditor } from "./env-editor"
 import { NodePicker } from "./node-picker"
@@ -62,7 +62,9 @@ export function AdvancedSection({
         <div id="create-service-advanced" className="mt-5 space-y-6">
           <NodePicker {...section} nodes={nodes} />
 
-          <ResourceFields {...section} />
+          {form.type !== SERVICE_TYPE.COMPOSE && (
+            <ResourceFields {...section} />
+          )}
 
           <div className="border-t border-border/60 pt-4">
             <PortFields
