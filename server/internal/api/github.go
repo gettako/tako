@@ -807,8 +807,7 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 			// Match services in database
 			services, err := orch.Queries().ListAllServices(r.Context())
 			if err == nil {
-				var deployedList []map[string]any
-				var skippedList []map[string]any
+				deployedList, skippedList := []map[string]any{}, []map[string]any{}
 				pushed := githubRepoKey(pushPayload.Repository.FullName)
 				if pushed == "" || reposWithoutAutoDeploy(r.Context(), orch)[pushed] {
 					services = nil

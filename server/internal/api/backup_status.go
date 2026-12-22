@@ -30,13 +30,15 @@ const lastSnapshotFailureKey = "backup_last_failure"
 
 // BackupHealth is how recent the backup of one thing is, read from the backups themselves.
 type BackupHealth struct {
-	State         string   `json:"state"`
-	Scheduled     bool     `json:"scheduled"`
-	LastSuccessAt string   `json:"lastSuccessAt,omitempty"`
-	Locations     []string `json:"locations,omitempty"`
-	FailedAt      string   `json:"failedAt,omitempty"`
-	overdue       bool     // a scheduled backup did not happen, whatever State says
-	Error         string   `json:"error,omitempty"`
+	State         string    `json:"state"`
+	Scheduled     bool      `json:"scheduled"`
+	LastSuccessAt string    `json:"lastSuccessAt,omitempty"`
+	Locations     []string  `json:"locations,omitempty"`
+	FailedAt      string    `json:"failedAt,omitempty"`
+	overdue       bool      // a scheduled backup did not happen, whatever State says
+	failing       bool      // the last attempt failed, also when there is no schedule any more
+	stoppedAt     time.Time // when a schedule with a failed or late backup was turned off
+	Error         string    `json:"error,omitempty"`
 }
 
 type ServiceBackupHealth struct {
@@ -106,6 +108,7 @@ func snapshotHealth(ctx context.Context, orch *orchestrator.Orchestrator, now ti
 	if h.Scheduled && freq == "weekly" {
 		maxAge = 8 * 24 * time.Hour
 	}
+	h.failing = failedAt.After(last) || copyError != ""
 	h.overdue = h.Scheduled && !last.IsZero() && now.Sub(last) > maxAge
 	switch {
 	case h.Scheduled && failedAt.After(last):
@@ -145,13 +148,18 @@ func volumeBackupHealth(ctx context.Context, orch *orchestrator.Orchestrator, no
 		       COALESCE(c.cron_schedule, ''), COALESCE(c.last_backup_status, ''),
 		       COALESCE(strftime('%Y-%m-%dT%H:%M:%SZ', c.created_at), ''),
 		       COALESCE(ok.completed_at, ''), COALESCE(ok.storage_source, ''),
-		       COALESCE(bad.completed_at, '')
+		       COALESCE(bad.completed_at, ''),
+		       COALESCE(off.cron_schedule, ''), COALESCE(strftime('%Y-%m-%dT%H:%M:%SZ', off.updated_at), '')
 		FROM volumes v
 		JOIN services s ON s.id = v.service_id
 		LEFT JOIN service_volume_backup_configs c ON c.id = (
 			SELECT id FROM service_volume_backup_configs
 			WHERE service_id = v.service_id AND volume_source = v.volume_source AND enabled = 1
 			ORDER BY created_at DESC LIMIT 1)
+		LEFT JOIN service_volume_backup_configs off ON c.id IS NULL AND off.id = (
+			SELECT id FROM service_volume_backup_configs
+			WHERE service_id = v.service_id AND volume_source = v.volume_source
+			ORDER BY updated_at DESC LIMIT 1)
 		LEFT JOIN service_volume_backups ok ON ok.id = (
 			SELECT id FROM service_volume_backups
 			WHERE service_id = v.service_id AND volume_source = v.volume_source AND status = 'completed'
@@ -169,9 +177,9 @@ func volumeBackupHealth(ctx context.Context, orch *orchestrator.Orchestrator, no
 	out := []ServiceBackupHealth{}
 	for rows.Next() {
 		var v ServiceBackupHealth
-		var cron, status, planned, location string
+		var cron, status, planned, location, offCron, offAt string
 		if err := rows.Scan(&v.ServiceID, &v.ServiceName, &v.ProjectID, &cron, &status, &planned,
-			&v.LastSuccessAt, &location, &v.FailedAt); err != nil {
+			&v.LastSuccessAt, &location, &v.FailedAt, &offCron, &offAt); err != nil {
 			return nil, err
 		}
 		v.Scheduled = cron != ""
@@ -183,6 +191,10 @@ func volumeBackupHealth(ctx context.Context, orch *orchestrator.Orchestrator, no
 			since = planned
 		}
 		v.overdue = v.Scheduled && missedVolumeBackup(cron, since, now)
+		v.failing = v.FailedAt != "" && v.FailedAt >= v.LastSuccessAt
+		if offCron != "" && (v.failing || missedVolumeBackup(offCron, since, now)) {
+			v.stoppedAt, _ = time.Parse(time.RFC3339, offAt)
+		}
 		switch {
 		case v.Scheduled && status == "failed" && v.FailedAt >= v.LastSuccessAt:
 			v.State = backupFailed
@@ -220,6 +232,10 @@ func worseBackup(a, b BackupHealth) BackupHealth {
 	slices.Sort(a.Locations)
 	a.Scheduled = a.Scheduled || b.Scheduled
 	a.overdue = a.overdue || b.overdue
+	a.failing = a.failing || b.failing
+	if b.stoppedAt.After(a.stoppedAt) {
+		a.stoppedAt = b.stoppedAt
+	}
 	return a
 }
 

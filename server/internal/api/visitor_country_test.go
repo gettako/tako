@@ -124,6 +124,15 @@ func TestVisitorCountry(t *testing.T) {
 	if got["/b"] != "ID" {
 		t.Errorf("behind a proxy, from X-Forwarded-For: %q", got["/b"])
 	}
+	// #343: the logs of one node and of one service name the country too.
+	if _, err := orch.DB().Exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p'); INSERT INTO services (id, project_id, node_id, name, slug) VALUES ('s', 'p', 'n1', 's', 's')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/api/v1/nodes/n1/traefik/access-logs", "/api/v1/services/s/access-logs"} {
+		if body := get(path).Body.String(); !strings.Contains(body, `"country":"ID"`) {
+			t.Errorf("%s has no country: %s", path, body)
+		}
+	}
 	if got["/c"] != "" {
 		t.Errorf("private address must have no country, got %q", got["/c"])
 	}

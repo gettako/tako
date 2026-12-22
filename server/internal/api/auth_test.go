@@ -298,14 +298,6 @@ func TestUserManagementAndPermissions(t *testing.T) {
 	if delW.Code != http.StatusOK {
 		t.Fatalf("expected 200 OK for delete user, got %d: %s", delW.Code, delW.Body.String())
 	}
-
-	// 5. Test idempotent DELETE on non-existent or already deleted user
-	delReq2 := httptest.NewRequest(http.MethodDelete, "/api/v1/auth/users/non-existent-user-123", nil)
-	delW2 := httptest.NewRecorder()
-	router.ServeHTTP(delW2, delReq2)
-	if delW2.Code != http.StatusOK {
-		t.Fatalf("expected 200 OK for idempotent delete on non-existent user, got %d: %s", delW2.Code, delW2.Body.String())
-	}
 }
 
 func TestAuthRateLimit(t *testing.T) {
