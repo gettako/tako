@@ -4456,13 +4456,18 @@ paths:
   /api/v1/backups/snapshots:
     get:
       summary: List backup snapshots
-      description: Enumerates stored database and volume backup archives.
+      description: Lists the cluster snapshots on this server and in the default S3 bucket.
       operationId: listBackupSnapshots
       tags:
       - Backups
       responses:
         '200':
-          description: List of backup records
+          description: The snapshots, newest first
+          headers:
+            X-Tako-Warning:
+              description: Set when the S3 bucket could not be read, with the reason. Snapshots that are only in the bucket are then missing from the list.
+              schema:
+                type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/backups/snapshots/{id}:
@@ -4496,6 +4501,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           description: No such snapshot
+        '502':
+          description: The snapshot is not known here, and the S3 bucket could not be read
     delete:
       summary: Delete a snapshot
       description: Deletes the local file, the S3 copy and the list entry. Requires the admin role.

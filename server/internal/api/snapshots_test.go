@@ -37,6 +37,7 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/b":
 		if f.refuseList {
 			w.WriteHeader(http.StatusForbidden)
+			fmt.Fprint(w, "<?xml version=\"1.0\"?>\n<Error><Code>AccessDenied</Code></Error>")
 			return
 		}
 		var names []string

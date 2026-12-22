@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -111,6 +112,20 @@ func listAllSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) ([]C
 	}
 	sort.SliceStable(merged, func(i, j int) bool { return snapshotTime(merged[i]).After(snapshotTime(merged[j])) })
 	return merged, listErr
+}
+
+// warningHeader tells what is missing from an answer that is otherwise fine. The snapshot list is a
+// bare array, so its body has no place for it.
+const warningHeader = "X-Tako-Warning"
+
+// unreadableBucket words a listing error for clients, without the bucket's address or S3's XML.
+func unreadableBucket(err error) string {
+	var transport *url.Error
+	if errors.As(err, &transport) {
+		err = transport.Err
+	}
+	reason, _, _ := strings.Cut(err.Error(), ": <")
+	return "The S3 bucket could not be read, so snapshots that are only there are missing: " + reason
 }
 
 func snapshotTime(s ClusterBackupSnapshot) time.Time {
@@ -261,14 +276,19 @@ func adoptLocalSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) {
 	}
 }
 
-// findSnapshot answers 404 itself when the snapshot in the URL does not exist.
+// findSnapshot answers itself when the snapshot in the URL does not exist, or may be in a bucket that
+// cannot be read.
 func findSnapshot(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator) (ClusterBackupSnapshot, bool) {
-	list, _ := listAllSnapshots(r.Context(), orch)
+	list, listErr := listAllSnapshots(r.Context(), orch)
 	lockSnapshots(list)
 	for _, s := range list {
 		if s.ID == chi.URLParam(r, "id") {
 			return s, true
 		}
+	}
+	if listErr != nil {
+		RespondError(w, http.StatusBadGateway, unreadableBucket(listErr))
+		return ClusterBackupSnapshot{}, false
 	}
 	RespondError(w, http.StatusNotFound, "snapshot not found")
 	return ClusterBackupSnapshot{}, false
