@@ -18,18 +18,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Password protection for a domain.** An admin can put HTTP basic auth in front of a service domain. The service's `sslip.io` addresses take the primary domain's users. (#174)
 - **Check for a newer image.** An image service can be compared with the registry's current image under its tag. Nothing is pulled or deployed. (#172)
 - **Diff when pasting a `.env`.** The preview shows what is added, changed and missing, with secrets masked. Missing variables stay unless you choose to delete them. (#175)
+- **Drain a node.** Before maintenance or removal, *Drain node* keeps new services, deploys and moves off a node and moves the services that can move to a node you pick; the ones that stay are listed with the reason. The node is marked Draining, then Drained, and *Stop draining* returns it to normal. (#221)
+- **Health history of a service.** The service page shows the uptime and a timeline of the last 24 hours and 7 days with every change, its cause and how long it lasted, and the dashboard says since when a service has been failing. Time the master itself was off counts as unknown, not as uptime. (#222)
+- A link to the GitHub repository in the navigation. (#219)
 
 ### Changed
 - **The service terminal is a real shell.** It keeps one session with a PTY, so Tab completion, arrow keys, the working directory and programs like `top` work, and the shell ends when you leave the tab. Nodes need the updated agent; an older one says so. (#163)
 - Snapshot retention no longer depends on the schedule. It defaults to 30 days, also deletes the S3 copy, and always keeps the 3 newest and pinned snapshots. (#166)
 - A raw `.env` that does not parse is refused with the line of the error instead of being saved. (#175)
 - Services that restarted recently or repeatedly are flagged. (#171)
+- **The cluster topology is a canvas** that pans, zooms and lets you drag nodes; the arrangement is kept in the browser. (#218)
+- **The autoscaler compares its targets with the average per running replica**, as documented, instead of whichever container reported last. (#216)
+- Console texts say what things are in plain words and no longer state causes, file names or counts they do not know. (#233)
+- The docs text sits next to its table of contents, and a code block is one box. (#234)
 
 ### Fixed
 - **Services whose names start the same affected each other.** With `web` and `web-api` on one node, stopping, removing or deploying `web` could also remove containers or routes of `web-api`. Nodes need the updated agent. (#210)
 - **Running containers dropped out of the metrics** because Docker's stats call took as long as the agent's timeout. (#171)
 - A restore lost service pins and notes and replaced the snapshot list. (#166)
 - A scheduled snapshot that failed left no record. (#180)
+- **A Compose service without a file path could deploy a different stack from the same repository.** The deploy is now refused before anything runs when the file found does not match the stored stack, with the file and setting to change. A stack whose services were all renamed needs its path set once. Nodes need the updated agent. (#217)
+- **CPU and memory of a service were those of one container.** They are now the sum over all its containers. (#216)
+- The dashboard said "All systems operational" while containers were restarting or unhealthy. (#215)
 
 ## [0.5.0] - 2026-12-21
 
