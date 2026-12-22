@@ -17,6 +17,7 @@ import {
   type ApiSystemVersion,
   type ApiUser,
 } from "@/lib/api"
+import { randomHex } from "@/lib/random"
 import { adaptRegistry, adaptSnapshot, adaptUser } from "@/lib/adapters"
 import type {
   BackupScheduleConfig,
@@ -74,12 +75,8 @@ export async function updateSettings(
 }
 
 export async function getSnapshots(): Promise<ClusterSnapshot[]> {
-  try {
-    const data = await apiGet<ApiSnapshot[]>("/backups/snapshots")
-    return data.map(adaptSnapshot)
-  } catch {
-    return []
-  }
+  const data = await apiGet<ApiSnapshot[]>("/backups/snapshots")
+  return data.map(adaptSnapshot)
 }
 
 export async function getBackupStatus(): Promise<ApiBackupStatus> {
@@ -121,12 +118,8 @@ export async function updateBackupSchedule(
 }
 
 export async function getRegistries(): Promise<DockerRegistryConfig[]> {
-  try {
-    const data = await apiGet<ApiRegistry[]>("/registries")
-    return data.map(adaptRegistry)
-  } catch {
-    return []
-  }
+  const data = await apiGet<ApiRegistry[]>("/registries")
+  return data.map(adaptRegistry)
 }
 
 export async function addDockerRegistry(
@@ -146,24 +139,13 @@ export async function deleteDockerRegistry(id: string): Promise<void> {
 }
 
 export async function getUsers(): Promise<PlatformUser[]> {
-  try {
-    const data = await apiGet<ApiUser[]>("/auth/users")
-    return data.map(adaptUser)
-  } catch {
-    return []
-  }
+  const data = await apiGet<ApiUser[]>("/auth/users")
+  return data.map(adaptUser)
 }
 
 export async function getUserInvites(): Promise<PlatformUserInvite[]> {
-  try {
-    const raw = await apiGet<Record<string, unknown>>("/settings")
-    if (Array.isArray(raw?.user_invites)) {
-      return raw.user_invites as PlatformUserInvite[]
-    }
-    return await apiGet<PlatformUserInvite[]>("/users/invites")
-  } catch {
-    return []
-  }
+  const { user_invites: invites } = await getSettings()
+  return Array.isArray(invites) ? invites : []
 }
 
 export async function addUserInvite(
@@ -171,10 +153,7 @@ export async function addUserInvite(
   role: string,
   expiryDays: number = 7
 ): Promise<PlatformUserInvite> {
-  const token =
-    "inv_" +
-    Math.random().toString(36).substring(2, 10) +
-    Math.random().toString(36).substring(2, 10)
+  const token = "inv_" + randomHex(24)
   const now = new Date()
   const expires = new Date(now.getTime() + expiryDays * 24 * 60 * 60 * 1000)
   const newInvite: PlatformUserInvite = {
@@ -185,26 +164,16 @@ export async function addUserInvite(
     expiresAt: expires.toISOString(),
     createdAt: now.toISOString(),
   }
-  const existingRaw = await apiGet<Record<string, unknown>>("/settings").catch(
-    () => ({}) as Record<string, unknown>
-  )
-  const currentList = Array.isArray(existingRaw.user_invites)
-    ? (existingRaw.user_invites as Record<string, unknown>[])
-    : []
-  const nextList = [...currentList, newInvite]
-  await persistSetting("user_invites", nextList)
+  await persistSetting("user_invites", [...(await getUserInvites()), newInvite])
   return newInvite
 }
 
 export async function revokeUserInvite(id: string): Promise<void> {
-  const existingRaw = await apiGet<Record<string, unknown>>("/settings").catch(
-    () => ({}) as Record<string, unknown>
+  const invites = await getUserInvites()
+  await persistSetting(
+    "user_invites",
+    invites.filter((invite) => invite.id !== id)
   )
-  const currentList = Array.isArray(existingRaw.user_invites)
-    ? (existingRaw.user_invites as Record<string, unknown>[])
-    : []
-  const nextList = currentList.filter((item) => item.id !== id)
-  await persistSetting("user_invites", nextList)
 }
 
 export async function updateUserRole(id: string, role: string): Promise<void> {
@@ -267,7 +236,13 @@ export async function checkSystemVersion(): Promise<ApiSystemVersion> {
 }
 
 export async function updateSystem(target: string): Promise<void> {
-  await withDeployDrain((force) => apiPost("/system/update", { target, force }))
+  const res = await withDeployDrain((force) =>
+    apiPost<{ success: boolean; message: string }>("/system/update", {
+      target,
+      force,
+    })
+  )
+  if (!res.success) throw new Error(res.message)
 }
 
 export async function getOtaRun(): Promise<ApiOtaRun | null> {
@@ -345,24 +320,29 @@ export async function saveAlertRules(
   return apiPut<ApiAlerts>("/alerts/rules", { rules })
 }
 
+/** ok only when every configured channel took the test alert. */
 export async function testNotifications(
   config?: Record<string, unknown>
-): Promise<{ ok: boolean; message: string; error?: string }> {
+): Promise<{ ok: boolean; error?: string }> {
   try {
-    const res = await apiPost<{
-      ok?: boolean
-      message?: string
-      error?: string
+    const { results = [] } = await apiPost<{
+      results?: { channel: string; ok: boolean; error?: string }[]
     }>("/settings/notifications/test", config || {})
+    const failed = results.filter((result) => !result.ok)
+    if (failed.length === 0) return { ok: true }
+    const took = results.filter((result) => result.ok).map((r) => r.channel)
     return {
-      ok: res.ok ?? true,
-      message: res.message || "Test dispatch triggered successfully.",
-      error: res.error,
+      ok: false,
+      error: [
+        took.length > 0 && `Delivered to ${took.join(", ")}.`,
+        ...failed.map((r) => `Not delivered to ${r.channel}: ${r.error}`),
+      ]
+        .filter(Boolean)
+        .join(" "),
     }
   } catch (err) {
     return {
       ok: false,
-      message: "",
       error:
         err instanceof Error ? err.message : "Failed to send test notification",
     }

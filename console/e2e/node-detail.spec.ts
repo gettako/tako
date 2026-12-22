@@ -1,53 +1,17 @@
 import { expect, test } from "@playwright/test"
 
-import { mockApi, MOCK_NODE, MOCK_SERVICE } from "./fixtures/mock-api"
+import {
+  mockApi,
+  MOCK_METRICS,
+  MOCK_NODE,
+  MOCK_SERVICE,
+} from "./fixtures/mock-api"
 
 test.describe("Node detail page", () => {
   test("renders node status, hardware info, metrics, containers, and traefik config", async ({
     page,
   }) => {
     await mockApi(page, { authenticated: true })
-
-    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(MOCK_NODE),
-      })
-    )
-
-    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/metrics**`, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify([
-          {
-            timestamp: new Date().toISOString(),
-            cpu: 14.5,
-            memory: 4096,
-            memoryPercent: 25,
-            networkRx: 120,
-            networkTx: 85,
-            disk: 42,
-            diskPercent: 21,
-          },
-        ]),
-      })
-    )
-
-    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/traefik/files`, (route) =>
-      route.fulfill({ json: [] })
-    )
-
-    await page.route(
-      `**/api/v1/nodes/${MOCK_NODE.id}/traefik/version`,
-      (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({ current: "v3.1.0", pinned: "v3.8.3" }),
-        })
-    )
 
     const containerName = `tako-app-${MOCK_SERVICE.slug}-abc1234`
     await page.route("**/api/v1/services", (route) =>
@@ -79,6 +43,9 @@ test.describe("Node detail page", () => {
     await expect(
       page.locator("span.font-mono").filter({ hasText: MOCK_NODE.os }).first()
     ).toBeVisible()
+
+    // The latest point of GET /metrics, not the 12% in the node's own record.
+    await expect(page.getByText(`${MOCK_METRICS.cpu}%`).first()).toBeVisible()
 
     // Nothing on the page is invented or repeated.
     await expect(page.getByText("Agent Report")).toHaveCount(0)

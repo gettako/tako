@@ -723,13 +723,15 @@ const NON_USER_ACTORS = new Set(["system", "github", "cli", "anonymous"])
 export function adaptAuditLog(log: ApiAuditLog): AuditLogEntry {
   const metadata = log.metadata || {}
   const details =
-    Object.keys(metadata).length > 0
-      ? Object.entries(metadata)
-          .map(([key, value]) => `${key}: ${String(value)}`)
-          .join(", ")
-      : log.targetType
-        ? `${log.targetType} ${log.targetId || log.targetName || ""}`.trim()
-        : "No additional metadata"
+    typeof metadata.details === "string"
+      ? metadata.details
+      : Object.keys(metadata).length > 0
+        ? Object.entries(metadata)
+            .map(([key, value]) => `${key}: ${String(value)}`)
+            .join(", ")
+        : log.targetType
+          ? `${log.targetType} ${log.targetId || log.targetName || ""}`.trim()
+          : "No additional metadata"
 
   const actorName = log.actor.name || log.actor.email || "system"
   const actorType =
@@ -743,7 +745,7 @@ export function adaptAuditLog(log: ApiAuditLog): AuditLogEntry {
     id: log.id,
     timestamp: log.timestamp,
     action: log.action,
-    category: auditCategory(log.targetType, log.action),
+    category: log.category ?? auditCategory(log.targetType, log.action),
     actor: {
       id: log.actor.id,
       name: actorName,
@@ -752,7 +754,9 @@ export function adaptAuditLog(log: ApiAuditLog): AuditLogEntry {
     },
     target: log.targetName || log.targetId || log.targetType || "—",
     details,
-    status: /fail|error|denied/i.test(log.action) ? "failure" : "success",
+    status:
+      log.status ??
+      (/fail|error|denied/i.test(log.action) ? "failure" : "success"),
   }
 }
 

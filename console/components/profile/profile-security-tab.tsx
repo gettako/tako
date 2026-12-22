@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { LoadError } from "@/components/ui/load-error"
 import {
   SearchableSelect,
   SelectOption,
@@ -70,8 +71,9 @@ export const twoFactorSchema = z.object({
 })
 
 export function ProfileSecurityTab() {
-  const { currentUser, updateTwoFactor, addAuditLog } = usePlatformData()
-  const { data: passkeys = [] } = usePasskeys()
+  const { currentUser, updateTwoFactor } = usePlatformData()
+  const passkeysQuery = usePasskeys()
+  const { data: passkeys = [] } = passkeysQuery
   const addPasskeyMutation = useAddPasskey()
   const removePasskeyMutation = useRemovePasskey()
 
@@ -260,14 +262,6 @@ export function ProfileSecurityTab() {
       setDisable2FAModalOpen(false)
       setDisableCode("")
       setDisablePassword("")
-      addAuditLog({
-        action: "2FA Disabled",
-        category: "security",
-        actor: { name: currentUser.email, type: "user" },
-        target: "2FA TOTP",
-        details: "Disabled two-factor authentication for this account",
-        status: "failure",
-      })
     } catch (err) {
       setDisableError(
         err instanceof Error && err.message
@@ -304,10 +298,16 @@ export function ProfileSecurityTab() {
     }
   }
 
+  const closeDeleteDialog = () => {
+    removePasskeyMutation.reset()
+    setDeleteTarget(null)
+  }
+
   const handleDeletePasskeyConfirm = () => {
     if (deleteTarget) {
-      removePasskeyMutation.mutate(deleteTarget.id)
-      setDeleteTarget(null)
+      removePasskeyMutation.mutate(deleteTarget.id, {
+        onSuccess: closeDeleteDialog,
+      })
     }
   }
 
@@ -727,9 +727,11 @@ export function ProfileSecurityTab() {
               <h2 className="text-sm font-semibold text-foreground">
                 Passkeys (WebAuthn)
               </h2>
-              <span className="inline-flex items-center gap-1 border border-border bg-muted px-2 py-0.5 font-mono text-xs font-medium text-primary">
-                <span>{passkeys.length} Registered</span>
-              </span>
+              {passkeysQuery.data && (
+                <span className="inline-flex items-center gap-1 border border-border bg-muted px-2 py-0.5 font-mono text-xs font-medium text-primary">
+                  <span>{passkeys.length} Registered</span>
+                </span>
+              )}
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Phishing-resistant sign-in with a password manager, this device, a
@@ -753,8 +755,10 @@ export function ProfileSecurityTab() {
           </Button>
         </div>
 
+        <LoadError what="passkeys" query={passkeysQuery} />
+
         {/* Passkeys List */}
-        {passkeys.length === 0 ? (
+        {passkeysQuery.isSuccess && passkeys.length === 0 ? (
           <div className="border border-dashed border-border p-8 text-center">
             <Fingerprint className="mx-auto mb-2 size-8 text-muted-foreground opacity-50" />
             <p className="text-xs font-medium text-foreground">
@@ -1124,7 +1128,7 @@ export function ProfileSecurityTab() {
       {/* Delete Passkey Confirmation Dialog */}
       <Dialog
         open={!!deleteTarget}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        onOpenChange={(open) => !open && closeDeleteDialog()}
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -1142,12 +1146,18 @@ export function ProfileSecurityTab() {
             <strong className="text-foreground">{deleteTarget?.name}</strong>?
           </div>
 
+          {removePasskeyMutation.error && (
+            <p role="alert" className="text-xs text-destructive">
+              {removePasskeyMutation.error.message}
+            </p>
+          )}
+
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setDeleteTarget(null)}
+              onClick={closeDeleteDialog}
             >
               Cancel
             </Button>
@@ -1155,6 +1165,7 @@ export function ProfileSecurityTab() {
               type="button"
               variant="destructive"
               size="sm"
+              disabled={removePasskeyMutation.isPending}
               onClick={handleDeletePasskeyConfirm}
             >
               Remove Passkey

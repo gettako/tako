@@ -39,6 +39,9 @@ test("shows since when a service has been failing", async ({ page }) => {
         changes: [
           { state: "running", at: ago(200) },
           ...older,
+          // #279: a state the console did not know took the whole page down.
+          { state: "maintenance", at: ago(5) },
+          { state: "running", at: ago(4) },
           { state: "restarting", detail, at: ago(2) },
         ],
       },
@@ -58,7 +61,8 @@ test("shows since when a service has been failing", async ({ page }) => {
   await expect(health.getByRole("listitem").first()).toContainText(
     /Restarting.*exit code 137.*for 2h/
   )
-  await health.getByRole("button", { name: "Show all 8 changes" }).click()
-  await expect(health.getByRole("listitem")).toHaveCount(8)
+  await expect(health.getByText("Maintenance")).toBeVisible()
+  await health.getByRole("button", { name: "Show all 10 changes" }).click()
+  await expect(health.getByRole("listitem")).toHaveCount(10)
   if (process.env.SHOT) await health.screenshot({ path: process.env.SHOT })
 })

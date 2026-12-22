@@ -23,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { LoadError } from "@/components/ui/load-error"
 import {
   useSessions,
   useRevokeSession,
@@ -33,11 +34,12 @@ import { cn } from "@/lib/utils"
 import type { UserSession } from "@/types/platform"
 
 export function ProfileSessionsTab() {
+  const sessionsQuery = useSessions()
   const {
     data: sessions = [],
     isPending: isSessionsPending,
     refetch: refetchSessions,
-  } = useSessions()
+  } = sessionsQuery
   const revokeSessionMutation = useRevokeSession()
   const revokeAllOtherSessionsMutation = useRevokeAllOtherSessions()
 
@@ -118,9 +120,11 @@ export function ProfileSessionsTab() {
               <h2 className="text-sm font-semibold text-foreground">
                 Active sessions
               </h2>
-              <span className="font-mono text-xs text-muted-foreground">
-                {sessions.length} Active
-              </span>
+              {sessionsQuery.data && (
+                <span className="font-mono text-xs text-muted-foreground">
+                  {sessions.length} Active
+                </span>
+              )}
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Where you are signed in. End any session you do not recognize.
@@ -140,6 +144,8 @@ export function ProfileSessionsTab() {
             </Button>
           )}
         </div>
+
+        <LoadError what="sessions" query={sessionsQuery} />
 
         {feedback && (
           <div
@@ -203,7 +209,7 @@ export function ProfileSessionsTab() {
             Other Authenticated Devices ({otherSessions.length})
           </span>
 
-          {otherSessions.length === 0 ? (
+          {!sessionsQuery.data ? null : otherSessions.length === 0 ? (
             <div className="border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
               You are not signed in anywhere else.
             </div>

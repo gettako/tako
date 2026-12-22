@@ -1,4 +1,5 @@
-import type { Page } from "@playwright/test"
+import { readFileSync } from "node:fs"
+import { expect, type Page } from "@playwright/test"
 
 /**
  * All console e2e tests run against a mocked REST/SSE API, not a live
@@ -88,6 +89,40 @@ export const MOCK_SERVICE = {
   updatedAt: "2026-01-01T00:00:00Z",
 }
 
+export const MOCK_METRICS = {
+  cpu: 14.5,
+  memory: 4096,
+  memoryPercent: 25,
+  networkRx: 120,
+  networkTx: 85,
+  disk: 42,
+  diskPercent: 21,
+}
+
+// Server tests keep this file in step with the router, so it is the list of routes that exist.
+const SERVER_ROUTES: { method: string; pattern: RegExp }[] = []
+let specPath = ""
+for (const line of readFileSync(
+  new URL("../../../docs/openapi.yaml", import.meta.url),
+  "utf8"
+).split("\n")) {
+  const route = line.match(/^ {2}(\/\S*):$/)
+  const method = line.match(/^ {4}(get|post|put|patch|delete):$/)
+  if (route) specPath = route[1]
+  if (method) {
+    SERVER_ROUTES.push({
+      method: method[1].toUpperCase(),
+      pattern: new RegExp(`^${specPath.replace(/\{\w+\}/g, "[^/]+")}/?$`),
+    })
+  }
+}
+
+export function serverHasRoute(method: string, pathname: string) {
+  return SERVER_ROUTES.some(
+    (route) => route.method === method && route.pattern.test(pathname)
+  )
+}
+
 interface MockApiOptions {
   authenticated?: boolean
 }
@@ -105,21 +140,28 @@ export async function mockApi(
   // /auth/me responses, mirroring the real session lifecycle.
   let isAuthenticated = authenticated
 
+  // Checked on every request, so a spec cannot mock a route the server does not have (#313).
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url())
+    if (!pathname.startsWith("/api/v1/")) return
+    const call = `${request.method()} ${pathname}`
+    expect
+      .soft(
+        serverHasRoute(request.method(), pathname),
+        `the server has no route ${call}`
+      )
+      .toBe(true)
+  })
+
   // Playwright runs the most-recently-registered matching route first, so
-  // this catch-all is registered before the specific routes below: it only
-  // ever fires for endpoints none of them cover.
+  // this only fires for requests that neither this file nor the spec mocks.
   await page.route("**/api/v1/**", (route) => {
-    if (route.request().method() === "GET") {
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: "[]",
-      })
-    }
+    const { pathname } = new URL(route.request().url())
+    const call = `${route.request().method()} ${pathname}`
+    expect.soft(call, "a request that no mock answers").toBe("mocked")
     return route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: "{}",
+      status: 404,
+      json: { error: `not mocked: ${call}` },
     })
   })
 
@@ -166,10 +208,6 @@ export async function mockApi(
     })
   )
 
-  await page.route("**/api/v1/settings/**", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: "{}" })
-  )
-
   await page.route("**/api/v1/nodes", (route) =>
     route.fulfill({
       status: 200,
@@ -199,14 +237,6 @@ export async function mockApi(
       status: 200,
       contentType: "application/json",
       body: JSON.stringify([MOCK_SERVICE]),
-    })
-  )
-
-  await page.route("**/api/v1/audit-logs**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify([]),
     })
   )
 
@@ -246,26 +276,69 @@ export async function mockApi(
 
   await page.route("**/api/v1/system/version", (route) =>
     route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        current: "0.0.1",
-        latest: "0.0.1",
+      json: {
+        currentVersion: "v0.6.0",
+        commit: "abc1234",
+        channel: "stable",
+        buildTime: "2026-01-01T00:00:00Z",
+        latestVersion: "v0.6.0",
         updateAvailable: false,
-      }),
+        updateStatus: "up_to_date",
+        releaseUrl: "",
+        releaseNotes: "",
+        checkedAt: "2026-01-01T00:00:00Z",
+      },
     })
   )
 
-  await page.route("**/api/v1/events/**", (route) =>
+  await page.route("**/api/v1/events/services", (route) =>
     route.fulfill({
-      status: 200,
       contentType: "text/event-stream",
-      body: "event: snapshot\ndata: []\n\n",
+      body: "event: ready\ndata: {}\n\n",
     })
   )
 
-  // Registered last so it wins over the generic events handler above: the
-  // nodes SSE snapshot must carry the same fleet as GET /nodes, since the
+  const traefikFile = {
+    name: "traefik.yml",
+    path: "/etc/traefik/traefik.yml",
+    size: 9,
+    updatedAt: "2026-01-01T00:00:00Z",
+    isCustom: false,
+    type: "yaml",
+  }
+  const metrics = [{ timestamp: new Date().toISOString(), ...MOCK_METRICS }]
+  for (const [url, json] of [
+    ["**/api/v1/audit-logs?*", []],
+    ["**/api/v1/metrics?*", metrics],
+    [`**/api/v1/projects/${MOCK_PROJECT.id}`, MOCK_PROJECT],
+    [`**/api/v1/nodes/${MOCK_NODE.id}`, MOCK_NODE],
+    [
+      `**/api/v1/nodes/${MOCK_NODE.id}/traefik/version`,
+      { current: "v3.1.0", pinned: "v3.8.3" },
+    ],
+    [`**/api/v1/nodes/${MOCK_NODE.id}/traefik/files`, [traefikFile]],
+    [
+      `**/api/v1/nodes/${MOCK_NODE.id}/traefik/files/traefik.yml`,
+      { ...traefikFile, content: "ping: {}\n" },
+    ],
+    ["**/api/v1/services/*/metrics?*", metrics],
+    ["**/api/v1/services/*/health-history", { changes: [] }],
+    ["**/api/v1/services/*/backup", []],
+    ["**/api/v1/deployments/queue", []],
+    ["**/api/v1/system/database", { available: false }],
+    ["**/api/v1/system/ota", { run: null }],
+    ["**/api/v1/system/channel", { channel: "stable", options: [] }],
+    ["**/api/v1/ingress/access-logs?*", []],
+    ["**/api/v1/ingress/visitor-country", { available: false, enabled: false }],
+  ] as const) {
+    await page.route(url, (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json })
+        : route.fallback()
+    )
+  }
+
+  // The nodes SSE snapshot must carry the same fleet as GET /nodes, since the
   // context replaces its node list wholesale on this event, and an empty
   // snapshot racing the REST response would wipe out the mocked node.
   await page.route("**/api/v1/events/nodes", (route) =>

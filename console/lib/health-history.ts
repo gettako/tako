@@ -10,6 +10,7 @@ export const HEALTH_META: Record<
   down: { label: "Down", dotClass: "bg-destructive" },
   stopped: { label: "Stopped", dotClass: "bg-muted-foreground" },
   deploying: { label: "Deploying", dotClass: "bg-muted-foreground/50" },
+  maintenance: { label: "Maintenance", dotClass: "bg-sky-500" },
   unknown: { label: "Unknown", dotClass: "bg-border" },
 }
 

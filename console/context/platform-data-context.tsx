@@ -15,7 +15,6 @@ import {
   setAuthToken,
   subscribeSse,
   type ApiAuditLog,
-  type ApiCurrentUser,
   type ApiDeployment,
   type ApiNode,
   type ApiPasskey,
@@ -29,7 +28,7 @@ import {
 } from "@/lib/api"
 import { keepGitHubAppConnections, normalizeRepositoryUrl } from "@/lib/git"
 import { toApiPortMappings } from "@/lib/ports"
-import { getAuditLogs, createAuditLog } from "@/services/audit.service"
+import { getAuditLogs } from "@/services/audit.service"
 import {
   getProjects,
   createProject,
@@ -63,8 +62,6 @@ import {
   addDockerRegistry as serviceAddDockerRegistry,
   deleteDockerRegistry as serviceDeleteDockerRegistry,
   getUsers,
-  addUserInvite as serviceAddUserInvite,
-  revokeUserInvite as serviceRevokeUserInvite,
   updateUserRole as serviceUpdateUserRole,
   deleteUser as serviceDeleteUser,
   getGitProviders,
@@ -76,9 +73,10 @@ import {
   checkSystemVersion as serviceCheckSystemVersion,
   updateSystem as serviceUpdateSystem,
   testS3Bucket as serviceTestS3Bucket,
-  testNotifications as serviceTestNotifications,
+  testNotifications,
 } from "@/services/settings.service"
 import {
+  DEFAULT_USER,
   getCurrentUser,
   getPasskeys,
   getSessions,
@@ -112,7 +110,6 @@ import {
   DEPLOYMENT_STATUS,
   NODE_ROLE,
   NODE_STATUS,
-  USER_ROLE,
   type AuditLogEntry,
   type ClusterDomainConfig,
   type ClusterNode,
@@ -253,17 +250,10 @@ interface PlatformDataContextType {
 
   toggleNodeStatus: (id: string) => Promise<void>
 
-  addAuditLog: (entry: Omit<AuditLogEntry, "id" | "timestamp">) => Promise<void>
   updateSettings: (updates: Partial<PlatformSettings>) => Promise<void>
 
   users: PlatformUser[]
   invites: PlatformUserInvite[]
-  addUserInvite: (
-    email: string,
-    role: UserRole,
-    expiryDays: number
-  ) => Promise<PlatformUserInvite>
-  revokeUserInvite: (id: string) => Promise<void>
   updateUserRole: (id: string, role: UserRole) => Promise<void>
   deleteUser: (id: string) => Promise<void>
 
@@ -294,10 +284,6 @@ interface PlatformDataContextType {
 
   domainConfig: ClusterDomainConfig
   updateDomainConfig: (updates: Partial<ClusterDomainConfig>) => Promise<void>
-  verifyDomain: (
-    domain: string,
-    expectedIp?: string
-  ) => Promise<{ ok: boolean; message: string }>
   reloadTraefik: (nodeId?: string) => Promise<void>
 
   currentUser: CurrentUserProfile
@@ -328,7 +314,7 @@ interface PlatformDataContextType {
   }>
   testNotifications: (
     config?: Record<string, unknown>
-  ) => Promise<{ ok: boolean; message: string; error?: string }>
+  ) => Promise<{ ok: boolean; error?: string }>
 
   systemVersion: ApiSystemVersion | null
   refreshSystemVersion: () => Promise<void>
@@ -369,21 +355,6 @@ const DEFAULT_DOMAIN_CONFIG: ClusterDomainConfig = {
   dnsProvider: "http01",
   sslStatus: "pending_dns",
   dnsVerified: false,
-}
-
-const DEFAULT_USER: CurrentUserProfile = {
-  id: "",
-  name: "",
-  handle: "",
-  email: "",
-  role: "member",
-  title: "",
-  bio: "",
-  timezone: "UTC",
-  defaultLanding: "dashboard",
-  twoFactorEnabled: false,
-  createdAt: "",
-  lastLoginAt: "",
 }
 
 const PlatformDataContext = React.createContext<
@@ -446,40 +417,7 @@ function usePersistentViewMode(
   return [mode, setMode]
 }
 
-function mapCurrentUser(
-  user: ApiCurrentUser,
-  extra: Partial<CurrentUserProfile> = {}
-): CurrentUserProfile {
-  const cleanExtra = Object.fromEntries(
-    Object.entries(extra).filter(
-      ([, value]) => value !== undefined && value !== ""
-    )
-  ) as Partial<CurrentUserProfile>
-
-  return {
-    ...DEFAULT_USER,
-    ...cleanExtra,
-    id: user.id,
-    name: user.name,
-    handle: cleanExtra.handle || user.email.split("@")[0] || "",
-    email: user.email,
-    role:
-      user.role === USER_ROLE.OWNER ||
-      user.role === USER_ROLE.ADMIN ||
-      user.role === USER_ROLE.MEMBER
-        ? user.role
-        : USER_ROLE.MEMBER,
-    avatarUrl: user.avatarUrl,
-    twoFactorEnabled: user.twoFactorEnabled,
-    createdAt: user.createdAt || "",
-    lastLoginAt: user.createdAt || "",
-  }
-}
-
-function mapSettings(
-  raw: Record<string, unknown>,
-  extraProfile: Record<string, unknown>
-): PlatformSettings {
+function mapSettings(raw: Record<string, unknown>): PlatformSettings {
   const stored =
     raw.platform_settings && typeof raw.platform_settings === "object"
       ? (raw.platform_settings as Partial<PlatformSettings>)
@@ -500,10 +438,6 @@ function mapSettings(
   const settings: PlatformSettings = {
     ...DEFAULT_SETTINGS,
     ...stored,
-    masterGrpcHost:
-      (stored.masterGrpcHost as string) ||
-      (extraProfile.masterGrpcHost as string) ||
-      "",
     s3Buckets: buckets.map((bucket, index): S3BucketConfig => ({
       id: String(bucket.id || `bucket-${index}`),
       name: String(bucket.name || ""),
@@ -657,19 +591,6 @@ export function PlatformDataProvider({
     null
   )
 
-  const loadProfileExtra = React.useCallback(async () => {
-    try {
-      const raw = await apiGet<Record<string, unknown>>("/settings")
-      const extra =
-        raw.user_profile_extra && typeof raw.user_profile_extra === "object"
-          ? (raw.user_profile_extra as Record<string, unknown>)
-          : {}
-      return extra
-    } catch {
-      return {}
-    }
-  }, [])
-
   const refreshNodes = React.useCallback(async () => {
     const data = await getNodes()
     setNodes(data)
@@ -712,11 +633,8 @@ export function PlatformDataProvider({
   }, [])
 
   const refreshSettings = React.useCallback(async () => {
-    const [raw, extraProfile] = await Promise.all([
-      apiGet<Record<string, unknown>>("/settings"),
-      loadProfileExtra(),
-    ])
-    const mapped = mapSettings(raw, extraProfile)
+    const raw = await apiGet<Record<string, unknown>>("/settings")
+    const mapped = mapSettings(raw)
     setSettings(mapped)
     const domain = (raw.domain_settings || {}) as Record<string, unknown>
     setDomainConfig({
@@ -810,7 +728,7 @@ export function PlatformDataProvider({
         createdAt: String(invite.createdAt || ""),
       }))
     )
-  }, [loadProfileExtra])
+  }, [])
 
   const refreshUsers = React.useCallback(async () => {
     const data = await getUsers()
@@ -1024,7 +942,8 @@ export function PlatformDataProvider({
 
     const closeServices = subscribeSse("/events/services", {
       onEvent: (event) => {
-        if (event === "services") {
+        // "ready" comes on every connection, so also after changes were missed.
+        if (event === "services" || event === "ready") {
           scheduleServiceRefresh()
         }
       },
@@ -1389,14 +1308,6 @@ export function PlatformDataProvider({
     []
   )
 
-  const addAuditLog = React.useCallback(
-    async (entry: Omit<AuditLogEntry, "id" | "timestamp">) => {
-      await createAuditLog(entry)
-      await refreshAuditLogs()
-    },
-    [refreshAuditLogs]
-  )
-
   const persistSetting = React.useCallback(
     async (key: string, value: unknown) => {
       await apiPut(`/settings/${encodeURIComponent(key)}`, { value })
@@ -1565,29 +1476,6 @@ export function PlatformDataProvider({
     []
   )
 
-  const testNotifications = React.useCallback(
-    async (config?: Record<string, unknown>) => {
-      try {
-        const res = await apiPost<{
-          ok: boolean
-          message: string
-          error?: string
-        }>("/settings/notifications/test", config || {})
-        return res
-      } catch (err: unknown) {
-        return {
-          ok: false,
-          message: "",
-          error:
-            err instanceof Error
-              ? err.message
-              : "Failed to dispatch test notification.",
-        }
-      }
-    },
-    []
-  )
-
   const checkSystemVersion = React.useCallback(async () => {
     try {
       const data = await serviceCheckSystemVersion()
@@ -1660,37 +1548,6 @@ export function PlatformDataProvider({
     [domainConfig, persistSetting, updateSettings]
   )
 
-  const verifyDomain = React.useCallback(
-    async (domain: string, expectedIp?: string) => {
-      const response = await apiPost<{
-        ok?: boolean
-        dnsVerified: boolean
-        sslActive: boolean
-        sslStatus: ClusterDomainConfig["sslStatus"]
-        sslIssuer?: string
-        sslExpiresAt?: string
-        message: string
-        lastCheckedAt: string
-      }>("/settings/domain/verify", { domain, expectedIp })
-
-      setDomainConfig((current) => ({
-        ...current,
-        domain,
-        sslActive: response.sslActive,
-        sslStatus: response.sslStatus,
-        sslIssuer: response.sslIssuer,
-        sslExpiresAt: response.sslExpiresAt,
-        dnsVerified: response.dnsVerified,
-        lastCheckedAt: response.lastCheckedAt,
-      }))
-      return {
-        ok: response.ok ?? response.dnsVerified,
-        message: response.message,
-      }
-    },
-    []
-  )
-
   const reloadTraefik = React.useCallback(
     async (nodeId?: string) => {
       const targets = nodeId ? [nodeId] : nodes.map((node) => node.id)
@@ -1703,8 +1560,7 @@ export function PlatformDataProvider({
 
   const updateCurrentUser = React.useCallback(
     async (updates: Partial<CurrentUserProfile>) => {
-      await serviceUpdateCurrentUser(updates, currentUser)
-      setCurrentUser((current) => ({ ...current, ...updates }))
+      setCurrentUser(await serviceUpdateCurrentUser(updates, currentUser))
     },
     [currentUser]
   )
@@ -1769,52 +1625,6 @@ export function PlatformDataProvider({
       await refreshAuditLogs()
     },
     [refreshPasskeys, refreshAuditLogs]
-  )
-
-  const addUserInvite = React.useCallback(
-    async (email: string, role: UserRole, expiryDays: number) => {
-      const tokenBytes = new Uint8Array(24)
-      crypto.getRandomValues(tokenBytes)
-      const token =
-        "inv_" +
-        Array.from(tokenBytes, (b) => b.toString(16).padStart(2, "0")).join("")
-      const now = new Date()
-      const expires = new Date(now.getTime() + expiryDays * 24 * 60 * 60 * 1000)
-      const newInvite: PlatformUserInvite = {
-        id: "inv-" + Date.now(),
-        email,
-        role,
-        token,
-        expiresAt: expires.toISOString(),
-        createdAt: now.toISOString(),
-      }
-      const existingRaw = await apiGet<Record<string, unknown>>(
-        "/settings"
-      ).catch(() => ({}) as Record<string, unknown>)
-      const currentList = Array.isArray(existingRaw.user_invites)
-        ? (existingRaw.user_invites as Record<string, unknown>[])
-        : []
-      const nextList = [...currentList, newInvite]
-      await persistSetting("user_invites", nextList)
-      setInvites((prev) => [...prev, newInvite])
-      return newInvite
-    },
-    [persistSetting]
-  )
-
-  const revokeUserInvite = React.useCallback(
-    async (id: string) => {
-      const existingRaw = await apiGet<Record<string, unknown>>(
-        "/settings"
-      ).catch(() => ({}) as Record<string, unknown>)
-      const currentList = Array.isArray(existingRaw.user_invites)
-        ? (existingRaw.user_invites as Record<string, unknown>[])
-        : []
-      const nextList = currentList.filter((item) => item.id !== id)
-      await persistSetting("user_invites", nextList)
-      setInvites((prev) => prev.filter((item) => item.id !== id))
-    },
-    [persistSetting]
   )
 
   const updateUserRole = React.useCallback(
@@ -1943,12 +1753,9 @@ export function PlatformDataProvider({
       deploymentLogs,
       fetchServiceDeployments,
       fetchDeploymentLogs,
-      addAuditLog,
       updateSettings,
       users,
       invites,
-      addUserInvite,
-      revokeUserInvite,
       updateUserRole,
       deleteUser,
       registries,
@@ -1967,7 +1774,6 @@ export function PlatformDataProvider({
       updateBackupSchedule,
       domainConfig,
       updateDomainConfig,
-      verifyDomain,
       reloadTraefik,
       currentUser,
       updateCurrentUser,
@@ -2023,12 +1829,9 @@ export function PlatformDataProvider({
       deploymentLogs,
       fetchServiceDeployments,
       fetchDeploymentLogs,
-      addAuditLog,
       updateSettings,
       users,
       invites,
-      addUserInvite,
-      revokeUserInvite,
       updateUserRole,
       deleteUser,
       registries,
@@ -2047,7 +1850,6 @@ export function PlatformDataProvider({
       updateBackupSchedule,
       domainConfig,
       updateDomainConfig,
-      verifyDomain,
       reloadTraefik,
       currentUser,
       updateCurrentUser,
@@ -2065,7 +1867,6 @@ export function PlatformDataProvider({
       checkSystemVersion,
       updateSystem,
       testS3Bucket,
-      testNotifications,
     ]
   )
 

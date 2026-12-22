@@ -48,13 +48,31 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { usePlatformData } from "@/context/platform-data-context"
-import { useSystemDatabase } from "@/hooks/use-settings"
+import {
+  useRegistries,
+  useSnapshots,
+  useSystemDatabase,
+  useUserInvites,
+  useUsers,
+} from "@/hooks/use-settings"
 import { formatBytes } from "@/lib/adapters"
 import { resolveClusterDnsTargetIp } from "@/lib/domain"
+import { failureMessage } from "@/lib/failure"
 import { cn } from "@/lib/utils"
 
 interface OverviewPanelProps {
   onNavigateToTab?: (tab: SettingsSection) => void
+}
+
+/** What a row says while its list is missing, so an unread list is not counted as empty. */
+function notLoaded(query: { data?: unknown; isError: boolean }) {
+  if (query.data) return undefined
+  return {
+    headline: query.isError ? "Could not load" : "Loading...",
+    subline: "",
+    status: "neutral",
+    statusText: "Unknown",
+  }
 }
 
 export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
@@ -62,11 +80,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     nodes,
     services,
     settings,
-    snapshots,
     domainConfig,
-    users,
-    invites,
-    registries,
     gitProviders,
     syncedRepos,
     systemVersion,
@@ -74,6 +88,14 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     updateSystem,
   } = usePlatformData()
 
+  const usersQuery = useUsers()
+  const { data: users = [] } = usersQuery
+  const invitesQuery = useUserInvites()
+  const { data: invites = [] } = invitesQuery
+  const registriesQuery = useRegistries()
+  const { data: registries = [] } = registriesQuery
+  const snapshotsQuery = useSnapshots()
+  const { data: snapshots = [] } = snapshotsQuery
   const { data: database } = useSystemDatabase()
   const databaseSize = database?.available
     ? ` ${formatBytes(database.sizeBytes + database.walBytes)}`
@@ -200,6 +222,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const handleStartUpdate = async () => {
     if (updateTarget === "all") return handleStartOta()
     setIsUpdating(true)
+    setOtaError("")
     try {
       await updateSystem(updateTarget)
       setUpdateDone(true)
@@ -207,8 +230,8 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         setUpdateModalOpen(false)
         setUpdateDone(false)
       }, 2000)
-    } catch {
-      //
+    } catch (error) {
+      setOtaError(failureMessage("update Traefik", error))
     } finally {
       setIsUpdating(false)
     }
@@ -226,6 +249,8 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           : "No pending invites",
       status: invites.length > 0 ? "warning" : "healthy",
       statusText: invites.length > 0 ? `${invites.length} Pending` : "Ready",
+      ...notLoaded(usersQuery),
+      ...notLoaded(invitesQuery),
       actionLabel: "Manage team",
     },
     {
@@ -239,6 +264,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           : "No private registry authenticated",
       status: registries.length > 0 ? "healthy" : "warning",
       statusText: registries.length > 0 ? "Authenticated" : "Action Needed",
+      ...notLoaded(registriesQuery),
       actionLabel: "Configure registries",
     },
     {
@@ -280,6 +306,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         : snapshots.length > 0
           ? "Manual only"
           : "No Backups",
+      ...notLoaded(snapshotsQuery),
       actionLabel: "Configure backups",
     },
     {
@@ -789,7 +816,11 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             {otaRun && updateTarget === "all" && (
               <OtaProgress run={otaRun} reconnecting={otaReconnecting} />
             )}
-            {otaError && <p className="text-xs text-destructive">{otaError}</p>}
+            {otaError && (
+              <p role="alert" className="text-xs text-destructive">
+                {otaError}
+              </p>
+            )}
 
             {updateDone && (
               <div className="flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-500">
