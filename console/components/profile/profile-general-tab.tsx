@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useZodForm } from "@/hooks/use-zod-form"
+import { failureMessage } from "@/lib/failure"
 
 export const profileSchema = z.object({
   name: z
@@ -124,8 +125,10 @@ export function ProfileGeneralTab() {
   const { errors, validate, clearError } = useZodForm(profileSchema)
 
   const [saved, setSaved] = React.useState(false)
+  const [isSaving, setIsSaving] = React.useState(false)
+  const [saveError, setSaveError] = React.useState("")
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const valid = validate({
       name,
@@ -135,14 +138,22 @@ export function ProfileGeneralTab() {
     })
     if (!valid) return
 
-    updateCurrentUser({
-      name: name.trim(),
-      handle: handle.trim().replace(/^@/, ""),
-      email: email.trim(),
-      timezone,
-    })
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2500)
+    setSaveError("")
+    setIsSaving(true)
+    try {
+      await updateCurrentUser({
+        name: name.trim(),
+        handle: handle.trim().replace(/^@/, ""),
+        email: email.trim(),
+        timezone,
+      })
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2500)
+    } catch (err) {
+      setSaveError(failureMessage("save your profile", err))
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -279,8 +290,19 @@ export function ProfileGeneralTab() {
               </Field>
             </FieldGroup>
 
+            {saveError && (
+              <p role="alert" className="text-xs text-destructive">
+                {saveError}
+              </p>
+            )}
+
             <div className="pt-2">
-              <Button type="submit" size="sm" className="gap-2 text-xs">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isSaving}
+                className="gap-2 text-xs"
+              >
                 {saved ? (
                   <>
                     <Check className="size-3.5" />

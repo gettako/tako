@@ -30,6 +30,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { LoadError } from "@/components/ui/load-error"
 import {
   useRegistries,
   useAddRegistry,
@@ -61,8 +62,9 @@ const registrySchema = z.object({
 })
 
 export function RegistriesPanel() {
+  const registriesQuery = useRegistries()
   const { data: registries = [], isPending: isRegistriesPending } =
-    useRegistries()
+    registriesQuery
   const addRegistryMutation = useAddRegistry()
   const deleteRegistryMutation = useDeleteRegistry()
 
@@ -82,7 +84,13 @@ export function RegistriesPanel() {
     setUsername("")
     setPassword("")
     setErrors({})
+    addRegistryMutation.reset()
     setAddModalOpen(true)
+  }
+
+  const closeDeleteDialog = () => {
+    deleteRegistryMutation.reset()
+    setRegistryToDelete(null)
   }
 
   const applyPreset = (presetName: string, presetUrl: string) => {
@@ -97,13 +105,15 @@ export function RegistriesPanel() {
     const valid = validate({ name, serverUrl, username, password })
     if (!valid) return
 
-    addRegistryMutation.mutate({
-      name: name.trim(),
-      serverUrl: serverUrl.trim(),
-      username: username.trim(),
-      password: password.trim(),
-    })
-    setAddModalOpen(false)
+    addRegistryMutation.mutate(
+      {
+        name: name.trim(),
+        serverUrl: serverUrl.trim(),
+        username: username.trim(),
+        password: password.trim(),
+      },
+      { onSuccess: () => setAddModalOpen(false) }
+    )
   }
 
   return (
@@ -126,11 +136,13 @@ export function RegistriesPanel() {
           }
         />
 
-        {isRegistriesPending && registries.length === 0 ? (
+        <LoadError what="registries" query={registriesQuery} />
+
+        {isRegistriesPending ? (
           <div className="py-12 text-center font-mono text-xs text-muted-foreground">
             Loading container registries...
           </div>
-        ) : registries.length === 0 ? (
+        ) : registriesQuery.isSuccess && registries.length === 0 ? (
           <div className="space-y-3 border border-dashed border-border px-4 py-12 text-center">
             <Boxes className="mx-auto size-10 text-muted-foreground/60" />
             <div className="space-y-1">
@@ -343,6 +355,12 @@ export function RegistriesPanel() {
               </Field>
             </FieldGroup>
 
+            {addRegistryMutation.error && (
+              <p role="alert" className="text-xs text-destructive">
+                {addRegistryMutation.error.message}
+              </p>
+            )}
+
             <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
               <Button
                 type="button"
@@ -353,7 +371,12 @@ export function RegistriesPanel() {
               >
                 Cancel
               </Button>
-              <Button type="submit" size="sm" className="gap-1.5 text-xs">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={addRegistryMutation.isPending}
+                className="gap-1.5 text-xs"
+              >
                 <Boxes className="size-3.5" />
                 <span>Connect Registry</span>
               </Button>
@@ -365,7 +388,7 @@ export function RegistriesPanel() {
       {/* Delete Registry Confirmation Dialog */}
       <Dialog
         open={!!registryToDelete}
-        onOpenChange={(open) => !open && setRegistryToDelete(null)}
+        onOpenChange={(open) => !open && closeDeleteDialog()}
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -379,13 +402,18 @@ export function RegistriesPanel() {
               credentials.
             </DialogDescription>
           </DialogHeader>
+          {deleteRegistryMutation.error && (
+            <p role="alert" className="text-xs text-destructive">
+              {deleteRegistryMutation.error.message}
+            </p>
+          )}
 
           <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setRegistryToDelete(null)}
+              onClick={closeDeleteDialog}
               className="text-xs"
             >
               Cancel
@@ -394,12 +422,13 @@ export function RegistriesPanel() {
               type="button"
               variant="destructive"
               size="sm"
-              onClick={() => {
-                if (registryToDelete) {
-                  deleteRegistryMutation.mutate(registryToDelete.id)
-                  setRegistryToDelete(null)
-                }
-              }}
+              disabled={deleteRegistryMutation.isPending}
+              onClick={() =>
+                registryToDelete &&
+                deleteRegistryMutation.mutate(registryToDelete.id, {
+                  onSuccess: closeDeleteDialog,
+                })
+              }
               className="gap-1.5 text-xs"
             >
               <Trash2 className="size-3.5" />

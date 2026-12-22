@@ -1,0 +1,390 @@
+import { expect, test, type Page, type Route } from "@playwright/test"
+
+import {
+  mockApi,
+  MOCK_NODE,
+  MOCK_PROJECT,
+  MOCK_SERVICE,
+  MOCK_USER,
+} from "./fixtures/mock-api"
+
+const servicePage = `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`
+const REASON = "database is locked"
+
+const alert = (page: Page, text: string) =>
+  page.getByRole("alert").getByText(text)
+
+const refuse = (route: Route) =>
+  route.fulfill({ status: 500, json: { error: REASON } })
+
+/** Answers 500 to one method of a URL until `recover` is called. */
+async function failOn(page: Page, method: string, url: string) {
+  let failing = true
+  await page.route(url, (route) =>
+    failing && route.request().method() === method
+      ? refuse(route)
+      : route.fallback()
+  )
+  return () => {
+    failing = false
+  }
+}
+
+const member = {
+  ...MOCK_USER,
+  id: "user-2",
+  name: "Robin",
+  email: "robin@example.com",
+  role: "member",
+}
+const invite = {
+  id: "inv-1",
+  email: "sam@example.com",
+  role: "member",
+  token: "inv_example",
+  expiresAt: "2026-02-01T00:00:00Z",
+  createdAt: "2026-01-01T00:00:00Z",
+}
+const registry = {
+  id: "reg-1",
+  name: "Team registry",
+  serverUrl: "registry.example.com",
+  username: "deployer",
+  createdAt: "2026-01-01T00:00:00Z",
+}
+const snapshot = {
+  id: "snap-1",
+  filename: "tako-snapshot-1.tar.gz",
+  sizeBytes: 1024,
+  status: "success",
+  createdAt: "2026-01-01T00:00:00Z",
+  locations: ["local"],
+}
+const passkey = {
+  id: "pk-1",
+  name: "Laptop",
+  createdAt: "2026-01-01T00:00:00Z",
+}
+
+async function answer(page: Page, url: string, json: unknown) {
+  await page.route(url, (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({ json })
+      : route.fallback()
+  )
+}
+
+test.beforeEach(async ({ page }) => {
+  await mockApi(page)
+})
+
+// #324: a list that could not be read looked like a list with nothing in it.
+for (const list of [
+  {
+    what: "team members",
+    path: "/settings#users",
+    url: "**/api/v1/auth/users",
+    empty: null,
+    ok: MOCK_USER.email,
+  },
+  {
+    what: "registries",
+    path: "/settings#registries",
+    url: "**/api/v1/registries",
+    empty: "No private registries configured",
+    ok: "No private registries configured",
+  },
+  {
+    what: "snapshots",
+    path: "/settings#backups",
+    url: "**/api/v1/backups/snapshots",
+    empty: "No backup snapshots found",
+    ok: "No backup snapshots found",
+  },
+  {
+    what: "sessions",
+    path: "/profile",
+    tab: /Sessions/,
+    url: "**/api/v1/auth/sessions",
+    empty: "0 Active",
+    ok: "0 Active",
+  },
+  {
+    what: "passkeys",
+    path: "/profile",
+    tab: /Security/,
+    url: "**/api/v1/auth/passkeys",
+    empty: "No Passkeys Registered",
+    ok: "No Passkeys Registered",
+  },
+  {
+    what: "cron jobs",
+    path: servicePage,
+    tab: "Cron Jobs",
+    url: "**/api/v1/services/*/crons",
+    empty: "No cron jobs configured",
+    ok: "No cron jobs configured",
+  },
+]) {
+  test(`${list.what} that cannot be loaded are not shown as none`, async ({
+    page,
+  }) => {
+    if (list.what === "cron jobs") await answer(page, list.url, [])
+    const recover = await failOn(page, "GET", list.url)
+    await page.goto(list.path)
+    if (list.tab) {
+      await page.getByRole("button", { name: list.tab }).first().click()
+    }
+    await expect(
+      alert(page, `Could not load ${list.what}: ${REASON}`)
+    ).toBeVisible()
+    if (list.empty) await expect(page.getByText(list.empty)).toHaveCount(0)
+
+    recover()
+    await page.getByRole("button", { name: "Retry" }).click()
+    await expect(page.getByText(list.ok).first()).toBeVisible()
+    await expect(page.getByText("Could not load")).toHaveCount(0)
+  })
+}
+
+test("the settings overview does not count a list that failed as empty", async ({
+  page,
+}) => {
+  await failOn(page, "GET", "**/api/v1/registries")
+  await failOn(page, "GET", "**/api/v1/backups/snapshots")
+  await page.goto("/settings")
+  await expect(
+    page.getByRole("button", { name: "Configure Docker Registries" })
+  ).toContainText("Could not load")
+  await expect(page.getByText("0 Registries Connected")).toHaveCount(0)
+  await expect(page.getByText("0 Snapshots Retained")).toHaveCount(0)
+})
+
+// #325: the plan came from the console, not from the server.
+test("a service without a backup plan shows no plan", async ({ page }) => {
+  await page.goto(servicePage)
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
+  await expect(page.getByText("No backup plans configured")).toBeVisible()
+  await expect(page.getByText("Database Backup", { exact: true })).toHaveCount(
+    0
+  )
+})
+
+test("backup plans that cannot be loaded cannot be overwritten", async ({
+  page,
+}) => {
+  await failOn(page, "GET", "**/api/v1/services/*/backup")
+  await page.goto(servicePage)
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
+  await expect(
+    alert(page, `Could not load backup plans: ${REASON}`)
+  ).toBeVisible()
+  await expect(page.getByText("No backup plans configured")).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Add Backup Plan" })
+  ).toBeDisabled()
+})
+
+// #326: "Saved" was shown before the server answered.
+for (const form of [
+  {
+    path: "/settings#notifications",
+    url: "**/api/v1/settings/platform_settings",
+    save: "Save Notification Settings",
+    saved: "Notification Settings Saved",
+  },
+  {
+    path: "/settings#backups",
+    url: "**/api/v1/settings/backup_schedule",
+    save: "Save Snapshot Schedule",
+    saved: "Schedule Saved",
+  },
+  {
+    path: "/profile",
+    url: "**/api/v1/auth/profile",
+    save: "Save Profile Changes",
+    saved: "Changes Saved",
+  },
+]) {
+  test(`${form.save} says saved only once the server has it`, async ({
+    page,
+  }) => {
+    await page.route("**/api/v1/settings/*", (route) =>
+      route.request().method() === "PUT"
+        ? route.fulfill({ json: { status: "ok" } })
+        : route.fallback()
+    )
+    await page.route("**/api/v1/auth/profile", (route) =>
+      route.fulfill({ json: MOCK_USER })
+    )
+    const recover = await failOn(page, "PUT", form.url)
+    await page.goto(form.path)
+    await page.getByRole("button", { name: form.save }).click()
+    await expect(alert(page, REASON)).toBeVisible()
+    await expect(page.getByText(form.saved)).toHaveCount(0)
+
+    recover()
+    await page.getByRole("button", { name: form.save }).click()
+    await expect(page.getByText(form.saved)).toBeVisible()
+    await expect(page.getByText(REASON)).toHaveCount(0)
+  })
+}
+
+// #330: the dialog closed and nothing said the request had failed.
+test("a registry that was not added keeps its form", async ({ page }) => {
+  await failOn(page, "POST", "**/api/v1/registries")
+  await page.goto("/settings#registries")
+  await page.getByRole("button", { name: "Connect Registry" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "ghcr.io (GitHub)" }).click()
+  await dialog.getByPlaceholder("e.g. octocat or deployer").fill("deployer")
+  await dialog.getByPlaceholder("••••••••••••••••").fill("example")
+  await dialog.getByRole("button", { name: "Connect Registry" }).click()
+  await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
+  await expect(dialog.getByPlaceholder("e.g. octocat or deployer")).toHaveValue(
+    "deployer"
+  )
+})
+
+test("a registry that was not deleted keeps its dialog", async ({ page }) => {
+  await answer(page, "**/api/v1/registries", [registry])
+  await failOn(page, "DELETE", "**/api/v1/registries/*")
+  await page.goto("/settings#registries")
+  await page.getByTitle("Delete Registry").click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "Confirm Delete" }).click()
+  await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+
+  // The next dialog must not start with the old error.
+  await page.getByTitle("Delete Registry").click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText(REASON)).toHaveCount(0)
+})
+
+test("a user that was not removed keeps the dialog", async ({ page }) => {
+  await answer(page, "**/api/v1/auth/users", [MOCK_USER, member])
+  await failOn(page, "DELETE", "**/api/v1/auth/users/*")
+  await page.goto("/settings#users")
+  await page.getByTitle("Deactivate user").click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "Confirm Deactivation" }).click()
+  await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
+})
+
+test("a role that was not changed says so", async ({ page }) => {
+  await answer(page, "**/api/v1/auth/users", [MOCK_USER, member])
+  await failOn(page, "PUT", "**/api/v1/auth/users/*/role")
+  await page.goto("/settings#users")
+  await page.getByRole("combobox", { name: "Assigned Role" }).click()
+  await page.getByRole("option", { name: /Admin/ }).click()
+  await expect(
+    alert(page, `Could not change the role: ${REASON}`)
+  ).toBeVisible()
+})
+
+test("a passkey that was not removed keeps the dialog", async ({ page }) => {
+  await answer(page, "**/api/v1/auth/passkeys", [passkey])
+  await failOn(page, "DELETE", "**/api/v1/auth/passkeys/*")
+  await page.goto("/profile")
+  await page
+    .getByRole("button", { name: /Security/ })
+    .first()
+    .click()
+  await page.getByRole("button", { name: "Remove passkey Laptop" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "Remove Passkey" }).click()
+  await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
+})
+
+// #352: a failed read counted as "no invites", and that was written back.
+test("invites are not rewritten when they cannot be read", async ({ page }) => {
+  await answer(page, "**/api/v1/settings", { user_invites: [invite] })
+  const writes: string[] = []
+  await page.route("**/api/v1/settings/user_invites", (route) => {
+    writes.push(route.request().postData() ?? "")
+    return route.fulfill({ json: {} })
+  })
+  await page.goto("/settings#users")
+  await expect(page.getByText(invite.email)).toBeVisible()
+  await failOn(page, "GET", "**/api/v1/settings")
+
+  await page.getByRole("button", { name: "Revoke" }).click()
+  await expect(
+    alert(page, `Could not revoke the invite: ${REASON}`)
+  ).toBeVisible()
+
+  await page.getByRole("button", { name: "Invite Member" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("textbox").first().fill("kim@example.com")
+  await dialog.getByRole("button", { name: /Generate/ }).click()
+  await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
+  expect(writes).toEqual([])
+})
+
+// #331: these actions failed without a word.
+test("a deploy that did not start says so", async ({ page }) => {
+  await failOn(page, "POST", "**/api/v1/services/*/deploy")
+  const message = `Could not deploy ${MOCK_SERVICE.name}: ${REASON}`
+
+  await page.goto(servicePage)
+  await page.getByRole("button", { name: "Deploy Now" }).click()
+  await expect(alert(page, message)).toBeVisible()
+
+  for (const view of ["grid", "table"]) {
+    await page.goto(`/projects/${MOCK_PROJECT.id}`)
+    await page.evaluate(
+      (mode) => localStorage.setItem("tako_view_mode_services", mode),
+      view
+    )
+    await page.reload()
+    await page
+      .getByRole("button", { name: /^Deploy/ })
+      .last()
+      .click()
+    await expect(alert(page, message)).toBeVisible()
+  }
+})
+
+test("node actions that failed say so", async ({ page }) => {
+  await failOn(page, "POST", `**/api/v1/nodes/${MOCK_NODE.id}/**`)
+  await failOn(page, "POST", "**/api/v1/system/ota")
+  await page.goto(`/nodes/${MOCK_NODE.id}`)
+  for (const [item, message] of [
+    ["Update Agent to Latest", "Could not update the agent"],
+    ["Prune Docker Cache", "Could not prune the Docker cache"],
+  ]) {
+    await page.getByRole("button", { name: "Actions" }).click()
+    await page.getByRole("menuitem", { name: item }).click()
+    await expect(alert(page, `${message}: ${REASON}`)).toBeVisible()
+  }
+})
+
+test("a snapshot or restore that failed says so", async ({ page }) => {
+  await answer(page, "**/api/v1/backups/snapshots", [snapshot])
+  await failOn(page, "POST", "**/api/v1/backups/*")
+  await page.goto("/settings#backups")
+  await page.getByRole("button", { name: "Create Snapshot Now" }).click()
+  await expect(
+    alert(page, `Could not create a snapshot: ${REASON}`)
+  ).toBeVisible()
+
+  await page.getByRole("button", { name: "Restore", exact: true }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("textbox").fill("RESTORE")
+  await dialog.getByRole("button", { name: /Restore/ }).click()
+  await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
+})
+
+test("a Traefik update that failed says so", async ({ page }) => {
+  await failOn(page, "POST", "**/api/v1/system/update")
+  await page.goto("/settings")
+  await page.getByRole("button", { name: "Update Tako" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: /^Traefik/ }).click()
+  await dialog.getByRole("button", { name: "Start Update" }).click()
+  await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
+  await expect(dialog.getByText("Update started")).toHaveCount(0)
+})

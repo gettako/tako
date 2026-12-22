@@ -328,6 +328,7 @@ export async function mockApi(
   const metrics = [{ timestamp: new Date().toISOString(), ...MOCK_METRICS }]
   for (const [url, json] of [
     ["**/api/v1/metrics?*", metrics],
+    [`**/api/v1/projects/${MOCK_PROJECT.id}`, MOCK_PROJECT],
     [`**/api/v1/nodes/${MOCK_NODE.id}`, MOCK_NODE],
     [
       `**/api/v1/nodes/${MOCK_NODE.id}/traefik/version`,
@@ -342,6 +343,9 @@ export async function mockApi(
     ["**/api/v1/services/*/health-history", { changes: [] }],
     ["**/api/v1/services/*/backup", []],
     ["**/api/v1/deployments/queue", []],
+    ["**/api/v1/system/database", { available: false }],
+    ["**/api/v1/system/ota", { run: null }],
+    ["**/api/v1/system/channel", { channel: "stable", options: [] }],
     ["**/api/v1/ingress/access-logs?*", []],
     ["**/api/v1/ingress/visitor-country", { available: false, enabled: false }],
   ] as const) {

@@ -47,6 +47,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { LoadError } from "@/components/ui/load-error"
 import { DomainAuthDialog } from "@/components/services/domain-auth-dialog"
 import { MoveNodeDialog } from "@/components/services/move-node-dialog"
 import { MoveServiceDialog } from "@/components/services/move-service-dialog"
@@ -364,8 +365,8 @@ export function ServiceSettingsView({
   )
 
   // Service Backup state (Multi-backup plans)
-  const { data: initialBackupConfigs, isLoading: backupLoading } =
-    useServiceBackups(service.id)
+  const backupsQuery = useServiceBackups(service.id)
+  const { data: initialBackupConfigs, isLoading: backupLoading } = backupsQuery
   const saveBackupsMutation = useSaveServiceBackups(service.id)
   const triggerBackupMutation = useTriggerServiceBackup(service.id)
   const testHealthMutation = useTestServiceHealthCheck(service.id)
@@ -385,34 +386,8 @@ export function ServiceSettingsView({
     React.useState<ServiceBackupConfig | null>(null)
 
   React.useEffect(() => {
-    if (initialBackupConfigs && initialBackupConfigs.length > 0) {
-      setBackupConfigs(initialBackupConfigs)
-    } else if (!backupLoading && backupConfigs.length === 0) {
-      setBackupConfigs([
-        {
-          id: `backup-${Date.now().toString(36)}`,
-          name: "Database Backup",
-          enabled: false,
-          cronSchedule: "0 2 * * *",
-          targetContainer:
-            mainContainer?.name || `tako-app-${service.slug || service.id}`,
-          databaseType: "auto",
-          databaseName: "",
-          databaseUser: "",
-          retentionDays: 14,
-          destinationBucketId: "",
-          prefix: `services/${service.slug || service.id}/backups/`,
-        },
-      ])
-    }
-  }, [
-    initialBackupConfigs,
-    backupLoading,
-    mainContainer?.name,
-    service.slug,
-    service.id,
-    backupConfigs.length,
-  ])
+    if (initialBackupConfigs) setBackupConfigs(initialBackupConfigs)
+  }, [initialBackupConfigs])
 
   // Delete dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
@@ -2239,6 +2214,8 @@ export function ServiceSettingsView({
                 <Button
                   type="button"
                   size="sm"
+                  // Saving replaces the whole list, so it needs the list first.
+                  disabled={!initialBackupConfigs}
                   onClick={handleOpenAddBackupModal}
                   className="gap-1.5 self-start text-xs sm:self-auto"
                 >
@@ -2262,12 +2239,14 @@ export function ServiceSettingsView({
                 </div>
               )}
 
+              <LoadError what="backup plans" query={backupsQuery} />
+
               {backupLoading ? (
                 <div className="flex items-center justify-center p-8 text-xs text-muted-foreground">
                   <RefreshCw className="mr-2 size-4 animate-spin" />
                   <span>Loading backup configurations...</span>
                 </div>
-              ) : backupConfigs.length === 0 ? (
+              ) : !initialBackupConfigs ? null : backupConfigs.length === 0 ? (
                 <div className="border border-dashed border-border p-8 text-center">
                   <Database className="mx-auto size-8 text-muted-foreground" />
                   <p className="mt-2 text-xs font-medium text-foreground">

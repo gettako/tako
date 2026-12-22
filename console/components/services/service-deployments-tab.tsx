@@ -43,6 +43,7 @@ import {
 import { StepBadgeBar } from "./deployments/step-badge-bar"
 import { DeploymentHistoryTable } from "./deployments/deployment-history-table"
 import { copyToClipboard } from "@/lib/clipboard"
+import { failureMessage } from "@/lib/failure"
 import {
   generateLogsForDeployment,
   generateStepsForDeployment,
@@ -461,6 +462,15 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
             </Button>
           </div>
         </div>
+
+        {triggerDeployMutation.error && (
+          <p role="alert" className="mt-3 text-xs text-destructive">
+            {failureMessage(
+              `deploy ${service.name}`,
+              triggerDeployMutation.error
+            )}
+          </p>
+        )}
 
         {/* 7-Step Pipeline Progress Bar per Step with Timestamps */}
         <div className="mt-3.5">

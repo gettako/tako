@@ -46,6 +46,8 @@ import {
 } from "@/hooks/use-settings"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
+import { failureMessage } from "@/lib/failure"
+import { LoadError } from "@/components/ui/load-error"
 import { UserAvatar } from "@/components/ui/user-avatar"
 import { PlatformUser, PlatformUserInvite, UserRole } from "@/types/platform"
 
@@ -107,8 +109,10 @@ const INVITE_EXPIRY_OPTIONS: SelectOption[] = [
 ]
 
 export function UsersPanel() {
-  const { data: users = [], isPending: isUsersPending } = useUsers()
-  const { data: invites = [] } = useUserInvites()
+  const usersQuery = useUsers()
+  const { data: users = [], isPending: isUsersPending } = usersQuery
+  const invitesQuery = useUserInvites()
+  const { data: invites = [] } = invitesQuery
   const addUserInviteMutation = useAddUserInvite()
   const revokeUserInviteMutation = useRevokeUserInvite()
   const updateUserRoleMutation = useUpdateUserRole()
@@ -134,10 +138,11 @@ export function UsersPanel() {
     setInviteExpiryDays(7)
     setErrors({})
     setGeneratedInvite(null)
+    addUserInviteMutation.reset()
     setInviteModalOpen(true)
   }
 
-  const handleGenerateInvite = async (e: React.FormEvent) => {
+  const handleGenerateInvite = (e: React.FormEvent) => {
     e.preventDefault()
     if (
       !validate({
@@ -149,12 +154,19 @@ export function UsersPanel() {
       return
     }
 
-    const newInv = await addUserInviteMutation.mutateAsync({
-      email: inviteEmail.trim(),
-      role: inviteRole,
-      expiryDays: inviteExpiryDays,
-    })
-    setGeneratedInvite(newInv)
+    addUserInviteMutation.mutate(
+      {
+        email: inviteEmail.trim(),
+        role: inviteRole,
+        expiryDays: inviteExpiryDays,
+      },
+      { onSuccess: setGeneratedInvite }
+    )
+  }
+
+  const closeDeleteDialog = () => {
+    deleteUserMutation.reset()
+    setUserToDelete(null)
   }
 
   const getInviteUrl = (token: string) => {
@@ -192,8 +204,18 @@ export function UsersPanel() {
           }
         />
 
+        <LoadError what="team members" query={usersQuery} />
+        {updateUserRoleMutation.error && (
+          <p role="alert" className="text-xs text-destructive">
+            {failureMessage("change the role", updateUserRoleMutation.error)}
+          </p>
+        )}
+
         {/* Members Table */}
-        <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
+        <div
+          hidden={usersQuery.isError && users.length === 0}
+          className="-mx-5 overflow-hidden border-y border-border sm:-mx-6"
+        >
           <div className="overflow-x-auto">
             <table className="table-bleed w-full text-left text-xs">
               <thead className="border-b border-border tk-label text-muted-foreground">
@@ -314,6 +336,7 @@ export function UsersPanel() {
       </div>
 
       {/* 2. Active Invites Table */}
+      <LoadError what="invites" query={invitesQuery} />
       {invites.length > 0 && (
         <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
           <SettingsSectionHeader
@@ -321,6 +344,14 @@ export function UsersPanel() {
             title="Pending Invite Links"
             description="Single-use links that have not been accepted yet."
           />
+          {revokeUserInviteMutation.error && (
+            <p role="alert" className="text-xs text-destructive">
+              {failureMessage(
+                "revoke the invite",
+                revokeUserInviteMutation.error
+              )}
+            </p>
+          )}
 
           <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
             <div className="overflow-x-auto">
@@ -542,6 +573,12 @@ export function UsersPanel() {
                 </div>
               </FieldGroup>
 
+              {addUserInviteMutation.error && (
+                <p role="alert" className="text-xs text-destructive">
+                  {addUserInviteMutation.error.message}
+                </p>
+              )}
+
               <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
                 <Button
                   type="button"
@@ -552,7 +589,12 @@ export function UsersPanel() {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" size="sm" className="gap-1.5 text-xs">
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={addUserInviteMutation.isPending}
+                  className="gap-1.5 text-xs"
+                >
                   <UserCheck className="size-3.5" />
                   <span>Generate Invite Link</span>
                 </Button>
@@ -565,7 +607,7 @@ export function UsersPanel() {
       {/* Deactivate User Confirmation Dialog */}
       <Dialog
         open={!!userToDelete}
-        onOpenChange={(open) => !open && setUserToDelete(null)}
+        onOpenChange={(open) => !open && closeDeleteDialog()}
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -580,13 +622,18 @@ export function UsersPanel() {
               lose access to deployments and metrics.
             </DialogDescription>
           </DialogHeader>
+          {deleteUserMutation.error && (
+            <p role="alert" className="text-xs text-destructive">
+              {deleteUserMutation.error.message}
+            </p>
+          )}
 
           <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setUserToDelete(null)}
+              onClick={closeDeleteDialog}
               className="text-xs"
             >
               Cancel
@@ -595,12 +642,13 @@ export function UsersPanel() {
               type="button"
               variant="destructive"
               size="sm"
-              onClick={() => {
-                if (userToDelete) {
-                  deleteUserMutation.mutate(userToDelete.id)
-                  setUserToDelete(null)
-                }
-              }}
+              disabled={deleteUserMutation.isPending}
+              onClick={() =>
+                userToDelete &&
+                deleteUserMutation.mutate(userToDelete.id, {
+                  onSuccess: closeDeleteDialog,
+                })
+              }
               className="gap-1.5 text-xs"
             >
               <Trash2 className="size-3.5" />

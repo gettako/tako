@@ -298,6 +298,7 @@ export type HealthState =
   | "down"
   | "stopped"
   | "deploying"
+  | "maintenance"
   | "unknown"
 
 /** A state a service went into, and when. */

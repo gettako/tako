@@ -74,12 +74,8 @@ export async function updateSettings(
 }
 
 export async function getSnapshots(): Promise<ClusterSnapshot[]> {
-  try {
-    const data = await apiGet<ApiSnapshot[]>("/backups/snapshots")
-    return data.map(adaptSnapshot)
-  } catch {
-    return []
-  }
+  const data = await apiGet<ApiSnapshot[]>("/backups/snapshots")
+  return data.map(adaptSnapshot)
 }
 
 export async function getBackupStatus(): Promise<ApiBackupStatus> {
@@ -121,12 +117,8 @@ export async function updateBackupSchedule(
 }
 
 export async function getRegistries(): Promise<DockerRegistryConfig[]> {
-  try {
-    const data = await apiGet<ApiRegistry[]>("/registries")
-    return data.map(adaptRegistry)
-  } catch {
-    return []
-  }
+  const data = await apiGet<ApiRegistry[]>("/registries")
+  return data.map(adaptRegistry)
 }
 
 export async function addDockerRegistry(
@@ -146,24 +138,13 @@ export async function deleteDockerRegistry(id: string): Promise<void> {
 }
 
 export async function getUsers(): Promise<PlatformUser[]> {
-  try {
-    const data = await apiGet<ApiUser[]>("/auth/users")
-    return data.map(adaptUser)
-  } catch {
-    return []
-  }
+  const data = await apiGet<ApiUser[]>("/auth/users")
+  return data.map(adaptUser)
 }
 
 export async function getUserInvites(): Promise<PlatformUserInvite[]> {
-  try {
-    const raw = await apiGet<Record<string, unknown>>("/settings")
-    if (Array.isArray(raw?.user_invites)) {
-      return raw.user_invites as PlatformUserInvite[]
-    }
-    return await apiGet<PlatformUserInvite[]>("/users/invites")
-  } catch {
-    return []
-  }
+  const { user_invites: invites } = await getSettings()
+  return Array.isArray(invites) ? invites : []
 }
 
 export async function addUserInvite(
@@ -173,8 +154,9 @@ export async function addUserInvite(
 ): Promise<PlatformUserInvite> {
   const token =
     "inv_" +
-    Math.random().toString(36).substring(2, 10) +
-    Math.random().toString(36).substring(2, 10)
+    Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) =>
+      b.toString(16).padStart(2, "0")
+    ).join("")
   const now = new Date()
   const expires = new Date(now.getTime() + expiryDays * 24 * 60 * 60 * 1000)
   const newInvite: PlatformUserInvite = {
@@ -185,26 +167,16 @@ export async function addUserInvite(
     expiresAt: expires.toISOString(),
     createdAt: now.toISOString(),
   }
-  const existingRaw = await apiGet<Record<string, unknown>>("/settings").catch(
-    () => ({}) as Record<string, unknown>
-  )
-  const currentList = Array.isArray(existingRaw.user_invites)
-    ? (existingRaw.user_invites as Record<string, unknown>[])
-    : []
-  const nextList = [...currentList, newInvite]
-  await persistSetting("user_invites", nextList)
+  await persistSetting("user_invites", [...(await getUserInvites()), newInvite])
   return newInvite
 }
 
 export async function revokeUserInvite(id: string): Promise<void> {
-  const existingRaw = await apiGet<Record<string, unknown>>("/settings").catch(
-    () => ({}) as Record<string, unknown>
+  const invites = await getUserInvites()
+  await persistSetting(
+    "user_invites",
+    invites.filter((invite) => invite.id !== id)
   )
-  const currentList = Array.isArray(existingRaw.user_invites)
-    ? (existingRaw.user_invites as Record<string, unknown>[])
-    : []
-  const nextList = currentList.filter((item) => item.id !== id)
-  await persistSetting("user_invites", nextList)
 }
 
 export async function updateUserRole(id: string, role: string): Promise<void> {

@@ -1,39 +1,48 @@
-import { afterEach, describe, expect, it, mock } from "bun:test"
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test"
 
 import {
+  addUserInvite,
   disconnectGitProvider,
   getRegistries,
   getSnapshots,
+  getUserInvites,
   getUsers,
   persistSetting,
+  revokeUserInvite,
 } from "../services/settings.service"
 
-describe("settings.service graceful fallbacks", () => {
+describe("settings.service failed reads", () => {
   const originalFetch = global.fetch
+  const requests: string[] = []
+
+  beforeEach(() => {
+    requests.length = 0
+    global.fetch = mock(async (url: string, init?: RequestInit) => {
+      requests.push(`${init?.method ?? "GET"} ${url}`)
+      return Response.json({ error: "database is locked" }, { status: 500 })
+    }) as unknown as typeof fetch
+  })
 
   afterEach(() => {
     global.fetch = originalFetch
   })
 
-  it("getSnapshots returns an empty array when the backend call fails", async () => {
-    global.fetch = mock(
-      async () => new Response("down", { status: 500 })
-    ) as unknown as typeof fetch
-    expect(await getSnapshots()).toEqual([])
-  })
+  // #324: these answered [], so an outage looked like an empty cluster.
+  for (const read of [getSnapshots, getRegistries, getUsers, getUserInvites]) {
+    it(`${read.name} passes the error on`, async () => {
+      await expect(read()).rejects.toThrow("database is locked")
+    })
+  }
 
-  it("getRegistries returns an empty array when the backend call fails", async () => {
-    global.fetch = mock(
-      async () => new Response("down", { status: 500 })
-    ) as unknown as typeof fetch
-    expect(await getRegistries()).toEqual([])
-  })
-
-  it("getUsers returns an empty array when the backend call fails", async () => {
-    global.fetch = mock(
-      async () => new Response("down", { status: 500 })
-    ) as unknown as typeof fetch
-    expect(await getUsers()).toEqual([])
+  // #352: the failed read counted as "no invites" and was written back.
+  it("does not write the invites when they could not be read", async () => {
+    await expect(addUserInvite("sam@example.com", "member")).rejects.toThrow(
+      "database is locked"
+    )
+    await expect(revokeUserInvite("inv-1")).rejects.toThrow(
+      "database is locked"
+    )
+    expect(requests.filter((r) => !r.startsWith("GET"))).toEqual([])
   })
 })
 

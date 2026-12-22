@@ -55,6 +55,7 @@ import {
   usePruneNodeDisk,
 } from "@/hooks/use-nodes"
 import { copyToClipboard } from "@/lib/clipboard"
+import { failureMessage } from "@/lib/failure"
 import { activeStatusDotClass, statusDotClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
@@ -147,6 +148,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const isAdmin =
     currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
   const [restartError, setRestartError] = React.useState<string | null>(null)
+  const [actionError, setActionError] = React.useState<string | null>(null)
   const [restartingServiceId, setRestartingServiceId] = React.useState<
     string | null
   >(null)
@@ -212,6 +214,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
   const handleRestartAgent = async () => {
     if (!node) return
+    setActionError(null)
     setIsRestartingAgent(true)
     try {
       await restartAgentMutation.mutateAsync(node.id)
@@ -225,8 +228,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       })
       setAgentRestartSuccess(true)
       setTimeout(() => setAgentRestartSuccess(false), STATUS_RESET_MS)
-    } catch {
+    } catch (err) {
       setAgentRestartSuccess(false)
+      setActionError(failureMessage("update the agent", err))
     } finally {
       setIsRestartingAgent(false)
     }
@@ -234,6 +238,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
   const handlePruneDisk = async () => {
     if (!node) return
+    setActionError(null)
     setIsPruning(true)
     try {
       const pruned = await pruneDiskMutation.mutateAsync(node.id)
@@ -248,8 +253,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         status: "success",
       })
       setTimeout(() => setPruneSuccess(null), STATUS_RESET_MS)
-    } catch {
+    } catch (err) {
       setPruneSuccess(null)
+      setActionError(failureMessage("prune the Docker cache", err))
     } finally {
       setIsPruning(false)
     }
@@ -269,11 +275,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         status: "success",
       })
     } catch (err) {
-      setRestartError(
-        err instanceof Error && err.message
-          ? err.message
-          : "Failed to restart the service."
-      )
+      setRestartError(failureMessage("restart the service", err))
     } finally {
       setRestartingServiceId(null)
     }
@@ -466,6 +468,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           </DropdownMenu>
         </div>
       </div>
+
+      {actionError && (
+        <p role="alert" className="text-xs text-destructive">
+          {actionError}
+        </p>
+      )}
 
       {node.draining && (
         <div className="flex flex-col gap-3 border border-border bg-card px-5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">

@@ -63,8 +63,6 @@ import {
   addDockerRegistry as serviceAddDockerRegistry,
   deleteDockerRegistry as serviceDeleteDockerRegistry,
   getUsers,
-  addUserInvite as serviceAddUserInvite,
-  revokeUserInvite as serviceRevokeUserInvite,
   updateUserRole as serviceUpdateUserRole,
   deleteUser as serviceDeleteUser,
   getGitProviders,
@@ -258,12 +256,6 @@ interface PlatformDataContextType {
 
   users: PlatformUser[]
   invites: PlatformUserInvite[]
-  addUserInvite: (
-    email: string,
-    role: UserRole,
-    expiryDays: number
-  ) => Promise<PlatformUserInvite>
-  revokeUserInvite: (id: string) => Promise<void>
   updateUserRole: (id: string, role: UserRole) => Promise<void>
   deleteUser: (id: string) => Promise<void>
 
@@ -1771,52 +1763,6 @@ export function PlatformDataProvider({
     [refreshPasskeys, refreshAuditLogs]
   )
 
-  const addUserInvite = React.useCallback(
-    async (email: string, role: UserRole, expiryDays: number) => {
-      const tokenBytes = new Uint8Array(24)
-      crypto.getRandomValues(tokenBytes)
-      const token =
-        "inv_" +
-        Array.from(tokenBytes, (b) => b.toString(16).padStart(2, "0")).join("")
-      const now = new Date()
-      const expires = new Date(now.getTime() + expiryDays * 24 * 60 * 60 * 1000)
-      const newInvite: PlatformUserInvite = {
-        id: "inv-" + Date.now(),
-        email,
-        role,
-        token,
-        expiresAt: expires.toISOString(),
-        createdAt: now.toISOString(),
-      }
-      const existingRaw = await apiGet<Record<string, unknown>>(
-        "/settings"
-      ).catch(() => ({}) as Record<string, unknown>)
-      const currentList = Array.isArray(existingRaw.user_invites)
-        ? (existingRaw.user_invites as Record<string, unknown>[])
-        : []
-      const nextList = [...currentList, newInvite]
-      await persistSetting("user_invites", nextList)
-      setInvites((prev) => [...prev, newInvite])
-      return newInvite
-    },
-    [persistSetting]
-  )
-
-  const revokeUserInvite = React.useCallback(
-    async (id: string) => {
-      const existingRaw = await apiGet<Record<string, unknown>>(
-        "/settings"
-      ).catch(() => ({}) as Record<string, unknown>)
-      const currentList = Array.isArray(existingRaw.user_invites)
-        ? (existingRaw.user_invites as Record<string, unknown>[])
-        : []
-      const nextList = currentList.filter((item) => item.id !== id)
-      await persistSetting("user_invites", nextList)
-      setInvites((prev) => prev.filter((item) => item.id !== id))
-    },
-    [persistSetting]
-  )
-
   const updateUserRole = React.useCallback(
     async (id: string, role: UserRole) => {
       await serviceUpdateUserRole(id, role)
@@ -1947,8 +1893,6 @@ export function PlatformDataProvider({
       updateSettings,
       users,
       invites,
-      addUserInvite,
-      revokeUserInvite,
       updateUserRole,
       deleteUser,
       registries,
@@ -2027,8 +1971,6 @@ export function PlatformDataProvider({
       updateSettings,
       users,
       invites,
-      addUserInvite,
-      revokeUserInvite,
       updateUserRole,
       deleteUser,
       registries,

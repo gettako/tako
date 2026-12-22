@@ -29,6 +29,7 @@ import { serviceStatusReason } from "@/lib/service-status"
 import { usePlatformData } from "@/context/platform-data-context"
 import { statusDotClass } from "@/lib/status"
 import { copyToClipboard } from "@/lib/clipboard"
+import { failureMessage } from "@/lib/failure"
 import { cn } from "@/lib/utils"
 import { SERVICE_STATUS, SERVICE_TYPE } from "@/types/platform"
 
@@ -141,9 +142,12 @@ export function ServiceDetailView({
 
   const handleTriggerDeploy = async () => {
     if (isDeploying || isStartingDeploy) return
+    setActionError(null)
     setIsStartingDeploy(true)
     try {
       await triggerDeploy(service.id)
+    } catch (err) {
+      setActionError(failureMessage(`deploy ${service.name}`, err))
     } finally {
       setIsStartingDeploy(false)
     }
@@ -155,11 +159,7 @@ export function ServiceDetailView({
       await updateService(service.id, { action })
       return true
     } catch (err) {
-      setActionError(
-        err instanceof Error && err.message
-          ? err.message
-          : `Failed to ${action} the service.`
-      )
+      setActionError(failureMessage(`${action} ${service.name}`, err))
       return false
     }
   }
