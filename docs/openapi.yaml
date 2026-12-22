@@ -1733,6 +1733,68 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/move-node/preview:
+    get:
+      summary: Check a move to another node
+      description: Says why the service cannot move to the node, if so, and where its domains point now. Requires the admin role.
+      operationId: previewMoveServiceNode
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: nodeId
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Reasons the move is refused in `blockers`, empty when it can go ahead, and the DNS state of each domain against the target node
+        '400':
+          description: The service already runs on this node
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/move-node:
+    post:
+      summary: Move a service to another node
+      description: Deploys the running revision on the target node. Once that deployment is live the service belongs to the target node and its containers and routes are removed from the old one. If it fails, the service keeps running where it is. Services with volumes, bind mounts, databases and Compose stacks are refused. Requires the admin role.
+      operationId: moveServiceNode
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - nodeId
+              properties:
+                nodeId:
+                  type: string
+      responses:
+        '202':
+          description: The deployment that carries out the move
+        '400':
+          description: The service already runs on this node
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: The move is refused; the error names every reason
   /api/v1/services/{id}/image-check:
     post:
       summary: Check an image service for an update

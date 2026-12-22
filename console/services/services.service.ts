@@ -132,6 +132,12 @@ export interface MoveServicePreview {
   changed: string[]
 }
 
+export interface MoveNodePreview {
+  /** Reasons the move is refused, empty when it can go ahead. */
+  blockers: string[]
+  domains: { domain: string; dns: DomainDnsResult }[]
+}
+
 /** Which shared variables a move would add, drop or change. Keys only. */
 export function previewMoveService(
   id: string,
@@ -152,6 +158,24 @@ export async function moveService(
     { projectId }
   )
   return adaptService(moved)
+}
+
+/** What stands in the way of a move to a node, and where the domains point now. */
+export function previewMoveToNode(
+  id: string,
+  nodeId: string
+): Promise<MoveNodePreview> {
+  return apiGet<MoveNodePreview>(
+    `/services/${encodeURIComponent(id)}/move-node/preview?nodeId=${encodeURIComponent(nodeId)}`
+  )
+}
+
+/** Starts the deployment that moves a service to another node. */
+export async function moveServiceToNode(
+  id: string,
+  nodeId: string
+): Promise<void> {
+  await apiPost(`/services/${encodeURIComponent(id)}/move-node`, { nodeId })
 }
 
 /** Compares the running image with the registry's. Pulls and deploys nothing. */

@@ -60,6 +60,23 @@ curl -X POST http://<MASTER>:8080/api/v1/nodes/server-cert/regenerate \
 
 Set `TAKO_GRPC_SANS` on the master too, so the name is included whenever the server starts. Then update `TAKO_MASTER_URL` on each agent node and restart its agent. The CA does not change, so agents do not need a new token.
 
+## Move a service to another node
+
+An admin can move a service under **Service Settings → Danger Zone → Move to
+node**. TAKO deploys the running revision on the new node, waits until it is
+healthy, and only then removes the containers and routes from the old one. If
+the deploy fails or is cancelled, the service keeps running where it was.
+Domains, environment variables and deployment history stay with the service.
+
+- Only services without state can move. Databases, Compose stacks and
+  services with a volume or bind mount are refused, because their data would
+  stay behind.
+- Both nodes must be online. A service with domains needs a node with ingress.
+- Traffic reaches a node through DNS. The dialog lists the domains that do
+  not point to the new node yet. They stop working when the move completes,
+  until you change their A records, so lower the TTL beforehand.
+- The service gets a new `sslip.io` address, since that contains the node's IP.
+
 ## Remove a node
 
 Choose between detaching the node and cleaning up the machine. The options, what they delete, and the manual command for an offline machine are in [Uninstall](/guides/uninstall).

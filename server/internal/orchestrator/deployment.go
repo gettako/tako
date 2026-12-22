@@ -1089,7 +1089,6 @@ func (o *Orchestrator) triggerDeployAs(ctx context.Context, serviceID, branch, c
 
 	targetCommit := commitHash
 	if targetCommit != "" {
-		srv.CommitHash = targetCommit
 		_, _ = o.db.ExecContext(ctx, "UPDATE services SET commit_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", targetCommit, srv.ID)
 	} else if srv.Repository != "" {
 		// When deploying a Git repo without a pinned commit, leave targetCommit empty
@@ -1098,33 +1097,35 @@ func (o *Orchestrator) triggerDeployAs(ctx context.Context, serviceID, branch, c
 	} else {
 		targetCommit = srv.CommitHash
 	}
+	srv.Branch = targetBranch // this deploy only; the service keeps its configured branch
+	return o.createDeployment(ctx, srv, deployOptions{commit: targetCommit, trigger: trigger, message: message, onStart: onStart})
+}
 
+type deployOptions struct {
+	commit, trigger, message string
+	moveTo                   string // the node to deploy to when it is not the service's own
+	onStart                  func()
+}
+
+// createDeployment records a deployment of srv as it is given and starts its pipeline.
+func (o *Orchestrator) createDeployment(ctx context.Context, srv db.Service, opts deployOptions) (*db.Deployment, error) {
 	depID := "dep-" + randomHex(8)
 	initialSteps := []DeploymentStepJSON{
 		{Name: "Queued", Status: "running", StartedAt: formatStepTime(time.Now().UTC())},
 	}
 	stepsJSON, _ := json.Marshal(initialSteps)
 
-	node, errNode := o.queries.GetNodeByID(ctx, srv.NodeID)
-	nodeIP := "127.0.0.1"
-	if errNode == nil {
-		if node.PublicIp != "" {
-			nodeIP = node.PublicIp
-		} else if node.IpAddress != "" {
-			nodeIP = node.IpAddress
-		}
+	if opts.moveTo != "" {
+		srv.NodeID = opts.moveTo
 	}
-	var previewDomain, previewURL string
-	if srv.Type != "database" {
-		previewDomain, previewURL = buildPreviewURL(targetCommit, depID, nodeIP)
-	}
+	previewDomain, previewURL := o.previewAddress(ctx, srv, opts.commit, depID)
 
 	dep, err := o.queries.CreateDeployment(ctx, db.CreateDeploymentParams{
 		ID:            depID,
 		ServiceID:     srv.ID,
-		CommitHash:    targetCommit,
-		CommitMessage: message,
-		Branch:        targetBranch,
+		CommitHash:    opts.commit,
+		CommitMessage: opts.message,
+		Branch:        srv.Branch,
 		Author:        "system",
 		Status:        "queued",
 		Steps:         string(stepsJSON),
@@ -1142,17 +1143,32 @@ func (o *Orchestrator) triggerDeployAs(ctx context.Context, serviceID, branch, c
 		TargetName: srv.Name,
 		Metadata: map[string]interface{}{
 			"deploymentId": depID,
-			"commitHash":   targetCommit,
+			"commitHash":   opts.commit,
 		},
 	})
 
 	// Run deployment pipeline asynchronously with updated service object
-	srv.CommitHash = targetCommit
-	srv.Branch = targetBranch // this deploy only; the service keeps its configured branch
-	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ?, trigger = ? WHERE id = ?", o.marshalDeploymentConfigSnapshot(ctx, srv), trigger, depID)
-	o.startPipeline(srv, depID, previewDomain, previewURL, onStart)
+	srv.CommitHash = opts.commit
+	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ?, trigger = ?, move_to = ? WHERE id = ?", o.marshalDeploymentConfigSnapshot(ctx, srv), opts.trigger, opts.moveTo, depID)
+	o.startPipeline(srv, depID, previewDomain, previewURL, opts.onStart)
 
 	return &dep, nil
+}
+
+// previewAddress returns the address a deployment of srv is reachable at on the service's node.
+func (o *Orchestrator) previewAddress(ctx context.Context, srv db.Service, commit, depID string) (domain, url string) {
+	if srv.Type == "database" {
+		return "", ""
+	}
+	nodeIP := "127.0.0.1"
+	if node, err := o.queries.GetNodeByID(ctx, srv.NodeID); err == nil {
+		if node.PublicIp != "" {
+			nodeIP = node.PublicIp
+		} else if node.IpAddress != "" {
+			nodeIP = node.IpAddress
+		}
+	}
+	return buildPreviewURL(commit, depID, nodeIP)
 }
 
 func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomain, previewURL string) {
@@ -1165,6 +1181,26 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		return
 	}
 	defer o.deployQ.unregisterActive(depID)
+
+	// markError records that the service itself is broken. A move that fails breaks nothing: the
+	// service still runs on its old node.
+	moveTo := o.moveTarget(bgCtx, depID)
+	markError := func() {
+		if moveTo != "" {
+			return
+		}
+		_ = o.queries.UpdateServiceStatus(bgCtx, db.UpdateServiceStatusParams{
+			ID:     srv.ID,
+			Status: "error",
+		})
+	}
+	if moveTo != "" {
+		defer o.abandonMove(bgCtx, srv, depID, moveTo) // does nothing once the move is complete
+	} else if cur, err := o.queries.GetServiceByID(bgCtx, srv.ID); err == nil && cur.NodeID != srv.NodeID {
+		// The service moved while this deployment waited in the queue.
+		srv.NodeID = cur.NodeID
+		previewDomain, previewURL = o.previewAddress(bgCtx, srv, srv.CommitHash, depID)
+	}
 
 	// Check if active agent is connected for this node
 	sess := o.GetAgentSession(srv.NodeID)
@@ -1274,10 +1310,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				Status: "failed",
 				Steps:  "[]",
 			})
-			_ = o.queries.UpdateServiceStatus(bgCtx, db.UpdateServiceStatusParams{
-				ID:     srv.ID,
-				Status: "error",
-			})
+			markError()
 		}
 
 		doneCh := make(chan struct{})
@@ -1438,17 +1471,16 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				})
 				doneOnce.Do(func() { close(doneCh) })
 			} else if chunk.IsError {
-				_ = o.queries.UpdateServiceStatus(bgCtx, db.UpdateServiceStatusParams{
-					ID:     srv.ID,
-					Status: "error",
-				})
-				o.bus.Publish(events.Event{
-					Type: events.EventServiceUpdated,
-					Payload: map[string]any{
-						"service_id": srv.ID,
-						"status":     "error",
-					},
-				})
+				markError()
+				if moveTo == "" {
+					o.bus.Publish(events.Event{
+						Type: events.EventServiceUpdated,
+						Payload: map[string]any{
+							"service_id": srv.ID,
+							"status":     "error",
+						},
+					})
+				}
 				doneOnce.Do(func() { close(doneCh) })
 			}
 		})
@@ -1594,6 +1626,9 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 					Logs:       curDep.Logs,
 					Url:        previewURL,
 				})
+				if finalStatus == "live" && moveTo != "" && !o.completeMove(bgCtx, srv, depID, moveTo) {
+					return
+				}
 				if finalStatus == "live" {
 					o.clearImageCheck(bgCtx, srv.ID)
 					o.refreshIconSoon(srv.ID)
@@ -1626,7 +1661,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			}
 
 			// Auto-Rollback on Health Check Failure
-			if finalStatus == "failed" {
+			if finalStatus == "failed" && moveTo == "" {
 				// Never trigger auto-rollback if this deployment was itself a rollback attempt (hard stop).
 				var depTrigger string
 				_ = o.db.QueryRowContext(bgCtx, "SELECT trigger FROM deployments WHERE id = ?", depID).Scan(&depTrigger)
@@ -1735,10 +1770,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				Status: "failed",
 				Steps:  "[]",
 			})
-			_ = o.queries.UpdateServiceStatus(bgCtx, db.UpdateServiceStatusParams{
-				ID:     srv.ID,
-				Status: "error",
-			})
+			markError()
 			return
 		}
 	}
@@ -1798,10 +1830,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		ErrorMsg:    errMsg,
 	})
 
-	_ = o.queries.UpdateServiceStatus(bgCtx, db.UpdateServiceStatusParams{
-		ID:     srv.ID,
-		Status: "error",
-	})
+	markError()
 
 	o.bus.Publish(events.Event{
 		Type: events.EventDeploymentLog,
@@ -1849,14 +1878,18 @@ func (o *Orchestrator) CancelDeployment(ctx context.Context, depID string) (db.D
 	activeCancel := o.deployQ.markCancelled(depID)
 	o.deployQ.clearPendingEnv(dep.ServiceID, depID)
 
+	nodeID := srv.NodeID
+	if target := o.moveTarget(ctx, depID); target != "" {
+		nodeID = target
+	}
 	wasRunning := dep.Status == "building" || dep.Status == "deploying" || activeCancel != nil
 	if activeCancel != nil {
 		activeCancel()
 	}
 
-	if wasRunning && srvErr == nil && srv.NodeID != "" && o.GetAgentSession(srv.NodeID) != nil {
+	if wasRunning && srvErr == nil && nodeID != "" && o.GetAgentSession(nodeID) != nil {
 		cancelCtx, cancelTimeout := context.WithTimeout(context.Background(), 5*time.Second)
-		_ = o.DispatchContainerAction(cancelCtx, srv.NodeID, depID, "cancel-deploy")
+		_ = o.DispatchContainerAction(cancelCtx, nodeID, depID, "cancel-deploy")
 		cancelTimeout()
 	}
 
@@ -2047,19 +2080,7 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 	}
 	stepsJSON, _ := json.Marshal(initialSteps)
 
-	node, errNode := o.queries.GetNodeByID(ctx, srv.NodeID)
-	nodeIP := "127.0.0.1"
-	if errNode == nil {
-		if node.PublicIp != "" {
-			nodeIP = node.PublicIp
-		} else if node.IpAddress != "" {
-			nodeIP = node.IpAddress
-		}
-	}
-	var previewDomain, previewURL string
-	if srv.Type != "database" {
-		previewDomain, previewURL = buildPreviewURL(srv.CommitHash, newDepID, nodeIP)
-	}
+	previewDomain, previewURL := o.previewAddress(ctx, srv, srv.CommitHash, newDepID)
 
 	shortCommit := srv.CommitHash
 	if len(shortCommit) > 7 {

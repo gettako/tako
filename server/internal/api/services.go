@@ -1338,6 +1338,8 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		// POST /api/v1/services/{id}/maintenance
 		r.With(RequireAdmin).Get("/{id}/move-preview", handleMoveServicePreview(orch))
 		r.With(RequireAdmin).Post("/{id}/move", handleMoveService(orch))
+		r.With(RequireAdmin).Get("/{id}/move-node/preview", handleMoveNodePreview(orch))
+		r.With(RequireAdmin).Post("/{id}/move-node", handleMoveNode(orch))
 		r.With(RequireAdmin).Patch("/{id}/ops", handleUpdateServiceOps(orch))
 		r.Post("/{id}/image-check", handleCheckServiceImage(orch))
 		r.Get("/{id}/icon", handleGetServiceIcon(orch))

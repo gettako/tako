@@ -43,6 +43,7 @@ type Orchestrator struct {
 	pki          *pki.Authority
 
 	deployQ          deployQueue
+	moveMu           sync.Mutex
 	placeholderOn    atomic.Bool
 	countryOf        atomic.Pointer[func(ip string) string]
 	placeholderSyncs sync.Map // nodeID -> *placeholderSyncState
