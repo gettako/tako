@@ -44,6 +44,9 @@ type NodeResponse struct {
 	LastHeartbeat  string            `json:"lastHeartbeat,omitempty"`
 	// IngressStatus is active, disabled (worker without Traefik) or degraded.
 	IngressStatus string `json:"ingressStatus"`
+	// Draining nodes take no new deployments. Drained is set once such a node is empty.
+	Draining bool `json:"draining"`
+	Drained  bool `json:"drained"`
 	// Location is where the user placed the node on the map; absent until then.
 	Location *NodeLocationJSON `json:"location,omitempty"`
 	// Label is the name shown for the node on the map. It needs no position.
@@ -124,11 +127,19 @@ func mapNodeToResponseEnriched(n db.Node, servicesCount int, agentConnected bool
 		Uptime:          n.Uptime,
 		LastHeartbeat:   lastHB,
 		IngressStatus:   n.IngressStatus,
+		Draining:        n.Draining != 0,
 		Location:        nodeLocation(n),
 		Label:           n.LocationCity,
 		LocationCountry: n.LocationCountry,
 		LocationSource:  n.LocationSource,
 	}
+}
+
+// nodeResponse adds what only the running orchestrator knows about a node.
+func nodeResponse(ctx context.Context, orch *orchestrator.Orchestrator, n db.Node, servicesCount int) NodeResponse {
+	res := mapNodeToResponseEnriched(n, servicesCount, orch.GetAgentSession(n.ID) != nil)
+	res.Drained = orch.NodeDrained(ctx, n)
+	return res
 }
 
 func nodeLocation(n db.Node) *NodeLocationJSON {
@@ -208,7 +219,7 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			counts := serviceCountsByNode(r.Context(), orch)
 			items := make([]NodeResponse, 0, len(nodes))
 			for _, n := range nodes {
-				items = append(items, mapNodeToResponseEnriched(n, counts[n.ID], orch.GetAgentSession(n.ID) != nil))
+				items = append(items, nodeResponse(r.Context(), orch, n, counts[n.ID]))
 			}
 
 			RespondJSON(w, http.StatusOK, items)
@@ -228,7 +239,7 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			counts := serviceCountsByNode(r.Context(), orch)
-			RespondJSON(w, http.StatusOK, mapNodeToResponseEnriched(node, counts[node.ID], orch.GetAgentSession(node.ID) != nil))
+			RespondJSON(w, http.StatusOK, nodeResponse(r.Context(), orch, node, counts[node.ID]))
 		})
 
 		// PATCH /api/v1/nodes/{id}
@@ -237,6 +248,11 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		// PUT /api/v1/nodes/{id}/location sets the map position; DELETE removes it.
 		r.With(RequireAdmin).Put("/{id}/location", handleSetNodeLocation(orch))
 		r.With(RequireAdmin).Delete("/{id}/location", handleClearNodeLocation(orch))
+
+		// Draining empties a node before maintenance or removal.
+		r.With(RequireAdmin).Get("/{id}/drain/preview", handleDrainPreview(orch))
+		r.With(RequireAdmin).Post("/{id}/drain", handleDrainNode(orch))
+		r.With(RequireAdmin).Delete("/{id}/drain", handleUndrainNode(orch))
 
 		// POST /api/v1/nodes/{id}/reboot
 		r.With(RequireAdmin).Post("/{id}/reboot", handleRebootNode(orch))
@@ -416,7 +432,7 @@ func handleUpdateNode(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		}
 
 		counts := serviceCountsByNode(r.Context(), orch)
-		RespondJSON(w, http.StatusOK, mapNodeToResponseEnriched(updatedNode, counts[updatedNode.ID], orch.GetAgentSession(updatedNode.ID) != nil))
+		RespondJSON(w, http.StatusOK, nodeResponse(r.Context(), orch, updatedNode, counts[updatedNode.ID]))
 	}
 }
 
@@ -596,5 +612,5 @@ func respondNode(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orch
 		return
 	}
 	counts := serviceCountsByNode(r.Context(), orch)
-	RespondJSON(w, http.StatusOK, mapNodeToResponseEnriched(node, counts[node.ID], orch.GetAgentSession(node.ID) != nil))
+	RespondJSON(w, http.StatusOK, nodeResponse(r.Context(), orch, node, counts[node.ID]))
 }

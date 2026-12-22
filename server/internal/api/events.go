@@ -33,7 +33,7 @@ func registerEventsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				counts := serviceCountsByNode(r.Context(), orch)
 				items := make([]NodeResponse, 0, len(nodes))
 				for _, n := range nodes {
-					items = append(items, mapNodeToResponseEnriched(n, counts[n.ID], orch.GetAgentSession(n.ID) != nil))
+					items = append(items, nodeResponse(r.Context(), orch, n, counts[n.ID]))
 				}
 				if snapshotData, err := json.Marshal(items); err == nil {
 					_, _ = fmt.Fprintf(w, "event: snapshot\ndata: %s\n\n", snapshotData)

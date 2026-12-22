@@ -36,12 +36,13 @@ export function NodePicker({
               key={node.id}
               type="button"
               aria-pressed={selected}
+              disabled={node.draining}
               onClick={() => {
                 set({ targetNode: node.id })
                 clearError("targetNode")
               }}
               className={cn(
-                "flex flex-col border p-3 text-left transition-colors",
+                "flex flex-col border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60",
                 choiceClass(selected)
               )}
             >
@@ -69,7 +70,7 @@ export function NodePicker({
                 </span>
               </div>
               <div className="mt-1.5 text-xs text-muted-foreground">
-                {node.location.name}
+                {node.draining ? "Draining" : node.location.name}
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 font-mono text-xs">
                 <span>CPU {node.cpuPercent}%</span>

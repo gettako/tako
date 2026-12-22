@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 
+import { DomainDnsWarning } from "@/components/nodes/domain-dns-warning"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -32,7 +33,7 @@ export function MoveNodeDialog({
   const { nodes, refresh } = usePlatformData()
   const [target, setTarget] = React.useState("")
   const options = nodes
-    .filter((n) => n.id !== service.targetNodeId)
+    .filter((n) => n.id !== service.targetNodeId && !n.draining)
     .map((n) => ({ value: n.id, label: n.name, description: n.publicIp }))
   const targetName = nodes.find((n) => n.id === target)?.name
   const currentName =
@@ -51,8 +52,6 @@ export function MoveNodeDialog({
     onSuccess: refresh,
   })
   const blocked = (preview.data?.blockers.length ?? 0) > 0
-  const elsewhere =
-    preview.data?.domains.filter((d) => d.dns.status !== "resolves_here") ?? []
 
   return (
     <Dialog
@@ -106,24 +105,11 @@ export function MoveNodeDialog({
                 </ul>
               </div>
             )}
-            {elsewhere.length > 0 && (
-              <div className="space-y-1 border border-border p-3">
-                <p className="font-semibold text-amber-700 dark:text-amber-500">
-                  These domains stop working after the move until their DNS
-                  points to {targetName}:
-                </p>
-                <ul className="space-y-1 text-muted-foreground">
-                  {elsewhere.map((d) => (
-                    <li key={d.domain} className="break-words">
-                      {d.domain}{" "}
-                      {d.dns.resolvedIps.length > 0
-                        ? `points to ${d.dns.resolvedIps.join(", ")}`
-                        : "does not resolve"}
-                      .{d.dns.record && ` Create ${d.dns.record}.`}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            {preview.data && (
+              <DomainDnsWarning
+                domains={preview.data.domains}
+                targetName={targetName}
+              />
             )}
             {(preview.error || move.error) && (
               <p role="alert" className="text-destructive">

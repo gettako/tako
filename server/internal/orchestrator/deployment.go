@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -577,6 +578,9 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 	if p.NodeID == "" {
 		if nodes, err := o.queries.ListNodes(ctx); err == nil && len(nodes) > 0 {
 			p.NodeID = nodes[0].ID
+			if i := slices.IndexFunc(nodes, func(n db.Node) bool { return n.Draining == 0 }); i >= 0 {
+				p.NodeID = nodes[i].ID
+			}
 		} else {
 			p.NodeID = "node-control"
 		}
@@ -594,6 +598,9 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 			IpAddress: "127.0.0.1",
 			Status:    "ready",
 		})
+	}
+	if err := o.refuseDraining(ctx, p.NodeID); err != nil {
+		return nil, err
 	}
 
 	serviceID := "srv-" + randomHex(8)
@@ -1080,6 +1087,9 @@ func (o *Orchestrator) triggerDeployAs(ctx context.Context, serviceID, branch, c
 	srv, err := o.queries.GetServiceByID(ctx, serviceID)
 	if err != nil {
 		return nil, fmt.Errorf("service not found: %w", err)
+	}
+	if err := o.refuseDraining(ctx, srv.NodeID); err != nil {
+		return nil, err
 	}
 
 	targetBranch := srv.Branch
@@ -2014,6 +2024,11 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 	srv, err := o.queries.GetServiceByID(ctx, targetDep.ServiceID)
 	if err != nil {
 		return nil, fmt.Errorf("service not found: %w", err)
+	}
+	if trigger != "auto_rollback" { // that one undoes a deploy from before the drain
+		if err := o.refuseDraining(ctx, srv.NodeID); err != nil {
+			return nil, err
+		}
 	}
 
 	// Restore the last known-good runtime & health-check config snapshot if captured on targetDep.

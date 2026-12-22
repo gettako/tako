@@ -77,6 +77,23 @@ Domains, environment variables and deployment history stay with the service.
   until you change their A records, so lower the TTL beforehand.
 - The service gets a new `sslip.io` address, since that contains the node's IP.
 
+## Empty a node
+
+Before maintenance, or before you remove a node, an admin can choose **Actions →
+Drain node** on its page. From then on nothing new is deployed to it: new
+services, redeploys, rollbacks, pushes and moves to it are refused, and its
+services are not autoscaled. The console marks it **Draining** wherever it is
+listed.
+
+Pick a node for its services to move to. TAKO moves every service that
+[can move](#move-a-service-to-another-node), two at a time, and lists the ones
+that stay with the reason. Use **Move services** again for another target, or
+after you have dealt with what stayed.
+
+What stays keeps running. The node shows **Drained** once no service is left on
+it and the old containers are gone, so it can be switched off or removed. **Stop
+draining** returns it to normal. Moves that have already started still finish.
+
 ## Remove a node
 
 Choose between detaching the node and cleaning up the machine. The options, what they delete, and the manual command for an offline machine are in [Uninstall](/guides/uninstall).

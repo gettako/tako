@@ -313,6 +313,84 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/nodes/{id}/drain/preview:
+    get:
+      summary: Check what draining a node would move
+      description: Lists every service on the node with the reasons it cannot move to the target, if any, and where the domains of those that can move point now. Requires the admin role.
+      operationId: previewDrainNode
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: targetNodeId
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The services with their `blockers`, empty for those that move, and the DNS state of each domain against the target node
+        '400':
+          description: The target is the node itself
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/nodes/{id}/drain:
+    post:
+      summary: Drain a node
+      description: Stops new deployments to the node and, with a target, moves every service that can move there. Services that cannot are returned with the reasons and keep running. Can be repeated. The node reports `draining`, and `drained` once nothing is left on it. While it drains, deploys, rollbacks and new services on it answer 409. Requires the admin role.
+      operationId: drainNode
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                targetNodeId:
+                  type: string
+                  description: Where the services move. Without it the node is only marked.
+      responses:
+        '202':
+          description: Each service with the `deploymentId` that moves it, or the `blockers` that keep it
+        '400':
+          description: The target is the node itself
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    delete:
+      summary: Stop draining a node
+      description: Returns the node to normal. Moves that have already started still finish. Requires the admin role.
+      operationId: undrainNode
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: The node takes new deployments again
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/nodes/{id}/reboot:
     post:
       summary: Reboot agent node host

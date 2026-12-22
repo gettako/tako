@@ -44,6 +44,9 @@ type Orchestrator struct {
 
 	deployQ          deployQueue
 	moveMu           sync.Mutex
+	moveSlots        chan struct{}
+	leavingMu        sync.Mutex
+	leaving          map[string]int // node ID -> moved services whose containers are being removed
 	placeholderOn    atomic.Bool
 	countryOf        atomic.Pointer[func(ip string) string]
 	placeholderSyncs sync.Map // nodeID -> *placeholderSyncState
@@ -67,6 +70,7 @@ func New(database *sql.DB, bus *events.Bus, _ string, masterNodeID ...string) *O
 		sessions:     sessions,
 		telemetry:    telemetry,
 		agents:       NewAgentRegistry(),
+		moveSlots:    make(chan struct{}, movesAtOnce),
 		retention:    NewRetentionCleaner(database, sessions, telemetry),
 	}
 

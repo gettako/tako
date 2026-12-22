@@ -58,6 +58,8 @@ export interface ApiNode {
   servicesCount: number;
   agentConnected: boolean;
   ingressStatus?: "active" | "disabled" | "degraded";
+  draining?: boolean;
+  drained?: boolean;
   agentVersion?: string;
   agentCommit?: string;
   agentChannel?: string;
