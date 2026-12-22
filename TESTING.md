@@ -9,7 +9,36 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-22 (fourth wave, audit fixes), leader
+Latest partial pass: 2026-12-23 (fifth wave, medium audit fixes),
+leader node on `nightly+054bd85` with the other three nodes still on
+`nightly+b8a463c`, covering PR #360, #361, #363, #364, #365 and #366
+(32 closed medium issues; #284 closed invalid earlier). Pass:
+Compose limits refused with a warning on create and 400 on update
+(#245), domain conflict at creation answering 409 with nothing
+created (#273), replica change redeploying the live version into two
+replica containers and Compose replicas refused (#277), wildcard and
+localhost HTTPS refused with reasons (#278), profile handle/timezone
+saved and read back, then restored (#308), backup plans answering
+`[]` without a plan (#325), audit POST answering 405 with server-set
+category/status on entries (#334), verifying another domain leaving
+the saved domain settings unchanged (#359). Partial, resting on
+regression tests for the unexercised part: interrupted Compose deploy
+(#243), push-burst skipping (#244), cut-short and slow node updates
+(#265, #266), autoscaler trigger (#269), preview hostname (#275),
+maintenance state in health history (#279), alert per-channel
+told/retry and recovery (#280, #281, #282), env-save redeploy failure
+message (#290; the success path redeployed live), strict e2e mock
+(#313), stream reconnect in a browser (#321; the live stream sent
+ready, retry and heartbeats), unreadable-bucket warning (#324;
+snapshot list answered normally), console save/dialog/action failure
+messages (#326, #330, #331), template deploy (#332), per-node update
+results (#327), notification test failures (#339), full API schema
+comparison (#345; live answers spot-checked), invite write after a
+failed read (#352), batch-save transaction rollback (#356; an
+unknown key refused the whole batch unchanged) and settings forms
+opened by direct link (#362). Disposable project and services removed
+after; service count unchanged. Before that, 2026-12-22 (fourth wave,
+audit fixes), leader
 node on `nightly+e08868a` with the other three nodes still on
 `nightly+b8a463c`, covering PR #355 and #357: compose settle check
 passing a healthy stack with a one-shot job and failing an exiting
