@@ -284,10 +284,6 @@ interface PlatformDataContextType {
 
   domainConfig: ClusterDomainConfig
   updateDomainConfig: (updates: Partial<ClusterDomainConfig>) => Promise<void>
-  verifyDomain: (
-    domain: string,
-    expectedIp?: string
-  ) => Promise<{ ok: boolean; message: string }>
   reloadTraefik: (nodeId?: string) => Promise<void>
 
   currentUser: CurrentUserProfile
@@ -1552,37 +1548,6 @@ export function PlatformDataProvider({
     [domainConfig, persistSetting, updateSettings]
   )
 
-  const verifyDomain = React.useCallback(
-    async (domain: string, expectedIp?: string) => {
-      const response = await apiPost<{
-        ok?: boolean
-        dnsVerified: boolean
-        sslActive: boolean
-        sslStatus: ClusterDomainConfig["sslStatus"]
-        sslIssuer?: string
-        sslExpiresAt?: string
-        message: string
-        lastCheckedAt: string
-      }>("/settings/domain/verify", { domain, expectedIp })
-
-      setDomainConfig((current) => ({
-        ...current,
-        domain,
-        sslActive: response.sslActive,
-        sslStatus: response.sslStatus,
-        sslIssuer: response.sslIssuer,
-        sslExpiresAt: response.sslExpiresAt,
-        dnsVerified: response.dnsVerified,
-        lastCheckedAt: response.lastCheckedAt,
-      }))
-      return {
-        ok: response.ok ?? response.dnsVerified,
-        message: response.message,
-      }
-    },
-    []
-  )
-
   const reloadTraefik = React.useCallback(
     async (nodeId?: string) => {
       const targets = nodeId ? [nodeId] : nodes.map((node) => node.id)
@@ -1809,7 +1774,6 @@ export function PlatformDataProvider({
       updateBackupSchedule,
       domainConfig,
       updateDomainConfig,
-      verifyDomain,
       reloadTraefik,
       currentUser,
       updateCurrentUser,
@@ -1886,7 +1850,6 @@ export function PlatformDataProvider({
       updateBackupSchedule,
       domainConfig,
       updateDomainConfig,
-      verifyDomain,
       reloadTraefik,
       currentUser,
       updateCurrentUser,
