@@ -27,7 +27,7 @@ import { motion } from "motion/react"
 
 import {
   ServiceSettingsTabs,
-  type SettingsSection,
+  serviceSettingsTabs,
 } from "@/components/services/service-settings-tabs"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
@@ -76,6 +76,7 @@ import {
   formatWatchPathsInput,
   parseWatchPathsInput,
 } from "@/services/services.service"
+import { useUrlParam } from "@/hooks/use-url-param"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { CERTIFICATE_TONE_CLASS, describeCertificate } from "@/lib/certificate"
 import { getServiceContainers, resolveDomainContainer } from "@/lib/container"
@@ -189,8 +190,10 @@ export function ServiceSettingsView({
     serviceContainers[0]
   const mainContainerPort = mainContainer?.ports[0]
 
-  const [activeSection, setActiveSection] =
-    React.useState<SettingsSection>("general")
+  const [activeSection, setActiveSection] = useUrlParam(
+    "section",
+    serviceSettingsTabs(service.type).map((tab) => tab.id)
+  )
   const [saveSuccess, setSaveSuccess] = React.useState<string | null>(null)
 
   // General state. Slug, description, assigned node, and restart policy are not
