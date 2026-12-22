@@ -439,6 +439,21 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   image with digests, a pinned-version service reported current,
   Compose and Dockerfile services were refused with a reason, and
   nothing was pulled (2026-12-22, #172)
+- ✅ Clean hourly worker restart no longer reads as five minutes of
+  restarting: on the master node updated to `nightly+11552e7`, a
+  compose worker recycling itself on schedule (clean exit 0) was
+  recorded as `restarting ... restarted, exit code 0` followed by
+  `running` 43 ms later, with the real stopped/started times; the
+  last pre-fix cycle the same evening had shown five minutes of
+  `restarting`. Older false entries remain inside the 24h uptime
+  window until they age out (2026-12-22, #238)
+- ✅ Service container logs endpoint returns real lines per compose
+  container: `container-logs?containerName=worker&tail=5` returned
+  the worker's actual log lines after its hourly recycle, the
+  scheduler and default containers answered through the same
+  endpoint, `tail=0` was refused with 400 and a container outside
+  the service scope with 403, on `nightly+11552e7`
+  (2026-12-22, #239)
 
 - ✅ Container logs readable from the console and API
 - ✅ Service metrics returned (freshness questioned in #86)
