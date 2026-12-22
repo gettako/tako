@@ -35,6 +35,8 @@ export const serviceKeys = {
     [...serviceKeys.all, "cronRuns", serviceId, cronId] as const,
   metrics: (serviceId: string, range?: string) =>
     [...serviceKeys.all, "metrics", serviceId, range] as const,
+  health: (serviceId: string) =>
+    [...serviceKeys.all, "health", serviceId] as const,
   backups: (serviceId: string) =>
     [...serviceKeys.all, "backups", serviceId] as const,
 }
