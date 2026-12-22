@@ -11,6 +11,7 @@ require (
 	github.com/opencontainers/image-spec v1.1.1
 	github.com/shirou/gopsutil/v4 v4.26.11
 	google.golang.org/grpc v1.86.0
+	gopkg.in/yaml.v3 v3.0.1
 )
 
 require (

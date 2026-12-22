@@ -155,6 +155,7 @@ func (e *Executor) executeComposeDeploy(
 	}
 
 	composePath := filepath.Join(projectDir, "compose.yml")
+	deployed, _ := os.ReadFile(composePath) // what runs now, if anything
 	if err := os.WriteFile(composePath, []byte(composeContent), 0o644); err != nil {
 		return fmt.Errorf("failed to write compose file: %w", err)
 	}
@@ -186,6 +187,15 @@ func (e *Executor) executeComposeDeploy(
 			if readErr != nil {
 				return fmt.Errorf("failed to read compose file from repository: %w", readErr)
 			}
+			if strings.TrimSpace(req.GetDockerfile()) == "" {
+				if err := checkDetectedCompose(srcDir, repoFile, content, composeContent); err != nil {
+					if deployed != nil {
+						_ = os.WriteFile(composePath, deployed, 0o644) // stop and start still act on it
+					}
+					sendLog("Build", err.Error(), true)
+					return err
+				}
+			}
 			if err := os.WriteFile(composePath, content, 0o644); err != nil {
 				return fmt.Errorf("failed to write compose file: %w", err)
 			}
@@ -202,6 +212,10 @@ func (e *Executor) executeComposeDeploy(
 		build = true
 	}
 
+	next, _ := os.ReadFile(composePath)
+	if gone := missingServices(composeServiceNames(deployed), composeServiceNames(next)); len(gone) > 0 {
+		sendLog("Deploy", fmt.Sprintf("Warning: the compose file no longer has %s. Their containers will be removed.", strings.Join(gone, ", ")), false)
+	}
 	sendLog("Deploy", fmt.Sprintf("Deploying Docker Compose stack %s...", projectName), false)
 	args := []string{"-p", projectName, "-f", upFile, "--env-file", envPath, "up", "-d", "--remove-orphans"}
 	if build {
