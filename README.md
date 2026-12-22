@@ -5,8 +5,6 @@
   </picture>
 </p>
 
-<h1 align="center">TAKO</h1>
-
 <p align="center"><strong>Ship to every server you own.</strong></p>
 
 <p align="center">
@@ -31,6 +29,9 @@
 > TAKO is pre-1.0. It runs the maintainer's own production services, but
 > updates can bring breaking changes. Take a snapshot and read the
 > [changelog](CHANGELOG.md) before you update.
+>
+> New features are frozen until 1.0, which follows once TAKO has run on a real
+> cluster for a while without a serious bug.
 
 <p align="center">
   <img src="docs/images/dashboard-dark.png" alt="TAKO console dashboard showing a four-node cluster" width="100%" />
@@ -84,6 +85,9 @@ console. Save the password; it is shown once.
 Next, follow the [quickstart](https://docs.gettako.dev/quickstart) to deploy
 your first app. To add a server, open **Nodes → Add Node** in the console and
 run the command it shows.
+
+Later: [update TAKO](https://docs.gettako.dev/guides/upgrading) from the
+console, or [uninstall it](https://docs.gettako.dev/guides/uninstall).
 
 ## How it works
 
