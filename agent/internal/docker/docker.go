@@ -716,13 +716,14 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 		go func(t targetContainer) {
 			defer wg.Done()
 
-			// Per-container timeout so one slow container doesn't block others
+			// Per-container timeout so one slow container doesn't block others. The stats call must
+			// be one-shot: the default waits about 2s for a second CPU sample and trips this timeout.
 			statCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 			defer cancel()
 
 			state, health := t.cont.State, containerHealth(t.cont.Status)
 			inspect, inspectErr := c.cli.ContainerInspect(statCtx, t.cont.ID)
-			statsResp, err := c.cli.ContainerStats(statCtx, t.cont.ID, false)
+			statsResp, err := c.cli.ContainerStatsOneShot(statCtx, t.cont.ID)
 			if err != nil {
 				// A restarting container has no stats but its state is what the console needs.
 				if state == "restarting" {
@@ -751,33 +752,19 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 				return
 			}
 
-			// Calculate CPU %
-			cpuDelta := float64(stats.CPUStats.CPUUsage.TotalUsage) - float64(stats.PreCPUStats.CPUUsage.TotalUsage)
-			systemDelta := float64(stats.CPUStats.SystemUsage) - float64(stats.PreCPUStats.SystemUsage)
-			onlineCPUs := float64(stats.CPUStats.OnlineCPUs)
-			if onlineCPUs == 0 {
-				onlineCPUs = float64(len(stats.CPUStats.CPUUsage.PercpuUsage))
-			}
-			if onlineCPUs == 0 {
-				onlineCPUs = 1
-			}
-
-			var cpuPct float64
-			if systemDelta > 0.0 && cpuDelta > 0.0 {
-				cpuPct = (cpuDelta / systemDelta) * onlineCPUs * 100.0
-			}
-
 			now := time.Now()
 			c.prevMetricsMu.Lock()
 			prev, hasPrev := c.prevMetrics[t.cont.ID]
-			if cpuPct == 0 && hasPrev {
-				sec := now.Sub(prev.recordedAt).Seconds()
-				if sec > 0 && stats.CPUStats.CPUUsage.TotalUsage > prev.cpuTotal {
-					usedNanos := float64(stats.CPUStats.CPUUsage.TotalUsage - prev.cpuTotal)
-					cpuPct = (usedNanos / (sec * 1e9)) * onlineCPUs * 100.0
+			cpuTotal := stats.CPUStats.CPUUsage.TotalUsage
+			var cpuPct float64
+			if hasPrev && cpuTotal >= prev.cpuTotal {
+				cpuPct = cpuPercent(cpuTotal-prev.cpuTotal, now.Sub(prev.recordedAt))
+			} else if inspectErr == nil && inspect.ContainerJSONBase != nil && inspect.State != nil {
+				// First sample of this run: average since the container started.
+				if started, err := time.Parse(time.RFC3339Nano, inspect.State.StartedAt); err == nil {
+					cpuPct = cpuPercent(cpuTotal, now.Sub(started))
 				}
 			}
-			cpuPct = math.Round(cpuPct*100) / 100
 
 			// Memory
 			memUsed := stats.MemoryStats.Usage
@@ -811,7 +798,7 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 
 			c.prevMetrics[t.cont.ID] = containerMetricSample{
 				recordedAt: now,
-				cpuTotal:   stats.CPUStats.CPUUsage.TotalUsage,
+				cpuTotal:   cpuTotal,
 				rxBytes:    rxBytes,
 				txBytes:    txBytes,
 			}
@@ -855,6 +842,14 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 
 	wg.Wait()
 	return results, nil
+}
+
+// cpuPercent converts CPU nanoseconds used over a period to a percentage, where 100 is one full core.
+func cpuPercent(usedNanos uint64, over time.Duration) float64 {
+	if over <= 0 {
+		return 0
+	}
+	return math.Round(float64(usedNanos)/float64(over)*10000) / 100
 }
 
 // applyRuntime copies what Docker inspect knows about restarts and the last exit. The exit code and
