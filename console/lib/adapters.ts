@@ -344,6 +344,7 @@ export function applyContainerTelemetryToServices(
   );
   if (samples.length === 0) return services;
 
+  const slugs = new Set(services.map((s) => s.slug.trim().toLowerCase()));
   let changed = false;
   const next = services.map((service) => {
     const svcId = service.id.trim().toLowerCase();
@@ -351,38 +352,36 @@ export function applyContainerTelemetryToServices(
     const expectedName = svcSlug ? `tako-app-${svcSlug}` : "";
     const expectedPrefix = expectedName ? `${expectedName}-` : "";
 
-    const match = samples.find((c) => {
+    let own = samples.filter((c) => {
       const sampleId = (c.service_id || "").trim().toLowerCase();
-      if (sampleId && svcId && sampleId === svcId) return true;
-
+      if (sampleId) return sampleId === svcId;
       const sampleSlug = (c.service_slug || "").trim().toLowerCase();
-      if (sampleSlug && svcSlug && sampleSlug === svcSlug) return true;
-
-      if (expectedName) {
+      return sampleSlug !== "" && sampleSlug === svcSlug;
+    });
+    if (own.length === 0 && expectedName) {
+      // The slug of an unlabelled container is a guess from its name. The name of another service
+      // can start with this one's, so its containers stay out.
+      own = samples.filter((c) => {
+        const sampleSlug = (c.service_slug || "").trim().toLowerCase();
+        if (c.service_id || slugs.has(sampleSlug)) return false;
         const containerName = normalizeContainerName(c.name);
-        if (
+        return (
           containerName === expectedName ||
           containerName.startsWith(expectedPrefix)
-        ) {
-          return true;
-        }
-      }
-      return false;
-    });
+        );
+      });
+    }
+    if (own.length === 0) return service;
 
-    if (!match) return service;
-
-    const cpuPercent = Math.round((Number(match.cpu_percent) || 0) * 10) / 10;
-    const memoryMb = Math.round(Number(match.memory_used_mb) || 0);
-    const sampleLimitMb = Math.round(Number(match.memory_limit_mb) || 0);
+    const total = (key: keyof NodeMetricsContainerSample) =>
+      own.reduce((sum, c) => sum + (Number(c[key]) || 0), 0);
+    const cpuPercent = Math.round(total("cpu_percent") * 10) / 10;
+    const memoryMb = Math.round(total("memory_used_mb"));
+    const sampleLimitMb = Math.round(total("memory_limit_mb"));
     const memoryLimitMb =
       sampleLimitMb > 0 ? sampleLimitMb : service.metrics.memoryLimitMb;
-    const networkRxMb = Number(
-      ((Number(match.network_rx_kbps) || 0) / 1024).toFixed(2),
-    );
-    const networkTxMb = Number(
-      ((Number(match.network_tx_kbps) || 0) / 1024).toFixed(2),
-    );
+    const networkRxMb = Number((total("network_rx_kbps") / 1024).toFixed(2));
+    const networkTxMb = Number((total("network_tx_kbps") / 1024).toFixed(2));
 
     if (
       service.metrics.cpuPercent === cpuPercent &&
