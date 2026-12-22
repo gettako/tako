@@ -11,28 +11,46 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 
 ## [0.6.1] - Unreleased
 
+Reliability release: it fixes the critical and high-priority bugs of an audit of the whole codebase. No new features.
+
+**Before you update**
+- Turn SSL on for every domain that must keep HTTPS. The setting was ignored and now counts. (#272)
+- Check domains with a port of their own: traffic now goes to that port. (#272)
+- Set a GitHub webhook secret if you have none, or pushes stop deploying. (#300)
+- Turn path-style on for a self-hosted S3 bucket without wildcard DNS. That setting was ignored too. (#323)
+- Repair Compose stacks with a container that keeps crashing or is unhealthy: their next deploy fails and rolls back. (#248)
+- Update the agent on every node. Most deploy, volume and routing fixes run there.
+
+### Security
+- **The GitHub App could be replaced by a fake one** with a made-up code. Connecting and disconnecting the App now needs an admin and a code that GitHub accepts. (#299)
+- **GitHub webhooks without a configured secret are refused.** They used to be accepted unsigned. If pushes stop deploying, set the webhook secret. (#300)
+- **Anyone signed in could read every setting,** including invitation tokens. Members now get only the settings the console needs for them, without credentials. (#301)
+
 ### Changed
+- **A Compose stack no longer starts on an empty volume while its old data lies unused on the node.** After a service was split or created again, its database came up empty. The deploy now stops, names the old volume and says how to use it or start empty. An unused volume of the same name from another stack stops it too. (#242)
+- **A node refuses a second service with the same name.** Containers and routes carry that name, so the two would replace each other. Services that already share a name are not renamed; give one of them another name. (#250)
+- **Each domain uses its own port and SSL setting.** They were ignored. A domain with SSL off loses HTTPS and its redirect on the next deploy or domain change, so check that setting before you update. Port 80 or 443 on a domain means the port of the service unless the service declares it. (#272)
+- **A Compose deploy is live only once its containers stay up.** It takes about 10 seconds longer, and a stack with a container that crashes, fails or is unhealthy now fails and rolls back, even if that container was broken before. (#248)
+- **Deploys of one service run one after the other,** and a cancelled or timed-out deploy stops on the node without taking the running version down. One that is already switching over finishes. (#253)
+- **Stopping, starting, restarting or maintenance on an offline node answers 502** and leaves the status as it was. It used to say it worked. (#256, #270)
+- **A rollback restores the Compose file, Dockerfile settings, volumes and ports of that deployment,** and only a deployment that once was live can be restored. An edit that failed to deploy is replaced by the restored version. (#260, #261)
+- **An update that cannot go back safely says so.** It ends as `failed` instead of `rolled_back` when the previous version does not really run again, and it does not start when the current image cannot be kept. The first update after this release still uses the old script. (#264)
 - **Volume backups without a bucket stay on the node,** as the console says. They used to go to the default bucket. Existing plans keep uploading to it. (#328)
 - **A service backup fails when its database dump fails or is empty.** It used to be recorded as complete, without the data. Set the database type to `none` to back up only the configuration. (#288)
 - **Buckets with path-style addresses turned off now use `bucket.host` addresses.** The setting was ignored before. Turn path-style on for a self-hosted S3 without wildcard DNS. (#323)
 - A volume backup that takes longer than 25 seconds answers 202 and continues in the background. A second backup of the same volume is refused while one runs. (#286)
-- **A node refuses a second service with the same name.** Containers and routes carry that name, so the two would replace each other. Services that already share a name are not renamed; give one of them another name. (#250)
-- **Stopping, starting, restarting or maintenance on an offline node answers 502** and leaves the status as it was. It used to say it worked. (#256, #270)
-- **A rollback restores the Compose file, Dockerfile settings, volumes and ports of that deployment,** and only a deployment that once was live can be restored. An edit that failed to deploy is replaced by the restored version. (#260, #261)
 - **Disconnecting GitHub disconnects every account of the App,** and the dialog lists them. A GitHub App setup must be finished in the browser tab that started it. (#305, #314)
-- **A Compose stack no longer starts on an empty volume while its old data lies unused on the node.** After a service was split or created again, its database came up empty. The deploy now stops, names the old volume and says how to use it or start empty. An unused volume of the same name from another stack stops it too. Nodes need the updated agent. (#242)
-- **Each domain uses its own port and SSL setting.** They were ignored. A domain with SSL off loses HTTPS and its redirect on the next deploy or domain change, so check that setting before you update. Port 80 or 443 on a domain means the port of the service unless the service declares it. Nodes need the updated agent. (#272)
-- **A Compose deploy is live only once its containers stay up.** It takes about 10 seconds longer, and a stack with a container that crashes, fails or is unhealthy now fails and rolls back, even if that container was broken before. Nodes need the updated agent, as for the next two entries. (#248)
-- **Deploys of one service run one after the other,** and a cancelled or timed-out deploy stops on the node without taking the running version down. One that is already switching over finishes. (#253)
 - **The Traefik files of a worker are those on the worker.** The console used to show and change files on the master instead. Files saved that way stay on the master. A worker's `traefik.yml` is read-only. (#255)
-- **An update that cannot go back safely says so.** It ends as `failed` instead of `rolled_back` when the previous version does not really run again, and it does not start when the current image cannot be kept. The first update after this release still uses the old script. (#264)
 - **Verifying the console domain can fail now.** It used to report success whatever the lookup said. A domain behind a DNS proxy such as Cloudflare's does not verify. (#309)
 - **The audit log names who really did something.** GitHub, Tako itself and requests without a session are no longer recorded as an administrator, and `github_push_deploy` entries are gone because `deploy_service` already covers them. Older entries stay as they are. (#310)
 - **Alerts for a service that is down last until it runs again.** A service in `error` that has a live deployment now alerts too. (#283)
 
 ### Fixed
-- **Cluster snapshots are complete or fail.** A full disk no longer leaves a broken archive that counts as a backup, and two snapshots in the same second no longer overwrite each other. (#259)
+- **Deploying or stopping a service could affect one with a longer name.** With `web` and `web-api` on one node, `web` could still remove the routes of `web-api` or recreate its container without its volumes. (#251, #252)
+- **Deploys no longer report success for something else.** A pinned commit that cannot be checked out fails instead of building the branch tip, a route that cannot be written fails the deploy, and a changed Dockerfile setting rebuilds the image. (#249, #263, #268)
+- **Secret variables stay secret and are not lost.** Variables entered while creating a service are stored, a masked value never replaces the real one, and an edit is saved completely or not at all. Duplicate names are refused. (#298, #302, #304, #312, #322)
 - **A moved service's old containers are really removed.** The master retries until the old node confirms, and the node does not count as drained before that. (#254)
+- **Cluster snapshots are complete or fail.** A full disk no longer leaves a broken archive that counts as a backup, and two snapshots in the same second no longer overwrite each other. (#259)
 - Domain and maintenance changes made while a node is offline are applied when it returns, and the answer says so. (#257)
 - Replacing the domains of a service keeps the old ones when one of the new ones is refused. (#274)
 - A node that reconnects quickly no longer stays offline because its old connection ended later. (#247)
@@ -46,21 +64,15 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - Saving the backup schedule keeps the time of the last snapshot, and a finished snapshot keeps the edited schedule. (#297, #340)
 - A service backup without a bucket no longer claims it was uploaded. (#289)
 - Volume backups that were due while the master was off run once the node is connected. (#285)
-- Volume backups can take up to six hours. They were marked as failed after five minutes. Nodes need the updated agent. (#286)
-- **Anyone signed in could read every setting,** including invitation tokens. Members now get only the settings the console needs for them, without credentials. (#301)
-- **The GitHub App could be replaced by a fake one** with a made-up code. Connecting and disconnecting the App now needs an admin and a code that GitHub accepts. (#299)
-- **GitHub webhooks without a configured secret are refused.** They used to be accepted unsigned. If pushes stop deploying, set the webhook secret. (#300)
+- Volume backups can take up to six hours. They were marked as failed after five minutes. (#286)
 - A push deploys only services that use exactly that repository, not those with a similar name. (#315)
 - Turning auto deploy off for a repository stops deploys on push and survives a sync. (#316)
 - Syncing GitHub repositories reads all of them, not only the first 100, and a failed sync no longer clears the list. (#317)
-- **Deploying or stopping a service could affect one with a longer name.** With `web` and `web-api` on one node, `web` could still remove the routes of `web-api` or recreate its container without its volumes. Nodes need the updated agent, as for the entries below. (#251, #252)
-- **Deploys no longer report success for something else.** A pinned commit that cannot be checked out fails instead of building the branch tip, a route that cannot be written fails the deploy, and a changed Dockerfile setting rebuilds the image. (#249, #263, #268)
 - Deploys wait as long as the health check settings ask for, not 35 seconds. (#267)
 - Per-commit preview addresses are closed during maintenance too. (#271)
 - Domain and maintenance changes no longer send traffic to old revisions of some services. (#276)
 - The revision that just went live is never cleaned up as an old one. (#291)
 - A failed Compose deploy leaves the files of the running stack as they were, so it can still be stopped and removed. (#262)
-- **Secret variables stay secret and are not lost.** Variables entered while creating a service are stored, a masked value never replaces the real one, and an edit is saved completely or not at all. Duplicate names are refused. (#298, #302, #304, #312, #322)
 - Changing variables through the API redeploys the service, whichever endpoint is used. (#293)
 - **Metrics say when they cannot be read** instead of showing invented or empty values, and the cluster chart shows its history again. (#320)
 - Access logs cover all nodes before the limit applies, answer 404 for an unknown service, and no longer include the raw proxy line. (#311, #318, #319)
