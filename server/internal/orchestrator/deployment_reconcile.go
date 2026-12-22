@@ -112,7 +112,7 @@ func (o *Orchestrator) reconcileInterruptedDeployments(ctx context.Context, node
 		return
 	}
 	rows, err := o.db.QueryContext(ctx, `SELECT d.id FROM deployments d JOIN services s ON s.id = d.service_id
-		WHERE s.node_id = ? AND d.status IN ('building', 'deploying')`, nodeID)
+		WHERE COALESCE(NULLIF(d.move_to, ''), s.node_id) = ? AND d.status IN ('building', 'deploying')`, nodeID)
 	if err != nil {
 		return
 	}
@@ -193,7 +193,20 @@ func (o *Orchestrator) resolveInterrupted(ctx context.Context, nodeID, depID str
 	}); err != nil {
 		return false
 	}
-	o.deployQ.cancelPipeline(depID)
+	moveTo := o.moveTarget(ctx, depID)
+	if moveTo != "" && outcome == outcomeLive {
+		o.completeMove(ctx, srv, depID, moveTo)
+	}
+	if running := o.deployQ.cancelPipeline(depID); !running && moveTo != "" && outcome == outcomeFailed {
+		// The master restarted during the move, so no pipeline is left to clean up after it. A new
+		// attempt waits until this is done.
+		wait, release := o.deployQ.enqueue(srv.ID)
+		go func() {
+			defer release()
+			wait()
+			o.abandonMove(context.WithoutCancel(ctx), srv, depID, moveTo)
+		}()
+	}
 	log.Printf("[orchestrator] reconciled interrupted deployment %s on %s: %s (%s)", depID, nodeID, status, reason)
 
 	serviceStatus := ""

@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { DomainAuthDialog } from "@/components/services/domain-auth-dialog"
+import { MoveNodeDialog } from "@/components/services/move-node-dialog"
 import { MoveServiceDialog } from "@/components/services/move-service-dialog"
 import { PasteEnvDialog } from "@/components/services/paste-env-dialog"
 import { ServiceIconSettings } from "@/components/services/service-icon-settings"
@@ -411,6 +412,7 @@ export function ServiceSettingsView({
   // Delete dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
   const [moveDialogOpen, setMoveDialogOpen] = React.useState(false)
+  const [moveNodeDialogOpen, setMoveNodeDialogOpen] = React.useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = React.useState("")
   const [deleteError, setDeleteError] = React.useState<string | null>(null)
   const [isDeleting, setIsDeleting] = React.useState(false)
@@ -2436,6 +2438,29 @@ export function ServiceSettingsView({
                   </Button>
                 </div>
 
+                {nodes.length > 1 && (
+                  <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <div className="text-xs font-bold text-foreground">
+                        Move to another node
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        For services without volumes. Domains need new DNS
+                        records.
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setMoveNodeDialogOpen(true)}
+                      className="text-xs"
+                    >
+                      Move to node
+                    </Button>
+                  </div>
+                )}
+
                 <div className="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="text-xs font-bold text-destructive">
@@ -2775,6 +2800,12 @@ export function ServiceSettingsView({
           </form>
         </DialogContent>
       </Dialog>
+
+      <MoveNodeDialog
+        service={service}
+        open={moveNodeDialogOpen}
+        onOpenChange={setMoveNodeDialogOpen}
+      />
 
       <MoveServiceDialog
         service={service}
