@@ -352,7 +352,7 @@ const DEFAULT_SETTINGS: PlatformSettings = {
     enabled: false,
     frequency: "daily",
     timeUtc: "03:00",
-    retentionDays: 14,
+    retentionDays: 30,
     destinationBucketId: "",
   },
 }
@@ -522,7 +522,7 @@ function mapSettings(
         stored.backupSchedule?.frequency ||
         "daily",
       retentionDays: Number(
-        schedule.retentionDays ?? stored.backupSchedule?.retentionDays ?? 14
+        schedule.retentionDays ?? stored.backupSchedule?.retentionDays ?? 30
       ),
       lastBackupAt:
         (schedule.lastBackupAt as string) ||

@@ -5,17 +5,23 @@ import {
   AlertTriangle,
   Archive,
   Check,
-  CheckCircle2,
   Copy,
+  Download,
   FileArchive,
   Loader2,
+  Pin,
   RotateCcw,
   RotateCw,
   Save,
+  Trash2,
 } from "lucide-react"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
+import {
+  DeleteSnapshotDialog,
+  DownloadSnapshotDialog,
+} from "@/components/settings/snapshot-dialogs"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -40,13 +46,16 @@ import { usePlatformData } from "@/context/platform-data-context"
 import {
   useSnapshots,
   useCreateSnapshot,
+  usePinSnapshot,
   useRestoreSnapshot,
   useUpdateBackupSchedule,
 } from "@/hooks/use-settings"
 import { useZodForm } from "@/hooks/use-zod-form"
+import { formatBytes } from "@/lib/adapters"
 import { copyToClipboard } from "@/lib/clipboard"
+import { snapshotLocation, snapshotOrigin } from "@/lib/snapshots"
 import { isValidTime } from "@/lib/validation"
-import { ClusterSnapshot, S3BucketConfig } from "@/types/platform"
+import { ClusterSnapshot, S3BucketConfig, USER_ROLE } from "@/types/platform"
 
 const backupScheduleSchema = z
   .object({
@@ -56,9 +65,11 @@ const backupScheduleSchema = z
     retentionDays: z.string().trim(),
   })
   .superRefine((values, context) => {
-    if (!values.enabled) return
-
-    if (values.frequency !== "hourly" && !isValidTime(values.timeUtc)) {
+    if (
+      values.enabled &&
+      values.frequency !== "hourly" &&
+      !isValidTime(values.timeUtc)
+    ) {
       context.addIssue({
         code: "custom",
         path: ["timeUtc"],
@@ -105,11 +116,18 @@ const FREQUENCY_OPTIONS: SelectOption[] = [
 ]
 
 export function BackupsPanel() {
-  const { settings } = usePlatformData()
+  const { settings, currentUser } = usePlatformData()
   const { data: snapshots = [], isPending: isSnapshotsPending } = useSnapshots()
   const createSnapshotMutation = useCreateSnapshot()
   const restoreSnapshotMutation = useRestoreSnapshot()
   const updateBackupScheduleMutation = useUpdateBackupSchedule()
+  const pinSnapshotMutation = usePinSnapshot()
+  const [deleting, setDeleting] = React.useState<ClusterSnapshot | null>(null)
+  const [downloading, setDownloading] = React.useState<ClusterSnapshot | null>(
+    null
+  )
+  const isAdmin =
+    currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
 
   const s3Buckets = settings.s3Buckets ?? EMPTY_BUCKETS
   // With no bucket a snapshot lives on the disk it protects.
@@ -121,7 +139,7 @@ export function BackupsPanel() {
     enabled: false,
     frequency: "daily" as const,
     timeUtc: "02:00",
-    retentionDays: 14,
+    retentionDays: 30,
   }
 
   // Schedule Form State
@@ -305,17 +323,17 @@ export function BackupsPanel() {
               </Field>
 
               <Field data-invalid={Boolean(errors.retentionDays)}>
-                <FieldLabel className="text-xs">
-                  Retention Count (Days)
+                <FieldLabel htmlFor="backup-retention" className="text-xs">
+                  Keep snapshots for (days)
                 </FieldLabel>
                 <Input
+                  id="backup-retention"
                   type="number"
                   value={retentionDays}
                   onChange={(e) => {
                     setRetentionDays(e.target.value)
                     clearError("retentionDays")
                   }}
-                  disabled={!enabled}
                   aria-invalid={Boolean(errors.retentionDays)}
                   aria-describedby={
                     errors.retentionDays ? "backup-retention-error" : undefined
@@ -331,7 +349,10 @@ export function BackupsPanel() {
             <p className="text-xs text-muted-foreground">
               {s3Buckets.length === 0
                 ? "Snapshots stay on this server until a bucket is added under S3 Object Storage."
-                : "A copy goes to the default S3 bucket. Snapshots are not encrypted, so keep that bucket private. Retention deletes local copies only; copies already in S3 stay there."}
+                : "A copy goes to the default S3 bucket. Snapshots are not encrypted, so keep that bucket private."}{" "}
+              Older snapshots are deleted from every place they are stored,
+              whether or not the schedule is on. The 3 newest and pinned ones
+              stay.
             </p>
 
             <div className="flex justify-end pt-2">
@@ -358,23 +379,29 @@ export function BackupsPanel() {
         <SettingsSectionHeader
           icon={FileArchive}
           title="Cluster Snapshots History"
-          description="Available snapshot archives in storage. You can inspect checksums or validate and restore cluster state."
+          description={
+            snapshots.length === 0
+              ? undefined
+              : `${snapshots.length} ${snapshots.length === 1 ? "snapshot" : "snapshots"}, ${formatBytes(
+                  snapshots.reduce((sum, snap) => sum + snap.sizeBytes, 0)
+                )} in total. Kept for ${currentSchedule.retentionDays} days.`
+          }
         />
+
+        {pinSnapshotMutation.error && (
+          <p role="alert" className="text-xs text-destructive">
+            {pinSnapshotMutation.error.message}
+          </p>
+        )}
 
         <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
           <div className="overflow-x-auto">
-            <table className="table-bleed w-full min-w-[640px] text-left font-mono text-xs">
+            <table className="table-bleed w-full min-w-[560px] text-left font-mono text-xs">
               <thead className="tk-label border-b border-border text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-2.5 font-semibold">
-                    Snapshot Archive
-                  </th>
+                  <th className="px-4 py-2.5 font-semibold">Taken</th>
                   <th className="px-4 py-2.5 font-semibold">Size</th>
-                  <th className="px-4 py-2.5 font-semibold">
-                    SHA-256 Checksum
-                  </th>
-                  <th className="px-4 py-2.5 font-semibold">Created</th>
-                  <th className="px-4 py-2.5 font-semibold">Status</th>
+                  <th className="px-4 py-2.5 font-semibold">Stored in</th>
                   <th className="px-4 py-2.5 text-right font-semibold">
                     Actions
                   </th>
@@ -384,7 +411,7 @@ export function BackupsPanel() {
                 {snapshots.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={4}
                       className="px-4 py-8 text-center font-sans text-xs text-muted-foreground"
                     >
                       No backup snapshots found. Click &ldquo;Create Snapshot
@@ -397,79 +424,128 @@ export function BackupsPanel() {
                       key={snap.id}
                       className="transition-colors hover:bg-muted/20"
                     >
-                      <td className="px-4 py-3 font-semibold text-foreground">
-                        <div className="flex items-center gap-2">
-                          <Archive className="size-3.5 shrink-0 text-primary" />
-                          <span className="truncate">{snap.filename}</span>
-                        </div>
-                        {snap.label && (
-                          <p className="mt-0.5 truncate pl-5 text-xs font-normal text-muted-foreground">
-                            {snap.label}
+                      <td className="px-4 py-3" title={snap.filename}>
+                        <time
+                          dateTime={snap.takenAt}
+                          className="font-semibold text-foreground"
+                        >
+                          {new Date(snap.takenAt).toLocaleString()}
+                        </time>
+                        <p className="mt-0.5 font-sans text-muted-foreground">
+                          {[snapshotOrigin(snap), snap.createdAt]
+                            .filter(Boolean)
+                            .join(", ")}
+                        </p>
+                      </td>
+
+                      <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
+                        {formatBytes(snap.sizeBytes)}
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <span className="font-sans text-muted-foreground">
+                          {snapshotLocation(snap)}
+                        </span>
+                        {snap.s3Error && (
+                          <p
+                            title={snap.s3Error}
+                            className="font-sans text-amber-700 dark:text-amber-500"
+                          >
+                            S3 upload failed
                           </p>
                         )}
                       </td>
 
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {snap.sizeMb.toFixed(1)} MB
-                      </td>
-
-                      <td
-                        className="max-w-[140px] px-4 py-3 text-muted-foreground/80"
-                        aria-label="SHA-256 Checksum"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate text-xs">
-                            {snap.checksum.replace("sha256:", "").slice(0, 16)}
-                            ...
-                          </span>
-                          <button
-                            type="button"
-                            aria-label={
-                              copiedChecksum === snap.id
-                                ? "Copied checksum"
-                                : `Copy checksum for ${snap.filename}`
-                            }
-                            onClick={() =>
-                              handleCopyChecksum(snap.id, snap.checksum)
-                            }
-                            className="text-muted-foreground hover:text-foreground"
-                            title={
-                              copiedChecksum === snap.id
-                                ? "Copied checksum"
-                                : "Copy Checksum"
-                            }
-                          >
-                            {copiedChecksum === snap.id ? (
-                              <Check className="size-3 text-emerald-500" />
-                            ) : (
-                              <Copy className="size-3" />
-                            )}
-                          </button>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3 text-xs text-muted-foreground">
-                        {snap.createdAt}
-                      </td>
-
                       <td className="px-4 py-3">
-                        <span className="py-0.2 inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-1.5 text-xs text-emerald-500">
-                          <CheckCircle2 className="size-2.5" />
-                          <span className="capitalize">{snap.status}</span>
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-3 text-right">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="xs"
-                          onClick={() => handleOpenRestore(snap)}
-                          className="gap-1 border-amber-500/30 text-xs text-amber-500 hover:bg-amber-500/10"
-                        >
-                          <RotateCcw className="size-3" />
-                          <span>Restore</span>
-                        </Button>
+                        {isAdmin && (
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label={`Copy checksum of ${snap.filename}`}
+                              title={
+                                copiedChecksum === snap.id
+                                  ? "Copied"
+                                  : `Copy checksum ${snap.checksum}`
+                              }
+                              disabled={!snap.checksum}
+                              onClick={() =>
+                                handleCopyChecksum(snap.id, snap.checksum)
+                              }
+                              className="text-muted-foreground"
+                            >
+                              {copiedChecksum === snap.id ? (
+                                <Check />
+                              ) : (
+                                <Copy />
+                              )}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-pressed={snap.pinned}
+                              aria-label={`Pin ${snap.filename}`}
+                              title={
+                                snap.pinned
+                                  ? "Pinned: kept past the retention"
+                                  : "Pin, so retention keeps it"
+                              }
+                              disabled={pinSnapshotMutation.isPending}
+                              onClick={() =>
+                                pinSnapshotMutation.mutate({
+                                  id: snap.id,
+                                  pinned: !snap.pinned,
+                                })
+                              }
+                              className={
+                                snap.pinned
+                                  ? "text-primary"
+                                  : "text-muted-foreground"
+                              }
+                            >
+                              <Pin
+                                className={snap.pinned ? "fill-current" : ""}
+                              />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label={`Download ${snap.filename}`}
+                              title="Download"
+                              disabled={snap.locations.length === 0}
+                              onClick={() => setDownloading(snap)}
+                              className="text-muted-foreground"
+                            >
+                              <Download />
+                            </Button>
+                            <span title={snap.locked || "Delete"}>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-xs"
+                                aria-label={`Delete ${snap.filename}`}
+                                disabled={Boolean(snap.locked)}
+                                onClick={() => setDeleting(snap)}
+                                className="text-muted-foreground hover:text-destructive"
+                              >
+                                <Trash2 />
+                              </Button>
+                            </span>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              onClick={() => handleOpenRestore(snap)}
+                              className="ml-1 gap-1 border-amber-500/30 text-xs text-amber-700 hover:bg-amber-500/10 dark:text-amber-500"
+                            >
+                              <RotateCcw className="size-3" />
+                              <span>Restore</span>
+                            </Button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))
@@ -479,6 +555,15 @@ export function BackupsPanel() {
           </div>
         </div>
       </div>
+
+      <DeleteSnapshotDialog
+        snapshot={deleting}
+        onClose={() => setDeleting(null)}
+      />
+      <DownloadSnapshotDialog
+        snapshot={downloading}
+        onClose={() => setDownloading(null)}
+      />
 
       {/* Restore Snapshot Confirmation Modal */}
       <Dialog open={restoreModalOpen} onOpenChange={setRestoreModalOpen}>
@@ -494,8 +579,8 @@ export function BackupsPanel() {
                 {selectedSnapshot?.filename}
               </div>
               <p className="text-xs font-medium text-destructive">
-                Warning: Restoring will overwrite the master database
-                and return services to this snapshot.
+                Warning: Restoring will overwrite the master database and return
+                services to this snapshot.
               </p>
               <div className="pt-2">
                 <label

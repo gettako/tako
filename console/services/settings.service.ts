@@ -2,6 +2,7 @@ import { withDeployDrain } from "@/lib/drain"
 import {
   apiDelete,
   apiGet,
+  apiPatch,
   apiPost,
   apiPut,
   type ApiRegistry,
@@ -91,6 +92,19 @@ export async function createSnapshot(): Promise<ClusterSnapshot> {
 
 export async function restoreSnapshot(snapshotId: string): Promise<void> {
   await apiPost("/backups/restore", { snapshotId })
+}
+
+export async function deleteSnapshot(snapshotId: string): Promise<void> {
+  await apiDelete(`/backups/snapshots/${encodeURIComponent(snapshotId)}`)
+}
+
+export async function pinSnapshot(
+  snapshotId: string,
+  pinned: boolean
+): Promise<void> {
+  await apiPatch(`/backups/snapshots/${encodeURIComponent(snapshotId)}`, {
+    pinned,
+  })
 }
 
 export async function updateBackupSchedule(

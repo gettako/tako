@@ -1,0 +1,384 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/store/db"
+)
+
+const (
+	snapshotManual    = "manual"
+	snapshotScheduled = "scheduled"
+	snapshotPreUpdate = "pre_update"
+
+	snapshotFilePrefix = "tako-cluster-snapshot-"
+
+	defaultSnapshotRetentionDays = 30
+	// minKeptSnapshots survive retention whatever their age, so a schedule that has been off for
+	// long does not cost the last backups.
+	minKeptSnapshots = 3
+)
+
+// snapshotCatalogMu guards the read-change-write of the catalog, which is one JSON setting.
+var snapshotCatalogMu sync.Mutex
+
+func updateSnapshotCatalog(ctx context.Context, orch *orchestrator.Orchestrator, change func([]ClusterBackupSnapshot) []ClusterBackupSnapshot) {
+	snapshotCatalogMu.Lock()
+	defer snapshotCatalogMu.Unlock()
+	list := change(listStoredSnapshots(ctx, orch))
+	for i := range list {
+		list[i].Locations, list[i].Locked = nil, ""
+	}
+	data, err := json.Marshal(list)
+	if err != nil {
+		return
+	}
+	if _, err := orch.Queries().SetSetting(ctx, db.SetSettingParams{Key: "cluster_backup_snapshots", Value: string(data)}); err != nil {
+		log.Printf("[tako-backups] failed to save the snapshot catalog: %v", err)
+	}
+}
+
+func listStoredSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) []ClusterBackupSnapshot {
+	row, err := orch.Queries().GetSetting(ctx, "cluster_backup_snapshots")
+	if err == nil && row.Value != "" {
+		var list []ClusterBackupSnapshot
+		if err := json.Unmarshal([]byte(row.Value), &list); err == nil {
+			return list
+		}
+	}
+	return []ClusterBackupSnapshot{}
+}
+
+// snapshotBucket is the bucket holding the snapshot's copy: the one it was uploaded to, or the
+// default for a snapshot that predates that record.
+func snapshotBucket(ctx context.Context, orch *orchestrator.Orchestrator, s ClusterBackupSnapshot) *S3BucketConfig {
+	return selectTargetS3Bucket(ctx, orch, s.S3BucketID)
+}
+
+// listAllSnapshots merges the catalog with what is in the default bucket, newest first. The error
+// says the bucket could not be read, in which case S3 copies are taken from the catalog.
+func listAllSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) ([]ClusterBackupSnapshot, error) {
+	bucket := selectTargetS3Bucket(ctx, orch)
+	remote, listErr := listS3Snapshots(ctx, bucket)
+	if listErr != nil {
+		log.Printf("[tako-backups] warning: failed to list remote S3 snapshots: %v", listErr)
+	}
+	inBucket := map[string]bool{}
+	for _, r := range remote {
+		inBucket[r.Filename] = true
+	}
+	buckets, _ := loadS3Buckets(ctx, orch)
+
+	backupDir := getBackupDir()
+	merged := listStoredSnapshots(ctx, orch)
+	seen := map[string]bool{}
+	for i := range merged {
+		s := &merged[i]
+		seen[s.Filename] = true
+		if s.Source == "" {
+			s.Source = "local"
+		}
+		s.Locations = nil
+		if isSafeSnapshotFilename(s.Filename) {
+			if _, err := os.Stat(filepath.Join(backupDir, s.Filename)); err == nil {
+				s.Locations = append(s.Locations, "local")
+			}
+		}
+		recorded := s.S3BucketID != "" && slices.ContainsFunc(buckets, func(b S3BucketConfig) bool { return b.ID == s.S3BucketID })
+		listed := bucket != nil && listErr == nil && (s.S3BucketID == "" || s.S3BucketID == bucket.ID)
+		if inBucket[s.Filename] || (recorded && !listed) {
+			s.Locations = append(s.Locations, "s3")
+			s.S3Error = ""
+		}
+	}
+	for _, r := range remote {
+		if !seen[r.Filename] {
+			merged = append(merged, r)
+		}
+	}
+	sort.SliceStable(merged, func(i, j int) bool { return snapshotTime(merged[i]).After(snapshotTime(merged[j])) })
+	return merged, listErr
+}
+
+func snapshotTime(s ClusterBackupSnapshot) time.Time {
+	t, _ := time.Parse(time.RFC3339, s.CreatedAt)
+	return t
+}
+
+// lockSnapshots marks the snapshots that must not be deleted. list is newest first.
+func lockSnapshots(list []ClusterBackupSnapshot) {
+	updating := runningUpdateSnapshot()
+	for i := range list {
+		if updating != "" && list[i].ID == updating {
+			list[i].Locked = "The update that is running may roll back to it."
+		}
+	}
+	for i := range list {
+		if len(list[i].Locations) > 0 {
+			if list[i].Locked == "" {
+				list[i].Locked = "It is the newest snapshot. Take another one first."
+			}
+			return
+		}
+	}
+}
+
+// runningUpdateSnapshot returns the snapshot taken for the update in progress, or "".
+func runningUpdateSnapshot() string {
+	dir := otaDataDir()
+	if dir == "" {
+		return ""
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "ota-run.json"))
+	if err != nil {
+		return ""
+	}
+	var run OTARun
+	if json.Unmarshal(b, &run) != nil || run.State != "running" {
+		return ""
+	}
+	return run.SnapshotID
+}
+
+// deleteSnapshotCopies removes every copy of s and names the ones that are still there. The catalog
+// entry goes only when no copy is left, so nothing becomes invisible.
+func deleteSnapshotCopies(ctx context.Context, orch *orchestrator.Orchestrator, s ClusterBackupSnapshot) error {
+	if !isSafeSnapshotFilename(s.Filename) {
+		return fmt.Errorf("invalid snapshot filename: %s", s.Filename)
+	}
+	var failed []error
+	for _, location := range s.Locations {
+		var err error
+		if location == "s3" {
+			err = deleteS3Object(ctx, snapshotBucket(ctx, orch, s), s.Filename)
+		} else if err = os.Remove(filepath.Join(getBackupDir(), s.Filename)); os.IsNotExist(err) {
+			err = nil
+		}
+		if err != nil {
+			failed = append(failed, fmt.Errorf("the %s copy could not be deleted: %w", map[string]string{"s3": "S3", "local": "local"}[location], err))
+		}
+	}
+	if err := errors.Join(failed...); err != nil {
+		return err
+	}
+	updateSnapshotCatalog(ctx, orch, func(list []ClusterBackupSnapshot) []ClusterBackupSnapshot {
+		return slices.DeleteFunc(list, func(e ClusterBackupSnapshot) bool { return e.Filename == s.Filename })
+	})
+	return nil
+}
+
+// snapshotRetentionDays is the retention in effect. It does not depend on the schedule being on.
+func snapshotRetentionDays(ctx context.Context, orch *orchestrator.Orchestrator) int {
+	var sched BackupScheduleConfig
+	if row, err := orch.Queries().GetSetting(ctx, "backup_schedule"); err == nil {
+		_ = json.Unmarshal([]byte(row.Value), &sched)
+	}
+	if sched.RetentionDays <= 0 {
+		return defaultSnapshotRetentionDays
+	}
+	return sched.RetentionDays
+}
+
+// pruneSnapshots deletes snapshots past the retention, S3 copies included. It leaves alone the
+// newest few, pinned ones, and archives in the bucket that this server has no record of, since
+// another cluster may share it.
+func pruneSnapshots(ctx context.Context, orch *orchestrator.Orchestrator, now time.Time) {
+	adoptLocalSnapshots(ctx, orch)
+	list, err := listAllSnapshots(ctx, orch)
+	if err != nil {
+		return // without the listing a copy could be missed; the next run tries again
+	}
+	lockSnapshots(list)
+	known := map[string]bool{}
+	for _, s := range listStoredSnapshots(ctx, orch) {
+		known[s.Filename] = true
+	}
+	days := snapshotRetentionDays(ctx, orch)
+	cutoff := now.AddDate(0, 0, -days)
+	kept := 0
+	for _, s := range list {
+		if len(s.Locations) > 0 && known[s.Filename] && kept < minKeptSnapshots {
+			kept++
+			continue
+		}
+		created := snapshotTime(s)
+		if !known[s.Filename] || s.Pinned || s.Locked != "" || created.IsZero() || !created.Before(cutoff) {
+			continue
+		}
+		if err := deleteSnapshotCopies(ctx, orch, s); err != nil {
+			log.Printf("[tako-backups] retention: %s: %v", s.Filename, err)
+			continue
+		}
+		_, _ = orch.RecordAudit(ctx, orchestrator.AuditLogInput{
+			Action: "prune_backup_snapshot", TargetType: "cluster", TargetID: s.ID, TargetName: s.Filename,
+			Metadata: map[string]any{"locations": s.Locations, "retentionDays": days},
+		})
+	}
+}
+
+// adoptLocalSnapshots adds archives on this server's disk that the catalog lost, so they show up
+// and age out. Older versions dropped entries past the fiftieth and left their files behind.
+func adoptLocalSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) {
+	paths, _ := filepath.Glob(filepath.Join(getBackupDir(), snapshotFilePrefix+"*.tar.gz"))
+	known := map[string]bool{}
+	for _, s := range listStoredSnapshots(ctx, orch) {
+		known[s.Filename] = true
+	}
+	var found []ClusterBackupSnapshot
+	for _, path := range paths {
+		name := filepath.Base(path)
+		stamp := strings.TrimSuffix(strings.TrimPrefix(name, snapshotFilePrefix), ".tar.gz")
+		created, err := time.Parse("2006-01-02-150405", stamp)
+		// A file this young may belong to a snapshot that is still being written.
+		if known[name] || err != nil || time.Since(created) < time.Hour {
+			continue
+		}
+		fi, err := os.Stat(path)
+		if err != nil {
+			continue
+		}
+		found = append(found, ClusterBackupSnapshot{
+			ID: "local-" + stamp, Filename: name, SizeBytes: fi.Size(),
+			SizeMb: float64(fi.Size()*100/(1024*1024)) / 100, Status: "completed",
+			CreatedAt: created.Format(time.RFC3339),
+		})
+	}
+	if len(found) > 0 {
+		updateSnapshotCatalog(ctx, orch, func(list []ClusterBackupSnapshot) []ClusterBackupSnapshot { return append(list, found...) })
+	}
+}
+
+// findSnapshot answers 404 itself when the snapshot in the URL does not exist.
+func findSnapshot(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator) (ClusterBackupSnapshot, bool) {
+	list, _ := listAllSnapshots(r.Context(), orch)
+	lockSnapshots(list)
+	for _, s := range list {
+		if s.ID == chi.URLParam(r, "id") {
+			return s, true
+		}
+	}
+	RespondError(w, http.StatusNotFound, "snapshot not found")
+	return ClusterBackupSnapshot{}, false
+}
+
+func handlePinSnapshot(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Pinned *bool `json:"pinned"`
+		}
+		if err := DecodeJSON(r, &req); err != nil || req.Pinned == nil {
+			RespondError(w, http.StatusBadRequest, "pinned is required")
+			return
+		}
+		snap, ok := findSnapshot(w, r, orch)
+		if !ok {
+			return
+		}
+		snap.Pinned = *req.Pinned
+		updateSnapshotCatalog(r.Context(), orch, func(list []ClusterBackupSnapshot) []ClusterBackupSnapshot {
+			for i := range list {
+				if list[i].Filename == snap.Filename {
+					list[i].Pinned = snap.Pinned
+					return list
+				}
+			}
+			return append(list, snap) // known only from the bucket until now
+		})
+		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			Action: "pin_backup_snapshot", TargetType: "cluster", TargetID: snap.ID, TargetName: snap.Filename,
+			Metadata: map[string]any{"pinned": snap.Pinned},
+		})
+		RespondJSON(w, http.StatusOK, snap)
+	}
+}
+
+func handleDeleteSnapshot(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		snap, ok := findSnapshot(w, r, orch)
+		if !ok {
+			return
+		}
+		if snap.Locked != "" {
+			RespondError(w, http.StatusConflict, "This snapshot cannot be deleted. "+snap.Locked)
+			return
+		}
+		err := deleteSnapshotCopies(r.Context(), orch, snap)
+		meta := map[string]any{"locations": snap.Locations, "sizeMb": snap.SizeMb}
+		if err != nil {
+			meta["error"] = err.Error()
+		}
+		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			Action: "delete_backup_snapshot", TargetType: "cluster", TargetID: snap.ID, TargetName: snap.Filename, Metadata: meta,
+		})
+		if err != nil {
+			RespondError(w, http.StatusBadGateway, "Not fully deleted: "+err.Error())
+			return
+		}
+		RespondNoContent(w)
+	}
+}
+
+// handleDownloadSnapshot streams the archive through the server, from S3 when there is no local copy.
+func handleDownloadSnapshot(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		snap, ok := findSnapshot(w, r, orch)
+		if !ok {
+			return
+		}
+		if !isSafeSnapshotFilename(snap.Filename) || len(snap.Locations) == 0 {
+			RespondError(w, http.StatusNotFound, "no copy of this snapshot is left")
+			return
+		}
+		var body io.ReadCloser
+		var size int64
+		if snap.Locations[0] == "local" {
+			f, err := os.Open(filepath.Join(getBackupDir(), snap.Filename))
+			if err != nil {
+				RespondError(w, http.StatusInternalServerError, "could not open the snapshot")
+				return
+			}
+			if fi, err := f.Stat(); err == nil {
+				size = fi.Size()
+			}
+			body = f
+		} else {
+			resp, err := openSnapshotFromS3(r.Context(), snapshotBucket(r.Context(), orch, snap), snap.Filename)
+			if err != nil {
+				RespondError(w, http.StatusBadGateway, "could not read the snapshot from S3: "+err.Error())
+				return
+			}
+			body, size = resp.Body, resp.ContentLength
+		}
+		defer body.Close()
+
+		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			Action: "download_backup_snapshot", TargetType: "cluster", TargetID: snap.ID, TargetName: snap.Filename,
+			Metadata: map[string]any{"from": snap.Locations[0]},
+		})
+		w.Header().Set("Content-Type", "application/gzip")
+		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", snap.Filename))
+		w.Header().Set("Cache-Control", "no-store")
+		if size > 0 {
+			w.Header().Set("Content-Length", fmt.Sprint(size))
+		}
+		if _, err := io.Copy(w, body); err != nil {
+			log.Printf("[tako-backups] download of %s stopped: %v", snap.Filename, err)
+		}
+	}
+}

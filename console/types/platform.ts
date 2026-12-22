@@ -572,10 +572,19 @@ export interface ClusterSnapshot {
   id: string;
   filename: string;
   sizeMb: number;
+  sizeBytes: number;
   checksum: string;
   status: "completed" | "failed" | "in_progress";
   label?: string;
+  origin?: "manual" | "scheduled" | "pre_update";
+  pinned: boolean;
+  /** Why it cannot be deleted. */
+  locked?: string;
+  locations: ("local" | "s3")[];
+  s3Error?: string;
   createdAt: string;
+  /** createdAt as an ISO timestamp. */
+  takenAt: string;
 }
 
 export interface ServiceBackupConfig {

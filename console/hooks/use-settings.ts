@@ -7,6 +7,7 @@ import {
   checkSystemVersion,
   createSnapshot,
   deleteDockerRegistry,
+  deleteSnapshot,
   deleteUser,
   disconnectGitProvider,
   getGitProviders,
@@ -18,6 +19,7 @@ import {
   getSystemVersion,
   getUserInvites,
   getUsers,
+  pinSnapshot,
   restoreSnapshot,
   revokeUserInvite,
   syncGitRepos,
@@ -83,6 +85,28 @@ export function useCreateSnapshot() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.snapshots() })
     },
+  })
+}
+
+export function useDeleteSnapshot() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) => deleteSnapshot(id),
+    // After a partial failure one copy is gone too.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: settingsKeys.snapshots() }),
+  })
+}
+
+export function usePinSnapshot() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, pinned }: { id: string; pinned: boolean }) =>
+      pinSnapshot(id, pinned),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: settingsKeys.snapshots() }),
   })
 }
 

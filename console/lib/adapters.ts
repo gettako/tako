@@ -776,6 +776,7 @@ export function adaptSnapshot(snapshot: ApiSnapshot): ClusterSnapshot {
     id: snapshot.id,
     filename: snapshot.filename,
     sizeMb: snapshot.sizeMb,
+    sizeBytes: snapshot.sizeBytes,
     checksum: snapshot.checksum,
     status:
       snapshot.status === "completed"
@@ -784,6 +785,12 @@ export function adaptSnapshot(snapshot: ApiSnapshot): ClusterSnapshot {
           ? "failed"
           : "in_progress",
     label: snapshot.label,
+    origin: snapshot.origin,
+    pinned: snapshot.pinned ?? false,
+    locked: snapshot.locked,
+    locations: snapshot.locations ?? [],
+    s3Error: snapshot.s3Error,
     createdAt: formatRelativeTime(snapshot.createdAt),
+    takenAt: snapshot.createdAt,
   };
 }

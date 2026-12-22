@@ -18,7 +18,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -41,6 +41,16 @@ type ClusterBackupSnapshot struct {
 	Source    string  `json:"source,omitempty"`
 	Label     string  `json:"label,omitempty"` // why it was taken, for example the channel and build it was taken on
 	CreatedAt string  `json:"createdAt"`
+	// Origin is what took it: manual, scheduled or pre_update. Empty when that was not recorded.
+	Origin string `json:"origin,omitempty"`
+	Pinned bool   `json:"pinned,omitempty"`
+	// S3BucketID is the configured bucket the copy was uploaded to, and S3Error why there is none.
+	S3BucketID string `json:"s3BucketId,omitempty"`
+	S3Error    string `json:"s3Error,omitempty"`
+	// Locations is where a copy exists now: local, s3 or both. Worked out when listing.
+	Locations []string `json:"locations,omitempty"`
+	// Locked says why the snapshot cannot be deleted. Worked out when listing.
+	Locked string `json:"locked,omitempty"`
 }
 
 // S3BucketConfig contains connection credentials for S3/MinIO compatible object storage.
@@ -72,7 +82,8 @@ func registerBackupRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	r.Route("/backups", func(r chi.Router) {
 		// GET /api/v1/backups/snapshots
 		r.Get("/snapshots", func(w http.ResponseWriter, r *http.Request) {
-			snapshots := listAllSnapshots(r.Context(), orch)
+			snapshots, _ := listAllSnapshots(r.Context(), orch)
+			lockSnapshots(snapshots)
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(snapshots)
 		})
@@ -95,6 +106,10 @@ func registerBackupRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				"snapshot":       snap,
 			})
 		})
+
+		r.With(RequireAdmin).Patch("/snapshots/{id}", handlePinSnapshot(orch))
+		r.With(RequireAdmin).Delete("/snapshots/{id}", handleDeleteSnapshot(orch))
+		r.With(RequireAdmin).Get("/snapshots/{id}/download", handleDownloadSnapshot(orch))
 
 		// POST /api/v1/backups/restore
 		r.With(RequireAdmin).Post("/restore", func(w http.ResponseWriter, r *http.Request) {
@@ -124,12 +139,16 @@ func registerBackupRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 // ExecuteSnapshot performs an online SQLite snapshot via VACUUM INTO, archives it to .tar.gz,
 // optionally syncs with default S3 destination, and updates cluster_settings.
 func ExecuteSnapshot(ctx context.Context, orch *orchestrator.Orchestrator) (*ClusterBackupSnapshot, error) {
-	return ExecuteLabeledSnapshot(ctx, orch, "")
+	return takeSnapshot(ctx, orch, snapshotManual, "")
 }
 
-// ExecuteLabeledSnapshot is ExecuteSnapshot with a label that is kept in the snapshot list and the
-// audit log, so a snapshot taken before a risky step says what it was taken before.
+// ExecuteLabeledSnapshot takes the snapshot that precedes an update. The label is kept in the
+// snapshot list and the audit log, so it says what it was taken before.
 func ExecuteLabeledSnapshot(ctx context.Context, orch *orchestrator.Orchestrator, label string) (*ClusterBackupSnapshot, error) {
+	return takeSnapshot(ctx, orch, snapshotPreUpdate, label)
+}
+
+func takeSnapshot(ctx context.Context, orch *orchestrator.Orchestrator, origin, label string) (*ClusterBackupSnapshot, error) {
 	start := time.Now()
 	now := start.UTC()
 	dateStr := now.Format("2006-01-02-150405")
@@ -195,27 +214,23 @@ func ExecuteLabeledSnapshot(ctx context.Context, orch *orchestrator.Orchestrator
 		Checksum:  checksum,
 		Status:    "completed",
 		Label:     label,
+		Origin:    origin,
 		CreatedAt: now.Format(time.RFC3339),
 	}
 
 	// Optional S3 destination upload
-	if err := uploadSnapshotToS3(ctx, orch, archivePath, filename); err != nil {
-		log.Printf("[tako-backups] warning: s3 sync skipped or failed: %v", err)
+	if bucket := selectTargetS3Bucket(ctx, orch); bucket != nil {
+		if err := uploadSnapshotToS3(ctx, orch, archivePath, filename, bucket.ID); err != nil {
+			log.Printf("[tako-backups] warning: s3 sync failed: %v", err)
+			snapshot.S3Error = err.Error()
+		} else {
+			snapshot.S3BucketID = bucket.ID
+		}
 	}
 
-	// Record in cluster_settings table
-	existing := listStoredSnapshots(ctx, orch)
-	updatedList := append([]ClusterBackupSnapshot{snapshot}, existing...)
-	if len(updatedList) > 50 {
-		updatedList = updatedList[:50]
-	}
-
-	if listJSON, err := json.Marshal(updatedList); err == nil {
-		_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{
-			Key:   "cluster_backup_snapshots",
-			Value: string(listJSON),
-		})
-	}
+	updateSnapshotCatalog(ctx, orch, func(list []ClusterBackupSnapshot) []ClusterBackupSnapshot {
+		return append([]ClusterBackupSnapshot{snapshot}, list...)
+	})
 
 	// Update backup schedule status
 	var sched map[string]any
@@ -246,6 +261,7 @@ func ExecuteLabeledSnapshot(ctx context.Context, orch *orchestrator.Orchestrator
 			"checksum":   checksum,
 			"durationMs": durationMs,
 			"label":      label,
+			"origin":     origin,
 		},
 	})
 
@@ -270,7 +286,7 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		return nil, fmt.Errorf("invalid snapshot identifier")
 	}
 
-	snapshots := listAllSnapshots(ctx, orch)
+	snapshots, _ := listAllSnapshots(ctx, orch)
 	var target *ClusterBackupSnapshot
 	for _, s := range snapshots {
 		if s.ID == snapshotID || s.Filename == snapshotID {
@@ -292,7 +308,7 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 	archivePath := filepath.Join(backupDir, target.Filename)
 
 	if _, err := os.Stat(archivePath); os.IsNotExist(err) {
-		if dlErr := downloadSnapshotFromS3(ctx, orch, target.Filename, archivePath); dlErr != nil {
+		if dlErr := downloadSnapshotFromS3(ctx, snapshotBucket(ctx, orch, *target), target.Filename, archivePath); dlErr != nil {
 			return nil, fmt.Errorf("snapshot archive not found locally and S3 download failed: %w", dlErr)
 		}
 	}
@@ -342,6 +358,7 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		return nil, fmt.Errorf("invalid archive: tako.db missing from snapshot")
 	}
 
+	catalog := listStoredSnapshots(ctx, orch)
 	conn, err := orch.DB().Conn(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to obtain database connection: %w", err)
@@ -372,6 +389,7 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		"deployments",
 		"service_domains",
 		"service_env_vars",
+		"service_ops",
 		"services",
 		"project_env_vars",
 		"node_retention_policies",
@@ -410,6 +428,7 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		"services",
 		"service_domains",
 		"service_env_vars",
+		"service_ops",
 		"service_volume_backup_configs",
 		"service_volume_backups",
 		"cron_jobs",
@@ -451,6 +470,20 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("failed to commit restore transaction: %w", err)
 	}
+
+	// The restored catalog is as old as the snapshot, so the current one stays. The restored one
+	// only adds what it knows about archives this server found in the bucket.
+	updateSnapshotCatalog(ctx, orch, func(restored []ClusterBackupSnapshot) []ClusterBackupSnapshot {
+		has := func(list []ClusterBackupSnapshot, name string) bool {
+			return slices.ContainsFunc(list, func(s ClusterBackupSnapshot) bool { return s.Filename == name })
+		}
+		for _, s := range restored {
+			if has(snapshots, s.Filename) && !has(catalog, s.Filename) {
+				catalog = append(catalog, s)
+			}
+		}
+		return catalog
+	})
 
 	_, _ = orch.RecordAudit(ctx, orchestrator.AuditLogInput{
 		Action:     "restore_backup_snapshot",
@@ -527,12 +560,17 @@ func StartBackupScheduler(ctx context.Context, orch *orchestrator.Orchestrator, 
 		ticker := time.NewTicker(checkInterval)
 		defer ticker.Stop()
 
+		var lastPrune time.Time
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
 				checkAndRunScheduledBackup(ctx, orch)
+				if time.Since(lastPrune) >= time.Hour {
+					lastPrune = time.Now()
+					pruneSnapshots(ctx, orch, lastPrune)
+				}
 			}
 		}
 	}()
@@ -636,38 +674,8 @@ func checkAndRunScheduledBackup(ctx context.Context, orch *orchestrator.Orchestr
 
 	if shouldRunScheduledBackup(sched, time.Now().UTC()) {
 		log.Printf("[tako-backups] running scheduled %s snapshot...", sched.Frequency)
-		_, _ = ExecuteSnapshot(ctx, orch)
-	}
-
-	if sched.RetentionDays > 0 {
-		pruneOldSnapshots(ctx, orch, sched.RetentionDays)
-	}
-}
-
-func pruneOldSnapshots(ctx context.Context, orch *orchestrator.Orchestrator, retentionDays int) {
-	if retentionDays <= 0 {
-		return
-	}
-	cutoff := time.Now().Add(-time.Duration(retentionDays) * 24 * time.Hour)
-	snapshots := listStoredSnapshots(ctx, orch)
-	backupDir := getBackupDir()
-
-	var kept []ClusterBackupSnapshot
-	for _, s := range snapshots {
-		t, err := time.Parse(time.RFC3339, s.CreatedAt)
-		if err == nil && t.Before(cutoff) {
-			_ = os.Remove(filepath.Join(backupDir, s.Filename))
-		} else {
-			kept = append(kept, s)
-		}
-	}
-
-	if len(kept) != len(snapshots) {
-		if data, err := json.Marshal(kept); err == nil {
-			_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{
-				Key:   "cluster_backup_snapshots",
-				Value: string(data),
-			})
+		if _, err := takeSnapshot(ctx, orch, snapshotScheduled, ""); err != nil {
+			log.Printf("[tako-backups] scheduled snapshot failed: %v", err)
 		}
 	}
 }
@@ -882,6 +890,41 @@ type s3ListBucketResult struct {
 		ETag         string `xml:"ETag"`
 		Size         int64  `xml:"Size"`
 	} `xml:"Contents"`
+	IsTruncated           bool   `xml:"IsTruncated"`
+	NextContinuationToken string `xml:"NextContinuationToken"`
+}
+
+// listS3Page lists one page of the bucket's snapshot archives.
+func listS3Page(ctx context.Context, bucket *S3BucketConfig, token string) (s3ListBucketResult, error) {
+	var parsed s3ListBucketResult
+	params := url.Values{"list-type": {"2"}, "prefix": {snapshotFilePrefix}}
+	if token != "" {
+		params.Set("continuation-token", token)
+	}
+	query := params.Encode()
+
+	reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	reqURL := fmt.Sprintf("%s/%s?%s", strings.TrimRight(bucket.Endpoint, "/"), url.PathEscape(bucket.Bucket), query)
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, reqURL, nil)
+	if err != nil {
+		return parsed, fmt.Errorf("create s3 list request: %w", err)
+	}
+	signS3Request(req, bucket, sha256Hex(nil), query)
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return parsed, fmt.Errorf("s3 list objects failed: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		bodyErr, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return parsed, fmt.Errorf("s3 list response %d: %s", resp.StatusCode, string(bodyErr))
+	}
+	if err := xml.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+		return parsed, fmt.Errorf("decode s3 list xml: %w", err)
+	}
+	return parsed, nil
 }
 
 func listS3Snapshots(ctx context.Context, bucket *S3BucketConfig) ([]ClusterBackupSnapshot, error) {
@@ -889,39 +932,22 @@ func listS3Snapshots(ctx context.Context, bucket *S3BucketConfig) ([]ClusterBack
 		return nil, nil
 	}
 
-	endpoint := strings.TrimRight(bucket.Endpoint, "/")
-	reqURL := fmt.Sprintf("%s/%s?list-type=2", endpoint, url.PathEscape(bucket.Bucket))
-
-	reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, reqURL, nil)
-	if err != nil {
-		return nil, fmt.Errorf("create s3 list request: %w", err)
-	}
-	signS3Request(req, bucket, sha256Hex(nil), "list-type=2")
-
-	client := &http.Client{Timeout: 10 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("s3 list objects failed: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		bodyErr, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return nil, fmt.Errorf("s3 list response %d: %s", resp.StatusCode, string(bodyErr))
-	}
-
 	var parsed s3ListBucketResult
-	if err := xml.NewDecoder(resp.Body).Decode(&parsed); err != nil {
-		return nil, fmt.Errorf("decode s3 list xml: %w", err)
+	for token := ""; ; {
+		page, err := listS3Page(ctx, bucket, token)
+		if err != nil {
+			return nil, err
+		}
+		parsed.Contents = append(parsed.Contents, page.Contents...)
+		if token = page.NextContinuationToken; !page.IsTruncated || token == "" {
+			break
+		}
 	}
 
 	results := make([]ClusterBackupSnapshot, 0, len(parsed.Contents))
 	for _, obj := range parsed.Contents {
 		filename := strings.TrimSpace(obj.Key)
-		if !isSafeSnapshotFilename(filename) {
+		if !isSafeSnapshotFilename(filename) || !strings.HasPrefix(filename, snapshotFilePrefix) {
 			continue
 		}
 		sizeMb := float64(obj.Size) / (1024.0 * 1024.0)
@@ -939,20 +965,20 @@ func listS3Snapshots(ctx context.Context, bucket *S3BucketConfig) ([]ClusterBack
 			Status:    "completed",
 			Source:    "s3",
 			CreatedAt: createdAt,
+			Locations: []string{"s3"},
 		})
 	}
 
 	return results, nil
 }
 
-func downloadSnapshotFromS3(ctx context.Context, orch *orchestrator.Orchestrator, filename, destPath string) error {
+// openSnapshotFromS3 starts the download of an archive. The caller closes it.
+func openSnapshotFromS3(ctx context.Context, bucket *S3BucketConfig, filename string) (*http.Response, error) {
 	if !isSafeSnapshotFilename(filename) {
-		return fmt.Errorf("unsafe snapshot filename: %s", filename)
+		return nil, fmt.Errorf("unsafe snapshot filename: %s", filename)
 	}
-
-	bucket := selectTargetS3Bucket(ctx, orch)
 	if bucket == nil {
-		return fmt.Errorf("no S3 bucket configured")
+		return nil, fmt.Errorf("no S3 bucket configured")
 	}
 
 	endpoint := strings.TrimRight(bucket.Endpoint, "/")
@@ -960,21 +986,29 @@ func downloadSnapshotFromS3(ctx context.Context, orch *orchestrator.Orchestrator
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 	if err != nil {
-		return fmt.Errorf("create s3 get request: %w", err)
+		return nil, fmt.Errorf("create s3 get request: %w", err)
 	}
 	signS3Request(req, bucket, sha256Hex(nil), "")
 
-	client := &http.Client{Timeout: 120 * time.Second}
+	client := &http.Client{Timeout: 10 * time.Minute}
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("s3 get failed: %w", err)
+		return nil, fmt.Errorf("s3 get failed: %w", err)
 	}
-	defer resp.Body.Close()
-
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		bodyErr, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return fmt.Errorf("s3 get response %d: %s", resp.StatusCode, string(bodyErr))
+		_ = resp.Body.Close()
+		return nil, fmt.Errorf("s3 get response %d: %s", resp.StatusCode, string(bodyErr))
 	}
+	return resp, nil
+}
+
+func downloadSnapshotFromS3(ctx context.Context, bucket *S3BucketConfig, filename, destPath string) error {
+	resp, err := openSnapshotFromS3(ctx, bucket, filename)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
 
 	tmpPath := destPath + ".download"
 	out, err := os.Create(tmpPath)
@@ -1152,48 +1186,4 @@ func deleteS3Object(ctx context.Context, bucket *S3BucketConfig, objectKey strin
 	}
 	bodyErr, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	return fmt.Errorf("s3 delete response %d: %s", resp.StatusCode, string(bodyErr))
-}
-
-func listAllSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) []ClusterBackupSnapshot {
-	local := listStoredSnapshots(ctx, orch)
-	seen := make(map[string]bool, len(local))
-	merged := make([]ClusterBackupSnapshot, 0, len(local))
-	for _, s := range local {
-		if s.Source == "" {
-			s.Source = "local"
-		}
-		seen[s.Filename] = true
-		merged = append(merged, s)
-	}
-
-	if bucket := selectTargetS3Bucket(ctx, orch); bucket != nil {
-		remote, err := listS3Snapshots(ctx, bucket)
-		if err != nil {
-			log.Printf("[tako-backups] warning: failed to list remote S3 snapshots: %v", err)
-		} else {
-			for _, rs := range remote {
-				if !seen[rs.Filename] {
-					seen[rs.Filename] = true
-					merged = append(merged, rs)
-				}
-			}
-		}
-	}
-
-	sort.SliceStable(merged, func(i, j int) bool {
-		return merged[i].CreatedAt > merged[j].CreatedAt
-	})
-
-	return merged
-}
-
-func listStoredSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) []ClusterBackupSnapshot {
-	row, err := orch.Queries().GetSetting(ctx, "cluster_backup_snapshots")
-	if err == nil && row.Value != "" {
-		var list []ClusterBackupSnapshot
-		if err := json.Unmarshal([]byte(row.Value), &list); err == nil {
-			return list
-		}
-	}
-	return []ClusterBackupSnapshot{}
 }
