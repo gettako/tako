@@ -932,7 +932,7 @@ export function ServiceSettingsView({
         >
           {/* Panel 1: General Settings */}
           {activeSection === "general" && (
-            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
+            <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <div className="border-b border-border pb-4">
                 <h2 className="text-sm font-semibold text-foreground">
                   General Service Settings
@@ -1161,14 +1161,14 @@ export function ServiceSettingsView({
 
           {/* Panel 2: Domains & Routing */}
           {activeSection === "domains" && (
-            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
+            <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <div className="border-b border-border pb-4">
                 <h2 className="text-sm font-semibold text-foreground">
                   Domains & routing
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Manage hostnames, public and internal paths, entrypoints,
-                  and TLS termination.
+                  Manage hostnames, public and internal paths, entrypoints, and
+                  TLS termination.
                 </p>
               </div>
 
@@ -1254,18 +1254,18 @@ export function ServiceSettingsView({
                               {url}
                             </span>
                             {dom.isPrimary && (
-                              <span className="tk-label py-0.2 bg-muted px-1.5 text-foreground">
+                              <span className="py-0.2 bg-muted px-1.5 tk-label text-foreground">
                                 Primary
                               </span>
                             )}
                             {domainsNotRouted(targetNode) ? (
-                              <span className="tk-label bg-amber-500/10 px-1.5 py-0.5 text-amber-600 dark:text-amber-400">
+                              <span className="bg-amber-500/10 px-1.5 py-0.5 tk-label text-amber-600 dark:text-amber-400">
                                 Not routed
                               </span>
                             ) : (
                               <span
                                 className={cn(
-                                  "tk-label px-1.5 py-0.5",
+                                  "px-1.5 py-0.5 tk-label",
                                   secure
                                     ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                                     : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
@@ -1275,7 +1275,7 @@ export function ServiceSettingsView({
                               </span>
                             )}
                             {isProtected && (
-                              <span className="tk-label bg-muted px-1.5 py-0.5 text-foreground">
+                              <span className="bg-muted px-1.5 py-0.5 tk-label text-foreground">
                                 Password
                               </span>
                             )}
@@ -1356,7 +1356,7 @@ export function ServiceSettingsView({
 
           {/* Panel 3: Compute & Resources (Spec CPU & RAM per container) */}
           {activeSection === "specs" && (
-            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
+            <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <div className="border-b border-border pb-4">
                 <h2 className="text-sm font-semibold text-foreground">
                   CPU and memory per container
@@ -1550,7 +1550,7 @@ export function ServiceSettingsView({
 
           {/* Panel 4: Environment Variables */}
           {activeSection === "env" && (
-            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
+            <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-foreground">
@@ -1732,7 +1732,7 @@ export function ServiceSettingsView({
 
           {/* Panel 4b: Storage & Persistent Volumes */}
           {activeSection === "volumes" && (
-            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
+            <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-foreground">
@@ -1913,7 +1913,7 @@ export function ServiceSettingsView({
 
           {/* Panel 5: Networking & Ports */}
           {activeSection === "networking" && (
-            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
+            <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <div className="border-b border-border pb-4">
                 <h2 className="text-sm font-semibold text-foreground">
                   Networking & Port Mappings
@@ -1947,7 +1947,7 @@ export function ServiceSettingsView({
                             {pm.container}
                           </strong>
                         </span>
-                        <span className="tk-label py-0.2 bg-muted px-1.5 text-muted-foreground">
+                        <span className="py-0.2 bg-muted px-1.5 tk-label text-muted-foreground">
                           {pm.protocol}
                         </span>
                         {pm.hostIp && (
@@ -1997,9 +1997,7 @@ export function ServiceSettingsView({
                     />
                   </Field>
                   <Field className="flex-1">
-                    <FieldLabel className="text-xs">
-                      Container Port
-                    </FieldLabel>
+                    <FieldLabel className="text-xs">Container Port</FieldLabel>
                     <Input
                       type="number"
                       aria-label="Container Port"
@@ -2046,20 +2044,18 @@ export function ServiceSettingsView({
                   </Button>
                 </div>
               </div>
-
             </div>
           )}
 
           {/* Panel 6: Health Checks */}
           {activeSection === "health" && (
-            <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
+            <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <div className="border-b border-border pb-4">
                 <h2 className="text-sm font-semibold text-foreground">
                   Container Health Check Probes
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Define HTTP or TCP health checks run by the agent on the
-                  node.
+                  Define HTTP or TCP health checks run by the agent on the node.
                 </p>
               </div>
 
@@ -2220,15 +2216,15 @@ export function ServiceSettingsView({
 
           {/* Panel: Backups & S3 Storage (Table & Modal Workflow) */}
           {activeSection === "backups" && (
-            <div className="space-y-4 border border-border bg-card tk-enter p-5 sm:p-6">
+            <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-foreground">
                     Database & Container Backups
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Manual database dumps to S3 or local disk. These run
-                    only when you press Run; there is no schedule.
+                    Manual database dumps to S3 or local disk. These run only
+                    when you press Run; there is no schedule.
                   </p>
                 </div>
                 <Button
@@ -2287,7 +2283,7 @@ export function ServiceSettingsView({
                 <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
                   <div className="overflow-x-auto">
                     <table className="table-bleed w-full text-left text-xs whitespace-nowrap">
-                      <thead className="tk-label border-b border-border text-muted-foreground">
+                      <thead className="border-b border-border tk-label text-muted-foreground">
                         <tr>
                           <th className="px-3 py-3 font-medium">Last run</th>
                           <th className="px-3 py-3 font-medium">Plan Name</th>
@@ -2333,7 +2329,7 @@ export function ServiceSettingsView({
                                   <span className="max-w-[96px] truncate text-foreground">
                                     {plan.targetContainer}
                                   </span>
-                                  <span className="tk-label bg-muted px-1.5 py-0.5 text-muted-foreground">
+                                  <span className="bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
                                     {plan.databaseType}
                                   </span>
                                 </div>
@@ -2417,14 +2413,13 @@ export function ServiceSettingsView({
 
           {/* Panel 7: Danger Zone */}
           {activeSection === "danger" && (
-            <div className="space-y-6 border border-destructive/40 bg-card tk-enter p-5 sm:p-6">
+            <div className="tk-enter space-y-6 border border-destructive/40 bg-card p-5 sm:p-6">
               <div className="border-b border-destructive/30 pb-4">
                 <h2 className="text-sm font-semibold text-destructive">
                   Danger Zone
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Irreversible operations. Proceed with extreme
-                  caution.
+                  Irreversible operations. Proceed with extreme caution.
                 </p>
               </div>
 
@@ -2479,8 +2474,8 @@ export function ServiceSettingsView({
                       Delete this Service
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      Deletes the service, stops its
-                      containers, and deletes its metric history.
+                      Deletes the service, stops its containers, and deletes its
+                      metric history.
                     </div>
                   </div>
                   <Button
@@ -2671,16 +2666,13 @@ export function ServiceSettingsView({
                       <span className="truncate">
                         {mainContainer?.name ?? "unset"}
                       </span>
-                      <span className="tk-label shrink-0 bg-muted px-1.5 py-0.5 text-muted-foreground">
+                      <span className="shrink-0 bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
                         main
                       </span>
                     </div>
                   </>
                 )}
-                <FieldError
-                  id="new-domain-container-error"
-                  className="text-xs"
-                >
+                <FieldError id="new-domain-container-error" className="text-xs">
                   {domainErrors.container}
                 </FieldError>
               </Field>
@@ -2778,7 +2770,7 @@ export function ServiceSettingsView({
               </div>
               <span
                 className={cn(
-                  "tk-label px-1.5 py-0.5",
+                  "px-1.5 py-0.5 tk-label",
                   !selectedEdgeEntryPoint
                     ? "bg-muted text-muted-foreground"
                     : newDomainHttps
@@ -2854,7 +2846,7 @@ export function ServiceSettingsView({
             </div>
 
             <div className="space-y-1.5">
-              <span className="tk-label block text-muted-foreground">
+              <span className="block tk-label text-muted-foreground">
                 Service name
               </span>
               <div className="border border-border/80 bg-muted/20 px-3 py-2.5">

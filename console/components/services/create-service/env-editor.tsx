@@ -54,7 +54,7 @@ export function EnvEditor({ form, set, errors, clearError }: SectionProps) {
                   aria-describedby={
                     keyError ? `service-env-key-${index}-error` : undefined
                   }
-                  className="tk-label h-8 min-w-0 flex-1"
+                  className="h-8 min-w-0 flex-1 tk-label"
                 />
                 <span className="font-mono text-xs text-muted-foreground">
                   =

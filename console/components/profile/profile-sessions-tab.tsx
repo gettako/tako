@@ -110,7 +110,7 @@ export function ProfileSessionsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-4 border border-border bg-card tk-enter p-5">
+      <div className="tk-enter space-y-4 border border-border bg-card p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">

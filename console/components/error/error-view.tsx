@@ -67,8 +67,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "401 Unauthorized",
     statusColorClass: "text-primary",
-    defaultMessage:
-      "You are not signed in, or your session has expired.",
+    defaultMessage: "You are not signed in, or your session has expired.",
     primaryAction: "login",
   },
   "403": {
@@ -78,8 +77,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "403 Forbidden",
     statusColorClass: "text-destructive",
-    defaultMessage:
-      "Your role does not allow this.",
+    defaultMessage: "Your role does not allow this.",
     primaryAction: "dashboard",
   },
   "404": {
@@ -89,8 +87,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "404 Not Found",
     statusColorClass: "text-amber-500 dark:text-amber-400",
-    defaultMessage:
-      "That address does not match anything here.",
+    defaultMessage: "That address does not match anything here.",
     primaryAction: "dashboard",
   },
   "500": {
@@ -100,8 +97,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "500 Internal Server Error",
     statusColorClass: "text-destructive",
-    defaultMessage:
-      "Something failed on the server.",
+    defaultMessage: "Something failed on the server.",
     primaryAction: "reset",
   },
   "503": {
@@ -111,8 +107,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "503 Service Unavailable",
     statusColorClass: "text-amber-500 dark:text-amber-400",
-    defaultMessage:
-      "The server did not answer. Try again in a moment.",
+    defaultMessage: "The server did not answer. Try again in a moment.",
     primaryAction: "reset",
   },
 }
@@ -227,13 +222,13 @@ export function ErrorView({
 
       <div className="w-full max-w-2xl space-y-6">
         {/* Main Error Card */}
-        <div className="border border-border bg-card tk-enter p-6 sm:p-8">
+        <div className="tk-enter border border-border bg-card p-6 sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
               {/* Status Pill Badge */}
               <div
                 className={cn(
-                  "tk-label inline-flex items-center gap-2 border px-2.5 py-1",
+                  "inline-flex items-center gap-2 border px-2.5 py-1 tk-label",
                   config.badgeClass
                 )}
               >
@@ -241,7 +236,7 @@ export function ErrorView({
                 <span>{config.badgeLabel}</span>
               </div>
 
-              <h1 className="text-xl leading-7 font-bold mt-3 text-foreground">
+              <h1 className="mt-3 text-xl leading-7 font-bold text-foreground">
                 {title}
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -479,15 +474,9 @@ export function ErrorView({
               variant="ghost"
               onClick={handleCopyDiagnostic}
               className="gap-2 text-xs text-muted-foreground hover:text-foreground sm:ml-auto"
-              title={
-                copiedReport
-                  ? "Report copied"
-                  : "Copy incident report"
-              }
+              title={copiedReport ? "Report copied" : "Copy incident report"}
               aria-label={
-                copiedReport
-                  ? "Report copied"
-                  : "Copy incident report"
+                copiedReport ? "Report copied" : "Copy incident report"
               }
             >
               {copiedReport ? (
@@ -519,7 +508,7 @@ export function ErrorView({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Link
                 href="/nodes"
-                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-primary/50"
+                className="group tk-enter flex items-center justify-between border border-border bg-card p-3.5 transition-colors hover:border-primary/50"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -539,7 +528,7 @@ export function ErrorView({
 
               <Link
                 href="/projects"
-                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-primary/50"
+                className="group tk-enter flex items-center justify-between border border-border bg-card p-3.5 transition-colors hover:border-primary/50"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -559,7 +548,7 @@ export function ErrorView({
 
               <Link
                 href="/monitor"
-                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-primary/50"
+                className="group tk-enter flex items-center justify-between border border-border bg-card p-3.5 transition-colors hover:border-primary/50"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -579,7 +568,7 @@ export function ErrorView({
 
               <Link
                 href="/audit-logs"
-                className="group flex items-center justify-between border border-border bg-card tk-enter p-3.5 transition-colors hover:border-primary/50"
+                className="group tk-enter flex items-center justify-between border border-border bg-card p-3.5 transition-colors hover:border-primary/50"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">

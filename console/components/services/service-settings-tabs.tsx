@@ -144,7 +144,9 @@ export function ServiceSettingsTabs({
                   layoutId="service-settings-mobile-indicator"
                   className={cn(
                     "absolute inset-0",
-                    isDanger ? "bg-destructive" : "border-l-2 border-primary bg-[var(--tk-tako-tint)]"
+                    isDanger
+                      ? "bg-destructive"
+                      : "border-l-2 border-primary bg-[var(--tk-tako-tint)]"
                   )}
                   transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />
@@ -160,13 +162,13 @@ export function ServiceSettingsTabs({
       <nav
         aria-label="Service settings sections"
         className={cn(
-          "hidden [scrollbar-width:thin] space-y-1 border border-border bg-card tk-enter transition-all duration-180 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
+          "tk-enter hidden [scrollbar-width:thin] space-y-1 border border-border bg-card transition-all duration-180 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
           isCollapsed ? "p-1.5" : "p-2"
         )}
       >
         <div className="flex items-center justify-between px-2 py-1.5">
           {!isCollapsed && (
-            <span className="tk-label truncate text-muted-foreground">
+            <span className="truncate tk-label text-muted-foreground">
               Service Settings
             </span>
           )}
@@ -222,7 +224,9 @@ export function ServiceSettingsTabs({
                   layoutId="service-settings-desktop-indicator"
                   className={cn(
                     "absolute inset-0",
-                    isDanger ? "bg-destructive" : "border-l-2 border-primary bg-[var(--tk-tako-tint)]"
+                    isDanger
+                      ? "bg-destructive"
+                      : "border-l-2 border-primary bg-[var(--tk-tako-tint)]"
                   )}
                   transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />

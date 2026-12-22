@@ -17,7 +17,9 @@ test("a project can be edited and a slug conflict shows the server message", asy
       return route.fulfill({
         status: 409,
         contentType: "application/json",
-        body: JSON.stringify({ error: "project with this slug already exists" }),
+        body: JSON.stringify({
+          error: "project with this slug already exists",
+        }),
       })
     }
     return route.fulfill({

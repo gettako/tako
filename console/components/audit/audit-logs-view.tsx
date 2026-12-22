@@ -167,7 +167,7 @@ export function AuditLogsView() {
           title="Audit log"
           description="Deployments, agent connections and security events."
         />
-        <div className="flex h-64 items-center justify-center border border-border bg-card tk-enter">
+        <div className="tk-enter flex h-64 items-center justify-center border border-border bg-card">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
             <span className="size-2 animate-pulse bg-emerald-500" />
             Loading the audit log...
@@ -307,9 +307,9 @@ export function AuditLogsView() {
           }}
         />
       ) : (
-        <div className="overflow-x-auto border border-border bg-card tk-enter">
+        <div className="tk-enter overflow-x-auto border border-border bg-card">
           <table className="w-full text-left text-xs">
-            <thead className="tk-label border-b border-border text-muted-foreground">
+            <thead className="border-b border-border tk-label text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Event & Status</th>
                 <th className="px-4 py-3">Target Resource</th>
@@ -361,7 +361,7 @@ export function AuditLogsView() {
                             </button>
                             <span
                               className={cn(
-                                "tk-label shrink-0 px-1.5 py-0.5",
+                                "shrink-0 px-1.5 py-0.5 tk-label",
                                 entry.category === "deployment"
                                   ? "border border-border bg-muted text-primary"
                                   : entry.category === "node"
@@ -524,11 +524,7 @@ export function AuditLogsView() {
 
                 <CodeHighlighter
                   language="json"
-                  code={JSON.stringify(
-                    { ...selectedEntry },
-                    null,
-                    2
-                  )}
+                  code={JSON.stringify({ ...selectedEntry }, null, 2)}
                   maxHeight="max-h-64"
                   showCopy={true}
                   showLineNumbers={true}

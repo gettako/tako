@@ -30,7 +30,11 @@ describe("project edit", () => {
   it("sends a PATCH with only the given fields and keeps an empty description", async () => {
     let seen: { url: string; method?: string; body?: string } | null = null
     globalThis.fetch = (async (url: string, init?: RequestInit) => {
-      seen = { url: String(url), method: init?.method, body: String(init?.body) }
+      seen = {
+        url: String(url),
+        method: init?.method,
+        body: String(init?.body),
+      }
       return new Response(
         JSON.stringify({
           id: "p1",
@@ -49,7 +53,10 @@ describe("project edit", () => {
     })
     expect(seen!.method).toBe("PATCH")
     expect(seen!.url).toContain("/projects/p1")
-    expect(JSON.parse(seen!.body!)).toEqual({ name: "Renamed", description: "" })
+    expect(JSON.parse(seen!.body!)).toEqual({
+      name: "Renamed",
+      description: "",
+    })
     expect(project.name).toBe("Renamed")
   })
 })

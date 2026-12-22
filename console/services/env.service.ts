@@ -115,7 +115,9 @@ export function parseDotenv(
     if (!ENV_KEY.test(key)) {
       errors.push({
         line,
-        message: key ? "not a valid variable name" : "no variable name before =",
+        message: key
+          ? "not a valid variable name"
+          : "no variable name before =",
       })
       continue
     }
@@ -134,7 +136,10 @@ export function parseDotenv(
       }
       value = rest.slice(1, end)
       i += value.split("\n").length - 1
-      const after = rest.slice(end + 1).split("\n", 1)[0].trim()
+      const after = rest
+        .slice(end + 1)
+        .split("\n", 1)[0]
+        .trim()
       if (after && !after.startsWith("#")) {
         errors.push({ line: i + 1, message: "text after the closing quote" })
         continue

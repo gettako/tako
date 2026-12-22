@@ -172,13 +172,13 @@ export function SettingsNav({
       <nav
         aria-label="Cluster Settings navigation"
         className={cn(
-          "hidden [scrollbar-width:thin] space-y-1 border border-border bg-card tk-enter transition-all duration-180 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
+          "tk-enter hidden [scrollbar-width:thin] space-y-1 border border-border bg-card transition-all duration-180 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
           isCollapsed ? "p-1.5" : "p-2"
         )}
       >
         <div className="flex items-center justify-between px-2 py-1.5">
           {!isCollapsed && (
-            <span className="tk-label truncate text-muted-foreground">
+            <span className="truncate tk-label text-muted-foreground">
               Cluster Settings
             </span>
           )}

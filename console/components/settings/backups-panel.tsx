@@ -226,7 +226,7 @@ export function BackupsPanel() {
   return (
     <div className="space-y-6">
       {/* 1. Automated Schedule Configuration */}
-      <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
+      <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Archive}
           title="Cluster State Backups & Snapshots"
@@ -375,7 +375,7 @@ export function BackupsPanel() {
       </div>
 
       {/* 2. Cluster Snapshots History & State Restore */}
-      <div className="space-y-4 border border-border bg-card tk-enter p-5 sm:p-6">
+      <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={FileArchive}
           title="Cluster Snapshots History"
@@ -397,7 +397,7 @@ export function BackupsPanel() {
         <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
           <div className="overflow-x-auto">
             <table className="table-bleed w-full min-w-[560px] text-left font-mono text-xs">
-              <thead className="tk-label border-b border-border text-muted-foreground">
+              <thead className="border-b border-border tk-label text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">Taken</th>
                   <th className="px-4 py-2.5 font-semibold">Size</th>
@@ -597,7 +597,7 @@ export function BackupsPanel() {
                   value={confirmText}
                   onChange={(e) => setConfirmText(e.target.value)}
                   placeholder="RESTORE"
-                  className="mt-1 h-8 w-full border border-border bg-card tk-enter px-2.5 font-mono text-xs text-foreground outline-none focus:border-amber-500"
+                  className="tk-enter mt-1 h-8 w-full border border-border bg-card px-2.5 font-mono text-xs text-foreground outline-none focus:border-amber-500"
                 />
               </div>
             </DialogDescription>

@@ -79,7 +79,7 @@ export function CommandResourceGroups({
                   <span className="truncate font-medium text-foreground">
                     {service.name}
                   </span>
-                  <span className="tk-label shrink-0 bg-muted px-1.5 py-0.5 text-muted-foreground">
+                  <span className="shrink-0 bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
                     {service.type === SERVICE_TYPE.DOCKERFILE
                       ? "Dockerfile"
                       : service.type === SERVICE_TYPE.IMAGE
@@ -115,7 +115,7 @@ export function CommandResourceGroups({
                 <span className="truncate font-medium text-foreground">
                   {node.name}
                 </span>
-                <span className="tk-label shrink-0 bg-muted px-1.5 py-0.5 text-muted-foreground">
+                <span className="shrink-0 bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
                   {node.role}
                 </span>
                 <span className="ml-auto flex shrink-0 items-center gap-2">

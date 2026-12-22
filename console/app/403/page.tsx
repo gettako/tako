@@ -4,8 +4,7 @@ import { ErrorView } from "@/components/error/error-view"
 
 export const metadata: Metadata = {
   title: "403 - Access Forbidden",
-  description:
-    "Your role does not allow this.",
+  description: "Your role does not allow this.",
 }
 
 export default function ForbiddenRoutePage() {

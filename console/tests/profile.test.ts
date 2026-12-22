@@ -280,5 +280,4 @@ describe("Profile Security 2FA TOTP Validation (twoFactorSchema)", () => {
       false
     )
   })
-
 })

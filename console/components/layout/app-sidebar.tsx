@@ -52,7 +52,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
         {sidebarNavigationGroups.map((group, groupIdx) => (
           <div key={group.title} className="space-y-1">
             {!isCollapsed ? (
-              <div className="tk-label px-2.5 pb-1 text-muted-foreground">
+              <div className="px-2.5 pb-1 tk-label text-muted-foreground">
                 {group.title}
               </div>
             ) : groupIdx > 0 ? (
@@ -83,7 +83,8 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
                       layoutId="sidebar-active-indicator"
                       className="absolute inset-0 border-l-2 border-primary bg-[var(--tk-tako-tint)]"
                       transition={{
-                        duration: 0.18, ease: [0.2, 0, 0, 1],
+                        duration: 0.18,
+                        ease: [0.2, 0, 0, 1],
                       }}
                     />
                   )}

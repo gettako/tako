@@ -90,7 +90,7 @@ export function AlertRulesSection({
   }
 
   return (
-    <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
+    <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
       <SettingsSectionHeader icon={AlertTriangle} title="Alert Rules" />
 
       {!notificationsEnabled && (

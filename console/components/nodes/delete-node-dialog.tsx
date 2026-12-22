@@ -97,7 +97,7 @@ export function DeleteNodeDialog({
               </div>
 
               <div className="space-y-1.5">
-                <span className="tk-label block text-muted-foreground">
+                <span className="block tk-label text-muted-foreground">
                   Node identifier
                 </span>
                 <div className="border border-border/80 bg-muted/20 px-3 py-2">
@@ -138,7 +138,7 @@ export function DeleteNodeDialog({
 
             <div className="space-y-4 text-xs">
               <fieldset className="space-y-2" disabled={isDeleting}>
-                <legend className="tk-label mb-1 text-muted-foreground">
+                <legend className="mb-1 tk-label text-muted-foreground">
                   What should happen to the machine?
                 </legend>
                 <label
@@ -237,7 +237,7 @@ export function DeleteNodeDialog({
               )}
 
               <div className="space-y-1.5">
-                <span className="tk-label block text-muted-foreground">
+                <span className="block tk-label text-muted-foreground">
                   Node identifier
                 </span>
                 <div className="border border-border/80 bg-muted/20 px-3 py-2 font-mono text-xs">

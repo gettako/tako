@@ -3,9 +3,9 @@ package docker
 import (
 	"testing"
 
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
-	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
 func inspectOf(restarts int, st container.State) types.ContainerJSON {

@@ -271,9 +271,15 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       title: "Backups & Snapshots",
       icon: Archive,
       headline: `${snapshots.length} Snapshots Retained`,
-      subline: settings.backupSchedule?.enabled ? `Scheduled ${settings.backupSchedule.frequency}` : "No schedule enabled",
+      subline: settings.backupSchedule?.enabled
+        ? `Scheduled ${settings.backupSchedule.frequency}`
+        : "No schedule enabled",
       status: snapshots.length > 0 ? "healthy" : "warning",
-      statusText: settings.backupSchedule?.enabled ? "Scheduled" : snapshots.length > 0 ? "Manual only" : "No Backups",
+      statusText: settings.backupSchedule?.enabled
+        ? "Scheduled"
+        : snapshots.length > 0
+          ? "Manual only"
+          : "No Backups",
       actionLabel: "Configure backups",
     },
     {
@@ -281,9 +287,16 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       title: "Cluster Domain",
       icon: Globe,
       headline: domainConfig?.domain || "No domain set",
-      subline: domainConfig?.domain && domainConfig.sslActive ? "Let's Encrypt renews the certificate automatically" : "",
+      subline:
+        domainConfig?.domain && domainConfig.sslActive
+          ? "Let's Encrypt renews the certificate automatically"
+          : "",
       status: domainConfig?.sslActive ? "healthy" : "warning",
-      statusText: domainConfig?.sslActive ? "SSL Active" : domainConfig?.domain ? "SSL not verified" : "Not set",
+      statusText: domainConfig?.sslActive
+        ? "SSL Active"
+        : domainConfig?.domain
+          ? "SSL not verified"
+          : "Not set",
       actionLabel: "Manage domain",
     },
     {
@@ -318,7 +331,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   return (
     <div className="space-y-6">
       {/* 1. Control plane */}
-      <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
+      <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Sliders}
           title="Tako master"
@@ -390,8 +403,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-foreground">
-                  Tako{" "}
-                  {systemVersion?.currentVersion || "unknown"}
+                  Tako {systemVersion?.currentVersion || "unknown"}
                 </span>
                 {systemVersion?.updateAvailable ? (
                   <span className="border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
@@ -446,7 +458,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
       {/* 2. Proactive Attention Notice (settings that need action, if any) */}
       {attentionItems.length > 0 && (
-        <div className="space-y-2.5 border border-border bg-card tk-enter p-4">
+        <div className="tk-enter space-y-2.5 border border-border bg-card p-4">
           <div className="flex items-center gap-2.5 text-xs">
             <Info className="size-4 shrink-0 text-amber-500" />
             <span className="text-foreground">
@@ -486,7 +498,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       )}
 
       {/* 3. Configuration status */}
-      <div className="space-y-4 border border-border bg-card tk-enter p-5 sm:p-6">
+      <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Server}
           title="Configuration"
@@ -700,8 +712,8 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               <p className="text-xs leading-relaxed text-muted-foreground">
                 A database snapshot is taken before anything restarts. The
                 whole-cluster update builds the new version while everything
-                keeps running, then restarts agents one at a time and the
-                master last. A node that does not come back on the new build is
+                keeps running, then restarts agents one at a time and the master
+                last. A node that does not come back on the new build is
                 restored to its previous containers and the update stops there.
                 Traefik is restarted without these checks.
               </p>
@@ -777,9 +789,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             {otaRun && updateTarget === "all" && (
               <OtaProgress run={otaRun} reconnecting={otaReconnecting} />
             )}
-            {otaError && (
-              <p className="text-xs text-destructive">{otaError}</p>
-            )}
+            {otaError && <p className="text-xs text-destructive">{otaError}</p>}
 
             {updateDone && (
               <div className="flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-500">

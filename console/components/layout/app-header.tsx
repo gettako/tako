@@ -49,7 +49,7 @@ export function AppHeader({
         >
           <Link
             href="/dashboard"
-            className="tk-label shrink-0 text-foreground transition-colors hover:text-primary"
+            className="shrink-0 tk-label text-foreground transition-colors hover:text-primary"
           >
             Tako
           </Link>

@@ -76,7 +76,7 @@ export function NodeCard({
   const loc = formatNodeLocation(node.location)
 
   return (
-    <div className="group relative flex flex-col justify-between border border-border bg-card tk-enter p-4 transition-colors hover:border-primary/50">
+    <div className="group tk-enter relative flex flex-col justify-between border border-border bg-card p-4 transition-colors hover:border-primary/50">
       <div className="min-w-0">
         {/* Top Header: Identity, OS, Name, Role */}
         <div className="flex items-start justify-between gap-2.5">

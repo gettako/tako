@@ -14,9 +14,9 @@ describe("backup status", () => {
   test("no schedule is not a problem by itself, one overdue service is", () => {
     const snapshot = { state: "none", scheduled: false } as const
     expect(hasBackupProblem(undefined)).toBe(false)
-    expect(
-      hasBackupProblem({ snapshot, services: [service("a", "ok")] })
-    ).toBe(false)
+    expect(hasBackupProblem({ snapshot, services: [service("a", "ok")] })).toBe(
+      false
+    )
     expect(
       hasBackupProblem({ snapshot, services: [service("a", "stale")] })
     ).toBe(true)

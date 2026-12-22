@@ -34,7 +34,6 @@ interface MetricPoint {
   diskPercent: number
 }
 
-
 export function ClusterCharts({
   nodes,
   isStreaming = true,
@@ -185,7 +184,7 @@ export function ClusterCharts({
             <h2 className="text-sm font-semibold text-foreground">
               Cluster CPU and memory
             </h2>
-            <span className="tk-label bg-muted px-1.5 py-0.5 text-muted-foreground">
+            <span className="bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
               {nodes.length} Nodes Aggregated
             </span>
           </div>
@@ -223,14 +222,13 @@ export function ClusterCharts({
               : "No metric samples yet"}
           </p>
           <p className="max-w-xs text-xs text-muted-foreground">
-            Charts appear once the master has metrics for this
-            time window.
+            Charts appear once the master has metrics for this time window.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* 1. CPU Utilization Trend */}
-          <div className="flex flex-col overflow-hidden border border-border bg-card tk-enter p-4 last:odd:lg:col-span-2">
+          <div className="tk-enter flex flex-col overflow-hidden border border-border bg-card p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
@@ -239,7 +237,7 @@ export function ClusterCharts({
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
-                  <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
+                  <span className="font-heading text-2xl font-bold tracking-tight text-foreground tabular-nums">
                     {activePoint?.cpu ?? 0}%
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -282,7 +280,7 @@ export function ClusterCharts({
           </div>
 
           {/* 2. RAM Memory Allocation */}
-          <div className="flex flex-col overflow-hidden border border-border bg-card tk-enter p-4 last:odd:lg:col-span-2">
+          <div className="tk-enter flex flex-col overflow-hidden border border-border bg-card p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
@@ -291,7 +289,7 @@ export function ClusterCharts({
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
-                  <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
+                  <span className="font-heading text-2xl font-bold tracking-tight text-foreground tabular-nums">
                     {activePoint?.ramGb ?? 0} GB
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -338,7 +336,7 @@ export function ClusterCharts({
           </div>
 
           {/* 3. Network Bandwidth (I/O Throughput) */}
-          <div className="flex flex-col overflow-hidden border border-border bg-card tk-enter p-4 last:odd:lg:col-span-2">
+          <div className="tk-enter flex flex-col overflow-hidden border border-border bg-card p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
@@ -414,7 +412,7 @@ export function ClusterCharts({
           </div>
 
           {/* 4. Cluster Storage */}
-          <div className="flex flex-col overflow-hidden border border-border bg-card tk-enter p-4 last:odd:lg:col-span-2">
+          <div className="tk-enter flex flex-col overflow-hidden border border-border bg-card p-4 last:odd:lg:col-span-2">
             <div className="flex items-start justify-between">
               <div>
                 <div className="flex items-center gap-2">
@@ -423,7 +421,7 @@ export function ClusterCharts({
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
-                  <span className="font-heading tabular-nums text-2xl font-bold tracking-tight text-foreground">
+                  <span className="font-heading text-2xl font-bold tracking-tight text-foreground tabular-nums">
                     {activePoint?.diskPercent ?? 0}%
                   </span>
                 </div>

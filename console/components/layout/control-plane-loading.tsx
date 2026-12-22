@@ -58,8 +58,7 @@ export function ControlPlaneLoading({
           <div className="mt-6 border-t border-border pt-4 text-center text-xs text-muted-foreground">
             <p>Taking longer than usual.</p>
             <p className="mt-0.5">
-              Check that the Tako master is running and its ports are
-              reachable.
+              Check that the Tako master is running and its ports are reachable.
             </p>
             <button
               type="button"

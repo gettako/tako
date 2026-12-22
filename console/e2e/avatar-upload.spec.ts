@@ -40,7 +40,9 @@ test("uploading an avatar crops it to a small JPEG and shows it", async ({
     const ctx = c.getContext("2d")!
     ctx.fillStyle = "#c7512f"
     ctx.fillRect(0, 0, 1200, 400)
-    const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), "image/png"))
+    const blob = await new Promise<Blob>((r) =>
+      c.toBlob((b) => r(b!), "image/png")
+    )
     return Array.from(new Uint8Array(await blob.arrayBuffer()))
   })
   await page.getByLabel("Choose a profile picture").setInputFiles({

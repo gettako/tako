@@ -22,7 +22,7 @@ export function NodeIngressBadge({
   return (
     <span
       title={label.hint}
-      className="tk-label border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-amber-600 dark:text-amber-400"
+      className="border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 tk-label text-amber-600 dark:text-amber-400"
     >
       {label.text}
     </span>

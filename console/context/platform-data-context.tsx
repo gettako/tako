@@ -530,7 +530,9 @@ function mapSettings(
         (schedule.lastBackupAt as string) ||
         stored.backupSchedule?.lastBackupAt,
       lastBackupStatus: schedule.lastBackupStatus as
-        "success" | "failed" | undefined,
+        | "success"
+        | "failed"
+        | undefined,
     },
     notificationsEnabled:
       stored.notificationsEnabled ??

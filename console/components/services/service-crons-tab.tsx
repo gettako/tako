@@ -197,7 +197,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
 
       {/* Crons List */}
       {isLoading ? (
-        <div className="flex h-48 items-center justify-center border border-border bg-card tk-enter">
+        <div className="tk-enter flex h-48 items-center justify-center border border-border bg-card">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <RotateCw className="size-4 animate-spin text-primary" />
             <span>Loading scheduled tasks...</span>
@@ -212,10 +212,10 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           onAction={() => setIsCreateOpen(true)}
         />
       ) : (
-        <div className="overflow-hidden border border-border bg-card tk-enter">
+        <div className="tk-enter overflow-hidden border border-border bg-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="tk-label border-b border-border text-muted-foreground">
+              <thead className="border-b border-border tk-label text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">Task Name</th>
                   <th className="px-4 py-3">Schedule</th>

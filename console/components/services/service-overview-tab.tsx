@@ -118,7 +118,7 @@ export function ServiceOverviewTab({
       {(service.databaseType || service.connectionString) && (
         <section
           aria-labelledby="db-heading"
-          className="border border-border bg-card tk-enter"
+          className="tk-enter border border-border bg-card"
         >
           <div className={cardHead}>
             <h2 id="db-heading" className={cardTitle}>
@@ -155,7 +155,7 @@ export function ServiceOverviewTab({
 
       <section
         aria-label="Resource usage"
-        className="grid grid-cols-2 divide-x divide-border overflow-hidden border border-border bg-card tk-enter lg:grid-cols-4"
+        className="tk-enter grid grid-cols-2 divide-x divide-border overflow-hidden border border-border bg-card lg:grid-cols-4"
       >
         <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
           <span className="text-xs text-muted-foreground">CPU Allocation</span>
@@ -240,7 +240,7 @@ export function ServiceOverviewTab({
       {service.containerRuntime?.length ? (
         <section
           aria-labelledby="containers-heading"
-          className="min-w-0 overflow-x-auto border border-border bg-card tk-enter"
+          className="tk-enter min-w-0 overflow-x-auto border border-border bg-card"
         >
           <div className={cardHead}>
             <h2 id="containers-heading" className={cardTitle}>
@@ -276,9 +276,7 @@ export function ServiceOverviewTab({
                   <td
                     className={cn(
                       "px-4 py-2",
-                      c.oomKilled
-                        ? "text-destructive"
-                        : "text-muted-foreground"
+                      c.oomKilled ? "text-destructive" : "text-muted-foreground"
                     )}
                   >
                     {lastExitLabel(c)}
@@ -306,7 +304,7 @@ export function ServiceOverviewTab({
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <section
           aria-labelledby="endpoints-heading"
-          className="min-w-0 border border-border bg-card tk-enter"
+          className="tk-enter min-w-0 border border-border bg-card"
         >
           <div className={cardHead}>
             <h2 id="endpoints-heading" className={cardTitle}>
@@ -424,7 +422,7 @@ export function ServiceOverviewTab({
 
           {service.portMappings.length > 0 && (
             <div className="border-t border-border">
-              <h3 className="text-sm font-semibold px-4 pt-3 text-foreground">
+              <h3 className="px-4 pt-3 text-sm font-semibold text-foreground">
                 Container Port Mappings
               </h3>
               <ul className="mt-1 divide-y divide-border px-4 font-mono text-xs">
@@ -448,7 +446,7 @@ export function ServiceOverviewTab({
 
         <section
           aria-labelledby="deployment-heading"
-          className="min-w-0 border border-border bg-card tk-enter"
+          className="tk-enter min-w-0 border border-border bg-card"
         >
           <div className={cardHead}>
             <h2 id="deployment-heading" className={cardTitle}>
@@ -473,12 +471,7 @@ export function ServiceOverviewTab({
                   commit {formatCommitHash(deployment.commitHash)}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span
-                    className={cn(
-                      "size-2",
-                      deploymentMeta.dotClass
-                    )}
-                  />
+                  <span className={cn("size-2", deploymentMeta.dotClass)} />
                   {deploymentMeta.label}
                 </span>
               </div>
@@ -526,7 +519,7 @@ export function ServiceOverviewTab({
 
       <section
         aria-labelledby="activity-heading"
-        className="border border-border bg-card tk-enter"
+        className="tk-enter border border-border bg-card"
       >
         <div className={cardHead}>
           <h2 id="activity-heading" className={cardTitle}>
@@ -562,10 +555,7 @@ export function ServiceOverviewTab({
           <li className="flex items-center justify-between gap-3 py-2.5">
             <span className="flex min-w-0 items-center gap-2.5">
               <span
-                className={cn(
-                  "size-2 shrink-0",
-                  deploymentMeta.dotClass
-                )}
+                className={cn("size-2 shrink-0", deploymentMeta.dotClass)}
               />
               <span className="font-medium text-foreground">
                 Deployment {deploymentMeta.label}

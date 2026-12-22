@@ -265,8 +265,7 @@ export function ProfileSecurityTab() {
         category: "security",
         actor: { name: currentUser.email, type: "user" },
         target: "2FA TOTP",
-        details:
-          "Disabled two-factor authentication for this account",
+        details: "Disabled two-factor authentication for this account",
         status: "failure",
       })
     } catch (err) {
@@ -315,7 +314,7 @@ export function ProfileSecurityTab() {
   return (
     <div className="space-y-6">
       {/* 1. Password Change Card (Split 2 Columns) */}
-      <div className="space-y-4 border border-border bg-card tk-enter p-5">
+      <div className="tk-enter space-y-4 border border-border bg-card p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -347,9 +346,7 @@ export function ProfileSecurityTab() {
             {passwordStatus === "success" && (
               <div className="flex items-center gap-2 border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-500">
                 <Check className="size-4 shrink-0" />
-                <span>
-                  Password updated.
-                </span>
+                <span>Password updated.</span>
               </div>
             )}
 
@@ -645,7 +642,7 @@ export function ProfileSecurityTab() {
       </div>
 
       {/* 2. Two-Factor Authentication (TOTP) Card */}
-      <div className="space-y-4 border border-border bg-card tk-enter p-5">
+      <div className="tk-enter space-y-4 border border-border bg-card p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -666,7 +663,8 @@ export function ProfileSecurityTab() {
               )}
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Asks for a code from an app such as 1Password, Google Authenticator or Bitwarden when you sign in.
+              Asks for a code from an app such as 1Password, Google
+              Authenticator or Bitwarden when you sign in.
             </p>
           </div>
 
@@ -721,7 +719,7 @@ export function ProfileSecurityTab() {
       </div>
 
       {/* 3. Passkeys (WebAuthn) Card */}
-      <div className="space-y-4 border border-border bg-card tk-enter p-5">
+      <div className="tk-enter space-y-4 border border-border bg-card p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -734,9 +732,9 @@ export function ProfileSecurityTab() {
               </span>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Phishing-resistant sign-in with a password manager, this
-              device, a phone, or a security key. Your browser offers
-              whichever authenticators you have.
+              Phishing-resistant sign-in with a password manager, this device, a
+              phone, or a security key. Your browser offers whichever
+              authenticators you have.
             </p>
           </div>
 
@@ -812,9 +810,9 @@ export function ProfileSecurityTab() {
         <div className="flex items-start gap-3 border-t border-border pt-3">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
           <div className="text-xs leading-relaxed text-muted-foreground">
-            The private key stays with your authenticator, whether that is
-            a password manager, this device, a phone, or a security key.
-            Tako only stores the public key and verifies each signature.
+            The private key stays with your authenticator, whether that is a
+            password manager, this device, a phone, or a security key. Tako only
+            stores the public key and verifies each signature.
           </div>
         </div>
       </div>

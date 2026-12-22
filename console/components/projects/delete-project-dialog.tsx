@@ -81,7 +81,7 @@ export function DeleteProjectDialog({
               </div>
 
               <div className="space-y-1.5">
-                <span className="tk-label block text-muted-foreground">
+                <span className="block tk-label text-muted-foreground">
                   Project
                 </span>
                 <div className="border border-border/80 bg-muted/20 px-3 py-2">
@@ -138,7 +138,7 @@ export function DeleteProjectDialog({
               </div>
 
               <div className="space-y-1.5">
-                <span className="tk-label block text-muted-foreground">
+                <span className="block tk-label text-muted-foreground">
                   Project identifier
                 </span>
                 <div className="border border-border/80 bg-muted/20 px-3 py-2">

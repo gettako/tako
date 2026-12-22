@@ -46,12 +46,14 @@ test.describe("Node detail page", () => {
       })
     )
 
-    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/traefik/version`, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ current: "v3.1.0", pinned: "v3.8.3" }),
-      })
+    await page.route(
+      `**/api/v1/nodes/${MOCK_NODE.id}/traefik/version`,
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ current: "v3.1.0", pinned: "v3.8.3" }),
+        })
     )
 
     const containerName = `tako-app-${MOCK_SERVICE.slug}-abc1234`
@@ -101,14 +103,23 @@ test.describe("Node detail page", () => {
 
     // The upgrade asks first and does not claim latest or zero-downtime.
     let upgrades = 0
-    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/traefik/upgrade**`, (route) => {
-      upgrades++
-      return route.fulfill({ status: 200, contentType: "application/json", body: "{}" })
-    })
+    await page.route(
+      `**/api/v1/nodes/${MOCK_NODE.id}/traefik/upgrade**`,
+      (route) => {
+        upgrades++
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: "{}",
+        })
+      }
+    )
     await page.getByRole("button", { name: "Upgrade Traefik" }).click()
     const dialog = page.getByRole("dialog")
     await expect(dialog.getByText(/briefly interrupted/)).toBeVisible()
-    await expect(dialog.getByText(/Running v3\.1\.0, this release pins v3\.8\.3/)).toBeVisible()
+    await expect(
+      dialog.getByText(/Running v3\.1\.0, this release pins v3\.8\.3/)
+    ).toBeVisible()
     await expect(dialog.getByText(/zero-downtime|latest/i)).toHaveCount(0)
     expect(upgrades).toBe(0)
     await dialog.getByRole("button", { name: "Cancel" }).click()

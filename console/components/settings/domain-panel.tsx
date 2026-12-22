@@ -1,14 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  Check,
-  CheckCircle2,
-  Copy,
-  Globe,
-  Loader2,
-  Save,
-} from "lucide-react"
+import { Check, CheckCircle2, Copy, Globe, Loader2, Save } from "lucide-react"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
@@ -145,7 +138,7 @@ export function DomainPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
+      <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Globe}
           title="Console Domain"
@@ -156,9 +149,7 @@ export function DomainPanel() {
           <FieldGroup className="gap-4">
             {/* Domain input */}
             <Field data-invalid={Boolean(errors.domain)}>
-              <FieldLabel className="text-xs">
-                Console domain
-              </FieldLabel>
+              <FieldLabel className="text-xs">Console domain</FieldLabel>
               <Input
                 placeholder="e.g. tako.example.com"
                 value={domain}
@@ -176,8 +167,8 @@ export function DomainPanel() {
                 {errors.domain}
               </FieldError>
               <p className="mt-1 text-xs text-muted-foreground">
-                Point this domain at the master node. Service domains are
-                set per service.
+                Point this domain at the master node. Service domains are set
+                per service.
               </p>
             </Field>
 
@@ -339,7 +330,7 @@ export function DomainPanel() {
         </form>
       </div>
 
-      <div className="flex items-center justify-between gap-4 border border-border bg-card tk-enter p-5 sm:p-6">
+      <div className="tk-enter flex items-center justify-between gap-4 border border-border bg-card p-5 sm:p-6">
         <label
           htmlFor="placeholder-branding"
           className="text-sm font-medium text-foreground"

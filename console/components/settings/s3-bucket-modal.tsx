@@ -415,10 +415,7 @@ function S3BucketFormContent({
                 }
                 className="font-mono text-xs"
               />
-              <FieldError
-                id="s3-modal-access-key-error"
-                className="text-xs"
-              >
+              <FieldError id="s3-modal-access-key-error" className="text-xs">
                 {errors.accessKey}
               </FieldError>
             </Field>
@@ -456,10 +453,7 @@ function S3BucketFormContent({
                   )}
                 </button>
               </div>
-              <FieldError
-                id="s3-modal-secret-key-error"
-                className="text-xs"
-              >
+              <FieldError id="s3-modal-secret-key-error" className="text-xs">
                 {errors.secretKey}
               </FieldError>
             </Field>

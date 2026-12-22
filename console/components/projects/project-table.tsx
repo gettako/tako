@@ -2,7 +2,13 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowRight, CheckCircle2, FolderGit2, Pencil, Trash2 } from "lucide-react"
+import {
+  ArrowRight,
+  CheckCircle2,
+  FolderGit2,
+  Pencil,
+  Trash2,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Project } from "@/types/platform"
@@ -14,7 +20,11 @@ interface ProjectTableProps {
   onDelete?: (project: Project) => void
 }
 
-export function ProjectTable({ projects, onEdit, onDelete }: ProjectTableProps) {
+export function ProjectTable({
+  projects,
+  onEdit,
+  onDelete,
+}: ProjectTableProps) {
   const envStyles = {
     production:
       "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
@@ -25,9 +35,9 @@ export function ProjectTable({ projects, onEdit, onDelete }: ProjectTableProps) 
   }
 
   return (
-    <div className="overflow-x-auto border border-border bg-card tk-enter">
+    <div className="tk-enter overflow-x-auto border border-border bg-card">
       <table className="w-full text-left text-xs">
-        <thead className="tk-label border-b border-border text-muted-foreground">
+        <thead className="border-b border-border tk-label text-muted-foreground">
           <tr>
             <th className="px-4 py-3">Project</th>
             <th className="px-4 py-3">Environment</th>
@@ -68,7 +78,7 @@ export function ProjectTable({ projects, onEdit, onDelete }: ProjectTableProps) 
               <td className="px-4 py-3">
                 <span
                   className={cn(
-                    "tk-label border px-2 py-0.5",
+                    "border px-2 py-0.5 tk-label",
                     envStyles[project.environment]
                   )}
                 >

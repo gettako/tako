@@ -10,8 +10,7 @@ export async function generateMetadata({
   const { serviceId } = await params
   return {
     title: `Service Details · ${serviceId}`,
-    description:
-      "Service metrics, containers and deployments.",
+    description: "Service metrics, containers and deployments.",
   }
 }
 

@@ -1,6 +1,6 @@
-"use client";
+"use client"
 
-import * as React from "react";
+import * as React from "react"
 import {
   AlertCircle,
   ArrowUpCircle,
@@ -15,10 +15,10 @@ import {
   Save,
   Server,
   Trash2,
-} from "lucide-react";
+} from "lucide-react"
 
-import { Button } from "@/components/ui/button";
-import { CodeEditor } from "@/components/ui/code-editor";
+import { Button } from "@/components/ui/button"
+import { CodeEditor } from "@/components/ui/code-editor"
 import {
   Dialog,
   DialogContent,
@@ -26,9 +26,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { NODE_ROLE, type ClusterNode } from "@/types/platform";
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { NODE_ROLE, type ClusterNode } from "@/types/platform"
 import {
   useDeleteNodeTraefikFile,
   useNodeTraefikFile,
@@ -36,14 +36,14 @@ import {
   useNodeTraefikVersion,
   useSaveNodeTraefikFile,
   useUpgradeNodeTraefik,
-} from "@/hooks/use-domain";
-import { NEW_FILE_STARTER_TEMPLATE } from "@/services/domain.service";
-import { cn } from "@/lib/utils";
+} from "@/hooks/use-domain"
+import { NEW_FILE_STARTER_TEMPLATE } from "@/services/domain.service"
+import { cn } from "@/lib/utils"
 
 interface NodeTraefikConfigViewProps {
-  node: ClusterNode;
-  actorName: string;
-  onAuditLog?: (action: string, target: string, details: string) => void;
+  node: ClusterNode
+  actorName: string
+  onAuditLog?: (action: string, target: string, details: string) => void
 }
 
 export function NodeTraefikConfigView({
@@ -51,176 +51,176 @@ export function NodeTraefikConfigView({
   actorName: _actorName,
   onAuditLog,
 }: NodeTraefikConfigViewProps) {
-  const isMaster = node.role === NODE_ROLE.MASTER;
+  const isMaster = node.role === NODE_ROLE.MASTER
 
   const {
     data: rawFiles = [],
     isLoading: isLoadingList,
     refetch: fetchFiles,
-  } = useNodeTraefikFiles(node.id);
+  } = useNodeTraefikFiles(node.id)
 
   const files = React.useMemo(() => {
-    return isMaster ? rawFiles : rawFiles.filter((f) => f.name !== "tako.yml");
-  }, [rawFiles, isMaster]);
+    return isMaster ? rawFiles : rawFiles.filter((f) => f.name !== "tako.yml")
+  }, [rawFiles, isMaster])
 
   const [selectedFileName, setSelectedFileName] =
-    React.useState<string>("traefik.yml");
+    React.useState<string>("traefik.yml")
 
   React.useEffect(() => {
     if (files.length > 0 && !files.some((f) => f.name === selectedFileName)) {
-      setSelectedFileName(files[0].name);
+      setSelectedFileName(files[0].name)
     }
-  }, [files, selectedFileName]);
+  }, [files, selectedFileName])
 
   const { data: fileData, isLoading: isLoadingFile } = useNodeTraefikFile(
     node.id,
-    selectedFileName,
-  );
+    selectedFileName
+  )
 
-  const [fileContent, setFileContent] = React.useState<string>("");
-  const [savedContent, setSavedContent] = React.useState<string>("");
+  const [fileContent, setFileContent] = React.useState<string>("")
+  const [savedContent, setSavedContent] = React.useState<string>("")
 
   React.useEffect(() => {
     if (fileData) {
-      setFileContent(fileData.content ?? "");
-      setSavedContent(fileData.content ?? "");
+      setFileContent(fileData.content ?? "")
+      setSavedContent(fileData.content ?? "")
     }
-  }, [fileData]);
+  }, [fileData])
 
-  const saveFileMutation = useSaveNodeTraefikFile(node.id);
-  const deleteFileMutation = useDeleteNodeTraefikFile(node.id);
-  const traefikVersion = useNodeTraefikVersion(node.id, node.agentConnected);
-  const runningVersion = traefikVersion.data?.current ?? "";
-  const pinnedVersion = traefikVersion.data?.pinned ?? "";
+  const saveFileMutation = useSaveNodeTraefikFile(node.id)
+  const deleteFileMutation = useDeleteNodeTraefikFile(node.id)
+  const traefikVersion = useNodeTraefikVersion(node.id, node.agentConnected)
+  const runningVersion = traefikVersion.data?.current ?? ""
+  const pinnedVersion = traefikVersion.data?.pinned ?? ""
   const alreadyCurrent =
-    Boolean(runningVersion) && runningVersion === pinnedVersion;
-  const upgradeTraefikMutation = useUpgradeNodeTraefik(node.id);
+    Boolean(runningVersion) && runningVersion === pinnedVersion
+  const upgradeTraefikMutation = useUpgradeNodeTraefik(node.id)
 
-  const [saveSuccess, setSaveSuccess] = React.useState(false);
-  const [upgradeSuccess, setUpgradeSuccess] = React.useState(false);
-  const [upgradeConfirmOpen, setUpgradeConfirmOpen] = React.useState(false);
-  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = React.useState(false)
+  const [upgradeSuccess, setUpgradeSuccess] = React.useState(false)
+  const [upgradeConfirmOpen, setUpgradeConfirmOpen] = React.useState(false)
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
 
   // Dynamic directory collapse toggle
-  const [isDynamicOpen, setIsDynamicOpen] = React.useState(true);
+  const [isDynamicOpen, setIsDynamicOpen] = React.useState(true)
 
   // Create new file modal state
-  const [isCreateOpen, setIsCreateOpen] = React.useState(false);
-  const [newFileName, setNewFileName] = React.useState("");
-  const [createError, setCreateError] = React.useState<string | null>(null);
+  const [isCreateOpen, setIsCreateOpen] = React.useState(false)
+  const [newFileName, setNewFileName] = React.useState("")
+  const [createError, setCreateError] = React.useState<string | null>(null)
 
-  const isDirty = fileContent !== savedContent;
-  const isSaving = saveFileMutation.isPending;
-  const isUpgradingTraefik = upgradeTraefikMutation.isPending;
+  const isDirty = fileContent !== savedContent
+  const isSaving = saveFileMutation.isPending
+  const isUpgradingTraefik = upgradeTraefikMutation.isPending
 
   const handleUpgradeTraefik = async () => {
-    setUpgradeConfirmOpen(false);
-    setErrorMessage(null);
+    setUpgradeConfirmOpen(false)
+    setErrorMessage(null)
     try {
-      await upgradeTraefikMutation.mutateAsync();
-      setUpgradeSuccess(true);
-      setTimeout(() => setUpgradeSuccess(false), 3000);
+      await upgradeTraefikMutation.mutateAsync()
+      setUpgradeSuccess(true)
+      setTimeout(() => setUpgradeSuccess(false), 3000)
 
       onAuditLog?.(
         "Traefik Upgrade Requested",
         node.name,
-        `Requested the Traefik upgrade on ${node.ipAddress}; the agent pulls the pinned image and recreates the container`,
-      );
+        `Requested the Traefik upgrade on ${node.ipAddress}; the agent pulls the pinned image and recreates the container`
+      )
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : "Failed to upgrade Traefik";
-      setErrorMessage(msg);
+        err instanceof Error ? err.message : "Failed to upgrade Traefik"
+      setErrorMessage(msg)
     }
-  };
+  }
 
   const selectedFileMeta = React.useMemo(() => {
-    return files.find((f) => f.name === selectedFileName);
-  }, [files, selectedFileName]);
+    return files.find((f) => f.name === selectedFileName)
+  }, [files, selectedFileName])
 
   const handleSave = async () => {
-    if (!selectedFileName) return;
-    setErrorMessage(null);
+    if (!selectedFileName) return
+    setErrorMessage(null)
     try {
       await saveFileMutation.mutateAsync({
         fileName: selectedFileName,
         content: fileContent,
-      });
-      setSavedContent(fileContent);
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3000);
+      })
+      setSavedContent(fileContent)
+      setSaveSuccess(true)
+      setTimeout(() => setSaveSuccess(false), 3000)
 
       onAuditLog?.(
         "Traefik File Saved",
         `${node.name} (${selectedFileName})`,
-        `Updated Traefik configuration file ${selectedFileName} on ${node.ipAddress}`,
-      );
+        `Updated Traefik configuration file ${selectedFileName} on ${node.ipAddress}`
+      )
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to save file";
-      setErrorMessage(msg);
+      const msg = err instanceof Error ? err.message : "Failed to save file"
+      setErrorMessage(msg)
     }
-  };
+  }
 
   const handleDeleteFile = async (filename: string) => {
-    if (filename === "traefik.yml") return;
+    if (filename === "traefik.yml") return
     if (
       !confirm(
-        `Are you sure you want to delete ${filename}? This action will immediately remove its routing rules from Traefik.`,
+        `Are you sure you want to delete ${filename}? This action will immediately remove its routing rules from Traefik.`
       )
     ) {
-      return;
+      return
     }
 
     try {
-      await deleteFileMutation.mutateAsync(filename);
+      await deleteFileMutation.mutateAsync(filename)
       onAuditLog?.(
         "Traefik File Deleted",
         `${node.name} (${filename})`,
-        `Deleted Traefik dynamic configuration file ${filename} on ${node.ipAddress}`,
-      );
-      setSelectedFileName("traefik.yml");
+        `Deleted Traefik dynamic configuration file ${filename} on ${node.ipAddress}`
+      )
+      setSelectedFileName("traefik.yml")
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to delete file";
-      alert(msg);
+      const msg = err instanceof Error ? err.message : "Failed to delete file"
+      alert(msg)
     }
-  };
+  }
 
   const handleCreateFile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    let cleanName = newFileName.trim();
-    if (!cleanName) return;
+    e.preventDefault()
+    let cleanName = newFileName.trim()
+    if (!cleanName) return
 
     if (!cleanName.endsWith(".yml") && !cleanName.endsWith(".yaml")) {
-      cleanName += ".yml";
+      cleanName += ".yml"
     }
 
     if (files.some((f) => f.name.toLowerCase() === cleanName.toLowerCase())) {
-      setCreateError(`File "${cleanName}" already exists.`);
-      return;
+      setCreateError(`File "${cleanName}" already exists.`)
+      return
     }
 
     try {
       await saveFileMutation.mutateAsync({
         fileName: cleanName,
         content: NEW_FILE_STARTER_TEMPLATE,
-      });
-      setIsCreateOpen(false);
-      setNewFileName("");
-      setCreateError(null);
-      setSelectedFileName(cleanName);
+      })
+      setIsCreateOpen(false)
+      setNewFileName("")
+      setCreateError(null)
+      setSelectedFileName(cleanName)
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to create file";
-      setCreateError(msg);
+      const msg = err instanceof Error ? err.message : "Failed to create file"
+      setCreateError(msg)
     }
-  };
+  }
 
   const dynamicFiles = React.useMemo(() => {
-    return files.filter((f) => f.name !== "traefik.yml");
-  }, [files]);
+    return files.filter((f) => f.name !== "traefik.yml")
+  }, [files])
 
   return (
     <div className="space-y-4">
       {/* Top Banner & Overview */}
-      <div className="flex flex-col gap-3 border border-border bg-card tk-enter p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="tk-enter flex flex-col gap-3 border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Server className="size-4 text-primary" />
@@ -288,9 +288,9 @@ export function NodeTraefikConfigView({
           <Button
             size="sm"
             onClick={() => {
-              setNewFileName("");
-              setCreateError(null);
-              setIsCreateOpen(true);
+              setNewFileName("")
+              setCreateError(null)
+              setIsCreateOpen(true)
             }}
             className="gap-1.5 text-xs"
           >
@@ -310,7 +310,7 @@ export function NodeTraefikConfigView({
       {/* Main Two-Column File Manager + Editor View */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left Column: File Explorer (Tree) */}
-        <div className="border border-border bg-card tk-enter p-3 lg:col-span-4 xl:col-span-3">
+        <div className="tk-enter border border-border bg-card p-3 lg:col-span-4 xl:col-span-3">
           <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
             <span className="tk-label text-muted-foreground">
               Files Explorer
@@ -329,14 +329,14 @@ export function NodeTraefikConfigView({
                 "flex w-full items-center justify-between px-2.5 py-1.5 text-left transition-colors",
                 selectedFileName === "traefik.yml"
                   ? "bg-muted font-semibold text-primary"
-                  : "text-foreground hover:bg-muted/60",
+                  : "text-foreground hover:bg-muted/60"
               )}
             >
               <div className="flex items-center gap-2 truncate">
                 <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="truncate">traefik.yml</span>
               </div>
-              <span className="tk-label py-0.2 shrink-0 border border-border bg-muted px-1.5 text-muted-foreground">
+              <span className="py-0.2 shrink-0 border border-border bg-muted px-1.5 tk-label text-muted-foreground">
                 Static
               </span>
             </button>
@@ -372,8 +372,8 @@ export function NodeTraefikConfigView({
                     </div>
                   ) : (
                     dynamicFiles.map((file) => {
-                      const isSelected = selectedFileName === file.name;
-                      const isTako = file.name === "tako.yml";
+                      const isSelected = selectedFileName === file.name
+                      const isTako = file.name === "tako.yml"
 
                       return (
                         <div
@@ -382,7 +382,7 @@ export function NodeTraefikConfigView({
                             "group flex w-full items-center justify-between px-2 py-1.5 transition-colors",
                             isSelected
                               ? "bg-muted font-semibold text-primary"
-                              : "text-foreground hover:bg-muted/60",
+                              : "text-foreground hover:bg-muted/60"
                           )}
                         >
                           <button
@@ -411,8 +411,8 @@ export function NodeTraefikConfigView({
                               <button
                                 type="button"
                                 onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteFile(file.name);
+                                  e.stopPropagation()
+                                  handleDeleteFile(file.name)
                                 }}
                                 className="hidden text-muted-foreground opacity-60 group-hover:block hover:text-destructive"
                                 title={`Delete ${file.name}`}
@@ -422,7 +422,7 @@ export function NodeTraefikConfigView({
                             )}
                           </div>
                         </div>
-                      );
+                      )
                     })
                   )}
                 </div>
@@ -432,7 +432,7 @@ export function NodeTraefikConfigView({
         </div>
 
         {/* Right Column: Code Editor */}
-        <div className="flex flex-col border border-border bg-card tk-enter lg:col-span-8 xl:col-span-9">
+        <div className="tk-enter flex flex-col border border-border bg-card lg:col-span-8 xl:col-span-9">
           {/* Editor Header Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3">
             <div className="min-w-0">
@@ -579,8 +579,8 @@ export function NodeTraefikConfigView({
                     placeholder="project-service.yml"
                     value={newFileName}
                     onChange={(e) => {
-                      setNewFileName(e.target.value);
-                      setCreateError(null);
+                      setNewFileName(e.target.value)
+                      setCreateError(null)
                     }}
                     className="font-mono text-xs"
                   />
@@ -618,5 +618,5 @@ export function NodeTraefikConfigView({
         </DialogContent>
       </Dialog>
     </div>
-  );
+  )
 }

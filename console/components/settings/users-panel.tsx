@@ -174,7 +174,7 @@ export function UsersPanel() {
   return (
     <div className="space-y-6">
       {/* 1. Team Members List Card */}
-      <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
+      <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Users}
           title="Team Members & Permissions"
@@ -196,7 +196,7 @@ export function UsersPanel() {
         <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
           <div className="overflow-x-auto">
             <table className="table-bleed w-full text-left text-xs">
-              <thead className="tk-label border-b border-border text-muted-foreground">
+              <thead className="border-b border-border tk-label text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-semibold">User</th>
                   <th className="px-4 py-3 font-semibold">Assigned Role</th>
@@ -249,7 +249,7 @@ export function UsersPanel() {
 
                         <td className="px-4 py-3">
                           {isOwner ? (
-                            <span className="tk-label inline-flex items-center gap-1 border border-border bg-muted px-2 py-0.5 text-primary">
+                            <span className="inline-flex items-center gap-1 border border-border bg-muted px-2 py-0.5 tk-label text-primary">
                               <Shield className="size-3" />
                               Owner
                             </span>
@@ -315,7 +315,7 @@ export function UsersPanel() {
 
       {/* 2. Active Invites Table */}
       {invites.length > 0 && (
-        <div className="space-y-4 border border-border bg-card tk-enter p-5 sm:p-6">
+        <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
           <SettingsSectionHeader
             icon={Mail}
             title="Pending Invite Links"
@@ -325,7 +325,7 @@ export function UsersPanel() {
           <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
             <div className="overflow-x-auto">
               <table className="table-bleed w-full text-left text-xs">
-                <thead className="tk-label border-b border-border text-muted-foreground">
+                <thead className="border-b border-border tk-label text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold">
                       Recipient Email
@@ -344,7 +344,7 @@ export function UsersPanel() {
                         {inv.email}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="tk-label bg-muted px-2 py-0.5 text-muted-foreground">
+                        <span className="bg-muted px-2 py-0.5 tk-label text-muted-foreground">
                           {inv.role}
                         </span>
                       </td>
@@ -535,10 +535,7 @@ export function UsersPanel() {
                       options={INVITE_EXPIRY_OPTIONS}
                       searchPlaceholder="Search expiration..."
                     />
-                    <FieldError
-                      id="invite-expiry-error"
-                      className="text-xs"
-                    >
+                    <FieldError id="invite-expiry-error" className="text-xs">
                       {errors.inviteExpiryDays}
                     </FieldError>
                   </Field>

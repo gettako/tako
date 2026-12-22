@@ -4,8 +4,7 @@ import { ErrorView } from "@/components/error/error-view"
 
 export const metadata: Metadata = {
   title: "503 - Service Unavailable",
-  description:
-    "Temporarily unavailable.",
+  description: "Temporarily unavailable.",
 }
 
 export default function ServiceUnavailableRoutePage() {
@@ -15,8 +14,7 @@ export default function ServiceUnavailableRoutePage() {
       title="Service unavailable"
       description="The server did not answer. Running containers are not affected."
       diagnosticInfo={{
-        message:
-          "Try again in a moment.",
+        message: "Try again in a moment.",
       }}
     />
   )

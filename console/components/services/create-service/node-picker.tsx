@@ -60,7 +60,7 @@ export function NodePicker({
                 </div>
                 <span
                   className={cn(
-                    "tk-label shrink-0 border px-1.5 py-0.5",
+                    "shrink-0 border px-1.5 py-0.5 tk-label",
                     node.role === NODE_ROLE.MASTER
                       ? "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
                       : "border-border bg-muted text-muted-foreground"

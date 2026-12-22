@@ -135,7 +135,10 @@ export function DomainAuthDialog({
               className="gap-1.5 text-xs"
               onClick={() => {
                 const key = nextKey.current++
-                setRows((prev) => [...prev, { key, username: "", password: "" }])
+                setRows((prev) => [
+                  ...prev,
+                  { key, username: "", password: "" },
+                ])
               }}
             >
               <Plus className="size-3.5" />

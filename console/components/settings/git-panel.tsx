@@ -152,9 +152,7 @@ export function GitPanel() {
       {isProcessingCode && (
         <div className="flex items-center gap-2 border-t border-border pt-3 text-xs text-primary">
           <RefreshCw className="size-4 shrink-0 animate-spin" />
-          <span>
-            Finishing the GitHub App setup...
-          </span>
+          <span>Finishing the GitHub App setup...</span>
         </div>
       )}
 
@@ -191,7 +189,7 @@ export function GitPanel() {
       )}
 
       {/* 1. Connected Git Providers */}
-      <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
+      <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={FolderGit2}
           title="Git"
@@ -377,9 +375,7 @@ export function GitPanel() {
       )}
 
       {/* 2. Synced Repositories Section */}
-      <SyncedReposTable
-        repos={syncedRepos}
-      />
+      <SyncedReposTable repos={syncedRepos} />
 
       {/* Connect Git Provider Dialog */}
       <GitConnectModal

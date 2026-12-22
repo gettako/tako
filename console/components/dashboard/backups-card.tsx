@@ -63,7 +63,7 @@ export function BackupsCard() {
   return (
     <section
       aria-labelledby="backups-heading"
-      className="border border-border bg-card tk-enter"
+      className="tk-enter border border-border bg-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3">
         <h2
