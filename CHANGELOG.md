@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
-## [0.6.1] - Unreleased
+## [0.6.1] - 2026-12-22
 
 Reliability release: it fixes the critical and high-priority bugs of an audit of the whole codebase. No new features.
 
