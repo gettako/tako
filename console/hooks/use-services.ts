@@ -226,11 +226,8 @@ export function useSaveServiceBackups(serviceId: string) {
   return useMutation({
     mutationFn: (configs: ServiceBackupConfig[]) =>
       saveServiceBackups(serviceId, configs),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: serviceKeys.backups(serviceId),
-      })
-    },
+    onSuccess: (stored) =>
+      queryClient.setQueryData(serviceKeys.backups(serviceId), stored),
   })
 }
 

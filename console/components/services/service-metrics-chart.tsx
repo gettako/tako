@@ -45,7 +45,6 @@ export function ServiceMetricsChart({
 }: ServiceMetricsChartProps) {
   const [range, setRange] = React.useState<TimeRange>("1h")
   const [mode, setMode] = React.useState<MetricMode>("cpu")
-  const [points, setPoints] = React.useState<ServicePoint[]>([])
   const [hoverIndex, setHoverIndex] = React.useState<number | null>(null)
 
   const containerRef = React.useRef<HTMLDivElement>(null)
@@ -78,9 +77,9 @@ export function ServiceMetricsChart({
   const { data: rawMetrics, isLoading } = metricsQuery
   const isUnreadable = metricsQuery.isError && !rawMetrics
 
-  React.useEffect(() => {
-    if (Array.isArray(rawMetrics) && rawMetrics.length > 0) {
-      const mapped: ServicePoint[] = rawMetrics.map((p) => {
+  const points = React.useMemo(
+    () =>
+      (rawMetrics ?? []).map((p): ServicePoint => {
         const d = new Date(p.timestamp)
         const timeStr = !isNaN(d.getTime())
           ? d.toTimeString().slice(0, 5)
@@ -98,10 +97,9 @@ export function ServiceMetricsChart({
           networkRx: Math.max(0, Math.round(p.networkRx * 10) / 10),
           networkTx: Math.max(0, Math.round(p.networkTx * 10) / 10),
         }
-      })
-      setPoints(mapped)
-    }
-  }, [rawMetrics, memoryLimitMb])
+      }),
+    [rawMetrics, memoryLimitMb]
+  )
 
   // Extract values based on active mode
   const values = React.useMemo(() => {
@@ -270,19 +268,19 @@ export function ServiceMetricsChart({
           <div className="px-4 py-3">
             <span className="text-xs text-muted-foreground">Current</span>
             <div className="mt-0.5 font-semibold text-foreground">
-              {currentVal} {unit}
+              {points.length > 0 ? `${currentVal} ${unit}` : "—"}
             </div>
           </div>
           <div className="px-4 py-3">
             <span className="text-xs text-muted-foreground">Peak</span>
             <div className="mt-0.5 font-semibold text-foreground">
-              {peakVal} {unit}
+              {points.length > 0 ? `${peakVal} ${unit}` : "—"}
             </div>
           </div>
           <div className="px-4 py-3">
             <span className="text-xs text-muted-foreground">Average</span>
             <div className="mt-0.5 font-semibold text-foreground">
-              {avgVal} {unit}
+              {points.length > 0 ? `${avgVal} ${unit}` : "—"}
             </div>
           </div>
           {mode !== "network" &&
@@ -309,7 +307,7 @@ export function ServiceMetricsChart({
           </div>
         ) : points.length === 0 ? (
           <div className="flex h-44 w-full items-center justify-center font-mono text-xs text-muted-foreground">
-            No metrics recorded yet for this service.
+            No metrics in this range.
           </div>
         ) : (
           <svg

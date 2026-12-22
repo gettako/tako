@@ -6,7 +6,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Cpu,
-  HardDrive,
   Network,
   Server,
 } from "lucide-react"
@@ -38,9 +37,6 @@ interface NodeMetricPoint {
   ramPercent: number
   rxMb: number
   txMb: number
-  diskReadMb: number
-  diskWriteMb: number
-  diskPercent: number
 }
 
 export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
@@ -72,15 +68,6 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
           ramPercent: p.memoryPercent,
           rxMb: Math.max(0, Math.round((p.networkRxKbps / 1024) * 10) / 10),
           txMb: Math.max(0, Math.round((p.networkTxKbps / 1024) * 10) / 10),
-          diskReadMb: Math.max(
-            0,
-            Math.round((p.diskReadKbps / 1024) * 10) / 10
-          ),
-          diskWriteMb: Math.max(
-            0,
-            Math.round((p.diskWriteKbps / 1024) * 10) / 10
-          ),
-          diskPercent: p.diskPercent,
         }
       })
       setPoints(mapped)
@@ -162,37 +149,6 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
   const txLine = React.useMemo(
     () => buildSmoothChartLine(txCoords, cardWidth),
     [txCoords, cardWidth]
-  )
-
-  // Derived Disk Read/Write values
-  const diskReadValues = React.useMemo(
-    () => points.map((p) => p.diskReadMb),
-    [points]
-  )
-  const diskWriteValues = React.useMemo(
-    () => points.map((p) => p.diskWriteMb),
-    [points]
-  )
-  const peakDiskIO = Math.max(...diskReadValues, ...diskWriteValues, 10)
-  const diskReadCoords = React.useMemo(
-    () => getChartCoordinates(diskReadValues, 0, peakDiskIO * 1.2, cardWidth),
-    [diskReadValues, peakDiskIO, cardWidth]
-  )
-  const diskWriteCoords = React.useMemo(
-    () => getChartCoordinates(diskWriteValues, 0, peakDiskIO * 1.2, cardWidth),
-    [diskWriteValues, peakDiskIO, cardWidth]
-  )
-  const diskReadLine = React.useMemo(
-    () => buildSmoothChartLine(diskReadCoords, cardWidth),
-    [diskReadCoords, cardWidth]
-  )
-  const diskWriteLine = React.useMemo(
-    () => buildSmoothChartLine(diskWriteCoords, cardWidth),
-    [diskWriteCoords, cardWidth]
-  )
-  const diskWriteArea = React.useMemo(
-    () => buildSmoothChartArea(diskWriteCoords, cardWidth),
-    [diskWriteCoords, cardWidth]
   )
 
   const activeIndex = hoverIndex !== null ? hoverIndex : points.length - 1
@@ -697,171 +653,6 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
               {/* Hover columns */}
               {rxCoords.map((c, idx) => {
                 const colW = innerCardWidth / Math.max(1, rxCoords.length)
-                return (
-                  <rect
-                    key={idx}
-                    x={Math.max(CHART_PADDING.left, c.x - colW / 2)}
-                    y={CHART_PADDING.top}
-                    width={colW}
-                    height={CHART_INNER_HEIGHT}
-                    fill="transparent"
-                    className="cursor-crosshair"
-                    onMouseEnter={() => setHoverIndex(idx)}
-                  />
-                )
-              })}
-            </svg>
-          </div>
-        </div>
-
-        {/* 4. Disk I/O (Read / Write) & Pool Chart */}
-        <div className="tk-enter flex flex-col border border-border bg-card p-4">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2">
-              <HardDrive className="size-4 text-amber-500" />
-              <span className="font-heading text-sm font-semibold text-foreground">
-                Disk I/O Throughput & Storage
-              </span>
-            </div>
-            <div className="flex items-center gap-2 font-mono text-xs">
-              <span className="flex items-center gap-1 text-amber-500">
-                <span className="size-2 bg-amber-500" /> Read
-              </span>
-              <span className="flex items-center gap-1 text-orange-500">
-                <span className="size-2 bg-orange-500" /> Write
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-2 flex items-baseline gap-3 font-mono">
-            <span className="text-sm font-bold text-amber-500">
-              R: {activePoint?.diskReadMb ?? 0} MB/s
-            </span>
-            <span className="text-sm font-bold text-orange-500">
-              W: {activePoint?.diskWriteMb ?? 0} MB/s
-            </span>
-            <span className="ml-auto text-xs text-muted-foreground">
-              Pool: {node.diskPercent}% of {node.diskTotalGb} GB
-            </span>
-          </div>
-
-          <div className="relative mt-3 w-full">
-            <svg
-              viewBox={`0 0 ${cardWidth} ${CHART_HEIGHT}`}
-              className="h-auto w-full overflow-hidden select-none"
-              onMouseLeave={() => setHoverIndex(null)}
-            >
-              <defs>
-                <linearGradient
-                  id={`node-disk-${node.id}`}
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop
-                    offset="0%"
-                    stopColor="var(--color-foreground)"
-                    stopOpacity="0.2"
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor="var(--color-foreground)"
-                    stopOpacity="0.0"
-                  />
-                </linearGradient>
-              </defs>
-
-              {/* Grid Lines */}
-              {[0, 0.5, 1].map((pct) => {
-                const y = CHART_PADDING.top + CHART_INNER_HEIGHT * (1 - pct)
-                const val = (pct * peakDiskIO * 1.2).toFixed(0)
-                return (
-                  <g key={pct}>
-                    <line
-                      x1={CHART_PADDING.left}
-                      y1={y}
-                      x2={cardWidth - CHART_PADDING.right}
-                      y2={y}
-                      stroke="var(--color-border)"
-                      strokeDasharray="3 3"
-                      strokeOpacity="0.6"
-                    />
-                    <text
-                      x={CHART_PADDING.left - 6}
-                      y={y + 3}
-                      textAnchor="end"
-                      fill="var(--color-muted-foreground)"
-                      fontSize="12"
-                      fontFamily="var(--font-mono), monospace"
-                    >
-                      {val}M
-                    </text>
-                  </g>
-                )
-              })}
-
-              {diskWriteArea && (
-                <path d={diskWriteArea} fill={`url(#node-disk-${node.id})`} />
-              )}
-              {diskReadLine && (
-                <path
-                  d={diskReadLine}
-                  fill="none"
-                  stroke="var(--color-muted-foreground)"
-                  strokeWidth="1.25"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              )}
-              {diskWriteLine && (
-                <path
-                  d={diskWriteLine}
-                  fill="none"
-                  stroke="var(--color-foreground)"
-                  strokeWidth="1.25"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              )}
-
-              {/* Hover crosshair */}
-              {hoverIndex !== null && diskReadCoords[activeIndex] && (
-                <g>
-                  <line
-                    x1={diskReadCoords[activeIndex].x}
-                    y1={CHART_PADDING.top}
-                    x2={diskReadCoords[activeIndex].x}
-                    y2={CHART_PADDING.top + CHART_INNER_HEIGHT}
-                    stroke="var(--color-foreground)"
-                    strokeWidth="1"
-                    strokeDasharray="2 2"
-                    opacity="0.75"
-                  />
-                  <circle
-                    cx={diskReadCoords[activeIndex].x}
-                    cy={diskReadCoords[activeIndex].y}
-                    r="3.5"
-                    fill="var(--color-background)"
-                    stroke="var(--color-muted-foreground)"
-                    strokeWidth="1.5"
-                  />
-                  {diskWriteCoords[activeIndex] && (
-                    <circle
-                      cx={diskWriteCoords[activeIndex].x}
-                      cy={diskWriteCoords[activeIndex].y}
-                      r="3.5"
-                      fill="var(--color-background)"
-                      stroke="var(--color-foreground)"
-                      strokeWidth="1.5"
-                    />
-                  )}
-                </g>
-              )}
-
-              {/* Hover columns */}
-              {diskReadCoords.map((c, idx) => {
-                const colW = innerCardWidth / Math.max(1, diskReadCoords.length)
                 return (
                   <rect
                     key={idx}

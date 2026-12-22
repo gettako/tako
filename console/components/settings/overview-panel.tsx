@@ -104,6 +104,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
   const [updateModalOpen, setUpdateModalOpen] = React.useState(false)
   const [isCheckingUpdate, setIsCheckingUpdate] = React.useState(false)
+  const [updateCheckError, setUpdateCheckError] = React.useState("")
   const [isUpdating, setIsUpdating] = React.useState(false)
   const [updateDone, setUpdateDone] = React.useState(false)
   const [otaRun, setOtaRun] = React.useState<ApiOtaRun | null>(null)
@@ -139,6 +140,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const isClusterHealthy =
     nodes.length > 0 && onlineNodes.length === nodes.length
 
+  const isGitConnected = gitProviders.some((provider) => provider.connected)
   const s3Buckets = settings.s3Buckets || []
   const defaultBucket = s3Buckets.find((b) => b.isDefault) || s3Buckets[0]
 
@@ -150,8 +152,11 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
   const handleCheckUpdate = async () => {
     setIsCheckingUpdate(true)
+    setUpdateCheckError("")
     try {
       await checkSystemVersion()
+    } catch (error) {
+      setUpdateCheckError(failureMessage("check for updates", error))
     } finally {
       setIsCheckingUpdate(false)
     }
@@ -258,13 +263,13 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       id: "registries" as SettingsSection,
       title: "Docker Registries",
       icon: Boxes,
-      headline: `${registries.length} Registries Connected`,
+      headline: `${registries.length} Registries Configured`,
       subline:
         registries.length > 0
           ? registries.map((r) => r.name).join(", ")
-          : "No private registry authenticated",
-      status: registries.length > 0 ? "healthy" : "warning",
-      statusText: registries.length > 0 ? "Authenticated" : "Action Needed",
+          : "No private registry",
+      status: registries.length > 0 ? "neutral" : "warning",
+      statusText: registries.length > 0 ? "Configured" : "Action Needed",
       ...notLoaded(registriesQuery),
       actionLabel: "Configure registries",
     },
@@ -276,21 +281,18 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       subline: defaultBucket
         ? `Default: ${defaultBucket.name}`
         : "No storage bucket active",
-      status: s3Buckets.length > 0 ? "healthy" : "warning",
-      statusText: s3Buckets.length > 0 ? "Storage Ready" : "Unconfigured",
+      status: s3Buckets.length > 0 ? "neutral" : "warning",
+      statusText: s3Buckets.length > 0 ? "Configured" : "Unconfigured",
       actionLabel: "Manage buckets",
     },
     {
       id: "git" as SettingsSection,
       title: "Git Providers",
       icon: FolderGit2,
-      headline:
-        gitProviders.length > 0
-          ? `${gitProviders[0]?.type === "github" ? "GitHub" : "GitLab"} Synced`
-          : "No Git Provider",
+      headline: gitProviders.length > 0 ? "GitHub" : "No Git Provider",
       subline: `${syncedRepos.length} repositories synced`,
-      status: gitProviders.length > 0 ? "healthy" : "neutral",
-      statusText: gitProviders.length > 0 ? "Connected" : "Disconnected",
+      status: isGitConnected ? "healthy" : "neutral",
+      statusText: isGitConnected ? "Connected" : "Disconnected",
       actionLabel: "Manage providers",
     },
     {
@@ -452,10 +454,16 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
-                {systemVersion?.releaseNotes ||
-                  "Check for updates to compare this build with main."}
-              </p>
+              {updateCheckError ? (
+                <p role="alert" className="text-xs text-destructive">
+                  {updateCheckError}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  {systemVersion?.releaseNotes ||
+                    "Check for updates to compare this build with main."}
+                </p>
+              )}
             </div>
           </div>
 

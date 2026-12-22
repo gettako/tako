@@ -323,3 +323,143 @@ test("a new Compose service is created without limits, and a warning is shown", 
   expect(created[0]).not.toHaveProperty("limits")
   expect(created[0]).not.toHaveProperty("replicas")
 })
+
+const storedBucket = {
+  id: "bucket-1",
+  name: "Team bucket",
+  endpoint: "https://s3.example.com",
+  bucket: "team-bucket",
+  region: "auto",
+  accessKeyId: "example",
+  secretAccessKey: "********",
+  forcePathStyle: false,
+  isDefault: true,
+}
+
+// #333: nothing had tested the registry or the bucket.
+test("the settings overview claims only what the server knows", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await answerOn(page, "GET", "**/api/v1/registries", [
+    {
+      id: "reg-1",
+      name: "Team registry",
+      serverUrl: "registry.example.com",
+      username: "deployer",
+      createdAt: "2026-01-01T00:00:00Z",
+    },
+  ])
+  await answerOn(page, "GET", "**/api/v1/settings", {
+    s3_buckets: [storedBucket],
+    git_providers: [
+      { id: "git-1", type: "github", name: "Team", connected: false },
+    ],
+  })
+  await page.goto("/settings")
+  await expect(page.getByText("1 Registries Configured")).toBeVisible()
+  await expect(page.getByText("1 Configured Buckets")).toBeVisible()
+  await expect(page.getByText("Configured", { exact: true })).toHaveCount(2)
+  await expect(page.getByText("Disconnected", { exact: true })).toBeVisible()
+  for (const claim of ["Authenticated", "Storage Ready", "Connected"]) {
+    await expect(page.getByText(claim, { exact: true })).toHaveCount(0)
+  }
+  await expect(page.getByText(/Synced$/)).toHaveCount(0)
+})
+
+// #335: the server answers "ok", the console waited for "success".
+test("a service backup kept on the server is not shown as a failure", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await answerOn(page, "GET", "**/api/v1/services/*/backup", [
+    { id: "plan-1", name: "Nightly", enabled: true, cronSchedule: "0 2 * * *" },
+  ])
+  const message = "Backup saved locally (no S3 destination configured)."
+  await answerOn(page, "POST", "**/api/v1/services/*/backup", {
+    ok: true,
+    message,
+    filename: "service-storefront-api.tar.gz",
+    s3Synced: false,
+  })
+  await serviceSettings(page, /Backups & S3 Storage/)
+  await page.getByTitle("Run Backup Now").click()
+  await expect(page.getByRole("status").getByText(message)).toBeVisible()
+  await expect(page.getByRole("alert").getByText(message)).toHaveCount(0)
+})
+
+// #336: the points of the range before it stayed under the new range.
+test("a metrics range without points is shown empty", async ({ page }) => {
+  await mockApi(page)
+  await answerOn(page, "GET", "**/api/v1/services/*/metrics?*range=6h*", [])
+  await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
+  const current = page.getByText("Current", { exact: true }).locator("..")
+  await expect(current).toContainText("14.5")
+  await page.getByRole("button", { name: "6h", exact: true }).click()
+  await expect(page.getByText("No metrics in this range.")).toBeVisible()
+  await expect(current).not.toContainText(/\d/)
+})
+
+// #337: a Compose file sets its own policy, and the server does not send it.
+test("a Compose service states no restart policy", async ({ page }) => {
+  await mockApi(page)
+  await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
+  await expect(page.getByText("unless-stopped")).toBeVisible()
+  await answerOn(page, "GET", "**/api/v1/services", [
+    { ...MOCK_SERVICE, type: "docker-compose" },
+  ])
+  await answerOn(page, "GET", `**/api/v1/services/${MOCK_SERVICE.id}`, {
+    ...MOCK_SERVICE,
+    type: "docker-compose",
+  })
+  await page.reload()
+  await expect(page.getByText("Git Repository")).toBeVisible()
+  await expect(page.getByText("Restart Policy")).toHaveCount(0)
+  await expect(page.getByText("unless-stopped")).toHaveCount(0)
+})
+
+// #342: the result was a fixed "200", and a failed test read "Not tested".
+test("a bucket test shows what the server found and stores nothing", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await answerOn(page, "GET", "**/api/v1/settings", {
+    s3_buckets: [storedBucket],
+  })
+  const writes: string[] = []
+  page.on("request", (request) => {
+    if (request.method() === "PUT") writes.push(request.url())
+  })
+  const reason = "Bucket 'team-bucket' not found on s3.example.com (HTTP 404)."
+  await answerOn(page, "POST", "**/api/v1/settings/s3/test", {
+    ok: false,
+    message: "",
+    error: reason,
+  })
+  await page.goto("/settings#storage")
+  await expect(page.getByText("Not tested", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Test Connection" }).click()
+  await expect(page.getByRole("alert").getByText(reason)).toBeVisible()
+  await expect(page.getByText("Test failed", { exact: true })).toBeVisible()
+  await expect(page.getByText("Not tested", { exact: true })).toHaveCount(0)
+
+  const found =
+    "Bucket 'team-bucket' on s3.example.com reached and credentials verified (HTTP 204)."
+  await answerOn(page, "POST", "**/api/v1/settings/s3/test", {
+    ok: true,
+    message: found,
+  })
+  await page.getByRole("button", { name: "Test Connection" }).click()
+  await expect(page.getByText(found)).toBeVisible()
+  await expect(page.getByText("1 reachable")).toBeVisible()
+  await expect(page.getByText(/\(200\)/)).toHaveCount(0)
+  expect(writes).toEqual([])
+})
+
+// #338: no node reports disk throughput, so the chart was always a flat zero.
+test("a node shows no disk throughput", async ({ page }) => {
+  await mockApi(page)
+  await page.goto(`/nodes/${MOCK_NODE.id}`)
+  await expect(page.getByText("CPU Utilization")).toBeVisible()
+  await expect(page.getByText(/Disk I\/O/)).toHaveCount(0)
+})

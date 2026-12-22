@@ -27,21 +27,20 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { S3BucketConfig } from "@/types/platform"
 import { copyToClipboard } from "@/lib/clipboard"
-import { usePlatformData } from "@/context/platform-data-context"
+import { failureMessage } from "@/lib/failure"
+import { testS3Bucket } from "@/services/settings.service"
 import { cn } from "@/lib/utils"
 import { S3BucketModal } from "./s3-bucket-modal"
 
 interface S3StorageSectionProps {
   buckets: S3BucketConfig[]
-  onBucketsChange: (buckets: S3BucketConfig[]) => void
+  onBucketsChange: (buckets: S3BucketConfig[]) => Promise<void>
 }
 
 export function S3StorageSection({
   buckets,
   onBucketsChange,
 }: S3StorageSectionProps) {
-  const { testS3Bucket } = usePlatformData()
-
   // Modal states
   const [modalOpen, setModalOpen] = React.useState(false)
   const [editingBucket, setEditingBucket] =
@@ -52,19 +51,25 @@ export function S3StorageSection({
     null
   )
 
-  // Per-bucket testing status: record of bucketId -> "testing" | "success" | "error"
-  const [testingStatus, setTestingStatus] = React.useState<
-    Record<string, "testing" | "success" | "error">
+  const [isSaving, setIsSaving] = React.useState(false)
+  const [saveError, setSaveError] = React.useState("")
+
+  // The last test of each bucket since this page opened, by bucket id.
+  const [tests, setTests] = React.useState<
+    Record<
+      string,
+      { status: "testing" | "success" | "error"; message: string } | undefined
+    >
   >({})
 
   // Copied indicator: bucketId -> boolean
   const [copiedId, setCopiedId] = React.useState<string | null>(null)
 
   const defaultBucket = buckets.find((b) => b.isDefault) || buckets[0]
-  const isAnyTesting = Object.values(testingStatus).some((s) => s === "testing")
-  const unreachableCount = buckets.filter(
-    (b) => b.status === "error" || testingStatus[b.id] === "error"
-  ).length
+  const countTests = (status: "testing" | "success" | "error") =>
+    buckets.filter((b) => tests[b.id]?.status === status).length
+  const unreachableCount = countTests("error")
+  const reachableCount = countTests("success")
 
   const handleOpenAdd = () => {
     setEditingBucket(null)
@@ -76,91 +81,63 @@ export function S3StorageSection({
     setModalOpen(true)
   }
 
-  const handleSaveBucket = (savedBucket: S3BucketConfig) => {
-    let newBuckets: S3BucketConfig[]
+  /** The first bucket is the default when none is marked. */
+  const withDefault = (list: S3BucketConfig[]) =>
+    list.some((b) => b.isDefault)
+      ? list
+      : list.map((b, index) => ({ ...b, isDefault: index === 0 }))
 
-    const exists = buckets.some((b) => b.id === savedBucket.id)
-
-    if (exists) {
-      newBuckets = buckets.map((b) => {
-        if (b.id === savedBucket.id) {
-          return savedBucket
-        }
-        if (savedBucket.isDefault) {
-          return { ...b, isDefault: false }
-        }
-        return b
-      })
-    } else {
-      if (savedBucket.isDefault) {
-        newBuckets = [
-          ...buckets.map((b) => ({ ...b, isDefault: false })),
-          savedBucket,
-        ]
-      } else {
-        newBuckets = [...buckets, savedBucket]
-      }
-    }
-
-    // Ensure at least one default if list not empty
-    if (newBuckets.length > 0 && !newBuckets.some((b) => b.isDefault)) {
-      newBuckets[0].isDefault = true
-    }
-
-    onBucketsChange(newBuckets)
+  const handleSaveBucket = async (savedBucket: S3BucketConfig) => {
+    const others = savedBucket.isDefault
+      ? buckets.map((b) => ({ ...b, isDefault: false }))
+      : buckets
+    await onBucketsChange(
+      withDefault(
+        buckets.some((b) => b.id === savedBucket.id)
+          ? others.map((b) => (b.id === savedBucket.id ? savedBucket : b))
+          : [...others, savedBucket]
+      )
+    )
+    // The test was of the settings before this change.
+    setTests((prev) => ({ ...prev, [savedBucket.id]: undefined }))
   }
 
-  const handleSetDefault = (bucketId: string) => {
-    const updated = buckets.map((b) => ({
-      ...b,
-      isDefault: b.id === bucketId,
-    }))
-    onBucketsChange(updated)
+  const saveList = async (list: S3BucketConfig[]) => {
+    setIsSaving(true)
+    setSaveError("")
+    try {
+      await onBucketsChange(list)
+      setDeleteTarget(null)
+    } catch (error) {
+      setSaveError(failureMessage("save the storage buckets", error))
+    } finally {
+      setIsSaving(false)
+    }
   }
+
+  const handleSetDefault = (bucketId: string) =>
+    saveList(buckets.map((b) => ({ ...b, isDefault: b.id === bucketId })))
 
   const handleConfirmDelete = () => {
     if (!deleteTarget) return
+    void saveList(withDefault(buckets.filter((b) => b.id !== deleteTarget.id)))
+  }
 
-    const remaining = buckets.filter((b) => b.id !== deleteTarget.id)
-    if (deleteTarget.isDefault && remaining.length > 0) {
-      remaining[0].isDefault = true
-    }
-    onBucketsChange(remaining)
-    setDeleteTarget(null)
+  const openDelete = (bucket: S3BucketConfig | null) => {
+    setSaveError("")
+    setDeleteTarget(bucket)
   }
 
   const handleTestConnection = async (bucket: S3BucketConfig) => {
-    setTestingStatus((prev) => ({ ...prev, [bucket.id]: "testing" }))
+    const show = (status: "testing" | "success" | "error", message = "") =>
+      setTests((prev) => ({ ...prev, [bucket.id]: { status, message } }))
 
+    show("testing")
     try {
       const res = await testS3Bucket(bucket)
-      if (res.ok) {
-        setTestingStatus((prev) => ({ ...prev, [bucket.id]: "success" }))
-        const updated = buckets.map((b) =>
-          b.id === bucket.id
-            ? { ...b, status: "connected" as const, lastTested: "Just now" }
-            : b
-        )
-        onBucketsChange(updated)
-      } else {
-        setTestingStatus((prev) => ({ ...prev, [bucket.id]: "error" }))
-        const updated = buckets.map((b) =>
-          b.id === bucket.id
-            ? { ...b, status: "error" as const, lastTested: "Failed just now" }
-            : b
-        )
-        onBucketsChange(updated)
-      }
-    } catch {
-      setTestingStatus((prev) => ({ ...prev, [bucket.id]: "error" }))
-    } finally {
-      setTimeout(() => {
-        setTestingStatus((prev) => {
-          const next = { ...prev }
-          delete next[bucket.id]
-          return next
-        })
-      }, 3500)
+      show(res.ok ? "success" : "error", res.message)
+    } catch (error) {
+      show("error", failureMessage("test the bucket", error))
     }
   }
 
@@ -229,15 +206,20 @@ export function S3StorageSection({
                 <span className="size-1.5 animate-pulse bg-destructive" />
                 <span>{unreachableCount} Unreachable</span>
               </div>
-            ) : isAnyTesting ? (
+            ) : countTests("testing") > 0 ? (
               <div className="mt-1 flex items-center gap-1.5 font-mono text-xs font-semibold text-amber-600 dark:text-amber-400">
                 <span className="size-1.5 animate-pulse bg-amber-500" />
                 <span>Checking...</span>
               </div>
             ) : (
-              <div className="mt-1 flex items-center gap-1.5 font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                <span className="size-1.5 animate-pulse bg-emerald-500" />
-                <span>{buckets.length} configured, not tested</span>
+              <div className="mt-1 font-mono text-xs font-semibold text-foreground">
+                {[
+                  reachableCount > 0 && `${reachableCount} reachable`,
+                  reachableCount < buckets.length &&
+                    `${buckets.length - reachableCount} not tested`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
               </div>
             )}
           </div>
@@ -264,9 +246,16 @@ export function S3StorageSection({
             </span>
           </div>
 
+          {saveError && !deleteTarget && (
+            <p role="alert" className="text-xs text-destructive">
+              {saveError}
+            </p>
+          )}
+
           <div className="grid grid-cols-1 gap-4">
             {buckets.map((b) => {
-              const currentTest = testingStatus[b.id]
+              const test = tests[b.id]
+              const currentTest = test?.status
 
               return (
                 <div
@@ -325,7 +314,12 @@ export function S3StorageSection({
                         ) : currentTest === "success" ? (
                           <span className="inline-flex items-center gap-1 border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
                             <Check className="size-3 text-emerald-500" />
-                            <span>Bucket OK (200)</span>
+                            <span>Reachable</span>
+                          </span>
+                        ) : currentTest === "error" ? (
+                          <span className="inline-flex items-center gap-1 border border-destructive/30 bg-destructive/10 px-2 py-0.5 font-mono text-xs text-destructive">
+                            <AlertTriangle className="size-3" />
+                            <span>Test failed</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 border border-border bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
@@ -335,6 +329,20 @@ export function S3StorageSection({
                         )}
                       </div>
                     </div>
+
+                    {test?.message && (
+                      <p
+                        role={currentTest === "error" ? "alert" : "status"}
+                        className={cn(
+                          "mt-3 text-xs",
+                          currentTest === "error"
+                            ? "text-destructive"
+                            : "text-muted-foreground"
+                        )}
+                      >
+                        {test.message}
+                      </p>
+                    )}
 
                     {/* Metadata Technical Specs Grid */}
                     <div className="mt-3.5 grid grid-cols-1 gap-2.5 font-mono text-xs sm:grid-cols-2 md:grid-cols-4">
@@ -439,6 +447,7 @@ export function S3StorageSection({
                           type="button"
                           variant="ghost"
                           size="xs"
+                          disabled={isSaving}
                           onClick={() => handleSetDefault(b.id)}
                           className="text-xs text-muted-foreground hover:text-foreground"
                         >
@@ -463,7 +472,7 @@ export function S3StorageSection({
                         type="button"
                         variant="ghost"
                         size="xs"
-                        onClick={() => setDeleteTarget(b)}
+                        onClick={() => openDelete(b)}
                         className="text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                         title="Remove bucket"
                       >
@@ -491,7 +500,7 @@ export function S3StorageSection({
       {/* Delete Confirmation Modal */}
       <Dialog
         open={!!deleteTarget}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        onOpenChange={(open) => !open && openDelete(null)}
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -528,12 +537,18 @@ export function S3StorageSection({
             </div>
           )}
 
+          {saveError && (
+            <p role="alert" className="text-xs text-destructive">
+              {saveError}
+            </p>
+          )}
+
           <DialogFooter className="gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setDeleteTarget(null)}
+              onClick={() => openDelete(null)}
               className="text-xs"
             >
               Cancel
@@ -542,6 +557,7 @@ export function S3StorageSection({
               type="button"
               variant="destructive"
               size="sm"
+              disabled={isSaving}
               onClick={handleConfirmDelete}
               className="gap-1.5 text-xs"
             >

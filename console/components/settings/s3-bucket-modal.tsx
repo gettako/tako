@@ -29,7 +29,8 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { usePlatformData } from "@/context/platform-data-context"
+import { failureMessage } from "@/lib/failure"
+import { testS3Bucket } from "@/services/settings.service"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { isHttpUrl } from "@/lib/validation"
 import { S3BucketConfig } from "@/types/platform"
@@ -81,7 +82,7 @@ interface S3BucketModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   bucket: S3BucketConfig | null
-  onSave: (bucket: S3BucketConfig) => void
+  onSave: (bucket: S3BucketConfig) => Promise<void>
   existingCount: number
 }
 
@@ -118,7 +119,7 @@ const PROVIDER_PRESETS = [
 
 interface S3BucketFormContentProps {
   bucket: S3BucketConfig | null
-  onSave: (bucket: S3BucketConfig) => void
+  onSave: (bucket: S3BucketConfig) => Promise<void>
   onClose: () => void
   existingCount: number
 }
@@ -155,7 +156,8 @@ function S3BucketFormContent({
     null
   )
 
-  const { testS3Bucket } = usePlatformData()
+  const [isSaving, setIsSaving] = React.useState(false)
+  const [saveError, setSaveError] = React.useState("")
 
   const handleApplyPreset = (preset: (typeof PROVIDER_PRESETS)[number]) => {
     setEndpoint(preset.endpoint)
@@ -197,14 +199,10 @@ function S3BucketFormContent({
 
       if (res.ok) {
         setTestStatus("success")
-        setTestResultText(
-          res.message + (res.latencyMs ? ` (${res.latencyMs}ms)` : "")
-        )
+        setTestResultText(res.message)
       } else {
         setTestStatus("error")
-        setTestResultText(
-          res.message || res.error || "Failed to connect to S3 endpoint."
-        )
+        setTestResultText(res.message)
       }
     } catch (err: unknown) {
       setTestStatus("error")
@@ -214,7 +212,7 @@ function S3BucketFormContent({
     }
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const valid = validate({
       name,
@@ -236,16 +234,18 @@ function S3BucketFormContent({
       secretKey: secretKey.trim(),
       forcePathStyle,
       isDefault: isDefault || existingCount === 0,
-      status:
-        testStatus === "success" ? "connected" : bucket?.status || "connected",
-      lastTested:
-        testStatus === "success"
-          ? "Just now"
-          : bucket?.lastTested || "Configured",
     }
 
-    onSave(updatedBucket)
-    onClose()
+    setIsSaving(true)
+    setSaveError("")
+    try {
+      await onSave(updatedBucket)
+      onClose()
+    } catch (error) {
+      setSaveError(failureMessage("save the storage buckets", error))
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -544,6 +544,12 @@ function S3BucketFormContent({
           </div>
         </FieldGroup>
 
+        {saveError && (
+          <p role="alert" className="text-xs text-destructive">
+            {saveError}
+          </p>
+        )}
+
         <DialogFooter className="gap-2 pt-2">
           <Button
             type="button"
@@ -554,7 +560,12 @@ function S3BucketFormContent({
           >
             Cancel
           </Button>
-          <Button type="submit" size="sm" className="gap-1.5 text-xs">
+          <Button
+            type="submit"
+            size="sm"
+            disabled={isSaving}
+            className="gap-1.5 text-xs"
+          >
             <Database className="size-3.5" />
             <span>
               {isEditing ? "Save Bucket Changes" : "Add Storage Bucket"}
