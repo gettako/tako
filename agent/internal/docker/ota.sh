@@ -9,7 +9,8 @@
 #      channel: stable to nightly clones the source and builds it, nightly to stable pulls the
 #      release; without it a node refuses an update for a channel it does not run).
 # Out: STATUS_FILE, a one-line JSON: state is fetching, building, restarting, verifying,
-#      rolling_back, done, rolled_back or failed. Exit 0 only for done.
+#      rolling_back, done, rolled_back (the previous build is verified to run again) or failed.
+#      Exit 0 only for done.
 set -u
 
 DIR=${TAKO_DIR:-/opt/tako}
@@ -44,18 +45,75 @@ if command -v flock >/dev/null 2>&1; then
 	flock -n 9 || { echo "another update is running" >>"$LOG"; exit 1; }
 fi
 
+# keep_images tags the current images so a failed update can go back without a rebuild.
+keep_images() {
+	for s in $SERVICES; do
+		docker tag "tako-$s:local" "tako-$s:rollback" >>"$LOG" 2>&1 ||
+			{ status failed "could not keep the current image of $s for a rollback; nothing was restarted"; exit 1; }
+	done
+}
+
+restore_images() {
+	for s in $SERVICES; do
+		docker tag "tako-$s:rollback" "tako-$s:local" >>"$LOG" 2>&1 || { WHY="the kept image of $s is gone"; return 1; }
+	done
+}
+
+# inspect_all prints one "service value" line per service, value being docker inspect format $1.
+inspect_all() {
+	for s in $SERVICES; do
+		echo "$s $(docker inspect -f "$1" "tako-$s" 2>/dev/null)"
+	done
+}
+
+IMAGES_BEFORE=$(inspect_all '{{.Image}}')
+WHY=""
+
+# verify_restored fails with the reason in WHY unless the previous images run and stay up.
+# An old build can crash-loop on a database the new one already migrated.
+verify_restored() {
+	first=$(inspect_all '{{.State.Status}} {{.RestartCount}}')
+	sleep "$STABLE"
+	second=$(inspect_all '{{.State.Status}} {{.RestartCount}}')
+	images=$(inspect_all '{{.Image}}')
+	for s in $SERVICES; do
+		now=$(echo "$second" | grep "^$s ")
+		case $now in
+		"$s running "*) ;;
+		*) WHY="$s is not running"; return 1 ;;
+		esac
+		echo "$first" | grep -qxF "$now" || { WHY="$s keeps restarting"; return 1; }
+		before=$(echo "$IMAGES_BEFORE" | grep "^$s ")
+		# Without a container before the update there is nothing to compare with.
+		[ "$before" = "$s " ] || echo "$images" | grep -qxF "$before" || { WHY="$s does not run its previous image"; return 1; }
+		[ "$s" != server ] || server_healthy || { WHY="the server does not answer its health check"; return 1; }
+	done
+}
+
+# finish_rollback recreates the containers and says whether the node really is back on $PREV.
+finish_rollback() { # reason
+	(cd "$DIR" && docker compose up -d --no-build --no-deps $SERVICES) >>"$LOG" 2>&1 ||
+		{ status failed "$1; restoring $PREV also failed, fix it on the node"; exit 2; }
+	verify_restored || { status failed "$1; went back to $PREV but $WHY, fix it on the node"; exit 2; }
+	status rolled_back "$1; restored $PREV"
+	exit 1
+}
+
 rollback() { # reason
 	status rolling_back "$1; restoring $PREV"
 	git -C "$SRC" reset -q --hard "$PREV"
-	for s in $SERVICES; do
-		docker tag "tako-$s:rollback" "tako-$s:local" >>"$LOG" 2>&1
+	restore_images || { status failed "$1; could not go back to $PREV: $WHY, fix it on the node"; exit 2; }
+	finish_rollback "$1"
+}
+
+server_healthy() {
+	ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' tako-server 2>/dev/null)
+	waited=0
+	until curl -fsS --max-time 3 "http://$ip:8080/health" >/dev/null 2>&1; do
+		waited=$((waited + 3))
+		[ "$waited" -lt "$HEALTH_WAIT" ] || return 1
+		sleep 3
 	done
-	if (cd "$DIR" && docker compose up -d --no-build --no-deps $SERVICES) >>"$LOG" 2>&1; then
-		status rolled_back "$1; restored $PREV"
-		exit 1
-	fi
-	status failed "$1; restoring the previous build also failed, fix it on the node"
-	exit 2
 }
 
 # gate says whether service $1 came up well. The agent also has to prove it reached the master.
@@ -64,15 +122,7 @@ gate() {
 	sleep "$STABLE"
 	[ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "tako-$s" 2>/dev/null)" = "true 0" ] || return 1
 	case $s in
-	server)
-		ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' tako-server 2>/dev/null)
-		waited=0
-		until curl -fsS --max-time 3 "http://$ip:8080/health" >/dev/null 2>&1; do
-			waited=$((waited + 3))
-			[ "$waited" -lt "$HEALTH_WAIT" ] || return 1
-			sleep 3
-		done
-		;;
+	server) server_healthy || return 1 ;;
 	agent)
 		waited=0
 		until grep -q "$FULL" "$CONFIRM" 2>/dev/null; do
@@ -125,15 +175,10 @@ rollback_stable() { # reason
 	status rolling_back "$1; restoring $PREV"
 	cp "$COMPOSE.rollback" "$COMPOSE"
 	# A node that came from source gets its previous images back under the name its file uses.
-	for s in $SERVICES; do
-		docker image inspect "tako-$s:rollback" >/dev/null 2>&1 && docker tag "tako-$s:rollback" "tako-$s:local" >>"$LOG" 2>&1
-	done
-	if (cd "$DIR" && docker compose up -d --no-build --no-deps $SERVICES) >>"$LOG" 2>&1; then
-		status rolled_back "$1; restored $PREV"
-		exit 1
+	if [ "$CHANNEL" = nightly ]; then
+		restore_images || { status failed "$1; could not go back to $PREV: $WHY, fix it on the node"; exit 2; }
 	fi
-	status failed "$1; restoring the previous release also failed, fix it on the node"
-	exit 2
+	finish_rollback "$1"
 }
 
 # Moving to the other channel: the same ordered, gated recreate, with the compose file rewritten
@@ -147,9 +192,7 @@ if [ "$CHANNEL" != "$WANT" ]; then
 			docker pull "ghcr.io/gettako/tako-$s:$TAG" >>"$LOG" 2>&1 ||
 				{ status failed "could not pull tako-$s:$TAG; nothing was restarted and the node still runs $PREV on nightly"; exit 1; }
 		done
-		for s in $SERVICES; do
-			docker tag "tako-$s:local" "tako-$s:rollback" >>"$LOG" 2>&1 || true
-		done
+		keep_images
 		cp "$COMPOSE" "$COMPOSE.rollback"
 		to_stable_compose "$TAG" || { cp "$COMPOSE.rollback" "$COMPOSE"; status failed "could not rewrite the compose file for $TAG; nothing was restarted"; exit 1; }
 	else
@@ -229,16 +272,14 @@ if [ "$FULL" = "$PREV" ]; then
 	exit 0
 fi
 
-# Keep the running images so a failed update can go back without a rebuild.
-for s in $SERVICES; do
-	docker tag "tako-$s:local" "tako-$s:rollback" >>"$LOG" 2>&1 || true
-done
+keep_images
 
 status building "building $FULL; containers keep running"
 git -C "$SRC" reset -q --hard "$FULL"
 if ! (cd "$DIR" && docker compose build \
 	--build-arg "TAKO_COMMIT=$FULL" --build-arg "TAKO_CHANNEL=nightly" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" $SERVICES) >>"$LOG" 2>&1; then
 	git -C "$SRC" reset -q --hard "$PREV"
+	restore_images # some may be built already, and the next update would keep those as the previous ones
 	status failed "build failed; nothing was restarted and $PREV is still running"
 	exit 1
 fi
