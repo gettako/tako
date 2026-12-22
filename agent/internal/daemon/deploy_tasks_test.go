@@ -251,3 +251,39 @@ func TestComposeDeploymentIsRememberedOnlyWhenItSucceeded(t *testing.T) {
 		t.Fatalf("recorded %q after a failed deployment, want dep-1", got)
 	}
 }
+
+// Regression test for #253: a stack cancelled during its health check stayed up, and the master was not
+// told, so nobody removed it or brought the previous one back.
+func TestCancelledStackSaysThatItsContainersRun(t *testing.T) {
+	for line, want := range map[string]bool{"Container tako-app-stack-web-1  Started": true, "Image web Pulling": false} {
+		bin, ready := t.TempDir(), filepath.Join(t.TempDir(), "ready")
+		script := "#!/bin/sh\ncase \"$*\" in *up*) echo '" + line + "'; touch " + ready + "; sleep 1;; esac\nexit 0\n"
+		if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("PATH", bin+":/usr/bin:/bin")
+		t.Setenv("TAKO_COMPOSE_DIR", t.TempDir())
+		t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+		d := &Daemon{cfg: Config{StateFile: filepath.Join(t.TempDir(), "agent.json")}, executor: deploy.NewExecutor(nil)}
+		go func() {
+			for {
+				if _, err := os.Stat(ready); err == nil {
+					break
+				}
+				time.Sleep(5 * time.Millisecond)
+			}
+			time.Sleep(100 * time.Millisecond) // the line is read by now
+			runAction(t, d, "dep-1", "cancel-deploy")
+		}()
+		s := &taskStream{}
+		d.handleTask(context.Background(), s, &takov1.MasterTask{TaskId: "dep-1", Task: &takov1.MasterTask_Deploy{
+			Deploy: &takov1.DeployRequest{DeploymentId: "dep-1", ServiceName: "stack", EnvVars: map[string]string{
+				"_TAKO_COMPOSE_FILE": "services:\n  web:\n    image: web\n",
+			}},
+		}})
+		last := s.sent[len(s.sent)-1].GetDeployLog()
+		if !last.GetIsError() || last.GetContainersReplaced() != want || !strings.Contains(last.GetMessage(), "it was cancelled") {
+			t.Errorf("%s: last chunk = %v, want replaced %v", line, last, want)
+		}
+	}
+}

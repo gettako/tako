@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"gettako.dev/tako/internal/events"
@@ -1375,9 +1376,19 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 
 		doneCh := make(chan struct{})
 		var doneOnce sync.Once
+		var replaced atomic.Bool // the deployment ended early, but its containers run
 
 		sess.RegisterDeployLogCallback(depID, func(chunk *takov1.DeployLogChunk) {
+			if chunk.GetContainersReplaced() {
+				replaced.Store(true)
+			}
 			if o.deployQ.isCancelled(depID) || pipeCtx.Err() != nil {
+				if chunk.Step == "Live" { // it was past the point where the agent still stops
+					replaced.Store(true)
+				}
+				if chunk.Step == "Live" || chunk.IsError {
+					doneOnce.Do(func() { close(doneCh) })
+				}
 				return
 			}
 			now := time.Now().UTC()
@@ -1678,7 +1689,16 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		select {
 		case <-pipeCtx.Done():
 			// Cancelled while active; CancelDeployment has already persisted status="cancelled"
-			// and preserved the previous live service state. Never overwrite with failed or trigger rollback.
+			// and preserved the previous live service state. Never overwrite it with failed.
+			if IsCompose(srv) && moveTo == "" && o.deployQ.isCancelled(depID) {
+				select {
+				case <-doneCh:
+				case <-time.After(o.deployCancelGrace):
+				}
+				if replaced.Load() {
+					o.undoReplaced(bgCtx, srv, depID, depTrigger)
+				}
+			}
 			return
 		case <-finished:
 			if o.deployQ.isCancelled(depID) || pipeCtx.Err() != nil {
@@ -1791,18 +1811,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 					return
 				}
 
-				allDeps, errList := o.queries.ListDeploymentsByService(bgCtx, srv.ID)
-				var lastHealthy *db.Deployment
-				if errList == nil {
-					for _, d := range allDeps {
-						if d.ID != depID && (d.Status == "live" || d.Status == "healthy" || d.Status == "superseded") {
-							copyD := d
-							lastHealthy = &copyD
-							break
-						}
-					}
-				}
-
+				lastHealthy, _ := o.lastHealthyDeployment(bgCtx, srv.ID, depID)
 				if lastHealthy != nil {
 					autoRollbackMsg := fmt.Sprintf("[%s] [Auto-Rollback] Health check failure detected. Automatically triggering rollback to previous stable deployment: %s (%s)...\n",
 						time.Now().Format("15:04:05"), lastHealthy.ID, lastHealthy.CommitHash)
@@ -1843,6 +1852,9 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			return
 		default:
 			fail("Deployment timeout after 15 minutes")
+			if replaced.Load() && moveTo == "" {
+				o.undoReplaced(bgCtx, srv, depID, depTrigger)
+			}
 			return
 		}
 	}
@@ -1915,6 +1927,55 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			"is_error":      true,
 		},
 	})
+}
+
+// lastHealthyDeployment returns the newest deployment other than except that served the service, or nil.
+func (o *Orchestrator) lastHealthyDeployment(ctx context.Context, serviceID, except string) (*db.Deployment, error) {
+	deps, err := o.queries.ListDeploymentsByService(ctx, serviceID)
+	if err != nil {
+		return nil, err
+	}
+	for i, d := range deps {
+		if d.ID != except && (d.Status == "live" || d.Status == "healthy" || d.Status == "superseded") {
+			return &deps[i], nil
+		}
+	}
+	return nil, nil
+}
+
+// undoReplaced brings back what ran before a cancelled or timed out Compose deployment replaced it, or
+// removes its containers when nothing did. Volumes stay.
+func (o *Orchestrator) undoReplaced(ctx context.Context, srv db.Service, depID, trigger string) {
+	var next int
+	err := o.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM deployments WHERE service_id = ? AND status IN ('queued', 'building', 'deploying')
+		AND rowid > (SELECT rowid FROM deployments WHERE id = ?)`, srv.ID, depID).Scan(&next)
+	if err == nil && next > 0 {
+		return // it replaces the containers anyway
+	}
+	var previous *db.Deployment
+	if err == nil {
+		previous, err = o.lastHealthyDeployment(ctx, srv.ID, depID)
+	}
+	var note string
+	switch {
+	case err != nil:
+	case previous == nil:
+		note = "Removed the containers it had started. Volumes are kept."
+		err = o.removeFromNode(ctx, srv.NodeID, srv.Slug)
+		o.RequestPlaceholderSync(srv.NodeID)
+	case trigger == "auto_rollback":
+		note = "It was a rollback itself, so nothing else is started. Its containers keep running."
+	default:
+		note = "It had already replaced the containers. Going back to " + previous.ID + "."
+		_, err = o.rollbackDeployment(ctx, previous.ID, "auto_rollback")
+	}
+	if err != nil {
+		note = "Its containers are still there, because undoing the deployment failed: " + err.Error()
+	}
+	line := fmt.Sprintf("[%s] %s\n", time.Now().Format("15:04:05"), note)
+	if _, err := o.db.ExecContext(ctx, "UPDATE deployments SET logs = logs || ? WHERE id = ?", line, depID); err != nil {
+		log.Printf("[orchestrator] %s: %s (not stored: %v)", depID, note, err)
+	}
 }
 
 // endRunningSteps closes the steps that were still running and reports whether there was one.

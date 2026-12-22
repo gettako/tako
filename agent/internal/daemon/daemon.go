@@ -718,6 +718,7 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 
 		log.Printf("[tako-agent] executing deploy task %s for service %s", taskID, deployReq.GetServiceName())
 		if err := d.executor.ExecuteDeployWithCallback(deployCtx, deployReq, sendDeployLog); err != nil {
+			replaced := errors.Is(err, deploy.ErrContainersReplaced)
 			// The master waits for this after a cancel: nothing of the deploy runs any more.
 			if ctxErr := deployCtx.Err(); ctxErr != nil {
 				cause := "it was cancelled"
@@ -731,11 +732,12 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 				}
 			}
 			sendDeployLog(&takov1.DeployLogChunk{
-				DeploymentId: deployReq.GetDeploymentId(),
-				Step:         "Error",
-				Message:      fmt.Sprintf("Deployment failed: %v", err),
-				Timestamp:    time.Now().Unix(),
-				IsError:      true,
+				DeploymentId:       deployReq.GetDeploymentId(),
+				Step:               "Error",
+				Message:            fmt.Sprintf("Deployment failed: %v", err),
+				Timestamp:          time.Now().Unix(),
+				IsError:            true,
+				ContainersReplaced: replaced,
 			})
 		} else if env := deployReq.GetEnvVars(); env["_TAKO_COMPOSE_FILE"] != "" || env["_TAKO_COMPOSE_FROM_GIT"] == "1" {
 			if err := d.recordComposeDeployment(deployReq); err != nil {
