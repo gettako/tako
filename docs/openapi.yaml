@@ -3593,7 +3593,7 @@ paths:
           $ref: '#/components/responses/NotFoundError'
     put:
       summary: Update setting by key
-      description: Updates or sets a specific system setting value.
+      description: Updates or sets a specific system setting value. domain_settings is merged into what is stored; a new domain drops the verified DNS and certificate state of the old one.
       operationId: updateSettingByKey
       tags:
       - Settings
@@ -3630,6 +3630,55 @@ paths:
       responses:
         '200':
           description: Domain DNS check results
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                - domain
+                - valid
+                - dnsVerified
+                - sslActive
+                - sslStatus
+                - message
+                properties:
+                  ok:
+                    type: boolean
+                    description: Whether the domain points to this cluster. The certificate may still be pending, see sslStatus.
+                  domain:
+                    type: string
+                  valid:
+                    type: boolean
+                    description: Whether the domain is well formed. Always true here; a malformed domain gets a 400.
+                  dnsVerified:
+                    type: boolean
+                  resolvedIps:
+                    type:
+                    - array
+                    - 'null'
+                    items:
+                      type: string
+                  expectedIp:
+                    type: string
+                  sslActive:
+                    type: boolean
+                  sslStatus:
+                    type: string
+                    enum:
+                    - active
+                    - pending_dns
+                    - pending_acme
+                  sslIssuer:
+                    type: string
+                  sslExpiresAt:
+                    type: string
+                    format: date-time
+                  message:
+                    type: string
+                  lastCheckedAt:
+                    type: string
+                    format: date-time
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/settings/s3/test:
