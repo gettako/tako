@@ -13,6 +13,7 @@ import {
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import {
   Field,
@@ -395,9 +396,8 @@ function DomainForm({
             </p>
           )}
         </div>
-        <input
+        <Checkbox
           id="placeholder-branding"
-          type="checkbox"
           checked={settings.placeholderBranding !== false}
           onChange={async (e) => {
             setBrandingError("")
@@ -407,7 +407,6 @@ function DomainForm({
               setBrandingError(failureMessage("save the setting", error))
             }
           }}
-          className="size-4 cursor-pointer accent-primary"
         />
       </div>
     </div>

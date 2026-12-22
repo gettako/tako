@@ -29,6 +29,7 @@ import {
   ServiceSettingsTabs,
   type SettingsSection,
 } from "@/components/services/service-settings-tabs"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { CodeEditor } from "@/components/ui/code-editor"
 import {
@@ -1704,12 +1705,15 @@ export function ServiceSettingsView({
                       key={idx}
                       className="grid grid-cols-1 gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0 sm:grid-cols-12 sm:items-center"
                     >
-                      <select
+                      <SearchableSelect
                         aria-label={`Volume type ${idx + 1}`}
+                        options={[
+                          { value: "volume", label: "volume" },
+                          { value: "bind", label: "bind" },
+                        ]}
                         value={vol.type}
-                        onChange={(e) => {
-                          const nextType =
-                            e.target.value === "bind" ? "bind" : "volume"
+                        onChange={(value) => {
+                          const nextType = value === "bind" ? "bind" : "volume"
                           setVolumes((prev) =>
                             prev.map((item, i) =>
                               i === idx ? { ...item, type: nextType } : item
@@ -1717,11 +1721,9 @@ export function ServiceSettingsView({
                           )
                           setVolumesError(null)
                         }}
-                        className="h-8 border border-border bg-background px-2 font-mono text-xs sm:col-span-2"
-                      >
-                        <option value="volume">volume</option>
-                        <option value="bind">bind</option>
-                      </select>
+                        className="sm:col-span-3"
+                        triggerClassName="h-8 px-2 font-mono"
+                      />
 
                       <Input
                         value={vol.source}
@@ -1739,7 +1741,7 @@ export function ServiceSettingsView({
                         placeholder={
                           vol.type === "bind" ? "/host/config" : "app_data"
                         }
-                        className="h-8 font-mono text-xs sm:col-span-4"
+                        className="h-8 font-mono text-xs sm:col-span-3"
                       />
 
                       <Input
@@ -1760,8 +1762,7 @@ export function ServiceSettingsView({
                       />
 
                       <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground sm:col-span-2">
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={vol.readOnly}
                           onChange={(e) =>
                             setVolumes((prev) =>
@@ -1772,7 +1773,6 @@ export function ServiceSettingsView({
                               )
                             )
                           }
-                          className="size-3.5 border-border accent-primary"
                         />
                         <span>Read-only</span>
                       </label>

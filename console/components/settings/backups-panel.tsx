@@ -22,6 +22,7 @@ import {
   DeleteSnapshotDialog,
   DownloadSnapshotDialog,
 } from "@/components/settings/snapshot-dialogs"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -283,11 +284,10 @@ export function BackupsPanel() {
                   Bundle the master database and push it to S3 on a schedule.
                 </p>
               </div>
-              <input
-                type="checkbox"
+              <Checkbox
+                aria-label="Automated Cluster State Snapshots"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
-                className="size-4 cursor-pointer accent-primary"
               />
             </div>
 

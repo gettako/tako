@@ -20,6 +20,7 @@ Cleanup release: it fixes the low-priority bugs of the audit. No new features an
 ### Changed
 - **The disk throughput chart and the swap value of a node are gone.** No node ever reported them. Disk usage stays. (#338)
 - The settings overview calls registries and storage buckets "Configured". It said "Authenticated" and "Storage Ready" without testing them. (#333)
+- Checkboxes, radio buttons and dropdowns follow the theme of the console, not the look of the browser.
 - Testing a bucket shows the real answer of the server and no longer saves anything. (#342)
 - In the API, `finishedAt` of an update is left out until it ends, and the push webhook always sends lists. An invite with an unknown role makes a member. (#369)
 

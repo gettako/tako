@@ -38,6 +38,7 @@ import {
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import type { SettingsSection } from "@/components/settings/settings-nav"
 import { NODE_ROLE, NODE_STATUS, SERVICE_STATUS } from "@/types/platform"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -730,8 +731,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 )}
                 {switchOption?.allowed && switchOption.requiresConfirmation && (
                   <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       className="mt-0.5"
                       checked={confirmSwitch}
                       onChange={(e) => setConfirmSwitch(e.target.checked)}
@@ -805,8 +805,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                       key={node.id}
                       className="flex items-center gap-1.5 text-xs text-muted-foreground"
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         disabled={isUpdating || isOtaRunning(otaRun)}
                         checked={otaNodeIds.includes(node.id)}
                         onChange={(e) =>

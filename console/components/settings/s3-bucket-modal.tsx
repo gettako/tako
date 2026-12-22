@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 import { z } from "zod"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -477,12 +478,10 @@ function S3BucketFormContent({
                   Primary target for cluster snapshots and automated backups.
                 </p>
               </div>
-              <input
-                type="checkbox"
+              <Checkbox
                 id="s3-set-default"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
-                className="size-4 cursor-pointer accent-primary"
               />
             </div>
           </div>
