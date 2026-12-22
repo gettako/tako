@@ -460,6 +460,6 @@ test("a bucket test shows what the server found and stores nothing", async ({
 test("a node shows no disk throughput", async ({ page }) => {
   await mockApi(page)
   await page.goto(`/nodes/${MOCK_NODE.id}`)
-  await expect(page.getByText("CPU Utilization")).toBeVisible()
+  await expect(page.getByText("Network Bandwidth (I/O)")).toBeVisible()
   await expect(page.getByText(/Disk I\/O/)).toHaveCount(0)
 })
