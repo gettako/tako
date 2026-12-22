@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BookOpen, ExternalLink, X } from "lucide-react"
+import { BookOpen, ExternalLink, Star, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { sidebarNavigationGroups } from "@/config/navigation"
@@ -108,6 +108,19 @@ export function MobileNavigation({
               <div className="flex items-center gap-2.5">
                 <BookOpen className="size-4 shrink-0" />
                 <span>Documentation</span>
+              </div>
+              <ExternalLink className="size-3.5 text-muted-foreground/60" />
+            </a>
+            <a
+              href="https://github.com/gettako/tako"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onClose}
+              className="flex items-center justify-between px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <div className="flex items-center gap-2.5">
+                <Star className="size-4 shrink-0" />
+                <span>Star on GitHub</span>
               </div>
               <ExternalLink className="size-3.5 text-muted-foreground/60" />
             </a>
