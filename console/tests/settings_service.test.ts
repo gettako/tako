@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, mock } from "bun:test"
 
 import {
+  disconnectGitProvider,
   getRegistries,
   getSnapshots,
   getUsers,
@@ -65,5 +66,50 @@ describe("persistSetting", () => {
     expect(JSON.parse(String(capturedInit?.body))).toEqual({
       value: { title: "SRE" },
     })
+  })
+})
+
+// #305, #306
+describe("disconnectGitProvider", () => {
+  const originalFetch = global.fetch
+
+  afterEach(() => {
+    global.fetch = originalFetch
+  })
+
+  function mockServer(settings: Response) {
+    const calls: string[] = []
+    global.fetch = mock(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const call = `${init?.method} ${String(url)}`
+      calls.push(call)
+      if (call === "DELETE /api/v1/github/app")
+        return Response.json({ ok: true })
+      if (call === "GET /api/v1/settings") return settings
+      return Response.json({ error: "not found" }, { status: 404 })
+    }) as unknown as typeof fetch
+    return calls
+  }
+
+  it("deletes the app for the id the server gives an account", async () => {
+    const calls = mockServer(Response.json({ git_providers: null }))
+    await disconnectGitProvider("git-gh-acme")
+    expect(calls).toEqual(["DELETE /api/v1/github/app", "GET /api/v1/settings"])
+  })
+
+  it("fails while the server still lists the provider", async () => {
+    mockServer(Response.json({ git_providers: [{ id: "git-gh-acme" }] }))
+    await expect(disconnectGitProvider("git-gh-acme")).rejects.toThrow(
+      "still connected"
+    )
+  })
+
+  it("fails and writes nothing when settings cannot be read", async () => {
+    const calls = mockServer(
+      Response.json({ error: "database is locked" }, { status: 500 })
+    )
+    await expect(disconnectGitProvider("git-gh-acme")).rejects.toThrow(
+      "database is locked"
+    )
+    expect(calls.some((call) => call.startsWith("PUT"))).toBe(false)
   })
 })
