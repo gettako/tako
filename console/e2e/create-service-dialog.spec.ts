@@ -56,17 +56,17 @@ test.describe("Create Service dialog", () => {
 
     const advanced = dialog.getByRole("button", { name: /^Advanced/ })
     await expect(advanced).toHaveAttribute("aria-expanded", "false")
-    await expect(dialog.getByLabel("CPU reservation")).toHaveCount(0)
+    await expect(dialog.getByLabel("Custom CPU limit")).toHaveCount(0)
 
     await advanced.click()
-    await dialog.getByLabel("CPU reservation").fill("5")
+    await dialog.getByLabel("Custom CPU limit").fill("64")
     await advanced.click()
     await expect(advanced).toHaveAttribute("aria-expanded", "false")
 
     await dialog.locator('button[type="submit"]').click()
     await expect(advanced).toHaveAttribute("aria-expanded", "true")
     await expect(
-      dialog.getByText("Reservation cannot exceed the CPU limit.")
+      dialog.getByText("CPU limit must be 32 vCPU or fewer.")
     ).toBeVisible()
   })
 

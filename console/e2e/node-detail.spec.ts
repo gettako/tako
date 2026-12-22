@@ -54,6 +54,26 @@ test.describe("Node detail page", () => {
       })
     )
 
+    const containerName = `tako-app-${MOCK_SERVICE.slug}-abc1234`
+    await page.route("**/api/v1/services", (route) =>
+      route.fulfill({
+        json: [
+          {
+            ...MOCK_SERVICE,
+            containers: [
+              {
+                name: containerName,
+                state: "running",
+                restartCount: 0,
+                exitCode: 0,
+                oomKilled: false,
+              },
+            ],
+          },
+        ],
+      })
+    )
+
     await page.goto(`/nodes/${MOCK_NODE.id}`)
     await expect(page.getByText(MOCK_NODE.name).first()).toBeVisible()
     await expect(page.getByText(MOCK_NODE.dockerVersion).first()).toBeVisible()
@@ -71,11 +91,9 @@ test.describe("Node detail page", () => {
     await expect(page.getByText("mTLS 1.3")).toHaveCount(0)
     await expect(page.getByText("Mount /var/lib/docker")).toHaveCount(0)
 
-    // Switch to Containers tab and verify service container appears
+    // Switch to Containers tab and verify the reported container appears
     await page.getByRole("button", { name: /Containers/i }).click()
-    await expect(
-      page.getByText(`tako-app-${MOCK_SERVICE.slug}`).first()
-    ).toBeVisible()
+    await expect(page.getByText(containerName).first()).toBeVisible()
 
     // Switch to Traefik Config tab without crashing
     await page.getByRole("button", { name: /Traefik/i }).click()
@@ -87,7 +105,7 @@ test.describe("Node detail page", () => {
       upgrades++
       return route.fulfill({ status: 200, contentType: "application/json", body: "{}" })
     })
-    await page.getByRole("button", { name: /Upgrade Traefik Engine/ }).click()
+    await page.getByRole("button", { name: "Upgrade Traefik" }).click()
     const dialog = page.getByRole("dialog")
     await expect(dialog.getByText(/briefly interrupted/)).toBeVisible()
     await expect(dialog.getByText(/Running v3\.1\.0, this release pins v3\.8\.3/)).toBeVisible()

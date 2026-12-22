@@ -45,3 +45,28 @@ jobs:
       - name: Run Next.js Production Build
         working-directory: console
         run: bun run build
+
+  e2e-console:
+    name: E2E Console
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install Dependencies
+        working-directory: console
+        run: bun install --frozen-lockfile
+
+      - name: Install Chromium
+        working-directory: console
+        run: bunx playwright install --with-deps chromium
+
+      - name: Run Playwright Tests
+        working-directory: console
+        run: bun run test:e2e
