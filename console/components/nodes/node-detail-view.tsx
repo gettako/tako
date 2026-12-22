@@ -465,7 +465,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         <div className="flex flex-col gap-3 border border-border bg-card px-5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
           <p className="text-foreground">
             {node.drained
-              ? "This node is empty. It can be switched off or removed."
+              ? node.role === NODE_ROLE.MASTER
+                ? "No services are left here. Switching the master off still stops the console and all deploys."
+                : "This node is empty. It can be switched off or removed."
               : node.servicesCount > 0
                 ? `Draining. ${node.servicesCount} ${node.servicesCount === 1 ? "service is" : "services are"} still here.`
                 : "Draining. The last containers are being removed."}

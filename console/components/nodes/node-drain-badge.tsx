@@ -11,7 +11,7 @@ export function NodeDrainBadge({
     <span
       title={
         node.drained
-          ? "Nothing runs here any more. The node can be switched off or removed."
+          ? "No services are left on this node."
           : "Nothing new is deployed to this node."
       }
       className="tk-label border border-border bg-muted px-1.5 py-0.5 text-foreground"
