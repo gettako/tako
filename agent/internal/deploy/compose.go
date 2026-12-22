@@ -280,7 +280,7 @@ func (e *Executor) executeComposeDeploy(
 				break
 			}
 		}
-		_ = traefik.WriteDynamicConfig(dynamicDir, traefik.RouteConfig{
+		if err := traefik.WriteDynamicConfig(dynamicDir, traefik.RouteConfig{
 			ServiceName:     serviceName,
 			ConfigName:      serviceName,
 			ContainerName:   projectName,
@@ -290,7 +290,10 @@ func (e *Executor) executeComposeDeploy(
 			Network:         "tako-network",
 			MaintenanceMode: req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true",
 			Auth:            domainAuth,
-		})
+		}); err != nil {
+			sendLog("Routing", fmt.Sprintf("Domain routing failed: %v", err), true)
+			return fmt.Errorf("compose domain routing failed: %w", err)
+		}
 	}
 
 	sendLog("Live", fmt.Sprintf("Compose stack %s is live and running!", projectName), false)

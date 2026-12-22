@@ -238,6 +238,55 @@ func (c *Client) ResolveAllContainers(ctx context.Context, nameOrSlug string) []
 		return nil
 	}
 
+	var result []string
+	for _, m := range matchContainers(all, nameOrSlug) {
+		result = append(result, containerName(m))
+	}
+	return result
+}
+
+// LiveReplicas returns the running containers of the newest revision of a service, by label: a
+// revision has one container per replica. Without a running container it returns the newest one.
+func (c *Client) LiveReplicas(ctx context.Context, slug string) []string {
+	if c.cli == nil {
+		return nil
+	}
+	all, err := c.ListContainers(ctx, true)
+	if err != nil {
+		return nil
+	}
+	return liveReplicas(all, slug)
+}
+
+func liveReplicas(all []types.Container, slug string) []string {
+	matched := matchContainers(all, slug)
+	if len(matched) == 0 {
+		return nil
+	}
+	newest := matched[0]
+	names := []string{containerName(newest)}
+	revision := newest.Labels["tako.commit.prefix"]
+	if revision == "" || newest.State != "running" {
+		return names
+	}
+	for _, m := range matched[1:] {
+		if m.State == "running" && m.Labels["tako.commit.prefix"] == revision && m.Labels["tako.service.name"] == newest.Labels["tako.service.name"] {
+			names = append(names, containerName(m))
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
+func containerName(c types.Container) string {
+	if len(c.Names) > 0 {
+		return strings.TrimPrefix(c.Names[0], "/")
+	}
+	return c.ID
+}
+
+// matchContainers implements ResolveAllContainers on a container list.
+func matchContainers(all []types.Container, nameOrSlug string) []types.Container {
 	slug := strings.TrimPrefix(strings.TrimPrefix(nameOrSlug, "/"), "tako-app-")
 	prefix := "tako-app-" + slug + "-"
 	legacy := "tako-app-" + slug
@@ -311,17 +360,7 @@ func (c *Client) ResolveAllContainers(ctx context.Context, nameOrSlug string) []
 		}
 		return matched[i].Created > matched[j].Created
 	})
-
-	var result []string
-	for _, m := range matched {
-		name := m.ID
-		if len(m.Names) > 0 {
-			name = strings.TrimPrefix(m.Names[0], "/")
-		}
-		result = append(result, name)
-	}
-
-	return result
+	return matched
 }
 
 // Exec runs a command inside a running container and returns stdout/stderr and exit code.

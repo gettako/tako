@@ -253,6 +253,8 @@ func (e *Executor) ExecuteDeployWithCallback(
 		}
 	}
 
+	maintenance := req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true"
+
 	// 1. Write preview dynamic config specifically for this commit (if preview domains present)
 	if len(previewDomains) > 0 {
 		previewCfg := traefik.RouteConfig{
@@ -266,11 +268,16 @@ func (e *Executor) ExecuteDeployWithCallback(
 			Network:        "tako-network",
 			Priority:       traefik.PreviewPriority,
 			Auth:           domainAuth,
+
+			MaintenanceMode: maintenance,
 		}
-		_ = traefik.WriteDynamicConfig(dynamicDir, previewCfg)
+		if err := traefik.WriteDynamicConfig(dynamicDir, previewCfg); err != nil {
+			sendLog("Deploy", fmt.Sprintf("Error: could not write the preview route: %v", err), true)
+			return fmt.Errorf("failed to write preview route: %w", err)
+		}
 	}
-	if err := traefik.SyncPreviewAuth(dynamicDir, serviceName, domainAuth); err != nil {
-		return fmt.Errorf("basic auth on preview routes failed: %w", err)
+	if err := traefik.SyncPreviews(dynamicDir, serviceName, domainAuth, maintenance); err != nil {
+		return fmt.Errorf("updating preview routes failed: %w", err)
 	}
 
 	labels := map[string]string{
@@ -562,10 +569,14 @@ func (e *Executor) ExecuteDeployWithCallback(
 				PathRoutes:      pathRoutes,
 				EnableTLS:       hasCustomDomain,
 				Network:         "tako-network",
-				MaintenanceMode: req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true",
+				MaintenanceMode: maintenance,
 				Auth:            domainAuth,
 			}
-			_ = traefik.WriteDynamicConfig(dynamicDir, canonicalCfg)
+			if err := traefik.WriteDynamicConfig(dynamicDir, canonicalCfg); err != nil {
+				cleanupReplicas(startedReplicas)
+				sendLog("Deploy", fmt.Sprintf("Error: could not write the route: %v", err), true)
+				return fmt.Errorf("failed to write route: %w", err)
+			}
 			sendLog("Deploy", fmt.Sprintf("Canonical domain routing updated to %s", strings.Join(replicaNames, ", ")), false)
 
 			// Allow Traefik dynamic file provider to converge before terminating old containers
@@ -597,7 +608,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 	e.removeReplacedRevision(ctx, replacedHosts, replicaNames, serviceName, commit8, dynamicDir, sendLog)
 
 	// Retention Pruning: enforce maximum number of retained preview deployments
-	e.pruneOldDeployments(ctx, req, dynamicDir, sendLog)
+	e.pruneOldDeployments(ctx, req, commit8, dynamicDir, sendLog)
 
 	sendLog("Live", fmt.Sprintf("Service %s is live and ready to receive traffic!", serviceName), false)
 

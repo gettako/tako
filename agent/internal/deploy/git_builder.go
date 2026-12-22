@@ -251,28 +251,39 @@ func cloneRepo(ctx context.Context, repoURL, branch, commitHash, dir string, sen
 
 	sendLog("Clone", fmt.Sprintf("Successfully cloned %s", redactCredentials(repoURL, repoURL)), false)
 
-	if commitHash != "" {
-		checkoutCmd := exec.CommandContext(ctx, "git", "-C", dir, "checkout", commitHash)
-		checkoutCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-		if err := checkoutCmd.Run(); err != nil {
-			// In shallow clone depth 1, commitHash might not be fetched yet. Fetch it explicitly.
-			fetchCmd := exec.CommandContext(ctx, "git", "-C", dir, "fetch", "--depth", "1", "origin", commitHash)
-			fetchCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-			if err := fetchCmd.Run(); err == nil {
-				_ = exec.CommandContext(ctx, "git", "-C", dir, "checkout", "FETCH_HEAD").Run()
-			} else {
-				// Fallback: unshallow and checkout
-				unshallowCmd := exec.CommandContext(ctx, "git", "-C", dir, "fetch", "--unshallow")
-				unshallowCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-				_ = unshallowCmd.Run()
-				coCmd := exec.CommandContext(ctx, "git", "-C", dir, "checkout", commitHash)
-				coCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-				_ = coCmd.Run()
-			}
+	// main and master stand for "no commit chosen", as in the rest of the deploy.
+	if commitHash != "" && commitHash != "main" && commitHash != "master" {
+		if err := checkoutCommit(ctx, dir, commitHash); err != nil {
+			msg := redactCredentials(err.Error(), repoURL)
+			sendLog("Clone", fmt.Sprintf("Error: commit %s cannot be checked out: %s", commitHash, msg), true)
+			return "", fmt.Errorf("commit %s cannot be checked out: %s", commitHash, msg)
 		}
 	}
 
 	return logHeadCommit(ctx, dir, sendLog), nil
+}
+
+// checkoutCommit checks out commit in a shallow clone, fetching it first when it is missing.
+func checkoutCommit(ctx context.Context, dir, commit string) error {
+	git := func(args ...string) error {
+		cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
+		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("%s (%w)", strings.TrimSpace(string(out)), err)
+		}
+		return nil
+	}
+	if git("checkout", "--detach", commit) == nil {
+		return nil
+	}
+	if git("fetch", "--depth", "1", "origin", commit) == nil {
+		return git("checkout", "--detach", "FETCH_HEAD")
+	}
+	// A server may refuse to send a commit by its hash, and never knows an abbreviated one.
+	if err := git("fetch", "--unshallow"); err != nil {
+		return err
+	}
+	return git("checkout", "--detach", commit)
 }
 
 // logHeadCommit reports the HEAD commit of the checkout in dir in the "HEAD commit" form the

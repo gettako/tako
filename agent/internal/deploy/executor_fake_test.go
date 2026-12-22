@@ -434,7 +434,7 @@ func TestPruneOldDeployments(t *testing.T) {
 		ServiceId:   "srv-1",
 		ServiceName: "demo",
 		EnvVars:     map[string]string{"TAKO_PREVIEW_RETENTION": "2"},
-	}, dynDir, func(_, _ string, _ bool) {})
+	}, "", dynDir, func(_, _ string, _ bool) {})
 
 	// Only oldest container for srv-1 should be pruned
 	if len(eng.removedIDs) != 1 || eng.removedIDs[0] != "ctr-oldest-0003" {
@@ -472,7 +472,7 @@ func TestPruneOldDeployments_LeavesServicesWithALongerName(t *testing.T) {
 	}
 	newTestExecutor(eng).pruneOldDeployments(context.Background(), &takov1.DeployRequest{
 		ServiceId: "srv-1", ServiceName: "demo", EnvVars: map[string]string{"TAKO_PREVIEW_RETENTION": "1"},
-	}, dynDir, func(_, _ string, _ bool) {})
+	}, "", dynDir, func(_, _ string, _ bool) {})
 
 	if len(eng.removedIDs) != 0 {
 		t.Errorf("removed containers of other services: %v", eng.removedIDs)
