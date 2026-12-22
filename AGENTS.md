@@ -23,6 +23,11 @@ All code contributions must adhere to the following principles:
 
 ## Agent skills
 
+Read the matching skill file before starting that kind of work:
+- Fixing any bug: `bugfix-regression`: `.agents/skills/bugfix-regression/SKILL.md`
+- Before opening or reviewing a PR: `simplicity-review`: `.agents/skills/simplicity-review/SKILL.md`
+- Before claiming work done or closing an issue: `verify-before-done`: `.agents/skills/verify-before-done/SKILL.md`
+
 ### Issue tracker
 
 GitHub Issues via `gh` CLI.
