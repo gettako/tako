@@ -68,15 +68,7 @@ export function ServiceOverviewTab({
     return metricsHistory[metricsHistory.length - 1]
   }, [metricsHistory])
 
-  // Reservations and CPU limit are only shown when the server reported them.
-  const reportedSpecs = service.resourceSpecs
-  const specs = reportedSpecs || {
-    cpuReservation: 0,
-    cpuLimit: 0,
-    memoryReservationMb: 0,
-    memoryLimitMb: service.metrics.memoryLimitMb || 0,
-    replicas: 1,
-  }
+  const specs = service.resourceSpecs
 
   const effectiveCpuPercent =
     service.metrics.cpuPercent > 0
@@ -174,8 +166,7 @@ export function ServiceOverviewTab({
             />
           </div>
           <span className="font-mono text-xs text-muted-foreground">
-            {reportedSpecs &&
-              effectiveCpuLimit > 0 &&
+            {effectiveCpuLimit > 0 &&
               `limit ${effectiveCpuLimit} vCPU${specs.cpuReservation ? `, reserved ${specs.cpuReservation}` : ""}`}
           </span>
         </div>

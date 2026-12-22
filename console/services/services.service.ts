@@ -13,13 +13,14 @@ import { adaptService } from "@/lib/adapters"
 import { normalizeRepositoryUrl } from "@/lib/git"
 import { toApiPortMappings } from "@/lib/ports"
 import { normalizeServiceVolumes } from "@/lib/volumes"
-import type {
-  HealthChange,
-  ImageCheck,
-  PortMapping,
-  ProjectService,
-  ServiceBackupConfig,
-  ServiceVolume,
+import {
+  SERVICE_TYPE,
+  type HealthChange,
+  type ImageCheck,
+  type PortMapping,
+  type ProjectService,
+  type ServiceBackupConfig,
+  type ServiceVolume,
 } from "@/types/platform"
 
 export function parseWatchPathsInput(raw: string): string[] {
@@ -108,12 +109,17 @@ export async function createService(
       ? { volumes: normalizeServiceVolumes(input.volumes) }
       : {}),
     publishToHost: input.publishToHost,
-    limits: {
-      cpuCores: input.limits.cpuCores,
-      memoryMb: input.limits.memoryMb,
-      swapMb: 512,
-    },
-    replicas: input.replicas,
+    // Neither has an effect on a Compose service.
+    ...(input.type === SERVICE_TYPE.COMPOSE
+      ? {}
+      : {
+          limits: {
+            cpuCores: input.limits.cpuCores,
+            memoryMb: input.limits.memoryMb,
+            swapMb: 512,
+          },
+          replicas: input.replicas,
+        }),
     registryId: input.registryId,
     ...(input.watchPaths !== undefined ? { watchPaths: input.watchPaths } : {}),
     ...(input.triggerType !== undefined
@@ -122,7 +128,7 @@ export async function createService(
     ...(input.tagPattern !== undefined ? { tagPattern: input.tagPattern } : {}),
   }
   const created = await apiPost<ApiService>("/services", payload)
-  return adaptService(created)
+  return { ...adaptService(created), warning: created.warning }
 }
 
 export interface MoveServicePreview {
@@ -328,16 +334,12 @@ export async function getServiceMetrics(
   serviceId: string,
   range = "1h"
 ): Promise<ServiceMetricPoint[]> {
-  try {
-    const res = await apiGet<
-      ServiceMetricPoint[] | { points?: ServiceMetricPoint[] }
-    >(`/services/${encodeURIComponent(serviceId)}/metrics?range=${range}`)
-    if (Array.isArray(res)) return res
-    if (res && Array.isArray(res.points)) return res.points
-    return []
-  } catch {
-    return []
-  }
+  const res = await apiGet<
+    ServiceMetricPoint[] | { points?: ServiceMetricPoint[] }
+  >(`/services/${encodeURIComponent(serviceId)}/metrics?range=${range}`)
+  if (Array.isArray(res)) return res
+  if (res && Array.isArray(res.points)) return res.points
+  return []
 }
 
 export async function getServiceBackups(

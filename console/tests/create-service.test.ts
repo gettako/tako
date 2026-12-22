@@ -146,6 +146,7 @@ describe("create service helpers", () => {
     expect(formatMemory(1536)).toBe("1.5 GB")
     expect(
       advancedSummary({
+        type: SERVICE_TYPE.DOCKERFILE,
         cpuLimit: 1,
         memoryLimitMb: 1024,
         containerPort: "8080",

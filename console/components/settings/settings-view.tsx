@@ -17,12 +17,21 @@ import {
   SettingsSection,
 } from "@/components/settings/settings-nav"
 import { UsersPanel } from "@/components/settings/users-panel"
+import { LoadError } from "@/components/ui/load-error"
 import { siteConfig } from "@/config/site"
 import { usePlatformData } from "@/context/platform-data-context"
 import { cn } from "@/lib/utils"
 import { S3BucketConfig } from "@/types/platform"
 
 const VALID_SECTIONS = Object.values(SETTINGS_SECTION)
+
+/** Their forms start from the stored settings, so they wait for them. */
+const SECTIONS_WITH_STORED_FORM: SettingsSection[] = [
+  SETTINGS_SECTION.STORAGE,
+  SETTINGS_SECTION.BACKUPS,
+  SETTINGS_SECTION.DOMAIN,
+  SETTINGS_SECTION.NOTIFICATIONS,
+]
 
 function getSectionFromLocation(): SettingsSection | null {
   if (typeof window === "undefined") return null
@@ -39,7 +48,8 @@ function getSectionFromLocation(): SettingsSection | null {
 }
 
 export function SettingsView() {
-  const { settings, updateSettings, invites, registries } = usePlatformData()
+  const { settings, settingsQuery, updateSettings, invites, registries } =
+    usePlatformData()
 
   const [activeSection, setActiveSection] = React.useState<SettingsSection>(
     () => getSectionFromLocation() || SETTINGS_SECTION.OVERVIEW
@@ -177,21 +187,33 @@ export function SettingsView() {
               <RegistriesPanel />
             )}
 
-            {activeSection === SETTINGS_SECTION.STORAGE && (
-              <S3StorageSection
-                buckets={s3Buckets}
-                onBucketsChange={handleBucketsChange}
-              />
-            )}
-
             {activeSection === SETTINGS_SECTION.GIT && <GitPanel />}
 
-            {activeSection === SETTINGS_SECTION.BACKUPS && <BackupsPanel />}
+            {SECTIONS_WITH_STORED_FORM.includes(activeSection) &&
+              !settingsQuery.data &&
+              (settingsQuery.error ? (
+                <LoadError what="the settings" query={settingsQuery} />
+              ) : (
+                <p className="text-xs text-muted-foreground">Loading...</p>
+              ))}
 
-            {activeSection === SETTINGS_SECTION.DOMAIN && <DomainPanel />}
+            {settingsQuery.data && (
+              <>
+                {activeSection === SETTINGS_SECTION.STORAGE && (
+                  <S3StorageSection
+                    buckets={s3Buckets}
+                    onBucketsChange={handleBucketsChange}
+                  />
+                )}
 
-            {activeSection === SETTINGS_SECTION.NOTIFICATIONS && (
-              <NotificationsPanel />
+                {activeSection === SETTINGS_SECTION.BACKUPS && <BackupsPanel />}
+
+                {activeSection === SETTINGS_SECTION.DOMAIN && <DomainPanel />}
+
+                {activeSection === SETTINGS_SECTION.NOTIFICATIONS && (
+                  <NotificationsPanel />
+                )}
+              </>
             )}
           </motion.div>
         </main>

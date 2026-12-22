@@ -289,19 +289,9 @@ export function ServiceSettingsView({
   }))
 
   // Specs state (CPU & RAM)
-  const [specs, setSpecs] = React.useState<ServiceResourceSpecs>(() => {
-    return (
-      service.resourceSpecs || {
-        cpuReservation: 0.25,
-        cpuLimit: 1.5,
-        memoryReservationMb: 256,
-        memoryLimitMb: service.metrics.memoryLimitMb || 1024,
-        replicas: 2,
-        oomPolicy: "kill",
-        swapMb: 512,
-      }
-    )
-  })
+  const [specs, setSpecs] = React.useState<ServiceResourceSpecs>(
+    service.resourceSpecs
+  )
   const [specsSaveError, setSpecsSaveError] = React.useState<string | null>(
     null
   )
@@ -528,13 +518,17 @@ export function ServiceSettingsView({
   const handleSaveSpecs = async () => {
     setSpecsSaveError(null)
     try {
-      await updateService(service.id, {
+      const warning = await updateService(service.id, {
         resourceSpecs: specs,
         metrics: {
           ...service.metrics,
           memoryLimitMb: specs.memoryLimitMb,
         },
       })
+      if (warning) {
+        setSpecsSaveError(warning)
+        return
+      }
     } catch (err) {
       setSpecsSaveError(
         err instanceof Error && err.message
@@ -571,9 +565,13 @@ export function ServiceSettingsView({
       }
       const normalized = normalizeEnvVarsPayload(sourceItems)
       const saved = await updateEnvMutation.mutateAsync(normalized)
-      setEnvVars(saved)
-      setEnvRawText(formatRawEnv(saved))
+      setEnvVars(saved.envVars)
+      setEnvRawText(formatRawEnv(saved.envVars))
       await refresh()
+      if (saved.redeployError) {
+        setEnvSaveError(saved.redeployError)
+        return
+      }
       triggerFeedback("env")
     } catch (err) {
       setEnvSaveError(
@@ -818,10 +816,6 @@ export function ServiceSettingsView({
 
   // Remove a backup plan
   const handleRemoveBackupPlan = async (idToRemove: string) => {
-    if (backupConfigs.length <= 1) {
-      alert("At least one backup configuration plan is required.")
-      return
-    }
     const nextList = backupConfigs.filter((c) => c.id !== idToRemove)
     setBackupConfigs(nextList)
 
@@ -860,6 +854,7 @@ export function ServiceSettingsView({
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-6">
       {/* Left Column: Vertical Sub-Menu (matching main platform settings width & transition) */}
       <ServiceSettingsTabs
+        serviceType={service.type}
         activeSection={activeSection}
         onSelect={setActiveSection}
         isCollapsed={isNavCollapsed}
@@ -1506,9 +1501,6 @@ export function ServiceSettingsView({
                   <h2 className="text-sm font-semibold text-foreground">
                     Environment Variables
                   </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Changes reach the containers on the next deploy.
-                  </p>
                 </div>
 
                 {/* Mode switch */}
@@ -2338,20 +2330,18 @@ export function ServiceSettingsView({
                                     <Edit2 className="size-3 text-muted-foreground" />
                                   </Button>
 
-                                  {backupConfigs.length > 1 && (
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() =>
-                                        handleRemoveBackupPlan(plan.id)
-                                      }
-                                      title="Delete Plan"
-                                      className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                    >
-                                      <Trash2 className="size-3" />
-                                    </Button>
-                                  )}
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() =>
+                                      handleRemoveBackupPlan(plan.id)
+                                    }
+                                    title="Delete Plan"
+                                    className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                  >
+                                    <Trash2 className="size-3" />
+                                  </Button>
                                 </div>
                               </td>
                             </tr>
