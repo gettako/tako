@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BookOpen, ExternalLink } from "lucide-react"
+import { BookOpen, ExternalLink, Star } from "lucide-react"
 import { motion } from "motion/react"
 
 import { sidebarNavigationGroups } from "@/config/navigation"
@@ -118,7 +118,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
         ))}
       </nav>
 
-      {/* Documentation External Navigation */}
+      {/* External links */}
       <div className="shrink-0 border-t border-border p-2">
         <a
           href="https://docs.gettako.dev"
@@ -133,6 +133,24 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
           <div className="flex items-center gap-2.5">
             <BookOpen className="size-4 shrink-0" />
             {!isCollapsed && <span>Documentation</span>}
+          </div>
+          {!isCollapsed && (
+            <ExternalLink className="size-3 text-muted-foreground/60" />
+          )}
+        </a>
+        <a
+          href="https://github.com/gettako/tako"
+          target="_blank"
+          rel="noopener noreferrer"
+          title={isCollapsed ? "Star on GitHub" : undefined}
+          className={cn(
+            "flex items-center text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+            isCollapsed ? "justify-center p-2.5" : "justify-between px-3 py-2"
+          )}
+        >
+          <div className="flex items-center gap-2.5">
+            <Star className="size-4 shrink-0" />
+            {!isCollapsed && <span>Star on GitHub</span>}
           </div>
           {!isCollapsed && (
             <ExternalLink className="size-3 text-muted-foreground/60" />
