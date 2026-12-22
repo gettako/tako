@@ -266,7 +266,7 @@ export function ProfileSecurityTab() {
         actor: { name: currentUser.email, type: "user" },
         target: "2FA TOTP",
         details:
-          "Disabled two-factor authentication requirement for operator account",
+          "Disabled two-factor authentication for this account",
         status: "failure",
       })
     } catch (err) {
@@ -321,16 +321,11 @@ export function ProfileSecurityTab() {
             <div className="flex items-center gap-2">
               <Lock className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
-                Login Password
+                Password
               </h2>
-              <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
-                <ShieldCheck className="size-3" />
-                <span>Policy Enforced</span>
-              </span>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Manage master operator credentials and login authentication
-              requirements.
+              The password you sign in with.
             </p>
           </div>
         </div>
@@ -353,7 +348,7 @@ export function ProfileSecurityTab() {
               <div className="flex items-center gap-2 border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-500">
                 <Check className="size-4 shrink-0" />
                 <span>
-                  Password successfully updated. New credentials are now active.
+                  Password updated.
                 </span>
               </div>
             )}
@@ -543,8 +538,7 @@ export function ProfileSecurityTab() {
                   <span>Password Requirements</span>
                 </span>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  All cluster operator passwords must satisfy security
-                  complexity standards.
+                  A new password must meet all of these.
                 </p>
               </div>
 
@@ -643,9 +637,7 @@ export function ProfileSecurityTab() {
             <div className="border border-border bg-card/60 p-2.5 text-xs text-muted-foreground">
               <p className="font-medium text-foreground">Credential Security</p>
               <p className="mt-0.5 text-xs leading-relaxed">
-                Changing your password takes effect immediately and will
-                invalidate previous operator session tokens across other
-                devices.
+                Changing your password signs you out on every other device.
               </p>
             </div>
           </div>
@@ -674,8 +666,7 @@ export function ProfileSecurityTab() {
               )}
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Secure operator access with time-based one-time passwords (TOTP)
-              from 1Password, Google Authenticator, or Bitwarden.
+              Asks for a code from an app such as 1Password, Google Authenticator or Bitwarden when you sign in.
             </p>
           </div>
 
@@ -723,8 +714,7 @@ export function ProfileSecurityTab() {
               Two-Factor Authentication is Not Enabled
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Protect your operator account from unauthorized access with a
-              time-based authenticator app (TOTP).
+              Turn it on to also ask for a code from an authenticator app.
             </p>
           </div>
         )}
@@ -937,7 +927,7 @@ export function ProfileSecurityTab() {
               {verifyStatus === "success" && (
                 <p className="flex items-center gap-1 text-xs font-medium text-emerald-500">
                   <Check className="size-3" />
-                  <span>2FA verified and enrolled successfully!</span>
+                  <span>2FA is on</span>
                 </p>
               )}
 
@@ -1145,8 +1135,7 @@ export function ProfileSecurityTab() {
               <span>Remove Passkey</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Revoking this credential prevents it from authenticating to the
-              Tako platform.
+              After this, the passkey can no longer be used to sign in.
             </DialogDescription>
           </DialogHeader>
 

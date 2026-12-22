@@ -248,7 +248,7 @@ export function BackupsPanel() {
               ) : snapshotSuccess ? (
                 <>
                   <Check className="size-3 text-emerald-500" />
-                  <span>Snapshot Created!</span>
+                  <span>Snapshot created</span>
                 </>
               ) : (
                 <>

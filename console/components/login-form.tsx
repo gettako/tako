@@ -156,9 +156,7 @@ export function LoginForm({
         <FieldGroup className="gap-4">
           <div className="flex flex-col items-center gap-1 text-center">
             <h1 className="text-xl leading-7 font-bold">
-              {requiresTwoFactor
-                ? "Two-Factor Authentication"
-                : "Login to your account"}
+              {requiresTwoFactor ? "Two-Factor Authentication" : "Sign in"}
             </h1>
             <p className="text-sm text-balance text-muted-foreground">
               {requiresTwoFactor
@@ -209,7 +207,7 @@ export function LoginForm({
                       Verifying...
                     </>
                   ) : (
-                    "Verify & Login"
+                    "Verify and sign in"
                   )}
                 </Button>
                 <Button
@@ -294,7 +292,7 @@ export function LoginForm({
                       Signing in...
                     </>
                   ) : (
-                    "Login"
+                    "Sign in"
                   )}
                 </Button>
               </Field>
@@ -341,8 +339,8 @@ export function LoginForm({
               </DialogTitle>
             </div>
             <DialogDescription className="text-left text-sm text-muted-foreground">
-              On Tako architecture, password resets are performed directly on
-              the host server via the CLI to maintain zero-trust security.
+              Passwords are reset on the master, so you need access to that
+              server.
             </DialogDescription>
           </DialogHeader>
 
@@ -381,7 +379,7 @@ export function LoginForm({
             <div className="space-y-1.5 bg-muted/60 p-3 text-xs text-muted-foreground">
               <p className="font-medium text-foreground">Instructions:</p>
               <ol className="list-inside list-decimal space-y-1">
-                <li>Open an SSH session to your Tako server instance.</li>
+                <li>Open an SSH session to the master.</li>
                 <li>Execute the command above.</li>
                 <li>Follow the console prompt to set a new password.</li>
               </ol>

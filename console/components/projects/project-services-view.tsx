@@ -359,7 +359,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
         <EmptyState
           icon={Layers}
           title="No Services in this Project"
-          description="Deploy your first containerized workload using a Dockerfile or Docker Compose manifest."
+          description="Deploy a Dockerfile, a container image or a Compose file."
           actionLabel="Deploy Service"
           onAction={() => setCreateServiceOpen(true)}
         />

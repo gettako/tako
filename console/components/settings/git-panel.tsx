@@ -75,7 +75,7 @@ export function GitPanel() {
       syncGitRepos()
         .then(() => {
           setSetupSuccessMessage(
-            "GitHub App installed successfully! Repositories have been synchronized."
+            "GitHub App installed. Repositories are synced."
           )
           const url = new URL(window.location.href)
           url.searchParams.delete("setup_action")
@@ -96,7 +96,7 @@ export function GitPanel() {
           .then((app: any) => {
             const installUrl = app?.installUrl
             setSetupSuccessMessage(
-              "GitHub App configured successfully! Next step: install it to your account or organization."
+              "GitHub App created. Next, install it on your account or organization."
             )
             const url = new URL(window.location.href)
             url.searchParams.delete("code")
@@ -153,8 +153,7 @@ export function GitPanel() {
         <div className="flex items-center gap-2 border-t border-border pt-3 text-xs text-primary">
           <RefreshCw className="size-4 shrink-0 animate-spin" />
           <span>
-            Finalizing GitHub App registration and exchanging manifest
-            credentials...
+            Finishing the GitHub App setup...
           </span>
         </div>
       )}
@@ -195,8 +194,8 @@ export function GitPanel() {
       <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
         <SettingsSectionHeader
           icon={FolderGit2}
-          title="Git Providers & Continuous Integration"
-          description="Connect a GitHub App to trigger container builds on code push."
+          title="Git"
+          description="Connect a GitHub App to deploy on push."
           action={
             <div className="flex items-center gap-2">
               <Button
@@ -222,7 +221,7 @@ export function GitPanel() {
                   {isSyncing
                     ? "Syncing..."
                     : syncedSuccess
-                      ? "Synced!"
+                      ? "Synced"
                       : "Sync Repos"}
                 </span>
               </Button>

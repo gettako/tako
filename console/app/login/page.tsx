@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { LoginView } from "@/components/login-view"
 
 export const metadata: Metadata = {
-  title: "Sign In",
+  title: "Sign in",
   description: "Sign in to Tako.",
 }
 

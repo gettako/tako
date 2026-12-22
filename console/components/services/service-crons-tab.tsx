@@ -207,7 +207,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
         <EmptyState
           icon={Clock}
           title="No cron jobs configured"
-          description="Create recurring cron tasks to run background jobs, database syncs, or report generators inside your service container."
+          description="Run a command in this service on a schedule."
           actionLabel="Create First Cron Job"
           onAction={() => setIsCreateOpen(true)}
         />

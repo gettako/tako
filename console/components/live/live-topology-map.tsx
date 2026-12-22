@@ -640,10 +640,7 @@ export function LiveTopologyMap({
 
         {/* Direct Fullscreen Wallboard Link */}
         {fullscreenHref && (
-          <Link
-            href={fullscreenHref as Route}
-            title="Open in Fullscreen Live Wall"
-          >
+          <Link href={fullscreenHref as Route} title="Fullscreen">
             <Button
               size="sm"
               variant="outline"

@@ -202,7 +202,7 @@ export function ServiceOverviewTab({
         </div>
 
         <div className="flex flex-col gap-1.5 border-t border-border px-4 py-4 sm:px-5 lg:border-t-0">
-          <span className="text-xs text-muted-foreground">Network Ingress</span>
+          <span className="text-xs text-muted-foreground">Network in</span>
           <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {service.metrics.networkRxMb}
             <span className="text-base text-muted-foreground"> MB/s</span>
@@ -213,7 +213,7 @@ export function ServiceOverviewTab({
         </div>
 
         <div className="flex flex-col gap-1.5 border-t border-border px-4 py-4 sm:px-5 lg:border-t-0">
-          <span className="text-xs text-muted-foreground">Network Egress</span>
+          <span className="text-xs text-muted-foreground">Network out</span>
           <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {service.metrics.networkTxMb}
             <span className="text-base text-muted-foreground"> MB/s</span>
@@ -310,7 +310,7 @@ export function ServiceOverviewTab({
         >
           <div className={cardHead}>
             <h2 id="endpoints-heading" className={cardTitle}>
-              Routing &amp; Ingress Endpoints
+              Domains
             </h2>
             <button
               type="button"
@@ -548,7 +548,7 @@ export function ServiceOverviewTab({
                 )}
               />
               <span className="font-medium text-foreground">
-                gRPC Heartbeat
+                Agent heartbeat
               </span>
               <span className="truncate text-muted-foreground">
                 last from {targetNode?.name ?? "unknown node"}

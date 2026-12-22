@@ -42,7 +42,7 @@ export function ProjectsView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Projects & Workload Environments"
+        title="Projects"
         description="Projects group services, environments and deployments."
         primary={{
           label: "Create Project",

@@ -4,9 +4,8 @@ import { Metadata } from "next"
 import { ClusterMonitorView } from "@/components/monitor/cluster-monitor-view"
 
 export const metadata: Metadata = {
-  title: "Cluster Monitor",
-  description:
-    "Aggregate cluster compute, memory and container figures, and resource trends for every node.",
+  title: "Monitor",
+  description: "CPU, memory and services across all nodes.",
 }
 
 export default function MonitorPage() {

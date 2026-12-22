@@ -217,9 +217,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const subsystemItems = [
     {
       id: "users" as SettingsSection,
-      title: "Team & RBAC",
+      title: "Team",
       icon: Users,
-      headline: `${users.length} Active Operators`,
+      headline: `${users.length} user${users.length === 1 ? "" : "s"}`,
       subline:
         invites.length > 0
           ? `${invites.length} pending invite${invites.length === 1 ? "" : "s"}`
@@ -281,7 +281,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       title: "Cluster Domain",
       icon: Globe,
       headline: domainConfig?.domain || "No domain set",
-      subline: "Let's Encrypt automated TLS certificate renewal",
+      subline: domainConfig?.domain && domainConfig.sslActive ? "Let's Encrypt renews the certificate automatically" : "",
       status: domainConfig?.sslActive ? "healthy" : "warning",
       statusText: domainConfig?.sslActive ? "SSL Active" : domainConfig?.domain ? "SSL not verified" : "Not set",
       actionLabel: "Manage domain",
@@ -296,15 +296,15 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           : "No Channels Configured",
       subline: settings.notificationsEnabled
         ? "Deployment result notifications"
-        : "Platform notifications are currently disabled",
+        : "Notifications are off",
       status:
         settings.notificationsEnabled && activeChannels.length > 0
           ? "healthy"
           : "warning",
       statusText:
         settings.notificationsEnabled && activeChannels.length > 0
-          ? "Broadcasting"
-          : "Muted",
+          ? "On"
+          : "Off",
       actionLabel: "Configure alerts",
     },
   ]
@@ -354,7 +354,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
           <div className="space-y-1">
             <span className="block font-sans text-xs text-muted-foreground">
-              gRPC Transport
+              Agent connection
             </span>
             <span className="font-semibold text-foreground">
               Port {DEFAULT_PORTS.GRPC}
@@ -390,7 +390,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-foreground">
-                  Tako Platform Core:{" "}
+                  Tako{" "}
                   {systemVersion?.currentVersion || "unknown"}
                 </span>
                 {systemVersion?.updateAvailable ? (
@@ -438,25 +438,24 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               className="gap-1.5 text-xs"
             >
               <ArrowUpCircle className="size-3.5" />
-              <span>Update Platform</span>
+              <span>Update Tako</span>
             </Button>
           </div>
         </div>
       </div>
 
-      {/* 2. Proactive Attention Notice (subsystems that need action, if any) */}
+      {/* 2. Proactive Attention Notice (settings that need action, if any) */}
       {attentionItems.length > 0 && (
         <div className="space-y-2.5 border border-border bg-card tk-enter p-4">
           <div className="flex items-center gap-2.5 text-xs">
             <Info className="size-4 shrink-0 text-amber-500" />
             <span className="text-foreground">
               <strong>
-                {attentionItems.length} subsystem
+                {attentionItems.length} setting
                 {attentionItems.length > 1 ? "s" : ""}
               </strong>{" "}
               need
-              {attentionItems.length > 1 ? "" : "s"} attention before the
-              cluster is fully configured.
+              {attentionItems.length > 1 ? "" : "s"} attention.
             </span>
           </div>
           <div className="divide-y divide-border">
@@ -486,12 +485,12 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         </div>
       )}
 
-      {/* 3. Platform Configuration & Subsystem Matrix (8 Domains) */}
+      {/* 3. Configuration status */}
       <div className="space-y-4 border border-border bg-card tk-enter p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Server}
-          title="Platform Subsystem & Configuration Readiness"
-          description="At-a-glance operational verification across all 8 cluster configuration domains."
+          title="Configuration"
+          description="Configuration status for this cluster."
           action={
             <span className="font-mono text-xs text-muted-foreground">
               {runningServices.length} / {services.length} Services Active
@@ -551,14 +550,13 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           })}
         </div>
 
-        {/* Compact workload summary footer */}
+        {/* Summary footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
           <div className="font-mono text-xs">
-            <span>Active Workload: </span>
             <span className="font-semibold text-foreground">
-              {runningServices.length} containers
+              {runningServices.length} services
             </span>
-            <span> across </span>
+            <span> running, </span>
             <span className="font-semibold text-foreground">
               {onlineNodes.length} nodes online
             </span>
@@ -566,17 +564,16 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         </div>
       </div>
 
-      {/* Update Platform Dialog */}
+      {/* Update dialog */}
       <Dialog open={updateModalOpen} onOpenChange={setUpdateModalOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowUpCircle className="size-4 shrink-0 text-primary" />
-              <span>Update Tako Platform Core</span>
+              <span>Update Tako</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Update the master and nodes
-              and connected agents.
+              Update the master and the agents on the nodes.
             </DialogDescription>
           </DialogHeader>
 
@@ -618,7 +615,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   },
                   {
                     id: "traefik" as const,
-                    label: "Traefik Ingress",
+                    label: "Traefik",
                     desc: "Cluster reverse proxies",
                   },
                 ].map((item) => (
@@ -788,8 +785,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               <div className="flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-500">
                 <CheckCircle2 className="size-4 shrink-0" />
                 <span>
-                  Update dispatched. The master and nodes are
-                  reloading.
+                  Update started. The master and nodes are restarting.
                 </span>
               </div>
             )}

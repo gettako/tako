@@ -47,13 +47,13 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
   {
     id: "domains",
     label: "Domains & Routing",
-    description: "Hosts, paths, TLS & entrypoints",
+    description: "Domains, paths and HTTPS",
     icon: Globe,
   },
   {
     id: "specs",
-    label: "Compute & Resources",
-    description: "CPU & RAM allocation per container",
+    label: "CPU & Memory",
+    description: "Limits per container and replicas",
     icon: Cpu,
   },
   {
@@ -71,13 +71,13 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
   {
     id: "networking",
     label: "Networking & Ports",
-    description: "Port forward mappings & ingress",
+    description: "Published ports",
     icon: Network,
   },
   {
     id: "health",
     label: "Health Checks",
-    description: "Liveness probes",
+    description: "How Tako checks the service is up",
     icon: HeartPulse,
   },
   {

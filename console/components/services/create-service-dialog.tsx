@@ -48,8 +48,7 @@ const TYPE_COPY: Record<
 > = {
   [SERVICE_TYPE.DOCKERFILE]: {
     title: "Create Application Service",
-    description:
-      "Containerized workload built via Dockerfile and dispatched through gRPC",
+    description: "Built from the Dockerfile in a Git repository",
     target: "Application",
   },
   [SERVICE_TYPE.IMAGE]: {
@@ -61,7 +60,7 @@ const TYPE_COPY: Record<
   [SERVICE_TYPE.COMPOSE]: {
     title: "Create Docker Compose Stack",
     description:
-      "Multi-container stack orchestrating microservices, networks, and persistent volumes",
+      "Several containers, networks and volumes run from one Compose file",
     target: "Compose",
   },
 }
@@ -116,7 +115,8 @@ function CreateServiceContent({
   initialType,
   onClose,
 }: CreateServiceContentProps) {
-  const { addAuditLog, nodes, refresh, syncedRepos } = usePlatformData()
+  const { addAuditLog, currentUser, nodes, refresh, syncedRepos } =
+    usePlatformData()
   const accounts = React.useMemo(
     () => groupReposByAccount(syncedRepos),
     [syncedRepos]
@@ -397,7 +397,7 @@ function CreateServiceContent({
     addAuditLog({
       action: "service.create",
       category: "project",
-      actor: { name: "Console Operator", type: "user" },
+      actor: { name: currentUser.email || currentUser.name, type: "user" },
       target: `${name} (${TYPE_COPY[form.type].target})`,
       details: `Created service on node ${form.targetNode} with ${form.cpuLimit} vCPU, ${form.memoryLimitMb}MB RAM limit`,
       status: "success",

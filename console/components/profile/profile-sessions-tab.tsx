@@ -116,15 +116,14 @@ export function ProfileSessionsTab() {
             <div className="flex items-center gap-2">
               <Laptop className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
-                Active Operator Sessions & Connected Devices
+                Active sessions
               </h2>
               <span className="font-mono text-xs text-muted-foreground">
                 {sessions.length} Active
               </span>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Review and terminate authenticated operator sessions across
-              browsers, mobile devices, and CLI terminals.
+              Where you are signed in. End any session you do not recognize.
             </p>
           </div>
 
@@ -206,8 +205,7 @@ export function ProfileSessionsTab() {
 
           {otherSessions.length === 0 ? (
             <div className="border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-              No other active operator sessions found. You are only signed in on
-              this workstation.
+              You are not signed in anywhere else.
             </div>
           ) : (
             <div className="divide-y divide-border border border-border">

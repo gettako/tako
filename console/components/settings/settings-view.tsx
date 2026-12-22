@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import { PageHeader } from "@/components/layout/page-header"
-import { Settings as SettingsIcon } from "lucide-react"
 import { motion } from "motion/react"
 
 import { BackupsPanel } from "@/components/settings/backups-panel"
@@ -135,14 +134,8 @@ export function SettingsView() {
     <div className="space-y-6">
       <div className="border-b border-border pb-5">
         <PageHeader
-          title="Cluster Platform Settings"
-          description="Operators, storage buckets, Git, TLS domains and agent settings."
-          badge={
-            <span className="hidden items-center gap-1.5 border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-primary sm:inline-flex">
-              <SettingsIcon className="size-3 text-primary" />
-              <span>Global Orchestrator</span>
-            </span>
-          }
+          title="Settings"
+          description="Team, storage buckets, Git, TLS domains and agent settings."
         />
       </div>
 

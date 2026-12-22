@@ -69,7 +69,6 @@ const TABLE_ROLE_OPTIONS: SelectOption[] = [
   {
     value: "admin",
     label: "Admin",
-    badge: "ROOT",
     description: "Full cluster administration & privileges",
   },
   {
@@ -179,7 +178,7 @@ export function UsersPanel() {
         <SettingsSectionHeader
           icon={Users}
           title="Team Members & Permissions"
-          description="Manage operators who can deploy services, change settings, and inspect nodes."
+          description="People who can sign in to this cluster."
           action={
             <Button
               type="button"
@@ -199,7 +198,7 @@ export function UsersPanel() {
             <table className="table-bleed w-full text-left text-xs">
               <thead className="tk-label border-b border-border text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Operator</th>
+                  <th className="px-4 py-3 font-semibold">User</th>
                   <th className="px-4 py-3 font-semibold">Assigned Role</th>
                   <th className="px-4 py-3 font-semibold">2FA Security</th>
                   <th className="px-4 py-3 font-semibold">Joined Date</th>
@@ -215,7 +214,7 @@ export function UsersPanel() {
                       colSpan={5}
                       className="py-8 text-center font-mono text-xs text-muted-foreground"
                     >
-                      Loading operators...
+                      Loading users...
                     </td>
                   </tr>
                 ) : (
@@ -228,7 +227,7 @@ export function UsersPanel() {
                       >
                         <td
                           className="px-4 py-3"
-                          aria-label={`Operator ${user.name}`}
+                          aria-label={`User ${user.name}`}
                         >
                           <div className="flex items-center gap-3">
                             <UserAvatar
@@ -298,7 +297,7 @@ export function UsersPanel() {
                               size="icon"
                               onClick={() => setUserToDelete(user)}
                               className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                              title="Deactivate Operator"
+                              title="Deactivate user"
                             >
                               <Trash2 className="size-3.5" />
                             </Button>
@@ -320,7 +319,7 @@ export function UsersPanel() {
           <SettingsSectionHeader
             icon={Mail}
             title="Pending Invite Links"
-            description="Single-use invitation URLs waiting to be accepted by prospective cluster operators."
+            description="Single-use links that have not been accepted yet."
           />
 
           <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
@@ -414,8 +413,7 @@ export function UsersPanel() {
               <span>Invite Team Member</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Generate a secure, single-use invite URL to grant cluster access
-              to an operator.
+              Create a single-use link that lets one person join this cluster.
             </DialogDescription>
           </DialogHeader>
 

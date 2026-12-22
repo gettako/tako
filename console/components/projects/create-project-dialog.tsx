@@ -207,7 +207,7 @@ export function CreateProjectDialog({
             <Field data-invalid={Boolean(errors.description)}>
               <FieldLabel className="text-xs">Description</FieldLabel>
               <Input
-                placeholder="Brief summary of this workload"
+                placeholder="What this project is for"
                 value={description}
                 onChange={(e) => {
                   setDescription(e.target.value)

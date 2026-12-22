@@ -68,7 +68,7 @@ export function SettingsNav({
       },
       {
         id: SETTINGS_SECTION.USERS,
-        label: "Team & RBAC",
+        label: "Team",
         description: "Members, roles, and invite links",
         icon: Users,
         badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined,
@@ -84,7 +84,7 @@ export function SettingsNav({
       {
         id: SETTINGS_SECTION.STORAGE,
         label: "S3 Object Storage",
-        description: "Artifacts, volume & db snapshots",
+        description: "Snapshots and volume backups",
         icon: HardDrive,
         badge: bucketsCount && bucketsCount > 0 ? `${bucketsCount}` : undefined,
       },

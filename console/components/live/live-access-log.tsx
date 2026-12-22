@@ -221,7 +221,7 @@ export function LiveAccessLog({
                 "size-1.5 shrink-0",
                 isStreaming ? "bg-emerald-500" : "bg-amber-500"
               )}
-              title={isStreaming ? "Polling the server" : "Paused"}
+              title={isStreaming ? "Updating" : "Paused"}
             />
           </div>
 
@@ -262,7 +262,7 @@ export function LiveAccessLog({
               variant="outline"
               onClick={onToggleStreaming}
               className="h-6.5 gap-1 px-1.5 text-[10.5px] sm:h-7 sm:px-2 sm:text-xs"
-              title={isStreaming ? "Pause polling" : "Resume polling"}
+              title={isStreaming ? "Pause updates" : "Resume updates"}
             >
               {isStreaming ? (
                 <>

@@ -266,11 +266,10 @@ export function GitConnectModal({
                 className="w-full gap-2 border-border text-xs text-primary hover:bg-muted"
               >
                 <ExternalLink className="size-3.5" />
-                <span>Launch GitHub 1-Click App Registration</span>
+                <span>Create GitHub App</span>
               </Button>
               <p className="mt-1.5 text-center text-xs text-muted-foreground">
-                Redirects to GitHub to register the app with pre-filled scopes
-                and returns here automatically.
+                Opens GitHub with the permissions filled in, then returns here.
               </p>
             </div>
           </FieldGroup>

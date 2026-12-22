@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation"
 import { LoginForm } from "@/components/login-form"
 import { TakoLockup } from "@/components/ui/tako-lockup"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { siteConfig } from "@/config/site"
 import { usePlatformData } from "@/context/platform-data-context"
 
 export function LoginView() {
@@ -33,13 +32,8 @@ export function LoginView() {
 
         <div className="max-w-md">
           <h2 className="font-heading text-[28px] leading-9 font-bold text-foreground">
-            Ship to every server you own.
+            Deploy to your own servers.
           </h2>
-          <p className="mt-4 text-sm text-muted-foreground">
-            A self-hosted deploy platform. Push to GitHub and {siteConfig.name}{" "}
-            builds your Dockerfile, health-checks the release and routes your
-            domain over HTTPS, on your own VPSes.
-          </p>
         </div>
 
         <div className="flex items-end justify-between gap-6 text-xs text-muted-foreground">

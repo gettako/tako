@@ -12,10 +12,9 @@ export default function ServiceUnavailableRoutePage() {
   return (
     <ErrorView
       statusCode="503"
-      title="Cluster Node Unavailable"
-      description="The master or a node is not answering right now. Containers keep running."
+      title="Service unavailable"
+      description="The server did not answer. Running containers are not affected."
       diagnosticInfo={{
-        digest: "NODE_DRAIN_IN_PROGRESS",
         message:
           "Try again in a moment.",
       }}

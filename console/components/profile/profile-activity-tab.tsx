@@ -27,15 +27,14 @@ export function ProfileActivityTab() {
             <div className="flex items-center gap-2">
               <Activity className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
-                Operator Activity & Security Audit Trail
+                Your activity
               </h2>
               <span className="font-mono text-xs text-muted-foreground">
                 Recent 10 Events
               </span>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              History of actions, credential access, and
-              cluster configuration dispatches.
+              Your latest entries in the audit log.
             </p>
           </div>
 
@@ -55,7 +54,7 @@ export function ProfileActivityTab() {
         {/* Activity Stream */}
         {operatorLogs.length === 0 ? (
           <div className="border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
-            No activity records found for this operator account yet.
+            No activity yet.
           </div>
         ) : (
           <div className="space-y-2">

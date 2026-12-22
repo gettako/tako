@@ -97,8 +97,7 @@ export function AddNodeDialog({
             <DialogTitle>Connect node</DialogTitle>
           </div>
           <DialogDescription>
-            The token below authorizes one agent to enroll with this control
-            plane. It is generated on demand and should be treated as a secret.
+            This token lets one new agent join the master. Treat it as a secret.
           </DialogDescription>
         </DialogHeader>
 

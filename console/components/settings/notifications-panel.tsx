@@ -112,16 +112,14 @@ export function NotificationsPanel() {
       if (res.ok) {
         setTestStatus("success")
         addAuditLog({
-          action: "Notification Test Dispatched",
+          action: "Notification Test Sent",
           category: "config",
           actor: {
             name: currentUser.email || currentUser.name || "admin@gettako.dev",
             type: "user",
           },
           target: "Outbound Webhooks",
-          details:
-            res.message ||
-            "Test alert dispatched to configured notification channels",
+          details: res.message || "Test alert sent to the configured channels",
           status: "success",
         })
       } else {

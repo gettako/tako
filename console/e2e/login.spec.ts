@@ -8,7 +8,7 @@ test.describe("Login", () => {
     await page.goto("/login")
 
     await expect(
-      page.getByRole("heading", { name: "Login to your account" })
+      page.getByRole("heading", { name: "Sign in" })
     ).toBeVisible()
 
     await page

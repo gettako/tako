@@ -10,7 +10,7 @@ A node runs one of two channels, chosen at install time and kept afterwards:
 
 The installer refuses to move an installed node to the other channel; the console moves the whole cluster, see [Switch channel](#switch-channel). Take a [snapshot](/guides/backups) before every update and read the [release notes](https://github.com/gettako/tako/releases) or the [commit history](https://github.com/gettako/tako/commits/main) for changes that affect you.
 
-**Update Platform** in the console works on both channels. A nightly node builds the latest commit on `main`. A stable node pulls the images of the latest release, recreates its containers in the same order and checks each one, and puts the previous release back if one does not come up.
+**Update Tako** in the console works on both channels. A nightly node builds the latest commit on `main`. A stable node pulls the images of the latest release, recreates its containers in the same order and checks each one, and puts the previous release back if one does not come up.
 
 <Note>
   A stable node on a release from before this existed cannot take the update from the console: its updater only knows how to build from git. Update it once by hand: set the new tag on the TAKO image lines of `/opt/tako/docker-compose.yml` and `version=` in `/opt/tako/channel`, then run `docker compose pull && docker compose up -d` there. From then on the console can update it.
@@ -24,7 +24,7 @@ The installer refuses to move an installed node to the other channel; the consol
 
 ## Update from the console
 
-Open **Settings → Overview** and choose **Update Platform**. **Whole cluster** updates TAKO itself, with the checks described below; **Traefik ingress** restarts the ingress container on every node, keeping certificates and routes. A single node can also be updated from its card in **Nodes**.
+Open **Settings → Overview** and choose **Update Tako**. **Whole cluster** updates TAKO itself, with the checks described below; **Traefik** restarts the ingress container on every node, keeping certificates and routes. A single node can also be updated from its card in **Nodes**.
 
 Running application containers keep serving while the master restarts.
 
@@ -36,7 +36,7 @@ A stopping agent also waits up to five minutes for running deployments to finish
 
 ## Switch channel
 
-The cluster runs one channel and every node moves together. In **Settings → Overview → Update Platform**, pick the other channel under **Channel**.
+The cluster runs one channel and every node moves together. In **Settings → Overview → Update Tako**, pick the other channel under **Channel**.
 
 - **Stable to nightly** asks you to confirm first. Nightly follows every commit on `main` and migrates the database forward, so the way back stays closed until a stable release catches up. Each node clones the source if it has none and builds `main`.
 - **Nightly to stable** is refused unless the latest release carries a database schema and an agent protocol at least as new as the ones the cluster runs now. Otherwise an older program would open newer data. The console says which of the two is behind. Wait for the next release, or restore a snapshot taken before the cluster left stable, which loses everything written since.
@@ -47,7 +47,7 @@ The refusal is based on the database schema (the newest migration) and the agent
 
 ## Update the whole cluster
 
-In the console open **Settings → Update Platform** and keep **Whole cluster** selected. TAKO reads the latest commit on `main` (the latest release on a stable cluster), takes a database snapshot and updates one node at a time, agents first and the master last. On each node the new version is built while the old one keeps running, then the services are restarted in order and checked: the server must answer its health check, and the agent must reach the master again on the new build.
+In the console open **Settings → Update Tako** and keep **Whole cluster** selected. TAKO reads the latest commit on `main` (the latest release on a stable cluster), takes a database snapshot and updates one node at a time, agents first and the master last. On each node the new version is built while the old one keeps running, then the services are restarted in order and checked: the server must answer its health check, and the agent must reach the master again on the new build.
 
 Before anything starts, every selected node is checked: Docker and Compose answer, the build cache can be read, there is about 3 GB free, and the node can reach what it updates from: the git checkout and `origin` on nightly, `ghcr.io` on stable. If any node fails, nothing is touched and the dialog names the node and the reason.
 

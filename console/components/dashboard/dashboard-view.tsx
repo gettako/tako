@@ -524,14 +524,14 @@ export function DashboardView() {
         />
         <Metric
           href="/monitor"
-          label="Compute Load, CPU avg"
+          label="CPU, average"
           value={hasLoad ? `${avgCpu}%` : "-"}
           meterPercent={hasLoad ? avgCpu : undefined}
           note=""
         />
         <Metric
           href="/monitor"
-          label="Compute Load, RAM avg"
+          label="Memory, average"
           value={hasLoad ? `${avgMem}%` : "-"}
           meterPercent={hasLoad ? avgMem : undefined}
           note=""
@@ -669,7 +669,7 @@ export function DashboardView() {
                   id="activity-heading"
                   className="text-sm font-semibold text-foreground"
                 >
-                  Recent Platform Activity
+                  Recent activity
                 </h2>
                 <Link
                   href="/audit-logs"

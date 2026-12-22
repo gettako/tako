@@ -80,7 +80,7 @@ export function ServiceSection({
         <span className="text-xs text-muted-foreground">
           {noIngress
             ? NO_INGRESS_REASON
-            : "Routed through Traefik ingress automatically."}
+            : "Point the domain to the node; the HTTPS certificate is issued automatically."}
         </span>
       </Field>
     </section>
