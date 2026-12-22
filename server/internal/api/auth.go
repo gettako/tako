@@ -123,6 +123,8 @@ type AuthUserResponse struct {
 	AvatarURL        string `json:"avatarUrl,omitempty"`
 	TwoFactorEnabled bool   `json:"twoFactorEnabled"`
 	CreatedAt        string `json:"createdAt,omitempty"`
+	Handle           string `json:"handle"`
+	Timezone         string `json:"timezone"`
 }
 
 // LoginResponse contains the issued bearer session token and user profile.
@@ -135,6 +137,9 @@ type UpdateProfileRequest struct {
 	Name      string `json:"name"`
 	Email     string `json:"email"`
 	AvatarURL string `json:"avatarUrl,omitempty"`
+	// Handle and Timezone stay as they are when left out.
+	Handle   *string `json:"handle,omitempty"`
+	Timezone *string `json:"timezone,omitempty"`
 }
 
 type ChangePasswordRequest struct {
@@ -351,6 +356,8 @@ func handleLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 				AvatarURL:        avatar,
 				TwoFactorEnabled: twoFactorEnabled,
 				CreatedAt:        user.CreatedAt.Format(time.RFC3339),
+				Handle:           user.Handle,
+				Timezone:         user.Timezone,
 			},
 		}
 
@@ -431,6 +438,8 @@ func handleGetMe(orch *orchestrator.Orchestrator) http.HandlerFunc {
 				AvatarURL:        avatar,
 				TwoFactorEnabled: twoFactorEnabled,
 				CreatedAt:        user.CreatedAt.Format(time.RFC3339),
+				Handle:           user.Handle,
+				Timezone:         user.Timezone,
 			},
 		})
 	}
@@ -462,6 +471,13 @@ func handleUpdateProfile(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		if strings.HasPrefix(storedAvatar, "/api/v1/auth/users/") {
 			storedAvatar = targetUser.AvatarUrl.String
 		}
+		handle, timezone := targetUser.Handle, targetUser.Timezone
+		if req.Handle != nil {
+			handle = strings.TrimSpace(*req.Handle)
+		}
+		if req.Timezone != nil {
+			timezone = strings.TrimSpace(*req.Timezone)
+		}
 		updated, err := orch.Queries().UpdateUserProfile(r.Context(), db.UpdateUserProfileParams{
 			ID:    targetUser.ID,
 			Name:  req.Name,
@@ -470,9 +486,11 @@ func handleUpdateProfile(orch *orchestrator.Orchestrator) http.HandlerFunc {
 				String: storedAvatar,
 				Valid:  storedAvatar != "",
 			},
+			Handle:   handle,
+			Timezone: timezone,
 		})
 		if err != nil {
-			http.Error(w, fmt.Sprintf(`{"error":"Failed to update profile: %s"}`, err.Error()), http.StatusInternalServerError)
+			RespondError(w, http.StatusInternalServerError, "Failed to update profile: "+err.Error())
 			return
 		}
 
@@ -495,6 +513,8 @@ func handleUpdateProfile(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			AvatarURL:        userAvatarURL(r.Context(), orch, updated.ID, storedAvatar),
 			TwoFactorEnabled: twoFactorEnabled,
 			CreatedAt:        updated.CreatedAt.Format(time.RFC3339),
+			Handle:           updated.Handle,
+			Timezone:         updated.Timezone,
 		})
 	}
 }
@@ -1147,6 +1167,8 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 				AvatarURL:        avatar,
 				TwoFactorEnabled: false,
 				CreatedAt:        user.CreatedAt.Format(time.RFC3339),
+				Handle:           user.Handle,
+				Timezone:         user.Timezone,
 			},
 		})
 	}

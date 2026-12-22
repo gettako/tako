@@ -129,8 +129,8 @@ func TestCertificateWatcher(t *testing.T) {
 	exec(`INSERT OR REPLACE INTO cluster_settings (key, value) VALUES ('platform_settings', ?)`, `{"notificationsEnabled":true,"slackWebhook":"`+hook.URL+`"}`)
 	run(now)
 	refuse = false
-	run(now)
-	run(now)
+	run(now.Add(5 * time.Minute))
+	run(now.Add(10 * time.Minute))
 	if len(alerts) != 1 || !strings.Contains(alerts[0], "a.example.com expires in") {
 		t.Fatalf("want one alert at the threshold, got %v", alerts)
 	}
@@ -156,5 +156,66 @@ func TestCertificateWatcher(t *testing.T) {
 	run(now.Add(80 * 24 * time.Hour))
 	if len(alerts) != 3 {
 		t.Errorf("a renewed certificate must alert again when it nears expiry: %v", alerts)
+	}
+}
+
+// #280: a channel that keeps failing must not make the healthy one repeat the alert.
+func TestCertificateAlertRepeatsOnlyWhereItFailed(t *testing.T) {
+	ctx := context.Background()
+	conn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if err := store.Migrate(conn); err != nil {
+		t.Fatal(err)
+	}
+	o := New(conn, events.NewBus(), "test-secret")
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := conn.Exec(q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	exec(`INSERT INTO nodes (id, name, ip_address, role) VALUES ('n', 'n', '10.0.0.1', 'worker')`)
+	exec(`INSERT INTO services (id, project_id, node_id, name, slug, type) VALUES ('s', 'p', 'n', 'web', 'web', 'app')`)
+	exec(`INSERT INTO service_domains (id, service_id, domain, ssl, port, path) VALUES ('d', 's', 'a.example.com', 1, 80, '/')`)
+	exec(`INSERT INTO domain_certificates (domain, service_id, not_before, not_after, checked_at) VALUES ('a.example.com', 's', ?, ?, ?)`,
+		now.Add(-80*24*time.Hour).Format(time.RFC3339), now.Add(10*24*time.Hour).Format(time.RFC3339), now.Format(time.RFC3339))
+
+	discord, slack, slackWorks := 0, 0, false
+	healthy := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { discord++ }))
+	defer healthy.Close()
+	revoked := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		slack++
+		if !slackWorks {
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer revoked.Close()
+
+	// Nobody can hear it yet, so it stays due.
+	o.notifyCertificates(ctx, now)
+	exec(`INSERT OR REPLACE INTO cluster_settings (key, value) VALUES ('platform_settings', ?)`,
+		`{"notificationsEnabled":true,"discordWebhook":"`+healthy.URL+`","slackWebhook":"`+revoked.URL+`"}`)
+	for range 288 { // a day of five-minute checks
+		o.notifyCertificates(ctx, now)
+		now = now.Add(5 * time.Minute)
+	}
+	if discord != 1 {
+		t.Errorf("the healthy channel got %d alerts, want 1", discord)
+	}
+	if slack < 24 || slack > 60 {
+		t.Errorf("the failing channel was tried %d times in a day, want a pause of up to 30 minutes", slack)
+	}
+	slackWorks, slack = true, 0
+	for range 24 {
+		o.notifyCertificates(ctx, now)
+		now = now.Add(5 * time.Minute)
+	}
+	if discord != 1 || slack != 1 {
+		t.Errorf("after the repair: Discord %d, Slack %d alerts, want one each", discord, slack)
 	}
 }

@@ -822,13 +822,12 @@ func scrubSettingSecrets(settingKey string, val any) (any, bool) {
 // memberSettingKeys are the settings the console needs for every user. All others, such as pending
 // invitations, are for admins.
 var memberSettingKeys = map[string]bool{
-	"platform_settings":  true,
-	"domain_settings":    true,
-	"backup_schedule":    true,
-	"s3_buckets":         true,
-	"git_providers":      true,
-	"synced_repos":       true,
-	"user_profile_extra": true,
+	"platform_settings": true,
+	"domain_settings":   true,
+	"backup_schedule":   true,
+	"s3_buckets":        true,
+	"git_providers":     true,
+	"synced_repos":      true,
 }
 
 func isAdmin(r *http.Request) bool {

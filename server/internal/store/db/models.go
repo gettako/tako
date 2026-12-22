@@ -239,4 +239,6 @@ type User struct {
 	AvatarUrl    sql.NullString `json:"avatar_url"`
 	CreatedAt    time.Time      `json:"created_at"`
 	UpdatedAt    time.Time      `json:"updated_at"`
+	Handle       string         `json:"handle"`
+	Timezone     string         `json:"timezone"`
 }
