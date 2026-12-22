@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"gettako.dev/tako/internal/orchestrator"
@@ -39,7 +40,8 @@ type TraefikAccessLogEntry struct {
 	// Country is the visitor country code, set only when the admin turned on
 	// visitor countries and a country database is installed.
 	Country string `json:"country,omitempty"`
-	RawJSON string `json:"rawJson,omitempty"`
+	// RawJSON is the whole Traefik line. It holds headers and backend addresses, so it stays here.
+	RawJSON string `json:"-"`
 }
 
 func registerIngressRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
@@ -112,24 +114,36 @@ func handleGetGlobalTraefikAccessLogs(orch *orchestrator.Orchestrator) http.Hand
 					break
 				}
 			}
+			if len(targetServices) == 0 {
+				RespondError(w, http.StatusNotFound, "service not found")
+				return
+			}
 		} else {
 			targetServices = allServices
 		}
 
-		aggregated := make([]TraefikAccessLogEntry, 0)
-		for _, n := range targetNodes {
+		perNode := make([][]TraefikAccessLogEntry, len(targetNodes))
+		var wg sync.WaitGroup
+		for i, n := range targetNodes {
 			var nodeServices []db.Service
 			for _, s := range targetServices {
 				if s.NodeID == n.ID {
 					nodeServices = append(nodeServices, s)
 				}
 			}
-			entries := fetchTraefikAccessLogs(r.Context(), orch, n, nodeServices, serviceFilterTokens, serviceDomains, statusFilter, methodFilter, searchFilter, limit)
+			wg.Go(func() {
+				perNode[i] = fetchTraefikAccessLogs(r.Context(), orch, n, nodeServices, serviceFilterTokens, serviceDomains, statusFilter, methodFilter, searchFilter, limit)
+			})
+		}
+		wg.Wait()
+
+		aggregated := make([]TraefikAccessLogEntry, 0)
+		for _, entries := range perNode {
 			aggregated = append(aggregated, entries...)
-			if len(aggregated) >= limit {
-				aggregated = aggregated[:limit]
-				break
-			}
+		}
+		sortNewestFirst(aggregated)
+		if len(aggregated) > limit {
+			aggregated = aggregated[:limit]
 		}
 
 		attachVisitorCountries(r.Context(), orch, aggregated)
@@ -166,6 +180,7 @@ func handleGetNodeTraefikAccessLogs(orch *orchestrator.Orchestrator) http.Handle
 		}
 
 		logs := fetchTraefikAccessLogs(r.Context(), orch, node, services, nil, nil, statusFilter, methodFilter, searchFilter, limit)
+		attachVisitorCountries(r.Context(), orch, logs)
 		RespondJSON(w, http.StatusOK, logs)
 	}
 }
@@ -208,8 +223,20 @@ func handleGetServiceTraefikAccessLogs(orch *orchestrator.Orchestrator) http.Han
 
 		serviceTokens := serviceAccessLogTokens(srv)
 		logs := fetchTraefikAccessLogs(r.Context(), orch, node, []db.Service{srv}, serviceTokens, serviceDomains, statusFilter, methodFilter, searchFilter, limit)
+		attachVisitorCountries(r.Context(), orch, logs)
 		RespondJSON(w, http.StatusOK, logs)
 	}
+}
+
+func sortNewestFirst(entries []TraefikAccessLogEntry) {
+	sort.SliceStable(entries, func(i, j int) bool {
+		ti, errI := time.Parse(time.RFC3339Nano, entries[i].Timestamp)
+		tj, errJ := time.Parse(time.RFC3339Nano, entries[j].Timestamp)
+		if errI == nil && errJ == nil {
+			return ti.After(tj)
+		}
+		return entries[i].Timestamp > entries[j].Timestamp
+	})
 }
 
 type rawTraefikLogJSON struct {
@@ -577,17 +604,7 @@ func fetchTraefikAccessLogs(
 		}
 	}
 
-	// Sort newest-first when multiple sources were combined.
-	if len(parsed) > 1 {
-		sort.SliceStable(parsed, func(i, j int) bool {
-			ti, errI := time.Parse(time.RFC3339Nano, parsed[i].Timestamp)
-			tj, errJ := time.Parse(time.RFC3339Nano, parsed[j].Timestamp)
-			if errI == nil && errJ == nil {
-				return ti.After(tj)
-			}
-			return parsed[i].Timestamp > parsed[j].Timestamp
-		})
-	}
+	sortNewestFirst(parsed)
 
 	filtered := make([]TraefikAccessLogEntry, 0)
 	for _, entry := range parsed {

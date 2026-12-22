@@ -69,7 +69,11 @@ func TestDomainsOnANodeWithoutIngress(t *testing.T) {
 	if code, body := call(http.MethodPatch, "/api/v1/services/"+off, `{"domains":[{"domain":"old.example.com","port":80},{"domain":"new.example.com","port":80}]}`); code != http.StatusConflict || body["code"] != "no_ingress" {
 		t.Fatalf("adding through a service update: %d %v", code, body)
 	}
-	if code, _ := call(http.MethodDelete, "/api/v1/services/"+off+"/domains/dom-old", ""); code != http.StatusOK && code != http.StatusNoContent {
+	kept, err := orch.Queries().ListServiceDomains(ctx, off)
+	if err != nil || len(kept) != 1 {
+		t.Fatalf("domains after the updates: %+v %v", kept, err)
+	}
+	if code, _ := call(http.MethodDelete, "/api/v1/services/"+off+"/domains/"+kept[0].ID, ""); code != http.StatusOK && code != http.StatusNoContent {
 		t.Fatalf("removing a domain: %d", code)
 	}
 

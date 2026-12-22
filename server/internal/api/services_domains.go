@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -184,7 +186,10 @@ func handleDeleteServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 		}
 
 		var wasPrimary int64
-		_ = orch.DB().QueryRowContext(r.Context(), "SELECT is_primary FROM service_domains WHERE id = ? AND service_id = ?", domID, id).Scan(&wasPrimary)
+		if err := orch.DB().QueryRowContext(r.Context(), "SELECT is_primary FROM service_domains WHERE id = ? AND service_id = ?", domID, id).Scan(&wasPrimary); err != nil {
+			respondDomainLookupError(w, err)
+			return
+		}
 
 		_, err = orch.DB().ExecContext(r.Context(), "DELETE FROM service_domains WHERE id = ? AND service_id = ?", domID, id)
 		if err != nil {
@@ -193,7 +198,10 @@ func handleDeleteServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 		}
 
 		if wasPrimary == 1 {
-			_, _ = orch.DB().ExecContext(r.Context(), "UPDATE service_domains SET is_primary = 1 WHERE id = (SELECT id FROM service_domains WHERE service_id = ? LIMIT 1)", id)
+			if _, err := orch.DB().ExecContext(r.Context(), "UPDATE service_domains SET is_primary = 1 WHERE id = (SELECT id FROM service_domains WHERE service_id = ? LIMIT 1)", id); err != nil {
+				RespondError(w, http.StatusInternalServerError, err.Error())
+				return
+			}
 		}
 
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
@@ -221,7 +229,15 @@ func handleSetServiceDomainPrimary(orch *orchestrator.Orchestrator) http.Handler
 		id := chi.URLParam(r, "id")
 		domID := chi.URLParam(r, "domainId")
 
-		_, _ = orch.DB().ExecContext(r.Context(), "UPDATE service_domains SET is_primary = CASE WHEN id = ? THEN 1 ELSE 0 END WHERE service_id = ?", domID, id)
+		var found string
+		if err := orch.DB().QueryRowContext(r.Context(), "SELECT id FROM service_domains WHERE id = ? AND service_id = ?", domID, id).Scan(&found); err != nil {
+			respondDomainLookupError(w, err)
+			return
+		}
+		if _, err := orch.DB().ExecContext(r.Context(), "UPDATE service_domains SET is_primary = CASE WHEN id = ? THEN 1 ELSE 0 END WHERE service_id = ?", domID, id); err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
 		if srv, err := orch.Queries().GetServiceByID(r.Context(), id); err == nil {
 			orch.RequestPlaceholderSync(srv.NodeID)
 			if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
@@ -231,6 +247,14 @@ func handleSetServiceDomainPrimary(orch *orchestrator.Orchestrator) http.Handler
 
 		RespondJSON(w, http.StatusOK, map[string]bool{"success": true})
 	}
+}
+
+func respondDomainLookupError(w http.ResponseWriter, err error) {
+	if errors.Is(err, sql.ErrNoRows) {
+		RespondError(w, http.StatusNotFound, "domain not found")
+		return
+	}
+	RespondError(w, http.StatusInternalServerError, err.Error())
 }
 
 // normalizeDomainPaths validates a domain's routed path prefix and the path the service sees in

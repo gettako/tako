@@ -3,8 +3,10 @@ package api
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"math"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -83,6 +85,10 @@ func registerMetricsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				timeRange = "1h"
 			}
 
+			if !slices.Contains([]string{TimeRange15m, TimeRange1h, TimeRange6h, TimeRange24h, TimeRange7d}, timeRange) {
+				RespondError(w, http.StatusBadRequest, "unknown range: use 15m, 1h, 6h, 24h or 7d")
+				return
+			}
 			rangeSeconds := RangeToSeconds(timeRange)
 
 			var points []MetricPointResponse
@@ -90,7 +96,11 @@ func registerMetricsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			// Cluster-wide metrics
 			if nodeID == "" || nodeID == "cluster" {
 				clusterPoints, err := orch.Queries().ListClusterMetrics(r.Context(), sql.NullString{String: rangeSeconds, Valid: true})
-				if err == nil && len(clusterPoints) > 0 {
+				if err != nil {
+					RespondError(w, http.StatusInternalServerError, "could not read the metrics: "+err.Error())
+					return
+				}
+				if len(clusterPoints) > 0 {
 					for _, cp := range clusterPoints {
 						cpu := float64(0)
 						if cp.AvgCpuPercent.Valid {
@@ -100,15 +110,11 @@ func registerMetricsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						memPct := int64(0)
 						if cp.TotalMemoryTotalMb.Valid && cp.TotalMemoryTotalMb.Float64 > 0 && cp.TotalMemoryUsedMb.Valid {
 							memPct = int64(math.Round((cp.TotalMemoryUsedMb.Float64 / cp.TotalMemoryTotalMb.Float64) * 100))
-						} else if cp.TotalMemoryUsedMb.Valid && cp.TotalMemoryUsedMb.Float64 > 0 {
-							memPct = int64(math.Min(100, cp.TotalMemoryUsedMb.Float64/81.92))
 						}
 
 						diskPct := int64(0)
 						if cp.TotalDiskTotalGb.Valid && cp.TotalDiskTotalGb.Float64 > 0 && cp.TotalDiskUsedGb.Valid {
 							diskPct = int64(math.Round((cp.TotalDiskUsedGb.Float64 / cp.TotalDiskTotalGb.Float64) * 100))
-						} else if cp.TotalDiskUsedGb.Valid {
-							diskPct = int64(math.Min(100, cp.TotalDiskUsedGb.Float64))
 						}
 
 						rx := float64(0)
@@ -122,7 +128,7 @@ func registerMetricsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						}
 
 						points = append(points, MetricPointResponse{
-							Timestamp:     cp.RecordedAt.Format(time.RFC3339),
+							Timestamp:     cp.RecordedAt,
 							CPU:           cpu,
 							Memory:        int64(cp.TotalMemoryUsedMb.Float64),
 							MemoryPercent: memPct,
@@ -137,7 +143,11 @@ func registerMetricsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				// If no historical points in table yet, generate current snapshot point from online nodes
 				if len(points) == 0 {
 					nodes, err := orch.Queries().ListNodes(r.Context())
-					if err == nil && len(nodes) > 0 {
+					if err != nil {
+						RespondError(w, http.StatusInternalServerError, "could not read the nodes: "+err.Error())
+						return
+					}
+					if len(nodes) > 0 {
 						var sumCPU float64
 						var sumMemUsed, sumMemTotal int64
 						var sumDiskUsed, sumDiskTotal float64
@@ -185,7 +195,11 @@ func registerMetricsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					NodeID:  nodeID,
 					Column2: sql.NullString{String: rangeSeconds, Valid: true},
 				})
-				if err == nil && len(dbPoints) > 0 {
+				if err != nil {
+					RespondError(w, http.StatusInternalServerError, "could not read the metrics: "+err.Error())
+					return
+				}
+				if len(dbPoints) > 0 {
 					for _, p := range dbPoints {
 						memPct := int64(0)
 						if p.MemoryTotalMb > 0 {
@@ -210,6 +224,10 @@ func registerMetricsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				} else {
 					// Fallback to node current usage
 					node, err := orch.Queries().GetNodeByID(r.Context(), nodeID)
+					if err != nil && !errors.Is(err, sql.ErrNoRows) {
+						RespondError(w, http.StatusInternalServerError, "could not read the node: "+err.Error())
+						return
+					}
 					if err == nil && node.Status == "online" {
 						memPct := int64(0)
 						if node.MemoryTotalMb > 0 {

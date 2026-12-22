@@ -8,7 +8,6 @@ package db
 import (
 	"context"
 	"database/sql"
-	"time"
 )
 
 const listClusterMetrics = `-- name: ListClusterMetrics :many
@@ -23,7 +22,7 @@ WITH node_minute_samples AS (
         MAX(disk_total_gb) as max_disk_total,
         AVG(network_rx_kbps) as avg_rx,
         AVG(network_tx_kbps) as avg_tx,
-        MIN(recorded_at) as sample_recorded_at
+        CAST(MIN(strftime('%Y-%m-%dT%H:%M:%SZ', recorded_at)) AS TEXT) as sample_recorded_at
     FROM node_metrics
     WHERE recorded_at >= datetime('now', ? || ' seconds')
     GROUP BY strftime('%Y-%m-%d %H:%M', recorded_at), node_id
@@ -43,7 +42,7 @@ ORDER BY minute_bucket ASC
 `
 
 type ListClusterMetricsRow struct {
-	RecordedAt         time.Time       `json:"recorded_at"`
+	RecordedAt         string          `json:"recorded_at"`
 	AvgCpuPercent      sql.NullFloat64 `json:"avg_cpu_percent"`
 	TotalMemoryUsedMb  sql.NullFloat64 `json:"total_memory_used_mb"`
 	TotalMemoryTotalMb sql.NullFloat64 `json:"total_memory_total_mb"`

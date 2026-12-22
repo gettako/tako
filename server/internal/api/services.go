@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"gettako.dev/tako/internal/orchestrator"
-	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store/db"
 	"github.com/go-chi/chi/v5"
 )
@@ -40,6 +39,7 @@ type CreateServiceRequest struct {
 	Replicas         *int64                            `json:"replicas,omitempty"`
 	Domains          []string                          `json:"domains"`
 	EnvironmentVars  map[string]string                 `json:"environmentVars"`
+	EnvVars          []envVarInput                     `json:"envVars"`
 	PublishToHost    *bool                             `json:"publishToHost,omitempty"`
 	DatabaseType     string                            `json:"databaseType,omitempty"`
 	DatabaseVersion  string                            `json:"databaseVersion,omitempty"`
@@ -598,6 +598,23 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 			}
 
+			// The console sends envVars, with a secret flag per variable; environmentVars is the
+			// plain map.
+			plainEnv, secretEnv := map[string]string{}, map[string]bool{}
+			for k, v := range req.EnvironmentVars {
+				plainEnv[k] = v
+			}
+			for _, v := range req.EnvVars {
+				if v.Key == "" {
+					continue
+				}
+				if _, taken := plainEnv[v.Key]; taken {
+					RespondError(w, http.StatusBadRequest, fmt.Sprintf("%v: %s is set twice", errInvalidEnv, v.Key))
+					return
+				}
+				plainEnv[v.Key], secretEnv[v.Key] = v.Value, v.IsSecret
+			}
+
 			srv, err := orch.CreateService(r.Context(), orchestrator.CreateServiceParams{
 				ProjectID:        req.ProjectID,
 				NodeID:           req.NodeID,
@@ -617,7 +634,8 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				TagPattern:       normalizedTagPattern,
 				Replicas:         createReplicas,
 				Domains:          req.Domains,
-				EnvironmentVars:  req.EnvironmentVars,
+				EnvironmentVars:  plainEnv,
+				SecretEnv:        secretEnv,
 				PublishToHost:    req.PublishToHost,
 				DatabaseType:     req.DatabaseType,
 				DatabaseVersion:  req.DatabaseVersion,
@@ -636,12 +654,17 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			envVars := make([]ServiceEnvVarResponse, 0)
-			for k, v := range req.EnvironmentVars {
+			stored, err := orch.Queries().ListServiceEnvVars(r.Context(), srv.ID)
+			if err != nil {
+				RespondError(w, http.StatusInternalServerError, err.Error())
+				return
+			}
+			for _, ev := range stored {
 				envVars = append(envVars, ServiceEnvVarResponse{
-					ID:       "env-" + randomHexID(4),
-					Key:      k,
-					Value:    v,
-					IsSecret: false,
+					ID:       ev.ID,
+					Key:      ev.Key,
+					Value:    maskIfSecret(ev.Value, ev.IsSecret == 1),
+					IsSecret: ev.IsSecret == 1,
 				})
 			}
 
@@ -945,20 +968,16 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					ScaleDownCPUPercent *float64 `json:"scaleDownCpuPercent"`
 					CooldownSeconds     *int64   `json:"cooldownSeconds"`
 				} `json:"autoScaling"`
-				MaintenanceMode         *bool   `json:"maintenanceMode"`
-				HealthCheckPath         *string `json:"healthCheckPath"`
-				HealthCheckPort         *int32  `json:"healthCheckPort"`
-				HealthCheckInterval     *int32  `json:"healthCheckInterval"`
-				HealthCheckTimeout      *int32  `json:"healthCheckTimeout"`
-				HealthCheckRetries      *int32  `json:"healthCheckRetries"`
-				HealthCheckInitialDelay *int32  `json:"healthCheckInitialDelay"`
-				RegistryID              *string `json:"registryId"`
-				EnvVars                 *[]struct {
-					Key      string `json:"key"`
-					Value    string `json:"value"`
-					IsSecret bool   `json:"isSecret"`
-				} `json:"envVars"`
-				Domains *[]struct {
+				MaintenanceMode         *bool          `json:"maintenanceMode"`
+				HealthCheckPath         *string        `json:"healthCheckPath"`
+				HealthCheckPort         *int32         `json:"healthCheckPort"`
+				HealthCheckInterval     *int32         `json:"healthCheckInterval"`
+				HealthCheckTimeout      *int32         `json:"healthCheckTimeout"`
+				HealthCheckRetries      *int32         `json:"healthCheckRetries"`
+				HealthCheckInitialDelay *int32         `json:"healthCheckInitialDelay"`
+				RegistryID              *string        `json:"registryId"`
+				EnvVars                 *[]envVarInput `json:"envVars"`
+				Domains                 *[]struct {
 					Domain        string `json:"domain"`
 					Port          int64  `json:"port"`
 					Path          string `json:"path"`
@@ -1233,37 +1252,11 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			if req.EnvVars != nil {
-				kept := map[string]string{}
-				if existing, listErr := orch.Queries().ListServiceEnvVars(r.Context(), id); listErr == nil {
-					for _, ev := range existing {
-						if ev.IsSecret == 1 {
-							kept[ev.Key] = ev.Value
-						}
-					}
+				if _, err := saveServiceEnvVars(r.Context(), orch, id, *req.EnvVars); err != nil {
+					respondEnvError(w, err)
+					return
 				}
-				_ = orch.Queries().DeleteServiceEnvVars(r.Context(), id)
-				for _, v := range *req.EnvVars {
-					if v.Key == "" {
-						continue
-					}
-					isSec := int64(0)
-					valToStore := v.Value
-					if v.IsSecret {
-						isSec = 1
-						if old, ok := kept[v.Key]; ok && v.Value == secretMask {
-							valToStore = old
-						} else if enc, err := security.Encrypt(v.Value); err == nil {
-							valToStore = enc
-						}
-					}
-					_, _ = orch.Queries().CreateServiceEnvVar(r.Context(), db.CreateServiceEnvVarParams{
-						ID:        "env-" + randomHexID(8),
-						ServiceID: id,
-						Key:       v.Key,
-						Value:     valToStore,
-						IsSecret:  isSec,
-					})
-				}
+				redeployForEnv(w, r.Context(), orch, srv)
 			}
 
 			if req.Domains != nil {

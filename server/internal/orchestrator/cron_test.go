@@ -1,6 +1,7 @@
 package orchestrator
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -67,6 +68,25 @@ func TestMatchCron(t *testing.T) {
 	for _, c := range cases {
 		if got := MatchCron(c.sched, c.t); got != c.want {
 			t.Errorf("MatchCron(%q)=%v want %v", c.sched, got, c.want)
+		}
+	}
+}
+
+func TestMatchCronPartSteps(t *testing.T) {
+	for part, want := range map[string][]int{
+		"1-30/5":   {1, 6, 11, 16, 21, 26},
+		"5/15":     {5, 20, 35, 50},
+		"0-10/5,7": {0, 5, 7, 10},
+		"*/20":     {0, 20, 40},
+	} {
+		var got []int
+		for val := range 60 {
+			if MatchCronPart(part, val) {
+				got = append(got, val)
+			}
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%q matches %v, want %v", part, got, want)
 		}
 	}
 }

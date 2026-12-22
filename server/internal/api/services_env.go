@@ -5,7 +5,6 @@ import (
 
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/security"
-	"gettako.dev/tako/internal/store/db"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -80,59 +79,24 @@ func handleUpdateServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 			return
 		}
 
-		var reqVars []struct {
-			Key      string `json:"key"`
-			Value    string `json:"value"`
-			IsSecret bool   `json:"isSecret"`
-		}
+		var reqVars []envVarInput
 		if err := DecodeJSON(r, &reqVars); err != nil {
 			RespondError(w, http.StatusBadRequest, "invalid request body")
 			return
 		}
-
-		// Secrets are write-only: a secret sent back as the mask keeps its stored value.
-		kept := map[string]string{}
-		if existing, listErr := orch.Queries().ListServiceEnvVars(r.Context(), id); listErr == nil {
-			for _, ev := range existing {
-				if ev.IsSecret == 1 {
-					kept[ev.Key] = ev.Value
-				}
-			}
+		saved, err := saveServiceEnvVars(r.Context(), orch, id, reqVars)
+		if err != nil {
+			respondEnvError(w, err)
+			return
 		}
-
-		// Delete existing
-		_ = orch.Queries().DeleteServiceEnvVars(r.Context(), id)
-
-		res := make([]ServiceEnvVarResponse, 0, len(reqVars))
-		for _, v := range reqVars {
-			if v.Key == "" {
-				continue
-			}
-			isSec := int64(0)
-			valToStore := v.Value
-			if v.IsSecret {
-				isSec = 1
-				if old, ok := kept[v.Key]; ok && v.Value == secretMask {
-					valToStore = old
-				} else if enc, err := security.Encrypt(v.Value); err == nil {
-					valToStore = enc
-				}
-			}
-			ev, err := orch.Queries().CreateServiceEnvVar(r.Context(), db.CreateServiceEnvVarParams{
-				ID:        "env-" + randomHexID(8),
-				ServiceID: id,
-				Key:       v.Key,
-				Value:     valToStore,
-				IsSecret:  isSec,
+		res := make([]ServiceEnvVarResponse, 0, len(saved))
+		for _, ev := range saved {
+			res = append(res, ServiceEnvVarResponse{
+				ID:       ev.ID,
+				Key:      ev.Key,
+				Value:    maskIfSecret(ev.Value, ev.IsSecret == 1),
+				IsSecret: ev.IsSecret == 1,
 			})
-			if err == nil {
-				res = append(res, ServiceEnvVarResponse{
-					ID:       ev.ID,
-					Key:      ev.Key,
-					Value:    maskIfSecret(v.Value, v.IsSecret),
-					IsSecret: ev.IsSecret == 1,
-				})
-			}
 		}
 
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
@@ -145,36 +109,7 @@ func handleUpdateServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 			},
 		})
 
-		// Trigger env redeploy for any active/deployed service unless explicitly stopped or in maintenance.
-		shouldRedeploy := false
-		if srv.MaintenanceMode == 0 && srv.Status != "stopped" && srv.Status != "maintenance" {
-			switch srv.Status {
-			case "healthy", "unhealthy", "degraded", "running":
-				shouldRedeploy = true
-			default:
-				if deps, depErr := orch.Queries().ListDeploymentsByService(r.Context(), id); depErr == nil {
-					for _, d := range deps {
-						if d.Status == "live" || d.Status == "healthy" {
-							shouldRedeploy = true
-							break
-						}
-					}
-				}
-			}
-		}
-
-		redeployTriggered := false
-		if shouldRedeploy {
-			if _, depErr := orch.TriggerEnvRedeploy(r.Context(), id); depErr == nil {
-				redeployTriggered = true
-			}
-		}
-		if redeployTriggered {
-			w.Header().Set("X-Tako-Redeploy-Triggered", "true")
-		} else {
-			w.Header().Set("X-Tako-Redeploy-Triggered", "false")
-		}
-
+		redeployForEnv(w, r.Context(), orch, srv)
 		RespondJSON(w, http.StatusOK, res)
 	}
 }

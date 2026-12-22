@@ -277,6 +277,7 @@ type CreateServiceParams struct {
 	Replicas         int64
 	Domains          []string
 	EnvironmentVars  map[string]string
+	SecretEnv        map[string]bool // keys of EnvironmentVars to store encrypted
 	PublishToHost    *bool
 	DatabaseType     string
 	DatabaseVersion  string
@@ -820,19 +821,26 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		upper := strings.ToUpper(k)
 		isSecret := int64(0)
 		valToStore := v
-		if strings.Contains(upper, "PASSWORD") || strings.Contains(upper, "SECRET") {
+		if p.SecretEnv[k] || strings.Contains(upper, "PASSWORD") || strings.Contains(upper, "SECRET") {
 			isSecret = 1
-			if enc, encErr := security.Encrypt(v); encErr == nil {
-				valToStore = enc
+			enc, encErr := security.Encrypt(v)
+			if encErr != nil {
+				_ = o.queries.DeleteService(ctx, serviceID)
+				return nil, fmt.Errorf("encrypt %s: %w", k, encErr)
 			}
+			valToStore = enc
 		}
-		_, _ = o.queries.CreateServiceEnvVar(ctx, db.CreateServiceEnvVarParams{
+		_, envErr := o.queries.CreateServiceEnvVar(ctx, db.CreateServiceEnvVarParams{
 			ID:        "env-" + randomHex(8),
 			ServiceID: serviceID,
 			Key:       k,
 			Value:     valToStore,
 			IsSecret:  isSecret,
 		})
+		if envErr != nil {
+			_ = o.queries.DeleteService(ctx, serviceID)
+			return nil, fmt.Errorf("store %s: %w", k, envErr)
+		}
 	}
 
 	if p.RegistryID != "" {

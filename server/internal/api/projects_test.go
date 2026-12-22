@@ -222,7 +222,7 @@ func TestUpdateProject(t *testing.T) {
 		Name:        "Old Name",
 		Slug:        "old-name",
 		Description: "Initial description",
-		Environment: "development",
+		Environment: "staging",
 		Tags:        []string{"initial"},
 	}
 	body, _ := json.Marshal(createPayload)

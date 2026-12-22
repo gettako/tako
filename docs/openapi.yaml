@@ -5627,6 +5627,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ServiceVolume'
+        envVars:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnvVarInput'
         portMappings:
           type: array
           items:
@@ -6047,7 +6051,7 @@ components:
       required:
       - key
       - value
-      - is_secret
+      - isSecret
       properties:
         key:
           type: string
@@ -6055,7 +6059,7 @@ components:
         value:
           type: string
           example: postgres://user:pass@db:5432/app
-        is_secret:
+        isSecret:
           type: boolean
           example: true
     EnvVarInput:
@@ -6063,7 +6067,7 @@ components:
       required:
       - key
       - value
-      - is_secret
+      - isSecret
       properties:
         key:
           type: string
@@ -6071,7 +6075,7 @@ components:
         value:
           type: string
           example: postgres://user:pass@db:5432/app
-        is_secret:
+        isSecret:
           type: boolean
           default: false
           example: true
