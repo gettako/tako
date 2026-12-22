@@ -1,19 +1,28 @@
 "use client"
 
 import * as React from "react"
-import { LayoutGrid, Table } from "lucide-react"
+import { LayoutGrid, Network, Table } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import type { ViewMode } from "@/context/platform-data-context"
 import { cn } from "@/lib/utils"
 
+const MODES = {
+  grid: { label: "Grid", icon: LayoutGrid },
+  table: { label: "Table", icon: Table },
+  topology: { label: "Topology", icon: Network },
+} as const
+
 interface ViewModeToggleProps {
-  mode: "grid" | "table"
-  onModeChange: (mode: "grid" | "table") => void
+  mode: ViewMode
+  modes?: ViewMode[]
+  onModeChange: (mode: ViewMode) => void
   className?: string
 }
 
 export function ViewModeToggle({
   mode,
+  modes = ["grid", "table"],
   onModeChange,
   className,
 }: ViewModeToggleProps) {
@@ -26,39 +35,29 @@ export function ViewModeToggle({
         className
       )}
     >
-      <Button
-        type="button"
-        size="xs"
-        variant={mode === "grid" ? "default" : "ghost"}
-        onClick={() => onModeChange("grid")}
-        className={cn(
-          "h-7 gap-1.5 px-2.5 text-xs font-medium transition-colors",
-          mode === "grid"
-            ? "bg-background text-foreground hover:bg-background"
-            : "text-muted-foreground hover:text-foreground"
-        )}
-        aria-pressed={mode === "grid"}
-      >
-        <LayoutGrid className="size-3.5" aria-hidden="true" />
-        <span>Grid</span>
-      </Button>
-
-      <Button
-        type="button"
-        size="xs"
-        variant={mode === "table" ? "default" : "ghost"}
-        onClick={() => onModeChange("table")}
-        className={cn(
-          "h-7 gap-1.5 px-2.5 text-xs font-medium transition-colors",
-          mode === "table"
-            ? "bg-background text-foreground hover:bg-background"
-            : "text-muted-foreground hover:text-foreground"
-        )}
-        aria-pressed={mode === "table"}
-      >
-        <Table className="size-3.5" aria-hidden="true" />
-        <span>Table</span>
-      </Button>
+      {modes.map((option) => {
+        const { label, icon: Icon } = MODES[option]
+        const active = mode === option
+        return (
+          <Button
+            key={option}
+            type="button"
+            size="xs"
+            variant={active ? "default" : "ghost"}
+            onClick={() => onModeChange(option)}
+            className={cn(
+              "h-7 gap-1.5 px-2.5 text-xs font-medium transition-colors",
+              active
+                ? "bg-background text-foreground hover:bg-background"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+            aria-pressed={active}
+          >
+            <Icon className="size-3.5" aria-hidden="true" />
+            <span>{label}</span>
+          </Button>
+        )
+      })}
     </div>
   )
 }
