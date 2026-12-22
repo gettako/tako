@@ -6,6 +6,7 @@ import { Check, Copy, AlertTriangle, ExternalLink } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ServiceImageCheck } from "@/components/services/service-image-check"
 import { ServiceMetricsChart } from "@/components/services/service-metrics-chart"
+import { CERTIFICATE_TONE_CLASS, describeCertificate } from "@/lib/certificate"
 import { lastExitLabel, resolveDomainContainer } from "@/lib/container"
 import {
   domainEntryPoint,
@@ -322,6 +323,7 @@ export function ServiceOverviewTab({
                 const targetContainer = resolveDomainContainer(service, dom)
                 const url = domainUrl(dom)
                 const notRouted = domainsNotRouted(targetNode)
+                const certificate = describeCertificate(dom.certificate)
 
                 return (
                   <li
@@ -354,6 +356,16 @@ export function ServiceOverviewTab({
                         {targetContainer?.name ?? "unset"}, port{" "}
                         {dom.targetPort}/{dom.targetProtocol ?? "tcp"}
                       </p>
+                      {secure && !notRouted && (
+                        <p
+                          className={cn(
+                            "mt-1 text-xs",
+                            CERTIFICATE_TONE_CLASS[certificate.tone]
+                          )}
+                        >
+                          {certificate.text}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex shrink-0 items-center">

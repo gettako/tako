@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -37,16 +39,17 @@ type DeploymentNotificationData struct {
 	ErrorMsg    string
 }
 
-// DispatchDeploymentNotification sends rich automated status notifications to configured Discord, Slack, and Telegram webhooks.
-func (o *Orchestrator) DispatchDeploymentNotification(ctx context.Context, data DeploymentNotificationData) {
+// notificationConfig returns the stored channels with their secrets decrypted, and false when
+// notifications are off.
+func (o *Orchestrator) notificationConfig(ctx context.Context) (NotificationSettings, bool) {
+	var cfg NotificationSettings
 	row, err := o.queries.GetSetting(ctx, "platform_settings")
 	if err != nil || row.Value == "" {
-		return
+		return cfg, false
 	}
 
-	var cfg NotificationSettings
 	if err := json.Unmarshal([]byte(row.Value), &cfg); err != nil || !cfg.NotificationsEnabled {
-		return
+		return cfg, false
 	}
 
 	if cfg.DiscordWebhook == "" {
@@ -63,6 +66,77 @@ func (o *Orchestrator) DispatchDeploymentNotification(ctx context.Context, data 
 	}
 	if dec, err := security.Decrypt(cfg.TelegramBotToken); err == nil {
 		cfg.TelegramBotToken = dec
+	}
+	return cfg, true
+}
+
+// ErrNoNotificationChannel means an alert was not sent because notifications are off or no channel
+// is configured.
+var ErrNoNotificationChannel = errors.New("no notification channel is configured")
+
+// SendAlert posts a message to every configured channel and reports the channels that refused it.
+func (o *Orchestrator) SendAlert(ctx context.Context, title, body string) error {
+	cfg, ok := o.notificationConfig(ctx)
+	if !ok {
+		return ErrNoNotificationChannel
+	}
+	type target struct {
+		channel, url string
+		payload      any
+	}
+	var targets []target
+	if strings.HasPrefix(cfg.DiscordWebhook, "http") {
+		targets = append(targets, target{"Discord", cfg.DiscordWebhook, map[string]any{"content": "**" + title + "**\n" + body}})
+	}
+	if strings.HasPrefix(cfg.SlackWebhook, "http") {
+		targets = append(targets, target{"Slack", cfg.SlackWebhook, map[string]any{"text": "*" + title + "*\n" + body}})
+	}
+	if cfg.TelegramEnabled && cfg.TelegramBotToken != "" && cfg.TelegramChatID != "" {
+		targets = append(targets, target{"Telegram", "https://api.telegram.org/bot" + cfg.TelegramBotToken + "/sendMessage",
+			map[string]any{"chat_id": cfg.TelegramChatID, "text": title + "\n" + body}})
+	}
+	if len(targets) == 0 {
+		return ErrNoNotificationChannel
+	}
+
+	client := &http.Client{Timeout: 5 * time.Second}
+	var failed []error
+	for _, t := range targets {
+		if err := postAlert(ctx, client, t.url, t.payload); err != nil {
+			failed = append(failed, fmt.Errorf("%s: %w", t.channel, err))
+		}
+	}
+	return errors.Join(failed...)
+}
+
+func postAlert(ctx context.Context, client *http.Client, target string, payload any) error {
+	raw, _ := json.Marshal(payload)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(raw))
+	if err != nil {
+		return errors.New("invalid webhook URL")
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(req)
+	if err != nil {
+		// The error repeats the URL, which holds the webhook's secret.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
+		return err
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		return fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	return nil
+}
+
+// DispatchDeploymentNotification sends rich automated status notifications to configured Discord, Slack, and Telegram webhooks.
+func (o *Orchestrator) DispatchDeploymentNotification(ctx context.Context, data DeploymentNotificationData) {
+	cfg, ok := o.notificationConfig(ctx)
+	if !ok {
+		return
 	}
 
 	client := &http.Client{Timeout: 5 * time.Second}

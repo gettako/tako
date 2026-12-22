@@ -17,7 +17,7 @@ export const CUSTOM_EVENTS = {
   UNAUTHORIZED: "tako:unauthorized",
 } as const;
 
-import type { ImageCheck } from "@/types/platform";
+import type { DomainCertificate, ImageCheck } from "@/types/platform";
 
 export const API_BASE = "/api/v1" as const;
 
@@ -134,6 +134,7 @@ export interface ApiDomain {
   targetService?: string;
   createdAt: string;
   authUsers?: string[];
+  certificate?: DomainCertificate;
 }
 
 export interface ApiServiceEnvVar {

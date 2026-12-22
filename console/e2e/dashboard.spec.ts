@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { mockApi, MOCK_NODE, MOCK_PROJECT } from "./fixtures/mock-api"
+import { mockApi, MOCK_NODE, MOCK_PROJECT, MOCK_SERVICE } from "./fixtures/mock-api"
 
 test.describe("Authenticated dashboard", () => {
   test.beforeEach(async ({ page }) => {
@@ -11,6 +11,62 @@ test.describe("Authenticated dashboard", () => {
     await page.goto("/dashboard")
     await expect(page).toHaveURL(/\/dashboard$/)
     await expect(page.getByText(MOCK_NODE.name).first()).toBeVisible()
+  })
+
+  test("lists domains whose certificate needs attention", async ({ page }) => {
+    const domain = (name: string, certificate?: object) => ({
+      id: name,
+      domain: name,
+      ssl: true,
+      primary: false,
+      port: 3000,
+      path: "/",
+      createdAt: "2026-12-01T00:00:00Z",
+      certificate,
+    })
+    const read = { issuer: "R11", checkedAt: "2026-12-22T00:00:00Z" }
+    await page.route("**/api/v1/services", (route) =>
+      route.fulfill({
+        json: [
+          {
+            ...MOCK_SERVICE,
+            domainDetails: [
+              domain("fine.example.com", {
+                ...read,
+                status: "valid",
+                daysLeft: 70,
+                expiresAt: "2027-03-02T00:00:00Z",
+              }),
+              domain("new.example.com"),
+              domain("soon.example.com", {
+                ...read,
+                status: "expiring",
+                daysLeft: 9,
+                expiresAt: "2026-12-31T00:00:00Z",
+              }),
+              domain("late.example.com", {
+                ...read,
+                status: "expired",
+                daysLeft: 0,
+                expiresAt: "2026-12-20T00:00:00Z",
+              }),
+            ],
+          },
+        ],
+      })
+    )
+    await page.goto("/dashboard")
+    const section = page.getByRole("region", {
+      name: "Certificates that need attention",
+    })
+    await expect(section.getByRole("listitem")).toHaveText([
+      /late\.example\.com.*expired on 20 Dec 2026/,
+      /soon\.example\.com.*expires in 9 days/,
+    ])
+    await expect(
+      page.getByText("2 domains with a certificate problem")
+    ).toBeVisible()
+    await page.screenshot({ path: "test-results/certificates.png" })
   })
 
   test("navigates to Projects via the sidebar and lists the mocked project", async ({

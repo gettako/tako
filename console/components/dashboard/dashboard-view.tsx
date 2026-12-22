@@ -18,6 +18,7 @@ import {
   sortNodes,
   sumTotalMemoryGb,
 } from "@/lib/adapters"
+import { CERTIFICATE_TONE_CLASS, describeCertificate } from "@/lib/certificate"
 import { statusDotClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import { NODE_STATUS, SERVICE_STATUS, type ClusterNode } from "@/types/platform"
@@ -266,6 +267,25 @@ export function DashboardView() {
     [services]
   )
 
+  const certificateProblems = React.useMemo(
+    () =>
+      services
+        .flatMap((service) =>
+          (service.domains ?? []).map((domain) => ({
+            service,
+            domain,
+            summary: describeCertificate(domain.certificate),
+          }))
+        )
+        .filter(({ summary }) => ["warning", "error"].includes(summary.tone))
+        .sort(
+          (a, b) =>
+            (a.domain.certificate?.daysLeft ?? 0) -
+            (b.domain.certificate?.daysLeft ?? 0)
+        ),
+    [services]
+  )
+
   const totalCores = nodes.reduce((acc, n) => acc + n.totalCores, 0)
   const totalMemory = sumTotalMemoryGb(nodes)
 
@@ -323,6 +343,12 @@ export function DashboardView() {
         dotClass: "bg-amber-500",
       }
     }
+    if (certificateProblems.length > 0) {
+      return {
+        label: `${plural(certificateProblems.length, "domain")} with a certificate problem`,
+        dotClass: "bg-amber-500",
+      }
+    }
     if (deployingServices.length > 0) {
       return {
         label: `Deploying ${plural(deployingServices.length, "service")}`,
@@ -340,6 +366,7 @@ export function DashboardView() {
     degradedNodes.length,
     failedServices.length,
     deployingServices.length,
+    certificateProblems.length,
   ])
 
   const serviceNote =
@@ -474,6 +501,37 @@ export function DashboardView() {
                 >
                   Inspect Logs
                 </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {certificateProblems.length > 0 && (
+        <section aria-labelledby="certificates-heading" className={CARD}>
+          <div className={CARD_HEAD}>
+            <h2
+              id="certificates-heading"
+              className="text-sm font-semibold text-foreground"
+            >
+              Certificates that need attention
+            </h2>
+          </div>
+          <ul className="divide-y divide-border px-4">
+            {certificateProblems.map(({ service, domain, summary }) => (
+              <li
+                key={`${service.id}-${domain.domain}`}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-sm"
+              >
+                <Link
+                  href={`/projects/${service.projectId}/services/${service.id}`}
+                  className="min-w-0 font-mono font-medium break-all text-foreground hover:underline"
+                >
+                  {domain.domain}
+                </Link>
+                <span className={CERTIFICATE_TONE_CLASS[summary.tone]}>
+                  {summary.text}
+                </span>
               </li>
             ))}
           </ul>

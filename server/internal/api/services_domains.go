@@ -12,11 +12,11 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func newDomainResponse(d db.ServiceDomain) ServiceDomainResponse {
-	return ServiceDomainResponse{
+func newDomainResponse(d db.ServiceDomain, certs map[string]orchestrator.DomainCertificate) ServiceDomainResponse {
+	res := ServiceDomainResponse{
 		ID:            d.ID,
 		Domain:        d.Domain,
-		SSL:           d.Ssl != 0,
+		SSL:           d.Ssl != 0 && !orchestrator.IsWildcardDNSHost(d.Domain),
 		Primary:       d.IsPrimary != 0,
 		Port:          d.Port,
 		Path:          d.Path,
@@ -25,6 +25,10 @@ func newDomainResponse(d db.ServiceDomain) ServiceDomainResponse {
 		CreatedAt:     d.CreatedAt.Format(time.RFC3339),
 		AuthUsers:     orchestrator.DomainAuthUsernames(d),
 	}
+	if c, ok := certs[d.Domain]; ok {
+		res.Certificate = &c
+	}
+	return res
 }
 
 // handleListServiceDomains returns all custom and preview domains assigned to a service.
@@ -41,8 +45,9 @@ func handleListServiceDomains(orch *orchestrator.Orchestrator) http.HandlerFunc 
 			_, ingress = nodeIngress(r.Context(), orch, srv.NodeID)
 		}
 		res := make([]ServiceDomainResponse, 0, len(domainsDB))
+		certs := orch.DomainCertificates(r.Context())
 		for _, d := range domainsDB {
-			dom := newDomainResponse(d)
+			dom := newDomainResponse(d, certs)
 			dom.Ingress = ingress
 			res = append(res, dom)
 		}
@@ -161,7 +166,7 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 
 		dns := checkDomainDNS(r.Context(), created.Domain, serviceNodeIP(r.Context(), orch, srv.NodeID))
 
-		res := newDomainResponse(created)
+		res := newDomainResponse(created, nil)
 		res.Ingress, res.Warning, res.DNS = ingress, warning, &dns
 		RespondJSON(w, http.StatusCreated, res)
 	}
