@@ -1,4 +1,4 @@
-import { apiGet, apiPut, type ApiServiceEnvVar } from "@/lib/api"
+import { apiGet, apiRequest, type ApiServiceEnvVar } from "@/lib/api"
 import type { EnvVariable } from "@/types/platform"
 
 export interface SaveEnvVarItem {
@@ -39,23 +39,28 @@ export async function getServiceEnvVars(
   }))
 }
 
+/** `redeployError` is set when the variables are saved but the containers keep the old ones. */
 export async function updateServiceEnvVars(
   serviceId: string,
   envVars: SaveEnvVarItem[]
-): Promise<EnvVariable[]> {
+): Promise<{ envVars: EnvVariable[]; redeployError: string }> {
   const payload = normalizeEnvVarsPayload(envVars)
-  const data = await apiPut<ApiServiceEnvVar[]>(
+  let redeployError = ""
+  const data = await apiRequest<ApiServiceEnvVar[]>(
     `/services/${encodeURIComponent(serviceId)}/env`,
-    payload
+    { method: "PUT", body: JSON.stringify(payload) },
+    (headers) => (redeployError = headers.get("X-Tako-Redeploy-Error") ?? "")
   )
-  if (!Array.isArray(data)) {
-    return payload
+  return {
+    envVars: Array.isArray(data)
+      ? data.map((item) => ({
+          key: item.key,
+          value: item.value,
+          isSecret: Boolean(item.isSecret),
+        }))
+      : payload,
+    redeployError,
   }
-  return data.map((item) => ({
-    key: item.key,
-    value: item.value,
-    isSecret: Boolean(item.isSecret),
-  }))
 }
 
 /** What the server returns for a secret. Sending it back keeps the stored value. */

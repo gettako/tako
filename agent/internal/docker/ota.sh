@@ -21,6 +21,7 @@ CONFIRM=$DIR/data/agent/ota-confirmed
 STABLE=${OTA_STABLE_SECONDS:-20}
 HEALTH_WAIT=${OTA_HEALTH_SECONDS:-90}
 CONFIRM_WAIT=${OTA_CONFIRM_SECONDS:-240}
+PROGRESS=${OTA_PROGRESS_SECONDS:-30}
 PREV=""
 TAG=${TAG:-}
 COMPOSE=$DIR/docker-compose.yml
@@ -37,6 +38,22 @@ status() { # state message
 	printf '{"target":"%s","from":"%s","state":"%s","message":"%s","log":"%s","time":"%s"}\n' \
 		"$TARGET" "$PREV" "$1" "$msg" "$tail" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$STATUS.tmp" && mv "$STATUS.tmp" "$STATUS"
 	echo "$(date -u +%H:%M:%S) $1: $2" >>"$LOG"
+}
+
+# build_images builds the services at $FULL. The status keeps getting a new time while the build
+# runs, so the master can tell a slow node from a dead one.
+build_images() {
+	(cd "$DIR" && exec docker compose build \
+		--build-arg "TAKO_COMMIT=$FULL" --build-arg "TAKO_CHANNEL=nightly" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" $SERVICES) >>"$LOG" 2>&1 &
+	build=$!
+	waited=0
+	while kill -0 "$build" 2>/dev/null; do
+		sleep 1
+		waited=$((waited + 1))
+		[ $((waited % PROGRESS)) -ne 0 ] ||
+			{ sed "s/\"time\":\"[^\"]*\"}\$/\"time\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}/" "$STATUS" >"$STATUS.tmp" && mv "$STATUS.tmp" "$STATUS"; }
+	done
+	wait "$build"
 }
 
 # A second run must not clobber the status of the one in progress.
@@ -134,6 +151,11 @@ gate() {
 	esac
 }
 
+# The commit the running agent was built from, which it notes when it reaches the master. The agent is
+# always recreated last, so the other services are on that commit too. The checkout and the channel
+# file cannot tell: an update that was cut short already changed them.
+RUNNING=$(head -n 1 "$CONFIRM" 2>/dev/null)
+
 # The channel the installer recorded; an install that predates the record and has a checkout is nightly.
 CHANNEL=$(sed -n 's/^channel=//p' "$DIR/channel" 2>/dev/null | head -n 1)
 [ -n "$CHANNEL" ] || { [ -d "$SRC/.git" ] && CHANNEL=nightly; }
@@ -212,8 +234,7 @@ if [ "$CHANNEL" != "$WANT" ]; then
 		cp "$COMPOSE" "$COMPOSE.rollback"
 		to_nightly_compose || { cp "$COMPOSE.rollback" "$COMPOSE"; status failed "could not rewrite the compose file for the source build; nothing was restarted"; exit 1; }
 		status building "building $FULL; containers keep running"
-		if ! (cd "$DIR" && docker compose build \
-			--build-arg "TAKO_COMMIT=$FULL" --build-arg "TAKO_CHANNEL=nightly" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" $SERVICES) >>"$LOG" 2>&1; then
+		if ! build_images; then
 			cp "$COMPOSE.rollback" "$COMPOSE"
 			status failed "build failed; nothing was restarted and $PREV is still running"
 			exit 1
@@ -240,7 +261,7 @@ if [ "$WANT" = stable ]; then
 	FULL=$TARGET
 	PREV=$(sed -n 's/^version=//p' "$DIR/channel" 2>/dev/null | head -n 1)
 	[ -n "$PREV" ] || { status failed "no release recorded in $DIR/channel"; exit 1; }
-	if [ "$PREV" = "$TAG" ]; then
+	if [ "$PREV" = "$TAG" ] && [ "$RUNNING" = "$FULL" ]; then
 		status done "already running $TAG"
 		exit 0
 	fi
@@ -267,17 +288,21 @@ PREV=$(git -C "$SRC" rev-parse HEAD 2>/dev/null) || { status failed "no git chec
 status fetching "fetching origin"
 git -C "$SRC" fetch -q origin >>"$LOG" 2>&1 || { status failed "git fetch failed"; exit 1; }
 FULL=$(git -C "$SRC" rev-parse "$TARGET^{commit}" 2>/dev/null) || { status failed "commit $TARGET is not on origin"; exit 1; }
-if [ "$FULL" = "$PREV" ]; then
+if [ "$FULL" = "$PREV" ] && [ "$RUNNING" = "$FULL" ]; then
 	status done "already running $FULL"
 	exit 0
 fi
-
-keep_images
+if [ "$FULL" = "$PREV" ] && [ -n "$RUNNING" ] && docker image inspect $(for s in $SERVICES; do echo "tako-$s:rollback"; done) >/dev/null 2>&1; then
+	# An earlier update to this commit was cut short. It kept the previous images before it moved the
+	# checkout, and tako-*:local may be its new ones.
+	PREV=$RUNNING
+else
+	keep_images
+fi
 
 status building "building $FULL; containers keep running"
 git -C "$SRC" reset -q --hard "$FULL"
-if ! (cd "$DIR" && docker compose build \
-	--build-arg "TAKO_COMMIT=$FULL" --build-arg "TAKO_CHANNEL=nightly" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" $SERVICES) >>"$LOG" 2>&1; then
+if ! build_images; then
 	git -C "$SRC" reset -q --hard "$PREV"
 	restore_images # some may be built already, and the next update would keep those as the previous ones
 	status failed "build failed; nothing was restarted and $PREV is still running"

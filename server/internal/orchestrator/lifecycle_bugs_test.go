@@ -141,3 +141,77 @@ func TestDeployThatRunsOutOfTimeIsStoppedOnTheAgent(t *testing.T) {
 		})
 	}
 }
+
+// #253: a Compose deploy that was cancelled, or ran out of time, during its health check left its new
+// containers running.
+func TestStoppedComposeDeployIsUndone(t *testing.T) {
+	replaced := &takov1.DeployLogChunk{Step: "Error", Message: "cancelled", IsError: true, ContainersReplaced: true}
+	for name, c := range map[string]struct {
+		answer    *takov1.DeployLogChunk
+		first     bool // nothing served before
+		next      bool // another deployment waits
+		timeout   bool
+		want, log string
+	}{
+		"first deploy":             {answer: replaced, first: true, want: "a deploy , a cancel-deploy, a remove", log: "Volumes are kept"},
+		"first deploy, timeout":    {answer: replaced, first: true, timeout: true, want: "a deploy , a cancel-deploy, a remove", log: "Volumes are kept"},
+		"with a previous version":  {answer: replaced, want: "a deploy , a cancel-deploy, a deploy c0ffee11", log: "Going back to old"},
+		"previous one, timeout":    {answer: replaced, timeout: true, want: "a deploy , a cancel-deploy, a deploy c0ffee11", log: "Going back to old"},
+		"an agent that went on":    {answer: &takov1.DeployLogChunk{Step: "Live", Message: "up"}, want: "a deploy , a cancel-deploy, a deploy c0ffee11", log: "Going back to old"},
+		"stopped in time":          {answer: &takov1.DeployLogChunk{Step: "Error", Message: "cancelled", IsError: true}, want: "a deploy , a cancel-deploy"},
+		"another deployment waits": {answer: replaced, next: true, want: "a deploy , a cancel-deploy, a deploy deadbee2"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rig := newMoveRig(t)
+			ctx := context.Background()
+			rig.exec(`UPDATE services SET type = 'compose', image = '', compose_file = 'services: {web: {image: web}}' WHERE id = 's'`)
+			if c.first {
+				rig.exec(`DELETE FROM deployments`)
+			}
+			if c.timeout {
+				rig.orch.deployTimeout = 100 * time.Millisecond
+			}
+			first := true
+			rig.deploy = func(string) []*takov1.DeployLogChunk {
+				if first {
+					first = false
+					return nil
+				}
+				return []*takov1.DeployLogChunk{{Step: "Live", Message: "up"}}
+			}
+			dep, err := rig.orch.TriggerDeploy(ctx, "s")
+			if err != nil {
+				t.Fatal(err)
+			}
+			rig.wait("the deploy", func() bool { return strings.HasPrefix(rig.tasks(), "a deploy ") })
+			status := "failed"
+			if !c.timeout {
+				status = "cancelled"
+				if c.next {
+					if _, err := rig.orch.TriggerDeployWithParams(ctx, "s", "", "deadbee2"); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if _, err := rig.orch.CancelDeployment(ctx, dep.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+			rig.wait("the cancel", func() bool { return strings.HasSuffix(rig.tasks(), "a cancel-deploy") })
+			rig.orch.GetAgentSession("a").HandleResult(&takov1.AgentTaskResult{TaskId: dep.ID, Result: &takov1.AgentTaskResult_DeployLog{DeployLog: c.answer}})
+			rig.wait(c.want, func() bool { return rig.tasks() == c.want })
+			rig.wait("the log", func() bool {
+				return strings.Contains(rig.str("SELECT logs FROM deployments WHERE id = ?", dep.ID), c.log)
+			})
+			time.Sleep(50 * time.Millisecond)
+			if got := rig.tasks(); got != c.want {
+				t.Errorf("tasks = %s, want %s", got, c.want)
+			}
+			if n := rig.str("SELECT COUNT(*) FROM deployments WHERE trigger = 'auto_rollback'"); c.next && n != "0" {
+				t.Error("a rollback was queued behind the newer deployment")
+			}
+			if got := rig.str("SELECT status FROM deployments WHERE id = ?", dep.ID); got != status {
+				t.Errorf("status = %s, want %s", got, status)
+			}
+		})
+	}
+}

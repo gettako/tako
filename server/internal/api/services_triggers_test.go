@@ -277,6 +277,11 @@ func TestServiceDeployTriggers_CRUDAndWebhookFlow(t *testing.T) {
 	if goodTagResp["deployed"] != true || goodTagResp["serviceId"] != tagSvc.ID {
 		t.Fatalf("expected tagSvc deployed on refs/tags/v1.4.0, got %+v", goodTagResp)
 	}
+	// Regression check for #244: only deployments marked as a push give way to a newer one.
+	var pushes int
+	if err := orch.DB().QueryRow("SELECT COUNT(*) FROM deployments WHERE trigger = 'push'").Scan(&pushes); err != nil || pushes != 2 {
+		t.Fatalf("%d deployments marked as a push, want the branch and the tag one: %v", pushes, err)
+	}
 	tagDeps, _ := orch.Queries().ListDeploymentsByService(ctx, tagSvc.ID)
 	if len(tagDeps) != 1 || tagDeps[0].Branch != "v1.4.0" || tagDeps[0].CommitHash != "1234567890abcdef" {
 		t.Fatalf("expected tag deployment branch=v1.4.0 commit=1234567890abcdef, got %+v", tagDeps)

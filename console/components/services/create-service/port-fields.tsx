@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
+import { SERVICE_TYPE } from "@/types/platform"
 import { patchAt, type SectionProps } from "./shared"
 
 interface PortFieldsProps extends SectionProps {
@@ -89,18 +90,19 @@ export function PortFields({
             clearError("containerPort")
           },
         })}
-        {numberField({
-          id: "service-replicas-error",
-          label: "Replicas",
-          value: form.replicas,
-          min: "1",
-          max: "16",
-          error: errors.replicas,
-          onChange: (v) => {
-            set({ replicas: Number.parseInt(v, 10) || 1 })
-            clearError("replicas")
-          },
-        })}
+        {form.type !== SERVICE_TYPE.COMPOSE &&
+          numberField({
+            id: "service-replicas-error",
+            label: "Replicas",
+            value: form.replicas,
+            min: "1",
+            max: "16",
+            error: errors.replicas,
+            onChange: (v) => {
+              set({ replicas: Number.parseInt(v, 10) || 1 })
+              clearError("replicas")
+            },
+          })}
       </div>
 
       <label className="flex cursor-pointer items-start gap-2.5 text-xs">

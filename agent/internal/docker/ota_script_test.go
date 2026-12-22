@@ -37,6 +37,9 @@ tag)
 	case "$2 $3" in tako-*:local\ tako-*:rollback | tako-*:rollback\ tako-*:local) ;; *) exit 64;; esac
 	[ "$FAKE_TAG_FAIL" = "$2" ] && exit 1
 	case "$2" in *:rollback) [ -n "$FAKE_NO_ROLLBACK_IMAGE" ] && exit 1; touch $d/restored;; esac; exit 0;;
+image)
+	[ "$2" = inspect ] || exit 64
+	[ -f $d/kept ]; exit $?;;
 inspect)
 	for last; do :; done
 	case "$last" in tako-server | tako-console | tako-agent) name=${last#tako-};; *) exit 1;; esac
@@ -52,7 +55,9 @@ inspect)
 	esac;;
 compose)
 	case "$2" in
-	build) [ -n "$FAKE_BUILD_FAIL" ] && exit 1; exit 0;;
+	build)
+		[ -n "$FAKE_SLOW_BUILD" ] && { cp $TAKO_DIR/update/status.json $d/before; sleep 3; cp $TAKO_DIR/update/status.json $d/during; }
+		[ -n "$FAKE_BUILD_FAIL" ] && exit 1; exit 0;;
 	up) [ -n "$FAKE_PREV_TAG" ] && grep -q ":$FAKE_PREV_TAG" $TAKO_DIR/docker-compose.yml && touch $d/restored
 		case "$*" in *agent*) [ -z "$FAKE_NO_CONFIRM" ] && [ ! -f $d/restored ] && cat $d/known >$FAKE_CONFIRM;; esac; exit 0;;
 	*) exit 64;;
@@ -132,9 +137,60 @@ func TestOTAScriptHappyPath(t *testing.T) {
 func TestOTAScriptAlreadyCurrent(t *testing.T) {
 	r := newOTARig(t)
 	must(t, os.WriteFile(filepath.Join(r.dir, "fake", "head"), []byte("newnewnew\n"), 0o644))
+	r.agentRuns("newnewnew")
 	exit, st, calls := r.run()
 	if exit != 0 || st["state"] != "done" || strings.Contains(calls, "compose") {
 		t.Fatalf("exit %d %v\n%s", exit, st, calls)
+	}
+}
+
+// agentRuns leaves the note of an agent built from commit.
+func (r *otaRig) agentRuns(commit string) {
+	must(r.t, os.WriteFile(filepath.Join(r.dir, "data", "agent", "ota-confirmed"), []byte(commit+"\n"), 0o644))
+}
+
+// Regression test for #265: after a power cut the checkout was on the target already, so the retry
+// said done while the old containers were still running.
+func TestOTAScriptFinishesAnUpdateThatWasCutShort(t *testing.T) {
+	rig := func(t *testing.T) *otaRig {
+		r := newOTARig(t)
+		must(t, os.WriteFile(filepath.Join(r.dir, "fake", "head"), []byte("newnewnew\n"), 0o644))
+		must(t, os.WriteFile(filepath.Join(r.dir, "fake", "kept"), nil, 0o644))
+		r.agentRuns("oldoldold")
+		return r
+	}
+	exit, st, calls := rig(t).run()
+	if exit != 0 || st["state"] != "done" || st["from"] != "oldoldold" || !strings.Contains(calls, "compose build") || !strings.Contains(calls, "--no-deps agent") {
+		t.Fatalf("exit %d %v\n%s", exit, st, calls)
+	}
+	if strings.Contains(calls, "tag tako-server:local") {
+		t.Errorf("images of the first try must not replace the kept previous ones:\n%s", calls)
+	}
+	exit, st, calls = rig(t).run("FAKE_BAD=console")
+	if exit != 1 || st["state"] != "rolled_back" || !strings.Contains(st["message"], "restored oldoldold") || !strings.Contains(calls, "git reset oldoldold") {
+		t.Errorf("exit %d %v\n%s", exit, st, calls)
+	}
+
+	// Without a note of what runs, or without kept images, nothing is taken for granted.
+	r := newOTARig(t)
+	must(t, os.WriteFile(filepath.Join(r.dir, "fake", "head"), []byte("newnewnew\n"), 0o644))
+	if exit, st, calls := r.run(); exit != 0 || !strings.Contains(calls, "compose build") || !strings.Contains(calls, "tag tako-server:local tako-server:rollback") {
+		t.Errorf("exit %d %v\n%s", exit, st, calls)
+	}
+}
+
+// Regression test for #266: a long build looked the same as a dead node.
+func TestOTAScriptShowsProgressDuringABuild(t *testing.T) {
+	r := newOTARig(t)
+	exit, st, calls := r.run("FAKE_SLOW_BUILD=1", "OTA_PROGRESS_SECONDS=1")
+	if exit != 0 || st["state"] != "done" {
+		t.Fatalf("exit %d %v\n%s", exit, st, calls)
+	}
+	var before, during map[string]string
+	must(t, json.Unmarshal([]byte(r.file("fake/before")), &before))
+	must(t, json.Unmarshal([]byte(r.file("fake/during")), &during))
+	if before["time"] == "" || during["time"] <= before["time"] || during["state"] != "building" || during["message"] != before["message"] {
+		t.Errorf("before %v, during %v", before, during)
 	}
 }
 
@@ -384,8 +440,16 @@ func TestOTAScriptStableRollsBackToThePreviousRelease(t *testing.T) {
 
 func TestOTAScriptStableAlreadyCurrent(t *testing.T) {
 	r := stableRig(t)
+	r.agentRuns("newnewnew")
 	exit, st, calls := r.run("TAG=v0.3.0")
 	if exit != 0 || st["state"] != "done" || strings.Contains(calls, "pull") || strings.Contains(calls, "compose") {
+		t.Fatalf("exit %d %v\n%s", exit, st, calls)
+	}
+
+	// #265: the recorded release alone does not prove that the containers run it.
+	r = stableRig(t)
+	r.agentRuns("oldoldold")
+	if exit, st, calls := r.run("TAG=v0.3.0"); exit != 0 || st["state"] != "done" || !strings.Contains(calls, "--no-deps agent") {
 		t.Fatalf("exit %d %v\n%s", exit, st, calls)
 	}
 }

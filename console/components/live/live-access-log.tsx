@@ -20,6 +20,7 @@ import {
   SelectOption,
 } from "@/components/ui/searchable-select"
 import { takeNewEvents } from "@/lib/access-log-stream"
+import { failureMessage } from "@/lib/failure"
 import { isInternalTraffic } from "@/lib/node-geo"
 import { buildNodeSelectOptions } from "@/lib/node-select-options"
 import { cn } from "@/lib/utils"
@@ -63,6 +64,7 @@ export function LiveAccessLog({
 }: LiveAccessLogProps) {
   const [httpLogs, setHttpLogs] = React.useState<HttpTrafficEvent[]>([])
   const [loaded, setLoaded] = React.useState(false)
+  const [loadError, setLoadError] = React.useState("")
   const [httpStatusFilter, setHttpStatusFilter] = React.useState("all")
   const [httpMethodFilter, setHttpMethodFilter] = React.useState("all")
   const [hideInternal, setHideInternal] = React.useState(true)
@@ -106,8 +108,16 @@ export function LiveAccessLog({
     let cancelled = false
 
     const poll = async () => {
-      const rows = await getAccessLogs({ limit: 100 })
-      if (cancelled || !Array.isArray(rows)) return
+      let rows
+      try {
+        rows = await getAccessLogs({ limit: 100 })
+      } catch (err) {
+        if (!cancelled) setLoadError(failureMessage("load the access log", err))
+        return
+      }
+      if (cancelled) return
+      setLoadError("")
+      if (!Array.isArray(rows)) return
 
       const fresh = takeNewEvents(seen.current, rows)
       const wasFirst = isFirstLoad.current
@@ -395,11 +405,21 @@ export function LiveAccessLog({
         </div>
       </div>
 
+      {loadError && (
+        <p
+          role="alert"
+          className="border-b border-border/80 px-3 py-2 text-xs text-destructive"
+        >
+          {loadError}
+        </p>
+      )}
+
       <div
         ref={logContainerRef}
         className="flex-1 [scrollbar-gutter:stable] overflow-y-auto p-2 font-mono text-[10.5px] leading-relaxed select-text sm:p-3 sm:text-[11.5px]"
       >
-        {filteredHttpLogs.length === 0 ? (
+        {loadError && httpLogs.length === 0 ? null : filteredHttpLogs.length ===
+          0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
             <Globe className="size-5 opacity-40" />
             <span>

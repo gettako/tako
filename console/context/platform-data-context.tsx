@@ -218,6 +218,13 @@ interface PlatformDataContextType {
   auditLogs: AuditLogEntry[]
   platformEvents: PlatformEvent[]
   settings: PlatformSettings
+  /** Until `data` is true, `settings` holds defaults that must not be saved. */
+  settingsQuery: {
+    data: boolean
+    error: Error | null
+    isFetching: boolean
+    refetch: () => Promise<void>
+  }
 
   updateNode: (
     id: string,
@@ -461,6 +468,10 @@ function mapSettings(raw: Record<string, unknown>): PlatformSettings {
         (schedule.frequency as "hourly" | "daily" | "weekly") ||
         stored.backupSchedule?.frequency ||
         "daily",
+      timeUtc:
+        (schedule.timeUtc as string) ||
+        stored.backupSchedule?.timeUtc ||
+        DEFAULT_SETTINGS.backupSchedule!.timeUtc,
       retentionDays: Number(
         schedule.retentionDays ?? stored.backupSchedule?.retentionDays ?? 30
       ),
@@ -535,6 +546,11 @@ export function PlatformDataProvider({
   const [auditLogs, setAuditLogs] = React.useState<AuditLogEntry[]>([])
   const [settings, setSettings] =
     React.useState<PlatformSettings>(DEFAULT_SETTINGS)
+  const [settingsLoad, setSettingsLoad] = React.useState({
+    data: false,
+    error: null as Error | null,
+    isFetching: false,
+  })
   const [domainConfig, setDomainConfig] = React.useState<ClusterDomainConfig>(
     DEFAULT_DOMAIN_CONFIG
   )
@@ -633,9 +649,19 @@ export function PlatformDataProvider({
   }, [])
 
   const refreshSettings = React.useCallback(async () => {
-    const raw = await apiGet<Record<string, unknown>>("/settings")
+    setSettingsLoad((current) => ({ ...current, isFetching: true }))
+    let raw: Record<string, unknown>
+    try {
+      raw = await apiGet<Record<string, unknown>>("/settings")
+    } catch (err) {
+      const error =
+        err instanceof Error ? err : new Error("The settings did not load.")
+      setSettingsLoad((current) => ({ ...current, error, isFetching: false }))
+      throw err
+    }
     const mapped = mapSettings(raw)
     setSettings(mapped)
+    setSettingsLoad({ data: true, error: null, isFetching: false })
     const domain = (raw.domain_settings || {}) as Record<string, unknown>
     setDomainConfig({
       domain: String(domain.domain || mapped.clusterDomain || ""),
@@ -742,7 +768,7 @@ export function PlatformDataProvider({
 
   const refreshSnapshots = React.useCallback(async () => {
     const data = await getSnapshots()
-    setSnapshots(data)
+    setSnapshots(data.snapshots)
   }, [])
 
   const refreshSessions = React.useCallback(async () => {
@@ -817,6 +843,15 @@ export function PlatformDataProvider({
     refreshPasskeys,
     refreshSystemVersion,
   ])
+
+  // A failure is kept in `error`, for whoever shows the settings.
+  const settingsQuery = React.useMemo(
+    () => ({
+      ...settingsLoad,
+      refetch: () => refreshSettings().catch(() => {}),
+    }),
+    [settingsLoad, refreshSettings]
+  )
 
   const loadCurrentUser = React.useCallback(async () => {
     const user = await getCurrentUser()
@@ -1737,6 +1772,7 @@ export function PlatformDataProvider({
       auditLogs,
       platformEvents,
       settings,
+      settingsQuery,
       updateNode,
       deleteNode,
       toggleNodeStatus,
@@ -1813,6 +1849,7 @@ export function PlatformDataProvider({
       auditLogs,
       platformEvents,
       settings,
+      settingsQuery,
       updateNode,
       deleteNode,
       toggleNodeStatus,

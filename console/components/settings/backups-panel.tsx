@@ -118,9 +118,10 @@ const FREQUENCY_OPTIONS: SelectOption[] = [
 ]
 
 export function BackupsPanel() {
-  const { settings, currentUser } = usePlatformData()
+  const { settings, settingsQuery, currentUser } = usePlatformData()
   const snapshotsQuery = useSnapshots()
-  const { data: snapshots = [] } = snapshotsQuery
+  const { snapshots = [], warning: snapshotsWarning } =
+    snapshotsQuery.data ?? {}
   const createSnapshotMutation = useCreateSnapshot()
   const restoreSnapshotMutation = useRestoreSnapshot()
   const updateBackupScheduleMutation = useUpdateBackupSchedule()
@@ -190,6 +191,7 @@ export function BackupsPanel() {
       },
       {
         onSuccess: () => {
+          void settingsQuery.refetch()
           setScheduleSaved(true)
           setTimeout(() => setScheduleSaved(false), 2000)
         },
@@ -413,6 +415,12 @@ export function BackupsPanel() {
 
         <LoadError what="snapshots" query={snapshotsQuery} />
 
+        {snapshotsWarning && (
+          <p role="alert" className="text-xs text-destructive">
+            {snapshotsWarning}
+          </p>
+        )}
+
         {pinSnapshotMutation.error && (
           <p role="alert" className="text-xs text-destructive">
             {pinSnapshotMutation.error.message}
@@ -433,7 +441,9 @@ export function BackupsPanel() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-xs">
-                {snapshotsQuery.isSuccess && snapshots.length === 0 ? (
+                {snapshotsQuery.isSuccess &&
+                !snapshotsWarning &&
+                snapshots.length === 0 ? (
                   <tr>
                     <td
                       colSpan={4}

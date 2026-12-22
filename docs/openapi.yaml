@@ -1161,7 +1161,7 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '409':
-          description: The node already runs a service with this slug, in this or another project.
+          description: The node already runs a service with this slug, in this or another project, or one of the domains belongs to another service. Nothing is created.
   /api/v1/services/{id}:
     get:
       summary: Service detail
@@ -1689,6 +1689,18 @@ paths:
       responses:
         '200':
           description: The saved variables
+          headers:
+            X-Tako-Redeploy-Triggered:
+              description: Whether a redeploy that applies the variables was started. False also for a service that is stopped or was never deployed.
+              schema:
+                type: string
+                enum:
+                - 'true'
+                - 'false'
+            X-Tako-Redeploy-Error:
+              description: Set when the variables are saved but the redeploy did not start, with the reason. The running containers keep the old variables.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -5950,7 +5962,7 @@ components:
           example: srv_web
         warning:
           type: string
-          description: Set by an update that was stored but not applied to the node yet. The routes are sent again when the node reconnects.
+          description: Set when something was stored but is not in effect, with the reason. For example routes that the node gets when it reconnects, a redeploy for changed variables or replicas that did not start, or resource limits given to a Docker Compose service.
         oomKills:
           type: integer
           description: Times the kernel killed the service for exceeding its memory limit in the last 24 hours. Omitted when zero. Docker restarts the container, so the status alone does not show it.
@@ -6503,7 +6515,8 @@ components:
           - superseded
           - failed
           - cancelled
-          description: '`live` is the deployment currently serving traffic. When a newer deployment becomes `live`, the previous one becomes `superseded`; its container is retained and it remains a valid rollback target.'
+          - skipped
+          description: '`live` is the deployment currently serving traffic. When a newer deployment becomes `live`, the previous one becomes `superseded`; its container is retained and it remains a valid rollback target. A push is `skipped` when none of its files match the watch paths, or when a newer push arrived before its turn.'
           example: success
         url:
           type: string
@@ -7695,6 +7708,9 @@ components:
         log:
           type: string
           description: The last lines of the updater when it failed or rolled back
+        timedOut:
+          type: boolean
+          description: 'It failed only because it showed no progress. When it succeeds later, the run goes back to `running` and continues with the nodes that were left out.'
         startedAt:
           type: string
           format: date-time

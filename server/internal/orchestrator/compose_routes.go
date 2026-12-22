@@ -170,6 +170,39 @@ func BuildComposeRoutes(srv db.Service, doms []db.ServiceDomain, extra []string)
 	return routes, nil
 }
 
+// defaultDomainPort is the port a domain routes to when nobody chose one: what the service, or the
+// targeted compose service, says it listens on.
+func defaultDomainPort(srv db.Service, target string) int64 {
+	if target != "" {
+		if svcs, err := ComposeServicePorts(srv.ComposeFile); err == nil && len(svcs[target]) > 0 {
+			return int64(svcs[target][0])
+		}
+	}
+	var ports []int64
+	_ = json.Unmarshal([]byte(srv.Ports), &ports) // no list means no declared port
+	if len(ports) > 0 && ports[0] > 0 {
+		return ports[0]
+	}
+	return 80
+}
+
+// IsCompose reports whether a service is a Docker Compose stack.
+func IsCompose(srv db.Service) bool {
+	return NormalizeServiceType(srv.Type, srv.Image, srv.Repository, srv.ComposeFile) == "compose"
+}
+
+// WhyNoCertificate says why Let's Encrypt cannot give host a certificate over HTTP, or returns "".
+// The agent serves such a host over plain HTTP.
+func WhyNoCertificate(host string) string {
+	switch {
+	case strings.HasPrefix(host, "*."):
+		return host + " cannot use HTTPS: a wildcard certificate needs a DNS check, which Tako does not do. Turn HTTPS off for it, or add each subdomain on its own."
+	case host == "localhost" || strings.HasSuffix(host, ".localhost"):
+		return host + " cannot use HTTPS: no certificate can be issued for it. Turn HTTPS off for it."
+	}
+	return ""
+}
+
 // PathRoute is a domain restricted to a path prefix. It is sent to the agent separately from the
 // plain domain list so the host is not also routed as a catch-all.
 type PathRoute struct {

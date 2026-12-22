@@ -409,7 +409,7 @@ func registerDeploymentRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 							_, _ = fmt.Fprintf(w, "event: log\ndata: %s\n\n", data)
 							flusher.Flush()
 
-							if p["step"] == "Live" || p["status"] == "live" || p["status"] == "failed" || p["status"] == "cancelled" || p["is_error"] == true {
+							if p["step"] == "Live" || p["status"] == "live" || p["status"] == "failed" || p["status"] == "cancelled" || p["status"] == "skipped" || p["is_error"] == true {
 								return
 							}
 						}

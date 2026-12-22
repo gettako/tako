@@ -534,7 +534,7 @@ func TestResponsesMatchTheirDescription(t *testing.T) {
 	call(http.MethodPost, update, update, `{"target":"traefik"}`, http.StatusBadGateway)
 	call(http.MethodPost, update, update, `{"target":"tako"}`, http.StatusBadRequest)
 
-	other := services + "/" + rig.service("").ID + "/volume-backups/configs"
+	other := services + "/" + rig.snapshotRig.service("").ID + "/volume-backups/configs"
 	rig.agent(func(*takov1.MasterTask) *takov1.AgentTaskResult { return actionResult(true, "") })
 	call(http.MethodPost, "/api/v1/nodes/{id}/reboot", "/api/v1/nodes/node-b/reboot", "", http.StatusOK)
 	call(http.MethodPost, service+"/volume-backups/configs", other, `{"volumeSource":"data"}`, http.StatusCreated)
