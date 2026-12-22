@@ -9,7 +9,23 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-23 (fifth wave, medium audit fixes),
+Latest partial pass: 2026-12-23 (sixth wave, low audit fixes),
+leader server on `nightly+378f170` with agents updated past the old
+worker build, covering PR #368 and #370 (15 closed low issues).
+Pass: service memory limit capped at node memory (#246), unknown
+role refused 400 and unknown user delete 404 (#369), node answers
+without disk-io/swap fields (#338), access logs carrying country
+(#343). Partial, resting on regression tests or the shipped console
+build for the unexercised part: health reason refresh (#295),
+backup alert endings (#296, #371), console save-failure and
+honest-label rendering (#329, #333, #335, #336, #337, #341, #342)
+and one event stream per tab (#367; live stream sent snapshot and
+node metrics, console subscribes only to `/events/nodes`). Retest
+of #255 after the worker agent update: per-node Traefik file lists
+answer 200 on all four nodes with per-node contents and `tako.yml`
+only on the master; write/delete CRUD not exercised on production
+routing, still partial. No production data changed; service count
+unchanged. Before that, 2026-12-23 (fifth wave, medium audit fixes),
 leader node on `nightly+054bd85` with the other three nodes still on
 `nightly+b8a463c`, covering PR #360, #361, #363, #364, #365 and #366
 (32 closed medium issues; #284 closed invalid earlier). Pass:
