@@ -912,6 +912,7 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 	if srv.Type == "database" {
 		return nil
 	}
+	o.refreshIconIfDomainChanged(ctx, srv.ID)
 
 	domainsDB, _ := o.queries.ListServiceDomains(ctx, srv.ID)
 	domainList := make([]string, 0, len(domainsDB)+1)
@@ -1595,6 +1596,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				})
 				if finalStatus == "live" {
 					o.clearImageCheck(bgCtx, srv.ID)
+					o.refreshIconSoon(srv.ID)
 					// The agent wrote routes with the credentials from the start of the deploy.
 					if doms, err := o.queries.ListServiceDomains(bgCtx, srv.ID); err == nil {
 						if now, err := domainAuth(doms, composeSrv); err == nil && !reflect.DeepEqual(now, auth) {

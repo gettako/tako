@@ -237,6 +237,7 @@ export interface ApiService {
   lastOomAt?: string;
   containers?: ApiContainerRuntime[];
   imageCheck?: ImageCheck;
+  icon?: { url: string; uploaded: boolean };
   autoScaling?: ApiServiceAutoScaling;
   envVars?: ApiServiceEnvVar[];
   volumes?: ApiServiceVolume[];

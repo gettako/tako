@@ -1638,6 +1638,101 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           description: The target project already has a service with the same slug
+  /api/v1/services/{id}/icon:
+    get:
+      summary: Get the icon of a service
+      description: The uploaded logo, else the favicon of the primary domain. 404 when it has neither.
+      operationId: getServiceIcon
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The image
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    put:
+      summary: Upload a logo
+      description: PNG, JPEG or SVG, at most 1 MB. Bitmaps are scaled down to fit 128x128 pixels.
+      operationId: uploadServiceIcon
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          image/png:
+            schema: {type: string, format: binary}
+          image/jpeg:
+            schema: {type: string, format: binary}
+          image/svg+xml:
+            schema: {type: string, format: binary}
+      responses:
+        '200':
+          description: The icon now in use, or null
+        '400':
+          description: Not a supported image
+        '413':
+          description: Larger than 1 MB
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    delete:
+      summary: Remove the uploaded logo
+      description: The favicon is used again.
+      operationId: resetServiceIcon
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The icon now in use, or null
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/icon/refresh:
+    post:
+      summary: Fetch the favicon again
+      description: Fetches it from the primary domain. A failure keeps the stored one.
+      operationId: refreshServiceIcon
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The icon now in use, or null
+        '409':
+          description: The service has no domain
+        '502':
+          description: The site gave no usable icon
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/image-check:
     post:
       summary: Check an image service for an update

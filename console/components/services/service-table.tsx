@@ -2,16 +2,9 @@
 
 import * as React from "react"
 import Link from "next/link"
-import {
-  ArrowRight,
-  Boxes,
-  FileCode2,
-  Loader2,
-  Package,
-  RotateCw,
-  Trash2,
-} from "lucide-react"
+import { ArrowRight, Loader2, RotateCw, Trash2 } from "lucide-react"
 
+import { ServiceIcon } from "@/components/ui/service-icon"
 import { Button } from "@/components/ui/button"
 import { formatRelativeTime } from "@/lib/adapters"
 import { serviceStatusReason } from "@/lib/service-status"
@@ -66,13 +59,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                 >
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-7 shrink-0 items-center justify-center border border-border bg-muted/40 text-foreground">
-                      {service.type === SERVICE_TYPE.DOCKERFILE ? (
-                        <FileCode2 className="size-3.5 text-primary" />
-                      ) : service.type === SERVICE_TYPE.IMAGE ? (
-                        <Package className="size-3.5 text-sky-500" />
-                      ) : (
-                        <Boxes className="size-3.5 text-emerald-500" />
-                      )}
+                      <ServiceIcon service={service} className="size-4" />
                     </div>
                     <div>
                       <Link
@@ -125,7 +112,9 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   {service.imageCheck?.updateAvailable && (
                     <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
                       Update available, checked{" "}
-                      {formatRelativeTime(service.imageCheck.checkedAt).toLowerCase()}
+                      {formatRelativeTime(
+                        service.imageCheck.checkedAt
+                      ).toLowerCase()}
                     </p>
                   )}
                 </td>

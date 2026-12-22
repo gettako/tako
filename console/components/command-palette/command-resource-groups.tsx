@@ -1,5 +1,6 @@
 import { Boxes, FileCode2, FolderGit2, Package, Server } from "lucide-react"
 
+import { ServiceIcon } from "@/components/ui/service-icon"
 import {
   CommandGroup,
   CommandItem,
@@ -74,13 +75,7 @@ export function CommandResourceGroups({
                   }
                   className="cursor-pointer gap-2.5 py-2"
                 >
-                  {service.type === SERVICE_TYPE.DOCKERFILE ? (
-                    <FileCode2 className="size-4 shrink-0 text-muted-foreground" />
-                  ) : service.type === SERVICE_TYPE.IMAGE ? (
-                    <Package className="size-4 shrink-0 text-sky-500" />
-                  ) : (
-                    <Boxes className="size-4 shrink-0 text-emerald-500" />
-                  )}
+                  <ServiceIcon service={service} className="size-4" />
                   <span className="truncate font-medium text-foreground">
                     {service.name}
                   </span>
@@ -96,10 +91,7 @@ export function CommandResourceGroups({
                       {targetNode ? targetNode.name : service.targetNodeId}
                     </span>
                     <span
-                      className={cn(
-                        "size-2",
-                        statusDotClass(service.status)
-                      )}
+                      className={cn("size-2", statusDotClass(service.status))}
                     />
                   </span>
                 </CommandItem>
@@ -130,12 +122,7 @@ export function CommandResourceGroups({
                   <span className="font-mono text-xs text-muted-foreground">
                     {node.ipAddress}
                   </span>
-                  <span
-                    className={cn(
-                      "size-2",
-                      statusDotClass(node.status)
-                    )}
-                  />
+                  <span className={cn("size-2", statusDotClass(node.status))} />
                 </span>
               </CommandItem>
             ))}

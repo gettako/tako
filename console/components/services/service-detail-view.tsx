@@ -12,6 +12,7 @@ import {
   Loader2,
 } from "lucide-react"
 
+import { ServiceIcon } from "@/components/ui/service-icon"
 import { Button } from "@/components/ui/button"
 import { CodeEditor } from "@/components/ui/code-editor"
 import { motion } from "motion/react"
@@ -238,6 +239,7 @@ export function ServiceDetailView({
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <ServiceIcon service={service} className="size-6" />
             <h1 className="text-xl leading-7 font-bold break-all text-foreground">
               {service.name}
             </h1>
@@ -246,10 +248,7 @@ export function ServiceDetailView({
                 <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
               ) : (
                 <span
-                  className={cn(
-                    "size-2",
-                    statusDotClass(service.status)
-                  )}
+                  className={cn("size-2", statusDotClass(service.status))}
                 />
               )}
               <span className="capitalize">

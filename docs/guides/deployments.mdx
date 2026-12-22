@@ -106,6 +106,19 @@ redeploy.
 - The node's agent must be up to date. TAKO refuses to protect a domain on a
   node that would leave it open.
 
+### Service icon
+
+TAKO shows the favicon of a service's primary domain next to its name. The
+master fetches the largest icon the site offers after a deploy and when the
+primary domain changes, and stores it, so your browser never contacts the
+service for it. To use your own logo, upload a PNG, JPEG or SVG of up to 1 MB
+under **Service Settings → General**. Logos and favicons are part of cluster
+snapshots.
+
+The master only fetches from public addresses, on ports 80 and 443. A domain
+that resolves to a private address keeps the service type icon until you
+upload a logo.
+
 ---
 
 ## Health checks and rollbacks

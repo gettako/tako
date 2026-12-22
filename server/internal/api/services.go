@@ -206,6 +206,8 @@ type ServiceResponse struct {
 	Containers []orchestrator.ContainerRuntime `json:"containers,omitempty"`
 	// ImageCheck is the last "check for update" of an image service, gone after its next deploy.
 	ImageCheck *orchestrator.ImageCheck `json:"imageCheck,omitempty"`
+	// Icon is absent when the console should draw the type icon.
+	Icon *orchestrator.ServiceIcon `json:"icon,omitempty"`
 	// Pinned services sort first in lists; Notes is the operator's own free-text note.
 	Pinned                  bool                              `json:"pinned"`
 	Notes                   string                            `json:"notes,omitempty"`
@@ -699,6 +701,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			opsByService := loadServiceOps(r, orch)
 			imageChecks := orch.ImageChecks(r.Context())
+			icons := orch.ServiceIcons(r.Context())
 			latestDeps := make(map[string]DeploymentResponse)
 			if rows, err := orch.DB().QueryContext(r.Context(), `
 				SELECT id, service_id, commit_hash, commit_message, branch, author, status, url, steps, duration_ms, started_at, finished_at, created_at
@@ -770,6 +773,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					sResp.LastDeployment = &latest
 				}
 				applyServiceOps(&sResp, opsByService)
+				sResp.Icon = icons[s.ID]
 				if check, ok := imageChecks[s.ID]; ok {
 					sResp.ImageCheck = &check
 				}
@@ -837,6 +841,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			})
 			applyOOM(&sResp, orch.OOMSummaries(r.Context())[srv.ID])
 			applyServiceOps(&sResp, loadServiceOps(r, orch))
+			sResp.Icon = orch.ServiceIcons(r.Context())[srv.ID]
 			if check, ok := orch.ImageChecks(r.Context())[srv.ID]; ok {
 				sResp.ImageCheck = &check
 			}
@@ -1335,6 +1340,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.With(RequireAdmin).Post("/{id}/move", handleMoveService(orch))
 		r.With(RequireAdmin).Patch("/{id}/ops", handleUpdateServiceOps(orch))
 		r.Post("/{id}/image-check", handleCheckServiceImage(orch))
+		r.Get("/{id}/icon", handleGetServiceIcon(orch))
+		r.Put("/{id}/icon", handleUploadServiceIcon(orch))
+		r.Delete("/{id}/icon", handleResetServiceIcon(orch))
+		r.Post("/{id}/icon/refresh", handleRefreshServiceIcon(orch))
 
 		r.Post("/{id}/maintenance", func(w http.ResponseWriter, r *http.Request) {
 			id := chi.URLParam(r, "id")

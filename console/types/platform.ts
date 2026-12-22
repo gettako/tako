@@ -321,6 +321,8 @@ export interface ProjectService {
   /** Restart count and last exit of each running container, per container for Compose. */
   containerRuntime?: ContainerRuntime[];
   imageCheck?: ImageCheck;
+  /** Absent when the service has neither a logo nor a favicon. */
+  icon?: { url: string; uploaded: boolean };
   /** Docker state and health of the running container, when the agent reports them. */
   containerState?: string;
   containerHealth?: string;
