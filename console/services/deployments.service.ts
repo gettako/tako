@@ -108,16 +108,12 @@ export async function getServiceLogs(
   container?: string,
   tail = 100
 ): Promise<string> {
-  try {
-    const query = new URLSearchParams()
-    if (container) query.set("container", container)
-    query.set("tail", String(tail))
+  const query = new URLSearchParams()
+  if (container) query.set("containerName", container)
+  query.set("tail", String(tail))
 
-    const res = await apiGet<{ logs: string }>(
-      `/services/${serviceId}/logs?${query.toString()}`
-    )
-    return res.logs || ""
-  } catch {
-    return ""
-  }
+  const res = await apiGet<{ logs: string }>(
+    `/services/${serviceId}/container-logs?${query.toString()}`
+  )
+  return res.logs || ""
 }

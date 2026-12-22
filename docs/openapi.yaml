@@ -1430,7 +1430,7 @@ paths:
   /api/v1/services/{id}/container-logs:
     get:
       summary: Get service runtime logs
-      description: Retrieves recent stdout/stderr log output from the running service container.
+      description: Retrieves recent stdout/stderr log output from a container of the service. Every line starts with its RFC 3339 timestamp. Stderr lines follow the stdout lines.
       operationId: getServiceContainerLogs
       tags:
       - Services
@@ -1440,6 +1440,19 @@ paths:
         required: true
         schema:
           type: string
+      - name: containerName
+        in: query
+        description: A service of the Compose stack, or a full container name. Defaults to the main container.
+        schema:
+          type: string
+      - name: tail
+        in: query
+        description: Number of lines from the end of the log.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 100
       responses:
         '200':
           description: Runtime logs
@@ -1447,8 +1460,17 @@ paths:
             application/json:
               schema:
                 type: object
+                properties:
+                  logs:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '502':
+          description: The node is offline or could not read the log
   /api/v1/services/{id}/env:
     get:
       summary: Get environment variables

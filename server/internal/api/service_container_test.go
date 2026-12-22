@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -77,6 +78,11 @@ func TestComposeContainerRequests(t *testing.T) {
 
 	var mu sync.Mutex
 	var execTargets, logTargets []string
+	var logTails []int32
+	logsAnswer := map[string]*takov1.ContainerLogsResponse{
+		"compose:stack/app":    {Logs: "hello"},
+		"compose:stack/siakad": {Error: "no such container"},
+	}
 	go func() {
 		for task := range taskChan {
 			mu.Lock()
@@ -85,10 +91,11 @@ func TestComposeContainerRequests(t *testing.T) {
 			}
 			if lg := task.GetContainerLogs(); lg != nil {
 				logTargets = append(logTargets, lg.GetContainerId())
+				logTails = append(logTails, lg.GetTailLines())
 				sess.HandleResult(&takov1.AgentTaskResult{
 					TaskId: task.GetTaskId(),
 					Result: &takov1.AgentTaskResult_ContainerLogsResult{
-						ContainerLogsResult: &takov1.ContainerLogsResponse{Logs: "hello"},
+						ContainerLogsResult: logsAnswer[lg.GetContainerId()],
 					},
 				})
 			}
@@ -118,15 +125,24 @@ func TestComposeContainerRequests(t *testing.T) {
 		t.Fatalf("exec outside the stack: got %d, want 403", code)
 	}
 
-	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/services/"+srv.ID+"/container-logs?containerName=app", nil))
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "hello") {
-		t.Fatalf("logs on a compose service name: %d %s", rec.Code, rec.Body.String())
-	}
-	rec = httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/services/"+srv.ID+"/container-logs?containerName=postgres", nil))
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("logs outside the stack: got %d, want 403", rec.Code)
+	for _, c := range []struct {
+		query string
+		code  int
+		body  string
+	}{
+		{"containerName=app&tail=50", http.StatusOK, "hello"},
+		{"containerName=app", http.StatusOK, "hello"},
+		{"containerName=siakad", http.StatusBadGateway, "no such container"}, // not an empty log
+		{"containerName=postgres", http.StatusForbidden, ""},
+		{"containerName=app&tail=0", http.StatusBadRequest, "tail"},
+		{"containerName=app&tail=5000", http.StatusBadRequest, "tail"},
+		{"containerName=app&tail=x", http.StatusBadRequest, "tail"},
+	} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/services/"+srv.ID+"/container-logs?"+c.query, nil))
+		if rec.Code != c.code || !strings.Contains(rec.Body.String(), c.body) {
+			t.Fatalf("logs with %s: got %d %s, want %d", c.query, rec.Code, rec.Body.String(), c.code)
+		}
 	}
 
 	mu.Lock()
@@ -134,7 +150,10 @@ func TestComposeContainerRequests(t *testing.T) {
 	if len(execTargets) != 1 || execTargets[0] != "compose:stack/siakad" {
 		t.Fatalf("exec reached the agent as %v", execTargets)
 	}
-	if len(logTargets) != 1 || logTargets[0] != "compose:stack/app" {
+	if want := []string{"compose:stack/app", "compose:stack/app", "compose:stack/siakad"}; !slices.Equal(logTargets, want) {
 		t.Fatalf("logs reached the agent as %v", logTargets)
+	}
+	if want := []int32{50, 100, 100}; !slices.Equal(logTails, want) {
+		t.Fatalf("tails reached the agent as %v", logTails)
 	}
 }
