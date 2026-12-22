@@ -9,7 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
+## [0.6.1] - Unreleased
+
+### Changed
+- **Volume backups without a bucket stay on the node,** as the console says. They used to go to the default bucket. Existing plans keep uploading to it. (#328)
+- **A service backup fails when its database dump fails or is empty.** It used to be recorded as complete, without the data. Set the database type to `none` to back up only the configuration. (#288)
+- **Buckets with path-style addresses turned off now use `bucket.host` addresses.** The setting was ignored before. Turn path-style on for a self-hosted S3 without wildcard DNS. (#323)
+- A volume backup that takes longer than 25 seconds answers 202 and continues in the background. A second backup of the same volume is refused while one runs. (#286)
+
 ### Fixed
+- **Cluster snapshots are complete or fail.** A full disk no longer leaves a broken archive that counts as a backup, and two snapshots in the same second no longer overwrite each other. (#259)
+- A failed scheduled snapshot waits an hour before the next try, not a minute. (#287)
+- Saving the backup schedule keeps the time of the last snapshot, and a finished snapshot keeps the edited schedule. (#297, #340)
+- A service backup without a bucket no longer claims it was uploaded. (#289)
+- Volume backups that were due while the master was off run once the node is connected. (#285)
+- Volume backups can take up to six hours. They were marked as failed after five minutes. Nodes need the updated agent. (#286)
 - **Anyone signed in could read every setting,** including invitation tokens. Members now get only the settings the console needs for them, without credentials. (#301)
 - **The GitHub App could be replaced by a fake one** with a made-up code. Connecting and disconnecting the App now needs an admin and a code that GitHub accepts. (#299)
 - **GitHub webhooks without a configured secret are refused.** They used to be accepted unsigned. If pushes stop deploying, set the webhook secret. (#300)
