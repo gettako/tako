@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"github.com/docker/docker/api/types"
@@ -230,6 +231,7 @@ func TestExecutorComposeDeployRoutesDomainsToTargetServices(t *testing.T) {
 	}}
 	exec := &Executor{
 		dockerCli:     eng,
+		probeInterval: time.Millisecond,
 		composeRunner: func(context.Context, string, []string, func(string)) error { return nil },
 	}
 	req := func(routes string) *takov1.DeployRequest {
@@ -273,6 +275,7 @@ func TestExecutorComposeDeployAttachesRouteTargetsToTakoNetwork(t *testing.T) {
 	}}
 	exec := &Executor{
 		dockerCli:     eng,
+		probeInterval: time.Millisecond,
 		composeRunner: func(context.Context, string, []string, func(string)) error { return nil },
 	}
 	routes := `[{"targetService":"app","targetPort":3000,"domains":["a.example.com"]},` +
