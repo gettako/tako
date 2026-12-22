@@ -331,6 +331,30 @@ func evaluateAlerts(ctx context.Context, orch *orchestrator.Orchestrator, now ti
 	return nil
 }
 
+// endAlertsOfDeletedPlan ends the backup alerts of a service without a recovery message, unless
+// another plan of the service still gives a reason for them.
+func endAlertsOfDeletedPlan(ctx context.Context, orch *orchestrator.Orchestrator, serviceID string) error {
+	volumes, err := volumeBackupHealth(ctx, orch, time.Now())
+	if err != nil {
+		return err
+	}
+	failed, overdue := false, false
+	for _, v := range volumes {
+		if v.ServiceID == serviceID {
+			failed, overdue = v.State == backupFailed, v.overdue
+		}
+	}
+	for rule, stays := range map[string]bool{ruleBackupFailed: failed, ruleBackupOverdue: overdue} {
+		if stays {
+			continue
+		}
+		if _, err := orch.DB().ExecContext(ctx, "UPDATE alert_states SET bad = 0, firing = 0, told = '' WHERE rule = ? AND target = ?", rule, serviceID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func loadAlertStates(ctx context.Context, orch *orchestrator.Orchestrator) (map[[2]string]alertState, error) {
 	rows, err := orch.DB().QueryContext(ctx, `
 		SELECT rule, target, target_name, bad, good, since, firing, fired_at, told, notified_at FROM alert_states`)

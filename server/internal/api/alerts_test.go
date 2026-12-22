@@ -269,6 +269,35 @@ func TestTurningABackupScheduleOffIsNoRecovery(t *testing.T) {
 	silent(ruleBackupFailed)
 }
 
+// #371: deleting the plan leaves nothing behind that says its backup was late.
+func TestDeletingALateBackupPlanIsNoRecovery(t *testing.T) {
+	rig := newAlertRig(t)
+	at := func(age time.Duration) string { return rig.now.Add(-age).Format(time.RFC3339) }
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, status) VALUES ('s', 'p', 'n1', 'web', 'web', 'stopped')`)
+	for volume, age := range map[string]time.Duration{"late": 100 * time.Hour, "later": 101 * time.Hour, "fine": 0} {
+		rig.exec(`INSERT INTO service_volume_backup_configs (id, service_id, volume_source, volume_target, enabled, cron_schedule, last_backup_status) VALUES (?1, 's', ?1, '/d', 1, '0 3 * * *', 'completed')`, volume)
+		rig.exec(`INSERT INTO service_volume_backups (id, service_id, volume_source, volume_target, filename, status, storage_source, completed_at) VALUES (?1, 's', ?1, '/d', 'f', 'completed', 'local', ?2)`, volume, at(age))
+	}
+	remove := func(volume string) {
+		t.Helper()
+		if rec := rig.request(http.MethodDelete, "/services/s/volume-backups/configs/"+volume, ""); rec.Code != http.StatusOK {
+			t.Fatalf("delete = %d %s", rec.Code, rec.Body)
+		}
+	}
+	rig.expect(rig.run(1), "service web is overdue")
+	remove("late")
+	rig.expect(rig.run(2))
+	if len(rig.rule(ruleBackupOverdue).Firing) != 1 {
+		t.Error("the alert ended while another backup of the service is still late")
+	}
+	remove("later")
+	rig.expect(rig.run(2))
+	if len(rig.rule(ruleBackupOverdue).Firing) != 0 {
+		t.Error("the alert of a deleted plan still fires")
+	}
+}
+
 func TestDisabledRuleAndDeletedTargetStaySilent(t *testing.T) {
 	rig := newAlertRig(t)
 	rig.disk(95)
