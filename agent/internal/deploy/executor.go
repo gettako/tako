@@ -198,6 +198,11 @@ func (e *Executor) ExecuteDeployWithCallback(
 		}
 	}
 
+	domainAuth, err := parseDomainAuth(req.GetEnvVars())
+	if err != nil {
+		return err
+	}
+
 	// Separate preview domain (sslip.io / nip.io / xip.io) from canonical/custom domains
 	var previewDomains []string
 	var canonicalDomains []string
@@ -249,7 +254,6 @@ func (e *Executor) ExecuteDeployWithCallback(
 	}
 
 	// 1. Write preview dynamic config specifically for this commit (if preview domains present)
-	var traefikLabels map[string]string
 	if len(previewDomains) > 0 {
 		previewCfg := traefik.RouteConfig{
 			ServiceName:    serviceName,
@@ -261,17 +265,20 @@ func (e *Executor) ExecuteDeployWithCallback(
 			EnableTLS:      false,
 			Network:        "tako-network",
 			Priority:       traefik.PreviewPriority,
+			Auth:           domainAuth,
 		}
 		_ = traefik.WriteDynamicConfig(dynamicDir, previewCfg)
-		traefikLabels = traefik.GenerateLabels(previewCfg)
-	} else {
-		traefikLabels = make(map[string]string)
+	}
+	if err := traefik.SyncPreviewAuth(dynamicDir, serviceName, domainAuth); err != nil {
+		return fmt.Errorf("basic auth on preview routes failed: %w", err)
 	}
 
-	traefikLabels["tako.service.id"] = req.GetServiceId()
-	traefikLabels["tako.service.name"] = serviceName
-	traefikLabels["tako.deployment.id"] = depID
-	traefikLabels["tako.commit.prefix"] = commit8
+	labels := map[string]string{
+		"tako.service.id":    req.GetServiceId(),
+		"tako.service.name":  serviceName,
+		"tako.deployment.id": depID,
+		"tako.commit.prefix": commit8,
+	}
 
 	if len(req.GetDomains()) > 0 {
 		sendLog("Deploy", fmt.Sprintf("Prepared Traefik routing rules for %d domains (port %d, replicas %d)", len(req.GetDomains()), targetPort, replicas), false)
@@ -347,8 +354,8 @@ func (e *Executor) ExecuteDeployWithCallback(
 			_ = e.dockerCli.ContainerStop(ctx, rName, container.StopOptions{})
 			_ = e.dockerCli.ContainerRemove(ctx, rName, container.RemoveOptions{Force: true})
 
-			replicaLabels := make(map[string]string, len(traefikLabels)+1)
-			for lk, lv := range traefikLabels {
+			replicaLabels := make(map[string]string, len(labels)+1)
+			for lk, lv := range labels {
 				replicaLabels[lk] = lv
 			}
 			if replicas > 1 {
@@ -556,6 +563,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 				EnableTLS:       hasCustomDomain,
 				Network:         "tako-network",
 				MaintenanceMode: req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true",
+				Auth:            domainAuth,
 			}
 			_ = traefik.WriteDynamicConfig(dynamicDir, canonicalCfg)
 			sendLog("Deploy", fmt.Sprintf("Canonical domain routing updated to %s", strings.Join(replicaNames, ", ")), false)
@@ -594,6 +602,19 @@ func (e *Executor) ExecuteDeployWithCallback(
 	sendLog("Live", fmt.Sprintf("Service %s is live and ready to receive traffic!", serviceName), false)
 
 	return nil
+}
+
+// parseDomainAuth reads the basic auth credentials the server sends with a deploy.
+func parseDomainAuth(env map[string]string) (traefik.DomainAuth, error) {
+	raw := strings.TrimSpace(env["_TAKO_DOMAIN_AUTH"])
+	if raw == "" {
+		return nil, nil
+	}
+	var auth traefik.DomainAuth
+	if err := json.Unmarshal([]byte(raw), &auth); err != nil {
+		return nil, fmt.Errorf("invalid _TAKO_DOMAIN_AUTH: %w", err)
+	}
+	return auth, nil
 }
 
 // buildContainerHealthConfig builds a Docker container HealthConfig using protocol-appropriate

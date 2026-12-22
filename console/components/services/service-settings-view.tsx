@@ -11,6 +11,7 @@ import {
   Database,
   Edit2,
   Globe,
+  KeyRound,
   Loader2,
   Play,
   Plus,
@@ -46,6 +47,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { DomainAuthDialog } from "@/components/services/domain-auth-dialog"
 import { MoveServiceDialog } from "@/components/services/move-service-dialog"
 import { PasteEnvDialog } from "@/components/services/paste-env-dialog"
 import { ServiceOperatorNotes } from "@/components/services/service-operator-notes"
@@ -234,6 +236,10 @@ export function ServiceSettingsView({
     domain: string
     dns: DomainDnsResult
   } | null>(null)
+  const [authDomain, setAuthDomain] = React.useState<string | null>(null)
+  // Read from the server's copy: the local list is only updated by edits made here.
+  const domainAuthUsers = (domain: string) =>
+    service.domains?.find((d) => d.domain === domain)?.authUsers ?? []
   const [domainDeleteError, setDomainDeleteError] = React.useState<
     string | null
   >(null)
@@ -1212,6 +1218,7 @@ export function ServiceSettingsView({
                     const entryPoint = domainEntryPoint(dom)
                     const targetContainer = resolveDomainContainer(service, dom)
                     const url = domainUrl(dom)
+                    const isProtected = domainAuthUsers(dom.domain).length > 0
 
                     return (
                       <div
@@ -1242,6 +1249,11 @@ export function ServiceSettingsView({
                                 )}
                               >
                                 {secure ? "HTTPS" : "HTTP"}
+                              </span>
+                            )}
+                            {isProtected && (
+                              <span className="tk-label bg-muted px-1.5 py-0.5 text-foreground">
+                                Password
                               </span>
                             )}
                           </div>
@@ -1279,6 +1291,17 @@ export function ServiceSettingsView({
                         <div className="flex shrink-0 items-center gap-2">
                           <Button
                             type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setAuthDomain(dom.domain)}
+                            aria-label={`Password protection for ${dom.domain}`}
+                            className="gap-1.5 text-xs"
+                          >
+                            <KeyRound className="size-3.5" />
+                            {isProtected ? "Edit password" : "Set password"}
+                          </Button>
+                          <Button
+                            type="button"
                             variant="ghost"
                             size="icon-xs"
                             disabled={dom.isPrimary && domains.length === 1}
@@ -1295,6 +1318,14 @@ export function ServiceSettingsView({
                 </div>
               </div>
 
+              {authDomain && (
+                <DomainAuthDialog
+                  serviceId={service.id}
+                  domain={authDomain}
+                  authUsers={domainAuthUsers(authDomain)}
+                  onClose={() => setAuthDomain(null)}
+                />
+              )}
             </div>
           )}
 

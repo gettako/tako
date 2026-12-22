@@ -14,7 +14,7 @@ func TestWriteComposeRoutes_TwoDomainsTwoContainers(t *testing.T) {
 		{TargetService: "app", TargetPort: 3000, Domains: []string{"siakad.example.com"}, EnableTLS: true},
 		{TargetService: "worker", TargetPort: 4000, Domains: []string{"spmb.example.com"}, EnableTLS: true},
 	}
-	if err := WriteComposeRoutes(dir, "stack", "tako-app-stack", routes, false, func(s string) []string { return hosts[s] }); err != nil {
+	if err := WriteComposeRoutes(dir, "stack", "tako-app-stack", routes, false, nil, func(s string) []string { return hosts[s] }); err != nil {
 		t.Fatal(err)
 	}
 	app := readFile(t, filepath.Join(dir, "stack-app-3000.yml"))
@@ -27,7 +27,7 @@ func TestWriteComposeRoutes_TwoDomainsTwoContainers(t *testing.T) {
 	}
 
 	// Removing a domain rewrites routes and drops the stale file.
-	if err := WriteComposeRoutes(dir, "stack", "tako-app-stack", routes[:1], false, func(s string) []string { return hosts[s] }); err != nil {
+	if err := WriteComposeRoutes(dir, "stack", "tako-app-stack", routes[:1], false, nil, func(s string) []string { return hosts[s] }); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "stack-worker-4000.yml")); !os.IsNotExist(err) {
@@ -40,7 +40,7 @@ func TestWriteComposeRoutes_MissingTargetErrorsWithoutTouchingConfig(t *testing.
 	existing := filepath.Join(dir, "stack.yml")
 	_ = os.WriteFile(existing, []byte("keep"), 0o644)
 	routes := []ComposeRoute{{TargetService: "ghost", TargetPort: 80, Domains: []string{"a.example.com"}}}
-	err := WriteComposeRoutes(dir, "stack", "tako-app-stack", routes, false, func(string) []string { return nil })
+	err := WriteComposeRoutes(dir, "stack", "tako-app-stack", routes, false, nil, func(string) []string { return nil })
 	if err == nil || !strings.Contains(err.Error(), `"ghost"`) {
 		t.Fatalf("want explicit error, got %v", err)
 	}
@@ -52,7 +52,7 @@ func TestWriteComposeRoutes_MissingTargetErrorsWithoutTouchingConfig(t *testing.
 func TestWriteComposeRoutes_LegacyRouteKeepsServiceFileName(t *testing.T) {
 	dir := t.TempDir()
 	routes := []ComposeRoute{{TargetPort: 80, Domains: []string{"old.example.com"}, EnableTLS: true}}
-	if err := WriteComposeRoutes(dir, "stack", "tako-app-stack", routes, false, func(string) []string { return []string{"tako-app-stack-app-1"} }); err != nil {
+	if err := WriteComposeRoutes(dir, "stack", "tako-app-stack", routes, false, nil, func(string) []string { return []string{"tako-app-stack-app-1"} }); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(readFile(t, filepath.Join(dir, "stack.yml")), "http://tako-app-stack-app-1:80") {

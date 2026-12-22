@@ -245,7 +245,7 @@ func TestWriteDynamicConfig_PreviewRanksBelowCanonical(t *testing.T) {
 	}
 	preview, _ := os.ReadFile(filepath.Join(dir, "svc-aaaa1111.yml"))
 	canonical, _ := os.ReadFile(filepath.Join(dir, "svc.yml"))
-	if !strings.Contains(string(preview), "priority: 50") {
+	if !strings.Contains(string(preview), "priority: 99") {
 		t.Errorf("preview route must rank below the canonical one:\n%s", preview)
 	}
 	if !strings.Contains(string(canonical), "priority: 100") {

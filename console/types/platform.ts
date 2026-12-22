@@ -239,6 +239,8 @@ export interface ServiceDomain {
   targetProtocol?: "tcp" | "udp";
   isPrimary?: boolean;
   createdAt?: string;
+  /** Usernames HTTP basic auth lets in. Empty or unset means the domain is open. */
+  authUsers?: string[];
 }
 
 export interface ServiceResourceSpecs {

@@ -148,6 +148,8 @@ type ServiceDomainResponse struct {
 	InternalPath  string `json:"internalPath,omitempty"`
 	TargetService string `json:"targetService,omitempty"`
 	CreatedAt     string `json:"createdAt"`
+	// AuthUsers are the usernames HTTP basic auth lets in. Empty means the domain is open.
+	AuthUsers []string `json:"authUsers,omitempty"`
 	// Ingress is the ingress status of the node serving the domain: active, disabled (no Traefik),
 	// degraded (Traefik down) or unknown. Anything but active means the domain is not routed.
 	Ingress string `json:"ingress,omitempty"`
@@ -659,23 +661,13 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			domainsByService := make(map[string][]string)
 			domainDetailsByService := make(map[string][]ServiceDomainResponse)
-			if rows, err := orch.DB().QueryContext(r.Context(), "SELECT service_id, id, domain, ssl, is_primary, port, path, internal_path, target_service, certificate_type, created_at FROM service_domains"); err == nil {
+			if rows, err := orch.DB().QueryContext(r.Context(), "SELECT service_id, id, domain, ssl, is_primary, port, path, internal_path, target_service, certificate_type, created_at, basic_auth FROM service_domains"); err == nil {
 				for rows.Next() {
 					var sID string
 					var d db.ServiceDomain
-					if err := rows.Scan(&sID, &d.ID, &d.Domain, &d.Ssl, &d.IsPrimary, &d.Port, &d.Path, &d.InternalPath, &d.TargetService, &d.CertificateType, &d.CreatedAt); err == nil {
+					if err := rows.Scan(&sID, &d.ID, &d.Domain, &d.Ssl, &d.IsPrimary, &d.Port, &d.Path, &d.InternalPath, &d.TargetService, &d.CertificateType, &d.CreatedAt, &d.BasicAuth); err == nil {
 						domainsByService[sID] = append(domainsByService[sID], d.Domain)
-						domainDetailsByService[sID] = append(domainDetailsByService[sID], ServiceDomainResponse{
-							ID:            d.ID,
-							Domain:        d.Domain,
-							SSL:           d.Ssl != 0,
-							Primary:       d.IsPrimary != 0,
-							Port:          d.Port,
-							Path:          d.Path,
-							InternalPath:  d.InternalPath,
-							TargetService: d.TargetService,
-							CreatedAt:     d.CreatedAt.Format(time.RFC3339),
-						})
+						domainDetailsByService[sID] = append(domainDetailsByService[sID], newDomainResponse(d))
 					}
 				}
 				_ = rows.Close()
@@ -808,17 +800,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			domainDetails := make([]ServiceDomainResponse, 0, len(domainsDB))
 			for _, d := range domainsDB {
 				domains = append(domains, d.Domain)
-				domainDetails = append(domainDetails, ServiceDomainResponse{
-					ID:            d.ID,
-					Domain:        d.Domain,
-					SSL:           d.Ssl != 0,
-					Primary:       d.IsPrimary != 0,
-					Port:          d.Port,
-					Path:          d.Path,
-					InternalPath:  d.InternalPath,
-					TargetService: d.TargetService,
-					CreatedAt:     d.CreatedAt.Format(time.RFC3339),
-				})
+				domainDetails = append(domainDetails, newDomainResponse(d))
 			}
 
 			envDB, _ := orch.Queries().ListServiceEnvVars(r.Context(), srv.ID)
@@ -1269,6 +1251,12 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			if req.Domains != nil {
+				basicAuth := map[string]string{}
+				if existing, listErr := orch.Queries().ListServiceDomains(r.Context(), id); listErr == nil {
+					for _, d := range existing {
+						basicAuth[d.Domain] = d.BasicAuth
+					}
+				}
 				_, _ = orch.DB().ExecContext(r.Context(), "DELETE FROM service_domains WHERE service_id = ?", id)
 				for _, d := range *req.Domains {
 					domName := strings.TrimSpace(strings.ToLower(d.Domain))
@@ -1304,6 +1292,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						CertificateType: "letsencrypt",
 						TargetService:   target,
 					})
+					if auth := basicAuth[domName]; auth != "" {
+						_, _ = orch.DB().ExecContext(r.Context(), "UPDATE service_domains SET basic_auth = ? WHERE service_id = ? AND domain = ?", auth, id, domName)
+					}
 				}
 				orch.RequestPlaceholderSync(srv.NodeID)
 				if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
@@ -1316,17 +1307,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			domainDetails := make([]ServiceDomainResponse, len(domains))
 			for i, d := range domains {
 				domainStrings[i] = d.Domain
-				domainDetails[i] = ServiceDomainResponse{
-					ID:            d.ID,
-					Domain:        d.Domain,
-					SSL:           d.Ssl != 0,
-					Primary:       d.IsPrimary != 0,
-					Port:          d.Port,
-					Path:          d.Path,
-					InternalPath:  d.InternalPath,
-					TargetService: d.TargetService,
-					CreatedAt:     d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-				}
+				domainDetails[i] = newDomainResponse(d)
 			}
 			envVars, _ := orch.Queries().ListServiceEnvVars(r.Context(), id)
 			envResponses := make([]ServiceEnvVarResponse, len(envVars))
@@ -1421,6 +1402,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.Post("/{id}/domains", handleCreateServiceDomain(orch))
 		r.Post("/{id}/domains/dns-check", handleCheckServiceDomainDNS(orch))
 		r.Delete("/{id}/domains/{domainId}", handleDeleteServiceDomain(orch))
+		r.With(RequireAdmin).Put("/{id}/domains/{domainId}/auth", handleSetServiceDomainAuth(orch))
 		r.Patch("/{id}/domains/{domainId}/primary", handleSetServiceDomainPrimary(orch))
 
 		// POST /api/v1/services/{id}/deploy

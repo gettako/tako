@@ -674,7 +674,7 @@ func TestExecuteDeploy_StalePreviewDoesNotOutrankCanonicalRoute(t *testing.T) {
 	if err != nil {
 		t.Fatalf("canonical file missing: %v", err)
 	}
-	if !strings.Contains(string(old), "priority: 50") || !strings.Contains(string(live), "priority: 100") {
+	if !strings.Contains(string(old), "priority: 99") || !strings.Contains(string(live), "priority: 100") {
 		t.Fatalf("old revision must rank below the live canonical route.\nold:\n%s\nlive:\n%s", old, live)
 	}
 	if !strings.Contains(string(live), "-r0") && !strings.Contains(string(live), "22222222") {

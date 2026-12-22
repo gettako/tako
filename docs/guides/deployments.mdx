@@ -87,6 +87,25 @@ TAKO drops only that binding, keeps the other published ports, and names
 the dropped binding in the deploy log. HTTP and HTTPS traffic is routed
 by domain name, so web services do not need host ports at all.
 
+### Password-protect a domain
+
+An admin can put a username and password in front of a domain: open
+**Service Settings → Domains & Routing → Set password** and add one or more
+users. Traefik asks for the credentials before a request reaches your app,
+and strips them, so the app never sees them. The change applies without a
+redeploy.
+
+- The `sslip.io` addresses TAKO adds itself, previews of older deployments
+  included, take the primary domain's users. If the primary domain is open
+  and already serves the whole app, they stay open too.
+- TAKO stores bcrypt hashes and cannot show a password again. Set a new one
+  if it is lost.
+- `sslip.io` addresses and domains without TLS are plain HTTP, so the
+  password travels unencrypted there.
+- A published host port bypasses Traefik, and the password with it.
+- The node's agent must be up to date. TAKO refuses to protect a domain on a
+  node that would leave it open.
+
 ---
 
 ## Health checks and rollbacks

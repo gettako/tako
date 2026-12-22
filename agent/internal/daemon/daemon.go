@@ -976,6 +976,17 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
+		if action == DomainAuthProbeAction {
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: true, Message: "supported"},
+				},
+			})
+			return
+		}
+
 		if strings.HasPrefix(action, SyncRoutesActionPrefix) {
 			dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
 			if dynamicDir == "" {
@@ -1216,6 +1227,10 @@ func (d *Daemon) PruneDanglingImages(ctx context.Context) {
 // routing in place without restarting containers or triggering a full redeploy.
 const SyncRoutesActionPrefix = "sync-routes:"
 
+// DomainAuthProbeAction lets the server ask whether this agent applies basic auth to routes. An
+// agent without it would write the same routes open.
+const DomainAuthProbeAction = "domain-auth-probe"
+
 type routeSyncPayload struct {
 	ServiceName     string   `json:"serviceName"`
 	Domains         []string `json:"domains"`
@@ -1227,6 +1242,7 @@ type routeSyncPayload struct {
 	Routes []traefik.ComposeRoute `json:"routes,omitempty"`
 	// PathRoutes are domains restricted to a path prefix, kept out of Domains.
 	PathRoutes []traefik.PathRoute `json:"pathRoutes,omitempty"`
+	Auth       traefik.DomainAuth  `json:"auth,omitempty"`
 }
 
 // ApplyRouteSyncAction decodes a sync-routes action payload and writes or removes the
@@ -1286,7 +1302,7 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 			}
 			return dockerCli.ResolveComposeService(ctx, project, service)
 		}
-		return traefik.WriteComposeRoutes(dynamicDir, serviceName, containerHost, payload.Routes, payload.MaintenanceMode, resolve)
+		return traefik.WriteComposeRoutes(dynamicDir, serviceName, containerHost, payload.Routes, payload.MaintenanceMode, payload.Auth, resolve)
 	}
 
 	cfg := traefik.RouteConfig{
@@ -1301,6 +1317,10 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 		Network:         "tako-network",
 		HealthCheckPath: payload.HealthCheckPath,
 		MaintenanceMode: payload.MaintenanceMode,
+		Auth:            payload.Auth,
+	}
+	if err := traefik.SyncPreviewAuth(dynamicDir, serviceName, payload.Auth); err != nil {
+		return err
 	}
 	return traefik.WriteDynamicConfig(dynamicDir, cfg)
 }

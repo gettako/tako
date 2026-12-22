@@ -222,6 +222,11 @@ func (e *Executor) executeComposeDeploy(
 		sendLog("Routing", msg, true)
 		return fmt.Errorf("compose domain routing failed: %s", msg)
 	}
+	domainAuth, err := parseDomainAuth(req.GetEnvVars())
+	if err != nil {
+		sendLog("Routing", err.Error(), true)
+		return err
+	}
 	// Per-domain compose targets (one route per target service and port).
 	if raw := strings.TrimSpace(req.GetEnvVars()["_TAKO_DOMAIN_ROUTES"]); raw != "" {
 		var routes []traefik.ComposeRoute
@@ -245,7 +250,7 @@ func (e *Executor) executeComposeDeploy(
 			return err
 		}
 		maintenance := req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true"
-		if err := traefik.WriteComposeRoutes(dynamicDir, serviceName, projectName, routes, maintenance, resolve); err != nil {
+		if err := traefik.WriteComposeRoutes(dynamicDir, serviceName, projectName, routes, maintenance, domainAuth, resolve); err != nil {
 			sendLog("Routing", fmt.Sprintf("Domain routing failed: %v", err), true)
 			return fmt.Errorf("compose domain routing failed: %w", err)
 		}
@@ -270,6 +275,7 @@ func (e *Executor) executeComposeDeploy(
 			EnableTLS:       hasCustomDomain,
 			Network:         "tako-network",
 			MaintenanceMode: req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true",
+			Auth:            domainAuth,
 		})
 	}
 

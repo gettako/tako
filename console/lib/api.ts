@@ -133,6 +133,7 @@ export interface ApiDomain {
   internalPath?: string;
   targetService?: string;
   createdAt: string;
+  authUsers?: string[];
 }
 
 export interface ApiServiceEnvVar {

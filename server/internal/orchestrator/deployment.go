@@ -8,8 +8,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strings"
 	"sync"
@@ -896,6 +898,8 @@ type ServiceRouteSyncPayload struct {
 	Routes []ComposeRoute `json:"routes,omitempty"`
 	// PathRoutes are domains restricted to a path prefix; they are not in Domains.
 	PathRoutes []PathRoute `json:"pathRoutes,omitempty"`
+	// Auth maps hosts to basic auth credentials; "*" covers the hosts Tako adds itself.
+	Auth map[string][]string `json:"auth,omitempty"`
 }
 
 // SyncServiceRoutes pushes the service's current domains and maintenance state directly to the
@@ -974,7 +978,12 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 		}
 	}
 
+	auth, err := o.serviceDomainAuth(ctx, srv, domainsDB)
+	if err != nil {
+		return err
+	}
 	payload := ServiceRouteSyncPayload{
+		Auth:            auth,
 		ServiceName:     srv.Slug,
 		Domains:         domainList,
 		PathRoutes:      pathRoutes,
@@ -1257,6 +1266,19 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			},
 		}
 
+		failBeforeDispatch := func(reason string) {
+			_ = o.queries.AppendDeploymentLog(bgCtx, db.AppendDeploymentLogParams{
+				ID:     depID,
+				Logs:   fmt.Sprintf("[%s] Error: %s\n", time.Now().Format("15:04:05"), reason),
+				Status: "failed",
+				Steps:  "[]",
+			})
+			_ = o.queries.UpdateServiceStatus(bgCtx, db.UpdateServiceStatusParams{
+				ID:     srv.ID,
+				Status: "error",
+			})
+		}
+
 		doneCh := make(chan struct{})
 		var doneOnce sync.Once
 
@@ -1483,6 +1505,15 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			b, _ := json.Marshal(pathRoutes)
 			envMap["_TAKO_PATH_ROUTES"] = string(b)
 		}
+		auth, authErr := o.serviceDomainAuth(pipeCtx, srv, domainsDB)
+		if authErr != nil {
+			failBeforeDispatch("Domains need basic auth: " + authErr.Error())
+			return
+		}
+		if auth != nil {
+			b, _ := json.Marshal(auth)
+			envMap["_TAKO_DOMAIN_AUTH"] = string(b)
+		}
 		replicas := srv.Replicas
 		if replicas < 1 {
 			replicas = 1
@@ -1526,17 +1557,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			},
 		}:
 		case <-time.After(5 * time.Second):
-			logMsg := fmt.Sprintf("[%s] Error: Agent task queue full\n", time.Now().Format("15:04:05"))
-			_ = o.queries.AppendDeploymentLog(bgCtx, db.AppendDeploymentLogParams{
-				ID:     depID,
-				Logs:   logMsg,
-				Status: "failed",
-				Steps:  "[]",
-			})
-			_ = o.queries.UpdateServiceStatus(bgCtx, db.UpdateServiceStatusParams{
-				ID:     srv.ID,
-				Status: "error",
-			})
+			failBeforeDispatch("Agent task queue full")
 			return
 		}
 
@@ -1574,6 +1595,14 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				})
 				if finalStatus == "live" {
 					o.clearImageCheck(bgCtx, srv.ID)
+					// The agent wrote routes with the credentials from the start of the deploy.
+					if doms, err := o.queries.ListServiceDomains(bgCtx, srv.ID); err == nil {
+						if now, err := domainAuth(doms, composeSrv); err == nil && !reflect.DeepEqual(now, auth) {
+							if err := o.SyncServiceRoutes(bgCtx, srv.ID); err != nil {
+								log.Printf("[tako-server] basic auth of %s changed during its deploy and was not applied: %v", srv.Slug, err)
+							}
+						}
+					}
 					// Only one deployment serves traffic; older live ones stay as rollback targets.
 					_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET status = 'superseded' WHERE service_id = ? AND id != ? AND status = 'live'", srv.ID, depID)
 					if curDep.CommitHash != "" {
