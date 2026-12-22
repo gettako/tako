@@ -218,6 +218,57 @@ func TestBackupAlerts(t *testing.T) {
 	rig.expect(rig.run(1), "The cluster snapshot works again", "The cluster snapshot is up to date again")
 }
 
+// #296: turning a schedule off ends its alerts, but nothing was backed up.
+func TestTurningABackupScheduleOffIsNoRecovery(t *testing.T) {
+	rig := newAlertRig(t)
+	silent := func(rules ...string) {
+		t.Helper()
+		rig.expect(rig.run(3))
+		for _, id := range rules {
+			if rule := rig.rule(id); len(rule.Firing) != 0 {
+				t.Fatalf("%s still fires: %+v", id, rule)
+			}
+		}
+	}
+	rig.set("backup_schedule", map[string]any{"enabled": true, "frequency": "daily"})
+	rig.add(5, nil)
+	recordSnapshotFailure(context.Background(), rig.orch, fmt.Errorf("disk full"))
+	rig.expect(rig.run(1), "The cluster snapshot failed", "The cluster snapshot is overdue")
+	rig.set("backup_schedule", map[string]any{"enabled": false, "frequency": "daily"})
+	silent(ruleBackupFailed, ruleBackupOverdue)
+
+	// One volume of this service is late, the other one is fine.
+	at := func(age time.Duration) string { return rig.now.Add(-age).Format(time.RFC3339) }
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, status) VALUES ('s', 'p', 'n1', 'web', 'web', 'stopped')`)
+	for _, volume := range []string{"late", "fine"} {
+		rig.exec(`INSERT INTO service_volume_backup_configs (id, service_id, volume_source, volume_target, enabled, cron_schedule, last_backup_status) VALUES (?1, 's', ?1, '/d', 1, '0 3 * * *', 'completed')`, volume)
+	}
+	backup := func(volume, status, at string) {
+		rig.exec(`INSERT INTO service_volume_backups (id, service_id, volume_source, volume_target, filename, status, storage_source, completed_at) VALUES (?1 || ?2 || ?3, 's', ?1, '/d', 'f', ?2, 'local', ?3)`, volume, status, at)
+		rig.exec(`UPDATE service_volume_backup_configs SET last_backup_status = ?2 WHERE id = ?1`, volume, status)
+	}
+	disable := func(volume string) {
+		rig.exec(`UPDATE service_volume_backup_configs SET enabled = 0, updated_at = ?2 WHERE id = ?1`, volume, rig.now.Format(time.DateTime))
+	}
+	backup("late", "completed", at(100*time.Hour))
+	backup("fine", "completed", at(0))
+	rig.expect(rig.run(1), "service web is overdue")
+	disable("late")
+	silent(ruleBackupOverdue)
+
+	// The plan that is left still tells when it fails and when it works again.
+	backup("fine", "failed", at(0))
+	rig.expect(rig.run(1), "service web failed")
+	backup("fine", "completed", at(0))
+	rig.expect(rig.run(1), "service web works again")
+	rig.now = rig.now.Add(2 * alertCooldown)
+	backup("fine", "failed", at(0))
+	rig.expect(rig.run(1), "service web failed")
+	disable("fine")
+	silent(ruleBackupFailed)
+}
+
 func TestDisabledRuleAndDeletedTargetStaySilent(t *testing.T) {
 	rig := newAlertRig(t)
 	rig.disk(95)

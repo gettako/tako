@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -259,6 +260,18 @@ func TestOTAResumeAfterAnUnrelatedRestartLeavesNodesAlone(t *testing.T) {
 	c.Resume(context.Background())
 	if r := c.Current(); r.State != "failed" {
 		t.Fatalf("%+v", r)
+	}
+}
+
+// #369
+func TestOTARunHasNoEndWhileItRuns(t *testing.T) {
+	run := OTARun{ID: "ota-1", State: "running", StartedAt: time.Now(), Nodes: []OTANode{{NodeID: "w1", State: otaPending}}}
+	if b, _ := json.Marshal(run); strings.Contains(string(b), "0001-01-01") {
+		t.Errorf("a time that has not come yet is sent: %s", b)
+	}
+	run.FinishedAt = time.Now()
+	if b, _ := json.Marshal(run); !strings.Contains(string(b), "finishedAt") {
+		t.Errorf("no end: %s", b)
 	}
 }
 

@@ -123,6 +123,35 @@ func TestHealthHistoryStoresChangesOnly(t *testing.T) {
 	}
 }
 
+// #295: the reason can change while the service stays down.
+func TestHealthHistoryKeepsTheReasonCurrent(t *testing.T) {
+	for _, restarted := range []bool{false, true} {
+		rig := newHealthRig(t)
+		rig.check(box("1"))
+		rig.exec(`UPDATE services SET status = 'unhealthy' WHERE id = 's'`)
+		rig.now = rig.now.Add(TelemetryFreshness + time.Second)
+		rig.check()
+		down := rig.history()[1]
+		if down.Detail != "Node alpha is offline" {
+			t.Fatalf("change = %+v", down)
+		}
+		if restarted {
+			rig.restart()
+			rig.orch.telemetry = NewTelemetryStore()
+		}
+		rig.exec(`UPDATE services SET status = 'healthy' WHERE id = 's'`) // the node is back, the container is not
+		rig.now = rig.now.Add(time.Minute)
+		rig.check()
+		rig.expect("running down")
+		if last := rig.history()[1]; last.Detail != "No container is running" || !last.At.Equal(down.At) {
+			t.Errorf("restarted %v: change = %+v, down since %v", restarted, last, down.At)
+		}
+		if c, _ := rig.orch.CurrentHealth("s"); c.Detail != "No container is running" {
+			t.Errorf("restarted %v: current = %+v", restarted, c)
+		}
+	}
+}
+
 func TestHealthHistoryKeepsARestartBetweenTwoChecks(t *testing.T) {
 	rig := newHealthRig(t)
 	c := box("1")
