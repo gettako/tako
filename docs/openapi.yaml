@@ -9,10 +9,10 @@ info:
 servers:
 - url: /
   description: Tako master host
-- url: https://api.gettako.dev
-  description: Production API
 security:
 - cookieAuth: []
+- bearerAuth: []
+- tokenQuery: []
 paths:
   /health:
     get:
@@ -158,7 +158,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ServerDetail'
+                $ref: '#/components/schemas/Server'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -187,7 +187,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ServerDetail'
+                $ref: '#/components/schemas/Server'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -283,7 +283,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ServerDetail'
+                $ref: '#/components/schemas/Server'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -308,7 +308,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ServerDetail'
+                $ref: '#/components/schemas/Server'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -951,7 +951,7 @@ paths:
   /api/v1/events/nodes:
     get:
       summary: Node real-time SSE event stream
-      description: Streams real-time Server-Sent Events containing node connectivity, heartbeats, and resource metrics.
+      description: 'Streams the state and the resource use of the nodes as Server-Sent Events. Each event is a line `event: <name>` and a line `data: <JSON>`; `x-events` lists them with the schema of their data. A client that falls behind is disconnected and gets the first event again when it reconnects.'
       operationId: streamNodeEvents
       tags:
       - Events
@@ -964,10 +964,61 @@ paths:
                 type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+      x-events:
+        snapshot:
+          description: All nodes, sent first.
+          type: array
+          items:
+            $ref: '#/components/schemas/Server'
+        node.status_changed:
+          type: object
+          required:
+          - node_id
+          - status
+          properties:
+            node_id:
+              type: string
+            name:
+              type: string
+            status:
+              type: string
+          description: A node came online or went offline, was drained or deleted.
+        node.metrics:
+          type: object
+          description: A heartbeat of a node.
+          required:
+          - node_id
+          properties:
+            node_id:
+              type: string
+            cpu_percent:
+              type: number
+            memory_used_mb:
+              type: integer
+            disk_used_gb:
+              type: number
+            network_rx_kbps:
+              type: number
+            network_tx_kbps:
+              type: number
+            timestamp:
+              type: integer
+              description: Unix seconds.
+            containers:
+              type:
+              - array
+              - 'null'
+              items:
+                type: object
+                additionalProperties: true
+        heartbeat:
+          type: object
+          properties: {}
+          description: Every 15 seconds. A client that misses several should reconnect.
   /api/v1/events/services:
     get:
       summary: Service real-time SSE event stream
-      description: Streams service status changes emitted by deployments, autoscaling, and node liveness transitions.
+      description: 'Streams changes of services by deployments, autoscaling and node state as Server-Sent Events. Each event is a line `event: <name>` and a line `data: <JSON>`; `x-events` lists them with the schema of their data. A client that falls behind is disconnected and gets the first event again when it reconnects.'
       operationId: streamServiceEvents
       tags:
       - Events
@@ -980,6 +1031,43 @@ paths:
                 type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+      x-events:
+        ready:
+          type: object
+          properties: {}
+          description: The stream is open, sent first.
+        services:
+          type: object
+          description: Something changed on the service. Read it again for its full state.
+          required:
+          - service_id
+          properties:
+            service_id:
+              type: string
+            project_id:
+              type: string
+            node_id:
+              type: string
+            name:
+              type: string
+            slug:
+              type: string
+            status:
+              type: string
+            replicas:
+              type: integer
+            scaled_event:
+              type: string
+              enum:
+              - up
+              - down
+            reason:
+              type: string
+              description: Why it was scaled.
+        heartbeat:
+          type: object
+          properties: {}
+          description: Every 15 seconds. A client that misses several should reconnect.
   /api/v1/services:
     get:
       summary: List services
@@ -1057,11 +1145,11 @@ paths:
           type: string
       responses:
         '200':
-          description: Service detail configuration
+          description: The service
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ServiceDetail'
+                $ref: '#/components/schemas/Service'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -1480,7 +1568,7 @@ paths:
   /api/v1/services/{id}/env:
     get:
       summary: Get environment variables
-      description: Returns runtime environment variables and build arguments. Secrets are masked by default.
+      description: Returns the environment variables. Secrets are masked.
       operationId: getServiceEnv
       tags:
       - Services
@@ -1490,13 +1578,22 @@ paths:
         required: true
         schema:
           type: string
+      - name: include_shared
+        in: query
+        required: false
+        description: Add the variables that the service inherits from its project.
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
-          description: Environment variables and build arguments
+          description: Environment variables
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ServiceEnv'
+                type: array
+                items:
+                  $ref: '#/components/schemas/EnvVar'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '403':
@@ -1505,7 +1602,7 @@ paths:
           $ref: '#/components/responses/NotFoundError'
     put:
       summary: Update environment variables
-      description: Encrypts and saves runtime environment variables and build arguments for a service.
+      description: Replaces the environment variables of a service. A value sent back as the mask keeps what is stored.
       operationId: updateServiceEnv
       tags:
       - Services
@@ -1520,14 +1617,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateServiceEnvRequest'
+              type: array
+              items:
+                $ref: '#/components/schemas/EnvVarInput'
       responses:
         '200':
-          description: Environment updated successfully
+          description: The saved variables
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ServiceEnv'
+                type: array
+                items:
+                  $ref: '#/components/schemas/EnvVar'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -1920,7 +2021,7 @@ paths:
   /api/v1/services/{id}/health-history:
     get:
       summary: Get the health history of a service
-      description: Returns every change of health in the last seven days and the uptime over 24 hours and 7 days. States are `running`, `restarting`, `unhealthy`, `down`, `stopped`, `deploying` and `unknown`, the last for time the master itself was not running. Uptime is the share of time running out of the time running, restarting, unhealthy or down, so stopping a service or deploying it does not lower it.
+      description: Returns every change of health in the last seven days and the uptime over 24 hours and 7 days. States are `running`, `restarting`, `unhealthy`, `down`, `stopped`, `deploying`, `maintenance` and `unknown`, the last for time the master itself was not running. Uptime is the share of time running out of the time running, restarting, unhealthy or down, so stopping a service, deploying it or putting it into maintenance does not lower it.
       operationId: getServiceHealthHistory
       tags:
       - Services
@@ -1936,26 +2037,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                required:
-                - changes
-                properties:
-                  uptime24h:
-                    type: number
-                  uptime7d:
-                    type: number
-                  changes:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        state:
-                          type: string
-                        detail:
-                          type: string
-                        at:
-                          type: string
-                          format: date-time
+                $ref: '#/components/schemas/ServiceHealthHistory'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -2079,7 +2161,7 @@ paths:
   /api/v1/services/{id}/backup:
     get:
       summary: Get service backup configuration
-      description: Retrieves backup schedule and S3 destination for the service.
+      description: Returns the backup plans of the service, an empty list when it has none.
       operationId: getServiceBackupConfig
       tags:
       - Services
@@ -2091,14 +2173,20 @@ paths:
           type: string
       responses:
         '200':
-          description: Service backup configuration
+          description: The backup plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServiceBackupConfig'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
     put:
       summary: Update service backup configuration
-      description: Updates backup schedule, frequency, retention, and target S3 bucket for the service.
+      description: Replaces the backup plans of the service.
       operationId: updateServiceBackupConfig
       tags:
       - Services
@@ -2113,10 +2201,18 @@ paths:
         content:
           application/json:
             schema:
-              type: object
+              type: array
+              items:
+                $ref: '#/components/schemas/ServiceBackupConfig'
       responses:
         '200':
-          description: Updated service backup configuration
+          description: The saved backup plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServiceBackupConfig'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -2125,7 +2221,7 @@ paths:
           $ref: '#/components/responses/NotFoundError'
     post:
       summary: Trigger on-demand service backup snapshot
-      description: Creates a snapshot archive of the service and uploads it to the configured S3 bucket.
+      description: Backs up the service now, by a plan or, when it has none, with default settings. The fields of the body replace those of the plan.
       operationId: triggerServiceBackup
       tags:
       - Services
@@ -2137,11 +2233,62 @@ paths:
           type: string
       responses:
         '200':
-          description: Backup snapshot trigger result
+          description: The backup was made
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  message:
+                    type: string
+                  filename:
+                    type: string
+                  sizeBytes:
+                    type: integer
+                  sizeMb:
+                    type: number
+                  checksum:
+                    type: string
+                  s3Synced:
+                    type: boolean
+                  bucketId:
+                    type: string
+                  lastBackup:
+                    type: string
+                  databaseType:
+                    type: string
+                  hasDbDump:
+                    type: boolean
+                  container:
+                    type: string
+                  planName:
+                    type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                backupId:
+                  type: string
+                  description: Id of the plan.
+                targetContainer:
+                  type: string
+                databaseType:
+                  type: string
+                databaseName:
+                  type: string
+                databaseUser:
+                  type: string
+                destinationBucketId:
+                  type: string
   /api/v1/services/{id}/deployments/{deploymentId}/cancel:
     post:
       summary: Cancel a service deployment
@@ -2777,10 +2924,12 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
   /api/v1/projects/{id}:
     get:
       summary: Project detail
-      description: Retrieves project details alongside its associated services.
+      description: Retrieves a project with the number of its services. The services are in GET /api/v1/services.
       operationId: getProject
       tags:
       - Projects
@@ -2792,11 +2941,11 @@ paths:
           type: string
       responses:
         '200':
-          description: Project details and child services
+          description: The project
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProjectDetail'
+                $ref: '#/components/schemas/Project'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -2832,9 +2981,11 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
     delete:
       summary: Delete project
-      description: Deletes a project and terminates all child services and deployments.
+      description: 'Deletes a project. A project that still has services is refused with 400, unless `cascade` is true: then its services, their domains and their variables are deleted too, and their containers are removed.'
       operationId: deleteProject
       tags:
       - Projects
@@ -2844,9 +2995,16 @@ paths:
         required: true
         schema:
           type: string
+      - name: cascade
+        in: query
+        required: false
+        description: Delete the services of the project too.
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
-          description: Project and associated services deleted
+          description: Project deleted
           content:
             application/json:
               schema:
@@ -2888,6 +3046,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
   /api/v1/projects/{id}/env:
     get:
       summary: List project shared environment variables
@@ -2909,7 +3069,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/EnvVar'
+                  $ref: '#/components/schemas/ProjectEnvVar'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -2942,7 +3102,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/EnvVar'
+                  $ref: '#/components/schemas/ProjectEnvVar'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -2998,7 +3158,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LoginResponse'
+                oneOf:
+                - $ref: '#/components/schemas/LoginResponse'
+                - type: object
+                  required:
+                  - requiresTwoFactor
+                  properties:
+                    requiresTwoFactor:
+                      type: boolean
+                  description: The password is right. Send the request again with `totpCode`.
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -3072,23 +3240,31 @@ paths:
   /api/v1/auth/me:
     get:
       summary: Current session profile
-      description: Retrieves the currently authenticated administrator profile and security settings.
+      description: Returns the signed-in user.
       operationId: getCurrentUser
       tags:
       - Auth
       responses:
         '200':
-          description: Profile of authenticated administrator
+          description: The signed-in user
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminUser'
+                type: object
+                required:
+                - authenticated
+                - user
+                properties:
+                  authenticated:
+                    type: boolean
+                  user:
+                    $ref: '#/components/schemas/AdminUser'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/auth/profile:
     put:
       summary: Update administrator profile
-      description: Updates profile details such as email for the authenticated administrator.
+      description: Changes name, address, handle and time zone of the signed-in user.
       operationId: updateProfile
       tags:
       - Auth
@@ -3513,7 +3689,7 @@ paths:
   /api/v1/audit-logs:
     get:
       summary: Query audit logs
-      description: Retrieves paginated audit log events ordered by ULID timestamp.
+      description: Returns the audit log, newest entries first. Only the server writes it.
       operationId: listAuditLogs
       tags:
       - Audit Logs
@@ -3533,40 +3709,35 @@ paths:
       responses:
         '200':
           description: Audit log entries
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-    post:
-      summary: Create audit log entry
-      description: Records an event in the system audit trail.
-      operationId: createAuditLog
-      tags:
-      - Audit Logs
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-      responses:
-        '201':
-          description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditLogEntry'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/settings:
     get:
       summary: List all settings
-      description: Returns current master configuration settings.
+      description: Returns the settings by key. Passwords and tokens are masked; members get only the settings that they may read.
       operationId: listSettings
       tags:
       - Settings
       responses:
         '200':
           description: System settings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+                additionalProperties: true
         '401':
           $ref: '#/components/responses/UnauthorizedError'
     post:
       summary: Create or update settings
-      description: Stores system settings key-value pairs.
+      description: Saves several settings by key, all of them or none.
       operationId: createSettings
       tags:
       - Settings
@@ -3576,11 +3747,25 @@ paths:
           application/json:
             schema:
               type: object
+              properties: {}
+              additionalProperties: true
       responses:
         '200':
-          description: Operation succeeded
+          description: All settings are saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          description: Not saved, or saved but not in use yet. `error` says which.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/settings/{key}:
     get:
       summary: Get setting by key
@@ -3619,11 +3804,24 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+              - value
+              properties:
+                value:
+                  description: The setting, of any type.
       responses:
         '200':
           description: Operation succeeded
+        '400':
+          $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          description: Not saved, or saved but not in use yet. `error` says which.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/settings/domain/verify:
     post:
       summary: Verify domain DNS resolution
@@ -3714,7 +3912,7 @@ paths:
   /api/v1/settings/notifications/test:
     post:
       summary: Test notification channel
-      description: Dispatches a sample notification payload to Discord, Slack, or webhook endpoints.
+      description: Sends a test message to every channel in the body, saved or not. A bot token sent back as the mask is the saved one.
       operationId: testNotificationChannel
       tags:
       - Settings
@@ -3724,13 +3922,74 @@ paths:
           application/json:
             schema:
               type: object
+              properties:
+                webhookUrl:
+                  type: string
+                  description: Discord webhook.
+                slackWebhookUrl:
+                  type: string
+                telegramBotToken:
+                  type: string
+                telegramChatId:
+                  type: string
       responses:
         '200':
-          description: Notification dispatched successfully
+          description: At least one channel took it. `message` names those that did not.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                - message
+                - results
+                properties:
+                  ok:
+                    type: boolean
+                  message:
+                    type: string
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NotificationChannelResult'
         '400':
-          $ref: '#/components/responses/BadRequestError'
+          description: No channel to test
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                - error
+                properties:
+                  ok:
+                    type: boolean
+                  error:
+                    type: string
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NotificationChannelResult'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '502':
+          description: No channel took it. `error` gives the reason for each.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                - error
+                properties:
+                  ok:
+                    type: boolean
+                  error:
+                    type: string
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NotificationChannelResult'
   /api/v1/system/database:
     get:
       summary: Get the size of the SQLite database
@@ -3807,11 +4066,36 @@ paths:
                   description: Update even while deployments are running.
       responses:
         '200':
-          description: Update process initiated
-        '409':
-          description: Deployments are still running (code deployments_in_progress). Repeat with force true to update anyway.
+          description: At least one node accepted the update. `success` is false and `message` names the others when some did not.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemUpdateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '409':
+          description: Deployments are still running (code deployments_in_progress). Repeat with force true to update anyway.
+        '502':
+          description: No node accepted the update
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - error
+                - status
+                - nodes
+                properties:
+                  error:
+                    type: string
+                  status:
+                    type: integer
+                  nodes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NodeUpdateResult'
   /api/v1/system/ota:
     get:
       summary: Get the latest cluster update run
@@ -3994,9 +4278,18 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+              - code
+              properties:
+                code:
+                  type: string
       responses:
-        '200':
-          description: GitHub App configured successfully
+        '201':
+          description: GitHub App configured, without its secrets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GitHubApp'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/github/app:
@@ -4009,6 +4302,19 @@ paths:
       responses:
         '200':
           description: GitHub App status
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/GitHubApp'
+                - type: object
+                  required:
+                  - connected
+                  properties:
+                    connected:
+                      type: boolean
+                      enum:
+                      - false
         '401':
           $ref: '#/components/responses/UnauthorizedError'
     delete:
@@ -4044,6 +4350,37 @@ paths:
       responses:
         '200':
           description: Rules and failed deliveries
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - rules
+                - deliveryFailures
+                properties:
+                  rules:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AlertRuleStatus'
+                  deliveryFailures:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - channel
+                      - title
+                      - error
+                      - failedAt
+                      properties:
+                        channel:
+                          type: string
+                        title:
+                          type: string
+                        error:
+                          type: string
+                        failedAt:
+                          type: string
+                          format: date-time
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/alerts/rules:
@@ -4065,25 +4402,41 @@ paths:
                 rules:
                   type: array
                   items:
-                    type: object
-                    required:
-                    - id
-                    - enabled
-                    properties:
-                      id:
-                        type: string
-                        enum: [node_disk, node_memory, node_offline, service_down, backup_failed, backup_overdue]
-                      enabled:
-                        type: boolean
-                      threshold:
-                        type: number
-                        description: Percent, for node_disk and node_memory
-                      minutes:
-                        type: integer
-                        description: How long it has to last, for the node and service rules
+                    $ref: '#/components/schemas/AlertRule'
       responses:
         '200':
           description: The rules after the change
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - rules
+                - deliveryFailures
+                properties:
+                  rules:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AlertRuleStatus'
+                  deliveryFailures:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - channel
+                      - title
+                      - error
+                      - failedAt
+                      properties:
+                        channel:
+                          type: string
+                        title:
+                          type: string
+                        error:
+                          type: string
+                        failedAt:
+                          type: string
+                          format: date-time
         '400':
           description: Unknown rule, or a value out of range
         '401':
@@ -4326,6 +4679,15 @@ components:
       in: cookie
       name: tako_session
       description: Session cookie set after successful authentication
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: The `token` of the login answer.
+    tokenQuery:
+      type: apiKey
+      in: query
+      name: token
+      description: The same token, for clients that cannot set headers such as EventSource and WebSocket.
   parameters:
     ServerId:
       name: id
@@ -4431,6 +4793,12 @@ components:
           type: array
           items:
             type: string
+      required:
+      - fromProjectId
+      - toProjectId
+      - gained
+      - lost
+      - changed
     CronJob:
       type: object
       required:
@@ -4521,18 +4889,17 @@ components:
       - clientIp
       - method
       - path
+      - protocol
       - statusCode
       - durationMs
       - routerName
       - serviceName
+      - userAgent
       properties:
         timestamp:
           type: string
         clientIp:
           type: string
-        country:
-          type: string
-          description: ISO country code of the visitor. Present only when visitor countries are on and a database is installed.
         method:
           type: string
         path:
@@ -4549,6 +4916,15 @@ components:
           type: string
         userAgent:
           type: string
+        nodeId:
+          type: string
+        nodeName:
+          type: string
+        host:
+          type: string
+        country:
+          type: string
+          description: ISO country code of the visitor. Present only when visitor countries are on and a database is installed.
     SuccessResponse:
       type: object
       required:
@@ -4563,229 +4939,98 @@ components:
     ErrorResponse:
       type: object
       required:
-      - code
-      - message
+      - error
       properties:
+        error:
+          type: string
+          description: What went wrong, in words.
+          example: project not found
+        status:
+          type: integer
+          description: The HTTP status again.
+          example: 404
         code:
           type: string
-          example: NOT_FOUND
-        message:
-          type: string
-          example: Resource was not found.
-        details:
-          type:
-          - object
-          - 'null'
-          additionalProperties: true
+          description: Names the reasons a client can act on.
+          example: no_ingress
     UserRole:
       type: string
       enum:
       - admin
       - member
       example: member
-    User:
-      type: object
-      required:
-      - id
-      - email
-      - name
-      - role
-      - two_factor_enabled
-      - passkeys_enabled
-      - created_at
-      properties:
-        id:
-          type: string
-          example: usr_01h8x123
-        email:
-          type: string
-          format: email
-          example: dev@gettako.dev
-        name:
-          type: string
-          example: Alex Developer
-        role:
-          $ref: '#/components/schemas/UserRole'
-        two_factor_enabled:
-          type: boolean
-          example: false
-        passkeys_enabled:
-          type: boolean
-          example: false
-        created_at:
-          type: string
-          format: date-time
-          example: '2026-09-30T10:00:00Z'
-    UpdateUserRoleRequest:
-      type: object
-      required:
-      - role
-      properties:
-        role:
-          $ref: '#/components/schemas/UserRole'
-    Invite:
-      type: object
-      required:
-      - id
-      - role
-      - created_by
-      - expires_at
-      - created_at
-      properties:
-        id:
-          type: string
-          example: inv_01h8x123
-        role:
-          $ref: '#/components/schemas/UserRole'
-        created_by:
-          type: string
-          example: usr_admin
-        expires_at:
-          type: string
-          format: date-time
-          example: '2026-10-07T10:00:00Z'
-        used_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-          example: null
-        created_at:
-          type: string
-          format: date-time
-          example: '2026-09-30T10:00:00Z'
-    CreateInviteRequest:
-      type: object
-      properties:
-        role:
-          $ref: '#/components/schemas/UserRole'
-          default: member
-    CreateInviteResponse:
-      type: object
-      required:
-      - id
-      - role
-      - token
-      - invite_url
-      - expires_at
-      - created_at
-      properties:
-        id:
-          type: string
-          example: inv_01h8x123
-        role:
-          $ref: '#/components/schemas/UserRole'
-        token:
-          type: string
-          example: tako_inv_a1b2c3d4e5f6...
-        invite_url:
-          type: string
-          example: /register?token=tako_inv_a1b2c3d4e5f6...
-        expires_at:
-          type: string
-          format: date-time
-          example: '2026-10-07T10:00:00Z'
-        created_at:
-          type: string
-          format: date-time
-          example: '2026-09-30T10:00:00Z'
-    InviteValidationResponse:
-      type: object
-      required:
-      - valid
-      - role
-      - cluster_name
-      properties:
-        valid:
-          type: boolean
-          example: true
-        role:
-          $ref: '#/components/schemas/UserRole'
-        cluster_name:
-          type: string
-          example: Tako
-    AcceptInviteRequest:
-      type: object
-      required:
-      - token
-      - name
-      - email
-      - password
-      properties:
-        token:
-          type: string
-          example: tako_inv_a1b2c3d4e5f6...
-        name:
-          type: string
-          example: Jordan Lee
-        email:
-          type: string
-          format: email
-          example: jordan@company.com
-        password:
-          type: string
-          format: password
-          example: supersafepassword123
     AdminUser:
       type: object
       required:
       - id
-      - email
       - name
+      - email
       - role
-      - two_factor_enabled
-      - passkeys_enabled
-      - created_at
+      - twoFactorEnabled
+      - handle
+      - timezone
       properties:
         id:
           type: string
           example: usr_admin
-        email:
-          type: string
-          format: email
-          example: admin@gettako.dev
         name:
           type: string
           example: Admin Owner
-        role:
-          $ref: '#/components/schemas/UserRole'
-          default: admin
-        two_factor_enabled:
-          type: boolean
-          example: false
-        passkeys_enabled:
-          type: boolean
-          example: false
-        created_at:
-          type: string
-          format: date-time
-          example: '2026-09-28T12:00:00Z'
-    UpdateProfileRequest:
-      type: object
-      required:
-      - email
-      properties:
         email:
           type: string
           format: email
           example: admin@gettako.dev
+        role:
+          $ref: '#/components/schemas/UserRole'
+        avatarUrl:
+          type: string
+        twoFactorEnabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        handle:
+          type: string
+          description: Empty until the user sets one.
+        timezone:
+          type: string
+          description: IANA name, empty until the user sets one.
+          example: Europe/Berlin
+      description: A user account.
+    UpdateProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+          example: admin@gettako.dev
+        avatarUrl:
+          type: string
+        handle:
+          type: string
+          description: Stays as it is when left out.
+        timezone:
+          type: string
+          description: IANA name. Stays as it is when left out.
+          example: Europe/Berlin
+      required:
+      - name
+      - email
     ChangePasswordRequest:
       type: object
-      required:
-      - current_password
-      - new_password
       properties:
-        current_password:
+        currentPassword:
           type: string
-          example: current_secret_pwd
-        new_password:
+        newPassword:
           type: string
           minLength: 8
-          example: new_secure_pwd_123
+      required:
+      - currentPassword
+      - newPassword
     LoginRequest:
       type: object
-      required:
-      - password
       properties:
         email:
           type: string
@@ -4796,230 +5041,51 @@ components:
           format: password
           example: supersecretmasterpassword
         totpCode:
-          type:
-          - string
-          - 'null'
+          type: string
           example: '123456'
+          description: The current code, when the account has two-factor authentication.
         code:
-          type:
-          - string
-          - 'null'
+          type: string
           example: '123456'
-        two_factor_code:
-          type:
-          - string
-          - 'null'
-          example: '123456'
+          description: Another name for `totpCode`.
+      required:
+      - email
+      - password
     LoginResponse:
       type: object
+      required:
+      - token
+      - user
       properties:
         token:
-          type:
-          - string
-          - 'null'
+          type: string
         user:
           $ref: '#/components/schemas/AdminUser'
-        requiresTwoFactor:
-          type:
-          - boolean
-          - 'null'
-          example: false
-        requires_2fa:
-          type:
-          - boolean
-          - 'null'
-          example: false
-        session_id:
-          type:
-          - string
-          - 'null'
-          example: sess_abc123
-    TwoFactorSetupResponse:
-      type: object
-      required:
-      - secret
-      - qr_code_svg
-      - recovery_codes
-      properties:
-        secret:
-          type: string
-          example: JBSWY3DPEHPK3PXP
-        qr_code_svg:
-          type: string
-          description: SVG image payload of the TOTP barcode
-          example: <svg xmlns="http://www.w3.org/2000/svg">...</svg>
-        recovery_codes:
-          type: array
-          items:
-            type: string
-          example:
-          - abcd-1234
-          - efgh-5678
-    TwoFactorVerifyRequest:
-      type: object
-      required:
-      - code
-      properties:
-        code:
-          type: string
-          example: '654321'
-    PasskeyRegistrationOptions:
-      type: object
-      required:
-      - challenge
-      - rp
-      - user
-      - pubKeyCredParams
-      properties:
-        challenge:
-          type: string
-        rp:
-          type: object
-          required:
-          - name
-          - id
-          properties:
-            name:
-              type: string
-            id:
-              type: string
-        user:
-          type: object
-          required:
-          - id
-          - name
-          - displayName
-          properties:
-            id:
-              type: string
-            name:
-              type: string
-            displayName:
-              type: string
-        pubKeyCredParams:
-          type: array
-          items:
-            type: object
-            required:
-            - type
-            - alg
-            properties:
-              type:
-                type: string
-              alg:
-                type: integer
-    PasskeyRegistrationVerification:
-      type: object
-      required:
-      - id
-      - rawId
-      - response
-      - type
-      properties:
-        id:
-          type: string
-        rawId:
-          type: string
-        type:
-          type: string
-        response:
-          type: object
-          required:
-          - clientDataJSON
-          - attestationObject
-          properties:
-            clientDataJSON:
-              type: string
-            attestationObject:
-              type: string
-    PasskeyRegistrationResult:
-      type: object
-      required:
-      - success
-      - credential_id
-      properties:
-        success:
-          type: boolean
-          example: true
-        credential_id:
-          type: string
-          example: cred_webauthn_123
-    PasskeyLoginOptions:
-      type: object
-      required:
-      - challenge
-      properties:
-        challenge:
-          type: string
-        timeout:
-          type:
-          - integer
-          - 'null'
-        rpId:
-          type:
-          - string
-          - 'null'
-        allowCredentials:
-          type:
-          - array
-          - 'null'
-          items:
-            type: object
-            required:
-            - id
-            - type
-            properties:
-              id:
-                type: string
-              type:
-                type: string
-    PasskeyLoginVerification:
-      type: object
-      required:
-      - id
-      - rawId
-      - response
-      - type
-      properties:
-        id:
-          type: string
-        rawId:
-          type: string
-        type:
-          type: string
-        response:
-          type: object
-          required:
-          - clientDataJSON
-          - authenticatorData
-          - signature
-          properties:
-            clientDataJSON:
-              type: string
-            authenticatorData:
-              type: string
-            signature:
-              type: string
-            userHandle:
-              type:
-              - string
-              - 'null'
     Server:
       type: object
       required:
       - id
       - name
-      - host
+      - ipAddress
+      - role
       - status
-      - agent_version
-      - cpu_percent
-      - ram_percent
-      - ram_total_bytes
-      - ram_used_bytes
-      - disk_percent
-      - active_services_count
-      - created_at
-      - updated_at
+      - cpuTotalCores
+      - memoryTotalMb
+      - diskTotalGb
+      - usage
+      - servicesCount
+      - agentConnected
+      - agentVersion
+      - agentCommit
+      - agentChannel
+      - agentBuild
+      - dockerVersion
+      - os
+      - uptime
+      - ingressStatus
+      - draining
+      - drained
+      - locationSource
       properties:
         id:
           type: string
@@ -5027,158 +5093,111 @@ components:
         name:
           type: string
           example: Primary Server
-        host:
+        ipAddress:
           type: string
-          example: 198.51.100.1
+          example: 10.0.0.5
+        publicIp:
+          type: string
+        role:
+          type: string
         status:
           type: string
-          enum:
-          - online
-          - offline
-          - pending
           example: online
-        agent_version:
-          type: string
-          example: v1.0.0
-        agent_version_mismatch:
+        cpuTotalCores:
+          type: integer
+        memoryTotalMb:
+          type: integer
+        diskTotalGb:
+          type: number
+        usage:
+          type: object
+          required:
+          - cpuPercent
+          - memoryUsedMb
+          - memoryLimitMb
+          properties:
+            cpuPercent:
+              type: number
+            memoryUsedMb:
+              type: integer
+            memoryLimitMb:
+              type: integer
+            diskUsedGb:
+              type: number
+            diskTotalGb:
+              type: number
+            networkRxKbps:
+              type: number
+            networkTxKbps:
+              type: number
+        servicesCount:
+          type: integer
+        agentConnected:
           type: boolean
-          description: True if the agent version differs from the expected master version
-          example: false
-        cpu_percent:
-          type: number
-          example: 14.5
-        ram_percent:
-          type: number
-          example: 42.1
-        ram_total_bytes:
-          type: integer
-          example: 8589934592
-        ram_used_bytes:
-          type: integer
-          example: 3616609075
-        disk_percent:
-          type: number
-          example: 38.0
-        active_services_count:
-          type: integer
-          example: 4
-        created_at:
+        agentVersion:
+          type: string
+        agentCommit:
+          type: string
+        agentChannel:
+          type: string
+        agentBuild:
+          type: string
+          description: The agent build compared with this server.
+          enum:
+          - current
+          - behind
+          - ahead
+          - differs
+          - unknown
+        dockerVersion:
+          type: string
+        os:
+          type: string
+        kernelVersion:
+          type: string
+        uptime:
+          type: string
+        lastHeartbeat:
           type: string
           format: date-time
-          example: '2026-09-28T12:00:00Z'
-        updated_at:
+        ingressStatus:
           type: string
-          format: date-time
-          example: '2026-09-28T12:05:00Z'
-    CreateServerRequest:
-      type: object
-      required:
-      - name
-      properties:
-        name:
+          description: '`disabled` is a worker without Traefik, `degraded` means that Traefik is down.'
+        draining:
+          type: boolean
+          description: Takes no new deployments.
+        drained:
+          type: boolean
+          description: Draining, and nothing is left on it.
+        location:
+          $ref: '#/components/schemas/NodeLocation'
+        label:
           type: string
-          example: Worker Node 01
-        host:
-          type:
-          - string
-          - 'null'
-          example: 203.0.113.10
-    CreateServerResponse:
-      type: object
-      required:
-      - server
-      - enrollment_token
-      - compose_snippet
-      properties:
-        server:
-          $ref: '#/components/schemas/Server'
-        enrollment_token:
+          description: Label shown for the node on the map. Can be set without a position.
+        locationCountry:
           type: string
-          example: tako_tok_9b2d88a4c0
-        compose_snippet:
+          description: ISO country code the node's public IP resolves to in the bundled offline database. Absent for a private or unresolved address. Only kept up to date while `locationSource` is `auto`.
+        locationSource:
           type: string
-          description: Ready to run docker compose YAML snippet
-          example: "services:\n  tako-agent:\n    image: ghcr.io/gettako/agent:latest\n    restart: unless-stopped\n    environment:\n\
-            \      - TAKO_SERVER_URL=https://gettako.dev\n      - TAKO_ENROLLMENT_TOKEN=tako_tok_9b2d88a4c0\n    volumes:\n\
-            \      - /var/run/docker.sock:/var/run/docker.sock\n      - /etc/tako:/etc/tako\n"
+          description: '`manual` once the node was placed or labelled by hand; automatic resolution then never changes it.'
+          enum:
+          - auto
+          - manual
     UpdateServerRequest:
       type: object
       properties:
         name:
           type: string
-          example: Primary Server
-        host:
+        ip_address:
           type: string
-          example: 198.51.100.22
-        max_concurrent_builds:
-          type: integer
-          minimum: 1
-          maximum: 8
-          description: Maximum number of concurrent deployment builds allowed on this server
-          example: 2
-        ingress_status:
+          description: Another name for `ipAddress`.
+        ipAddress:
           type: string
-          enum:
-          - active
-          - disabled
-          - degraded
-          default: active
-          description: Whether the server can route public traffic. disabled means a worker installed with --no-traefik; degraded means Traefik is not running.
-          example: active
-    ServerDetail:
-      allOf:
-      - $ref: '#/components/schemas/Server'
-      - type: object
-        required:
-        - docker_version
-        - os_info
-        - uptime_seconds
-        - last_heartbeat_at
-        - services
-        properties:
-          docker_version:
-            type: string
-            example: 26.1.3
-          os_info:
-            type: string
-            example: Ubuntu 24.04 LTS (x86_64)
-          uptime_seconds:
-            type: integer
-            example: 864200
-          last_heartbeat_at:
-            type:
-            - string
-            - 'null'
-            format: date-time
-            example: '2026-09-28T12:04:50Z'
-          expected_agent_version:
-            type: string
-            description: Agent version expected by the master
-            example: v1.0.0
-          max_concurrent_builds:
-            type: integer
-            minimum: 1
-            maximum: 8
-            default: 2
-            description: Maximum number of concurrent deployment builds allowed on this server
-            example: 2
-          location:
-            $ref: '#/components/schemas/NodeLocation'
-            description: Present once the node has been placed on the map
-          label:
-            type: string
-            description: Label shown for the node on the map. Can be set without a position.
-          locationCountry:
-            type: string
-            description: ISO country code the node's public IP resolves to in the bundled offline database. Absent for a private or unresolved address. Only kept up to date while `locationSource` is `auto`.
-          locationSource:
-            type: string
-            enum: [auto, manual]
-            description: '`manual` once the node was placed or labelled by hand; automatic resolution then never changes it.'
-          services:
-            type: array
-            items:
-              $ref: '#/components/schemas/ServiceSummary'
+        public_ip:
+          type: string
+          description: Another name for `publicIp`.
+        publicIp:
+          type: string
     NodeLocation:
       type: object
       description: Where the user placed a node on the world map.
@@ -5216,128 +5235,102 @@ components:
           type: string
           maxLength: 80
           description: Label shown for the node on the map. Optional.
-    PruneResult:
-      type: object
-      required:
-      - success
-      - reclaimed_bytes
-      - message
-      properties:
-        success:
-          type: boolean
-          example: true
-        reclaimed_bytes:
-          type: integer
-          example: 4831838208
-        message:
-          type: string
-          example: Cleaned 4.5 GB of build cache and dangling images.
-    ServerTraefikConfig:
-      type: object
-      required:
-      - custom_yaml
-      - static_yaml
-      properties:
-        custom_yaml:
-          type: string
-          description: Content of /etc/traefik/dynamic/custom.yaml
-        static_yaml:
-          type: string
-          description: Content of /etc/traefik/traefik.yaml
-    UpdateTraefikConfigRequest:
-      type: object
-      required:
-      - custom_yaml
-      properties:
-        custom_yaml:
-          type: string
-          description: New YAML content for /etc/traefik/dynamic/custom.yaml
     Project:
       type: object
       required:
       - id
       - name
+      - slug
       - description
-      - services_count
-      - created_at
-      - updated_at
+      - environment
+      - status
+      - tags
+      - createdAt
+      - updatedAt
+      - servicesCount
+      - healthyServicesCount
       properties:
         id:
           type: string
-          example: prj_acme
+          example: proj-1a2b3c4d5e6f7a8b
         name:
           type: string
           example: Acme Application
+        slug:
+          type: string
+          example: acme-application
         description:
-          type:
-          - string
-          - 'null'
-          example: Core production applications for Acme.
-        services_count:
+          type: string
+        environment:
+          type: string
+          enum:
+          - production
+          - staging
+          - preview
+        status:
+          type: string
+          description: 'From its services: `healthy`, `degraded` when some of them are down, `unhealthy` when all are.'
+        tags:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        servicesCount:
           type: integer
           example: 3
-        created_at:
-          type: string
-          format: date-time
-          example: '2026-09-28T12:00:00Z'
-        updated_at:
-          type: string
-          format: date-time
-          example: '2026-09-28T12:10:00Z'
+        healthyServicesCount:
+          type: integer
     CreateProjectRequest:
       type: object
-      required:
-      - name
       properties:
         name:
           type: string
           example: Acme Application
+        slug:
+          type: string
+          description: Made from the name when left out.
         description:
-          type:
-          - string
-          - 'null'
+          type: string
           example: Core production applications for Acme.
+        environment:
+          type: string
+          enum:
+          - production
+          - staging
+          - preview
+          default: production
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - name
     UpdateProjectRequest:
       type: object
       properties:
         name:
           type: string
           example: Acme Application
+        slug:
+          type: string
         description:
-          type:
-          - string
-          - 'null'
+          type: string
           example: Core production applications for Acme.
-    ProjectDetail:
-      allOf:
-      - $ref: '#/components/schemas/Project'
-      - type: object
-        required:
-        - services
-        properties:
-          services:
-            type: array
-            items:
-              $ref: '#/components/schemas/Service'
-    ServiceStatus:
-      type: string
-      enum:
-      - running
-      - stopped
-      - building
-      - failed
-      - unhealthy
-      example: running
-    ServiceType:
-      type: string
-      enum:
-      - web
-      - worker
-      - cron
-      - database
-      - compose
-      default: web
-      example: web
+        environment:
+          type: string
+          enum:
+          - production
+          - staging
+          - preview
+        tags:
+          type: array
+          items:
+            type: string
     ServicePortMapping:
       type: object
       required:
@@ -5394,36 +5387,42 @@ components:
       type: object
       required:
       - id
-      - project_id
-      - server_id
+      - pinned
+      - projectId
+      - nodeId
       - name
-      - repository
-      - branch
-      - dockerfile_path
-      - internal_port
-      - health_check_path
+      - slug
+      - type
       - status
-      - service_type
-      - created_at
-      - updated_at
+      - ports
+      - portMappings
+      - volumes
+      - watchPaths
+      - triggerType
+      - tagPattern
+      - domains
+      - publishToHost
+      - autoRollbackEnabled
+      - replicas
+      - limits
+      - maintenanceMode
+      - createdAt
+      - updatedAt
       properties:
+        id:
+          type: string
+          example: srv_web
         warning:
           type: string
           description: Set by an update that was stored but not applied to the node yet. The routes are sent again when the node reconnects.
-        pinned:
-          type: boolean
-          description: Pinned services sort first in lists.
-        notes:
-          type: string
-          description: Free-text operator note.
         oomKills:
           type: integer
           description: Times the kernel killed the service for exceeding its memory limit in the last 24 hours. Omitted when zero. Docker restarts the container, so the status alone does not show it.
           example: 2
         lastOomAt:
           type: string
-          format: date-time
           description: When the latest of those OOM kills happened.
+          format: date-time
         containers:
           type: array
           description: Restart count and last exit of each running container, from the agent's Docker inspect. One entry for most services, one per container for Compose. Omitted while the node is offline or the agent does not report it.
@@ -5448,363 +5447,376 @@ components:
                 format: date-time
               finishedAt:
                 type: string
-                format: date-time
                 description: When the container last exited. Omitted if it has never exited.
+                format: date-time
               oomKilled:
                 type: boolean
                 description: Docker's flag for the last exit. Exit code 137 alone does not mean the kernel ran out of memory.
-        id:
+        health:
+          $ref: '#/components/schemas/HealthChange'
+        imageCheck:
+          type: object
+          required:
+          - image
+          - updateAvailable
+          - checkedAt
+          properties:
+            image:
+              type: string
+            runningDigest:
+              type: string
+            latestDigest:
+              type: string
+            updateAvailable:
+              type: boolean
+            error:
+              type: string
+            checkedAt:
+              type: string
+        icon:
+          type: object
+          required:
+          - url
+          - uploaded
+          properties:
+            url:
+              type: string
+            uploaded:
+              type: boolean
+        pinned:
+          type: boolean
+          description: Pinned services sort first in lists.
+        notes:
           type: string
-          example: srv_web
-        project_id:
+          description: Free-text operator note.
+        projectId:
           type: string
-          example: prj_acme
-        server_id:
+          example: proj-1a2b3c4d5e6f7a8b
+        nodeId:
           type: string
-          example: srv_primary
+        nodeName:
+          type: string
         name:
           type: string
           example: acme-web
-        service_type:
-          $ref: '#/components/schemas/ServiceType'
-        parent_service_id:
-          type:
-          - string
-          - 'null'
-          example: srv_web
-        command:
-          type:
-          - string
-          - 'null'
-          example: php artisan queue:work
-        cron_expression:
-          type:
-          - string
-          - 'null'
-          example: '* * * * *'
-        database_engine:
-          type:
-          - string
-          - 'null'
-          example: postgres
-        database_version:
-          type:
-          - string
-          - 'null'
-          example: 16-alpine
-        database_name:
-          type:
-          - string
-          - 'null'
-          example: app_db
-        database_user:
-          type:
-          - string
-          - 'null'
-          example: postgres
-        database_password:
-          type:
-          - string
-          - 'null'
-          example: secret_password
-        volume_name:
-          type:
-          - string
-          - 'null'
-          example: tako_vol_srv_db_data
-        volume_mount_path:
-          type:
-          - string
-          - 'null'
-          example: /var/lib/postgresql/data
-        volumes:
-          type: array
-          items:
-            $ref: '#/components/schemas/ServiceVolume'
-        portMappings:
-          type: array
-          items:
-            $ref: '#/components/schemas/ServicePortMapping'
-        replicas:
-          type: integer
-          minimum: 1
-          maximum: 20
-          default: 1
-          example: 1
-        connection_uri:
-          type:
-          - string
-          - 'null'
-          example: postgres://postgres:secret@tako-srv_db:5432/app_db
+        slug:
+          type: string
+        type:
+          type: string
+          description: For example github_repo, docker_image, docker_compose or managed_database.
+        status:
+          type: string
+          description: For example running, healthy, unhealthy, deploying or stopped.
         repository:
           type: string
           example: acme/web-frontend
         branch:
           type: string
           example: main
-        dockerfile_path:
+        commitHash:
           type: string
-          example: Dockerfile
-        internal_port:
-          type: integer
-          example: 3000
-        published_port:
-          type:
-          - integer
-          - 'null'
-          example: 3000
-        health_check_path:
+        dockerfile:
           type: string
-          example: /healthz
-        status:
-          $ref: '#/components/schemas/ServiceStatus'
+        buildCommand:
+          type: string
         composeFile:
           type: string
           description: Persisted Docker Compose YAML content for compose-backed services
           example: "services:\n  web:\n    image: nginx:alpine\n"
-        primary_domain:
-          type:
-          - string
-          - 'null'
-          example: acme.example.com
-        active_deployment_id:
-          type:
-          - string
-          - 'null'
-          example: dep_01
-        pre_deploy_command:
-          type:
-          - string
-          - 'null'
-          example: php artisan down
-        post_deploy_command:
-          type:
-          - string
-          - 'null'
-          example: php artisan migrate --force
-        compose_file_content:
-          type:
-          - string
-          - 'null'
-          example: "version: '3.8'\nservices:\n  web:\n    image: nginx:alpine\n"
-        compose_file_path:
-          type:
-          - string
-          - 'null'
-          example: docker-compose.yml
-        github_connection_id:
-          type:
-          - string
-          - 'null'
-          example: ghc-1234abcd
-        auto_deploy:
-          type: boolean
-          example: true
-        trigger_on_push:
-          type: boolean
-          example: true
-        trigger_on_tag:
-          type: boolean
-          example: false
-        tag_pattern:
-          type:
-          - string
-          - 'null'
-          example: '*'
-        created_at:
+        composeServices:
+          type: array
+          items:
+            type: object
+            required:
+            - name
+            - ports
+            properties:
+              name:
+                type: string
+              ports:
+                type: array
+                items:
+                  type: integer
+        image:
           type: string
-          format: date-time
-          example: '2026-09-28T12:00:00Z'
-        updated_at:
+        databaseType:
           type: string
-          format: date-time
-          example: '2026-09-28T12:15:00Z'
-    ServiceSummary:
-      type: object
-      required:
-      - id
-      - name
-      - status
-      - internal_port
-      properties:
-        id:
+        databaseVersion:
           type: string
-          example: srv_web
-        name:
+        connectionString:
           type: string
-          example: acme-web
-        status:
-          $ref: '#/components/schemas/ServiceStatus'
-        composeFile:
-          type: string
-          description: Persisted Docker Compose YAML content for compose-backed services
-          example: "services:\n  web:\n    image: nginx:alpine\n"
-        internal_port:
-          type: integer
-          example: 3000
-    CreateServiceRequest:
-      type: object
-      required:
-      - project_id
-      - name
-      properties:
-        project_id:
-          type: string
-          example: prj_acme
-        server_id:
-          type: string
-          example: srv_primary
-        name:
-          type: string
-          example: acme-web
-        service_type:
-          $ref: '#/components/schemas/ServiceType'
-        parent_service_id:
-          type: string
-          example: srv_web
-        command:
-          type: string
-          example: php artisan queue:work
-        cron_expression:
-          type: string
-          example: '* * * * *'
-        database_engine:
-          type: string
-          example: postgres
-        database_version:
-          type: string
-          example: 16-alpine
-        database_name:
-          type: string
-          example: app_db
-        database_user:
-          type: string
-          example: postgres
-        database_password:
-          type: string
-          example: custom_password
-        volume_name:
-          type: string
-          example: tako_vol_custom
-        volume_mount_path:
-          type: string
-          example: /var/lib/postgresql/data
+        ports:
+          type: array
+          items:
+            type: integer
+        portMappings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicePortMapping'
         volumes:
           type: array
           items:
             $ref: '#/components/schemas/ServiceVolume'
+        watchPaths:
+          type: array
+          items:
+            type: string
+        triggerType:
+          type: string
+        tagPattern:
+          type: string
+        domains:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+        domainDetails:
+          type: array
+          items:
+            $ref: '#/components/schemas/Domain'
+        publishToHost:
+          type: boolean
+        autoRollbackEnabled:
+          type: boolean
+        replicas:
+          type: integer
+          example: 1
+          minimum: 1
+          maximum: 20
+          default: 1
+        limits:
+          type: object
+          required:
+          - cpuCores
+          - memoryMb
+          - swapMb
+          properties:
+            cpuCores:
+              type: number
+            memoryMb:
+              type: integer
+            swapMb:
+              type: integer
+        usage:
+          type: object
+          required:
+          - cpuPercent
+          - memoryUsedMb
+          - memoryLimitMb
+          - networkRxKbps
+          - networkTxKbps
+          properties:
+            cpuPercent:
+              type: number
+            memoryUsedMb:
+              type: integer
+            memoryLimitMb:
+              type: integer
+            networkRxKbps:
+              type: number
+            networkTxKbps:
+              type: number
+            containerState:
+              type: string
+            containerHealth:
+              type: string
+        autoScaling:
+          type: object
+          required:
+          - enabled
+          - minReplicas
+          - maxReplicas
+          - targetCpuPercent
+          - metric
+          - targetMemoryPercent
+          - scaleDownCpuPercent
+          - cooldownSeconds
+          properties:
+            enabled:
+              type: boolean
+            minReplicas:
+              type: integer
+            maxReplicas:
+              type: integer
+            targetCpuPercent:
+              type: number
+            metric:
+              type: string
+            targetMemoryPercent:
+              type: number
+            scaleDownCpuPercent:
+              type: number
+            cooldownSeconds:
+              type: integer
+        envVars:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnvVar'
+        lastDeployment:
+          $ref: '#/components/schemas/Deployment'
+        maintenanceMode:
+          type: boolean
+        healthCheckPath:
+          type: string
+        healthCheckPort:
+          type: integer
+        healthCheckInterval:
+          type: integer
+        healthCheckTimeout:
+          type: integer
+        healthCheckRetries:
+          type: integer
+        healthCheckInitialDelay:
+          type: integer
+        registryId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateServiceRequest:
+      type: object
+      properties:
+        projectId:
+          type: string
+        nodeId:
+          type: string
+        name:
+          type: string
+          example: acme-web
+        slug:
+          type: string
+        type:
+          type: string
+          description: For example github_repo, docker_image, docker_compose or managed_database.
+        repository:
+          type: string
+          example: acme/web-frontend
+        branch:
+          type: string
+          example: main
+        dockerfile:
+          type: string
+        composeFile:
+          type: string
+          description: Docker Compose YAML definition (must include a non-empty services block)
+          example: "services:\n  web:\n    image: nginx:alpine\n"
+        image:
+          type: string
+        ports:
+          type: array
+          items:
+            type: integer
+        portMappings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicePortMapping'
+        volumes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceVolume'
+        watchPaths:
+          type: array
+          items:
+            type: string
+        triggerType:
+          type: string
+        tagPattern:
+          type: string
+        replicas:
+          type: integer
+          example: 1
+          minimum: 1
+          maximum: 20
+          default: 1
+        domains:
+          type: array
+          items:
+            type: string
+        environmentVars:
+          type: object
+          additionalProperties: true
         envVars:
           type: array
           items:
             $ref: '#/components/schemas/EnvVarInput'
-        portMappings:
-          type: array
-          items:
-            $ref: '#/components/schemas/ServicePortMapping'
-        replicas:
+        publishToHost:
+          type: boolean
+        databaseType:
+          type: string
+        databaseVersion:
+          type: string
+        connectionString:
+          type: string
+        registryId:
+          type: string
+        cpuCores:
+          type: number
+          description: Another name for `limits.cpuCores`.
+        cpuLimit:
+          type: number
+          description: Another name for `limits.cpuCores`.
+        memoryMb:
           type: integer
-          minimum: 1
-          maximum: 20
-          default: 1
-          example: 1
+          description: Another name for `limits.memoryMb`.
+        memoryLimitMb:
+          type: integer
+          description: Another name for `limits.memoryMb`.
+        limits:
+          type: object
+          properties:
+            cpuCores:
+              type: number
+            memoryMb:
+              type: integer
+            swapMb:
+              type: integer
+      required:
+      - projectId
+      - name
+    UpdateServiceRequest:
+      type: object
+      properties:
+        status:
+          type: string
+        action:
+          type: string
+          description: Runs on the container.
+          enum:
+          - start
+          - stop
+          - restart
+        name:
+          type: string
+          example: acme-web
         repository:
           type: string
-          example: acme/web-frontend
         branch:
           type: string
           example: main
-        dockerfile_path:
+        commitHash:
           type: string
-          default: Dockerfile
-          example: Dockerfile
-        internal_port:
-          type: integer
-          default: 3000
-          example: 3000
-        published_port:
-          type:
-          - integer
-          - 'null'
-          example: 3000
-        health_check_path:
+        dockerfile:
           type: string
-          default: /healthz
-          example: /healthz
-        pre_deploy_command:
+        buildCommand:
           type: string
-          example: php artisan down
-        post_deploy_command:
-          type: string
-          example: php artisan migrate --force
-        compose_file_content:
-          type: string
-          example: "version: '3.8'\nservices:\n  web:\n    image: nginx:alpine\n"
         composeFile:
           type: string
           description: Docker Compose YAML definition (must include a non-empty services block)
           example: "services:\n  web:\n    image: nginx:alpine\n"
-        compose_file_path:
+        image:
           type: string
-          example: docker-compose.yml
-        github_connection_id:
-          type:
-          - string
-          - 'null'
-          example: ghc-1234abcd
-        auto_deploy:
-          type: boolean
-          example: true
-        trigger_on_push:
-          type: boolean
-          example: true
-        trigger_on_tag:
-          type: boolean
-          example: false
-        tag_pattern:
-          type:
-          - string
-          - 'null'
-          example: '*'
-    UpdateServiceRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          example: acme-web
-        service_type:
-          $ref: '#/components/schemas/ServiceType'
-        branch:
-          type: string
-          example: main
-        dockerfile_path:
-          type: string
-          example: Dockerfile
-        internal_port:
+        replicas:
           type: integer
-          example: 3000
-        published_port:
-          type:
-          - integer
-          - 'null'
-          example: 3000
-        health_check_path:
-          type: string
-          example: /healthz
-        server_id:
-          type: string
-          example: srv_primary
-        command:
-          type: string
-          example: php artisan queue:work
-        cron_expression:
-          type: string
-          example: '* * * * *'
-        volume_name:
-          type: string
-          example: tako_vol_custom
-        volume_mount_path:
-          type: string
-          example: /var/lib/postgresql/data
+          example: 1
+          minimum: 1
+          maximum: 20
+          default: 1
+        publishToHost:
+          type: boolean
         volumes:
           type: array
           items:
@@ -5813,327 +5825,203 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ServicePortMapping'
-        replicas:
+        watchPaths:
+          type: array
+          items:
+            type: string
+        triggerType:
+          type: string
+        tagPattern:
+          type: string
+        autoRollbackEnabled:
+          type: boolean
+        limits:
+          type: object
+          properties:
+            cpuCores:
+              type: number
+            memoryMb:
+              type: integer
+            swapMb:
+              type: integer
+        cpuCores:
+          type: number
+          description: Another name for `limits.cpuCores`.
+        cpuLimit:
+          type: number
+          description: Another name for `limits.cpuCores`.
+        memoryMb:
           type: integer
-          minimum: 1
-          maximum: 20
-          default: 1
-          example: 1
-        pre_deploy_command:
-          type: string
-          example: php artisan down
-        post_deploy_command:
-          type: string
-          example: php artisan migrate --force
-        compose_file_content:
-          type: string
-          example: "version: '3.8'\nservices:\n  web:\n    image: nginx:alpine\n"
-        composeFile:
-          type: string
-          description: Docker Compose YAML definition (must include a non-empty services block)
-          example: "services:\n  web:\n    image: nginx:alpine\n"
-        compose_file_path:
-          type: string
-          example: docker-compose.yml
-        github_connection_id:
-          type:
-          - string
-          - 'null'
-          example: ghc-1234abcd
-        auto_deploy:
+          description: Another name for `limits.memoryMb`.
+        memoryLimitMb:
+          type: integer
+          description: Another name for `limits.memoryMb`.
+        autoScaling:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+            minReplicas:
+              type: integer
+            maxReplicas:
+              type: integer
+            targetCpuPercent:
+              type: number
+            metric:
+              type: string
+            targetMemoryPercent:
+              type: number
+            scaleDownCpuPercent:
+              type: number
+            cooldownSeconds:
+              type: integer
+        maintenanceMode:
           type: boolean
-          example: true
-        trigger_on_push:
-          type: boolean
-          example: true
-        trigger_on_tag:
-          type: boolean
-          example: false
-        tag_pattern:
-          type:
-          - string
-          - 'null'
-          example: '*'
-    RebuildRequest:
-      type: object
-      properties:
-        branch:
-          type:
-          - string
-          - 'null'
-          example: main
-        commit_sha:
-          type:
-          - string
-          - 'null'
-          example: 7a21ac2
-    PullUpdateResponse:
-      type: object
-      required:
-      - updated
-      - message
-      properties:
-        updated:
-          type: boolean
-          description: Whether a new image digest was detected and the container was recreated.
-        message:
+        healthCheckPath:
           type: string
-          description: Informative status message.
-        image_digest:
+        healthCheckPort:
+          type: integer
+        healthCheckInterval:
+          type: integer
+        healthCheckTimeout:
+          type: integer
+        healthCheckRetries:
+          type: integer
+        healthCheckInitialDelay:
+          type: integer
+        registryId:
           type: string
-          description: The active image digest after pull check.
-    ServiceDetail:
-      allOf:
-      - $ref: '#/components/schemas/Service'
-      - type: object
-        required:
-        - server
-        - project
-        - domains
-        - env_vars_count
-        properties:
-          server:
-            $ref: '#/components/schemas/Server'
-          project:
-            $ref: '#/components/schemas/Project'
-          domains:
-            type: array
-            items:
-              $ref: '#/components/schemas/Domain'
-          active_deployment:
-            anyOf:
-            - $ref: '#/components/schemas/Deployment'
-            - type: 'null'
-          env_vars_count:
-            type: integer
-            example: 5
-    DeploymentStatus:
-      type: string
-      enum:
-      - queued
-      - building
-      - deploying
-      - success
-      - live
-      - superseded
-      - failed
-      - cancelled
-      description: >-
-        `live` is the deployment currently serving traffic. When a newer
-        deployment becomes `live`, the previous one becomes `superseded`; its
-        container is retained and it remains a valid rollback target.
-      example: success
+        envVars:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnvVarInput'
+        domains:
+          type: array
+          items:
+            type: object
+            properties:
+              domain:
+                type: string
+              port:
+                type: integer
+              path:
+                type: string
+              internalPath:
+                type: string
+              ssl:
+                type: boolean
+              isPrimary:
+                type: boolean
+              targetService:
+                type: string
     Deployment:
       type: object
       required:
       - id
-      - service_id
-      - status
-      - commit_sha
-      - commit_message
-      - commit_author
+      - serviceId
+      - commitHash
+      - commitMessage
       - branch
-      - image_tag
-      - created_at
+      - author
+      - status
+      - url
+      - steps
+      - durationMs
+      - startedAt
+      - createdAt
       properties:
         id:
           type: string
           example: dep_01
-        service_id:
+        serviceId:
           type: string
-          example: srv_web
-        status:
-          $ref: '#/components/schemas/DeploymentStatus'
-        commit_sha:
+        serviceName:
           type: string
-          example: 7a21ac2
-        commit_message:
+        serviceSlug:
           type: string
-          example: add health check route
-        commit_author:
+        projectId:
           type: string
-          example: Developer
+        projectName:
+          type: string
+        nodeId:
+          type: string
+        nodeName:
+          type: string
+        commitHash:
+          type: string
+        commitMessage:
+          type: string
         branch:
           type: string
           example: main
-        image_tag:
-          type:
-          - string
-          - 'null'
-          example: tako-app-srv_web:dep_01
-        started_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-          example: '2026-09-28T12:01:00Z'
-        finished_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-          example: '2026-09-28T12:02:15Z'
-        duration_seconds:
-          type:
-          - integer
-          - 'null'
-          example: 75
-        created_at:
+        author:
           type: string
-          format: date-time
-          example: '2026-09-28T12:00:50Z'
-        env_snapshot:
-          type: array
-          items:
-            $ref: '#/components/schemas/EnvVar'
-    CreateDeploymentRequest:
-      type: object
-      properties:
-        branch:
-          type:
-          - string
-          - 'null'
-          example: main
-        commit_sha:
-          type:
-          - string
-          - 'null'
-          example: 7a21ac2
-    DeploymentListResponse:
-      type: object
-      required:
-      - items
-      - total
-      - page
-      - limit
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/Deployment'
-        total:
-          type: integer
-          example: 24
-        page:
-          type: integer
-          example: 1
-        limit:
-          type: integer
-          example: 10
-    PreviewEnvironment:
-      type: object
-      required:
-      - id
-      - service_id
-      - pr_number
-      - name
-      - branch
-      - commit_sha
-      - status
-      - url
-      - created_at
-      - updated_at
-      properties:
-        id:
-          type: string
-          example: svc_preview_42
-        service_id:
-          type: string
-          example: svc_web_prod
-        pr_number:
-          type: integer
-          example: 42
-        name:
-          type: string
-          example: Web-pr-42
-        branch:
-          type: string
-          example: feat/new-button
-        commit_sha:
-          type: string
-          example: a1b2c3d
         status:
           type: string
-          example: healthy
+          enum:
+          - queued
+          - building
+          - deploying
+          - success
+          - live
+          - superseded
+          - failed
+          - cancelled
+          description: '`live` is the deployment currently serving traffic. When a newer deployment becomes `live`, the previous one becomes `superseded`; its container is retained and it remains a valid rollback target.'
+          example: success
         url:
           type: string
-          example: https://pr-42.myapp.gettako.dev
-        created_at:
+        steps:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+          description: The steps of the deployment with their state.
+        logs:
+          type: string
+          description: Only in the answer for a single deployment.
+        durationMs:
+          type: integer
+        startedAt:
           type: string
           format: date-time
-        updated_at:
+        finishedAt:
           type: string
           format: date-time
-    BuildStep:
-      type: object
-      required:
-      - event
-      - step
-      - title
-      - status
-      properties:
-        event:
+        createdAt:
           type: string
-          enum:
-          - build_step
-          default: build_step
-        step:
-          type: string
-          example: 1/6
-        title:
-          type: string
-          example: FROM node:20-alpine
-        status:
-          type: string
-          enum:
-          - pending
-          - running
-          - success
-          - failed
-          example: success
-        duration_seconds:
-          type:
-          - integer
-          - 'null'
-          example: 12
-    DeploymentDetail:
-      allOf:
-      - $ref: '#/components/schemas/Deployment'
-      - type: object
-        required:
-        - build_steps
-        properties:
-          build_steps:
-            type: array
-            items:
-              $ref: '#/components/schemas/BuildStep'
-          error_trace:
-            type:
-            - string
-            - 'null'
-            example: Command failed with exit code 1
+          format: date-time
     EnvVar:
       type: object
       required:
+      - id
       - key
       - value
       - isSecret
       properties:
+        id:
+          type: string
         key:
           type: string
           example: DATABASE_URL
         value:
           type: string
           example: postgres://user:pass@db:5432/app
+          description: Masked for a secret.
         isSecret:
           type: boolean
           example: true
+        inherited:
+          type: boolean
+          description: It comes from the project and is not set on the service.
+        source:
+          type: string
+          description: Where an inherited variable comes from.
     EnvVarInput:
       type: object
       required:
       - key
       - value
-      - isSecret
       properties:
         key:
           type: string
@@ -6145,105 +6033,86 @@ components:
           type: boolean
           default: false
           example: true
-    ServiceEnv:
-      type: object
-      required:
-      - env_vars
-      - build_args
-      properties:
-        env_vars:
-          type: array
-          items:
-            $ref: '#/components/schemas/EnvVar'
-        build_args:
-          type: array
-          items:
-            $ref: '#/components/schemas/EnvVar'
-    UpdateServiceEnvRequest:
-      type: object
-      required:
-      - env_vars
-      - build_args
-      properties:
-        env_vars:
-          type: array
-          items:
-            $ref: '#/components/schemas/EnvVarInput'
-        build_args:
-          type: array
-          items:
-            $ref: '#/components/schemas/EnvVarInput'
-    InjectConnectionStringRequest:
-      type: object
-      required:
-      - target_service_id
-      properties:
-        target_service_id:
-          type: string
-          description: Target service ID in the same project to receive the connection string
-          example: srv_web
-        env_key:
-          type: string
-          description: Environment variable key name (defaults to DATABASE_URL or REDIS_URL)
-          example: DATABASE_URL
-    InjectConnectionStringResponse:
-      type: object
-      required:
-      - success
-      - target_service_id
-      - env_key
-      - message
-      properties:
-        success:
-          type: boolean
-          example: true
-        target_service_id:
-          type: string
-          example: srv_web
-        env_key:
-          type: string
-          example: DATABASE_URL
-        message:
-          type: string
-          example: Connection string injected successfully
     Domain:
       type: object
       required:
       - id
-      - service_id
       - domain
+      - ssl
+      - primary
       - port
-      - ssl_status
-      - created_at
+      - path
+      - createdAt
       properties:
         id:
           type: string
           example: dom_01
-        service_id:
-          type: string
-          example: srv_web
-        service_name:
-          type:
-          - string
-          - 'null'
-          example: Web Frontend
         domain:
           type: string
           example: app.example.com
+        ssl:
+          type: boolean
+        primary:
+          type: boolean
+          description: Whether it is the main domain of the service.
         port:
           type: integer
-          default: 3000
           example: 3000
-        target_service:
+          default: 3000
+        path:
+          type: string
+          description: Path prefix that is routed to the service.
+        internalPath:
+          type: string
+          description: Path the service gets instead of `path`.
+        targetService:
           type: string
           description: Compose service the domain routes to. Required for Docker Compose services (optional when the stack has one service); rejected for other service types.
-          example: app
+        createdAt:
+          type: string
+          format: date-time
+        authUsers:
+          type: array
+          items:
+            type: string
+          description: Users that HTTP basic auth lets in. Left out while the domain is open.
+        certificate:
+          type: object
+          required:
+          - status
+          - daysLeft
+          - checkedAt
+          properties:
+            status:
+              type: string
+            issuer:
+              type: string
+            expiresAt:
+              type: string
+            daysLeft:
+              type: integer
+            error:
+              type: string
+            checkedAt:
+              type: string
+          description: What Traefik served at the last check. Left out before the first one.
+        ingress:
+          type: string
+          description: Ingress of the node that serves the domain. Only `active` means that it is routed.
+          enum:
+          - active
+          - disabled
+          - degraded
+          - unknown
         warning:
           type: string
           description: Set when a domain was just added but cannot serve traffic yet, for example because its server has no active ingress.
         dns:
           type: object
           description: DNS lookup made when the domain was added. Reported only, adding the domain is never blocked on it.
+          required:
+          - status
+          - resolvedIps
           properties:
             status:
               type: string
@@ -6255,1324 +6124,379 @@ components:
             record:
               type: string
               description: The A record to create, for example `A app.example.com 203.0.113.5`.
-        path_prefix:
-          type: string
-          default: ''
-          example: /api
-        strip_prefix:
-          type: boolean
-          default: false
-          example: false
-        is_canonical:
-          type: boolean
-          default: false
-          example: true
-        redirect_mode:
-          type: string
-          enum:
-          - none
-          - www_to_non_www
-          - non_www_to_www
-          default: none
-          example: www_to_non_www
-        auth_enabled:
-          type: boolean
-          default: false
-          example: false
-        auth_user:
-          type: string
-          default: ''
-          example: staging_admin
-        entrypoints:
-          type: string
-          default: web,websecure
-          example: web,websecure
-        ssl_resolver:
-          type: string
-          enum:
-          - letsencrypt
-          - none
-          default: letsencrypt
-          example: letsencrypt
-        ssl_status:
-          type: string
-          enum:
-          - active
-          - pending
-          - error
-          example: active
-        ssl_error:
-          type:
-          - string
-          - 'null'
-          example: null
-        created_at:
-          type: string
-          format: date-time
-          example: '2026-09-28T12:00:00Z'
     AddDomainRequest:
       type: object
-      required:
-      - domain
       properties:
         domain:
           type: string
           example: app.example.com
-        service_id:
-          type: string
-          description: Optional target service ID for cross-service routing within project
-          example: srv_web
         port:
           type: integer
+          example: 3000
           default: 3000
-          example: 3000
-        target_service:
+        path:
           type: string
-          description: Compose service the domain routes to. Required for Docker Compose services (optional when the stack has one service); rejected for other service types.
-          example: app
-        path_prefix:
+        internalPath:
           type: string
-          default: ''
-          example: /api
-        strip_prefix:
+        targetService:
+          type: string
+          description: Compose service the domain routes to. Required for Docker Compose services, optional when the stack has one service, rejected for other types.
+        ssl:
           type: boolean
-          default: false
-          example: false
-        is_canonical:
+        primary:
           type: boolean
-          default: false
-          example: false
-        redirect_mode:
-          type: string
-          enum:
-          - none
-          - www_to_non_www
-          - non_www_to_www
-          default: none
-          example: none
-        auth_enabled:
-          type: boolean
-          default: false
-          example: false
-        auth_user:
-          type: string
-          example: admin
-        auth_password:
-          type: string
-          example: secretpass123
-        entrypoints:
-          type: string
-          default: web,websecure
-          example: web,websecure
-        ssl_resolver:
-          type: string
-          enum:
-          - letsencrypt
-          - none
-          default: letsencrypt
-          example: letsencrypt
-    UpdateDomainRequest:
-      type: object
-      properties:
-        service_id:
-          type: string
-          example: srv_web
-        port:
-          type: integer
-          example: 3000
-        path_prefix:
-          type: string
-          example: /api
-        strip_prefix:
-          type: boolean
-          example: false
-        is_canonical:
-          type: boolean
-          example: true
-        redirect_mode:
-          type: string
-          enum:
-          - none
-          - www_to_non_www
-          - non_www_to_www
-          example: www_to_non_www
-        auth_enabled:
-          type: boolean
-          example: false
-        auth_user:
-          type: string
-          example: admin
-        auth_password:
-          type: string
-          example: secretpass123
-        entrypoints:
-          type: string
-          example: web,websecure
-        ssl_resolver:
-          type: string
-          enum:
-          - letsencrypt
-          - none
-          example: letsencrypt
-    GitHubStatus:
-      type: object
       required:
-      - connected
-      properties:
-        connected:
-          type: boolean
-          example: true
-        username:
-          type:
-          - string
-          - 'null'
-          example: octocat
-        avatar_url:
-          type:
-          - string
-          - 'null'
-          example: https://avatars.githubusercontent.com/u/583231
-        app_installed:
-          type:
-          - boolean
-          - 'null'
-          example: true
-    GitHubRepo:
-      type: object
-      required:
-      - id
-      - name
-      - full_name
-      - private
-      - default_branch
-      - html_url
-      properties:
-        id:
-          type: integer
-          example: 1296269
-        name:
-          type: string
-          example: web-frontend
-        full_name:
-          type: string
-          example: acme/web-frontend
-        private:
-          type: boolean
-          example: true
-        default_branch:
-          type: string
-          example: main
-        html_url:
-          type: string
-          example: https://github.com/acme/web-frontend
-    GitHubBranch:
-      type: object
-      required:
-      - name
-      - commit_sha
-      - protected
-      properties:
-        name:
-          type: string
-          example: main
-        commit_sha:
-          type: string
-          example: 7a21ac20260928
-        protected:
-          type: boolean
-          example: true
-    GitHubManifestResponse:
-      type: object
-      required:
-      - action_url
-      - manifest
-      properties:
-        action_url:
-          type: string
-          example: https://github.com/settings/apps/new
-        manifest:
-          type: object
-          additionalProperties: true
-          description: Raw GitHub App manifest configuration payload
-    GitHubAppExchangeRequest:
-      type: object
-      required:
-      - code
-      properties:
-        code:
-          type: string
-          example: 0123456789abcdef
-        name:
-          type: string
-          example: Tako Deployer
-    GitHubAppExchangeResponse:
-      type: object
-      required:
-      - connection_id
-      - app_id
-      - app_slug
-      - install_url
-      properties:
-        connection_id:
-          type: string
-          example: ghc-12345
-        app_id:
-          type: string
-          example: '98765'
-        app_slug:
-          type: string
-          example: tako-deployer-123
-        install_url:
-          type: string
-          example: https://github.com/apps/tako-deployer-123/installations/new
-    GitHubAppInstallation:
-      type: object
-      required:
-      - id
-      - account_name
-      - account_type
-      properties:
-        id:
-          type: integer
-          example: 123456
-        account_name:
-          type: string
-          example: octopy
-        account_type:
-          type: string
-          example: Organization
-        avatar_url:
-          type:
-          - string
-          - 'null'
-          example: https://avatars.githubusercontent.com/u/123456
-        app_id:
-          type: integer
-          example: 98765
-        target_id:
-          type: integer
-          example: 54321
-    WebhookResponse:
-      type: object
-      required:
-      - received
-      properties:
-        received:
-          type: boolean
-          example: true
-        deployment_triggered:
-          type:
-          - boolean
-          - 'null'
-          example: true
-        service_id:
-          type:
-          - string
-          - 'null'
-          example: srv_web
-    BuildLogEvent:
-      type: object
-      required:
-      - event
-      - stream
-      - line
-      - timestamp
-      properties:
-        event:
-          type: string
-          enum:
-          - build_log
-          default: build_log
-        stream:
-          type: string
-          enum:
-          - stdout
-          - stderr
-          example: stdout
-        line:
-          type: string
-          example: 'Step 2/6 : WORKDIR /app'
-        timestamp:
-          type: string
-          format: date-time
-          example: '2026-09-28T12:01:10.123Z'
-    BuildCompleteEvent:
-      type: object
-      required:
-      - event
-      - status
-      - duration_seconds
-      properties:
-        event:
-          type: string
-          enum:
-          - build_complete
-          default: build_complete
-        status:
-          type: string
-          enum:
-          - success
-          - failed
-          example: success
-        image_tag:
-          type:
-          - string
-          - 'null'
-          example: tako-app-srv_web:dep_01
-        duration_seconds:
-          type: integer
-          example: 45
-        error:
-          type:
-          - string
-          - 'null'
-          example: null
-    BuildLogStreamEvent:
-      description: Event emitted during Docker image build. Can be build_step, build_log, or build_complete.
-      discriminator:
-        propertyName: event
-        mapping:
-          build_step: '#/components/schemas/BuildStep'
-          build_log: '#/components/schemas/BuildLogEvent'
-          build_complete: '#/components/schemas/BuildCompleteEvent'
-      oneOf:
-      - $ref: '#/components/schemas/BuildStep'
-      - $ref: '#/components/schemas/BuildLogEvent'
-      - $ref: '#/components/schemas/BuildCompleteEvent'
-    ContainerLogEvent:
-      type: object
-      required:
-      - container_id
-      - stream
-      - line
-      - timestamp
-      properties:
-        container_id:
-          type: string
-          example: c7a8b9f01234
-        container_name:
-          type: string
-          example: web
-        stream:
-          type: string
-          enum:
-          - stdout
-          - stderr
-          example: stdout
-        line:
-          type: string
-          example: Server listening on port 3000
-        timestamp:
-          type: string
-          format: date-time
-          example: '2026-09-28T12:05:00.456Z'
-    ValidateComposeRequest:
-      type: object
-      required:
-      - compose_content
-      properties:
-        compose_content:
-          type: string
-          example: "version: '3.8'\nservices:\n  web:\n    image: nginx:alpine\n"
-    ComposeSubServiceSummary:
-      type: object
-      required:
-      - name
-      properties:
-        name:
-          type: string
-          example: web
-        image:
-          type: string
-          example: nginx:alpine
-        ports:
-          type: array
-          items:
-            type: string
-          example:
-          - 80:80
-        environment:
-          type: object
-          additionalProperties:
-            type: string
-        depends_on:
-          type: array
-          items:
-            type: string
-          example:
-          - db
-    ValidateComposeResponse:
-      type: object
-      required:
-      - valid
-      - services
-      - errors
-      properties:
-        valid:
-          type: boolean
-          example: true
-        services:
-          type: array
-          items:
-            $ref: '#/components/schemas/ComposeSubServiceSummary'
-        errors:
-          type: array
-          items:
-            type: string
-          example: []
-    ComposeSubService:
-      type: object
-      required:
-      - name
-      - status
-      properties:
-        name:
-          type: string
-          example: web
-        image:
-          type: string
-          example: nginx:alpine
-        container_id:
-          type: string
-          example: c7a8b9f01234
-        container_name:
-          type: string
-          example: tako-srv_1-web
-        status:
-          type: string
-          example: running
-        ip_address:
-          type: string
-          example: 172.28.0.2
-        ports:
-          type: array
-          items:
-            type: string
-          example:
-          - 80:80
-        environment:
-          type: object
-          additionalProperties:
-            type: string
-        depends_on:
-          type: array
-          items:
-            type: string
-          example:
-          - db
-        cpu_percent:
-          type: number
-          example: 1.2
-        memory_bytes:
-          type: integer
-          example: 45000000
-    ComposeStackOverview:
-      type: object
-      required:
-      - service_id
-      - project_id
-      - network_name
-      - sub_services
-      properties:
-        service_id:
-          type: string
-          example: srv_compose_1
-        project_id:
-          type: string
-          example: prj_acme
-        network_name:
-          type: string
-          example: tako_compose_prj_acme
-        compose_content:
-          type: string
-          example: "version: '3.8'\nservices:\n  web:\n    image: nginx:alpine\n"
-        compose_path:
-          type: string
-          example: docker-compose.yml
-        sub_services:
-          type: array
-          items:
-            $ref: '#/components/schemas/ComposeSubService'
-    ServiceStatusEvent:
-      type: object
-      required:
-      - service_id
-      - status
-      properties:
-        service_id:
-          type: string
-          example: srv_web
-        status:
-          $ref: '#/components/schemas/ServiceStatus'
-        composeFile:
-          type: string
-          description: Persisted Docker Compose YAML content for compose-backed services
-          example: "services:\n  web:\n    image: nginx:alpine\n"
-        active_deployment_id:
-          type:
-          - string
-          - 'null'
-          example: dep_01
-        uptime_seconds:
-          type:
-          - integer
-          - 'null'
-          example: 3600
-    BackupConfig:
-      type: object
-      required:
-      - id
-      - enabled
-      - endpoint_url
-      - bucket
-      - region
-      - access_key
-      - has_secret_key
-      - cron_expression
-      - retention_count
-      - created_at
-      - updated_at
-      properties:
-        id:
-          type: string
-          example: global
-        service_id:
-          type:
-          - string
-          - 'null'
-          example: null
-        enabled:
-          type: boolean
-          example: true
-        endpoint_url:
-          type: string
-          example: https://s3.us-east-1.amazonaws.com
-        bucket:
-          type: string
-          example: my-tako-backups
-        region:
-          type: string
-          example: us-east-1
-        access_key:
-          type: string
-          example: AKIAIOSFODNN7EXAMPLE
-        has_secret_key:
-          type: boolean
-          example: true
-        cron_expression:
-          type: string
-          example: 0 2 * * *
-        retention_count:
-          type: integer
-          example: 30
-        s3_destination_id:
-          type:
-          - string
-          - 'null'
-          example: s3d_cloudflare_r2
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-    UpdateBackupConfigRequest:
-      type: object
-      properties:
-        enabled:
-          type: boolean
-        s3_destination_id:
-          type:
-          - string
-          - 'null'
-        endpoint_url:
-          type: string
-        bucket:
-          type: string
-        region:
-          type: string
-        access_key:
-          type: string
-        secret_key:
-          type: string
-        cron_expression:
-          type: string
-        retention_count:
-          type: integer
-    TestS3ConfigRequest:
-      type: object
-      properties:
-        endpoint_url:
-          type: string
-        bucket:
-          type: string
-        region:
-          type: string
-        access_key:
-          type: string
-        secret_key:
-          type: string
-    BackupType:
-      type: string
-      enum:
-      - database
-      - volume
-      - control_plane
-    BackupStatus:
-      type: string
-      enum:
-      - pending
-      - running
-      - completed
-      - failed
-    BackupRecord:
-      type: object
-      required:
-      - id
-      - backup_type
-      - status
-      - file_name
-      - s3_key
-      - file_size_bytes
-      - created_at
-      properties:
-        id:
-          type: string
-          example: bkp_123
-        service_id:
-          type:
-          - string
-          - 'null'
-        server_id:
-          type:
-          - string
-          - 'null'
-        backup_type:
-          $ref: '#/components/schemas/BackupType'
-        database_engine:
-          type:
-          - string
-          - 'null'
-          example: postgres
-        status:
-          $ref: '#/components/schemas/BackupStatus'
-        file_name:
-          type: string
-          example: tako-control-plane-20260929.db.gz
-        s3_key:
-          type: string
-          example: backups/control-plane/tako-control-plane-20260929.db.gz
-        file_size_bytes:
-          type: integer
-          format: int64
-          example: 1048576
-        s3_destination_id:
-          type:
-          - string
-          - 'null'
-        s3_destination_name:
-          type:
-          - string
-          - 'null'
-        error_message:
-          type:
-          - string
-          - 'null'
-        download_url:
-          type:
-          - string
-          - 'null'
-        created_at:
-          type: string
-          format: date-time
-        completed_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-    TriggerBackupRequest:
-      type: object
-      properties:
-        backup_type:
-          type: string
-          enum:
-          - database
-          - volume
-        s3_destination_id:
-          type:
-          - string
-          - 'null'
-    ServiceBackupSchedule:
-      type: object
-      required:
-      - id
-      - service_id
-      - enabled
-      - cron_expression
-      - retention_count
-      - created_at
-      - updated_at
-      properties:
-        id:
-          type: string
-        service_id:
-          type: string
-        enabled:
-          type: boolean
-        s3_destination_id:
-          type:
-          - string
-          - 'null'
-        s3_destination_name:
-          type:
-          - string
-          - 'null'
-        cron_expression:
-          type: string
-          example: 0 2 * * *
-        retention_count:
-          type: integer
-          example: 7
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-    UpdateBackupScheduleRequest:
-      type: object
-      properties:
-        enabled:
-          type: boolean
-        s3_destination_id:
-          type:
-          - string
-          - 'null'
-        cron_expression:
-          type: string
-          example: 0 2 * * *
-        retention_count:
-          type: integer
-          example: 7
-    DownloadBackupResponse:
-      type: object
-      required:
-      - download_url
-      properties:
-        download_url:
-          type: string
-    ServiceMetricPoint:
-      type: object
-      required:
-      - timestamp
-      - cpu_percent
-      - memory_bytes
-      - memory_limit_bytes
-      - network_rx_bytes
-      - network_tx_bytes
-      - network_rx_rate
-      - network_tx_rate
-      - restart_count
-      properties:
-        timestamp:
-          type: string
-          format: date-time
-          example: '2026-09-29T12:00:00Z'
-        cpu_percent:
-          type: number
-          example: 1.4
-        memory_bytes:
-          type: integer
-          example: 148897792
-        memory_limit_bytes:
-          type: integer
-          example: 1073741824
-        network_rx_bytes:
-          type: integer
-          example: 10485760
-        network_tx_bytes:
-          type: integer
-          example: 5242880
-        network_rx_rate:
-          type: number
-          example: 1024.5
-        network_tx_rate:
-          type: number
-          example: 512.0
-        restart_count:
-          type: integer
-          example: 0
-    ServiceMetricsCurrent:
-      type: object
-      required:
-      - cpu_percent
-      - memory_bytes
-      - memory_limit_bytes
-      - network_rx_bytes
-      - network_tx_bytes
-      - network_rx_rate
-      - network_tx_rate
-      - restart_count
-      properties:
-        cpu_percent:
-          type: number
-          example: 1.4
-        memory_bytes:
-          type: integer
-          example: 148897792
-        memory_limit_bytes:
-          type: integer
-          example: 1073741824
-        network_rx_bytes:
-          type: integer
-          example: 10485760
-        network_tx_bytes:
-          type: integer
-          example: 5242880
-        network_rx_rate:
-          type: number
-          example: 1024.5
-        network_tx_rate:
-          type: number
-          example: 512.0
-        restart_count:
-          type: integer
-          example: 0
-    ServiceMetricsResponse:
-      type: object
-      required:
-      - service_id
-      - range
-      - current
-      - points
-      properties:
-        service_id:
-          type: string
-          example: srv_web
-        range:
-          type: string
-          enum:
-          - 1h
-          - 6h
-          - 24h
-          - 7d
-          example: 1h
-        current:
-          $ref: '#/components/schemas/ServiceMetricsCurrent'
-        points:
-          type: array
-          items:
-            $ref: '#/components/schemas/ServiceMetricPoint'
-    NotificationChannelType:
-      type: string
-      enum:
-      - discord
-      - telegram
-      example: discord
-    NotificationChannel:
-      type: object
-      required:
-      - id
-      - type
-      - name
-      - enabled
-      - on_deploy_success
-      - on_deploy_failed
-      - on_container_crashed
-      - created_at
-      - updated_at
-      properties:
-        id:
-          type: string
-          example: notif_abc123
-        type:
-          $ref: '#/components/schemas/NotificationChannelType'
-        name:
-          type: string
-          example: Deploy Alerts Discord
-        enabled:
-          type: boolean
-          example: true
-        webhook_url:
-          type:
-          - string
-          - 'null'
-          example: https://discord.com/api/webhooks/123/xyz
-        bot_token:
-          type:
-          - string
-          - 'null'
-          example: 123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11
-        chat_id:
-          type:
-          - string
-          - 'null'
-          example: '-1001234567890'
-        on_deploy_success:
-          type: boolean
-          example: true
-        on_deploy_failed:
-          type: boolean
-          example: true
-        on_container_crashed:
-          type: boolean
-          example: true
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-    CreateNotificationChannelRequest:
-      type: object
-      required:
-      - type
-      - name
-      properties:
-        type:
-          $ref: '#/components/schemas/NotificationChannelType'
-        name:
-          type: string
-          example: Deploy Alerts Discord
-        enabled:
-          type: boolean
-          default: true
-        webhook_url:
-          type: string
-          example: https://discord.com/api/webhooks/123/xyz
-        bot_token:
-          type: string
-          example: 123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11
-        chat_id:
-          type: string
-          example: '-1001234567890'
-        on_deploy_success:
-          type: boolean
-          default: true
-        on_deploy_failed:
-          type: boolean
-          default: true
-        on_container_crashed:
-          type: boolean
-          default: true
-    UpdateNotificationChannelRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          example: Production Alerts Discord
-        enabled:
-          type: boolean
-        webhook_url:
-          type: string
-        bot_token:
-          type: string
-        chat_id:
-          type: string
-        on_deploy_success:
-          type: boolean
-        on_deploy_failed:
-          type: boolean
-        on_container_crashed:
-          type: boolean
-    S3Destination:
-      type: object
-      required:
-      - id
-      - name
-      - endpoint
-      - region
-      - bucket_name
-      - access_key_id
-      - use_path_style
-      - is_default
-      - created_at
-      - updated_at
-      properties:
-        id:
-          type: string
-          example: s3d_abc123
-        name:
-          type: string
-          example: AWS S3 Production
-        endpoint:
-          type: string
-          example: https://s3.us-east-1.amazonaws.com
-        region:
-          type: string
-          example: us-east-1
-        bucket_name:
-          type: string
-          example: tako-backups
-        access_key_id:
-          type: string
-          example: AKIAIOSFODNN7EXAMPLE
-        use_path_style:
-          type: boolean
-          example: false
-        is_default:
-          type: boolean
-          example: true
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-    CreateS3DestinationRequest:
-      type: object
-      required:
-      - name
-      - endpoint
-      - bucket_name
-      - access_key_id
-      - secret_access_key
-      properties:
-        name:
-          type: string
-          example: AWS S3 Production
-        endpoint:
-          type: string
-          example: https://s3.us-east-1.amazonaws.com
-        region:
-          type: string
-          example: us-east-1
-        bucket_name:
-          type: string
-          example: tako-backups
-        access_key_id:
-          type: string
-          example: AKIAIOSFODNN7EXAMPLE
-        secret_access_key:
-          type: string
-          example: wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
-        use_path_style:
-          type: boolean
-          default: false
-        is_default:
-          type: boolean
-          default: false
-    UpdateS3DestinationRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          example: AWS S3 Production Updated
-        endpoint:
-          type: string
-          example: https://s3.us-east-1.amazonaws.com
-        region:
-          type: string
-          example: us-east-1
-        bucket_name:
-          type: string
-          example: tako-backups
-        access_key_id:
-          type: string
-          example: AKIAIOSFODNN7EXAMPLE
-        secret_access_key:
-          type: string
-          example: wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
-        use_path_style:
-          type: boolean
-        is_default:
-          type: boolean
-    TestS3DestinationRequest:
-      type: object
-      properties:
-        endpoint:
-          type: string
-          example: https://s3.us-east-1.amazonaws.com
-        region:
-          type: string
-          example: us-east-1
-        bucket_name:
-          type: string
-          example: tako-backups
-        access_key_id:
-          type: string
-          example: AKIAIOSFODNN7EXAMPLE
-        secret_access_key:
-          type: string
-          example: wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
-        use_path_style:
-          type: boolean
-          default: false
+      - domain
     AuditLogEntry:
       type: object
       required:
       - id
       - actor
       - action
-      - created_at
+      - targetType
+      - targetId
+      - targetName
+      - ipAddress
+      - timestamp
+      - category
+      - status
       properties:
         id:
           type: string
-          description: Unique ULID identifier of the audit log entry.
-          example: 01HZX8N8V7QY6XW3T1ABCDEF01
+          description: '`aud_` and the Unix time in nanoseconds.'
+          example: aud_1790000000000000000
         actor:
-          type: string
-          description: Identity of the user or system actor that performed the action.
+          type: object
+          description: Who did it. The server itself and GitHub are actors too.
+          required:
+          - id
+          - name
+          - email
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            email:
+              type: string
+            avatarUrl:
+              type: string
           example: usr_01HZX8N8V7QY6XW3
         action:
           type: string
-          description: Event action identifier (e.g. 'service.deploy', 'project.create', 'server.delete', 'env.update').
-          example: service.deploy
-        resource_id:
-          type:
-          - string
-          - 'null'
-          description: Identifier of the target resource.
-          example: srv_01h8x123
-        resource_type:
-          type:
-          - string
-          - 'null'
-          description: Category of the resource affected.
+          description: What was done.
+          example: restart_service
+        targetType:
+          type: string
+          description: Kind of the thing it was done to.
           example: service
+        targetId:
+          type: string
+          example: srv-1a2b3c4d
+        targetName:
+          type: string
         metadata:
-          type:
-          - string
-          - 'null'
-          description: Optional JSON-encoded string containing action-specific non-sensitive metadata.
+          type: object
+          description: Details of the action, left out when there are none. `error` says why it failed.
+          additionalProperties: true
           example: '{"branch":"main","commit_sha":"a1b2c3d"}'
-        ip_address:
-          type:
-          - string
-          - 'null'
-          description: Client IP address from which the request originated.
+        ipAddress:
+          type: string
+          description: Address the request came from.
           example: 203.0.113.195
-        created_at:
+        timestamp:
           type: string
           format: date-time
-          description: ISO-8601 UTC timestamp when the action occurred.
-          example: '2026-09-30T10:15:30Z'
-    AuditLogListResponse:
-      type: object
-      required:
-      - items
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/AuditLogEntry'
-        next_cursor:
-          type:
-          - string
-          - 'null'
-          description: Opaque cursor string to pass to the 'before' query parameter for the next page. Null if no older entries
-            exist.
-    ConsoleDomainConfig:
-      type: object
-      required:
-      - domain
-      - ssl_provider
-      - force_https
-      - ssl_status
-      properties:
-        domain:
-          type: string
-          description: Active domain name or IP used to access the Tako console.
-          example: tako.mycompany.com
-        ssl_provider:
+        category:
           type: string
           enum:
-          - letsencrypt
-          - none
-          description: SSL certificate automation mode.
-          example: letsencrypt
-        force_https:
-          type: boolean
-          description: Whether HTTP traffic is automatically redirected to HTTPS.
-          example: true
-        ssl_status:
+          - deployment
+          - node
+          - project
+          - security
+          - config
+        status:
           type: string
           enum:
-          - active
-          - pending
-          - error
-          description: Current SSL certificate issuance or validation status.
-          example: active
-        ssl_error:
-          type:
-          - string
-          - 'null'
-          description: Detailed diagnostic message if SSL issuance or verification failed.
-          example: null
-        custom_cert:
-          type:
-          - string
-          - 'null'
-          description: Custom public SSL certificate in PEM format (masked in responses).
-        custom_key:
-          type:
-          - string
-          - 'null'
-          description: Custom private key in PEM format (masked in responses).
-        updated_at:
-          type: string
-          format: date-time
-          description: ISO-8601 UTC timestamp of last domain configuration update.
-          example: '2026-09-30T10:15:30Z'
-    UpdateConsoleDomainRequest:
+          - success
+          - failure
+    AlertRule:
       type: object
-      required:
-      - domain
       properties:
-        domain:
-          type: string
-          description: Fully qualified domain name or IP address for the Tako master.
-          example: tako.mycompany.com
-        ssl_provider:
+        id:
           type: string
           enum:
-          - letsencrypt
-          - none
-          default: letsencrypt
-          description: Desired SSL certificate mode.
-        force_https:
+          - node_disk
+          - node_memory
+          - node_offline
+          - service_down
+          - backup_failed
+          - backup_overdue
+        enabled:
           type: boolean
-          default: true
-          description: Redirect all HTTP (port 80) traffic to HTTPS (port 443).
-    VerifyConsoleDomainRequest:
+        threshold:
+          type: number
+          description: Percent, for the rules that have one.
+          minimum: 1
+          maximum: 100
+        minutes:
+          type: integer
+          description: How long it has to last, for the rules that have a duration.
+          minimum: 1
+          maximum: 1440
+      required:
+      - id
+      - enabled
+    AlertRuleStatus:
       type: object
       required:
-      - domain
+      - id
+      - enabled
+      - firing
       properties:
-        domain:
+        id:
           type: string
-          description: Target domain to test DNS resolution against the host server IP.
-          example: tako.mycompany.com
-    VerifyConsoleDomainResponse:
-      type: object
-      required:
-      - matches
-      - domain
-      - expected_ip
-      - resolved_ips
-      properties:
-        matches:
+        enabled:
           type: boolean
-          description: True if the domain's resolved IP matches the Tako server's public IP address.
-          example: true
-        domain:
-          type: string
-          description: The queried domain name.
-          example: tako.mycompany.com
-        expected_ip:
-          type: string
-          description: The detected public IP of the Tako server.
-          example: 203.0.113.195
-        resolved_ips:
+        threshold:
+          type: number
+        minutes:
+          type: integer
+        firing:
           type: array
           items:
             type: string
-          description: IP addresses returned by public DNS resolution.
-          example:
-          - 203.0.113.195
-        error_message:
-          type:
-          - string
-          - 'null'
-          description: Diagnostic failure explanation if resolution failed or mismatched.
-          example: null
+          description: Names of what it fires for now.
+        lastFiredAt:
+          type: string
+          format: date-time
+        lastTarget:
+          type: string
+    GitHubApp:
+      type: object
+      required:
+      - appId
+      - slug
+      - name
+      - clientId
+      - owner
+      - htmlUrl
+      - installUrl
+      - connected
+      - createdAt
+      - updatedAt
+      properties:
+        appId:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        clientId:
+          type: string
+        owner:
+          type: object
+          required:
+          - login
+          properties:
+            login:
+              type: string
+            avatarUrl:
+              type: string
+            type:
+              type: string
+            htmlUrl:
+              type: string
+        htmlUrl:
+          type: string
+        installUrl:
+          type: string
+        installationId:
+          type: integer
+        installations:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - account
+            properties:
+              id:
+                type: integer
+              account:
+                type: object
+                required:
+                - login
+                properties:
+                  login:
+                    type: string
+                  avatarUrl:
+                    type: string
+                  type:
+                    type: string
+                  htmlUrl:
+                    type: string
+              repositorySelection:
+                type: string
+              installedAt:
+                type: string
+        connected:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    HealthChange:
+      type: object
+      required:
+      - state
+      - at
+      properties:
+        state:
+          type: string
+          enum:
+          - running
+          - restarting
+          - unhealthy
+          - down
+          - stopped
+          - deploying
+          - maintenance
+          - unknown
+        detail:
+          type: string
+        at:
+          type: string
+          format: date-time
+    NodeUpdateResult:
+      type: object
+      required:
+      - nodeId
+      - nodeName
+      - ok
+      properties:
+        nodeId:
+          type: string
+        nodeName:
+          type: string
+        ok:
+          type: boolean
+        error:
+          type: string
+    NotificationChannelResult:
+      type: object
+      required:
+      - channel
+      - ok
+      properties:
+        channel:
+          type: string
+          enum:
+          - Discord Webhook
+          - Slack Webhook
+          - Telegram Bot
+        ok:
+          type: boolean
+        statusCode:
+          type: integer
+        error:
+          type: string
+    ProjectEnvVar:
+      type: object
+      required:
+      - id
+      - projectId
+      - key
+      - value
+      - isSecret
+      properties:
+        id:
+          type: string
+        projectId:
+          type: string
+        key:
+          type: string
+        value:
+          type: string
+          description: Masked for a secret.
+        isSecret:
+          type: boolean
+    ServiceBackupConfig:
+      type: object
+      required:
+      - id
+      - name
+      - enabled
+      - cronSchedule
+      - targetContainer
+      - databaseType
+      - retentionDays
+      - destinationBucketId
+      - prefix
+      properties:
+        id:
+          type: string
+          description: Made by the server when left out.
+        name:
+          type: string
+        enabled:
+          type: boolean
+        cronSchedule:
+          type: string
+          example: 0 2 * * *
+        targetContainer:
+          type: string
+        databaseType:
+          type: string
+        databaseName:
+          type: string
+        databaseUser:
+          type: string
+        retentionDays:
+          type: integer
+        destinationBucketId:
+          type: string
+        prefix:
+          type: string
+        lastBackupAt:
+          type: string
+          format: date-time
+        lastBackupStatus:
+          type: string
+    ServiceHealthHistory:
+      type: object
+      required:
+      - changes
+      properties:
+        uptime24h:
+          type: number
+        uptime7d:
+          type: number
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthChange'
+    SystemUpdateResponse:
+      type: object
+      required:
+      - success
+      - message
+      - updatedComponents
+      - nodes
+      properties:
+        success:
+          type: boolean
+          description: Whether every node accepted the update.
+        message:
+          type: string
+        updatedComponents:
+          type: array
+          items:
+            type: string
+        snapshotId:
+          type: string
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeUpdateResult'
+          description: What the agent of each node answered.
