@@ -171,6 +171,7 @@ export function ServiceSettingsView({
     updateService,
     deleteService,
     addAuditLog,
+    currentUser,
     settings,
     registries = [],
     activeDeployingId,
@@ -449,7 +450,7 @@ export function ServiceSettingsView({
       addAuditLog({
         action: "Service Settings Updated",
         category: "config",
-        actor: { name: "operator@tako.internal", type: "user" },
+        actor: { name: currentUser.email || currentUser.name, type: "user" },
         target: `${service.name} (${service.id})`,
         details: `Updated general settings and deploy triggers (${triggerType})`,
         status: "success",
@@ -538,7 +539,7 @@ export function ServiceSettingsView({
     addAuditLog({
       action: "Domain Added",
       category: "config",
-      actor: { name: "operator@tako.internal", type: "user" },
+      actor: { name: currentUser.email || currentUser.name, type: "user" },
       target: `${service.name} (${service.id})`,
       details: `Routed ${domainUrl(newDom)} to ${selectedDomainContainer.name}:${selectedDomainPort.port}/${selectedDomainPort.protocol} via ${selectedEdgeEntryPoint.name}${selectedEdgeEntryPoint.tls ? " with TLS" : " over HTTP"}`,
       status: "success",
@@ -578,14 +579,14 @@ export function ServiceSettingsView({
       setSpecsSaveError(
         err instanceof Error && err.message
           ? err.message
-          : "Failed to save compute specs."
+          : "Failed to save the limits."
       )
       return
     }
     addAuditLog({
       action: "Resource Specs Updated",
       category: "config",
-      actor: { name: "operator@tako.internal", type: "user" },
+      actor: { name: currentUser.email || currentUser.name, type: "user" },
       target: `${service.name} (${service.id})`,
       details: `CPU limit: ${specs.cpuLimit} vCPU, Memory limit: ${specs.memoryLimitMb} MB, Replicas: ${specs.replicas}`,
       status: "success",
@@ -903,7 +904,7 @@ export function ServiceSettingsView({
     addAuditLog({
       action: "Service Deleted",
       category: "config",
-      actor: { name: "operator@tako.internal", type: "user" },
+      actor: { name: currentUser.email || currentUser.name, type: "user" },
       target: `${service.name} (${service.id})`,
       details: "Service removed from project",
       status: "success",
@@ -1358,7 +1359,7 @@ export function ServiceSettingsView({
             <div className="space-y-6 border border-border bg-card tk-enter p-5 sm:p-6">
               <div className="border-b border-border pb-4">
                 <h2 className="text-sm font-semibold text-foreground">
-                  Compute Specs (CPU & RAM per Container)
+                  CPU and memory per container
                 </h2>
                 <p className="text-xs text-muted-foreground">
                   Configure hard CPU and memory limits and the replica count.
@@ -1539,7 +1540,7 @@ export function ServiceSettingsView({
                   ) : (
                     <>
                       <Save className="size-3.5" />
-                      <span>Save Compute Specs</span>
+                      <span>Save limits</span>
                     </>
                   )}
                 </Button>
@@ -1556,8 +1557,7 @@ export function ServiceSettingsView({
                     Environment Variables
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Variables injected at container boot during gRPC
-                    orchestration.
+                    Changes reach the containers on the next deploy.
                   </p>
                 </div>
 
@@ -2345,7 +2345,7 @@ export function ServiceSettingsView({
                                   <span className="max-w-[96px] truncate">
                                     {targetBucket
                                       ? targetBucket.name
-                                      : "Local controller disk"}
+                                      : "Local disk"}
                                   </span>
                                 </div>
                               </td>
@@ -2967,7 +2967,7 @@ export function ServiceSettingsView({
                             label: c.name,
                             description: c.isMain
                               ? "Primary container"
-                              : "Container instance",
+                              : "Container",
                             badge: c.isMain ? "main" : undefined,
                           }))
                         : [

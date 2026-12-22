@@ -144,7 +144,7 @@ test.describe("User sessions management", () => {
       .click()
 
     await expect(
-      page.getByText(/No other active operator sessions found/i)
+      page.getByText("You are not signed in anywhere else.")
     ).toBeVisible()
     await expect(page.getByText("Workstation Linux")).toBeVisible()
   })

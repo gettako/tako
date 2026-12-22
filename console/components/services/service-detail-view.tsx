@@ -188,6 +188,12 @@ export function ServiceDetailView({
     replicas: 1,
   }
 
+  // A compose service keeps the path of its compose file in dockerfileContent.
+  const composePath = service.dockerfileContent?.trim()
+  const composeSource = !service.gitRepo
+    ? "Stored compose content"
+    : `Compose file: ${composePath || "auto-detected in the repository"}`
+
   const handleSaveConfig = async () => {
     if (isSavingConfig) return
     setConfigError(null)
@@ -440,11 +446,7 @@ export function ServiceDetailView({
             <div className="space-y-4">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-xs text-muted-foreground">
-                  <span>Target: </span>
-                  <code className="font-mono text-foreground">
-                    docker-compose.yml
-                  </code>{" "}
-                  (streamed via gRPC to remote agent)
+                  {composeSource}
                 </div>
                 <span className="font-mono text-xs text-muted-foreground">
                   {configContent.split("\n").length} lines
@@ -475,8 +477,6 @@ export function ServiceDetailView({
                 showSave={true}
                 onSave={() => void handleSaveConfig()}
                 isSaved={configSaved}
-                title="docker-compose.yml"
-                statusInfo="Live syntax highlighted"
               />
             </div>
           )}

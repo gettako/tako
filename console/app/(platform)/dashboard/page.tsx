@@ -4,8 +4,7 @@ import { DashboardView } from "@/components/dashboard/dashboard-view"
 
 export const metadata: Metadata = {
   title: "Dashboard",
-  description:
-    "Real-time gRPC node coordination and automated container deployment platform.",
+  description: "Nodes, services and recent activity in this cluster.",
 }
 
 export default function DashboardPage() {

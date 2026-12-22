@@ -73,7 +73,7 @@ export function AuditLogsView() {
     {
       value: "config",
       label: "Cluster Configuration",
-      description: "Platform settings and adjustments",
+      description: "Changes to the settings",
     },
   ]
 
@@ -81,17 +81,17 @@ export function AuditLogsView() {
     { value: "all", label: "All Actor Types" },
     {
       value: "user",
-      label: "Human Operators",
-      description: "Console logins and actions",
+      label: "Users",
+      description: "Actions taken in the console",
     },
     {
       value: "agent",
       label: "Agents",
-      description: "Automated tako-agent communications",
+      description: "Events reported by agents",
     },
     {
       value: "system",
-      label: "System & CI Pipelines",
+      label: "System",
       description: "Cron jobs and security tasks",
     },
   ]
@@ -101,7 +101,7 @@ export function AuditLogsView() {
     {
       value: "success",
       label: "Success",
-      description: "Completed successfully",
+      description: "The action completed",
     },
     {
       value: "failure",
@@ -164,13 +164,13 @@ export function AuditLogsView() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Audit Logs & Security Trail"
+          title="Audit log"
           description="Deployments, agent connections and security events."
         />
         <div className="flex h-64 items-center justify-center border border-border bg-card tk-enter">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
             <span className="size-2 animate-pulse bg-emerald-500" />
-            Loading audit trails...
+            Loading the audit log...
           </div>
         </div>
       </div>
@@ -181,7 +181,7 @@ export function AuditLogsView() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Audit Logs & Security Trail"
+          title="Audit log"
           description="Deployments, agent connections and security events."
         />
         <EmptyState
@@ -197,14 +197,14 @@ export function AuditLogsView() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Audit Logs & Security Trail"
+          title="Audit log"
           description="Deployments, agent connections and security events."
         />
 
         <EmptyState
           icon={ScrollText}
           title="No Audit Logs Recorded"
-          description="There are currently no recorded audit trail entries. Deployment actions, node connections, and security events will appear here as they happen."
+          description="Deployments, node connections and security changes appear here."
         />
       </div>
     )
@@ -213,7 +213,7 @@ export function AuditLogsView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Audit Logs & Security Trail"
+        title="Audit log"
         description="Deployments, node registrations and security changes."
         primary={{
           label: exportNotice ? "CSV Exported" : "Export CSV",

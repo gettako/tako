@@ -21,7 +21,7 @@ export const CANONICAL_STEPS: {
   name: DeploymentStepName
   defaultDesc: string
 }[] = [
-  { name: "Queued", defaultDesc: "Dispatched to worker agent queue" },
+  { name: "Queued", defaultDesc: "Waiting for the node" },
   { name: "Clone", defaultDesc: "Git repository source sync" },
   { name: "Build", defaultDesc: "Docker image compilation" },
   { name: "Push/Load image", defaultDesc: "Image ready in container engine" },

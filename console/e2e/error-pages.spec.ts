@@ -5,7 +5,7 @@ const PAGES: Array<[path: string, title: string]> = [
   ["/403", "Access Forbidden"],
   ["/404", "Page or Resource Not Found"],
   ["/500", "Internal Server Error"],
-  ["/503", "Cluster Node Unavailable"],
+  ["/503", "Service unavailable"],
 ]
 
 test.describe("Static error pages", () => {

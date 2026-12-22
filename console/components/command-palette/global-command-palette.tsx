@@ -47,7 +47,7 @@ export function GlobalCommandPalette() {
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
-      title="Global Command Palette"
+      title="Search"
       description="Search across projects, services, and nodes, or navigate the console"
       className="max-w-[calc(100%-2rem)] p-0 sm:max-w-xl"
     >

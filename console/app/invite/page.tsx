@@ -97,7 +97,7 @@ function InviteFormContent() {
             <div className="flex flex-col items-center space-y-3 py-4 text-center">
               <CheckCircle2 className="size-10 animate-in text-emerald-500 duration-240 slide-in-from-bottom-1" />
               <p className="text-sm font-semibold text-foreground">
-                Invitation Accepted!
+                Invitation accepted
               </p>
               <p className="text-xs text-muted-foreground">
                 Redirecting to your cluster dashboard...
@@ -160,7 +160,7 @@ function InviteFormContent() {
                       clearError("email")
                       setErrorMsg(null)
                     }}
-                    placeholder="operator@company.com"
+                    placeholder="you@example.com"
                     required
                   />
                   <FieldError className="text-xs">
@@ -195,12 +195,12 @@ function InviteFormContent() {
                   {isSubmitting ? (
                     <>
                       <Loader2 className="size-4 animate-spin" />
-                      <span>Creating Operator Account...</span>
+                      <span>Creating account...</span>
                     </>
                   ) : (
                     <>
                       <UserPlus className="size-4" />
-                      <span>Accept & Join Cluster</span>
+                      <span>Accept invitation</span>
                     </>
                   )}
                 </Button>

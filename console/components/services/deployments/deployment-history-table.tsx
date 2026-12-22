@@ -419,11 +419,11 @@ export function DeploymentHistoryTable({
       {/* Table Footer */}
       <div className="flex flex-col gap-2 border-t border-border bg-muted/10 px-4 py-2.5 font-mono text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <span>
-          Showing {filteredDeployments.length} of {deployments.length} releases
+          Showing {filteredDeployments.length} of {deployments.length} deployments
         </span>
         {selectedDeploymentId && (
           <span className="text-xs text-primary">
-            Inspecting release:{" "}
+            Viewing deployment:{" "}
             {deployments
               .find((d) => d.id === selectedDeploymentId)
               ?.commitHash.slice(0, 7) || selectedDeploymentId}

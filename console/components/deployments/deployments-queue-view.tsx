@@ -140,7 +140,7 @@ export function DeploymentsQueueView() {
     <div className="space-y-6">
       <PageHeader
         title="Deployments"
-        description="Monitor active builds, manage the cluster deployment queue, and inspect recent release history across all services."
+        description="Monitor active builds, manage the cluster deployment queue, and inspect recent deployments across all services."
         primary={{
           label: "Refresh",
           icon: RefreshCw,
@@ -182,7 +182,7 @@ export function DeploymentsQueueView() {
 
         <div className="bg-card p-3 sm:p-4">
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-            <span>Recent Releases</span>
+            <span>Recent deployments</span>
           </div>
           <div className="mt-2 font-heading tabular-nums text-2xl font-bold text-foreground">
             {recent.length}

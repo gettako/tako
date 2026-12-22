@@ -91,28 +91,28 @@ const PROVIDER_PRESETS = [
     endpoint: "https://s3.ap-southeast-1.amazonaws.com",
     region: "ap-southeast-1",
     forcePathStyle: false,
-    placeholderBucket: "tako-artifacts-prod",
+    placeholderBucket: "tako-backups",
   },
   {
     name: "Cloudflare R2",
     endpoint: "https://<account-id>.r2.cloudflarestorage.com",
     region: "auto",
     forcePathStyle: true,
-    placeholderBucket: "tako-telemetry-cold",
+    placeholderBucket: "tako-backups",
   },
   {
     name: "MinIO Local",
     endpoint: "http://minio.edge.internal:9000",
     region: "us-east-1",
     forcePathStyle: true,
-    placeholderBucket: "tako-cache-layers",
+    placeholderBucket: "tako-backups",
   },
   {
     name: "Wasabi Hot Cloud",
     endpoint: "https://s3.ap-southeast-1.wasabisys.com",
     region: "ap-southeast-1",
     forcePathStyle: false,
-    placeholderBucket: "tako-backups-archive",
+    placeholderBucket: "tako-backups",
   },
 ]
 
@@ -260,8 +260,7 @@ function S3BucketFormContent({
           </DialogTitle>
         </div>
         <DialogDescription className="text-xs text-muted-foreground">
-          Configure an S3-compatible object storage destination for build
-          artifacts and container layers.
+          An S3-compatible bucket for cluster snapshots and volume backups.
         </DialogDescription>
       </DialogHeader>
 
@@ -478,7 +477,7 @@ function S3BucketFormContent({
                   htmlFor="s3-set-default"
                   className="cursor-pointer text-xs font-semibold text-foreground"
                 >
-                  Set as Default Ingress Storage Target
+                  Use as the default bucket
                 </label>
                 <p className="text-xs text-muted-foreground">
                   Primary target for cluster snapshots and automated backups.
@@ -527,7 +526,7 @@ function S3BucketFormContent({
                 ) : (
                   <>
                     <CheckCircle2 className="size-3" />
-                    <span>Test Handshake</span>
+                    <span>Test connection</span>
                   </>
                 )}
               </Button>

@@ -53,7 +53,6 @@ interface StatusConfig {
   iconBoxClass: string
   statusText: string
   statusColorClass: string
-  defaultDigest: string
   defaultMessage: string
   primaryAction: "reset" | "login" | "dashboard"
 }
@@ -68,9 +67,8 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "401 Unauthorized",
     statusColorClass: "text-primary",
-    defaultDigest: "TOKEN_EXPIRED_OR_ABSENT",
     defaultMessage:
-      "Missing or expired authorization bearer token. Cluster handshake rejected.",
+      "You are not signed in, or your session has expired.",
     primaryAction: "login",
   },
   "403": {
@@ -80,7 +78,6 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "403 Forbidden",
     statusColorClass: "text-destructive",
-    defaultDigest: "AUTH_ROLE_INSUFFICIENT_SCOPE",
     defaultMessage:
       "Your role does not allow this.",
     primaryAction: "dashboard",
@@ -92,7 +89,6 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "404 Not Found",
     statusColorClass: "text-amber-500 dark:text-amber-400",
-    defaultDigest: "ROUTE_NOT_REGISTERED",
     defaultMessage:
       "That address does not match anything here.",
     primaryAction: "dashboard",
@@ -104,7 +100,6 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "500 Internal Server Error",
     statusColorClass: "text-destructive",
-    defaultDigest: "SERVER_ERROR",
     defaultMessage:
       "Something failed on the server.",
     primaryAction: "reset",
@@ -116,9 +111,8 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "503 Service Unavailable",
     statusColorClass: "text-amber-500 dark:text-amber-400",
-    defaultDigest: "NODE_UNAVAILABLE",
     defaultMessage:
-      "Target cluster node is currently unreachable, draining traffic, or undergoing maintenance.",
+      "The server did not answer. Try again in a moment.",
     primaryAction: "reset",
   },
 }
@@ -161,7 +155,6 @@ export function ErrorView({
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: `${statusCode} Exception`,
     statusColorClass: "text-primary",
-    defaultDigest: "GENERIC_HTTP_EXCEPTION",
     defaultMessage: "An unhandled HTTP error condition was encountered.",
     primaryAction: "dashboard",
   }
@@ -174,7 +167,7 @@ export function ErrorView({
 
   const displayPath = diagnosticInfo?.path || currentPath || "/"
   const displayTime = diagnosticInfo?.timestamp || currentTimestamp
-  const displayDigest = diagnosticInfo?.digest || config.defaultDigest
+  const displayDigest = diagnosticInfo?.digest
   const displayMessage = diagnosticInfo?.message || config.defaultMessage
 
   const hasStack = Boolean(diagnosticInfo?.stack)
@@ -183,12 +176,12 @@ export function ErrorView({
 
   const handleCopyDiagnostic = async () => {
     const lines = [
-      "=== TAKO INCIDENT REPORT ===",
+      "=== TAKO ERROR REPORT ===",
       `STATUS_CODE : ${statusCode}`,
       `ERROR_TITLE : ${title}`,
       `ENDPOINT_URI: ${displayPath}`,
       `TIMESTAMP   : ${displayTime}`,
-      `DIGEST_REF  : ${displayDigest}`,
+      ...(displayDigest ? [`DIGEST_REF  : ${displayDigest}`] : []),
       `MESSAGE     : ${displayMessage}`,
     ]
 
@@ -271,10 +264,7 @@ export function ErrorView({
             <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5 font-semibold text-foreground">
                 <Terminal className="size-3.5 text-primary" />
-                INCIDENT LOG
-              </span>
-              <span className="tk-label text-muted-foreground">
-                tako_runtime_v2
+                DETAILS
               </span>
             </div>
 
@@ -301,12 +291,14 @@ export function ErrorView({
                   {config.statusText}
                 </span>
               </div>
-              <div className="flex flex-col sm:flex-row">
-                <span className="w-28 shrink-0 text-muted-foreground">
-                  DIGEST_REF
-                </span>
-                <span className="text-foreground">{displayDigest}</span>
-              </div>
+              {displayDigest && (
+                <div className="flex flex-col sm:flex-row">
+                  <span className="w-28 shrink-0 text-muted-foreground">
+                    DIGEST_REF
+                  </span>
+                  <span className="text-foreground">{displayDigest}</span>
+                </div>
+              )}
               <div className="flex flex-col sm:flex-row">
                 <span className="w-28 shrink-0 text-muted-foreground">
                   DIAGNOSTIC
@@ -428,7 +420,7 @@ export function ErrorView({
                 className={cn(buttonVariants({ variant: "default" }), "gap-2")}
               >
                 <LogIn className="size-3.5" />
-                Log In to Platform
+                Sign in
               </Link>
             ) : onReset ? (
               <Button onClick={onReset} className="gap-2">
@@ -522,9 +514,6 @@ export function ErrorView({
               <span className="tk-label text-muted-foreground">
                 Quick Navigation
               </span>
-              <span className="text-xs text-muted-foreground">
-                Registered Subsystems
-              </span>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -541,7 +530,7 @@ export function ErrorView({
                       Nodes
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      Inspect cluster compute nodes
+                      Servers in this cluster
                     </div>
                   </div>
                 </div>
@@ -578,7 +567,7 @@ export function ErrorView({
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
-                      Cluster Monitor
+                      Monitor
                     </div>
                     <div className="text-xs text-muted-foreground">
                       Live CPU, RAM, Network & Disk charts
@@ -601,7 +590,7 @@ export function ErrorView({
                       Audit Logs
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      Historical system & actor traces
+                      Who did what, and when
                     </div>
                   </div>
                 </div>

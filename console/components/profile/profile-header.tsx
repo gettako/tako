@@ -125,7 +125,7 @@ export function ProfileHeader() {
               {currentUser.twoFactorEnabled && (
                 <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
                   <ShieldCheck className="size-3" />
-                  <span>2FA Enforced</span>
+                  <span>2FA on</span>
                 </span>
               )}
             </div>
@@ -141,7 +141,7 @@ export function ProfileHeader() {
               </span>
               <span className="flex items-center gap-1.5">
                 <Clock className="size-3 text-muted-foreground" />
-                <span>Operator since {currentUser.createdAt}</span>
+                <span>Joined {currentUser.createdAt}</span>
               </span>
             </div>
           </div>
@@ -155,13 +155,9 @@ export function ProfileHeader() {
             size="xs"
             onClick={handleCopyId}
             className="gap-1.5 font-mono text-xs"
-            title={
-              copiedId ? "Copied Operator User ID" : "Copy Operator User ID"
-            }
+            title={copiedId ? "Copied user ID" : "Copy user ID"}
             aria-label={
-              copiedId
-                ? "Copied Operator User ID"
-                : `Copy Operator User ID (${currentUser.id})`
+              copiedId ? "Copied user ID" : `Copy user ID (${currentUser.id})`
             }
           >
             {copiedId ? (

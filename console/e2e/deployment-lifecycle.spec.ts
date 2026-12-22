@@ -249,7 +249,7 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
     await page.getByRole("button", { name: "Create Project" }).click()
     await page.getByPlaceholder("e.g. Identity Services").fill("Demo Verify")
     await page
-      .getByPlaceholder("Brief summary of this workload")
+      .getByPlaceholder("What this project is for")
       .fill("E2E lifecycle test project")
     await page
       .getByRole("dialog")
