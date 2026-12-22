@@ -112,7 +112,10 @@ func registerBackupRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 		// GET /api/v1/backups/snapshots
 		r.Get("/snapshots", func(w http.ResponseWriter, r *http.Request) {
-			snapshots, _ := listAllSnapshots(r.Context(), orch)
+			snapshots, listErr := listAllSnapshots(r.Context(), orch)
+			if listErr != nil {
+				w.Header().Set(warningHeader, unreadableBucket(listErr))
+			}
 			lockSnapshots(snapshots)
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(snapshots)
@@ -153,7 +156,7 @@ func registerBackupRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			target, err := ExecuteRestore(r.Context(), orch, req.SnapshotID)
 			if err != nil {
-				http.Error(w, fmt.Sprintf(`{"error":"restore failed: %s"}`, err.Error()), http.StatusInternalServerError)
+				RespondError(w, http.StatusInternalServerError, "restore failed: "+err.Error())
 				return
 			}
 
@@ -363,7 +366,7 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		return nil, fmt.Errorf("invalid snapshot identifier")
 	}
 
-	snapshots, _ := listAllSnapshots(ctx, orch)
+	snapshots, listErr := listAllSnapshots(ctx, orch)
 	var target *ClusterBackupSnapshot
 	for _, s := range snapshots {
 		if s.ID == snapshotID || s.Filename == snapshotID {
@@ -373,6 +376,9 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		}
 	}
 
+	if target == nil && listErr != nil {
+		return nil, errors.New(unreadableBucket(listErr))
+	}
 	if target == nil {
 		return nil, fmt.Errorf("snapshot %s not found in control plane catalog", snapshotID)
 	}
