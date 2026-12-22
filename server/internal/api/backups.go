@@ -11,15 +11,18 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -63,6 +66,31 @@ type S3BucketConfig struct {
 	AccessKeyID     string `json:"accessKeyId"`
 	SecretAccessKey string `json:"secretAccessKey"`
 	IsDefault       bool   `json:"isDefault"`
+	// ForcePathStyle is nil for buckets stored without the choice; they use path-style addresses.
+	ForcePathStyle *bool `json:"forcePathStyle,omitempty"`
+}
+
+// objectURL returns the address of an object, or of the bucket itself when key is empty.
+func (b *S3BucketConfig) objectURL(key string) string {
+	endpoint := strings.TrimRight(strings.TrimSpace(b.Endpoint), "/")
+	if !strings.Contains(endpoint, "://") {
+		endpoint = "https://" + endpoint
+	}
+	address := endpoint + "/" + url.PathEscape(b.Bucket)
+	if u, err := url.Parse(endpoint); err == nil && b.ForcePathStyle != nil && !*b.ForcePathStyle && canUseBucketHost(u, b.Bucket) {
+		address = fmt.Sprintf("%s://%s.%s%s", u.Scheme, b.Bucket, u.Host, u.EscapedPath())
+	}
+	if key == "" {
+		return address
+	}
+	return address + "/" + escapeS3ObjectKey(key)
+}
+
+// canUseBucketHost reports whether bucket.host can resolve and match a certificate.
+func canUseBucketHost(endpoint *url.URL, bucket string) bool {
+	host := endpoint.Hostname()
+	return strings.Contains(host, ".") && net.ParseIP(host) == nil && !strings.Contains(bucket, ".") &&
+		!strings.HasSuffix(host, ".r2.cloudflarestorage.com")
 }
 
 // getBackupDir resolves and creates the directory where local cluster backup files are kept.
@@ -150,55 +178,118 @@ func ExecuteLabeledSnapshot(ctx context.Context, orch *orchestrator.Orchestrator
 	return takeSnapshot(ctx, orch, snapshotPreUpdate, label)
 }
 
-func takeSnapshot(ctx context.Context, orch *orchestrator.Orchestrator, origin, label string) (*ClusterBackupSnapshot, error) {
-	start := time.Now()
-	now := start.UTC()
-	dateStr := now.Format("2006-01-02-150405")
-	snapshotID := fmt.Sprintf("snap-%d", now.UnixMilli())
-	filename := fmt.Sprintf("tako-cluster-snapshot-%s.tar.gz", dateStr)
+var snapshotArchiveMu sync.Mutex
+
+// createSnapshotArchive writes a scrubbed copy of the database into a new archive. It returns the
+// time the archive is named after, which moves on while that second already has one.
+func createSnapshotArchive(ctx context.Context, orch *orchestrator.Orchestrator, now time.Time) (time.Time, string, string, error) {
+	snapshotArchiveMu.Lock()
+	defer snapshotArchiveMu.Unlock()
 
 	backupDir := getBackupDir()
-	tempDBPath := filepath.Join(backupDir, fmt.Sprintf("temp-%s.db", snapshotID))
+	var archivePath string
+	for ; ; now = now.Add(time.Second) {
+		archivePath = filepath.Join(backupDir, snapshotFilePrefix+now.Format("2006-01-02-150405")+".tar.gz")
+		if _, err := os.Stat(archivePath); os.IsNotExist(err) {
+			break
+		} else if err != nil {
+			return now, "", "", fmt.Errorf("failed to create archive: %w", err)
+		}
+	}
+
+	tempDBPath := filepath.Join(backupDir, fmt.Sprintf("temp-snap-%d.db", now.UnixMilli()))
 	_ = os.Remove(tempDBPath)
 	defer os.Remove(tempDBPath)
-
-	_, err := orch.DB().ExecContext(ctx, fmt.Sprintf("VACUUM INTO '%s'", tempDBPath))
-	if err != nil {
-		return nil, fmt.Errorf("sqlite vacuum failed: %w", err)
+	if _, err := orch.DB().ExecContext(ctx, fmt.Sprintf("VACUUM INTO '%s'", tempDBPath)); err != nil {
+		return now, "", "", fmt.Errorf("sqlite vacuum failed: %w", err)
 	}
-
 	if err := scrubSnapshotDB(ctx, tempDBPath); err != nil {
-		return nil, fmt.Errorf("failed to scrub credentials from snapshot db: %w", err)
+		return now, "", "", fmt.Errorf("failed to scrub credentials from snapshot db: %w", err)
 	}
 
-	archivePath := filepath.Join(backupDir, filename)
-	tarGzFile, err := os.Create(archivePath)
+	src, err := os.Open(tempDBPath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create archive: %w", err)
+		return now, "", "", fmt.Errorf("failed to open snapshot db: %w", err)
 	}
-
-	gzWriter := gzip.NewWriter(tarGzFile)
-	tarWriter := tar.NewWriter(gzWriter)
-
-	srcFile, err := os.Open(tempDBPath)
+	defer src.Close()
+	fi, err := src.Stat()
 	if err != nil {
-		_ = tarGzFile.Close()
-		return nil, fmt.Errorf("failed to open snapshot db: %w", err)
+		return now, "", "", fmt.Errorf("failed to read snapshot db: %w", err)
 	}
-
-	srcFi, _ := srcFile.Stat()
-	header, _ := tar.FileInfoHeader(srcFi, srcFi.Name())
-	header.Name = "tako.db"
-
-	_ = tarWriter.WriteHeader(header)
 	hasher := sha256.New()
-	multiWriter := io.MultiWriter(tarWriter, hasher)
-	_, _ = io.Copy(multiWriter, srcFile)
-	_ = srcFile.Close()
+	if err := writeTarGz(archivePath, now, archiveEntry{"tako.db", fi.Size(), io.TeeReader(src, hasher)}); err != nil {
+		return now, "", "", fmt.Errorf("failed to write archive: %w", err)
+	}
+	return now, archivePath, "sha256:" + hex.EncodeToString(hasher.Sum(nil)), nil
+}
 
-	_ = tarWriter.Close()
-	_ = gzWriter.Close()
-	_ = tarGzFile.Close()
+type archiveEntry struct {
+	name string
+	size int64
+	data io.Reader
+}
+
+// writeTarGz creates path in one step: it appears only once everything is written and on disk.
+func writeTarGz(path string, modTime time.Time, entries ...archiveEntry) (err error) {
+	tmp := path + ".partial"
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = f.Close()
+		if err != nil {
+			_ = os.Remove(tmp)
+		}
+	}()
+	gz := gzip.NewWriter(f)
+	tw := tar.NewWriter(gz)
+	for _, e := range entries {
+		if err := tw.WriteHeader(&tar.Header{Name: e.name, Mode: 0o644, Size: e.size, ModTime: modTime}); err != nil {
+			return err
+		}
+		if _, err := io.Copy(tw, e.data); err != nil {
+			return err
+		}
+	}
+	if err := errors.Join(tw.Close(), gz.Close(), f.Sync(), f.Close()); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+// backupScheduleMu guards the read-change-write of the backup_schedule setting.
+var backupScheduleMu sync.Mutex
+
+// recordScheduledBackup notes a finished snapshot in the schedule as it is now.
+func recordScheduledBackup(ctx context.Context, orch *orchestrator.Orchestrator, at string) {
+	backupScheduleMu.Lock()
+	defer backupScheduleMu.Unlock()
+	var sched map[string]any
+	if row, err := orch.Queries().GetSetting(ctx, "backup_schedule"); err == nil {
+		_ = json.Unmarshal([]byte(row.Value), &sched)
+	}
+	if sched == nil {
+		sched = map[string]any{}
+	}
+	sched["lastBackupAt"], sched["lastBackupStatus"] = at, "success"
+	data, err := json.Marshal(sched)
+	if err == nil {
+		_, err = orch.Queries().SetSetting(ctx, db.SetSettingParams{Key: "backup_schedule", Value: string(data)})
+	}
+	if err != nil {
+		log.Printf("[tako-backups] failed to record the snapshot in the schedule: %v", err)
+	}
+}
+
+func takeSnapshot(ctx context.Context, orch *orchestrator.Orchestrator, origin, label string) (*ClusterBackupSnapshot, error) {
+	start := time.Now()
+	now, archivePath, checksum, err := createSnapshotArchive(ctx, orch, start.UTC())
+	if err != nil {
+		return nil, err
+	}
+	snapshotID := fmt.Sprintf("snap-%d", now.UnixMilli())
+	filename := filepath.Base(archivePath)
 
 	finalFi, _ := os.Stat(archivePath)
 	var sizeBytes int64
@@ -206,7 +297,6 @@ func takeSnapshot(ctx context.Context, orch *orchestrator.Orchestrator, origin, 
 		sizeBytes = finalFi.Size()
 	}
 	sizeMb := float64(sizeBytes) / (1024.0 * 1024.0)
-	checksum := "sha256:" + hex.EncodeToString(hasher.Sum(nil))
 
 	snapshot := ClusterBackupSnapshot{
 		ID:        snapshotID,
@@ -234,22 +324,7 @@ func takeSnapshot(ctx context.Context, orch *orchestrator.Orchestrator, origin, 
 		return append([]ClusterBackupSnapshot{snapshot}, list...)
 	})
 
-	// Update backup schedule status
-	var sched map[string]any
-	if sRow, err := orch.Queries().GetSetting(ctx, "backup_schedule"); err == nil {
-		_ = json.Unmarshal([]byte(sRow.Value), &sched)
-	}
-	if sched == nil {
-		sched = make(map[string]any)
-	}
-	sched["lastBackupAt"] = snapshot.CreatedAt
-	sched["lastBackupStatus"] = "success"
-	if schedJSON, err := json.Marshal(sched); err == nil {
-		_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{
-			Key:   "backup_schedule",
-			Value: string(schedJSON),
-		})
-	}
+	recordScheduledBackup(ctx, orch, snapshot.CreatedAt)
 
 	durationMs := time.Since(start).Milliseconds()
 	_, _ = orch.RecordAudit(ctx, orchestrator.AuditLogInput{
@@ -473,6 +548,8 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		return nil, fmt.Errorf("failed to commit restore transaction: %w", err)
 	}
 
+	failInterruptedVolumeBackups(ctx, orch)
+
 	// The restored catalog is as old as the snapshot, so the current one stays. The restored one
 	// only adds what it knows about archives this server found in the bucket.
 	updateSnapshotCatalog(ctx, orch, func(restored []ClusterBackupSnapshot) []ClusterBackupSnapshot {
@@ -562,13 +639,18 @@ func StartBackupScheduler(ctx context.Context, orch *orchestrator.Orchestrator, 
 		ticker := time.NewTicker(checkInterval)
 		defer ticker.Stop()
 
-		var lastPrune time.Time
+		var lastPrune, lastFailure time.Time
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				checkAndRunScheduledBackup(ctx, orch)
+				// Kept in memory: with a full disk the failure cannot be saved either.
+				if time.Since(lastFailure) >= snapshotRetryAfter {
+					if err := checkAndRunScheduledBackup(ctx, orch); err != nil {
+						lastFailure = time.Now()
+					}
+				}
 				if time.Since(lastPrune) >= time.Hour {
 					lastPrune = time.Now()
 					pruneSnapshots(ctx, orch, lastPrune)
@@ -577,6 +659,9 @@ func StartBackupScheduler(ctx context.Context, orch *orchestrator.Orchestrator, 
 		}
 	}()
 }
+
+// snapshotRetryAfter is how long a scheduled snapshot that failed waits before it is tried again.
+var snapshotRetryAfter = time.Hour
 
 // BackupScheduleConfig represents the persisted cluster backup_schedule setting.
 type BackupScheduleConfig struct {
@@ -659,19 +744,20 @@ func shouldRunScheduledBackup(cfg BackupScheduleConfig, now time.Time) bool {
 	}
 }
 
-func checkAndRunScheduledBackup(ctx context.Context, orch *orchestrator.Orchestrator) {
+// checkAndRunScheduledBackup takes the snapshot that is due, if any, and returns why it failed.
+func checkAndRunScheduledBackup(ctx context.Context, orch *orchestrator.Orchestrator) error {
 	row, err := orch.Queries().GetSetting(ctx, "backup_schedule")
 	if err != nil || row.Value == "" {
-		return
+		return nil
 	}
 
 	var sched BackupScheduleConfig
 	if err := json.Unmarshal([]byte(row.Value), &sched); err != nil {
-		return
+		return nil
 	}
 
 	if sched.Enabled != nil && !*sched.Enabled {
-		return
+		return nil
 	}
 
 	if shouldRunScheduledBackup(sched, time.Now().UTC()) {
@@ -679,8 +765,10 @@ func checkAndRunScheduledBackup(ctx context.Context, orch *orchestrator.Orchestr
 		if _, err := takeSnapshot(ctx, orch, snapshotScheduled, ""); err != nil {
 			log.Printf("[tako-backups] scheduled snapshot failed: %v", err)
 			recordSnapshotFailure(ctx, orch, err)
+			return err
 		}
 	}
+	return nil
 }
 
 // snapshotScrubbedSettingKeys lists cluster_settings keys that hold external credentials
@@ -908,7 +996,7 @@ func listS3Page(ctx context.Context, bucket *S3BucketConfig, token string) (s3Li
 
 	reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	reqURL := fmt.Sprintf("%s/%s?%s", strings.TrimRight(bucket.Endpoint, "/"), url.PathEscape(bucket.Bucket), query)
+	reqURL := bucket.objectURL("") + "?" + query
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, reqURL, nil)
 	if err != nil {
 		return parsed, fmt.Errorf("create s3 list request: %w", err)
@@ -981,13 +1069,10 @@ func openSnapshotFromS3(ctx context.Context, bucket *S3BucketConfig, filename st
 		return nil, fmt.Errorf("unsafe snapshot filename: %s", filename)
 	}
 	if bucket == nil {
-		return nil, fmt.Errorf("no S3 bucket configured")
+		return nil, errNoS3Bucket
 	}
 
-	endpoint := strings.TrimRight(bucket.Endpoint, "/")
-	reqURL := fmt.Sprintf("%s/%s/%s", endpoint, url.PathEscape(bucket.Bucket), url.PathEscape(filename))
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, bucket.objectURL(filename), nil)
 	if err != nil {
 		return nil, fmt.Errorf("create s3 get request: %w", err)
 	}
@@ -1036,10 +1121,13 @@ func downloadSnapshotFromS3(ctx context.Context, bucket *S3BucketConfig, filenam
 	return nil
 }
 
+// errNoS3Bucket says an upload was skipped because no bucket is configured.
+var errNoS3Bucket = errors.New("no S3 bucket configured")
+
 func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, archivePath, filename string, targetBucketIDs ...string) error {
 	targetBucket := selectTargetS3Bucket(ctx, orch, targetBucketIDs...)
 	if targetBucket == nil {
-		return nil
+		return errNoS3Bucket
 	}
 
 	data, err := os.ReadFile(archivePath)
@@ -1047,13 +1135,9 @@ func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, ar
 		return fmt.Errorf("read archive: %w", err)
 	}
 
-	endpoint := strings.TrimRight(targetBucket.Endpoint, "/")
-	path := fmt.Sprintf("/%s/%s", url.PathEscape(targetBucket.Bucket), url.PathEscape(filename))
-	reqURL := fmt.Sprintf("%s%s", endpoint, path)
-
 	contentHash := sha256Hex(data)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, reqURL, bytes.NewReader(data))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, targetBucket.objectURL(filename), bytes.NewReader(data))
 	if err != nil {
 		return fmt.Errorf("create put request: %w", err)
 	}
@@ -1120,9 +1204,7 @@ func generateS3PresignedURL(bucket *S3BucketConfig, method, objectKey string, ex
 		expSec = 604800
 	}
 
-	endpoint := strings.TrimRight(bucket.Endpoint, "/")
-	escapedKey := escapeS3ObjectKey(objectKey)
-	rawURL := fmt.Sprintf("%s/%s/%s", endpoint, url.PathEscape(bucket.Bucket), escapedKey)
+	rawURL := bucket.objectURL(objectKey)
 	parsedURL, err := url.Parse(rawURL)
 	if err != nil {
 		return "", fmt.Errorf("parse presigned URL: %w", err)
@@ -1165,8 +1247,7 @@ func deleteS3Object(ctx context.Context, bucket *S3BucketConfig, objectKey strin
 	if bucket == nil || strings.TrimSpace(objectKey) == "" {
 		return nil
 	}
-	endpoint := strings.TrimRight(bucket.Endpoint, "/")
-	reqURL := fmt.Sprintf("%s/%s/%s", endpoint, url.PathEscape(bucket.Bucket), escapeS3ObjectKey(objectKey))
+	reqURL := bucket.objectURL(objectKey)
 
 	reqCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
