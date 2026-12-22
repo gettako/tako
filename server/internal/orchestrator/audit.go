@@ -13,6 +13,18 @@ import (
 // ClientIPContextKey is the context key for retrieving client IP from HTTP middleware.
 const ClientIPContextKey = "tako_client_ip"
 
+// AuditActor is who an audit entry is attributed to.
+type AuditActor struct {
+	ID, Name, Email string
+}
+
+type auditActorKey struct{}
+
+// WithAuditActor returns a context whose audit entries are attributed to actor.
+func WithAuditActor(ctx context.Context, actor AuditActor) context.Context {
+	return context.WithValue(ctx, auditActorKey{}, actor)
+}
+
 // AuditLogInput holds structured parameters for recording security and administrative actions.
 type AuditLogInput struct {
 	ActorID    string
@@ -27,13 +39,8 @@ type AuditLogInput struct {
 }
 
 // RecordAudit logs an administrative event to the audit_logs table and emits it onto the event bus.
+// Without an actor in input it is the one in ctx, and Tako itself for work no request started.
 func (o *Orchestrator) RecordAudit(ctx context.Context, input AuditLogInput) (*db.AuditLog, error) {
-	if input.ActorID == "" {
-		input.ActorID = "usr_admin"
-		input.ActorName = "Administrator"
-		input.ActorEmail = "admin@gettako.dev"
-	}
-
 	if input.IPAddress == "" {
 		if ip, ok := ctx.Value(ClientIPContextKey).(string); ok && ip != "" {
 			input.IPAddress = ip
@@ -41,8 +48,14 @@ func (o *Orchestrator) RecordAudit(ctx context.Context, input AuditLogInput) (*d
 			input.IPAddress = ip
 		}
 	}
-	if input.IPAddress == "" {
-		input.IPAddress = "127.0.0.1"
+	if input.ActorID == "" {
+		actor, ok := ctx.Value(auditActorKey{}).(AuditActor)
+		if !ok && input.IPAddress != "" {
+			actor = AuditActor{ID: "anonymous", Name: "Not signed in"}
+		} else if !ok {
+			actor = AuditActor{ID: "system", Name: "Tako"}
+		}
+		input.ActorID, input.ActorName, input.ActorEmail = actor.ID, actor.Name, actor.Email
 	}
 
 	metadataStr := "{}"
