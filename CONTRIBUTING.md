@@ -176,4 +176,4 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
      && bun run format:check && bun run build
    ```
 3. Commit your changes using conventional commit messages.
-4. Push your branch and open a Pull Request against `main`: one issue per pull request. Keep history linear; pull requests are merged by rebase, without merge commits.
+4. Push your branch and open a Pull Request against `main`: one issue per pull request. Keep history linear: we squash each pull request into one commit, or rebase it when its commits are worth keeping. We do not use merge commits.
