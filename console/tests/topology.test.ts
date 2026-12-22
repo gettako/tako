@@ -1,6 +1,15 @@
 import { describe, expect, test } from "bun:test"
 
-import { describeIngress, groupByProject } from "@/lib/topology"
+import {
+  CARD_WIDTH,
+  defaultPositions,
+  describeIngress,
+  fitView,
+  groupByProject,
+  linkPath,
+  parseLayout,
+  zoomAt,
+} from "@/lib/topology"
 import type { ProjectService } from "@/types/platform"
 
 const service = (name: string, projectId: string, domains = 0) =>
@@ -46,5 +55,92 @@ describe("topology", () => {
     expect(describeIngress({ ...on, agentConnected: false }, services)).toBe(
       "Ingress unknown, 3 domains"
     )
+  })
+})
+
+describe("topology canvas", () => {
+  const heights = { m: 100, a: 80, b: 60 }
+
+  test("puts the master left and the workers right, or below it on a phone", () => {
+    const wide = defaultPositions("m", ["a", "b"], heights, false)
+    expect(wide.m).toEqual({ x: 0, y: 0 })
+    expect(wide.a.x).toBeGreaterThan(CARD_WIDTH)
+    expect(wide.b).toEqual({ x: wide.a.x, y: 128 })
+
+    const narrow = defaultPositions("m", ["a", "b"], heights, true)
+    expect(narrow.a.y).toBeGreaterThan(heights.m)
+    expect(narrow.b.y).toBeGreaterThan(narrow.a.y + heights.a)
+    expect(narrow.a.x).toBeLessThan(CARD_WIDTH)
+  })
+
+  test("lines leave and arrive on the sides that face each other", () => {
+    const card = (x: number, y: number) => ({ x, y, width: 100, height: 50 })
+    const ends = (to: { x: number; y: number }) => {
+      const n = linkPath(card(0, 0), card(to.x, to.y))
+        .match(/-?[\d.]+/g)!
+        .map(Number)
+      return [n.slice(0, 2), n.slice(-2)]
+    }
+    expect(ends({ x: 300, y: 0 })).toEqual([
+      [100, 20],
+      [300, 20],
+    ])
+    expect(ends({ x: -300, y: 0 })).toEqual([
+      [0, 20],
+      [-200, 20],
+    ])
+    expect(ends({ x: 0, y: 200 })).toEqual([
+      [50, 50],
+      [50, 200],
+    ])
+    expect(ends({ x: 0, y: -200 })).toEqual([
+      [50, 0],
+      [50, -150],
+    ])
+    expect(ends({ x: 32, y: 200 })).toEqual([
+      [12, 50],
+      [32, 220],
+    ])
+  })
+
+  test("fits all cards, without enlarging them or going below the given zoom", () => {
+    const canvas = { width: 1000, height: 600 }
+    expect(fitView([{ x: 0, y: 0, width: 100, height: 50 }], canvas).zoom).toBe(
+      1
+    )
+
+    const cards = [
+      { x: -500, y: 0, width: 300, height: 100 },
+      { x: 2000, y: 900, width: 300, height: 100 },
+    ]
+    const view = fitView(cards, canvas)
+    for (const c of cards) {
+      expect(view.x + c.x * view.zoom).toBeGreaterThanOrEqual(0)
+      expect(view.x + (c.x + c.width) * view.zoom).toBeLessThanOrEqual(1000)
+      expect(view.y + c.y * view.zoom).toBeGreaterThanOrEqual(0)
+      expect(view.y + (c.y + c.height) * view.zoom).toBeLessThanOrEqual(600)
+    }
+
+    const readable = fitView(cards, canvas, 0.75)
+    expect(readable.zoom).toBe(0.75)
+    expect(readable.x + -500 * 0.75).toBe(16)
+  })
+
+  test("zooms around the pointer and stops at the limits", () => {
+    const at = { x: 300, y: 200 }
+    const view = zoomAt({ x: 100, y: 100, zoom: 1 }, at, 1.5)
+    expect(view).toEqual({ x: 0, y: 50, zoom: 1.5 })
+    expect(zoomAt(view, at, 100).zoom).toBe(2)
+    expect(zoomAt(view, at, 0.0001).zoom).toBe(0.2)
+  })
+
+  test("ignores a saved layout it cannot use", () => {
+    const empty = { wide: {}, narrow: {} }
+    expect(parseLayout(null)).toEqual(empty)
+    expect(parseLayout("{oops")).toEqual(empty)
+    expect(parseLayout("null")).toEqual(empty)
+    expect(
+      parseLayout('{"wide":{"a":{"x":1,"y":2},"b":{"x":"1"},"c":null}}')
+    ).toEqual({ wide: { a: { x: 1, y: 2 } }, narrow: {} })
   })
 })

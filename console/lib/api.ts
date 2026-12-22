@@ -9,6 +9,7 @@ export const DEFAULT_PORTS = {
 export const STORAGE_KEYS = {
   AUTH_TOKEN: "tako_token",
   NODES_VIEW_MODE: "tako_view_mode_nodes",
+  NODES_LAYOUT: "tako_nodes_layout",
   PROJECTS_VIEW_MODE: "tako_view_mode_projects",
   SERVICES_VIEW_MODE: "tako_view_mode_services",
 } as const;

@@ -528,6 +528,21 @@ table .text-sm {
   animation: tk-draw 200ms var(--tk-ease) forwards;
 }
 
+/* A heartbeat on its way from the agent, at the end of the line, to the master. */
+@keyframes tk-heartbeat {
+  from {
+    stroke-dashoffset: -100;
+  }
+  to {
+    stroke-dashoffset: 4;
+  }
+}
+
+.tk-heartbeat {
+  stroke-dasharray: 4 200;
+  animation: tk-heartbeat 2.4s linear infinite;
+}
+
 /* Panels fade in and rise 4px; the stagger stops at the sixth. */
 @layer components {
   .tk-enter {

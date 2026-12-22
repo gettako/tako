@@ -2,11 +2,26 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { Maximize2, Minus, Plus } from "lucide-react"
 
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
+import { Button } from "@/components/ui/button"
 import { usePlatformData } from "@/context/platform-data-context"
+import { STORAGE_KEYS } from "@/lib/api"
 import { statusDotClass } from "@/lib/status"
-import { describeIngress, groupByProject } from "@/lib/topology"
+import {
+  CARD_WIDTH,
+  defaultPositions,
+  describeIngress,
+  fitView,
+  groupByProject,
+  linkPath,
+  parseLayout,
+  zoomAt,
+  type Point,
+  type Size,
+  type View,
+} from "@/lib/topology"
 import { cn } from "@/lib/utils"
 import {
   NODE_ROLE,
@@ -79,7 +94,7 @@ function NodeBox({
     <section
       aria-label={node.name}
       className={cn(
-        "min-w-0 flex-1 border bg-card",
+        "border bg-card",
         node.agentConnected ? "border-border" : "border-destructive"
       )}
     >
@@ -107,30 +122,389 @@ function NodeBox({
   )
 }
 
-/** The agent link from the master. It meets the node at the height of its name. */
-function AgentLink({ node }: { node: ClusterNode }) {
-  const line = node.agentConnected
-    ? "border-solid border-muted-foreground"
-    : "border-dashed border-destructive"
+/** A node on the canvas. It reports its height, which the lines and the default layout need. */
+function CanvasCard({
+  node,
+  services,
+  position,
+  linked,
+  onHeight,
+}: {
+  node: ClusterNode
+  services: ProjectService[]
+  position: Point
+  linked: boolean
+  onHeight: (id: string, height: number) => void
+}) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const card = ref.current
+    if (!card) return
+    const observer = new ResizeObserver(() =>
+      onHeight(node.id, card.offsetHeight)
+    )
+    observer.observe(card)
+    return () => observer.disconnect()
+  }, [node.id, onHeight])
+
   return (
-    <div className="relative h-9 shrink-0 lg:h-auto lg:w-44">
-      <span
-        aria-hidden="true"
-        className={cn(
-          "absolute top-0 left-4 h-full border-l-2 lg:top-5 lg:left-0 lg:h-0 lg:w-full lg:border-t-2 lg:border-l-0",
-          line
-        )}
-      />
-      <p
-        className={cn(
-          "absolute top-2.5 left-7 text-xs whitespace-nowrap lg:top-0 lg:left-3",
-          node.agentConnected ? "text-muted-foreground" : "text-destructive"
-        )}
+    <div
+      ref={ref}
+      data-node-id={node.id}
+      className="absolute top-0 left-0 cursor-grab"
+      style={{
+        width: CARD_WIDTH,
+        transform: `translate(${position.x}px, ${position.y}px)`,
+      }}
+    >
+      {linked && (
+        <p
+          className={cn(
+            "absolute bottom-full left-0 pb-1 text-xs whitespace-nowrap",
+            node.agentConnected ? "text-muted-foreground" : "text-destructive"
+          )}
+        >
+          {node.agentConnected
+            ? `Heartbeat ${node.lastHeartbeat.toLowerCase()}`
+            : `Offline, seen ${node.lastHeartbeat.toLowerCase()}`}
+        </p>
+      )}
+      <NodeBox node={node} services={services} />
+    </div>
+  )
+}
+
+// Below this the text on the cards is too small to read, so the first view does not go there.
+const READABLE_ZOOM = 0.75
+// A press that moves less than this many pixels is a click.
+const DRAG_THRESHOLD = 4
+
+function readLayout() {
+  try {
+    return parseLayout(window.localStorage.getItem(STORAGE_KEYS.NODES_LAYOUT))
+  } catch {
+    return parseLayout(null)
+  }
+}
+
+function TopologyCanvas({
+  master,
+  workers,
+  servicesOn,
+}: {
+  master?: ClusterNode
+  workers: ClusterNode[]
+  servicesOn: (nodeId: string) => ProjectService[]
+}) {
+  const canvasRef = React.useRef<HTMLDivElement>(null)
+  const [canvas, setCanvas] = React.useState<Size | null>(null)
+  const [heights, setHeights] = React.useState<Record<string, number>>({})
+  const [layout, setLayout] = React.useState(readLayout)
+  // Until someone pans or zooms, the view follows the size of the canvas and the cards.
+  const [chosenView, setView] = React.useState<View | null>(null)
+
+  const onHeight = React.useCallback((id: string, height: number) => {
+    setHeights((all) => (all[id] === height ? all : { ...all, [id]: height }))
+  }, [])
+
+  React.useEffect(() => {
+    const el = canvasRef.current
+    if (!el) return
+    const observer = new ResizeObserver(() =>
+      setCanvas({ width: el.clientWidth, height: el.clientHeight })
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const nodes = master ? [master, ...workers] : workers
+  const shape = canvas && canvas.width < 640 ? "narrow" : "wide"
+  const moved = layout[shape]
+  const positions = {
+    ...defaultPositions(
+      master?.id,
+      workers.map((w) => w.id),
+      heights,
+      shape === "narrow"
+    ),
+    ...moved,
+  }
+  const cardOf = (id: string) => ({
+    ...positions[id],
+    width: CARD_WIDTH,
+    height: heights[id] ?? 0,
+  })
+  const cards = nodes.map((n) => cardOf(n.id))
+  const ready = canvas !== null && nodes.every((n) => heights[n.id])
+  const autoView = fitView(
+    cards,
+    canvas ?? { width: 0, height: 0 },
+    READABLE_ZOOM
+  )
+  const view = chosenView ?? autoView
+  const changeView = (change: (view: View) => View) =>
+    setView((current) => change(current ?? autoView))
+
+  const saveLayout = (next: typeof layout) => {
+    setLayout(next)
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEYS.NODES_LAYOUT,
+        JSON.stringify(next)
+      )
+    } catch {
+      // Storage is blocked or full: the layout lasts until the page is left.
+    }
+  }
+
+  const zoomBy = (factor: number) =>
+    canvas &&
+    changeView((v) =>
+      zoomAt(v, { x: canvas.width / 2, y: canvas.height / 2 }, factor)
+    )
+
+  // Not a React handler: those are passive for wheel events and cannot stop the page scrolling.
+  const onWheel = React.useEffectEvent((e: WheelEvent) => {
+    e.preventDefault()
+    const box = canvasRef.current!.getBoundingClientRect()
+    const delta = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1
+    // A trackpad pinch arrives as a wheel event with ctrlKey and small steps.
+    const speed = e.ctrlKey ? 0.01 : 0.0015
+    changeView((v) =>
+      zoomAt(
+        v,
+        { x: e.clientX - box.left, y: e.clientY - box.top },
+        Math.exp(-e.deltaY * delta * speed)
+      )
+    )
+  })
+  React.useEffect(() => {
+    const el = canvasRef.current
+    if (!el) return
+    const listener = (e: WheelEvent) => onWheel(e)
+    el.addEventListener("wheel", listener, { passive: false })
+    return () => el.removeEventListener("wheel", listener)
+  }, [])
+
+  const pointers = React.useRef(new Map<number, Point>())
+  const gesture = React.useRef<{
+    nodeId?: string
+    origin: Point
+    start: Point
+    dragging: boolean
+  } | null>(null)
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    const at = { x: e.clientX, y: e.clientY }
+    if (e.isPrimary) pointers.current.clear()
+    pointers.current.set(e.pointerId, at)
+    if (pointers.current.size > 1) {
+      // A second finger turns the drag into a pinch.
+      gesture.current = { origin: view, start: at, dragging: true }
+      for (const id of pointers.current.keys()) {
+        e.currentTarget.setPointerCapture(id)
+      }
+      return
+    }
+    const nodeId = (e.target as Element).closest<HTMLElement>("[data-node-id]")
+      ?.dataset.nodeId
+    gesture.current = {
+      nodeId,
+      origin: nodeId ? positions[nodeId] : view,
+      start: at,
+      dragging: false,
+    }
+  }
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const last = pointers.current.get(e.pointerId)
+    const drag = gesture.current
+    if (!last || !drag) return
+    const at = { x: e.clientX, y: e.clientY }
+
+    const other = [...pointers.current].find(([id]) => id !== e.pointerId)?.[1]
+    if (other) {
+      pointers.current.set(e.pointerId, at)
+      const box = e.currentTarget.getBoundingClientRect()
+      const before = Math.hypot(last.x - other.x, last.y - other.y)
+      const after = Math.hypot(at.x - other.x, at.y - other.y)
+      changeView((v) =>
+        zoomAt(
+          {
+            ...v,
+            x: v.x + (at.x - last.x) / 2,
+            y: v.y + (at.y - last.y) / 2,
+          },
+          {
+            x: (at.x + other.x) / 2 - box.left,
+            y: (at.y + other.y) / 2 - box.top,
+          },
+          before > 0 ? after / before : 1
+        )
+      )
+      return
+    }
+
+    if (!drag.dragging) {
+      const distance = Math.hypot(at.x - drag.start.x, at.y - drag.start.y)
+      if (distance < DRAG_THRESHOLD) return
+      drag.dragging = true
+      e.currentTarget.setPointerCapture(e.pointerId)
+    }
+    pointers.current.set(e.pointerId, at)
+    if (drag.nodeId) {
+      setView(view) // the canvas must not refit under the card
+      saveLayout({
+        ...layout,
+        [shape]: {
+          ...moved,
+          [drag.nodeId]: {
+            x: drag.origin.x + (at.x - drag.start.x) / view.zoom,
+            y: drag.origin.y + (at.y - drag.start.y) / view.zoom,
+          },
+        },
+      })
+    } else {
+      changeView((v) => ({
+        ...v,
+        x: v.x + at.x - last.x,
+        y: v.y + at.y - last.y,
+      }))
+    }
+  }
+
+  const onPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    pointers.current.delete(e.pointerId)
+  }
+
+  return (
+    <div className="border border-border bg-card">
+      <div className="flex items-center justify-end gap-1 border-b border-border p-1.5">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mr-auto text-xs"
+          disabled={chosenView === null && Object.keys(moved).length === 0}
+          onClick={() => {
+            saveLayout({ ...layout, [shape]: {} })
+            setView(null)
+          }}
+        >
+          Reset layout
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Zoom out"
+          onClick={() => zoomBy(1 / 1.25)}
+        >
+          <Minus className="size-4" />
+        </Button>
+        <span className="w-10 text-center text-xs text-muted-foreground tabular-nums">
+          {Math.round(view.zoom * 100)}%
+        </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Zoom in"
+          onClick={() => zoomBy(1.25)}
+        >
+          <Plus className="size-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Fit to screen"
+          title="Fit to screen"
+          onClick={() => canvas && setView(fitView(cards, canvas))}
+        >
+          <Maximize2 className="size-4" />
+        </Button>
+      </div>
+      <div
+        ref={canvasRef}
+        data-testid="topology-canvas"
+        className="relative h-[65dvh] min-h-96 cursor-grab touch-none overflow-clip bg-background select-none active:cursor-grabbing"
+        style={{
+          backgroundImage:
+            "radial-gradient(var(--border) 1px, transparent 1px)",
+          backgroundSize: `${24 * view.zoom}px ${24 * view.zoom}px`,
+          backgroundPosition: `${view.x}px ${view.y}px`,
+        }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+        // A card is dragged by its links too: not as a link, and without following it.
+        onDragStart={(e) => e.preventDefault()}
+        onClickCapture={(e) => {
+          if (e.detail > 0 && gesture.current?.dragging) {
+            e.preventDefault()
+            e.stopPropagation()
+          }
+        }}
+        onFocus={(e) => {
+          if (!e.target.matches(":focus-visible")) return
+          // The canvas does not scroll, so bring what the keyboard reached into view.
+          const box = e.currentTarget.getBoundingClientRect()
+          const item = e.target.getBoundingClientRect()
+          const shift = (from: number, to: number, min: number, max: number) =>
+            from < min ? min - from + 16 : to > max ? max - to - 16 : 0
+          const x = shift(item.left, item.right, box.left, box.right)
+          const y = shift(item.top, item.bottom, box.top, box.bottom)
+          if (x || y) changeView((v) => ({ ...v, x: v.x + x, y: v.y + y }))
+        }}
       >
-        {node.agentConnected
-          ? `Heartbeat ${node.lastHeartbeat.toLowerCase()}`
-          : `Offline, seen ${node.lastHeartbeat.toLowerCase()}`}
-      </p>
+        <div
+          className={cn("absolute top-0 left-0", !ready && "invisible")}
+          style={{
+            transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
+            transformOrigin: "0 0",
+          }}
+        >
+          {master && (
+            <svg
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 left-0 size-px overflow-visible"
+              fill="none"
+              strokeWidth={2}
+            >
+              {workers.map((worker) => {
+                const d = linkPath(cardOf(master.id), cardOf(worker.id))
+                return worker.agentConnected ? (
+                  <g key={worker.id}>
+                    <path d={d} className="stroke-muted-foreground/50" />
+                    <path
+                      d={d}
+                      pathLength={100}
+                      strokeWidth={4}
+                      className="tk-heartbeat stroke-emerald-500 motion-reduce:hidden"
+                    />
+                  </g>
+                ) : (
+                  <path
+                    key={worker.id}
+                    d={d}
+                    strokeDasharray="6 6"
+                    className="stroke-destructive"
+                  />
+                )
+              })}
+            </svg>
+          )}
+          {nodes.map((node) => (
+            <CanvasCard
+              key={node.id}
+              node={node}
+              services={servicesOn(node.id)}
+              position={positions[node.id]}
+              linked={node !== master}
+              onHeight={onHeight}
+            />
+          ))}
+        </div>
+      </div>
     </div>
   )
 }
@@ -146,7 +520,6 @@ export function NodeTopology({
   allNodeIds: string[]
 }) {
   const { services } = usePlatformData()
-  const on = (id: string) => services.filter((s) => s.targetNodeId === id)
   const workers = nodes
     .filter((n) => n.role !== NODE_ROLE.MASTER)
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -154,40 +527,11 @@ export function NodeTopology({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row lg:items-start">
-        {master && (
-          <div className="flex min-w-0 lg:w-80 lg:shrink-0">
-            <NodeBox node={master} services={on(master.id)} />
-          </div>
-        )}
-        {master && workers.length > 0 && (
-          <span
-            aria-hidden="true"
-            className="mt-5 hidden w-8 shrink-0 border-t-2 border-muted-foreground lg:block"
-          />
-        )}
-        <ul className="min-w-0 flex-1">
-          {workers.map((worker, i) => (
-            <li
-              key={worker.id}
-              className="relative flex flex-col lg:flex-row lg:pb-4 lg:last:pb-0"
-            >
-              {workers.length > 1 && (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute left-0 hidden border-l-2 border-muted-foreground lg:block",
-                    i === 0 ? "top-5" : "top-0",
-                    i === workers.length - 1 ? "h-5.5" : "bottom-0"
-                  )}
-                />
-              )}
-              <AgentLink node={worker} />
-              <NodeBox node={worker} services={on(worker.id)} />
-            </li>
-          ))}
-        </ul>
-      </div>
+      <TopologyCanvas
+        master={master}
+        workers={workers}
+        servicesOn={(id) => services.filter((s) => s.targetNodeId === id)}
+      />
       {homeless.length > 0 && (
         <section
           aria-label="Services without a node"
