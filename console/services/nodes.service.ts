@@ -26,10 +26,6 @@ export interface RawNodeMetric {
   networkTx: number
   disk: number
   diskPercent?: number
-  diskRead?: number
-  diskWrite?: number
-  swapUsedMb?: number
-  swapTotalMb?: number
 }
 
 export interface NodeMetricPoint {
@@ -41,9 +37,6 @@ export interface NodeMetricPoint {
   networkRxKbps: number
   networkTxKbps: number
   diskPercent: number
-  diskReadKbps: number
-  diskWriteKbps: number
-  swapPercent: number
 }
 
 export async function getNodes(): Promise<ClusterNode[]> {
@@ -146,13 +139,6 @@ export async function getNodeMetrics(
       p.memoryPercent ??
       Math.min(100, Math.round((memoryUsedMb / memoryLimitMb) * 100))
 
-    const swapUsed = p.swapUsedMb ?? 0
-    const swapTotal = p.swapTotalMb ?? 2048
-    const swapPercent =
-      swapTotal > 0
-        ? Math.min(100, Math.round((swapUsed / swapTotal) * 100))
-        : 0
-
     return {
       time: p.timestamp,
       cpu: Math.min(100, Math.max(0, p.cpu ?? 0)),
@@ -162,9 +148,6 @@ export async function getNodeMetrics(
       networkRxKbps: p.networkRx ?? 0,
       networkTxKbps: p.networkTx ?? 0,
       diskPercent: Math.min(100, Math.max(0, p.diskPercent ?? p.disk ?? 0)),
-      diskReadKbps: p.diskRead ?? 0,
-      diskWriteKbps: p.diskWrite ?? 0,
-      swapPercent,
     }
   })
 }

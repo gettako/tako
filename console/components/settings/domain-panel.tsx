@@ -13,6 +13,7 @@ import {
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import {
   Field,
@@ -32,6 +33,7 @@ import {
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
 import { isValidHostname, isValidIpv4 } from "@/lib/validation"
+import { failureMessage } from "@/lib/failure"
 import { cn } from "@/lib/utils"
 import type { ClusterDomainConfig } from "@/types/platform"
 
@@ -109,6 +111,7 @@ function DomainForm({
       : null)
   const [saved, setSaved] = React.useState(false)
   const [saveError, setSaveError] = React.useState<string | null>(null)
+  const [brandingError, setBrandingError] = React.useState("")
   const [copiedIp, setCopiedIp] = React.useState(false)
 
   const isVerifying = verifyDomainMutation.isPending
@@ -380,20 +383,30 @@ function DomainForm({
       </div>
 
       <div className="tk-enter flex items-center justify-between gap-4 border border-border bg-card p-5 sm:p-6">
-        <label
-          htmlFor="placeholder-branding"
-          className="text-sm font-medium text-foreground"
-        >
-          Show Tako on the page for undeployed domains
-        </label>
-        <input
+        <div>
+          <label
+            htmlFor="placeholder-branding"
+            className="text-sm font-medium text-foreground"
+          >
+            Show Tako on the page for undeployed domains
+          </label>
+          {brandingError && (
+            <p role="alert" className="mt-1 text-xs text-destructive">
+              {brandingError}
+            </p>
+          )}
+        </div>
+        <Checkbox
           id="placeholder-branding"
-          type="checkbox"
           checked={settings.placeholderBranding !== false}
-          onChange={(e) =>
-            updateSettings({ placeholderBranding: e.target.checked })
-          }
-          className="size-4 cursor-pointer accent-primary"
+          onChange={async (e) => {
+            setBrandingError("")
+            try {
+              await updateSettings({ placeholderBranding: e.target.checked })
+            } catch (error) {
+              setBrandingError(failureMessage("save the setting", error))
+            }
+          }}
         />
       </div>
     </div>

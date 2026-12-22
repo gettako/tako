@@ -319,7 +319,6 @@ export interface NodeMetricsContainerSample {
   name?: string
   cpu_percent?: number
   memory_used_mb?: number
-  memory_limit_mb?: number
   network_rx_kbps?: number
   network_tx_kbps?: number
 }
@@ -379,16 +378,12 @@ export function applyContainerTelemetryToServices(
       own.reduce((sum, c) => sum + (Number(c[key]) || 0), 0)
     const cpuPercent = Math.round(total("cpu_percent") * 10) / 10
     const memoryMb = Math.round(total("memory_used_mb"))
-    const sampleLimitMb = Math.round(total("memory_limit_mb"))
-    const memoryLimitMb =
-      sampleLimitMb > 0 ? sampleLimitMb : service.metrics.memoryLimitMb
     const networkRxMb = Number((total("network_rx_kbps") / 1024).toFixed(2))
     const networkTxMb = Number((total("network_tx_kbps") / 1024).toFixed(2))
 
     if (
       service.metrics.cpuPercent === cpuPercent &&
       service.metrics.memoryMb === memoryMb &&
-      service.metrics.memoryLimitMb === memoryLimitMb &&
       service.metrics.networkRxMb === networkRxMb &&
       service.metrics.networkTxMb === networkTxMb
     ) {
@@ -402,7 +397,6 @@ export function applyContainerTelemetryToServices(
         ...service.metrics,
         cpuPercent,
         memoryMb,
-        memoryLimitMb,
         networkRxMb,
         networkTxMb,
       },
@@ -570,7 +564,6 @@ export function adaptService(service: ApiService): ProjectService {
       }))
 
   const usage = service.usage
-  const memoryLimitMb = service.limits?.memoryMb || usage?.memoryLimitMb || 0
 
   return {
     id: service.id,
@@ -628,11 +621,11 @@ export function adaptService(service: ApiService): ProjectService {
     metrics: {
       cpuPercent: Math.round((usage?.cpuPercent || 0) * 10) / 10,
       memoryMb: usage?.memoryUsedMb || 0,
-      memoryLimitMb,
       networkRxMb: Number(((usage?.networkRxKbps || 0) / 1024).toFixed(2)),
       networkTxMb: Number(((usage?.networkTxKbps || 0) / 1024).toFixed(2)),
     },
-    restartPolicy: "unless-stopped",
+    // The agent starts every container with this one; a Compose file sets its own.
+    restartPolicy: type === SERVICE_TYPE.COMPOSE ? undefined : "unless-stopped",
     domains: domainDetails,
     containers: service.composeServices?.length
       ? service.composeServices.map((svc, index) => ({
@@ -645,7 +638,7 @@ export function adaptService(service: ApiService): ProjectService {
       cpuReservation: 0,
       cpuLimit: service.limits?.cpuCores || 0,
       memoryReservationMb: 0,
-      memoryLimitMb,
+      memoryLimitMb: service.limits?.memoryMb || 0,
       replicas: service.replicas || 1,
       swapMb: service.limits?.swapMb || 0,
     },

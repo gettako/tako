@@ -471,3 +471,134 @@ test("an unreadable bucket is named next to the snapshot list", async ({
   const card = page.getByRole("button", { name: "Configure Backups" })
   await expect(card).toContainText("S3 bucket could not be read")
 })
+
+const bucket = (id: string, name: string, isDefault: boolean) => ({
+  id,
+  name,
+  endpoint: "https://s3.example.com",
+  bucket: id,
+  region: "auto",
+  accessKeyId: "example",
+  secretAccessKey: "********",
+  forcePathStyle: false,
+  isDefault,
+})
+
+// #329: a list the server refused stayed on screen as if it were stored.
+test("a backup plan that was not removed stays in the list", async ({
+  page,
+}) => {
+  await answer(page, "**/api/v1/services/*/backup", [
+    { id: "plan-1", name: "Nightly", enabled: true, cronSchedule: "0 2 * * *" },
+  ])
+  await failOn(page, "PUT", "**/api/v1/services/*/backup")
+  await page.goto(servicePage)
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
+  await page.getByTitle("Delete Plan").click()
+  await expect(
+    alert(page, `Could not remove the backup plan: ${REASON}`)
+  ).toBeVisible()
+  await expect(page.getByRole("cell", { name: "Nightly" })).toBeVisible()
+})
+
+test("a backup plan that was not saved keeps its form", async ({ page }) => {
+  await answer(page, "**/api/v1/services/*/backup", [])
+  await failOn(page, "PUT", "**/api/v1/services/*/backup")
+  await page.goto(servicePage)
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
+  await page.getByRole("button", { name: "Add Backup Plan" }).click()
+  await page.getByRole("button", { name: "Save Backup Plan" }).click()
+  const dialog = page.getByRole("dialog")
+  await expect(
+    dialog.getByText(`Could not save the backup plan: ${REASON}`)
+  ).toBeVisible()
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(page.getByText("No backup plans configured")).toBeVisible()
+})
+
+test("storage buckets that were not saved do not change the list", async ({
+  page,
+}) => {
+  await answer(page, "**/api/v1/settings", {
+    s3_buckets: [
+      bucket("first", "First bucket", true),
+      bucket("second", "Second bucket", false),
+    ],
+  })
+  await failOn(page, "PUT", "**/api/v1/settings/s3_buckets")
+  await page.goto("/settings#storage")
+  const failed = `Could not save the storage buckets: ${REASON}`
+  const names = page.getByRole("heading", { level: 3 })
+
+  await page.getByRole("button", { name: "Set as Default" }).click()
+  await expect(alert(page, failed)).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Set as Default" })
+  ).toHaveCount(1)
+
+  await page.getByTitle("Remove bucket").first().click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "Remove Bucket" }).click()
+  await expect(dialog.getByText(failed)).toBeVisible()
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(names.filter({ hasText: "First bucket" })).toBeVisible()
+  await expect(names.filter({ hasText: "Second bucket" })).toBeVisible()
+  // The bucket that would have become the default did not become it either.
+  await expect(
+    page.getByRole("button", { name: "Set as Default" })
+  ).toHaveCount(1)
+
+  await page.getByRole("button", { name: "Edit" }).first().click()
+  await dialog.getByRole("textbox").first().fill("Renamed bucket")
+  await dialog.getByRole("button", { name: "Save Bucket Changes" }).click()
+  await expect(dialog.getByText(failed)).toBeVisible()
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(page.getByText("Renamed bucket")).toHaveCount(0)
+})
+
+test("the placeholder page setting says when it was not saved", async ({
+  page,
+}) => {
+  await failOn(page, "PUT", "**/api/v1/settings/platform_settings")
+  await page.goto("/settings#domain")
+  const box = page.getByLabel("Show Tako on the page for undeployed domains")
+  await box.click()
+  await expect(
+    alert(page, `Could not save the setting: ${REASON}`)
+  ).toBeVisible()
+  await expect(box).toBeChecked()
+})
+
+// #341: a check that failed kept the badge of the check before it.
+test("a failed update check does not keep the up to date badge", async ({
+  page,
+}) => {
+  await failOn(page, "POST", "**/api/v1/system/version/check")
+  await page.goto("/settings")
+  await expect(page.getByText("Up to date", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Check Updates" }).click()
+  await expect(
+    alert(page, `Could not check for updates: ${REASON}`)
+  ).toBeVisible()
+  await expect(page.getByText("Up to date", { exact: true })).toHaveCount(0)
+  await expect(page.getByText("Update status unknown")).toBeVisible()
+  await expect(page.getByText("Tako v0.6.0")).toBeVisible()
+})
+
+// #343: the switch stayed as it was and said nothing.
+test("visitor countries that were not turned on say so", async ({ page }) => {
+  await answer(page, "**/api/v1/ingress/visitor-country", {
+    available: true,
+    enabled: false,
+  })
+  await failOn(page, "PUT", "**/api/v1/settings/live_map_settings")
+  await page.goto("/live")
+  const toggle = page.getByRole("button", { name: /Visitor countries/ })
+  await toggle.click()
+  await expect(
+    alert(page, `Could not change visitor countries: ${REASON}`)
+  ).toBeVisible()
+  await expect(toggle).toHaveAttribute("aria-pressed", "false")
+})

@@ -46,7 +46,10 @@ test.describe("Persistent volumes and bind mounts (#2)", () => {
 
     // Add read-only bind mount
     await page.getByRole("button", { name: "Add Volume" }).click()
-    await page.getByLabel("Volume type 2").selectOption("bind")
+    await page.getByRole("combobox", { name: "Volume type 2" }).click()
+    const list = await page.getByRole("listbox").boundingBox()
+    expect(list!.width).toBeGreaterThanOrEqual(220)
+    await page.getByRole("option", { name: "bind" }).click()
     await page.getByLabel("Volume source 2").fill("/etc/localtime")
     await page.getByLabel("Volume target 2").fill("/etc/localtime")
     await page.getByRole("checkbox").last().check()

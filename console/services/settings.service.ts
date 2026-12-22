@@ -293,31 +293,19 @@ export async function switchChannel(
 
 export async function testS3Bucket(
   bucket: Partial<S3BucketConfig>
-): Promise<{ ok: boolean; message: string; latencyMs?: number }> {
-  try {
-    const res = await apiPost<{
-      ok?: boolean
-      message?: string
-      latencyMs?: number
-    }>("/settings/s3/test", {
+): Promise<{ ok: boolean; message: string }> {
+  const res = await apiPost<{ ok: boolean; message: string; error?: string }>(
+    "/settings/s3/test",
+    {
       endpoint: bucket.endpoint,
       bucket: bucket.bucket,
       region: bucket.region,
       accessKey: bucket.accessKey,
       secretKey: bucket.secretKey,
       forcePathStyle: bucket.forcePathStyle,
-    })
-    return {
-      ok: res.ok ?? true,
-      message: res.message || "Connected to S3 bucket successfully.",
-      latencyMs: res.latencyMs || 42,
     }
-  } catch (err) {
-    return {
-      ok: false,
-      message: err instanceof Error ? err.message : "Failed to connect to S3",
-    }
-  }
+  )
+  return { ok: res.ok, message: res.message || res.error || "" }
 }
 
 export async function getAlerts(): Promise<ApiAlerts> {

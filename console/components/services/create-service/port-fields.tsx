@@ -1,8 +1,10 @@
 import { Plus, Trash2 } from "lucide-react"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 
 import { SERVICE_TYPE } from "@/types/platform"
 import { patchAt, type SectionProps } from "./shared"
@@ -106,11 +108,10 @@ export function PortFields({
       </div>
 
       <label className="flex cursor-pointer items-start gap-2.5 text-xs">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={form.publishToHost}
           onChange={(e) => set({ publishToHost: e.target.checked })}
-          className="mt-0.5 size-3.5 border-border accent-primary"
+          className="mt-0.5"
         />
         <span className="leading-snug">
           <span className="block font-medium text-foreground">
@@ -194,19 +195,21 @@ export function PortFields({
                   }
                   className="h-8 font-mono text-xs sm:col-span-3"
                 />
-                <select
+                <SearchableSelect
                   aria-label={`Extra protocol ${idx + 1}`}
+                  options={[
+                    { value: "tcp", label: "TCP" },
+                    { value: "udp", label: "UDP" },
+                  ]}
                   value={pm.protocol}
-                  onChange={(e) =>
+                  onChange={(value) =>
                     updateMapping(idx, {
-                      protocol: e.target.value === "udp" ? "udp" : "tcp",
+                      protocol: value === "udp" ? "udp" : "tcp",
                     })
                   }
-                  className="h-8 border border-border bg-background px-2 tk-label sm:col-span-2"
-                >
-                  <option value="tcp">TCP</option>
-                  <option value="udp">UDP</option>
-                </select>
+                  className="sm:col-span-2"
+                  triggerClassName="h-8 px-2 font-mono"
+                />
                 <Input
                   placeholder="0.0.0.0 (optional)"
                   aria-label={`Extra host IP ${idx + 1}`}

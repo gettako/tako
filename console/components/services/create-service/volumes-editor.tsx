@@ -1,8 +1,10 @@
 import { Plus, Trash2 } from "lucide-react"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 
 import { patchAt, type SectionProps } from "./shared"
 
@@ -72,25 +74,25 @@ export function VolumesEditor({
               key={index}
               className="grid grid-cols-1 gap-2 border border-border bg-muted/20 p-2.5 sm:grid-cols-12 sm:items-center"
             >
-              <select
+              <SearchableSelect
                 aria-label={`Volume type ${index + 1}`}
+                options={[
+                  { value: "volume", label: "volume" },
+                  { value: "bind", label: "bind" },
+                ]}
                 value={vol.type}
-                onChange={(e) =>
-                  update(index, {
-                    type: e.target.value === "bind" ? "bind" : "volume",
-                  })
+                onChange={(value) =>
+                  update(index, { type: value === "bind" ? "bind" : "volume" })
                 }
-                className="h-8 border border-border bg-background px-2 font-mono text-xs sm:col-span-2"
-              >
-                <option value="volume">volume</option>
-                <option value="bind">bind</option>
-              </select>
+                className="sm:col-span-3"
+                triggerClassName="h-8 px-2 font-mono"
+              />
               <Input
                 placeholder={vol.type === "bind" ? "/host/path" : "vault_data"}
                 aria-label={`Volume source ${index + 1}`}
                 value={vol.source}
                 onChange={(e) => update(index, { source: e.target.value })}
-                className="h-8 font-mono text-xs sm:col-span-4"
+                className="h-8 font-mono text-xs sm:col-span-3"
               />
               <Input
                 placeholder="/data"
@@ -100,13 +102,11 @@ export function VolumesEditor({
                 className="h-8 font-mono text-xs sm:col-span-3"
               />
               <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground sm:col-span-2">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={vol.readOnly}
                   onChange={(e) =>
                     update(index, { readOnly: e.target.checked })
                   }
-                  className="size-3.5 border-border accent-primary"
                 />
                 <span>Read-only</span>
               </label>

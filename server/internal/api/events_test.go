@@ -20,15 +20,18 @@ func TestEventStreams(t *testing.T) {
 	sseHeartbeat = 50 * time.Millisecond
 	t.Cleanup(func() { sseHeartbeat = previous })
 
-	for path, want := range map[string]struct {
+	for _, want := range []struct {
+		path  string
 		first string
 		event events.EventType
 		name  string
 	}{
-		"nodes":    {"snapshot", events.EventNodeStatusChanged, "node.status_changed"},
-		"services": {"ready", events.EventServiceUpdated, "services"},
+		{"nodes", "snapshot", events.EventNodeStatusChanged, "node.status_changed"},
+		// #367: so that a console tab needs one stream, not two.
+		{"nodes", "snapshot", events.EventServiceUpdated, "services"},
+		{"services", "ready", events.EventServiceUpdated, "services"},
 	} {
-		t.Run(path, func(t *testing.T) {
+		t.Run(want.path+" "+want.name, func(t *testing.T) {
 			// Published as soon as the first event arrives, when the old handler had not subscribed yet.
 			published := false
 			var server *httptest.Server
@@ -43,7 +46,7 @@ func TestEventStreams(t *testing.T) {
 			defer server.Close()
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
-			req, _ := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/api/v1/events/"+path, nil)
+			req, _ := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/api/v1/events/"+want.path, nil)
 			res, err := http.DefaultClient.Do(req)
 			if err != nil {
 				t.Fatal(err)

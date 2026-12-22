@@ -67,14 +67,6 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
       })
     })
 
-    await page.route("**/api/v1/events/services", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "text/event-stream",
-        body: "event: ready\ndata: {}\n\n",
-      })
-    )
-
     await page.route("**/api/v1/services", async (route, request) => {
       if (request.method() === "POST") {
         const body = request.postDataJSON() as Record<string, unknown>

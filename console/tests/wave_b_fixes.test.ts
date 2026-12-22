@@ -176,7 +176,6 @@ describe("Issue #29 Wave B fixes", () => {
         service_id: "SVC-BY-ID",
         cpu_percent: 1.24,
         memory_used_mb: 4,
-        memory_limit_mb: 0,
         network_rx_kbps: 2048,
         network_tx_kbps: 1024,
       },
@@ -184,29 +183,24 @@ describe("Issue #29 Wave B fixes", () => {
         service_slug: "BETA",
         cpu_percent: 3.56,
         memory_used_mb: 12,
-        memory_limit_mb: 256,
       },
       {
         name: "/tako-app-gamma-9f2a1b",
         cpu_percent: 0.44,
         memory_used_mb: 8,
-        memory_limit_mb: 0,
       },
     ])
 
     expect(updated[0].metrics.memoryMb).toBe(4)
     expect(updated[0].metrics.cpuPercent).toBe(1.2)
-    expect(updated[0].metrics.memoryLimitMb).toBe(512)
     expect(updated[0].metrics.networkRxMb).toBe(2)
     expect(updated[0].metrics.networkTxMb).toBe(1)
 
     expect(updated[1].metrics.memoryMb).toBe(12)
     expect(updated[1].metrics.cpuPercent).toBe(3.6)
-    expect(updated[1].metrics.memoryLimitMb).toBe(256)
 
     expect(updated[2].metrics.memoryMb).toBe(8)
     expect(updated[2].metrics.cpuPercent).toBe(0.4)
-    expect(updated[2].metrics.memoryLimitMb).toBe(512)
 
     // The total of all containers, whatever their order, a restarting one included.
     const stack = [

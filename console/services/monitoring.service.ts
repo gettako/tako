@@ -1,10 +1,4 @@
-import {
-  apiGet,
-  apiPut,
-  subscribeSse,
-  type ApiAccessLog,
-  type SseHandlers,
-} from "@/lib/api"
+import { apiGet, apiPut, type ApiAccessLog } from "@/lib/api"
 import type { RawNodeMetric } from "@/services/nodes.service"
 
 export interface ClusterTelemetryPoint {
@@ -63,10 +57,6 @@ export async function getAccessLogs(
   const queryString = query.toString() ? `?${query.toString()}` : ""
 
   return apiGet<ApiAccessLog[]>(`/ingress/access-logs${queryString}`)
-}
-
-export function subscribeLiveEvents(handlers: SseHandlers) {
-  return subscribeSse("/events", handlers)
 }
 
 export interface VisitorCountryStatus {

@@ -29,6 +29,7 @@ import {
   ServiceSettingsTabs,
   type SettingsSection,
 } from "@/components/services/service-settings-tabs"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { CodeEditor } from "@/components/ui/code-editor"
 import {
@@ -110,6 +111,7 @@ import {
   ServiceResourceSpecs,
   type ServiceVolume,
 } from "@/types/platform"
+import { failureMessage } from "@/lib/failure"
 import { cn } from "@/lib/utils"
 
 interface ServiceSettingsViewProps {
@@ -359,23 +361,23 @@ export function ServiceSettingsView({
   const triggerBackupMutation = useTriggerServiceBackup(service.id)
   const testHealthMutation = useTestServiceHealthCheck(service.id)
 
-  const [backupConfigs, setBackupConfigs] = React.useState<
-    ServiceBackupConfig[]
-  >([])
+  const backupConfigs = initialBackupConfigs ?? []
   const backupSaving = saveBackupsMutation.isPending
   const [triggeringBackupId, setTriggeringBackupId] = React.useState<
     string | null
   >(null)
-  const [backupMessage, setBackupMessage] = React.useState<string | null>(null)
+  const [backupMessage, setBackupMessage] = React.useState<{
+    tone: "success" | "neutral" | "error"
+    text: string
+  } | null>(null)
+  const [backupPlanError, setBackupPlanError] = React.useState<string | null>(
+    null
+  )
 
   // Backup Modal state (Create / Edit)
   const [backupModalOpen, setBackupModalOpen] = React.useState(false)
   const [editingPlan, setEditingPlan] =
     React.useState<ServiceBackupConfig | null>(null)
-
-  React.useEffect(() => {
-    if (initialBackupConfigs) setBackupConfigs(initialBackupConfigs)
-  }, [initialBackupConfigs])
 
   // Delete dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
@@ -520,10 +522,6 @@ export function ServiceSettingsView({
     try {
       const warning = await updateService(service.id, {
         resourceSpecs: specs,
-        metrics: {
-          ...service.metrics,
-          memoryLimitMb: specs.memoryLimitMb,
-        },
       })
       if (warning) {
         setSpecsSaveError(warning)
@@ -711,46 +709,22 @@ export function ServiceSettingsView({
     triggerFeedback("health")
   }
 
-  // Handle saving backup configs (multi-plan)
-  const handleSaveBackup = async () => {
-    setBackupMessage(null)
-    try {
-      const updated = await saveBackupsMutation.mutateAsync(backupConfigs)
-      if (updated && Array.isArray(updated)) {
-        setBackupConfigs(updated)
-      }
-      triggerFeedback("backups")
-      setBackupMessage("Backup configurations saved successfully.")
-    } catch (err: unknown) {
-      setBackupMessage(
-        err instanceof Error
-          ? err.message
-          : "Failed to save backup configurations."
-      )
-    }
-  }
-
   // Handle manual trigger service backup for a specific plan
   const handleTriggerBackupNow = async (planId?: string) => {
     setTriggeringBackupId(planId || "all")
     setBackupMessage(null)
     try {
       const res = await triggerBackupMutation.mutateAsync(planId || "")
-      if (res.success) {
-        setBackupMessage(
-          `Backup executed: ${res.message || res.filename || "Snapshot created"}`
-        )
-      } else {
-        setBackupMessage(
-          res.message || "Failed to create service backup snapshot."
-        )
-      }
+      setBackupMessage({
+        // Kept on this server only: done, but not in a bucket.
+        tone: res.s3Synced ? "success" : "neutral",
+        text: res.message,
+      })
     } catch (err: unknown) {
-      setBackupMessage(
-        err instanceof Error
-          ? err.message
-          : "Failed to create service backup snapshot."
-      )
+      setBackupMessage({
+        tone: "error",
+        text: failureMessage("back up the service", err),
+      })
     } finally {
       setTriggeringBackupId(null)
     }
@@ -776,12 +750,14 @@ export function ServiceSettingsView({
       prefix: `services/${service.slug || service.id}/backups/`,
     }
     setEditingPlan(newPlan)
+    setBackupPlanError(null)
     setBackupModalOpen(true)
   }
 
   // Edit existing backup plan
   const handleOpenEditBackupModal = (plan: ServiceBackupConfig) => {
     setEditingPlan({ ...plan })
+    setBackupPlanError(null)
     setBackupModalOpen(true)
   }
 
@@ -795,37 +771,32 @@ export function ServiceSettingsView({
       ? backupConfigs.map((c) => (c.id === editingPlan.id ? editingPlan : c))
       : [...backupConfigs, editingPlan]
 
-    setBackupConfigs(nextList)
-    setBackupModalOpen(false)
-
-    // Save directly to server
+    setBackupPlanError(null)
     setBackupMessage(null)
     try {
-      const updated = await saveBackupsMutation.mutateAsync(nextList)
-      if (updated && Array.isArray(updated)) {
-        setBackupConfigs(updated)
-      }
-      triggerFeedback("backups")
-      setBackupMessage(`Backup plan "${editingPlan.name}" saved successfully.`)
+      await saveBackupsMutation.mutateAsync(nextList)
+      setBackupModalOpen(false)
+      setBackupMessage({
+        tone: "success",
+        text: `Backup plan "${editingPlan.name}" saved successfully.`,
+      })
     } catch (err: unknown) {
-      setBackupMessage(
-        err instanceof Error ? err.message : "Failed to save backup plan."
-      )
+      setBackupPlanError(failureMessage("save the backup plan", err))
     }
   }
 
   // Remove a backup plan
   const handleRemoveBackupPlan = async (idToRemove: string) => {
     const nextList = backupConfigs.filter((c) => c.id !== idToRemove)
-    setBackupConfigs(nextList)
-
+    setBackupMessage(null)
     try {
       await saveBackupsMutation.mutateAsync(nextList)
-      setBackupMessage("Backup plan removed.")
+      setBackupMessage({ tone: "success", text: "Backup plan removed." })
     } catch (err: unknown) {
-      setBackupMessage(
-        err instanceof Error ? err.message : "Failed to remove backup plan."
-      )
+      setBackupMessage({
+        tone: "error",
+        text: failureMessage("remove the backup plan", err),
+      })
     }
   }
 
@@ -1322,7 +1293,9 @@ export function ServiceSettingsView({
                       </span>
                     </div>
                     <span className="font-mono text-xs font-semibold text-primary">
-                      Limit: {specs.cpuLimit} vCPU
+                      {specs.cpuLimit > 0
+                        ? `Limit: ${specs.cpuLimit} vCPU`
+                        : "No limit"}
                     </span>
                   </div>
 
@@ -1362,7 +1335,9 @@ export function ServiceSettingsView({
                       </span>
                     </div>
                     <span className="font-mono text-xs font-semibold text-emerald-500">
-                      Limit: {specs.memoryLimitMb} MB
+                      {specs.memoryLimitMb > 0
+                        ? `Limit: ${specs.memoryLimitMb} MB`
+                        : "No limit"}
                     </span>
                   </div>
 
@@ -1730,12 +1705,15 @@ export function ServiceSettingsView({
                       key={idx}
                       className="grid grid-cols-1 gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0 sm:grid-cols-12 sm:items-center"
                     >
-                      <select
+                      <SearchableSelect
                         aria-label={`Volume type ${idx + 1}`}
+                        options={[
+                          { value: "volume", label: "volume" },
+                          { value: "bind", label: "bind" },
+                        ]}
                         value={vol.type}
-                        onChange={(e) => {
-                          const nextType =
-                            e.target.value === "bind" ? "bind" : "volume"
+                        onChange={(value) => {
+                          const nextType = value === "bind" ? "bind" : "volume"
                           setVolumes((prev) =>
                             prev.map((item, i) =>
                               i === idx ? { ...item, type: nextType } : item
@@ -1743,11 +1721,9 @@ export function ServiceSettingsView({
                           )
                           setVolumesError(null)
                         }}
-                        className="h-8 border border-border bg-background px-2 font-mono text-xs sm:col-span-2"
-                      >
-                        <option value="volume">volume</option>
-                        <option value="bind">bind</option>
-                      </select>
+                        className="sm:col-span-3"
+                        triggerClassName="h-8 px-2 font-mono"
+                      />
 
                       <Input
                         value={vol.source}
@@ -1765,7 +1741,7 @@ export function ServiceSettingsView({
                         placeholder={
                           vol.type === "bind" ? "/host/config" : "app_data"
                         }
-                        className="h-8 font-mono text-xs sm:col-span-4"
+                        className="h-8 font-mono text-xs sm:col-span-3"
                       />
 
                       <Input
@@ -1786,8 +1762,7 @@ export function ServiceSettingsView({
                       />
 
                       <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground sm:col-span-2">
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={vol.readOnly}
                           onChange={(e) =>
                             setVolumes((prev) =>
@@ -1798,7 +1773,6 @@ export function ServiceSettingsView({
                               )
                             )
                           }
-                          className="size-3.5 border-border accent-primary"
                         />
                         <span>Read-only</span>
                       </label>
@@ -2184,16 +2158,18 @@ export function ServiceSettingsView({
 
               {backupMessage && (
                 <div
+                  role={backupMessage.tone === "error" ? "alert" : "status"}
                   className={cn(
                     "border p-3 font-mono text-xs",
-                    backupMessage.includes("successfully") ||
-                      backupMessage.includes("executed") ||
-                      backupMessage.includes("Snapshot created")
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                      : "border-destructive/30 bg-destructive/10 text-destructive"
+                    backupMessage.tone === "success" &&
+                      "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
+                    backupMessage.tone === "neutral" &&
+                      "border-border bg-muted/30 text-foreground",
+                    backupMessage.tone === "error" &&
+                      "border-destructive/30 bg-destructive/10 text-destructive"
                   )}
                 >
-                  {backupMessage}
+                  {backupMessage.text}
                 </div>
               )}
 
@@ -2334,6 +2310,7 @@ export function ServiceSettingsView({
                                     type="button"
                                     variant="ghost"
                                     size="sm"
+                                    disabled={backupSaving}
                                     onClick={() =>
                                       handleRemoveBackupPlan(plan.id)
                                     }
@@ -3041,6 +3018,12 @@ export function ServiceSettingsView({
                   />
                 </Field>
               </div>
+
+              {backupPlanError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {backupPlanError}
+                </p>
+              )}
 
               <DialogFooter className="gap-2 pt-2">
                 <Button

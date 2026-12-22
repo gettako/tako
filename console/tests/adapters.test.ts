@@ -325,6 +325,37 @@ CUSTOM_FLAG=true
   })
 })
 
+// #246: Docker reports the memory of the node as the limit of a container without one, and the
+// server adds that up per container.
+it("a service without a memory limit does not get the reported usage limit as one", () => {
+  const service: ApiService = {
+    id: "s1",
+    projectId: "p1",
+    nodeId: "n1",
+    name: "api",
+    slug: "api",
+    type: "docker",
+    status: "running",
+    ports: [3000],
+    domains: [],
+    publishToHost: false,
+    autoRollbackEnabled: false,
+    replicas: 2,
+    limits: { cpuCores: 0, memoryMb: 0, swapMb: 0 },
+    usage: {
+      cpuPercent: 1,
+      memoryUsedMb: 100,
+      memoryLimitMb: 32768,
+      networkRxKbps: 0,
+      networkTxKbps: 0,
+    },
+    maintenanceMode: false,
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
+  }
+  expect(adaptService(service).resourceSpecs.memoryLimitMb).toBe(0)
+})
+
 describe("node ingress status (#42)", () => {
   const base = {
     id: "n1",

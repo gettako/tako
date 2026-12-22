@@ -483,7 +483,12 @@ export function ServiceOverviewTab({
             {service.type === SERVICE_TYPE.IMAGE ? (
               <ServiceImageCheck service={service} />
             ) : (
-              <div className="px-4 py-3">
+              <div
+                className={cn(
+                  "px-4 py-3",
+                  !service.restartPolicy && "col-span-2"
+                )}
+              >
                 <dt className="text-muted-foreground">Git Repository</dt>
                 <dd
                   className="mt-1 truncate font-mono font-medium text-foreground"
@@ -498,12 +503,14 @@ export function ServiceOverviewTab({
                 )}
               </div>
             )}
-            <div className="px-4 py-3">
-              <dt className="text-muted-foreground">Restart Policy</dt>
-              <dd className="mt-1 font-mono font-medium text-foreground">
-                {service.restartPolicy}
-              </dd>
-            </div>
+            {service.restartPolicy && (
+              <div className="px-4 py-3">
+                <dt className="text-muted-foreground">Restart Policy</dt>
+                <dd className="mt-1 font-mono font-medium text-foreground">
+                  {service.restartPolicy}
+                </dd>
+              </div>
+            )}
           </dl>
         </section>
       </div>

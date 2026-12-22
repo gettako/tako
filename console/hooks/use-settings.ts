@@ -27,7 +27,6 @@ import {
   saveAlertRules,
   syncGitRepos,
   testNotifications,
-  testS3Bucket,
   toggleRepoAutoDeploy,
   updateBackupSchedule,
   updateSettings,
@@ -39,7 +38,6 @@ import type {
   BackupScheduleConfig,
   DockerRegistryConfig,
   PlatformSettings,
-  S3BucketConfig,
 } from "@/types/platform"
 
 export const settingsKeys = {
@@ -318,12 +316,6 @@ export function useCheckSystemVersion() {
 export function useUpdateSystem() {
   return useMutation({
     mutationFn: (target: string) => updateSystem(target),
-  })
-}
-
-export function useTestS3Bucket() {
-  return useMutation({
-    mutationFn: (bucket: Partial<S3BucketConfig>) => testS3Bucket(bucket),
   })
 }
 

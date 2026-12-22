@@ -9,6 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
+## [0.6.3] - Unreleased
+
+Cleanup release: it fixes the low-priority bugs of the audit. No new features and no database migration.
+
+**Before you update**
+- Update the server and the console together. With an older server, service changes appear up to 15 seconds late.
+- Scripts that delete a user who does not exist get a 404 instead of a success, and unknown roles get a 400. (#369)
+
+### Changed
+- **The disk throughput chart and the swap value of a node are gone.** No node ever reported them. Disk usage stays. (#338)
+- The settings overview calls registries and storage buckets "Configured". It said "Authenticated" and "Storage Ready" without testing them. (#333)
+- Checkboxes, radio buttons and dropdowns follow the theme of the console, not the look of the browser.
+- Testing a bucket shows the real answer of the server and no longer saves anything. (#342)
+- In the API, `finishedAt` of an update is left out until it ends, and the push webhook always sends lists. An invite with an unknown role makes a member. (#369)
+
+### Fixed
+- **Backup plans and buckets that could not be saved no longer look saved.** The stored ones stay on screen, with the reason. (#329)
+- **A backup kept only on the server is no longer shown as a failure.** (#335)
+- **Several console tabs can stay open over plain HTTP.** From the third tab on, pages could hang. (#367)
+- Turning off or deleting a late backup schedule no longer sends a false recovery message. (#296, #371)
+- The health history shows the current reason a service is down, not the first one. (#295)
+- A service without a memory limit no longer shows a multiple of the memory of its server. Its settings say "No limit". (#246)
+- A failed update check no longer leaves "Up to date" on screen. (#341)
+- The metrics chart of a service is empty when the chosen range has no data. It kept showing the previous range. (#336)
+- Compose services no longer show a restart policy that Tako made up. (#337)
+- On the nodes page, the update button and the links no longer stick out of a narrow card.
+- A failed change of the visitor countries or the placeholder page setting shows the reason. (#343)
+
 ## [0.6.2] - 2026-12-23
 
 Reliability release: it fixes the medium-priority bugs of the audit. No new features.

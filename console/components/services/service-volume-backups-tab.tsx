@@ -700,19 +700,17 @@ export function ServiceVolumeBackupsTab({
                   <FieldLabel htmlFor="vb-type" className="text-xs">
                     Mount Type
                   </FieldLabel>
-                  <select
+                  <SearchableSelect
                     id="vb-type"
+                    options={[
+                      { value: "volume", label: "Docker Volume" },
+                      { value: "bind", label: "Bind Mount" },
+                    ]}
                     value={volumeType}
-                    onChange={(e) =>
-                      setVolumeType(
-                        e.target.value === "bind" ? "bind" : "volume"
-                      )
+                    onChange={(value) =>
+                      setVolumeType(value === "bind" ? "bind" : "volume")
                     }
-                    className="h-9 border border-input bg-background px-2.5 text-xs"
-                  >
-                    <option value="volume">Docker Volume</option>
-                    <option value="bind">Bind Mount</option>
-                  </select>
+                  />
                 </Field>
 
                 <Field className="sm:col-span-2">

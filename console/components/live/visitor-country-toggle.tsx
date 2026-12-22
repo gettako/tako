@@ -9,6 +9,7 @@ import {
   getVisitorCountryStatus,
   setVisitorCountry,
 } from "@/services/monitoring.service"
+import { failureMessage } from "@/lib/failure"
 import { cn } from "@/lib/utils"
 import { USER_ROLE } from "@/types/platform"
 
@@ -42,24 +43,34 @@ export function VisitorCountryToggle() {
   const on = status.data.enabled
 
   return (
-    <Button
-      size="sm"
-      variant={on ? "secondary" : "outline"}
-      aria-pressed={on}
-      disabled={mutation.isPending}
-      onClick={() => mutation.mutate(!on)}
-      className={cn(
-        "h-8 gap-1 px-2 text-xs font-medium sm:px-2.5",
-        on && "border-border bg-muted font-semibold text-primary"
+    <div className="relative">
+      <Button
+        size="sm"
+        variant={on ? "secondary" : "outline"}
+        aria-pressed={on}
+        disabled={mutation.isPending}
+        onClick={() => mutation.mutate(!on)}
+        className={cn(
+          "h-8 gap-1 px-2 text-xs font-medium sm:px-2.5",
+          on && "border-border bg-muted font-semibold text-primary"
+        )}
+        title={
+          on
+            ? "Visitor countries are shown. Click to turn off."
+            : "Show the country each request came from. Looked up on the server from a local database; addresses are not stored."
+        }
+      >
+        <Globe className="size-3.5" />
+        <span className="hidden xl:inline">Visitor countries</span>
+      </Button>
+      {mutation.isError && (
+        <p
+          role="alert"
+          className="absolute top-full right-0 z-20 mt-1 w-64 border border-border bg-card p-2 text-xs text-destructive"
+        >
+          {failureMessage("change visitor countries", mutation.error)}
+        </p>
       )}
-      title={
-        on
-          ? "Visitor countries are shown. Click to turn off."
-          : "Show the country each request came from. Looked up on the server from a local database; addresses are not stored."
-      }
-    >
-      <Globe className="size-3.5" />
-      <span className="hidden xl:inline">Visitor countries</span>
-    </Button>
+    </div>
   )
 }

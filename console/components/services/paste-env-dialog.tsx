@@ -2,6 +2,7 @@
 
 import * as React from "react"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -142,22 +143,18 @@ function PasteEnvForm({
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
             {items.some((item) => item.isSecret) && (
               <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={showSecrets}
                   onChange={(e) => setShowSecrets(e.target.checked)}
-                  className="accent-primary"
                 />
                 Show secret values
               </label>
             )}
             {preview.missing.length > 0 && (
               <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={deleteMissing}
                   onChange={(e) => setDeleteMissing(e.target.checked)}
-                  className="accent-primary"
                 />
                 Delete variables not in the paste
               </label>

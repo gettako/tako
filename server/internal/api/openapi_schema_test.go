@@ -102,7 +102,7 @@ var specRequests = map[string]any{
 // CheckAnswers holds the answers among them against what the server sends.
 var specUntyped = []string{
 	"AddDomainRequest", "EnvVarInput", "ErrorResponse", "GitHubRepository", "ServiceMetricPoint", "SettingValue",
-	"SuccessResponse", "UpdateServiceRequest", "UserRole", "UserSummary",
+	"ServiceChange", "SuccessResponse", "UpdateServiceRequest", "UserRole", "UserSummary",
 }
 
 type schema = map[string]any
@@ -579,7 +579,10 @@ func TestStreamEventsMatchTheirDescription(t *testing.T) {
 	rig := newAlertRig(t)
 	spec := loadSpec(t)
 	for path, publish := range map[string][]events.Event{
-		"/api/v1/events/nodes":    {{Type: events.EventNodeStatusChanged, Payload: map[string]any{"node_id": "n1", "name": "alpha", "status": "offline"}}},
+		"/api/v1/events/nodes": {
+			{Type: events.EventNodeStatusChanged, Payload: map[string]any{"node_id": "n1", "name": "alpha", "status": "offline"}},
+			{Type: events.EventServiceUpdated, Payload: map[string]any{"service_id": "s1", "status": "healthy"}},
+		},
 		"/api/v1/events/services": {{Type: events.EventServiceUpdated, Payload: map[string]any{"service_id": "s1", "status": "healthy"}}},
 	} {
 		op, _ := spec.Paths[path]["get"].(schema)
@@ -614,8 +617,8 @@ func TestStreamEventsMatchTheirDescription(t *testing.T) {
 				t.Error(p)
 			}
 		}
-		if len(seen) != 3 {
-			t.Errorf("%s sent %v, want the first event, a change and a heartbeat", path, seen)
+		if len(seen) != len(publish)+2 {
+			t.Errorf("%s sent %v, want the first event, each change and a heartbeat", path, seen)
 		}
 	}
 }
