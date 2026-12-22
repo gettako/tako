@@ -38,7 +38,7 @@ func getSystemDatabase(t *testing.T, path string) api.SystemDatabaseResponse {
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/system/database", nil)
 	req.Header.Set("Authorization", "Bearer db-size-token")
 	w := httptest.NewRecorder()
-	api.NewRouter(database, orch).ServeHTTP(w, req)
+	api.CheckAnswers(t, api.NewRouter(database, orch)).ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
 	}
