@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
+### Fixed
+- **The Logs tab of a service was always empty.** It shows the log again, in the order it was written, and says why when a log cannot be read. Compose services have a container picker. Logs of containers with a TTY and of exited Compose containers need the updated agent. (#239)
+- **A worker that restarts itself now and then no longer counts as restarting for five minutes.** A container is in a crash loop when it restarted three times within five minutes, whatever its total restart count. (#238)
+
 ## [0.6.0] - 2026-12-22
 
 ### Added
