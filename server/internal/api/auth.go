@@ -846,6 +846,10 @@ type UpdateRolePayload struct {
 	Role string `json:"role"`
 }
 
+const unknownRoleMessage = "unknown role: use admin or member"
+
+func knownRole(role string) bool { return role == "admin" || role == "member" }
+
 func handleListUsers(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		users, err := orch.Queries().ListUsers(r.Context())
@@ -894,6 +898,10 @@ func handleCreateUser(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		}
 		if req.Role == "" {
 			req.Role = "member"
+		}
+		if !knownRole(req.Role) {
+			RespondError(w, http.StatusBadRequest, unknownRoleMessage)
+			return
 		}
 		pwd := req.Password
 		if pwd == "" {
@@ -954,6 +962,10 @@ func handleUpdateUserRole(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			http.Error(w, `{"error":"Role is required"}`, http.StatusBadRequest)
 			return
 		}
+		if !knownRole(req.Role) {
+			RespondError(w, http.StatusBadRequest, unknownRoleMessage)
+			return
+		}
 
 		query := `UPDATE users SET role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING id, name, email, role, avatar_url, created_at, updated_at`
 		row := orch.DB().QueryRowContext(r.Context(), query, req.Role, userID)
@@ -995,15 +1007,16 @@ func handleDeleteUser(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			http.Error(w, fmt.Sprintf(`{"error":"Failed to delete user: %s"}`, err.Error()), http.StatusInternalServerError)
 			return
 		}
-		rows, _ := res.RowsAffected()
-		if rows > 0 {
-			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-				Action:     "delete_user",
-				TargetType: "user",
-				TargetID:   userID,
-				TargetName: userID,
-			})
+		if rows, _ := res.RowsAffected(); rows == 0 {
+			RespondError(w, http.StatusNotFound, "user not found")
+			return
 		}
+		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			Action:     "delete_user",
+			TargetType: "user",
+			TargetID:   userID,
+			TargetName: userID,
+		})
 
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]bool{"success": true})
@@ -1090,11 +1103,6 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			}
 		}
 
-		assignedRole := "member"
-		if invRole, ok := matched["role"].(string); ok && invRole != "" && invRole != "admin" {
-			assignedRole = invRole
-		}
-
 		// Consume invite
 		newJSON, _ := json.Marshal(remaining)
 		_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
@@ -1130,7 +1138,7 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 				Name:         req.Name,
 				Email:        req.Email,
 				PasswordHash: string(hash),
-				Role:         assignedRole,
+				Role:         "member", // an invite never makes an administrator
 				AvatarUrl:    sql.NullString{String: "", Valid: false},
 			})
 			if err != nil {

@@ -178,6 +178,12 @@ func (o *Orchestrator) recordHealth(ctx context.Context, now time.Time) error {
 			if err := o.saveHealth(ctx, srv.ID, next); err != nil {
 				return err
 			}
+		} else if next.State != "" && next.Detail != last.Detail {
+			next.At = last.At
+			if _, err := o.db.ExecContext(ctx, "UPDATE service_health SET detail = ? WHERE id = (SELECT MAX(id) FROM service_health WHERE service_id = ?)", next.Detail, srv.ID); err != nil {
+				return err
+			}
+			h.last[srv.ID] = next
 		}
 	}
 	for id := range h.last {
@@ -313,7 +319,7 @@ func (o *Orchestrator) serviceHealth(ctx context.Context, srv db.Service, last H
 	if !known {
 		// Not every service reports containers. One that was down stays so until it does.
 		if last.State == HealthDown {
-			return last
+			return HealthChange{State: HealthDown, Detail: "No container is running"}
 		}
 		return HealthChange{State: HealthRunning}
 	}

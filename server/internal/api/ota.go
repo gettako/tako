@@ -32,7 +32,7 @@ type OTANode struct {
 	State     string    `json:"state"`
 	Message   string    `json:"message,omitempty"`
 	Log       string    `json:"log,omitempty"` // the node updater's last lines when it failed or rolled back
-	StartedAt time.Time `json:"startedAt,omitempty"`
+	StartedAt time.Time `json:"startedAt,omitzero"`
 	TimedOut  bool      `json:"timedOut,omitempty"` // failed only because nothing was heard from it
 }
 
@@ -47,7 +47,7 @@ type OTARun struct {
 	State      string    `json:"state"` // running, succeeded or failed
 	Message    string    `json:"message,omitempty"`
 	StartedAt  time.Time `json:"startedAt"`
-	FinishedAt time.Time `json:"finishedAt,omitempty"`
+	FinishedAt time.Time `json:"finishedAt,omitzero"`
 	Nodes      []OTANode `json:"nodes"`
 }
 
