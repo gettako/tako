@@ -29,9 +29,10 @@ const (
 	healthGrace = 2 * time.Minute
 	// A pause between checks longer than this is an outage of the master, not a restart.
 	healthGap = 5 * time.Minute
-	// Between two restarts a crashing container reads as running, so one that keeps restarting
-	// counts as restarting until it has stayed up this long.
+	// Between two restarts a crashing container reads as running, so one that restarted healthLoop
+	// times within healthSettle counts as restarting until it has stayed up that long.
 	healthSettle = 5 * time.Minute
+	healthLoop   = 3
 )
 
 // HealthChange is the state a service went into, and when.
@@ -47,8 +48,42 @@ type healthRecorder struct {
 	mu       sync.Mutex
 	loaded   bool
 	last     map[string]HealthChange
-	restarts map[string]map[string]int // service ID -> container -> restart count last seen
+	restarts map[string]map[string]restartTrack // service ID -> container
 }
+
+// restartTrack tells a crash loop from a restart now and then. Docker counts restarts over the
+// whole life of a container, so only the growth of the count says how often it restarts now.
+type restartTrack struct {
+	counts  []restartCount // changes within healthSettle, after the count before them
+	looping bool
+}
+
+type restartCount struct {
+	at    time.Time
+	count int
+}
+
+// add takes what a container reports now. wasLooping is for a container not seen before: Tako may
+// have restarted during its crash loop.
+func (t restartTrack) add(c ContainerRuntime, wasLooping bool, now time.Time) restartTrack {
+	switch {
+	case len(t.counts) == 0:
+		t = restartTrack{[]restartCount{{now, c.RestartCount}}, wasLooping && c.RestartCount >= healthLoop}
+	case c.RestartCount < t.last(): // a new container
+		t = restartTrack{counts: []restartCount{{now, c.RestartCount}}}
+	case c.RestartCount > t.last():
+		t.counts = append(t.counts, restartCount{now, c.RestartCount})
+	}
+	for len(t.counts) > 1 && now.Sub(t.counts[1].at) >= healthSettle {
+		t.counts = t.counts[1:]
+	}
+	finished, err := time.Parse(time.RFC3339Nano, c.FinishedAt)
+	t.looping = err == nil && now.Sub(finished) < healthSettle &&
+		(t.looping || c.RestartCount-t.counts[0].count >= healthLoop)
+	return t
+}
+
+func (t restartTrack) last() int { return t.counts[len(t.counts)-1].count }
 
 // StartHealthRecorder records health changes of all services until ctx ends.
 func (o *Orchestrator) StartHealthRecorder(ctx context.Context, interval time.Duration) {
@@ -103,14 +138,18 @@ func (o *Orchestrator) recordHealth(ctx context.Context, now time.Time) error {
 		seen[srv.ID] = true
 		last := h.last[srv.ID]
 		containers := o.GetServiceContainerRuntimes(srv.ID, srv.Slug)
-		next := o.serviceHealth(ctx, srv, last, containers, deploying[srv.ID], live[srv.ID], now)
+		before := h.restarts[srv.ID]
+		tracks := make(map[string]restartTrack, len(containers))
+		for _, c := range containers {
+			tracks[c.Name] = before[c.Name].add(c, last.State == HealthRestarting, now)
+		}
+		h.restarts[srv.ID] = tracks
+		next := o.serviceHealth(ctx, srv, last, containers, tracks, deploying[srv.ID], live[srv.ID], now)
 
 		// A restart that was over before this check still happened.
-		counts := make(map[string]int, len(containers))
 		for _, c := range containers {
-			counts[c.Name] = c.RestartCount
-			before, known := h.restarts[srv.ID][c.Name]
-			if !known || c.RestartCount <= before || last.State != HealthRunning || next.State != HealthRunning {
+			track, known := before[c.Name]
+			if !known || c.RestartCount <= track.last() || last.State != HealthRunning || next.State != HealthRunning {
 				continue
 			}
 			stopped, errStop := time.Parse(time.RFC3339Nano, c.FinishedAt)
@@ -125,7 +164,6 @@ func (o *Orchestrator) recordHealth(ctx context.Context, now time.Time) error {
 				last = h.last[srv.ID]
 			}
 		}
-		h.restarts[srv.ID] = counts
 
 		if next.State != "" && next.State != last.State {
 			next.At = now
@@ -152,7 +190,7 @@ func (o *Orchestrator) recordHealth(ctx context.Context, now time.Time) error {
 // since the last check becomes unknown.
 func (o *Orchestrator) loadHealth(ctx context.Context, now time.Time) error {
 	h := &o.health
-	h.last, h.restarts = map[string]HealthChange{}, map[string]map[string]int{}
+	h.last, h.restarts = map[string]HealthChange{}, map[string]map[string]restartTrack{}
 	rows, err := o.db.QueryContext(ctx, "SELECT service_id, state, detail, at FROM service_health WHERE id IN (SELECT MAX(id) FROM service_health GROUP BY service_id)")
 	if err != nil {
 		return err
@@ -217,7 +255,7 @@ func (o *Orchestrator) serviceSet(ctx context.Context, query string, args ...any
 
 // serviceHealth is the state of a service right now, or an empty state when there is nothing to
 // say about it yet.
-func (o *Orchestrator) serviceHealth(ctx context.Context, srv db.Service, last HealthChange, containers []ContainerRuntime, deploying, live bool, now time.Time) HealthChange {
+func (o *Orchestrator) serviceHealth(ctx context.Context, srv db.Service, last HealthChange, containers []ContainerRuntime, restarts map[string]restartTrack, deploying, live bool, now time.Time) HealthChange {
 	switch srv.Status {
 	case "stopped":
 		return HealthChange{State: HealthStopped}
@@ -250,9 +288,7 @@ func (o *Orchestrator) serviceHealth(ctx context.Context, srv db.Service, last H
 		return HealthChange{State: HealthDown, Detail: "No container is running"}
 	}
 	for _, c := range containers {
-		finished, err := time.Parse(time.RFC3339Nano, c.FinishedAt)
-		looping := c.RestartCount >= 3 && err == nil && now.Sub(finished) < healthSettle
-		if c.State == "restarting" || looping {
+		if c.State == "restarting" || restarts[c.Name].looping {
 			return HealthChange{State: HealthRestarting, Detail: containerDetail(c, containers, "keeps restarting")}
 		}
 	}

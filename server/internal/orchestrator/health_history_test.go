@@ -144,6 +144,82 @@ func TestHealthHistoryKeepsARestartBetweenTwoChecks(t *testing.T) {
 	}
 }
 
+// restarted is a container that exited at stopped and was back a second later.
+func restarted(c *takov1.ContainerTelemetry, stopped time.Time, exitCode int32) {
+	c.RestartCount++
+	c.ExitCode = exitCode
+	c.FinishedAt = stopped.Format(time.RFC3339Nano)
+	c.StartedAt = stopped.Add(time.Second).Format(time.RFC3339Nano)
+}
+
+func TestHealthHistoryHourlyWorkerRestart(t *testing.T) {
+	rig := newHealthRig(t)
+	from := rig.now
+	worker := box("worker-1")
+	worker.RestartCount = 119
+	rig.check(box("app-1"), worker)
+	for range 5 {
+		rig.now = rig.now.Add(time.Hour)
+		restarted(worker, rig.now.Add(-5*time.Second), 0)
+		for range 40 {
+			rig.check(box("app-1"), worker)
+			rig.now = rig.now.Add(10 * time.Second)
+		}
+	}
+	rig.expect("running" + strings.Repeat(" restarting running", 5))
+	if d := rig.history()[1].Detail; d != "tako-app-web-worker-1 restarted, exit code 0" {
+		t.Errorf("detail = %q", d)
+	}
+	if up := Uptime(rig.history(), from, rig.now); up == nil || *up < 99.9 {
+		t.Errorf("uptime = %v", *up)
+	}
+
+	// Tako starting right after such a restart is no reason to call it a loop.
+	rig.restart()
+	restarted(worker, rig.now.Add(-5*time.Second), 0)
+	rig.check(box("app-1"), worker)
+	rig.expect("running" + strings.Repeat(" restarting running", 5))
+}
+
+func TestHealthHistoryCrashLoop(t *testing.T) {
+	rig := newHealthRig(t)
+	c := box("1")
+	rig.check(c)
+	crash := func(times int) {
+		for range times {
+			rig.now = rig.now.Add(10 * time.Second)
+			restarted(c, rig.now.Add(-3*time.Second), 1)
+			rig.check(c)
+		}
+	}
+	current := func(want string) {
+		t.Helper()
+		if got, _ := rig.orch.CurrentHealth("s"); got.State != want {
+			t.Fatalf("state = %+v, want %s", got, want)
+		}
+	}
+	crash(3)
+	current(HealthRestarting)
+	before := rig.states()
+	crash(60)
+	rig.restart() // Tako restarts in the middle of it
+	crash(3)
+	rig.expect(before)
+
+	rig.now = rig.now.Add(healthSettle - 10*time.Second) // up for all but 7 seconds of it
+	rig.check(c)
+	current(HealthRestarting)
+	rig.now = rig.now.Add(10 * time.Second)
+	rig.check(c)
+	current(HealthRunning)
+
+	// The next single restart is not part of that loop.
+	rig.now = rig.now.Add(time.Hour)
+	restarted(c, rig.now.Add(-3*time.Second), 0)
+	rig.check(c)
+	current(HealthRunning)
+}
+
 func TestHealthHistoryWithoutReports(t *testing.T) {
 	rig := newHealthRig(t)
 	rig.check() // an agent that never reported is no proof of an outage
