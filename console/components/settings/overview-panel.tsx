@@ -25,13 +25,11 @@ import {
   DEFAULT_PORTS,
   type ApiChannel,
   type ApiChannelInfo,
-  type ApiOtaRun,
 } from "@/lib/api"
 import { OtaProgress } from "@/components/settings/ota-progress"
-import { channelMove, channelMoveBlocked, isOtaRunning } from "@/lib/ota"
+import { channelMove, channelMoveBlocked } from "@/lib/ota"
 import {
   getChannelInfo,
-  getOtaRun,
   startOta,
   switchChannel,
 } from "@/services/settings.service"
@@ -50,6 +48,7 @@ import {
 } from "@/components/ui/dialog"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
+  useOtaRun,
   useRegistries,
   useSnapshots,
   useSystemDatabase,
@@ -108,8 +107,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const [updateCheckError, setUpdateCheckError] = React.useState("")
   const [isUpdating, setIsUpdating] = React.useState(false)
   const [updateDone, setUpdateDone] = React.useState(false)
-  const [otaRun, setOtaRun] = React.useState<ApiOtaRun | null>(null)
-  const [otaReconnecting, setOtaReconnecting] = React.useState(false)
+  const ota = useOtaRun()
   const [otaError, setOtaError] = React.useState("")
   const [otaNodeIds, setOtaNodeIds] = React.useState<string[]>([])
   const [updateTarget, setUpdateTarget] = React.useState<"all" | "traefik">(
@@ -163,32 +161,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     }
   }
 
-  // Show the latest run when the dialog opens, and follow it while it runs. The control plane
-  // restarts during the master's step, so a failed poll then is expected, not an error.
-  const followingOta = updateModalOpen && isOtaRunning(otaRun)
-  React.useEffect(() => {
-    if (!updateModalOpen) return
-    let cancelled = false
-    const poll = async () => {
-      try {
-        const run = await getOtaRun()
-        if (cancelled) return
-        setOtaRun(run)
-        setOtaReconnecting(false)
-      } catch {
-        if (!cancelled) setOtaReconnecting(true)
-      }
-    }
-    void poll()
-    const timer = followingOta
-      ? setInterval(() => void poll(), 3000)
-      : undefined
-    return () => {
-      cancelled = true
-      if (timer) clearInterval(timer)
-    }
-  }, [updateModalOpen, followingOta])
-
   // The channel options are read when the dialog opens: each says whether the cluster may move.
   React.useEffect(() => {
     if (!updateModalOpen) return
@@ -210,7 +182,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     setIsUpdating(true)
     setOtaError("")
     try {
-      setOtaRun(
+      await ota.setRun(
         switchOption
           ? await switchChannel(switchOption.channel, confirmSwitch)
           : await startOta(otaNodeIds)
@@ -488,8 +460,12 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               onClick={() => setUpdateModalOpen(true)}
               className="gap-1.5 text-xs"
             >
-              <ArrowUpCircle className="size-3.5" />
-              <span>Update Tako</span>
+              {ota.running ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <ArrowUpCircle className="size-3.5" />
+              )}
+              <span>{ota.running ? "Updating..." : "Update Tako"}</span>
             </Button>
           </div>
         </div>
@@ -707,7 +683,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                         key={option.channel}
                         type="button"
                         aria-pressed={selected}
-                        disabled={isUpdating || isOtaRunning(otaRun)}
+                        disabled={isUpdating || ota.running}
                         onClick={() => {
                           setPickedChannel(option.channel)
                           setConfirmSwitch(false)
@@ -806,7 +782,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                       className="flex items-center gap-1.5 text-xs text-muted-foreground"
                     >
                       <Checkbox
-                        disabled={isUpdating || isOtaRunning(otaRun)}
+                        disabled={isUpdating || ota.running}
                         checked={otaNodeIds.includes(node.id)}
                         onChange={(e) =>
                           setOtaNodeIds((ids) =>
@@ -823,8 +799,8 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               </div>
             )}
 
-            {otaRun && updateTarget === "all" && (
-              <OtaProgress run={otaRun} reconnecting={otaReconnecting} />
+            {ota.run && updateTarget === "all" && (
+              <OtaProgress run={ota.run} reconnecting={ota.reconnecting} />
             )}
             {otaError && (
               <p role="alert" className="text-xs text-destructive">
@@ -860,7 +836,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 isUpdating ||
                 updateDone ||
                 switchBlocked ||
-                (updateTarget === "all" && isOtaRunning(otaRun))
+                (updateTarget === "all" && (ota.running || ota.unknown))
               }
               onClick={handleStartUpdate}
               className="gap-1.5 text-xs"
@@ -869,6 +845,11 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 <>
                   <Loader2 className="size-3.5 animate-spin" />
                   <span>Applying Rolling Update...</span>
+                </>
+              ) : updateTarget === "all" && ota.running ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>Updating...</span>
                 </>
               ) : (
                 <>

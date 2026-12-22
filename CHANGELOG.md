@@ -27,6 +27,7 @@ Cleanup release: it fixes the low-priority bugs of the audit. No new features an
 ### Fixed
 - **Backup plans and buckets that could not be saved no longer look saved.** The stored ones stay on screen, with the reason. (#329)
 - **A backup kept only on the server is no longer shown as a failure.** (#335)
+- **A running update still shows after you reload or leave the page.** Its button stays locked until the update ends. It looked idle again, as if nothing was running.
 - **Several console tabs can stay open over plain HTTP.** From the third tab on, pages could hang. (#367)
 - Turning off or deleting a late backup schedule no longer sends a false recovery message. (#296, #371)
 - The health history shows the current reason a service is down, not the first one. (#295)

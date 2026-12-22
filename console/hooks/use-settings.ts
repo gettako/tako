@@ -13,6 +13,7 @@ import {
   getAlerts,
   getBackupStatus,
   getGitProviders,
+  getOtaRun,
   getRegistries,
   getSettings,
   getSnapshots,
@@ -33,7 +34,8 @@ import {
   updateSystem,
   updateUserRole,
 } from "@/services/settings.service"
-import type { ApiAlertRule } from "@/lib/api"
+import type { ApiAlertRule, ApiOtaRun } from "@/lib/api"
+import { isOtaRunning } from "@/lib/ota"
 import type {
   BackupScheduleConfig,
   DockerRegistryConfig,
@@ -53,6 +55,7 @@ export const settingsKeys = {
   syncedRepos: () => [...settingsKeys.all, "syncedRepos"] as const,
   systemVersion: () => [...settingsKeys.all, "systemVersion"] as const,
   systemDatabase: () => [...settingsKeys.all, "systemDatabase"] as const,
+  otaRun: () => [...settingsKeys.all, "otaRun"] as const,
 }
 
 export function useSettings() {
@@ -311,6 +314,37 @@ export function useCheckSystemVersion() {
       })
     },
   })
+}
+
+/**
+ * The latest update of the cluster, followed while it runs. It lives on the server, so every page
+ * and tab sees an update it did not start. The control plane restarts during the master's step:
+ * a failed poll then means reconnecting, and the run still counts as running.
+ */
+export function useOtaRun() {
+  const queryClient = useQueryClient()
+  const query = useQuery({
+    queryKey: settingsKeys.otaRun(),
+    queryFn: () => getOtaRun(),
+    staleTime: 0,
+    retry: false,
+    refetchInterval: ({ state }) =>
+      isOtaRunning(state.data) || state.status === "error" ? 3000 : false,
+  })
+  const run = query.data ?? null
+
+  return {
+    run,
+    running: isOtaRunning(run),
+    /** The server has not said yet whether an update runs. */
+    unknown: query.isPending,
+    reconnecting: isOtaRunning(run) && query.isError,
+    /** Shows the run a start request returned, without waiting for the next poll. */
+    setRun: async (next: ApiOtaRun) => {
+      await queryClient.cancelQueries({ queryKey: settingsKeys.otaRun() })
+      queryClient.setQueryData(settingsKeys.otaRun(), next)
+    },
+  }
 }
 
 export function useUpdateSystem() {
