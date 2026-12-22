@@ -18,6 +18,44 @@ test.describe("Authenticated dashboard", () => {
     await expect(page.getByText(MOCK_NODE.name).first()).toBeVisible()
   })
 
+  test("does not call a cluster with restarting containers operational", async ({
+    page,
+  }) => {
+    const service = (name: string, state: string) => ({
+      ...MOCK_SERVICE,
+      id: name,
+      name,
+      slug: name,
+      containers: [
+        {
+          name: `${name}-worker`,
+          state,
+          restartCount: 0,
+          exitCode: 0,
+          oomKilled: false,
+        },
+      ],
+    })
+    await page.route("**/api/v1/services", (route) =>
+      route.fulfill({
+        json: [
+          service("shop", "restarting"),
+          service("blog", "restarting"),
+          service("docs", "running"),
+        ],
+      })
+    )
+    await page.goto("/")
+    const section = page.getByRole("region", {
+      name: "2 services with failing containers",
+    })
+    await expect(section.getByRole("listitem")).toHaveCount(2)
+    await expect(page.getByText("All systems operational")).toHaveCount(0)
+    await expect(page.getByRole("link", { name: /^Services/ })).toContainText(
+      "1/3"
+    )
+  })
+
   test("lists domains whose certificate needs attention", async ({ page }) => {
     const domain = (name: string, certificate?: object) => ({
       id: name,

@@ -22,9 +22,15 @@ import {
   sumTotalMemoryGb,
 } from "@/lib/adapters"
 import { CERTIFICATE_TONE_CLASS, describeCertificate } from "@/lib/certificate"
+import { hasFailingContainer } from "@/lib/service-status"
 import { statusDotClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
-import { NODE_STATUS, SERVICE_STATUS, type ClusterNode } from "@/types/platform"
+import {
+  NODE_STATUS,
+  SERVICE_STATUS,
+  type ClusterNode,
+  type ProjectService,
+} from "@/types/platform"
 
 const FLEET_PREVIEW_COUNT = 6
 
@@ -236,6 +242,60 @@ function FleetTiles({ nodes }: { nodes: ClusterNode[] }) {
   )
 }
 
+function ServiceProblems({
+  id,
+  heading,
+  services,
+}: {
+  id: string
+  heading: string
+  services: ProjectService[]
+}) {
+  return (
+    <section aria-labelledby={id} className={CARD}>
+      <div className={CARD_HEAD}>
+        <h2 id={id} className="text-sm font-semibold text-destructive">
+          {heading}
+        </h2>
+        {services.length > 3 && (
+          <Link
+            href="/projects"
+            className="py-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            {services.length - 3} more in Projects
+          </Link>
+        )}
+      </div>
+      <ul className="divide-y divide-border px-4">
+        {services.slice(0, 3).map((service) => (
+          <li
+            key={service.id}
+            className="flex items-center justify-between gap-3 py-2.5"
+          >
+            <span className="min-w-0 truncate text-sm">
+              <span className="font-mono font-medium text-foreground">
+                {service.name}
+              </span>
+              {service.targetNodeName && (
+                <span className="text-muted-foreground">
+                  {" "}
+                  on {service.targetNodeName}
+                </span>
+              )}
+            </span>
+            <Link
+              href={`/projects/${service.projectId}/services/${service.id}`}
+              className="shrink-0 py-1 text-sm font-medium text-foreground underline underline-offset-4"
+            >
+              Inspect Logs
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export function DashboardView() {
   const { nodes, projects, services, auditLogs } = usePlatformData()
   const { data: backupStatus } = useBackupStatus()
@@ -257,7 +317,14 @@ export function DashboardView() {
     [nodes]
   )
   const runningServices = React.useMemo(
-    () => services.filter((s) => s.status === SERVICE_STATUS.RUNNING),
+    () =>
+      services.filter(
+        (s) => s.status === SERVICE_STATUS.RUNNING && !hasFailingContainer(s)
+      ),
+    [services]
+  )
+  const unstableServices = React.useMemo(
+    () => services.filter(hasFailingContainer),
     [services]
   )
   const failedServices = React.useMemo(
@@ -329,13 +396,22 @@ export function DashboardView() {
   const hasData = nodes.length > 0 || projects.length > 0
 
   const clusterStatus = React.useMemo(() => {
-    if (offlineNodes.length > 0 || failedServices.length > 0) {
+    if (
+      offlineNodes.length > 0 ||
+      failedServices.length > 0 ||
+      unstableServices.length > 0
+    ) {
       const issues: string[] = []
       if (offlineNodes.length > 0) {
         issues.push(`${offlineNodes.length} offline`)
       }
       if (failedServices.length > 0) {
         issues.push(`${failedServices.length} failed`)
+      }
+      if (unstableServices.length > 0) {
+        issues.push(
+          `${plural(unstableServices.length, "service")} with failing containers`
+        )
       }
       return { label: issues.join(", "), dotClass: "bg-destructive" }
     }
@@ -370,6 +446,7 @@ export function DashboardView() {
     offlineNodes.length,
     degradedNodes.length,
     failedServices.length,
+    unstableServices.length,
     deployingServices.length,
     certificateProblems.length,
     backupProblem,
@@ -378,9 +455,11 @@ export function DashboardView() {
   const serviceNote =
     failedServices.length > 0
       ? `${failedServices.length} failed`
-      : deployingServices.length > 0
-        ? `${deployingServices.length} deploying`
-        : plural(projects.length, "project")
+      : unstableServices.length > 0
+        ? `${unstableServices.length} failing`
+        : deployingServices.length > 0
+          ? `${deployingServices.length} deploying`
+          : plural(projects.length, "project")
 
   return (
     <div className="space-y-6 pb-4">
@@ -461,51 +540,19 @@ export function DashboardView() {
       )}
 
       {failedServices.length > 0 && (
-        <section aria-labelledby="failed-heading" className={CARD}>
-          <div className={CARD_HEAD}>
-            <h2
-              id="failed-heading"
-              className="text-sm font-semibold text-destructive"
-            >
-              Failed services: {plural(failedServices.length, "service")} in
-              failed state
-            </h2>
-            {failedServices.length > 3 && (
-              <Link
-                href="/projects"
-                className="py-1 text-sm text-muted-foreground hover:text-foreground"
-              >
-                {failedServices.length - 3} more in Projects
-              </Link>
-            )}
-          </div>
-          <ul className="divide-y divide-border px-4">
-            {failedServices.slice(0, 3).map((service) => (
-              <li
-                key={service.id}
-                className="flex items-center justify-between gap-3 py-2.5"
-              >
-                <span className="min-w-0 truncate text-sm">
-                  <span className="font-mono font-medium text-foreground">
-                    {service.name}
-                  </span>
-                  {service.targetNodeName && (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      on {service.targetNodeName}
-                    </span>
-                  )}
-                </span>
-                <Link
-                  href={`/projects/${service.projectId}/services/${service.id}`}
-                  className="shrink-0 py-1 text-sm font-medium text-foreground underline underline-offset-4"
-                >
-                  Inspect Logs
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ServiceProblems
+          id="failed-heading"
+          heading={`Failed services: ${plural(failedServices.length, "service")} in failed state`}
+          services={failedServices}
+        />
+      )}
+
+      {unstableServices.length > 0 && (
+        <ServiceProblems
+          id="unstable-heading"
+          heading={`${plural(unstableServices.length, "service")} with failing containers`}
+          services={unstableServices}
+        />
       )}
 
       {certificateProblems.length > 0 && (
