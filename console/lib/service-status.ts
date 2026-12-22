@@ -1,3 +1,4 @@
+import { formatRelativeTime } from "@/lib/adapters"
 import {
   DEPLOYMENT_STATUS,
   DEPLOYMENT_STEP_STATUS,
@@ -6,6 +7,31 @@ import {
   type ClusterNode,
   type ProjectService,
 } from "@/types/platform"
+
+const HOUR_MS = 60 * 60 * 1000
+
+/**
+ * Names the container that restarted most, if a restart is recent (last hour) or one of several in
+ * the last day. Docker's count never resets, so an old restart alone is not worth a flag.
+ */
+function restartReason(
+  containers: ProjectService["containerRuntime"]
+): string | null {
+  const flagged = (containers ?? [])
+    .filter((c) => {
+      if (c.restartCount < 1 || !c.finishedAt) return false
+      const age = Date.now() - new Date(c.finishedAt).getTime()
+      return age < HOUR_MS || (c.restartCount >= 3 && age < 24 * HOUR_MS)
+    })
+    .sort((a, b) => b.restartCount - a.restartCount)
+  if (flagged.length === 0) return null
+
+  const worst = flagged[0]
+  const subject =
+    (containers?.length ?? 0) > 1 ? `${worst.name} restarted` : "Restarted"
+  const times = worst.restartCount === 1 ? "once" : `${worst.restartCount} times`
+  return `${subject} ${times}, last exit ${formatRelativeTime(worst.finishedAt)}`
+}
 
 /**
  * One line saying why a service is in the state it shows, from what the API already carries:
@@ -20,6 +46,7 @@ export function serviceStatusReason(
     | "oomKills"
     | "containerState"
     | "containerHealth"
+    | "containerRuntime"
   >,
   nodes: Pick<ClusterNode, "id" | "name" | "status">[]
 ): string | null {
@@ -51,5 +78,5 @@ export function serviceStatusReason(
   if (service.oomKills) {
     return `Out of memory ${service.oomKills} ${service.oomKills === 1 ? "time" : "times"} in the last 24 hours`
   }
-  return null
+  return restartReason(service.containerRuntime)
 }
