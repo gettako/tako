@@ -148,6 +148,7 @@ export type PlatformStatus =
 export const VIEW_MODE = {
   GRID: "grid",
   TABLE: "table",
+  TOPOLOGY: "topology",
 } as const
 export type ViewMode = (typeof VIEW_MODE)[keyof typeof VIEW_MODE]
 
@@ -392,7 +393,8 @@ function getSavedViewMode(
   if (typeof window === "undefined") return defaultValue
   try {
     const val = localStorage.getItem(key)
-    if (val === VIEW_MODE.GRID || val === VIEW_MODE.TABLE) return val
+    const known = Object.values(VIEW_MODE).find((mode) => mode === val)
+    if (known) return known
   } catch {
     // Ignore restricted storage
   }
@@ -528,9 +530,7 @@ function mapSettings(
         (schedule.lastBackupAt as string) ||
         stored.backupSchedule?.lastBackupAt,
       lastBackupStatus: schedule.lastBackupStatus as
-        | "success"
-        | "failed"
-        | undefined,
+        "success" | "failed" | undefined,
     },
     notificationsEnabled:
       stored.notificationsEnabled ??
