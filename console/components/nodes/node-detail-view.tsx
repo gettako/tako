@@ -114,17 +114,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const restartAgentMutation = useRestartNodeAgent()
   const pruneDiskMutation = usePruneNodeDisk()
 
-  const {
-    nodes,
-    services,
-    currentUser,
-    updateService,
-    deleteNode,
-    addAuditLog,
-    refresh,
-  } = usePlatformData()
+  const { nodes, services, currentUser, updateService, deleteNode, refresh } =
+    usePlatformData()
   const node = nodeQuery || nodes.find((n) => n.id === nodeId)
-  const actorName = currentUser.email || currentUser.name || "admin@gettako.dev"
 
   const [activeTab, setActiveTab] = React.useState<TabType>("metrics")
   const tabBarRef = useScrollActiveTab<HTMLDivElement>(activeTab)
@@ -218,14 +210,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     setIsRestartingAgent(true)
     try {
       await restartAgentMutation.mutateAsync(node.id)
-      addAuditLog({
-        action: "Agent Restart Requested",
-        category: "node",
-        actor: { name: actorName, type: "user" },
-        target: `${node.name} (${node.id})`,
-        details: `Requested a restart of the agent on ${node.ipAddress}`,
-        status: "success",
-      })
       setAgentRestartSuccess(true)
       setTimeout(() => setAgentRestartSuccess(false), STATUS_RESET_MS)
     } catch (err) {
@@ -244,14 +228,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       const pruned = await pruneDiskMutation.mutateAsync(node.id)
       const freed = formatBytes(pruned.spaceReclaimedBytes)
       setPruneSuccess(`Freed ${freed}`)
-      addAuditLog({
-        action: "Node Disk Pruned",
-        category: "node",
-        actor: { name: actorName, type: "user" },
-        target: `${node.name} (${node.id})`,
-        details: `Removed ${pruned.imagesDeleted} dangling images and reclaimed ${freed} on ${node.ipAddress}`,
-        status: "success",
-      })
       setTimeout(() => setPruneSuccess(null), STATUS_RESET_MS)
     } catch (err) {
       setPruneSuccess(null)
@@ -266,14 +242,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     setRestartError(null)
     try {
       await updateService(serviceId, { action: "restart" })
-      addAuditLog({
-        action: "Service Restarted",
-        category: "deployment",
-        actor: { name: actorName, type: "user" },
-        target: serviceId,
-        details: `Triggered restart of service on node ${node.name}`,
-        status: "success",
-      })
     } catch (err) {
       setRestartError(failureMessage("restart the service", err))
     } finally {
@@ -882,20 +850,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
         {/* Tab 3: Traefik Ingress & Configuration Manager */}
         {activeTab === NODE_DETAIL_TAB.TRAEFIK && (
-          <NodeTraefikConfigView
-            node={node}
-            actorName={actorName}
-            onAuditLog={(action, target, details) => {
-              addAuditLog({
-                action,
-                category: "node",
-                actor: { name: actorName, type: "user" },
-                target,
-                details,
-                status: "success",
-              })
-            }}
-          />
+          <NodeTraefikConfigView node={node} />
         )}
       </motion.div>
 

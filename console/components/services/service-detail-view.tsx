@@ -58,11 +58,9 @@ export function ServiceDetailView({
     services,
     projects,
     nodes,
-    currentUser,
     triggerDeploy,
     activeDeployingId,
     updateService,
-    addAuditLog,
   } = usePlatformData()
 
   const service = services.find((s) => s.id === serviceId)
@@ -138,8 +136,6 @@ export function ServiceDetailView({
     service.status === SERVICE_STATUS.DEPLOYING
   const isRunning = service.status === SERVICE_STATUS.RUNNING
 
-  const actorName = currentUser.email || currentUser.name || "admin@gettako.dev"
-
   const handleTriggerDeploy = async () => {
     if (isDeploying || isStartingDeploy) return
     setActionError(null)
@@ -169,14 +165,6 @@ export function ServiceDetailView({
     try {
       if (!(await runAction("restart"))) return
       setRestartSuccess(true)
-      addAuditLog({
-        action: "Container Restarted",
-        category: "node",
-        actor: { name: actorName, type: "user" },
-        target: `${service.name} (${service.id})`,
-        details: `Graceful container restart on node ${service.targetNodeId}`,
-        status: "success",
-      })
     } finally {
       setIsRestarting(false)
       setTimeout(() => setRestartSuccess(false), 3000)
@@ -186,14 +174,6 @@ export function ServiceDetailView({
   const handleToggleState = async () => {
     const nextAction = isRunning ? "stop" : "start"
     if (!(await runAction(nextAction))) return
-    addAuditLog({
-      action: isRunning ? "Service Stopped" : "Service Started",
-      category: "node",
-      actor: { name: actorName, type: "user" },
-      target: `${service.name} (${service.id})`,
-      details: `Service container status updated via action ${nextAction}`,
-      status: "success",
-    })
   }
 
   const specs = service.resourceSpecs || {

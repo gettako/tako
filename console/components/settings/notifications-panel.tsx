@@ -62,13 +62,7 @@ const notificationsSchema = z
   })
 
 export function NotificationsPanel() {
-  const {
-    settings,
-    currentUser,
-    updateSettings,
-    addAuditLog,
-    testNotifications,
-  } = usePlatformData()
+  const { settings, updateSettings, testNotifications } = usePlatformData()
 
   const [notificationsEnabled, setNotificationsEnabled] = React.useState(
     settings.notificationsEnabled ?? true
@@ -114,17 +108,6 @@ export function NotificationsPanel() {
       })
       if (res.ok) {
         setTestStatus("success")
-        addAuditLog({
-          action: "Notification Test Sent",
-          category: "config",
-          actor: {
-            name: currentUser.email || currentUser.name || "admin@gettako.dev",
-            type: "user",
-          },
-          target: "Outbound Webhooks",
-          details: res.message || "Test alert sent to the configured channels",
-          status: "success",
-        })
       } else {
         setTestStatus("error")
         setTestError(res.error || "The test alert was not delivered.")

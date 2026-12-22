@@ -26,7 +26,6 @@ async function mockServer(page: Page, status = "running") {
     warning: WARNING as string | undefined,
     // What the action answers, and the status it leaves behind.
     failure: null as { error: string; status: string } | null,
-    audits: [] as string[],
     service: {
       ...MOCK_SERVICE,
       status,
@@ -37,21 +36,6 @@ async function mockServer(page: Page, status = "running") {
       containers: [{ name: "tako-app-storefront-api", state: "running" }],
     },
   }
-  await page.route("**/api/v1/audit-logs**", (route) => {
-    if (route.request().method() === "GET") return route.fulfill({ json: [] })
-    const body = route.request().postDataJSON()
-    state.audits.push(body.action)
-    return route.fulfill({
-      status: 201,
-      json: {
-        ...body,
-        id: "aud-1",
-        actor: { id: "user-1", name: "Sam", email: "" },
-        ipAddress: "",
-        timestamp: "2026-01-01T00:00:00Z",
-      },
-    })
-  })
   await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, (route) =>
     route.fulfill({ json: MOCK_NODE })
   )
@@ -144,7 +128,6 @@ for (const [status, button, error] of [
     await expect(
       page.getByRole("button", { name: button, exact: true })
     ).toBeVisible()
-    expect(state.audits).toEqual([])
   })
 }
 
@@ -176,5 +159,4 @@ test("a refused restart from the node page shows the reason", async ({
   await expect(
     page.getByRole("alert").getByText("The agent did not restart it")
   ).toBeVisible()
-  expect(state.audits).toEqual([])
 })

@@ -17,6 +17,7 @@ import {
   type ApiSystemVersion,
   type ApiUser,
 } from "@/lib/api"
+import { randomHex } from "@/lib/random"
 import { adaptRegistry, adaptSnapshot, adaptUser } from "@/lib/adapters"
 import type {
   BackupScheduleConfig,
@@ -152,11 +153,7 @@ export async function addUserInvite(
   role: string,
   expiryDays: number = 7
 ): Promise<PlatformUserInvite> {
-  const token =
-    "inv_" +
-    Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) =>
-      b.toString(16).padStart(2, "0")
-    ).join("")
+  const token = "inv_" + randomHex(24)
   const now = new Date()
   const expires = new Date(now.getTime() + expiryDays * 24 * 60 * 60 * 1000)
   const newInvite: PlatformUserInvite = {
@@ -239,7 +236,13 @@ export async function checkSystemVersion(): Promise<ApiSystemVersion> {
 }
 
 export async function updateSystem(target: string): Promise<void> {
-  await withDeployDrain((force) => apiPost("/system/update", { target, force }))
+  const res = await withDeployDrain((force) =>
+    apiPost<{ success: boolean; message: string }>("/system/update", {
+      target,
+      force,
+    })
+  )
+  if (!res.success) throw new Error(res.message)
 }
 
 export async function getOtaRun(): Promise<ApiOtaRun | null> {
@@ -317,24 +320,29 @@ export async function saveAlertRules(
   return apiPut<ApiAlerts>("/alerts/rules", { rules })
 }
 
+/** ok only when every configured channel took the test alert. */
 export async function testNotifications(
   config?: Record<string, unknown>
-): Promise<{ ok: boolean; message: string; error?: string }> {
+): Promise<{ ok: boolean; error?: string }> {
   try {
-    const res = await apiPost<{
-      ok?: boolean
-      message?: string
-      error?: string
+    const { results = [] } = await apiPost<{
+      results?: { channel: string; ok: boolean; error?: string }[]
     }>("/settings/notifications/test", config || {})
+    const failed = results.filter((result) => !result.ok)
+    if (failed.length === 0) return { ok: true }
+    const took = results.filter((result) => result.ok).map((r) => r.channel)
     return {
-      ok: res.ok ?? true,
-      message: res.message || "Test dispatch triggered successfully.",
-      error: res.error,
+      ok: false,
+      error: [
+        took.length > 0 && `Delivered to ${took.join(", ")}.`,
+        ...failed.map((r) => `Not delivered to ${r.channel}: ${r.error}`),
+      ]
+        .filter(Boolean)
+        .join(" "),
     }
   } catch (err) {
     return {
       ok: false,
-      message: "",
       error:
         err instanceof Error ? err.message : "Failed to send test notification",
     }

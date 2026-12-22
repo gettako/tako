@@ -62,7 +62,7 @@ test("shows since when a service has been failing", async ({ page }) => {
     /Restarting.*exit code 137.*for 2h/
   )
   await expect(health.getByText("Maintenance")).toBeVisible()
-  await health.getByRole("button", { name: "Show all 8 changes" }).click()
-  await expect(health.getByRole("listitem")).toHaveCount(8)
+  await health.getByRole("button", { name: "Show all 10 changes" }).click()
+  await expect(health.getByRole("listitem")).toHaveCount(10)
   if (process.env.SHOT) await health.screenshot({ path: process.env.SHOT })
 })

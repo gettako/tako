@@ -35,3 +35,51 @@ describe("adaptAuditLog actor", () => {
     expect(entry("usr-2", "Agent Smith").actor.type).toBe("user")
   })
 })
+
+// #334
+describe("adaptAuditLog category, status and details", () => {
+  const log = {
+    id: "aud-2",
+    actor: { id: "usr-1", name: "Sam", email: "" },
+    action: "2FA Disabled",
+    targetType: "security",
+    targetId: "",
+    targetName: "2FA",
+    ipAddress: "",
+    timestamp: "2026-01-01T00:00:00Z",
+  }
+
+  it("takes the category and status from the server", () => {
+    const entry = adaptAuditLog({
+      ...log,
+      category: "security",
+      status: "failure",
+    })
+    expect(entry.category).toBe("security")
+    expect(entry.status).toBe("failure")
+  })
+
+  it("does not call an entry failed because of its name", () => {
+    const entry = adaptAuditLog({
+      ...log,
+      action: "clear_failed_jobs",
+      category: "config",
+      status: "success",
+    })
+    expect(entry.status).toBe("success")
+  })
+
+  it("still reads entries of a server that sends neither", () => {
+    const entry = adaptAuditLog({ ...log, targetType: "node", action: "drain" })
+    expect(entry.category).toBe("node")
+    expect(entry.status).toBe("success")
+  })
+
+  it("shows the text of an entry the console wrote as text", () => {
+    const entry = adaptAuditLog({
+      ...log,
+      metadata: { details: "Domain added", status: "success" },
+    })
+    expect(entry.details).toBe("Domain added")
+  })
+})

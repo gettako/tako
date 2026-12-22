@@ -497,11 +497,7 @@ export interface CurrentUserProfile {
   handle: string
   email: string
   role: UserRole
-  title: string
-  bio: string
   timezone: string
-  defaultLanding: "dashboard" | "nodes" | "projects" | "monitor"
-  gpgKeyId?: string
   avatarUrl?: string
   twoFactorEnabled: boolean
   twoFactorMethod?: "totp" | "sms"

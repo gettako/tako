@@ -1,29 +1,18 @@
-export const SAMPLE_COMPOSE = `services:
-  app:
-    image: ghcr.io/gettako/tako-api:v1.2.0
-    restart: unless-stopped
-    ports:
-      - "8080:8080"
-      - "50051:50051"
-    environment:
-      - NODE_ENV=production
-      - GRPC_PORT=50051
-      - DATABASE_URL=postgres://tako:secret@db:5432/takodb
-`
-
-// Compose template presets for multi-container deployments
+// The web containers are placeholders that answer on port 8080; users put their own image there.
 export const COMPOSE_TEMPLATES = [
   {
     id: "web-redis",
     title: "Web App + Redis Cache",
-    description: "Frontend HTTP service paired with an in-memory Redis layer",
+    description: "A placeholder web container and a Redis cache",
+    passwords: [] as string[],
     content: `services:
   web:
-    image: ghcr.io/gettako/sample-web:v1.0.0
+    image: traefik/whoami:v1.11
     restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
+      - WHOAMI_PORT_NUMBER=8080
       - REDIS_URL=redis://cache:6379
     depends_on:
       - cache
@@ -37,15 +26,18 @@ export const COMPOSE_TEMPLATES = [
   {
     id: "api-postgres",
     title: "REST API + PostgreSQL",
-    description: "Database-backed API service with automated schema migrations",
+    description: "A placeholder API container and a PostgreSQL 16 database",
+    // Generated for each new service and kept in its environment variables.
+    passwords: ["POSTGRES_PASSWORD"],
     content: `services:
   api:
-    image: ghcr.io/gettako/sample-api:v2.1.0
+    image: traefik/whoami:v1.11
     restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
-      - DATABASE_URL=postgres://tako:takosecret@db:5432/production
+      - WHOAMI_PORT_NUMBER=8080
+      - DATABASE_URL=postgres://tako:\${POSTGRES_PASSWORD}@db:5432/production
     depends_on:
       - db
 
@@ -54,7 +46,7 @@ export const COMPOSE_TEMPLATES = [
     restart: unless-stopped
     environment:
       - POSTGRES_USER=tako
-      - POSTGRES_PASSWORD=takosecret
+      - POSTGRES_PASSWORD=\${POSTGRES_PASSWORD}
       - POSTGRES_DB=production
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -62,11 +54,5 @@ export const COMPOSE_TEMPLATES = [
 volumes:
   pgdata:
 `,
-  },
-  {
-    id: "microservices",
-    title: "Microservices Stack",
-    description: "API gateway, background worker, message broker and cache",
-    content: SAMPLE_COMPOSE,
   },
 ]

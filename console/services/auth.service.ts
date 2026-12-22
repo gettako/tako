@@ -19,12 +19,10 @@ import {
   type CreationJson,
   type RequestJson,
 } from "@/lib/webauthn"
-import { persistSetting } from "@/services/settings.service"
 import {
   USER_ROLE,
   type CurrentUserProfile,
   type UserPasskey,
-  type UserRole,
   type UserSession,
 } from "@/types/platform"
 
@@ -34,31 +32,19 @@ export const DEFAULT_USER: CurrentUserProfile = {
   handle: "",
   email: "",
   role: "member",
-  title: "",
-  bio: "",
   timezone: "UTC",
-  defaultLanding: "dashboard",
   twoFactorEnabled: false,
   createdAt: "",
   lastLoginAt: "",
 }
 
-export function mapCurrentUser(
-  user: ApiCurrentUser,
-  extra: Partial<CurrentUserProfile> = {}
-): CurrentUserProfile {
-  const cleanExtra = Object.fromEntries(
-    Object.entries(extra).filter(
-      ([, value]) => value !== undefined && value !== ""
-    )
-  ) as Partial<CurrentUserProfile>
-
+export function mapCurrentUser(user: ApiCurrentUser): CurrentUserProfile {
   return {
     ...DEFAULT_USER,
-    ...cleanExtra,
     id: user.id,
     name: user.name,
-    handle: cleanExtra.handle || user.email.split("@")[0] || "",
+    handle: user.handle || user.email.split("@")[0] || "",
+    timezone: user.timezone || DEFAULT_USER.timezone,
     email: user.email,
     role:
       user.role === USER_ROLE.OWNER ||
@@ -73,65 +59,26 @@ export function mapCurrentUser(
   }
 }
 
-export async function loadProfileExtra(): Promise<Record<string, unknown>> {
-  try {
-    const raw = await apiGet<Record<string, unknown>>("/settings")
-    const extra =
-      raw?.user_profile_extra && typeof raw.user_profile_extra === "object"
-        ? (raw.user_profile_extra as Record<string, unknown>)
-        : {}
-    return extra
-  } catch {
-    return {}
-  }
-}
-
 export async function getCurrentUser(): Promise<CurrentUserProfile> {
   const data = await apiGet<{ authenticated: boolean; user: ApiCurrentUser }>(
     "/auth/me"
   )
-  const extra = await loadProfileExtra()
-  return mapCurrentUser(data.user, {
-    handle: (extra.handle as string) || undefined,
-    title: (extra.title as string) || undefined,
-    bio: (extra.bio as string) || undefined,
-    timezone: (extra.timezone as string) || undefined,
-    defaultLanding:
-      (extra.defaultLanding as CurrentUserProfile["defaultLanding"]) ||
-      undefined,
-    gpgKeyId: (extra.gpgKeyId as string) || undefined,
-  })
+  return mapCurrentUser(data.user)
 }
 
+/** Answers the profile as the server stored it. */
 export async function updateCurrentUser(
   updates: Partial<CurrentUserProfile>,
   current?: CurrentUserProfile
-): Promise<void> {
-  if (
-    updates.name !== undefined ||
-    updates.email !== undefined ||
-    updates.avatarUrl !== undefined
-  ) {
-    await apiPut("/auth/profile", {
-      name: updates.name ?? current?.name ?? "",
-      email: updates.email ?? current?.email ?? "",
-      avatarUrl: updates.avatarUrl ?? current?.avatarUrl ?? "",
-    })
-  }
-
-  if (updates.twoFactorEnabled !== undefined) {
-    await apiPut("/auth/2fa", { enabled: updates.twoFactorEnabled })
-  }
-
-  const extra = {
-    handle: updates.handle ?? current?.handle,
-    title: updates.title ?? current?.title,
-    bio: updates.bio ?? current?.bio,
-    timezone: updates.timezone ?? current?.timezone,
-    defaultLanding: updates.defaultLanding ?? current?.defaultLanding,
-    gpgKeyId: updates.gpgKeyId ?? current?.gpgKeyId,
-  }
-  await persistSetting("user_profile_extra", extra)
+): Promise<CurrentUserProfile> {
+  const user = await apiPut<ApiCurrentUser>("/auth/profile", {
+    name: updates.name ?? current?.name ?? "",
+    email: updates.email ?? current?.email ?? "",
+    avatarUrl: updates.avatarUrl ?? current?.avatarUrl ?? "",
+    handle: updates.handle,
+    timezone: updates.timezone,
+  })
+  return mapCurrentUser(user)
 }
 
 export async function updatePassword(

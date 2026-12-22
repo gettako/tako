@@ -171,8 +171,6 @@ export function ServiceSettingsView({
   const {
     updateService,
     deleteService,
-    addAuditLog,
-    currentUser,
     settings,
     registries = [],
     activeDeployingId,
@@ -423,14 +421,6 @@ export function ServiceSettingsView({
         watchPaths: parsedWatchPaths,
         tagPattern: cleanedTagPattern,
       })
-      addAuditLog({
-        action: "Service Settings Updated",
-        category: "config",
-        actor: { name: currentUser.email || currentUser.name, type: "user" },
-        target: `${service.name} (${service.id})`,
-        details: `Updated general settings and deploy triggers (${triggerType})`,
-        status: "success",
-      })
       triggerFeedback("general")
     } catch (err) {
       setGeneralSaveError(
@@ -513,14 +503,6 @@ export function ServiceSettingsView({
     checkDomainDns(service.id, host)
       .then((dns) => setDomainDns({ domain: host, dns }))
       .catch(() => setDomainDns(null))
-    addAuditLog({
-      action: "Domain Added",
-      category: "config",
-      actor: { name: currentUser.email || currentUser.name, type: "user" },
-      target: `${service.name} (${service.id})`,
-      details: `Routed ${domainUrl(newDom)} to ${selectedDomainContainer.name}:${selectedDomainPort.port}/${selectedDomainPort.protocol} via ${selectedEdgeEntryPoint.name}${selectedEdgeEntryPoint.tls ? " with TLS" : " over HTTP"}`,
-      status: "success",
-    })
     triggerFeedback("domains")
   }
 
@@ -561,14 +543,6 @@ export function ServiceSettingsView({
       )
       return
     }
-    addAuditLog({
-      action: "Resource Specs Updated",
-      category: "config",
-      actor: { name: currentUser.email || currentUser.name, type: "user" },
-      target: `${service.name} (${service.id})`,
-      details: `CPU limit: ${specs.cpuLimit} vCPU, Memory limit: ${specs.memoryLimitMb} MB, Replicas: ${specs.replicas}`,
-      status: "success",
-    })
     triggerFeedback("specs")
   }
 
@@ -879,14 +853,6 @@ export function ServiceSettingsView({
       setIsDeleting(false)
       return
     }
-    addAuditLog({
-      action: "Service Deleted",
-      category: "config",
-      actor: { name: currentUser.email || currentUser.name, type: "user" },
-      target: `${service.name} (${service.id})`,
-      details: "Service removed from project",
-      status: "success",
-    })
     window.location.assign(`/projects/${service.projectId}`)
   }
 

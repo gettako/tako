@@ -71,7 +71,7 @@ export const twoFactorSchema = z.object({
 })
 
 export function ProfileSecurityTab() {
-  const { currentUser, updateTwoFactor, addAuditLog } = usePlatformData()
+  const { currentUser, updateTwoFactor } = usePlatformData()
   const passkeysQuery = usePasskeys()
   const { data: passkeys = [] } = passkeysQuery
   const addPasskeyMutation = useAddPasskey()
@@ -262,14 +262,6 @@ export function ProfileSecurityTab() {
       setDisable2FAModalOpen(false)
       setDisableCode("")
       setDisablePassword("")
-      addAuditLog({
-        action: "2FA Disabled",
-        category: "security",
-        actor: { name: currentUser.email, type: "user" },
-        target: "2FA TOTP",
-        details: "Disabled two-factor authentication for this account",
-        status: "failure",
-      })
     } catch (err) {
       setDisableError(
         err instanceof Error && err.message

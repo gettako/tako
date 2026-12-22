@@ -240,25 +240,6 @@ export async function mockApi(
     })
   )
 
-  await page.route("**/api/v1/audit-logs**", (route) => {
-    if (route.request().method() === "GET") return route.fulfill({ json: [] })
-    const entry = route.request().postDataJSON()
-    return route.fulfill({
-      status: 201,
-      json: {
-        ...entry,
-        id: "aud-1",
-        actor: {
-          id: MOCK_USER.id,
-          name: MOCK_USER.name,
-          email: MOCK_USER.email,
-        },
-        ipAddress: "203.0.113.20",
-        timestamp: "2026-01-01T00:00:00Z",
-      },
-    })
-  })
-
   await page.route("**/api/v1/backups/snapshots", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" })
   )
@@ -327,6 +308,7 @@ export async function mockApi(
   }
   const metrics = [{ timestamp: new Date().toISOString(), ...MOCK_METRICS }]
   for (const [url, json] of [
+    ["**/api/v1/audit-logs?*", []],
     ["**/api/v1/metrics?*", metrics],
     [`**/api/v1/projects/${MOCK_PROJECT.id}`, MOCK_PROJECT],
     [`**/api/v1/nodes/${MOCK_NODE.id}`, MOCK_NODE],
