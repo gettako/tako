@@ -42,16 +42,19 @@ type Orchestrator struct {
 	masterNodeID string
 	pki          *pki.Authority
 
-	deployQ          deployQueue
-	moveMu           sync.Mutex
-	moveSlots        chan struct{}
-	health           healthRecorder
-	leavingMu        sync.Mutex
-	leaving          map[string]int // node ID -> moved services whose containers are being removed
-	placeholderOn    atomic.Bool
-	countryOf        atomic.Pointer[func(ip string) string]
-	placeholderSyncs sync.Map // nodeID -> *placeholderSyncState
-	reconciler       deployReconciler
+	deployQ       deployQueue
+	deployTimeout time.Duration
+	// deployCancelGrace is how long an agent gets to stop a deployment that ran out of time.
+	deployCancelGrace time.Duration
+	moveMu            sync.Mutex
+	moveSlots         chan struct{}
+	health            healthRecorder
+	leavingMu         sync.Mutex
+	leaving           map[string]map[string]int // node ID -> slug -> moves whose old containers are still there
+	placeholderOn     atomic.Bool
+	countryOf         atomic.Pointer[func(ip string) string]
+	placeholderSyncs  sync.Map // nodeID -> *placeholderSyncState
+	reconciler        deployReconciler
 }
 
 // New initializes an Orchestrator with database, event bus, and session stores.
@@ -64,15 +67,17 @@ func New(database *sql.DB, bus *events.Bus, _ string, masterNodeID ...string) *O
 	sessions := NewSessionStore(database)
 	telemetry := NewTelemetryStore()
 	o := &Orchestrator{
-		db:           database,
-		queries:      db.New(database),
-		bus:          bus,
-		masterNodeID: mid,
-		sessions:     sessions,
-		telemetry:    telemetry,
-		agents:       NewAgentRegistry(),
-		moveSlots:    make(chan struct{}, movesAtOnce),
-		retention:    NewRetentionCleaner(database, sessions, telemetry),
+		db:                database,
+		queries:           db.New(database),
+		bus:               bus,
+		masterNodeID:      mid,
+		sessions:          sessions,
+		telemetry:         telemetry,
+		agents:            NewAgentRegistry(),
+		deployTimeout:     15 * time.Minute,
+		deployCancelGrace: 30 * time.Second,
+		moveSlots:         make(chan struct{}, movesAtOnce),
+		retention:         NewRetentionCleaner(database, sessions, telemetry),
 	}
 
 	return o
@@ -164,7 +169,12 @@ func (o *Orchestrator) RegisterAgentSession(nodeID string, taskChan chan *takov1
 	return o.agents.Register(nodeID, taskChan)
 }
 
-// UnregisterAgentSession unregisters an agent session when gRPC stream disconnects.
+// EndAgentSession removes a session whose stream closed, unless the node has already reconnected.
+func (o *Orchestrator) EndAgentSession(sess *AgentSession) {
+	o.agents.End(sess)
+}
+
+// UnregisterAgentSession removes whatever session the node has.
 func (o *Orchestrator) UnregisterAgentSession(nodeID string) {
 	o.agents.Unregister(nodeID)
 }

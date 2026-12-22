@@ -1040,6 +1040,8 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '409':
+          description: The node already runs a service with this slug, in this or another project.
   /api/v1/services/{id}:
     get:
       summary: Service detail
@@ -1095,6 +1097,10 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: One of the domains belongs to another service. The stored domains are unchanged.
+        '502':
+          description: The node did not start, stop or restart the service, or did not apply maintenance mode. The service keeps its previous state unless the message says otherwise.
     delete:
       summary: Delete service
       description: Gracefully stops containers, removes reverse proxy configurations, and removes the service.
@@ -1680,6 +1686,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '502':
+          description: The node did not apply it, and the service keeps its previous state.
   /api/v1/services/{id}/move-preview:
     get:
       summary: Preview moving a service to another project
@@ -2682,6 +2690,8 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+        '400':
+          description: The deployment never went live, so there is nothing to go back to.
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -5348,6 +5358,9 @@ components:
       - created_at
       - updated_at
       properties:
+        warning:
+          type: string
+          description: Set by an update that was stored but not applied to the node yet. The routes are sent again when the node reconnects.
         pinned:
           type: boolean
           description: Pinned services sort first in lists.

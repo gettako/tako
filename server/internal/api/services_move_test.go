@@ -47,7 +47,11 @@ func TestMoveService(t *testing.T) {
 	if _, err := q.CreateServiceEnvVar(ctx, db.CreateServiceEnvVarParams{ID: "own", ServiceID: srv.ID, Key: "OWN", Value: ownEnc}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{ProjectID: "proj-b", Name: "Web", Slug: "web"}); err != nil {
+	// One node cannot run two services of the same name (#250), so this one has its own.
+	if _, err := q.CreateNode(ctx, db.CreateNodeParams{ID: "node-2", Name: "node-2", Status: "online"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{ProjectID: "proj-b", NodeID: "node-2", Name: "Web", Slug: "web"}); err != nil {
 		t.Fatal(err)
 	}
 	other, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{ProjectID: "proj-a", Name: "Api", Slug: "api"})

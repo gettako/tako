@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -161,6 +162,11 @@ func TestServiceCRUDAndLifecycle(t *testing.T) {
 
 	// 5. PATCH /api/v1/services/{id} - Update status (e.g. stopped)
 	t.Run("Update Service Status", func(t *testing.T) {
+		stored, err := orch.Queries().GetServiceByID(context.Background(), serviceID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		connectAgent(t, orch, stored.NodeID)
 		patchPayload := map[string]string{"status": "stopped"}
 		data, _ := json.Marshal(patchPayload)
 
@@ -766,6 +772,23 @@ func TestServiceDomainsAPI(t *testing.T) {
 	})
 }
 
+// connectAgent gives a node an agent that does the container actions these tests ask for.
+func connectAgent(t *testing.T, orch *orchestrator.Orchestrator, nodeID string) {
+	t.Helper()
+	tasks := make(chan *takov1.MasterTask, 8)
+	sess := orch.RegisterAgentSession(nodeID, tasks)
+	t.Cleanup(func() { orch.UnregisterAgentSession(nodeID); close(tasks) })
+	go func() {
+		for task := range tasks {
+			name, _, _ := strings.Cut(task.GetContainerAction().GetAction(), ":")
+			known := slices.Contains([]string{"start", "stop", "restart", "sync-routes", "update-limits"}, name)
+			sess.HandleResult(&takov1.AgentTaskResult{TaskId: task.GetTaskId(), Result: &takov1.AgentTaskResult_ContainerActionResult{
+				ContainerActionResult: &takov1.ContainerActionResponse{Success: known, Message: "action " + name},
+			}})
+		}
+	}()
+}
+
 func TestServiceActionsAndLimits(t *testing.T) {
 	router, orch := setupTestRouter(t)
 	ctx := context.Background()
@@ -789,6 +812,8 @@ func TestServiceActionsAndLimits(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to create test service: %v", err)
 	}
+
+	connectAgent(t, orch, srv.NodeID)
 
 	// 1. PATCH with action: stop
 	t.Run("Stop Action", func(t *testing.T) {

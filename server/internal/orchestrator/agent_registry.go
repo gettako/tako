@@ -135,7 +135,18 @@ func (r *AgentRegistry) Register(nodeID string, taskChan chan *takov1.MasterTask
 	return sess
 }
 
-// Unregister removes the agent session when a node disconnects.
+// End removes sess when its stream closes. A newer session of the same node stays.
+func (r *AgentRegistry) End(sess *AgentSession) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	sess.goneOnce.Do(func() { close(sess.gone) })
+	if r.agents[sess.NodeID] == sess {
+		delete(r.agents, sess.NodeID)
+		log.Printf("[orchestrator] unregistered agent task session for node: %s", sess.NodeID)
+	}
+}
+
+// Unregister removes whatever session the node has.
 func (r *AgentRegistry) Unregister(nodeID string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

@@ -310,3 +310,33 @@ func waitFor(t *testing.T, cond func() bool) {
 	}
 	t.Fatal("condition not met in time")
 }
+
+// #247: the handler of the old stream ends after the agent has reconnected.
+func TestReconnectedAgentOutlivesItsOldStream(t *testing.T) {
+	e := newEnv(t)
+	id, cert := e.mustEnroll("flaky")
+	ac := takov1.NewAgentServiceClient(e.dial(cert))
+	open := func() (func(), *orchestrator.AgentSession) {
+		ctx, cancel := context.WithCancel(context.Background())
+		t.Cleanup(cancel)
+		before := e.orch.GetAgentSession(id)
+		stream, err := ac.StreamTasks(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := stream.Send(&takov1.AgentTaskResult{NodeId: id}); err != nil {
+			t.Fatal(err)
+		}
+		waitFor(t, func() bool { return e.orch.GetAgentSession(id) != before })
+		return cancel, e.orch.GetAgentSession(id)
+	}
+	closeOld, _ := open()
+	closeNew, current := open()
+	closeOld()
+	time.Sleep(200 * time.Millisecond)
+	if e.orch.GetAgentSession(id) != current {
+		t.Fatal("the old stream took the new session with it")
+	}
+	closeNew()
+	waitFor(t, func() bool { return e.orch.GetAgentSession(id) == nil })
+}

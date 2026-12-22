@@ -16,10 +16,11 @@ import (
 
 // moveRig is a service "web" on node a, with a fake agent on nodes a and b that notes every task.
 type moveRig struct {
-	t    *testing.T
-	orch *Orchestrator
-	mu   sync.Mutex
-	log  []string
+	refuse string // the action agents fail
+	t      *testing.T
+	orch   *Orchestrator
+	mu     sync.Mutex
+	log    []string
 	// deploy answers a deploy task; nil leaves it running.
 	deploy func(depID string) []*takov1.DeployLogChunk
 }
@@ -78,8 +79,11 @@ func (r *moveRig) connect(node string) {
 					if name == "remove" || name == "cancel-deploy" {
 						r.note(node + " " + name)
 					}
+					r.mu.Lock()
+					refuse := r.refuse == name
+					r.mu.Unlock()
 					sess.HandleResult(&takov1.AgentTaskResult{TaskId: task.GetTaskId(), Result: &takov1.AgentTaskResult_ContainerActionResult{
-						ContainerActionResult: &takov1.ContainerActionResponse{Success: true},
+						ContainerActionResult: &takov1.ContainerActionResponse{Success: !refuse, Message: name},
 					}})
 				}
 			}

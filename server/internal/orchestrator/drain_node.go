@@ -51,7 +51,7 @@ func (o *Orchestrator) NodeDrained(ctx context.Context, node db.Node) bool {
 		return false
 	}
 	o.leavingMu.Lock()
-	leaving := o.leaving[node.ID]
+	leaving := len(o.leaving[node.ID])
 	o.leavingMu.Unlock()
 	var busy int
 	err := o.db.QueryRowContext(ctx, `SELECT (SELECT COUNT(*) FROM services WHERE node_id = ?1)
@@ -61,11 +61,16 @@ func (o *Orchestrator) NodeDrained(ctx context.Context, node db.Node) bool {
 }
 
 // noteLeaving counts the services whose containers are still being removed from a node.
-func (o *Orchestrator) noteLeaving(nodeID string, change int) {
+func (o *Orchestrator) noteLeaving(nodeID, slug string, change int) {
 	o.leavingMu.Lock()
 	defer o.leavingMu.Unlock()
 	if o.leaving == nil {
-		o.leaving = map[string]int{}
+		o.leaving = map[string]map[string]int{}
 	}
-	o.leaving[nodeID] += change
+	if o.leaving[nodeID] == nil {
+		o.leaving[nodeID] = map[string]int{}
+	}
+	if o.leaving[nodeID][slug] += change; o.leaving[nodeID][slug] <= 0 {
+		delete(o.leaving[nodeID], slug)
+	}
 }
