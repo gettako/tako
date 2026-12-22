@@ -9,7 +9,16 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-22 (third wave, audit fixes), master
+Latest partial pass: 2026-12-22 (fourth wave, audit fixes), leader
+node on `nightly+e08868a` with the other three nodes still on
+`nightly+b8a463c`, covering PR #355 and #357: compose settle check
+passing a healthy stack with a one-shot job and failing an exiting
+container (#248), split-stack volume guard refusing a second stack
+on an idle volume (#242), per-domain port and SSL honoured (#272);
+partial: deploy cancel ending cancelled with a live redeploy after
+(#253), worker Traefik files refusing with 502 on the old worker
+agents (#255). Disposable services removed after; service count
+unchanged. Before that, 2026-12-22 (third wave, audit fixes), master
 node on `nightly+d5f758f` with the other three nodes still on
 `nightly+b8a463c`, covering PR #346, #347 and #348 (30 closed
 issues): cron stepped ranges firing (#258), missing-domain 404
@@ -552,6 +561,23 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   down-alert paths rest on regression tests, not induced on the
   production cluster (#285, #286, #287, #297, #323, #305, #306,
   #307, #247, #254, #261, #264, #283) (2026-12-22)
+- ✅ Audit fix batches PR #355 and #357 live on the leader node on
+  `nightly+e08868a` (workers still on `nightly+b8a463c`): healthy
+  compose stack with a one-shot job live in about 12 s, container
+  exiting 1 failed the deploy with its output in the log (#248);
+  second stack declaring an idle volume's name refused before
+  starting, no container created (#242); domains on one service
+  kept their own port and SSL — port 80 SSL-off 200 over HTTP,
+  port 8080 SSL-off 502, port 80 SSL-on 301 to HTTPS (#272).
+  Disposable services and the probe volume removed after
+  (2026-12-22)
+- ⚠️ Same batches, partial: cancelling a compose deploy during the
+  settle check ended it cancelled and a redeploy went live, but the
+  already-created web container kept running; overlapping deploys
+  and the 15-minute self-stop not exercised (#253). Worker Traefik
+  file list returned 502 naming the too-old agent on all three
+  workers instead of the leader's files; worker file CRUD waits for
+  the worker agent update (#255) (2026-12-22)
 
 - ✅ Container logs readable from the console and API
 - ✅ Service metrics returned (freshness questioned in #86)
