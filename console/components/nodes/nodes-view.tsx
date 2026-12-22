@@ -9,6 +9,7 @@ import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeCard } from "@/components/nodes/node-card"
 import { NodeTable } from "@/components/nodes/node-table"
+import { NodeTopology } from "@/components/nodes/node-topology"
 import { OtaProgress } from "@/components/settings/ota-progress"
 import { useNodeUpdate } from "@/hooks/use-node-update"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -16,7 +17,7 @@ import { Input } from "@/components/ui/input"
 import { ViewModeToggle } from "@/components/ui/view-mode-toggle"
 import { useNodes, useDeleteNode } from "@/hooks/use-nodes"
 import { usePlatformData } from "@/context/platform-data-context"
-import { ClusterNode } from "@/types/platform"
+import { ClusterNode, NODE_ROLE } from "@/types/platform"
 
 export function NodesView() {
   const { data: nodes = [], isPending, isError } = useNodes()
@@ -79,6 +80,7 @@ export function NodesView() {
           </span>
           <ViewModeToggle
             mode={nodesViewMode}
+            modes={["grid", "table", "topology"]}
             onModeChange={setNodesViewMode}
           />
         </div>
@@ -136,6 +138,12 @@ export function NodesView() {
           description={`No nodes matched "${searchQuery}". Check the spelling or clear the filter.`}
           actionLabel="Clear Filter"
           onAction={() => setSearchQuery("")}
+        />
+      ) : nodesViewMode === "topology" ? (
+        <NodeTopology
+          master={nodes.find((n) => n.role === NODE_ROLE.MASTER)}
+          nodes={filteredNodes}
+          allNodeIds={nodes.map((n) => n.id)}
         />
       ) : nodesViewMode === "grid" ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
