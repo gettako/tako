@@ -76,7 +76,8 @@ describe("updateServiceEnvVars contract", () => {
       { key: "APP_ENV", value: "production", isSecret: false },
       { key: "API_TOKEN", value: "tok", isSecret: true },
     ])
-    expect(result).toEqual([
+    expect(result.redeployError).toBe("")
+    expect(result.envVars).toEqual([
       { key: "APP_ENV", value: "production", isSecret: false },
       { key: "API_TOKEN", value: "tok", isSecret: true },
     ])

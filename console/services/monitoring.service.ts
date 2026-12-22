@@ -62,21 +62,7 @@ export async function getAccessLogs(
 
   const queryString = query.toString() ? `?${query.toString()}` : ""
 
-  try {
-    return await apiGet<ApiAccessLog[]>(`/ingress/access-logs${queryString}`)
-  } catch {
-    try {
-      return await apiGet<ApiAccessLog[]>(`/traefik/access-logs${queryString}`)
-    } catch {
-      try {
-        return await apiGet<ApiAccessLog[]>(
-          `/monitor/access-logs${queryString}`
-        )
-      } catch {
-        return []
-      }
-    }
-  }
+  return apiGet<ApiAccessLog[]>(`/ingress/access-logs${queryString}`)
 }
 
 export function subscribeLiveEvents(handlers: SseHandlers) {

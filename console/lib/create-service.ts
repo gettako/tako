@@ -115,6 +115,7 @@ function count(n: number, singular: string, plural = `${singular}s`) {
 export function advancedSummary(
   form: Pick<
     CreateServiceForm,
+    | "type"
     | "cpuLimit"
     | "memoryLimitMb"
     | "containerPort"
@@ -124,12 +125,14 @@ export function advancedSummary(
     | "extraPortMappings"
   >
 ): string {
+  const compose = form.type === SERVICE_TYPE.COMPOSE
   const parts = [
-    `${form.cpuLimit} vCPU`,
-    formatMemory(form.memoryLimitMb),
+    ...(compose
+      ? []
+      : [`${form.cpuLimit} vCPU`, formatMemory(form.memoryLimitMb)]),
     `port ${form.containerPort || "-"}`,
   ]
-  if (form.replicas > 1) parts.push(count(form.replicas, "replica"))
+  if (!compose && form.replicas > 1) parts.push(count(form.replicas, "replica"))
   const env = form.envVars.filter((row) => row.key.trim()).length
   if (env > 0) parts.push(count(env, "env var"))
   if (form.volumes.length > 0) parts.push(count(form.volumes.length, "volume"))

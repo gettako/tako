@@ -618,7 +618,8 @@ export function getAuthToken(): string | null {
 
 export async function apiRequest<T>(
   path: string,
-  init: RequestInit = {}
+  init: RequestInit = {},
+  onHeaders?: (headers: Headers) => void
 ): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body && !headers.has("Content-Type")) {
@@ -666,6 +667,7 @@ export async function apiRequest<T>(
     )
   }
 
+  onHeaders?.(response.headers)
   if (response.status === 204) {
     return undefined as T
   }
@@ -711,18 +713,17 @@ export interface SseHandlers {
   onError?: () => void
 }
 
+const SSE_RECONNECT_MS = 3000
+
 /**
- * Subscribes to a same-origin SSE endpoint. EventSource automatically
- * reconnects with the server-provided retry interval.
+ * Subscribes to a same-origin SSE endpoint. EventSource reconnects by itself
+ * after a lost connection, but gives up after an answer other than 200, such as
+ * the 502 of a proxy while the server restarts.
  */
 export function subscribeSse(path: string, handlers: SseHandlers = {}) {
   if (typeof window === "undefined") {
     return () => {}
   }
-
-  const source = new EventSource(`${API_BASE}${path}`, {
-    withCredentials: true,
-  })
 
   const handleMessage = (event: MessageEvent<string>) => {
     let parsed: unknown = event.data
@@ -741,13 +742,25 @@ export function subscribeSse(path: string, handlers: SseHandlers = {}) {
     "node.status_changed",
     "node.metrics",
   ]
-  for (const name of events) {
-    source.addEventListener(name, handleMessage as EventListener)
+  let source: EventSource
+  let reconnect: ReturnType<typeof setTimeout> | undefined
+  const connect = () => {
+    source = new EventSource(`${API_BASE}${path}`, { withCredentials: true })
+    for (const name of events) {
+      source.addEventListener(name, handleMessage as EventListener)
+    }
+    source.onmessage = handleMessage
+    source.onerror = () => {
+      handlers.onError?.()
+      if (source.readyState === EventSource.CLOSED) {
+        reconnect = setTimeout(connect, SSE_RECONNECT_MS)
+      }
+    }
   }
-  source.onmessage = handleMessage
-  source.onerror = () => {
-    handlers.onError?.()
-  }
+  connect()
 
-  return () => source.close()
+  return () => {
+    clearTimeout(reconnect)
+    source.close()
+  }
 }

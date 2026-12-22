@@ -176,13 +176,7 @@ export function ServiceDetailView({
     if (!(await runAction(nextAction))) return
   }
 
-  const specs = service.resourceSpecs || {
-    cpuReservation: 0.25,
-    cpuLimit: 1.0,
-    memoryReservationMb: 256,
-    memoryLimitMb: service.metrics.memoryLimitMb || 1024,
-    replicas: 1,
-  }
+  const specs = service.resourceSpecs
 
   // A compose service keeps the path of its compose file in dockerfileContent.
   const composePath = service.dockerfileContent?.trim()

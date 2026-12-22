@@ -3,6 +3,7 @@
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
+import { LoadError } from "@/components/ui/load-error"
 import { useServiceMetrics } from "@/hooks/use-services"
 
 const METRICS_POLL_INTERVAL_MS = 5_000
@@ -73,11 +74,9 @@ export function ServiceMetricsChart({
     chartWidth - CHART_PADDING.left - CHART_PADDING.right
   )
 
-  const { data: rawMetrics, isLoading } = useServiceMetrics(
-    serviceId,
-    range,
-    true
-  )
+  const metricsQuery = useServiceMetrics(serviceId, range, true)
+  const { data: rawMetrics, isLoading } = metricsQuery
+  const isUnreadable = metricsQuery.isError && !rawMetrics
 
   React.useEffect(() => {
     if (Array.isArray(rawMetrics) && rawMetrics.length > 0) {
@@ -266,41 +265,45 @@ export function ServiceMetricsChart({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-y-px border-b border-border font-mono text-xs sm:grid-cols-4 sm:divide-x sm:divide-border">
-        <div className="px-4 py-3">
-          <span className="text-xs text-muted-foreground">Current</span>
-          <div className="mt-0.5 font-semibold text-foreground">
-            {currentVal} {unit}
-          </div>
-        </div>
-        <div className="px-4 py-3">
-          <span className="text-xs text-muted-foreground">Peak</span>
-          <div className="mt-0.5 font-semibold text-foreground">
-            {peakVal} {unit}
-          </div>
-        </div>
-        <div className="px-4 py-3">
-          <span className="text-xs text-muted-foreground">Average</span>
-          <div className="mt-0.5 font-semibold text-foreground">
-            {avgVal} {unit}
-          </div>
-        </div>
-        {mode !== "network" &&
-          (mode === "cpu" ? cpuLimit : memoryLimitMb) > 0 && (
-            <div className="px-4 py-3">
-              <span className="text-xs text-muted-foreground">
-                Allocation limit
-              </span>
-              <div className="mt-0.5 font-semibold text-muted-foreground">
-                {mode === "cpu" ? `${cpuLimit} vCPU` : `${memoryLimitMb} MB`}
-              </div>
+      {!isUnreadable && (
+        <div className="grid grid-cols-2 gap-y-px border-b border-border font-mono text-xs sm:grid-cols-4 sm:divide-x sm:divide-border">
+          <div className="px-4 py-3">
+            <span className="text-xs text-muted-foreground">Current</span>
+            <div className="mt-0.5 font-semibold text-foreground">
+              {currentVal} {unit}
             </div>
-          )}
-      </div>
+          </div>
+          <div className="px-4 py-3">
+            <span className="text-xs text-muted-foreground">Peak</span>
+            <div className="mt-0.5 font-semibold text-foreground">
+              {peakVal} {unit}
+            </div>
+          </div>
+          <div className="px-4 py-3">
+            <span className="text-xs text-muted-foreground">Average</span>
+            <div className="mt-0.5 font-semibold text-foreground">
+              {avgVal} {unit}
+            </div>
+          </div>
+          {mode !== "network" &&
+            (mode === "cpu" ? cpuLimit : memoryLimitMb) > 0 && (
+              <div className="px-4 py-3">
+                <span className="text-xs text-muted-foreground">
+                  Allocation limit
+                </span>
+                <div className="mt-0.5 font-semibold text-muted-foreground">
+                  {mode === "cpu" ? `${cpuLimit} vCPU` : `${memoryLimitMb} MB`}
+                </div>
+              </div>
+            )}
+        </div>
+      )}
 
       {/* SVG Interactive Chart */}
       <div ref={containerRef} className="relative w-full px-4 py-4">
-        {isLoading && points.length === 0 ? (
+        {isUnreadable ? (
+          <LoadError what="metrics" query={metricsQuery} />
+        ) : isLoading && points.length === 0 ? (
           <div className="flex h-44 w-full items-center justify-center font-mono text-xs text-muted-foreground">
             Loading metrics...
           </div>

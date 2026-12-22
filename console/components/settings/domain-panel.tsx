@@ -21,6 +21,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { LoadError } from "@/components/ui/load-error"
 import { usePlatformData } from "@/context/platform-data-context"
 import { resolveClusterDnsTargetIp } from "@/lib/domain"
 import {
@@ -32,6 +33,7 @@ import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
 import { isValidHostname, isValidIpv4 } from "@/lib/validation"
 import { cn } from "@/lib/utils"
+import type { ClusterDomainConfig } from "@/types/platform"
 
 const domainSchema = z.object({
   domain: z
@@ -48,27 +50,30 @@ const domainSchema = z.object({
     ),
 })
 
+/** The server checks a saved domain by itself, about 10 seconds after the save. */
+const SERVER_CHECK_MS = 15_000
+
 export function DomainPanel() {
-  const { nodes, settings, updateSettings } = usePlatformData()
-  const { data: initialDomainConfig } = useDomainConfig()
+  const query = useDomainConfig()
+  if (query.data)
+    return <DomainForm domainConfig={query.data} reload={query.refetch} />
+  return query.error ? (
+    <LoadError what="the settings" query={query} />
+  ) : (
+    <p className="text-xs text-muted-foreground">Loading...</p>
+  )
+}
+
+function DomainForm({
+  domainConfig,
+  reload,
+}: {
+  domainConfig: ClusterDomainConfig
+  reload: () => unknown
+}) {
+  const { nodes, settings, settingsQuery, updateSettings } = usePlatformData()
   const updateDomainMutation = useUpdateDomainConfig()
   const verifyDomainMutation = useVerifyDomain()
-
-  const fallbackDomainConfig = React.useMemo(
-    () => ({
-      domain: "",
-      sslActive: false,
-      sslAutoRenew: true,
-      dnsProvider: "http01" as const,
-      cloudflareApiToken: "",
-      customDnsIp: "",
-      sslStatus: "pending_dns" as const,
-      dnsVerified: false,
-    }),
-    []
-  )
-
-  const domainConfig = initialDomainConfig ?? fallbackDomainConfig
 
   const detectedLeaderIp = resolveClusterDnsTargetIp(nodes) || "Pending node IP"
 
@@ -80,28 +85,28 @@ export function DomainPanel() {
   const { errors, validate, clearError } = useZodForm(domainSchema)
 
   // Keyed on each value, so a reload of the config keeps unsaved input.
-  const storedDomain = initialDomainConfig?.domain
-  const storedIp = initialDomainConfig?.customDnsIp
+  const storedDomain = domainConfig.domain
+  const storedIp = domainConfig.customDnsIp || ""
   React.useEffect(() => {
-    if (storedDomain !== undefined) setDomain(storedDomain)
+    setDomain(storedDomain)
   }, [storedDomain])
   React.useEffect(() => {
-    if (storedIp === undefined) return
     setCustomIp(storedIp)
     setShowCustomIp(Boolean(storedIp))
   }, [storedIp])
 
-  const [verificationResult, setVerificationResult] = React.useState<{
+  const [checked, setChecked] = React.useState<{
     ok: boolean
     message: string
-  } | null>(() =>
-    domainConfig.dnsVerified && domainConfig.domain
+  } | null>(null)
+  const verificationResult =
+    checked ??
+    (domainConfig.dnsVerified && domainConfig.domain
       ? {
           ok: true,
           message: `DNS A-Record verified successfully for ${domainConfig.domain}`,
         }
-      : null
-  )
+      : null)
   const [saved, setSaved] = React.useState(false)
   const [saveError, setSaveError] = React.useState<string | null>(null)
   const [copiedIp, setCopiedIp] = React.useState(false)
@@ -118,12 +123,12 @@ export function DomainPanel() {
         domain: domain.trim(),
         expectedIp: customIp.trim() || undefined,
       })
-      setVerificationResult({
+      setChecked({
         ok: res.ok,
         message: res.message,
       })
     } catch (err: unknown) {
-      setVerificationResult({
+      setChecked({
         ok: false,
         message:
           err instanceof Error
@@ -160,6 +165,12 @@ export function DomainPanel() {
       )
       return
     }
+    setChecked(null)
+    void settingsQuery.refetch()
+    setTimeout(() => {
+      void reload()
+      void settingsQuery.refetch()
+    }, SERVER_CHECK_MS)
     setSaved(true)
     setTimeout(() => setSaved(false), 3000)
   }

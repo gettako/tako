@@ -376,11 +376,13 @@ export interface ProjectService {
   metrics: ServiceMetrics
   restartPolicy: "always" | "on-failure" | "unless-stopped"
   domains?: ServiceDomain[]
-  resourceSpecs?: ServiceResourceSpecs
+  resourceSpecs: ServiceResourceSpecs
   healthCheck?: ServiceHealthCheck
   deploymentHistory?: DeploymentRecord[]
   maintenanceMode?: boolean
   autoRollbackEnabled?: boolean
+  /** What the server saved without putting it into effect, with the reason. */
+  warning?: string
   autoScaling?: {
     enabled: boolean
     minReplicas: number

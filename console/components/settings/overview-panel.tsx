@@ -95,7 +95,8 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const registriesQuery = useRegistries()
   const { data: registries = [] } = registriesQuery
   const snapshotsQuery = useSnapshots()
-  const { data: snapshots = [] } = snapshotsQuery
+  const { snapshots = [], warning: snapshotsWarning } =
+    snapshotsQuery.data ?? {}
   const { data: database } = useSystemDatabase()
   const databaseSize = database?.available
     ? ` ${formatBytes(database.sizeBytes + database.walBytes)}`
@@ -297,10 +298,12 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       title: "Backups & Snapshots",
       icon: Archive,
       headline: `${snapshots.length} Snapshots Retained`,
-      subline: settings.backupSchedule?.enabled
-        ? `Scheduled ${settings.backupSchedule.frequency}`
-        : "No schedule enabled",
-      status: snapshots.length > 0 ? "healthy" : "warning",
+      subline: snapshotsWarning
+        ? "The S3 bucket could not be read"
+        : settings.backupSchedule?.enabled
+          ? `Scheduled ${settings.backupSchedule.frequency}`
+          : "No schedule enabled",
+      status: snapshots.length > 0 && !snapshotsWarning ? "healthy" : "warning",
       statusText: settings.backupSchedule?.enabled
         ? "Scheduled"
         : snapshots.length > 0

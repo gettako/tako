@@ -399,3 +399,75 @@ test("a Traefik update that failed says so", async ({ page }) => {
   await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
   await expect(dialog.getByText("Update started")).toHaveCount(0)
 })
+
+// #324: a failed read looked like a service without load and a cluster without traffic.
+test("service metrics that cannot be read are not shown as zero", async ({
+  page,
+}) => {
+  const recover = await failOn(page, "GET", "**/api/v1/services/*/metrics?*")
+  await page.goto(servicePage)
+  await expect(alert(page, `Could not load metrics: ${REASON}`)).toBeVisible()
+  await expect(page.getByText("No metrics recorded yet")).toHaveCount(0)
+  await expect(page.getByText("Peak", { exact: true })).toHaveCount(0)
+  recover()
+  await page.getByRole("button", { name: "Retry" }).click()
+  await expect(page.getByText("Peak", { exact: true })).toBeVisible()
+})
+
+test("an access log that cannot be read is not shown as no traffic", async ({
+  page,
+}) => {
+  const recover = await failOn(page, "GET", "**/api/v1/ingress/access-logs*")
+  await page.goto("/live")
+  await expect(
+    alert(page, `Could not load the access log: ${REASON}`)
+  ).toBeVisible()
+  await expect(page.getByText("No traffic yet")).toHaveCount(0)
+  await expect(page.getByText("Loading access log")).toHaveCount(0)
+  recover()
+  await expect(page.getByText("No traffic yet")).toBeVisible()
+  await expect(page.getByText(REASON)).toHaveCount(0)
+})
+
+// The console made up plans before #325, so a saved one could never be removed.
+test("the last backup plan can be removed", async ({ page }) => {
+  let plans: object[] = [
+    { id: "plan-1", name: "Nightly", enabled: true, cronSchedule: "0 2 * * *" },
+  ]
+  await page.route("**/api/v1/services/*/backup", (route) => {
+    if (route.request().method() === "PUT") {
+      plans = route.request().postDataJSON()
+    }
+    return route.fulfill({ json: plans })
+  })
+  await page.goto(servicePage)
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
+  await page.getByTitle("Delete Plan").click()
+  await expect(page.getByText("No backup plans configured")).toBeVisible()
+  expect(plans).toEqual([])
+})
+
+// #324: snapshots that are only in an unreadable bucket were missing without a word.
+test("an unreadable bucket is named next to the snapshot list", async ({
+  page,
+}) => {
+  const warning =
+    "The S3 bucket could not be read, so snapshots that are only there are missing: s3 list response 403"
+  let snapshots = [snapshot]
+  await page.route("**/api/v1/backups/snapshots", (route) =>
+    route.fulfill({ json: snapshots, headers: { "X-Tako-Warning": warning } })
+  )
+  await page.goto("/settings#backups")
+  await expect(alert(page, warning)).toBeVisible()
+  await expect(page.getByTitle(snapshot.filename)).toBeVisible()
+
+  snapshots = []
+  await page.reload()
+  await expect(alert(page, warning)).toBeVisible()
+  await expect(page.getByText("No backup snapshots found")).toHaveCount(0)
+
+  await page.goto("/settings")
+  const card = page.getByRole("button", { name: "Configure Backups" })
+  await expect(card).toContainText("S3 bucket could not be read")
+})
