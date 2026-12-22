@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Diff when pasting a `.env`.** The preview shows what is added, changed and missing, with secrets masked. Missing variables stay unless you choose to delete them. (#175)
 
 ### Changed
+- **The service terminal is a real shell.** It keeps one session with a PTY, so Tab completion, arrow keys, the working directory and programs like `top` work, and the shell ends when you leave the tab. Nodes need the updated agent; an older one says so. (#163)
 - Snapshot retention no longer depends on the schedule. It defaults to 30 days, also deletes the S3 copy, and always keeps the 3 newest and pinned snapshots. (#166)
 - A raw `.env` that does not parse is refused with the line of the error instead of being saved. (#175)
 - Services that restarted recently or repeatedly are flagged. (#171)
