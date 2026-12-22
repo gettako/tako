@@ -290,7 +290,7 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 			var req UpdateSettingRequest
 			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-				http.Error(w, "invalid request body", http.StatusBadRequest)
+				RespondError(w, http.StatusBadRequest, "invalid request body")
 				return
 			}
 
@@ -302,7 +302,7 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					if err := json.Unmarshal(dsBytes, &ds); err == nil && ds.Domain != "" {
 						clean := cleanDomain(ds.Domain)
 						if !isValidDomain(clean) {
-							http.Error(w, `{"error":"Invalid domain format. Please provide a valid FQDN (e.g. console.example.com)."}`, http.StatusBadRequest)
+							RespondError(w, http.StatusBadRequest, "Invalid domain format. Please provide a valid FQDN (e.g. console.example.com).")
 							return
 						}
 					}
@@ -333,7 +333,7 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			encryptedValue := encryptSettingValue(key, req.Value)
 			valBytes, err := json.Marshal(encryptedValue)
 			if err != nil {
-				http.Error(w, "invalid value serialization", http.StatusBadRequest)
+				RespondError(w, http.StatusBadRequest, "invalid value serialization")
 				return
 			}
 
@@ -342,7 +342,7 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				Value: string(valBytes),
 			})
 			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
 
@@ -452,13 +452,13 @@ func handleVerifyDomain(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req VerifyDomainRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
+			RespondError(w, http.StatusBadRequest, "invalid request body")
 			return
 		}
 
 		domain := cleanDomain(req.Domain)
 		if domain == "" {
-			http.Error(w, `{"error":"domain is required"}`, http.StatusBadRequest)
+			RespondError(w, http.StatusBadRequest, "domain is required")
 			return
 		}
 

@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"gettako.dev/tako/internal/orchestrator"
@@ -103,5 +105,24 @@ func TestVerifyDomainSaysWhetherItPassed(t *testing.T) {
 	}
 	if got := domainSettings(t, orch); got["sslIssuer"] == "R11" || got["sslExpiresAt"] == "2027-01-01T00:00:00Z" {
 		t.Errorf("the certificate of the previous domain is still stored: %v", got)
+	}
+}
+
+// #309: the console shows the reason of a refusal only when it comes as JSON.
+func TestDomainErrorsAreJSON(t *testing.T) {
+	h, _ := setupTestRouter(t)
+	for _, c := range []struct{ method, path, body, want string }{
+		{http.MethodPut, "/settings/domain_settings", `{"value":{"domain":"not a domain"}}`, "Invalid domain format"},
+		{http.MethodPut, "/settings/domain_settings", `{`, "invalid request body"},
+		{http.MethodPost, "/settings/domain/verify", `{"domain":""}`, "domain is required"},
+		{http.MethodPost, "/settings/domain/verify", `{`, "invalid request body"},
+	} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(c.method, "/api/v1"+c.path, strings.NewReader(c.body)))
+		var res struct{ Error string }
+		err := json.Unmarshal(w.Body.Bytes(), &res)
+		if w.Code != http.StatusBadRequest || err != nil || !strings.HasPrefix(res.Error, c.want) || !strings.HasPrefix(w.Header().Get("Content-Type"), "application/json") {
+			t.Errorf("%s %s %s = %d %q %s", c.method, c.path, c.body, w.Code, w.Header().Get("Content-Type"), w.Body)
+		}
 	}
 }
