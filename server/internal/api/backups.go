@@ -80,6 +80,8 @@ func getBackupDir() string {
 
 func registerBackupRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	r.Route("/backups", func(r chi.Router) {
+		r.Get("/status", handleBackupStatus(orch))
+
 		// GET /api/v1/backups/snapshots
 		r.Get("/snapshots", func(w http.ResponseWriter, r *http.Request) {
 			snapshots, _ := listAllSnapshots(r.Context(), orch)
@@ -676,6 +678,7 @@ func checkAndRunScheduledBackup(ctx context.Context, orch *orchestrator.Orchestr
 		log.Printf("[tako-backups] running scheduled %s snapshot...", sched.Frequency)
 		if _, err := takeSnapshot(ctx, orch, snapshotScheduled, ""); err != nil {
 			log.Printf("[tako-backups] scheduled snapshot failed: %v", err)
+			recordSnapshotFailure(ctx, orch, err)
 		}
 	}
 }

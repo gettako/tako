@@ -10,6 +10,7 @@ import {
   deleteSnapshot,
   deleteUser,
   disconnectGitProvider,
+  getBackupStatus,
   getGitProviders,
   getRegistries,
   getSettings,
@@ -74,6 +75,14 @@ export function useSnapshots() {
   return useQuery({
     queryKey: settingsKeys.snapshots(),
     queryFn: () => getSnapshots(),
+  })
+}
+
+export function useBackupStatus() {
+  return useQuery({
+    queryKey: [...settingsKeys.snapshots(), "status"],
+    queryFn: () => getBackupStatus(),
+    refetchInterval: 60_000,
   })
 }
 

@@ -5,12 +5,15 @@ import type { Route } from "next"
 import Link from "next/link"
 import { Check, Copy, Server } from "lucide-react"
 
+import { BackupsCard } from "@/components/dashboard/backups-card"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { usePlatformData } from "@/context/platform-data-context"
+import { useBackupStatus } from "@/hooks/use-settings"
+import { hasBackupProblem } from "@/lib/backup-status"
 import { copyToClipboard } from "@/lib/clipboard"
 import {
   formatDateTime,
@@ -130,10 +133,7 @@ function NodeName({ node }: { node: ClusterNode }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <span
-        className={cn(
-          "size-2 shrink-0",
-          statusDotClass(node.status)
-        )}
+        className={cn("size-2 shrink-0", statusDotClass(node.status))}
         title={`Node ${node.status}`}
       />
       <Link
@@ -238,6 +238,8 @@ function FleetTiles({ nodes }: { nodes: ClusterNode[] }) {
 
 export function DashboardView() {
   const { nodes, projects, services, auditLogs } = usePlatformData()
+  const { data: backupStatus } = useBackupStatus()
+  const backupProblem = hasBackupProblem(backupStatus)
 
   const [addNodeOpen, setAddNodeOpen] = React.useState(false)
   const [createProjectOpen, setCreateProjectOpen] = React.useState(false)
@@ -349,6 +351,9 @@ export function DashboardView() {
         dotClass: "bg-amber-500",
       }
     }
+    if (backupProblem) {
+      return { label: "Backups need attention", dotClass: "bg-amber-500" }
+    }
     if (deployingServices.length > 0) {
       return {
         label: `Deploying ${plural(deployingServices.length, "service")}`,
@@ -367,6 +372,7 @@ export function DashboardView() {
     failedServices.length,
     deployingServices.length,
     certificateProblems.length,
+    backupProblem,
   ])
 
   const serviceNote =
@@ -384,12 +390,7 @@ export function DashboardView() {
             Cluster
           </h1>
           <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-            <span
-              className={cn(
-                "size-2 shrink-0",
-                clusterStatus.dotClass
-              )}
-            />
+            <span className={cn("size-2 shrink-0", clusterStatus.dotClass)} />
             <span>{clusterStatus.label}</span>
           </p>
         </div>
@@ -466,8 +467,8 @@ export function DashboardView() {
               id="failed-heading"
               className="text-sm font-semibold text-destructive"
             >
-              Failed services: {plural(failedServices.length, "service")}{" "}
-              in failed state
+              Failed services: {plural(failedServices.length, "service")} in
+              failed state
             </h2>
             {failedServices.length > 3 && (
               <Link
@@ -604,73 +605,75 @@ export function DashboardView() {
             )}
           </section>
 
-          <section
-            aria-labelledby="activity-heading"
-            className={cn(CARD, "min-w-0 lg:col-span-4")}
-          >
-            <div className={CARD_HEAD}>
-              <h2
-                id="activity-heading"
-                className="text-sm font-semibold text-foreground"
-              >
-                Recent Platform Activity
-              </h2>
-              <Link
-                href="/audit-logs"
-                className="py-1 text-sm font-medium text-foreground underline underline-offset-4"
-              >
-                Audit log
-              </Link>
-            </div>
+          <div className="min-w-0 space-y-6 lg:col-span-4">
+            <BackupsCard />
+            <section aria-labelledby="activity-heading" className={CARD}>
+              <div className={CARD_HEAD}>
+                <h2
+                  id="activity-heading"
+                  className="text-sm font-semibold text-foreground"
+                >
+                  Recent Platform Activity
+                </h2>
+                <Link
+                  href="/audit-logs"
+                  className="py-1 text-sm font-medium text-foreground underline underline-offset-4"
+                >
+                  Audit log
+                </Link>
+              </div>
 
-            {recentLogs.length > 0 ? (
-              <ol className="px-4 py-3">
-                {recentLogs.map((entry, index) => {
-                  const isLast = index === recentLogs.length - 1
-                  return (
-                    <li
-                      key={entry.id}
-                      className="grid grid-cols-[14px_1fr] gap-3"
-                    >
-                      <div className="flex flex-col items-center">
-                        <span
-                          className={cn(
-                            "mt-1.5 size-1.5 shrink-0",
-                            entry.status === "success"
-                              ? "bg-emerald-500"
-                              : "bg-destructive"
+              {recentLogs.length > 0 ? (
+                <ol className="px-4 py-3">
+                  {recentLogs.map((entry, index) => {
+                    const isLast = index === recentLogs.length - 1
+                    return (
+                      <li
+                        key={entry.id}
+                        className="grid grid-cols-[14px_1fr] gap-3"
+                      >
+                        <div className="flex flex-col items-center">
+                          <span
+                            className={cn(
+                              "mt-1.5 size-1.5 shrink-0",
+                              entry.status === "success"
+                                ? "bg-emerald-500"
+                                : "bg-destructive"
+                            )}
+                            title={entry.status}
+                          />
+                          {!isLast && (
+                            <span className="mt-1 w-px flex-1 bg-border" />
                           )}
-                          title={entry.status}
-                        />
-                        {!isLast && (
-                          <span className="mt-1 w-px flex-1 bg-border" />
-                        )}
-                      </div>
-                      <div className={cn("min-w-0", isLast ? "pb-1" : "pb-4")}>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate font-mono text-xs font-medium text-foreground">
-                            {entry.action}
-                          </span>
-                          <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                            {formatRelativeTime(entry.timestamp)}
-                          </span>
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                          {entry.details ||
-                            `${entry.actor.name} on ${entry.target}`}
-                        </p>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
-            ) : (
-              <p className="px-4 py-8 text-sm text-muted-foreground">
-                No events recorded yet. Deploys, restarts and setting changes
-                appear here.
-              </p>
-            )}
-          </section>
+                        <div
+                          className={cn("min-w-0", isLast ? "pb-1" : "pb-4")}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate font-mono text-xs font-medium text-foreground">
+                              {entry.action}
+                            </span>
+                            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                              {formatRelativeTime(entry.timestamp)}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {entry.details ||
+                              `${entry.actor.name} on ${entry.target}`}
+                          </p>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ol>
+              ) : (
+                <p className="px-4 py-8 text-sm text-muted-foreground">
+                  No events recorded yet. Deploys, restarts and setting changes
+                  appear here.
+                </p>
+              )}
+            </section>
+          </div>
         </div>
       )}
 

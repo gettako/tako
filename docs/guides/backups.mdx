@@ -34,6 +34,18 @@ VACUUM INTO '/data/backups/temp-<snapshot-id>.db'
 
 ---
 
+## See whether backups are current
+
+The dashboard shows the age of the last cluster snapshot and of the last volume backup of each service, and where they are stored. The ages come from the backups themselves. It flags:
+
+- a scheduled backup that failed
+- a schedule under which nothing has succeeded yet
+- a cluster snapshot older than 48 hours, or 8 days on a weekly schedule
+- a volume backup that missed its scheduled time by more than an hour
+- a snapshot whose S3 upload failed
+
+---
+
 ## Keep, delete and download
 
 Snapshots older than 30 days are deleted, from the server and from S3, whether or not the schedule is on. Change the number under **Settings → Backups & Snapshots**. Retention always leaves:
