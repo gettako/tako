@@ -1,8 +1,10 @@
 "use client"
 
 import { formatBytes } from "@/lib/adapters"
+import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import * as React from "react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useScrollActiveTab } from "@/hooks/use-scroll-active-tab"
 import Link from "next/link"
 import type { Route } from "next"
@@ -17,6 +19,7 @@ import {
   ExternalLink,
   FileCode2,
   HardDrive,
+  LogOut,
   Layers,
   MoreHorizontal,
   RotateCw,
@@ -30,6 +33,7 @@ import { Button } from "@/components/ui/button"
 import { motion } from "motion/react"
 import { Flag } from "@/components/ui/flag"
 import { EmptyState } from "@/components/ui/empty-state"
+import { DrainNodeDialog } from "@/components/nodes/drain-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
 import { NodeMetricsCharts } from "@/components/nodes/node-metrics-charts"
@@ -42,8 +46,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { undrainNode } from "@/services/nodes.service"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
+  nodeKeys,
   useNode,
   useRestartNodeAgent,
   usePruneNodeDisk,
@@ -114,6 +120,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     updateService,
     deleteNode,
     addAuditLog,
+    refresh,
   } = usePlatformData()
   const node = nodeQuery || nodes.find((n) => n.id === nodeId)
   const actorName = currentUser.email || currentUser.name || "admin@gettako.dev"
@@ -127,7 +134,17 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const [pruneSuccess, setPruneSuccess] = React.useState<string | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
   const [locationDialogOpen, setLocationDialogOpen] = React.useState(false)
-  const canEditLocation =
+  const [drainDialogOpen, setDrainDialogOpen] = React.useState(false)
+  const queryClient = useQueryClient()
+  const refreshNodes = () => {
+    queryClient.invalidateQueries({ queryKey: nodeKeys.all })
+    void refresh()
+  }
+  const undrain = useMutation({
+    mutationFn: undrainNode,
+    onSuccess: refreshNodes,
+  })
+  const isAdmin =
     currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
   const [restartingServiceId, setRestartingServiceId] = React.useState<
     string | null
@@ -286,6 +303,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 {node.role}
               </span>
               <NodeIngressBadge status={node.ingressStatus} />
+              <NodeDrainBadge node={node} />
 
               <div className="inline-flex items-center gap-1.5 border border-border bg-muted/40 px-2.5 py-0.5 font-mono text-xs">
                 <span
@@ -296,7 +314,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             </div>
 
             <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              {canEditLocation ? (
+              {isAdmin ? (
                 <button
                   type="button"
                   onClick={() => setLocationDialogOpen(true)}
@@ -404,13 +422,23 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 </span>
               </DropdownMenuItem>
 
-              {canEditLocation && (
+              {isAdmin && (
                 <DropdownMenuItem
                   onClick={() => setLocationDialogOpen(true)}
                   className="gap-2 text-xs"
                 >
                   <MapPin className="size-3.5 text-muted-foreground" />
                   <span>Edit label and location</span>
+                </DropdownMenuItem>
+              )}
+
+              {isAdmin && !node.draining && (
+                <DropdownMenuItem
+                  onClick={() => setDrainDialogOpen(true)}
+                  className="gap-2 text-xs"
+                >
+                  <LogOut className="size-3.5 text-muted-foreground" />
+                  <span>Drain node</span>
                 </DropdownMenuItem>
               )}
 
@@ -432,6 +460,45 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           </DropdownMenu>
         </div>
       </div>
+
+      {node.draining && (
+        <div className="flex flex-col gap-3 border border-border bg-card px-5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-foreground">
+            {node.drained
+              ? "This node is empty. It can be switched off or removed."
+              : node.servicesCount > 0
+                ? `Draining. ${node.servicesCount} ${node.servicesCount === 1 ? "service is" : "services are"} still here.`
+                : "Draining. The last containers are being removed."}
+          </p>
+          {isAdmin && (
+            <div className="flex flex-wrap gap-2">
+              {node.servicesCount > 0 && (
+                <Button
+                  size="sm"
+                  className="text-xs"
+                  onClick={() => setDrainDialogOpen(true)}
+                >
+                  Move services
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-xs"
+                disabled={undrain.isPending}
+                onClick={() => undrain.mutate(node.id)}
+              >
+                Stop draining
+              </Button>
+            </div>
+          )}
+          {undrain.error && (
+            <p role="alert" className="text-destructive">
+              {undrain.error.message}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Metrics & Gauges Cards Grid */}
       <div className="grid grid-cols-1 gap-px overflow-hidden border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
@@ -815,6 +882,14 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         node={node}
         open={locationDialogOpen}
         onOpenChange={setLocationDialogOpen}
+      />
+
+      <DrainNodeDialog
+        node={node}
+        nodes={nodes}
+        open={drainDialogOpen}
+        onOpenChange={setDrainDialogOpen}
+        onDrained={refreshNodes}
       />
 
       <DeleteNodeDialog

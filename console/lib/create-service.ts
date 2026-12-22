@@ -48,8 +48,10 @@ export function slugify(value: string): string {
 
 // The first registered node, or "" so validation asks for one. A made-up id
 // would be rejected by the server.
-export function defaultTargetNode(nodes: { id: string }[]): string {
-  return nodes[0]?.id ?? ""
+export function defaultTargetNode(
+  nodes: { id: string; draining?: boolean }[]
+): string {
+  return nodes.find((n) => !n.draining)?.id ?? ""
 }
 
 export function sourceModesFor(type: ServiceType): SourceMode[] {

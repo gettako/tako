@@ -37,6 +37,9 @@ export interface ClusterNode {
   agentConnected: boolean;
   /** Whether the node can route public traffic. Unset for older servers (treated as active). */
   ingressStatus?: "active" | "disabled" | "degraded";
+  /** Nothing new is deployed to the node. Drained once it is empty as well. */
+  draining?: boolean;
+  drained?: boolean;
   cpuPercent: number;
   memoryPercent: number;
   diskPercent: number;

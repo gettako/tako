@@ -14,6 +14,7 @@ import {
 } from "@/lib/api"
 import { adaptNode, sortNodes } from "@/lib/adapters"
 import { startOta } from "@/services/settings.service"
+import type { DomainDnsResult } from "@/services/services.service"
 import type { ClusterNode } from "@/types/platform"
 
 export interface RawNodeMetric {
@@ -188,4 +189,40 @@ export async function setNodeLocation(
 export async function clearNodeLocation(id: string): Promise<ClusterNode> {
   const updated = await apiDelete<ApiNode>(`/nodes/${id}/location`)
   return adaptNode(updated)
+}
+
+export interface DrainService {
+  id: string
+  name: string
+  projectId: string
+  /** Reasons it stays on the node, empty when it moves. */
+  blockers: string[]
+  /** The deployment that moves it, once started. */
+  deploymentId?: string
+}
+
+/** What would happen to each service when the node is emptied to another one. */
+export function previewDrain(id: string, targetNodeId: string) {
+  return apiGet<{
+    services: DrainService[]
+    domains: { domain: string; dns: DomainDnsResult }[]
+  }>(
+    `/nodes/${encodeURIComponent(id)}/drain/preview?targetNodeId=${encodeURIComponent(targetNodeId)}`
+  )
+}
+
+/** Stops new deployments to the node and, with a target, moves its services there. */
+export async function drainNode(
+  id: string,
+  targetNodeId: string
+): Promise<DrainService[]> {
+  const result = await apiPost<{ services: DrainService[] }>(
+    `/nodes/${encodeURIComponent(id)}/drain`,
+    { targetNodeId }
+  )
+  return result.services
+}
+
+export async function undrainNode(id: string): Promise<void> {
+  await apiDelete(`/nodes/${encodeURIComponent(id)}/drain`)
 }

@@ -99,6 +99,7 @@ type Node struct {
 	LocationCity    string          `json:"location_city"`
 	LocationCountry string          `json:"location_country"`
 	LocationSource  string          `json:"location_source"`
+	Draining        int64           `json:"draining"`
 }
 
 type NodeMetric struct {

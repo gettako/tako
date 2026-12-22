@@ -38,6 +38,9 @@ export function useNode(id: string, enabled = true) {
     queryKey: nodeKeys.detail(id),
     queryFn: () => getNode(id),
     enabled: Boolean(id) && enabled,
+    // Follow a node that is being emptied until nothing is left on it.
+    refetchInterval: ({ state: { data } }) =>
+      data?.draining && !data.drained ? 5000 : false,
   })
 }
 

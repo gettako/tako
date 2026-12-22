@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/ui/flag"
 import { DockerIcon, OsIcon } from "@/components/ui/os-icon"
+import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import { NodeRoleBadge } from "@/components/nodes/node-role-badge"
 import { NODE_ROLE, NODE_STATUS, type ClusterNode } from "@/types/platform"
@@ -109,6 +110,7 @@ export function NodeCard({
 
           <div className="relative z-10 flex shrink-0 items-center gap-1.5">
             <NodeIngressBadge status={node.ingressStatus} />
+            <NodeDrainBadge node={node} />
             <NodeRoleBadge role={node.role} />
           </div>
         </div>

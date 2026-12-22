@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -44,6 +45,20 @@ func resolveMoveNode(w http.ResponseWriter, r *http.Request, orch *orchestrator.
 	return srv, node, true
 }
 
+// domainsAgainstNode looks up where each domain points now, compared with a node.
+func domainsAgainstNode(ctx context.Context, orch *orchestrator.Orchestrator, domains []db.ServiceDomain, nodeID string) []MoveNodeDomain {
+	out := make([]MoveNodeDomain, len(domains))
+	ip := serviceNodeIP(ctx, orch, nodeID)
+	var lookups sync.WaitGroup
+	for i, d := range domains {
+		lookups.Go(func() {
+			out[i] = MoveNodeDomain{Domain: d.Domain, DNS: checkDomainDNS(ctx, d.Domain, ip)}
+		})
+	}
+	lookups.Wait()
+	return out
+}
+
 func handleMoveNodePreview(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		srv, node, ok := resolveMoveNode(w, r, orch, r.URL.Query().Get("nodeId"))
@@ -60,18 +75,9 @@ func handleMoveNodePreview(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-		out := MoveNodePreview{Blockers: nonNil(blockers), Domains: make([]MoveNodeDomain, len(domains))}
-		if len(blockers) > 0 {
-			out.Domains = []MoveNodeDomain{}
-		} else {
-			ip := serviceNodeIP(r.Context(), orch, node.ID)
-			var lookups sync.WaitGroup
-			for i, d := range domains {
-				lookups.Go(func() {
-					out.Domains[i] = MoveNodeDomain{Domain: d.Domain, DNS: checkDomainDNS(r.Context(), d.Domain, ip)}
-				})
-			}
-			lookups.Wait()
+		out := MoveNodePreview{Blockers: nonNil(blockers), Domains: []MoveNodeDomain{}}
+		if len(blockers) == 0 {
+			out.Domains = domainsAgainstNode(r.Context(), orch, domains, node.ID)
 		}
 		RespondJSON(w, http.StatusOK, out)
 	}

@@ -47,6 +47,9 @@ func (o *Orchestrator) MoveBlockers(ctx context.Context, srv db.Service, target 
 		}
 		out = append(out, fmt.Sprintf("its node %s is offline, so the old containers could not be removed", name))
 	}
+	if target.Draining != 0 {
+		out = append(out, fmt.Sprintf("node %s is being drained", target.Name))
+	}
 	if o.GetAgentSession(target.ID) == nil {
 		out = append(out, fmt.Sprintf("node %s is offline", target.Name))
 	}
@@ -140,7 +143,9 @@ func (o *Orchestrator) completeMove(ctx context.Context, srv db.Service, depID, 
 	if current.NodeID == target {
 		return true
 	}
+	o.noteLeaving(current.NodeID, 1)
 	if _, err := o.db.ExecContext(ctx, "UPDATE services SET node_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", target, srv.ID); err != nil {
+		o.noteLeaving(current.NodeID, -1)
 		log.Printf("[orchestrator] move of %s to %s: %v", srv.Slug, target, err)
 		return false
 	}
@@ -151,6 +156,7 @@ func (o *Orchestrator) completeMove(ctx context.Context, srv db.Service, depID, 
 
 // leaveNode removes a service that has moved to target from the node it was on, and records it.
 func (o *Orchestrator) leaveNode(ctx context.Context, current db.Service, depID, target string) {
+	defer o.noteLeaving(current.NodeID, -1)
 	from, to := o.nodeName(ctx, current.NodeID), o.nodeName(ctx, target)
 	note := fmt.Sprintf("Service moved to %s. Removed its containers and routes from %s.", to, from)
 	leftover := ""
