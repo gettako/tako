@@ -16,9 +16,11 @@ import (
 )
 
 // pruneOldDeployments removes older preview containers and orphaned Traefik routes exceeding the retention quota.
+// The revision liveCommit always stays: Docker's creation times have one-second resolution and can tie.
 func (e *Executor) pruneOldDeployments(
 	ctx context.Context,
 	req *takov1.DeployRequest,
+	liveCommit string,
 	dynamicDir string,
 	sendLog func(step, msg string, isError bool),
 ) {
@@ -158,6 +160,9 @@ func (e *Executor) pruneOldDeployments(
 		groups = append(groups, grp)
 	}
 	sort.Slice(groups, func(i, j int) bool {
+		if live := groups[i].key == liveCommit; live != (groups[j].key == liveCommit) {
+			return live
+		}
 		if groups[i].maxCreated == groups[j].maxCreated {
 			return groups[i].key > groups[j].key
 		}

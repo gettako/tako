@@ -253,6 +253,8 @@ func (e *Executor) ExecuteDeployWithCallback(
 		}
 	}
 
+	maintenance := req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true"
+
 	// 1. Write preview dynamic config specifically for this commit (if preview domains present)
 	if len(previewDomains) > 0 {
 		previewCfg := traefik.RouteConfig{
@@ -266,11 +268,16 @@ func (e *Executor) ExecuteDeployWithCallback(
 			Network:        "tako-network",
 			Priority:       traefik.PreviewPriority,
 			Auth:           domainAuth,
+
+			MaintenanceMode: maintenance,
 		}
-		_ = traefik.WriteDynamicConfig(dynamicDir, previewCfg)
+		if err := traefik.WriteDynamicConfig(dynamicDir, previewCfg); err != nil {
+			sendLog("Deploy", fmt.Sprintf("Error: could not write the preview route: %v", err), true)
+			return fmt.Errorf("failed to write preview route: %w", err)
+		}
 	}
-	if err := traefik.SyncPreviewAuth(dynamicDir, serviceName, domainAuth); err != nil {
-		return fmt.Errorf("basic auth on preview routes failed: %w", err)
+	if err := traefik.SyncPreviews(dynamicDir, serviceName, domainAuth, maintenance); err != nil {
+		return fmt.Errorf("updating preview routes failed: %w", err)
 	}
 
 	labels := map[string]string{
@@ -461,7 +468,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 		sendLog("Health check", "Verifying service container status...", false)
 		maxAttempts := 15
 		if healthConfig != nil {
-			maxAttempts = 35 // Allow up to 35s for health check warming up
+			maxAttempts = max(35, int(healthBudget(healthConfig)/time.Second))
 		}
 
 		for _, rName := range replicaNames {
@@ -562,10 +569,14 @@ func (e *Executor) ExecuteDeployWithCallback(
 				PathRoutes:      pathRoutes,
 				EnableTLS:       hasCustomDomain,
 				Network:         "tako-network",
-				MaintenanceMode: req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true",
+				MaintenanceMode: maintenance,
 				Auth:            domainAuth,
 			}
-			_ = traefik.WriteDynamicConfig(dynamicDir, canonicalCfg)
+			if err := traefik.WriteDynamicConfig(dynamicDir, canonicalCfg); err != nil {
+				cleanupReplicas(startedReplicas)
+				sendLog("Deploy", fmt.Sprintf("Error: could not write the route: %v", err), true)
+				return fmt.Errorf("failed to write route: %w", err)
+			}
 			sendLog("Deploy", fmt.Sprintf("Canonical domain routing updated to %s", strings.Join(replicaNames, ", ")), false)
 
 			// Allow Traefik dynamic file provider to converge before terminating old containers
@@ -597,7 +608,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 	e.removeReplacedRevision(ctx, replacedHosts, replicaNames, serviceName, commit8, dynamicDir, sendLog)
 
 	// Retention Pruning: enforce maximum number of retained preview deployments
-	e.pruneOldDeployments(ctx, req, dynamicDir, sendLog)
+	e.pruneOldDeployments(ctx, req, commit8, dynamicDir, sendLog)
 
 	sendLog("Live", fmt.Sprintf("Service %s is live and ready to receive traffic!", serviceName), false)
 
@@ -615,6 +626,12 @@ func parseDomainAuth(env map[string]string) (traefik.DomainAuth, error) {
 		return nil, fmt.Errorf("invalid _TAKO_DOMAIN_AUTH: %w", err)
 	}
 	return auth, nil
+}
+
+// healthBudget is how long Docker can take to settle on healthy or unhealthy: the initial delay,
+// then every retry with its interval and timeout, plus the probe that was running when the delay ended.
+func healthBudget(h *container.HealthConfig) time.Duration {
+	return h.StartPeriod + time.Duration(h.Retries+1)*(h.Interval+h.Timeout)
 }
 
 // buildContainerHealthConfig builds a Docker container HealthConfig using protocol-appropriate

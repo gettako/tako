@@ -106,7 +106,7 @@ func TestPruneOldDeployments_GroupsReplicaDeployments(t *testing.T) {
 		ServiceId:   "srv-api",
 		ServiceName: "api",
 		EnvVars:     map[string]string{"TAKO_PREVIEW_RETENTION": "1"},
-	}, t.TempDir(), func(_, _ string, _ bool) {})
+	}, "", t.TempDir(), func(_, _ string, _ bool) {})
 
 	removedSet := make(map[string]bool)
 	for _, id := range fake.removedIDs {
