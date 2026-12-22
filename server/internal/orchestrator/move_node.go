@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -67,14 +68,10 @@ func (o *Orchestrator) MoveBlockers(ctx context.Context, srv db.Service, target 
 	}
 
 	// Containers are named after the slug, which is only unique within a project.
-	there, err := o.queries.ListServicesByNode(ctx, target.ID)
-	if err != nil {
+	if taken, err := o.slugTaken(ctx, target.ID, srv.Slug, srv.ID); err != nil {
 		return nil, err
-	}
-	for _, s := range there {
-		if s.Slug == srv.Slug {
-			out = append(out, fmt.Sprintf("node %s already runs a service named %s", target.Name, srv.Slug))
-		}
+	} else if taken != "" {
+		out = append(out, taken)
 	}
 	var active int
 	if err := o.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM deployments
@@ -86,6 +83,33 @@ func (o *Orchestrator) MoveBlockers(ctx context.Context, srv db.Service, target 
 		out = append(out, "a deployment of it is still running")
 	}
 	return out, nil
+}
+
+// ErrSlugTaken means a node already has containers and routes under the service's name.
+var ErrSlugTaken = errors.New("the name is taken")
+
+// slugTaken says why a service cannot use slug on a node, or returns "" when it can. Containers,
+// routes and images are named after the slug alone, so two services would replace each other.
+func (o *Orchestrator) slugTaken(ctx context.Context, nodeID, slug, exceptID string) (string, error) {
+	node := o.nodeName(ctx, nodeID)
+	o.leavingMu.Lock()
+	leaving := o.leaving[nodeID][slug] > 0
+	o.leavingMu.Unlock()
+	if leaving {
+		return fmt.Sprintf("the old containers of %s are still being removed from node %s", slug, node), nil
+	}
+	var project string
+	err := o.db.QueryRowContext(ctx, `SELECT COALESCE(p.name, s.project_id) FROM services s LEFT JOIN projects p ON p.id = s.project_id
+		WHERE lower(s.slug) = lower(?1) AND s.id != ?2 AND (s.node_id = ?3 OR s.id IN (
+			SELECT service_id FROM deployments WHERE move_to = ?3 AND status IN ('queued', 'building', 'deploying')))
+		LIMIT 1`, slug, exceptID, nodeID).Scan(&project)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("node %s already runs a service named %s, in project %s", node, slug, project), nil
 }
 
 // cancelSettleTime lets a cancelled deploy finish the Docker call it is in, which may create a
@@ -143,9 +167,9 @@ func (o *Orchestrator) completeMove(ctx context.Context, srv db.Service, depID, 
 	if current.NodeID == target {
 		return true
 	}
-	o.noteLeaving(current.NodeID, 1)
+	o.noteLeaving(current.NodeID, current.Slug, 1)
 	if _, err := o.db.ExecContext(ctx, "UPDATE services SET node_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", target, srv.ID); err != nil {
-		o.noteLeaving(current.NodeID, -1)
+		o.noteLeaving(current.NodeID, current.Slug, -1)
 		log.Printf("[orchestrator] move of %s to %s: %v", srv.Slug, target, err)
 		return false
 	}
@@ -154,15 +178,20 @@ func (o *Orchestrator) completeMove(ctx context.Context, srv db.Service, depID, 
 	return true
 }
 
-// leaveNode removes a service that has moved to target from the node it was on, and records it.
+// leaveRetryInterval is how long a node gets before the removal of a moved service is tried again.
+var leaveRetryInterval = time.Minute
+
+// leaveNode removes a service that has moved to target from the node it was on, and records it. The
+// node does not count as drained before that worked.
 func (o *Orchestrator) leaveNode(ctx context.Context, current db.Service, depID, target string) {
-	defer o.noteLeaving(current.NodeID, -1)
 	from, to := o.nodeName(ctx, current.NodeID), o.nodeName(ctx, target)
 	note := fmt.Sprintf("Service moved to %s. Removed its containers and routes from %s.", to, from)
 	leftover := ""
 	if err := o.removeFromNode(ctx, current.NodeID, current.Slug); err != nil {
 		leftover = err.Error()
-		note = fmt.Sprintf("Service moved to %s, but its old containers on %s could not be removed: %s. Remove tako-app-%s-* there by hand.", to, from, leftover, current.Slug)
+		note = fmt.Sprintf("Service moved to %s, but its old containers on %s could not be removed: %s. This is tried again every minute.", to, from, leftover)
+	} else {
+		o.noteLeaving(current.NodeID, current.Slug, -1)
 	}
 	_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET logs = logs || ? WHERE id = ?",
 		fmt.Sprintf("[%s] [Move] %s\n", time.Now().UTC().Format("15:04:05"), note), depID)
@@ -172,6 +201,21 @@ func (o *Orchestrator) leaveNode(ctx context.Context, current db.Service, depID,
 	})
 	o.RequestPlaceholderSync(current.NodeID)
 	o.RequestPlaceholderSync(target)
+
+	for leftover != "" {
+		time.Sleep(leaveRetryInterval)
+		if _, err := o.queries.GetNodeByID(ctx, current.NodeID); errors.Is(err, sql.ErrNoRows) {
+			o.noteLeaving(current.NodeID, current.Slug, -1) // the node was removed from the cluster
+			return
+		}
+		if err := o.removeFromNode(ctx, current.NodeID, current.Slug); err != nil {
+			continue
+		}
+		leftover = ""
+		o.noteLeaving(current.NodeID, current.Slug, -1)
+		_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET logs = logs || ? WHERE id = ?",
+			fmt.Sprintf("[%s] [Move] Removed the old containers and routes from %s.\n", time.Now().UTC().Format("15:04:05"), from), depID)
+	}
 }
 
 // abandonMove cleans up the target node after a move that did not go live. The service never left

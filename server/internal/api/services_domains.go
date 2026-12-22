@@ -155,12 +155,7 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			},
 		})
 
-		orch.RequestPlaceholderSync(srv.NodeID)
-		if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
-			_ = orch.SyncServiceRoutes(r.Context(), id)
-		}
-
-		warning := ""
+		warning := applyDomainRoutes(r.Context(), orch, srv)
 		name, ingress := nodeIngress(r.Context(), orch, srv.NodeID)
 		if ingress == "degraded" {
 			warning = fmt.Sprintf("Traefik on node %s is not running. %s will not receive traffic until it is back.", name, req.Domain)
@@ -214,12 +209,7 @@ func handleDeleteServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			},
 		})
 
-		orch.RequestPlaceholderSync(srv.NodeID)
-		if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
-			_ = orch.SyncServiceRoutes(r.Context(), id)
-		}
-
-		RespondJSON(w, http.StatusOK, map[string]bool{"success": true})
+		respondDomainChange(w, applyDomainRoutes(r.Context(), orch, srv))
 	}
 }
 
@@ -238,15 +228,34 @@ func handleSetServiceDomainPrimary(orch *orchestrator.Orchestrator) http.Handler
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
+		warning := ""
 		if srv, err := orch.Queries().GetServiceByID(r.Context(), id); err == nil {
-			orch.RequestPlaceholderSync(srv.NodeID)
-			if srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" {
-				_ = orch.SyncServiceRoutes(r.Context(), id)
-			}
+			warning = applyDomainRoutes(r.Context(), orch, srv)
 		}
-
-		RespondJSON(w, http.StatusOK, map[string]bool{"success": true})
+		respondDomainChange(w, warning)
 	}
+}
+
+// applyDomainRoutes sends a service's changed domains to its node. It returns what to tell the user
+// when that did not work; the node gets them when it reconnects.
+func applyDomainRoutes(ctx context.Context, orch *orchestrator.Orchestrator, srv db.Service) string {
+	orch.RequestPlaceholderSync(srv.NodeID)
+	running := srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance"
+	if srv.Status == "stopped" || (!running && !orch.HasLiveDeployment(ctx, srv.ID)) {
+		return "" // it has no routes; a start or deploy writes them
+	}
+	if err := orch.SyncServiceRoutes(ctx, srv.ID); err != nil {
+		return "Saved, but the node did not update its routes: " + err.Error()
+	}
+	return ""
+}
+
+func respondDomainChange(w http.ResponseWriter, warning string) {
+	res := map[string]any{"success": true}
+	if warning != "" {
+		res["warning"] = warning
+	}
+	RespondJSON(w, http.StatusOK, res)
 }
 
 func respondDomainLookupError(w http.ResponseWriter, err error) {

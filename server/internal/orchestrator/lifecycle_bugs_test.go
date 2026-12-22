@@ -1,0 +1,143 @@
+package orchestrator
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+)
+
+// #250: containers and routes are named after the slug alone.
+func TestOneNodeNeverRunsTwoServicesOfOneName(t *testing.T) {
+	rig := newMoveRig(t)
+	create := func(node, slug string) error {
+		_, err := rig.orch.CreateService(context.Background(), CreateServiceParams{ProjectID: "q", NodeID: node, Name: "Web", Slug: slug, Image: "nginx:1"})
+		return err
+	}
+	for _, slug := range []string{"web", "WEB"} {
+		if err := create("a", slug); !errors.Is(err, ErrSlugTaken) || !strings.Contains(err.Error(), "node alpha already runs a service named "+slug) {
+			t.Errorf("create %s = %v", slug, err)
+		}
+	}
+	// The name is also taken while the service is on its way there.
+	dep := rig.move()
+	if err := create("b", "web"); !errors.Is(err, ErrSlugTaken) {
+		t.Errorf("create during the move = %v", err)
+	}
+	rig.exec("UPDATE deployments SET status = 'failed' WHERE id = ?", dep)
+	if err := create("b", "web"); err != nil {
+		t.Errorf("create on a node without that name = %v", err)
+	}
+	if _, err := rig.try("b"); err == nil || !strings.Contains(err.Error(), "already runs a service named web") {
+		t.Errorf("move onto the same name = %v", err)
+	}
+}
+
+// #254: the node is about to be shut down once it reports that it is empty.
+func TestNodeIsNotDrainedBeforeTheOldContainersAreGone(t *testing.T) {
+	rig := newMoveRig(t)
+	old := leaveRetryInterval
+	leaveRetryInterval = 20 * time.Millisecond
+	t.Cleanup(func() { leaveRetryInterval = old })
+	rig.drain("a", true)
+	rig.mu.Lock()
+	rig.refuse = "remove"
+	rig.deploy = func(string) []*takov1.DeployLogChunk {
+		return []*takov1.DeployLogChunk{{Step: "Live", Message: "serving"}}
+	}
+	rig.mu.Unlock()
+	dep := rig.move()
+	rig.wait("several removals", func() bool { return strings.Count(rig.tasks(), "a remove") >= 3 })
+	if rig.orch.NodeDrained(context.Background(), rig.node("a")) {
+		t.Fatal("drained while the old containers still run")
+	}
+	if taken, err := rig.orch.slugTaken(context.Background(), "a", "web", ""); err != nil || !strings.Contains(taken, "still being removed") {
+		t.Errorf("the name on the old node = %q, %v", taken, err)
+	}
+	rig.mu.Lock()
+	rig.refuse = ""
+	rig.mu.Unlock()
+	rig.wait("an empty node", func() bool { return rig.orch.NodeDrained(context.Background(), rig.node("a")) })
+	rig.wait("the note", func() bool {
+		return strings.Contains(rig.str("SELECT logs FROM deployments WHERE id = ?", dep), "Removed the old containers and routes from alpha")
+	})
+}
+
+// #260
+func TestRollbackOnlyToWhatWasLive(t *testing.T) {
+	rig := newMoveRig(t)
+	for _, status := range []string{"failed", "failed_rolled_back", "cancelled", "queued", "building", "skipped"} {
+		rig.exec("UPDATE deployments SET status = ? WHERE id = 'old'", status)
+		if _, err := rig.orch.RollbackDeployment(context.Background(), "old"); !errors.Is(err, ErrInvalidRollbackTarget) {
+			t.Errorf("%s = %v", status, err)
+		}
+	}
+	rig.exec("UPDATE deployments SET status = 'superseded' WHERE id = 'old'")
+	if _, err := rig.orch.RollbackDeployment(context.Background(), "old"); err != nil {
+		t.Errorf("superseded = %v", err)
+	}
+}
+
+// #261
+func TestRollbackRestoresWhatWasBuiltAndMounted(t *testing.T) {
+	rig := newMoveRig(t)
+	ctx := context.Background()
+	const fields = "SELECT compose_file || '|' || dockerfile || '|' || build_command || '|' || volumes || '|' || port_mappings FROM services WHERE id = 's'"
+	set := func(v string) {
+		rig.exec("UPDATE services SET compose_file = ?1, dockerfile = ?1, build_command = ?1, volumes = ?1, port_mappings = ?1 WHERE id = 's'", v)
+	}
+	set("good")
+	srv, _ := rig.orch.queries.GetServiceByID(ctx, "s")
+	rig.exec("UPDATE deployments SET config_snapshot = ? WHERE id = 'old'", rig.orch.marshalDeploymentConfigSnapshot(ctx, srv))
+	set("broken")
+	if _, err := rig.orch.RollbackDeployment(ctx, "old"); err != nil {
+		t.Fatal(err)
+	}
+	if got := rig.str(fields); got != "good|good|good|good|good" {
+		t.Errorf("after the rollback: %s", got)
+	}
+
+	// A snapshot from before this was recorded says nothing about these fields.
+	rig.exec(`UPDATE deployments SET status = 'superseded', config_snapshot = '{"image":"nginx:1"}' WHERE id = 'old'`)
+	set("current")
+	if _, err := rig.orch.RollbackDeployment(ctx, "old"); err != nil {
+		t.Fatal(err)
+	}
+	if got := rig.str(fields); got != "current|current|current|current|current" {
+		t.Errorf("after a rollback to an old snapshot: %s", got)
+	}
+}
+
+// #253: the agent would otherwise put it live after it was reported as failed.
+func TestDeployThatRunsOutOfTimeIsStoppedOnTheAgent(t *testing.T) {
+	for name, c := range map[string]struct{ answer, status string }{
+		"stops":           {"Deploy", "failed"},
+		"says nothing":    {"", "failed"},
+		"was just faster": {"Live", "live"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rig := newMoveRig(t)
+			rig.orch.deployTimeout, rig.orch.deployCancelGrace = 50*time.Millisecond, 300*time.Millisecond
+			dep, err := rig.orch.TriggerDeploy(context.Background(), "s")
+			if err != nil {
+				t.Fatal(err)
+			}
+			rig.wait("the cancel", func() bool { return strings.Contains(rig.tasks(), "a cancel-deploy") })
+			if c.answer != "" {
+				rig.orch.GetAgentSession("a").HandleResult(&takov1.AgentTaskResult{TaskId: dep.ID, Result: &takov1.AgentTaskResult_DeployLog{
+					DeployLog: &takov1.DeployLogChunk{Step: c.answer, Message: "cancelled", IsError: c.answer != "Live"},
+				}})
+			}
+			state := func() string { return rig.str("SELECT status || ' ' || logs FROM deployments WHERE id = ?", dep.ID) }
+			rig.wait("the result", func() bool {
+				return strings.HasPrefix(state(), c.status+" ") && (c.status == "live" || strings.Contains(state(), "timeout after 15 minutes"))
+			})
+			if n := rig.str("SELECT COUNT(*) FROM deployments WHERE trigger = 'auto_rollback'"); n != "0" {
+				t.Error("rolled back although the old revision never stopped")
+			}
+		})
+	}
+}
