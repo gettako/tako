@@ -6,7 +6,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 // composeFileCandidates are the names looked up in a repository when no compose path is configured.
@@ -68,4 +71,62 @@ func findComposeFile(dir, path string) (string, error) {
 		return "", fmt.Errorf("compose file %q not found in the repository", path)
 	}
 	return full, nil
+}
+
+// composeServiceNames returns the services a compose file declares, or none if it cannot be read.
+func composeServiceNames(content []byte) map[string]bool {
+	var file struct {
+		Services map[string]any `yaml:"services"`
+	}
+	if yaml.Unmarshal(content, &file) != nil {
+		return nil
+	}
+	names := make(map[string]bool, len(file.Services))
+	for name := range file.Services {
+		names[name] = true
+	}
+	return names
+}
+
+// missingServices lists the services in a that are not in b, by name.
+func missingServices(a, b map[string]bool) []string {
+	var out []string
+	for name := range a {
+		if !b[name] {
+			out = append(out, name)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// checkDetectedCompose refuses a compose file that was only found by its conventional name when it
+// is a different stack than the one stored for the service: one repository can hold several. A
+// stack that changed over time keeps some of its services and passes.
+func checkDetectedCompose(srcDir, detected string, content []byte, stored string) error {
+	want, got := composeServiceNames([]byte(stored)), composeServiceNames(content)
+	missing := missingServices(want, got)
+	if len(missing) == 0 || len(got) == 0 {
+		return nil
+	}
+	better, fewest := "", len(missing)
+	files, _ := filepath.Glob(filepath.Join(srcDir, "*compose*.y*ml"))
+	for _, file := range files {
+		other, err := os.ReadFile(file)
+		if err != nil || file == detected {
+			continue
+		}
+		if n := len(missingServices(want, composeServiceNames(other))); n < fewest {
+			better, fewest = filepath.Base(file), n
+		}
+	}
+	if better == "" && len(missing) < len(want) {
+		return nil
+	}
+	hint := "Set the compose file path in the service settings"
+	if better != "" {
+		hint += fmt.Sprintf(", %s matches the stored one", better)
+	}
+	return fmt.Errorf("%s in the repository is a different stack than the one stored for this service, so nothing was deployed. It has no %s. %s",
+		filepath.Base(detected), strings.Join(missing, ", "), hint)
 }

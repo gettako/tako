@@ -30,6 +30,11 @@ When a Git deployment is triggered:
 2. The agent executes a localized Docker build with cache optimizations.
 3. The new container is named after the service and short commit hash (`tako-app-<service>-<commit>`), so releases sit side by side until the health check passes.
 
+### Several Compose files in one repository
+A Compose service deploys the file set as **Compose file path** in its settings. Left empty, TAKO uses the first of `docker-compose.yml`, `docker-compose.yaml`, `compose.yml` and `compose.yaml` in the repository root. Set the path whenever a repository holds more than one stack.
+
+If the file found that way is a different stack than the one stored for the service, the deploy is refused and names the file that matches, so one stack cannot replace another. When a deploy drops services that were running, its log lists them before their containers are removed.
+
 ### Routing domains in a Compose stack
 Open **Service Settings → Domains & Routing → Add Domain** and pick the **Target Container** (a service from your compose file) and the **Target Port** for each domain. Two domains of one stack can point at different services, for example `app.example.com` to `app:3000` and `admin.example.com` to `worker:4000`. For a service with no `expose` or `ports` in the compose file, type the port it listens on. The service must be attached to `tako-network`.
 

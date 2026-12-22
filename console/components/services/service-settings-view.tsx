@@ -201,6 +201,9 @@ export function ServiceSettingsView({
   const [composePath, setComposePath] = React.useState(
     service.dockerfileContent ?? ""
   )
+  const lastComposeFile = service.lastDeployment.rawLogs?.match(
+    /Using (\S+) from the repository/
+  )?.[1]
   const [registryId, setRegistryId] = React.useState(service.registryId || "")
   const [triggerType, setTriggerType] = React.useState<"push" | "tag">(
     service.triggerType === "tag" ? "tag" : "push"
@@ -1001,6 +1004,15 @@ export function ServiceSettingsView({
                         disabled={!gitRepo.trim()}
                         className="font-mono text-xs"
                       />
+                      {gitRepo.trim() && !composePath.trim() && (
+                        <FieldDescription className="text-xs">
+                          Uses the first of docker-compose.yml,
+                          docker-compose.yaml, compose.yml and compose.yaml in
+                          the repository root.
+                          {lastComposeFile &&
+                            ` The last deploy used ${lastComposeFile}.`}
+                        </FieldDescription>
+                      )}
                     </Field>
                   </div>
                 )}
