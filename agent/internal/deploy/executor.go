@@ -9,8 +9,10 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"gettako.dev/tako/agent/internal/docker"
@@ -30,6 +32,32 @@ type Executor struct {
 	composeRunner        ComposeCommandRunner
 	probeInterval        time.Duration
 	traefikConvergeDelay time.Duration
+
+	locksMu sync.Mutex
+	locks   map[string]chan struct{} // by compose project name, see LockService
+}
+
+// LockService waits for the running deploy of a service to finish, its cleanup included, and keeps
+// others out until unlock is called. It gives up when ctx ends.
+func (e *Executor) LockService(ctx context.Context, service string) (unlock func(), err error) {
+	key := composeProjectName(service)
+	e.locksMu.Lock()
+	if e.locks == nil {
+		e.locks = make(map[string]chan struct{})
+	}
+	lock := e.locks[key]
+	if lock == nil {
+		lock = make(chan struct{}, 1)
+		e.locks[key] = lock
+	}
+	e.locksMu.Unlock()
+
+	select {
+	case lock <- struct{}{}:
+		return func() { <-lock }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 // NewExecutor creates a new deploy Executor backed by the local Docker engine.
@@ -75,6 +103,9 @@ func (e *Executor) ExecuteDeployWithCallback(
 	}
 
 	sendLog := func(step, msg string, isError bool) {
+		// The master takes the first error for the end of the deploy, but a cancelled one still has to
+		// clean up. The caller reports it when that is done.
+		isError = isError && ctx.Err() == nil
 		chunk := &takov1.DeployLogChunk{
 			DeploymentId: depID,
 			Step:         step,
@@ -90,6 +121,11 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 	sendLog("Queued", fmt.Sprintf("Deployment %s initialized for service %s", depID, serviceName), false)
 
+	unlock, err := e.LockService(ctx, serviceName)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -255,6 +291,22 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 	maintenance := req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true"
 
+	// Redeploying a revision replaces its containers under the same names, and the route may already
+	// point at them.
+	replaced := map[string]bool{}
+	if e.dockerCli != nil {
+		running, err := e.dockerCli.ListContainers(ctx, false)
+		if err != nil {
+			sendLog("Deploy", fmt.Sprintf("Error: could not list the running containers: %v", err), true)
+			return fmt.Errorf("list running containers: %w", err)
+		}
+		for _, c := range running {
+			for _, n := range c.Names {
+				replaced[strings.TrimPrefix(n, "/")] = true
+			}
+		}
+	}
+
 	// 1. Write preview dynamic config specifically for this commit (if preview domains present)
 	if len(previewDomains) > 0 {
 		previewCfg := traefik.RouteConfig{
@@ -307,6 +359,9 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 		exposedPorts, portBindings, hostPortsToRelease, portLogs := buildContainerPorts(targetImage, req.GetEnvVars(), targetPort, req.GetPublishToHost())
 		for _, hp := range hostPortsToRelease {
+			if ctx.Err() != nil {
+				break
+			}
 			e.releaseServiceHostPort(ctx, req.GetServiceId(), serviceName, replicaNames[0], hp, sendLog)
 		}
 		for _, pl := range portLogs {
@@ -342,12 +397,24 @@ func (e *Executor) ExecuteDeployWithCallback(
 		containerCmd := buildDatabaseContainerCmd(targetImage, req.GetEnvVars())
 
 		cleanupReplicas := func(started []string) {
-			cleanupCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-			defer cancel()
-			_ = os.Remove(filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, commit8)))
+			previewRoute := filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, commit8))
+			if ctx.Err() != nil {
+				// A cancelled deploy must not take down what served before it: the replacement stays.
+				if replaced[replicaNames[0]] {
+					previewRoute = ""
+				}
+				started = slices.DeleteFunc(slices.Clone(started), func(name string) bool { return replaced[name] })
+			}
+			if previewRoute != "" {
+				_ = os.Remove(previewRoute)
+			}
 			for _, name := range started {
+				cleanupCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 				_ = e.dockerCli.ContainerStop(cleanupCtx, name, container.StopOptions{})
-				_ = e.dockerCli.ContainerRemove(cleanupCtx, name, container.RemoveOptions{Force: true})
+				if err := e.dockerCli.ContainerRemove(cleanupCtx, name, container.RemoveOptions{Force: true}); err != nil {
+					sendLog("Deploy", fmt.Sprintf("Notice: container %s could not be removed: %v", name, err), false)
+				}
+				cancel()
 			}
 		}
 
@@ -357,6 +424,8 @@ func (e *Executor) ExecuteDeployWithCallback(
 				cleanupReplicas(startedReplicas)
 				return err
 			}
+			// A cancel between removing the old container and starting its replacement would leave none.
+			ctx := context.WithoutCancel(ctx)
 			// Stop & remove existing container with the same name if exists (re-deploying same commit)
 			_ = e.dockerCli.ContainerStop(ctx, rName, container.StopOptions{})
 			_ = e.dockerCli.ContainerRemove(ctx, rName, container.RemoveOptions{Force: true})
@@ -556,6 +625,8 @@ func (e *Executor) ExecuteDeployWithCallback(
 			cleanupReplicas(startedReplicas)
 			return err
 		}
+		// Past this point the new revision serves, so a cancel comes too late to stop it.
+		ctx = context.WithoutCancel(ctx)
 
 		// Safely promote canonical domain routing ONLY after all replicas pass health check
 		if len(canonicalDomains) > 0 {

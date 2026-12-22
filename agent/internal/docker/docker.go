@@ -441,6 +441,11 @@ func (c *Client) Logs(ctx context.Context, containerName string, tailLines int) 
 	if err != nil {
 		return "", err
 	}
+	return c.ContainerLogs(ctx, target, tailLines)
+}
+
+// ContainerLogs fetches the output of exactly this container, by name or ID.
+func (c *Client) ContainerLogs(ctx context.Context, target string, tailLines int) (string, error) {
 	info, err := c.cli.ContainerInspect(ctx, target)
 	if err != nil {
 		return "", err

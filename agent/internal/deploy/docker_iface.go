@@ -24,6 +24,7 @@ type dockerEngine interface {
 	ContainerStart(ctx context.Context, containerID string, options container.StartOptions) error
 	ContainerInspect(ctx context.Context, containerID string) (types.ContainerJSON, error)
 	NetworkConnect(ctx context.Context, networkID, containerID string, config *network.EndpointSettings) error
+	ContainerLogs(ctx context.Context, containerID string, tailLines int) (string, error)
 }
 
 type dockerClientAdapter struct {
@@ -32,6 +33,10 @@ type dockerClientAdapter struct {
 
 func (a *dockerClientAdapter) ListContainers(ctx context.Context, all bool) ([]types.Container, error) {
 	return a.cli.ListContainers(ctx, all)
+}
+
+func (a *dockerClientAdapter) ContainerLogs(ctx context.Context, containerID string, tailLines int) (string, error) {
+	return a.cli.ContainerLogs(ctx, containerID, tailLines)
 }
 
 func (a *dockerClientAdapter) ImagePull(ctx context.Context, refStr string, options image.PullOptions) (io.ReadCloser, error) {

@@ -1,0 +1,221 @@
+package daemon
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"gettako.dev/tako/agent/internal/deploy"
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+)
+
+// taskStream records what the agent sends to the master.
+type taskStream struct {
+	takov1.AgentService_StreamTasksClient
+	mu   sync.Mutex
+	sent []*takov1.AgentTaskResult
+}
+
+func (s *taskStream) Send(r *takov1.AgentTaskResult) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sent = append(s.sent, r)
+	return nil
+}
+
+func runAction(t *testing.T, d *Daemon, target, action string) *takov1.ContainerActionResponse {
+	t.Helper()
+	s := &taskStream{}
+	d.handleTask(context.Background(), s, &takov1.MasterTask{TaskId: "t", Task: &takov1.MasterTask_ContainerAction{
+		ContainerAction: &takov1.ContainerActionRequest{ContainerId: target, Action: action},
+	}})
+	if len(s.sent) != 1 || s.sent[0].GetContainerActionResult() == nil {
+		t.Fatalf("expected one action result, got %v", s.sent)
+	}
+	return s.sent[0].GetContainerActionResult()
+}
+
+func traefikFilesAction(t *testing.T, req map[string]string) string {
+	t.Helper()
+	raw, err := json.Marshal(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return "traefik-files:" + string(raw)
+}
+
+// Regression test for #255: the master could not reach the Traefik files of another node.
+func TestTraefikFilesAction(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "dynamic")
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", dir)
+	d := &Daemon{executor: deploy.NewExecutor(nil)}
+	do := func(op, name, content string) (files []string, missing, ok bool, msg string) {
+		res := runAction(t, d, "", traefikFilesAction(t, map[string]string{"op": op, "name": name, "content": content}))
+		var out struct {
+			Files []struct {
+				Name, UpdatedAt, Content string
+				Size                     int64
+			}
+			Missing bool
+		}
+		if res.Success {
+			if err := json.Unmarshal([]byte(res.Message), &out); err != nil || out.Files == nil {
+				t.Fatalf("%s: %v in %s", op, err, res.Message)
+			}
+		}
+		for _, f := range out.Files {
+			if f.UpdatedAt == "" || (op != "list" && f.Size != int64(len(f.Content))) {
+				t.Fatalf("incomplete file: %+v", f)
+			}
+			files = append(files, f.Name+"="+f.Content)
+		}
+		return files, out.Missing, res.Success, res.Message
+	}
+
+	if files, _, ok, msg := do("list", "", ""); !ok || len(files) != 0 {
+		t.Fatalf("list without a directory: %v %s", files, msg)
+	}
+	if files, _, ok, msg := do("write", "web.yml", "http: {}\n"); !ok || len(files) != 1 || files[0] != "web.yml=http: {}\n" {
+		t.Fatalf("write: %v %s", files, msg)
+	}
+	if raw, err := os.ReadFile(filepath.Join(dir, "web.yml")); err != nil || string(raw) != "http: {}\n" {
+		t.Fatalf("on disk: %q %v", raw, err)
+	}
+	if files, _, _, _ := do("read", "web.yml", ""); len(files) != 1 || files[0] != "web.yml=http: {}\n" {
+		t.Fatalf("read: %v", files)
+	}
+
+	// Files that are not Traefik's, and links out of the directory, stay out of reach.
+	secret := filepath.Join(root, "secret.yml")
+	for path, content := range map[string]string{secret: "secret", filepath.Join(dir, "acme.json"): "{}", filepath.Join(dir, "web.yml.tmp"): "x"} {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(secret, filepath.Join(dir, "link.yml")); err != nil {
+		t.Fatal(err)
+	}
+	if files, _, _, _ := do("list", "", ""); len(files) != 1 || files[0] != "web.yml=" {
+		t.Fatalf("list: %v", files)
+	}
+	if _, missing, _, _ := do("read", "link.yml", ""); !missing {
+		t.Fatal("a link out of the directory was read")
+	}
+	for _, name := range []string{"", "../secret.yml", "..", "/etc/passwd", "a/b.yml", `a\b.yml`, "acme.json", "web.toml", ".yml", "a..yml", "traefik.yml", strings.Repeat("a", 80) + ".yml"} {
+		for _, op := range []string{"write", "delete", "read"} {
+			if _, _, ok, _ := do(op, name, "x"); ok {
+				t.Fatalf("%s of %q was accepted", op, name)
+			}
+		}
+	}
+	if raw, err := os.ReadFile(secret); err != nil || string(raw) != "secret" {
+		t.Fatalf("a file outside the directory changed: %q %v", raw, err)
+	}
+
+	if _, missing, ok, msg := do("delete", "web.yml", ""); !ok || missing {
+		t.Fatalf("delete: %s", msg)
+	}
+	if _, missing, _, _ := do("delete", "web.yml", ""); !missing {
+		t.Fatal("deleting a missing file reported success")
+	}
+	if _, _, ok, _ := do("format", "web.yml", ""); ok {
+		t.Fatal("an unknown operation was accepted")
+	}
+
+	// A failed write is reported.
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", secret)
+	if _, _, ok, msg := do("write", "web.yml", "x"); ok || msg == "" {
+		t.Fatalf("a failed write reported success: %s", msg)
+	}
+}
+
+// Regression test for #253: removing a service right after cancelling its deploy ran alongside it, so
+// the deploy could bring the containers back.
+func TestRemoveWaitsForTheRunningDeploy(t *testing.T) {
+	t.Setenv("TAKO_COMPOSE_DIR", t.TempDir())
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+	d := &Daemon{executor: deploy.NewExecutor(nil)}
+	unlock, err := d.executor.LockService(context.Background(), "web")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		runAction(t, d, "tako-app-web", "remove")
+	}()
+	select {
+	case <-done:
+		t.Fatal("the service was removed while its deploy was still running")
+	case <-time.After(100 * time.Millisecond):
+	}
+	unlock()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the removal did not continue after the deploy")
+	}
+}
+
+// runDeploy runs a deploy task and returns the errors it reported.
+func runDeploy(d *Daemon) []string {
+	s := &taskStream{}
+	d.handleTask(context.Background(), s, &takov1.MasterTask{TaskId: "t", Task: &takov1.MasterTask_Deploy{
+		Deploy: &takov1.DeployRequest{DeploymentId: "dep-1", ServiceName: "web", Image: "web:1"},
+	}})
+	var errs []string
+	for _, r := range s.sent {
+		if c := r.GetDeployLog(); c.GetIsError() {
+			errs = append(errs, c.GetMessage())
+		}
+	}
+	return errs
+}
+
+// Regression test for #253: a cancelled deploy ended in silence, so the master could not tell when it
+// had really stopped.
+func TestCancelledDeployReportsItsEndOnce(t *testing.T) {
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+	d := &Daemon{executor: deploy.NewExecutor(nil)}
+	unlock, err := d.executor.LockService(context.Background(), "web")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	go func() {
+		for len(d.activeDeploymentIDs()) == 0 {
+			time.Sleep(time.Millisecond)
+		}
+		runAction(t, d, "dep-1", "cancel-deploy")
+	}()
+	if got := runDeploy(d); len(got) != 1 || !strings.Contains(got[0], "it was cancelled") {
+		t.Fatalf("errors = %q", got)
+	}
+}
+
+// Regression test for #253: when the master's cancel never arrives, the deploy must still end, and
+// say so.
+func TestDeployStopsAtItsTimeLimit(t *testing.T) {
+	t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+	defer func(old time.Duration) { deployTimeout = old }(deployTimeout)
+	deployTimeout = 50 * time.Millisecond
+
+	d := &Daemon{executor: deploy.NewExecutor(nil)}
+	unlock, err := d.executor.LockService(context.Background(), "web")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	if got := runDeploy(d); len(got) != 1 || !strings.Contains(got[0], "did not finish within 50ms") {
+		t.Fatalf("errors = %q", got)
+	}
+	if ids := d.activeDeploymentIDs(); len(ids) != 0 {
+		t.Fatalf("still active: %v", ids)
+	}
+}
