@@ -623,6 +623,16 @@ func (d *Daemon) listenTasks(ctx context.Context) {
 
 		log.Printf("[tako-agent] task stream established with master")
 
+		// Shells belong to this stream: without it nobody can see or close them.
+		streamCtx, endStream := context.WithCancel(ctx)
+		shells := newTerminals(streamCtx, d.openShell, func(taskID string, out *takov1.TerminalOutput) error {
+			return d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_TerminalOutput{TerminalOutput: out},
+			})
+		})
+
 		for {
 			task, err := stream.Recv()
 			if err != nil {
@@ -640,8 +650,13 @@ func (d *Daemon) listenTasks(ctx context.Context) {
 				continue
 			}
 
+			if in := task.GetTerminal(); in != nil {
+				shells.handle(task.GetTaskId(), in)
+				continue
+			}
 			go d.handleTask(ctx, stream, task)
 		}
+		endStream()
 	}
 }
 

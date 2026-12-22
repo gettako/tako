@@ -20,6 +20,9 @@ type AgentSession struct {
 	TaskChan        chan *takov1.MasterTask
 	revoked         chan struct{}
 	revokeOnce      sync.Once
+	gone            chan struct{} // closed when the node disconnects
+	goneOnce        sync.Once
+	terminals       map[string]*Terminal
 	mu              sync.RWMutex
 	logCallbacks    map[string]func(chunk *takov1.DeployLogChunk)
 	execCallbacks   map[string]func(res *takov1.ExecCommandResponse)
@@ -82,6 +85,12 @@ func (s *AgentSession) HandleResult(res *takov1.AgentTaskResult) {
 		}
 	}
 
+	if out := res.GetTerminalOutput(); out != nil {
+		if t, ok := s.terminals[taskID]; ok {
+			t.receive(out)
+		}
+	}
+
 	if ch, ok := s.resultCallbacks[taskID]; ok {
 		select {
 		case ch <- res:
@@ -112,9 +121,14 @@ func (r *AgentRegistry) Register(nodeID string, taskChan chan *takov1.MasterTask
 		NodeID:          nodeID,
 		TaskChan:        taskChan,
 		revoked:         make(chan struct{}),
+		gone:            make(chan struct{}),
+		terminals:       make(map[string]*Terminal),
 		logCallbacks:    make(map[string]func(chunk *takov1.DeployLogChunk)),
 		execCallbacks:   make(map[string]func(res *takov1.ExecCommandResponse)),
 		resultCallbacks: make(map[string]chan *takov1.AgentTaskResult),
+	}
+	if old := r.agents[nodeID]; old != nil {
+		old.goneOnce.Do(func() { close(old.gone) })
 	}
 	r.agents[nodeID] = sess
 	log.Printf("[orchestrator] registered agent task session for node: %s", nodeID)
@@ -125,6 +139,9 @@ func (r *AgentRegistry) Register(nodeID string, taskChan chan *takov1.MasterTask
 func (r *AgentRegistry) Unregister(nodeID string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if sess := r.agents[nodeID]; sess != nil {
+		sess.goneOnce.Do(func() { close(sess.gone) })
+	}
 	delete(r.agents, nodeID)
 	log.Printf("[orchestrator] unregistered agent task session for node: %s", nodeID)
 }
@@ -137,6 +154,7 @@ func (r *AgentRegistry) Revoke(nodeID string) {
 	r.mu.Unlock()
 	if sess != nil {
 		sess.revokeOnce.Do(func() { close(sess.revoked) })
+		sess.goneOnce.Do(func() { close(sess.gone) })
 	}
 }
 

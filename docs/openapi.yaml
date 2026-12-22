@@ -1467,8 +1467,12 @@ paths:
   /api/v1/services/{id}/terminal:
     get:
       summary: Interactive Web Terminal WebSocket
-      description: Establishes a bi-directional WebSocket connection attaching a PTY shell session directly to the running
-        container.
+      description: |
+        Opens an interactive shell (bash, else sh) with a PTY in the service's container. Requires the admin role.
+        Binary frames carry raw bytes, keystrokes one way and output the other. Text frames are JSON.
+        The client sends `{"type":"resize","cols":80,"rows":24}` and, for output it has shown,
+        `{"type":"ack","bytes":512}`; output pauses at 256 KB without an ack. The server sends `{"type":"ready"}`,
+        `{"type":"exit","code":0}` or `{"type":"error","message":"..."}`. Closing the socket ends the shell.
       operationId: connectServiceTerminal
       tags:
       - Services
@@ -1483,6 +1487,16 @@ paths:
         required: false
         schema:
           type: string
+      - name: cols
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: rows
+        in: query
+        required: false
+        schema:
+          type: integer
       responses:
         '101':
           description: Switching protocols to WebSocket
