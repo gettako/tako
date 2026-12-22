@@ -10,6 +10,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
 ### Fixed
+- **Anyone signed in could read every setting,** including invitation tokens. Members now get only the settings the console needs for them, without credentials. (#301)
+- **The GitHub App could be replaced by a fake one** with a made-up code. Connecting and disconnecting the App now needs an admin and a code that GitHub accepts. (#299)
+- **GitHub webhooks without a configured secret are refused.** They used to be accepted unsigned. If pushes stop deploying, set the webhook secret. (#300)
+- A push deploys only services that use exactly that repository, not those with a similar name. (#315)
+- Turning auto deploy off for a repository stops deploys on push and survives a sync. (#316)
+- Syncing GitHub repositories reads all of them, not only the first 100, and a failed sync no longer clears the list. (#317)
+- **Deploying or stopping a service could affect one with a longer name.** With `web` and `web-api` on one node, `web` could still remove the routes of `web-api` or recreate its container without its volumes. Nodes need the updated agent, as for the entries below. (#251, #252)
+- **Deploys no longer report success for something else.** A pinned commit that cannot be checked out fails instead of building the branch tip, a route that cannot be written fails the deploy, and a changed Dockerfile setting rebuilds the image. (#249, #263, #268)
+- Deploys wait as long as the health check settings ask for, not 35 seconds. (#267)
+- Per-commit preview addresses are closed during maintenance too. (#271)
+- Domain and maintenance changes no longer send traffic to old revisions of some services. (#276)
+- The revision that just went live is never cleaned up as an old one. (#291)
+- A failed Compose deploy leaves the files of the running stack as they were, so it can still be stopped and removed. (#262)
 - **Secret variables stay secret and are not lost.** Variables entered while creating a service are stored, a masked value never replaces the real one, and an edit is saved completely or not at all. Duplicate names are refused. (#298, #302, #304, #312, #322)
 - Changing variables through the API redeploys the service, whichever endpoint is used. (#293)
 - **Metrics say when they cannot be read** instead of showing invented or empty values, and the cluster chart shows its history again. (#320)
