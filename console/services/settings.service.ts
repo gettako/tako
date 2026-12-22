@@ -5,6 +5,8 @@ import {
   apiPatch,
   apiPost,
   apiPut,
+  type ApiAlertRule,
+  type ApiAlerts,
   type ApiBackupStatus,
   type ApiRegistry,
   type ApiSnapshot,
@@ -323,6 +325,16 @@ export async function testS3Bucket(
       message: err instanceof Error ? err.message : "Failed to connect to S3",
     }
   }
+}
+
+export async function getAlerts(): Promise<ApiAlerts> {
+  return apiGet<ApiAlerts>("/alerts")
+}
+
+export async function saveAlertRules(
+  rules: ApiAlertRule[]
+): Promise<ApiAlerts> {
+  return apiPut<ApiAlerts>("/alerts/rules", { rules })
 }
 
 export async function testNotifications(

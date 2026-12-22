@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -74,6 +75,10 @@ func (o *Orchestrator) notificationConfig(ctx context.Context) (NotificationSett
 // is configured.
 var ErrNoNotificationChannel = errors.New("no notification channel is configured")
 
+// ErrNotDelivered means every configured channel refused an alert, so sending it again cannot
+// repeat it anywhere.
+var ErrNotDelivered = errors.New("no channel took the alert")
+
 // SendAlert posts a message to every configured channel and reports the channels that refused it.
 func (o *Orchestrator) SendAlert(ctx context.Context, title, body string) error {
 	cfg, ok := o.notificationConfig(ctx)
@@ -102,11 +107,62 @@ func (o *Orchestrator) SendAlert(ctx context.Context, title, body string) error 
 	client := &http.Client{Timeout: 5 * time.Second}
 	var failed []error
 	for _, t := range targets {
-		if err := postAlert(ctx, client, t.url, t.payload); err != nil {
+		err := postAlert(ctx, client, t.url, t.payload)
+		o.recordDelivery(ctx, t.channel, title, err)
+		if err != nil {
 			failed = append(failed, fmt.Errorf("%s: %w", t.channel, err))
 		}
 	}
+	if len(failed) == len(targets) {
+		failed = append(failed, ErrNotDelivered)
+	}
 	return errors.Join(failed...)
+}
+
+// NotificationFailure is the last delivery a channel refused.
+type NotificationFailure struct {
+	Channel  string `json:"channel"`
+	Title    string `json:"title"`
+	Error    string `json:"error"`
+	FailedAt string `json:"failedAt"`
+}
+
+// NotificationFailures lists the channels whose latest delivery failed.
+func (o *Orchestrator) NotificationFailures(ctx context.Context) ([]NotificationFailure, error) {
+	rows, err := o.db.QueryContext(ctx, "SELECT channel, title, error, failed_at FROM notification_failures ORDER BY channel")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []NotificationFailure{}
+	for rows.Next() {
+		var f NotificationFailure
+		if err := rows.Scan(&f.Channel, &f.Title, &f.Error, &f.FailedAt); err != nil {
+			return nil, err
+		}
+		list = append(list, f)
+	}
+	return list, rows.Err()
+}
+
+// recordDelivery keeps a failed delivery until the channel works again.
+func (o *Orchestrator) recordDelivery(ctx context.Context, channel, title string, cause error) {
+	if o.db == nil {
+		return
+	}
+	var err error
+	if cause == nil {
+		_, err = o.db.ExecContext(ctx, "DELETE FROM notification_failures WHERE channel = ?", channel)
+	} else {
+		log.Printf("[orchestrator] %s did not take %q: %v", channel, title, cause)
+		_, err = o.db.ExecContext(ctx, `
+			INSERT INTO notification_failures (channel, title, error, failed_at) VALUES (?, ?, ?, ?)
+			ON CONFLICT(channel) DO UPDATE SET title = excluded.title, error = excluded.error, failed_at = excluded.failed_at`,
+			channel, title, cause.Error(), time.Now().UTC().Format(time.RFC3339))
+	}
+	if err != nil {
+		log.Printf("[orchestrator] could not record the delivery to %s: %v", channel, err)
+	}
 }
 
 func postAlert(ctx context.Context, client *http.Client, target string, payload any) error {
@@ -141,23 +197,30 @@ func (o *Orchestrator) DispatchDeploymentNotification(ctx context.Context, data 
 
 	client := &http.Client{Timeout: 5 * time.Second}
 
+	deliver := func(channel string, send func() error) {
+		// The deployment's own context may end before the channel answers.
+		o.recordDelivery(context.WithoutCancel(ctx), channel, "Deployment of "+data.ServiceName, send())
+	}
+
 	// 1. Discord Webhook
 	if cfg.DiscordWebhook != "" && strings.HasPrefix(cfg.DiscordWebhook, "http") {
-		go sendDiscordNotification(client, cfg.DiscordWebhook, data)
+		go deliver("Discord", func() error { return sendDiscordNotification(client, cfg.DiscordWebhook, data) })
 	}
 
 	// 2. Slack Webhook
 	if cfg.SlackWebhook != "" && strings.HasPrefix(cfg.SlackWebhook, "http") {
-		go sendSlackNotification(client, cfg.SlackWebhook, data)
+		go deliver("Slack", func() error { return sendSlackNotification(client, cfg.SlackWebhook, data) })
 	}
 
 	// 3. Telegram Bot
 	if cfg.TelegramEnabled && cfg.TelegramBotToken != "" && cfg.TelegramChatID != "" {
-		go sendTelegramNotification(client, cfg.TelegramBotToken, cfg.TelegramChatID, data)
+		go deliver("Telegram", func() error {
+			return sendTelegramNotification(client, cfg.TelegramBotToken, cfg.TelegramChatID, data)
+		})
 	}
 }
 
-func sendDiscordNotification(client *http.Client, webhookURL string, data DeploymentNotificationData) {
+func sendDiscordNotification(client *http.Client, webhookURL string, data DeploymentNotificationData) error {
 	color := 3066993 // Emerald green
 	statusText := "Deployment Succeeded 🚀"
 	if data.Status != "live" {
@@ -193,7 +256,7 @@ func sendDiscordNotification(client *http.Client, webhookURL string, data Deploy
 		fields = append(fields, map[string]any{"name": "Error Trace", "value": "```\n" + cleanErr + "\n```", "inline": false})
 	}
 
-	body, _ := json.Marshal(map[string]any{
+	return postAlert(context.Background(), client, webhookURL, map[string]any{
 		"content": fmt.Sprintf("🐙 **Takō Platform Alert**: %s on service **%s**", statusText, data.ServiceName),
 		"embeds": []map[string]any{
 			{
@@ -204,19 +267,9 @@ func sendDiscordNotification(client *http.Client, webhookURL string, data Deploy
 			},
 		},
 	})
-
-	req, err := http.NewRequest(http.MethodPost, webhookURL, bytes.NewReader(body))
-	if err != nil {
-		return
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := client.Do(req)
-	if err == nil {
-		_ = resp.Body.Close()
-	}
 }
 
-func sendSlackNotification(client *http.Client, webhookURL string, data DeploymentNotificationData) {
+func sendSlackNotification(client *http.Client, webhookURL string, data DeploymentNotificationData) error {
 	emoji := "🚀"
 	statusText := "Succeeded"
 	if data.Status != "live" {
@@ -250,19 +303,10 @@ func sendSlackNotification(client *http.Client, webhookURL string, data Deployme
 		text += fmt.Sprintf("\nError: ```%s```", cleanErr)
 	}
 
-	body, _ := json.Marshal(map[string]any{"text": text})
-	req, err := http.NewRequest(http.MethodPost, webhookURL, bytes.NewReader(body))
-	if err != nil {
-		return
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := client.Do(req)
-	if err == nil {
-		_ = resp.Body.Close()
-	}
+	return postAlert(context.Background(), client, webhookURL, map[string]any{"text": text})
 }
 
-func sendTelegramNotification(client *http.Client, token, chatID string, data DeploymentNotificationData) {
+func sendTelegramNotification(client *http.Client, token, chatID string, data DeploymentNotificationData) error {
 	apiURL := fmt.Sprintf("https://api.telegram.org/bot%s/sendMessage", token)
 	statusText := "SUCCESS 🚀"
 	if data.Status != "live" {
@@ -292,18 +336,9 @@ func sendTelegramNotification(client *http.Client, token, chatID string, data De
 		text += fmt.Sprintf("\n*Error:* `%s`", cleanErr)
 	}
 
-	body, _ := json.Marshal(map[string]any{
+	return postAlert(context.Background(), client, apiURL, map[string]any{
 		"chat_id":    chatID,
 		"text":       text,
 		"parse_mode": "Markdown",
 	})
-	req, err := http.NewRequest(http.MethodPost, apiURL, bytes.NewReader(body))
-	if err != nil {
-		return
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := client.Do(req)
-	if err == nil {
-		_ = resp.Body.Close()
-	}
 }

@@ -1,0 +1,428 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/store/db"
+)
+
+const (
+	ruleDisk          = "node_disk"
+	ruleMemory        = "node_memory"
+	ruleNodeOffline   = "node_offline"
+	ruleServiceDown   = "service_down"
+	ruleBackupFailed  = "backup_failed"
+	ruleBackupOverdue = "backup_overdue"
+
+	alertRulesKey = "alert_rules"
+	alertCooldown = time.Hour
+	// alertSamples is how many samples in a row it takes to fire, and to recover.
+	alertSamples = 3
+)
+
+// AlertRule is one rule's configuration. Threshold and Minutes are 0 for rules without them.
+type AlertRule struct {
+	ID        string  `json:"id"`
+	Enabled   bool    `json:"enabled"`
+	Threshold float64 `json:"threshold,omitempty"` // percent
+	Minutes   int     `json:"minutes,omitempty"`   // how long it has to last
+}
+
+var defaultAlertRules = []AlertRule{
+	{ID: ruleDisk, Enabled: true, Threshold: 85, Minutes: 5},
+	{ID: ruleMemory, Enabled: true, Threshold: 90, Minutes: 10},
+	{ID: ruleNodeOffline, Enabled: true, Minutes: 5},
+	{ID: ruleServiceDown, Enabled: true, Minutes: 5},
+	{ID: ruleBackupFailed, Enabled: true},
+	{ID: ruleBackupOverdue, Enabled: true},
+}
+
+// loadAlertRules returns every rule, with what was saved laid over the defaults.
+func loadAlertRules(ctx context.Context, orch *orchestrator.Orchestrator) []AlertRule {
+	saved := map[string]AlertRule{}
+	if row, err := orch.Queries().GetSetting(ctx, alertRulesKey); err == nil {
+		_ = json.Unmarshal([]byte(row.Value), &saved)
+	}
+	rules := make([]AlertRule, 0, len(defaultAlertRules))
+	for _, rule := range defaultAlertRules {
+		if s, ok := saved[rule.ID]; ok {
+			s.ID = rule.ID
+			rule = s
+		}
+		rules = append(rules, rule)
+	}
+	return rules
+}
+
+// alertSample is one reading of one target under one rule.
+type alertSample struct {
+	rule, target, name string
+	bad                bool
+	// fired and recovered are the message titles; detail goes into the body of the first.
+	fired, recovered, detail string
+}
+
+// collectAlertSamples reads every rule's targets. A target whose value is unknown right now, such as
+// the disk of an offline node, is listed in unknown so its state is left as it is.
+func collectAlertSamples(ctx context.Context, orch *orchestrator.Orchestrator, rules map[string]AlertRule, now time.Time) (samples []alertSample, unknown map[[2]string]bool, err error) {
+	unknown = map[[2]string]bool{}
+	nodes, err := orch.Queries().ListNodes(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	services, err := orch.Queries().ListAllServices(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	perNode := map[string]int{}
+	for _, s := range services {
+		perNode[s.NodeID]++
+	}
+
+	offline, nodeName := map[string]bool{}, map[string]string{}
+	for _, n := range nodes {
+		nodeName[n.ID] = n.Name
+		offline[n.ID] = n.Status == "offline"
+		seen := "never"
+		if n.LastHeartbeat.Valid {
+			seen = n.LastHeartbeat.Time.UTC().Format("2006-01-02 15:04 UTC")
+		}
+		samples = append(samples, alertSample{
+			rule: ruleNodeOffline, target: n.ID, name: n.Name, bad: offline[n.ID],
+			fired:     fmt.Sprintf("Node %s is offline", n.Name),
+			recovered: fmt.Sprintf("Node %s is back online", n.Name),
+			detail:    fmt.Sprintf("Offline for more than %d minutes. Last heartbeat: %s. Services on it: %d.", rules[ruleNodeOffline].Minutes, seen, perNode[n.ID]),
+		})
+		for _, m := range []struct {
+			rule, noun  string
+			used, total float64
+		}{
+			{ruleDisk, "Disk", n.DiskUsedGb, n.DiskTotalGb},
+			{ruleMemory, "Memory", float64(n.MemoryUsedMb), float64(n.MemoryTotalMb)},
+		} {
+			if offline[n.ID] || m.total <= 0 {
+				unknown[[2]string{m.rule, n.ID}] = true
+				continue
+			}
+			percent, limit := m.used/m.total*100, rules[m.rule].Threshold
+			samples = append(samples, alertSample{
+				rule: m.rule, target: n.ID, name: n.Name, bad: percent >= limit,
+				fired:     fmt.Sprintf("%s on node %s is at %.0f%%", m.noun, n.Name, percent),
+				recovered: fmt.Sprintf("%s on node %s is back to %.0f%%", m.noun, n.Name, percent),
+				detail:    fmt.Sprintf("Above the threshold of %.0f%% for more than %d minutes.", limit, rules[m.rule].Minutes),
+			})
+		}
+	}
+
+	for _, s := range services {
+		if offline[s.NodeID] {
+			unknown[[2]string{ruleServiceDown, s.ID}] = true // the node's own alert covers it
+			continue
+		}
+		// Anything else is stopped on purpose, being deployed, or was reported as a failed deployment.
+		if (s.Status != "healthy" && s.Status != "unhealthy") || s.MaintenanceMode != 0 {
+			continue
+		}
+		problem := ""
+		if pt, ok := orch.GetLatestServiceTelemetry(s.ID, s.Slug); !ok {
+			problem = "it has no running container"
+		} else if pt.State == "restarting" {
+			problem = "its container keeps restarting"
+		} else if pt.Health == "unhealthy" {
+			problem = "it fails its health check"
+		}
+		samples = append(samples, alertSample{
+			rule: ruleServiceDown, target: s.ID, name: s.Name, bad: problem != "",
+			fired:     fmt.Sprintf("Service %s is down: %s", s.Name, problem),
+			recovered: fmt.Sprintf("Service %s is running again", s.Name),
+			detail:    fmt.Sprintf("Down for more than %d minutes on node %s.", rules[ruleServiceDown].Minutes, nodeName[s.NodeID]),
+		})
+	}
+
+	volumes, err := volumeBackupHealth(ctx, orch, now)
+	if err != nil {
+		return nil, nil, err
+	}
+	backup := func(target, name, noun string, h BackupHealth) {
+		last := "never"
+		if h.LastSuccessAt != "" {
+			last = h.LastSuccessAt
+		}
+		reason := "The last attempt failed."
+		if h.State == backupCopyFailed {
+			reason = "It was taken, but the upload to S3 failed."
+		}
+		samples = append(samples, alertSample{
+			rule: ruleBackupFailed, target: target, name: name, bad: h.State == backupFailed || h.State == backupCopyFailed,
+			fired: noun + " failed", recovered: noun + " works again",
+			detail: fmt.Sprintf("%s Last success: %s.", reason, last),
+		}, alertSample{
+			rule: ruleBackupOverdue, target: target, name: name, bad: h.overdue,
+			fired: noun + " is overdue", recovered: noun + " is up to date again",
+			detail: fmt.Sprintf("Its scheduled time has passed. Last success: %s.", last),
+		})
+	}
+	snapshot := snapshotHealth(ctx, orch, now)
+	backup("snapshot", "Cluster snapshot", "The cluster snapshot", snapshot)
+	for _, v := range volumes {
+		backup(v.ServiceID, v.ServiceName, "The volume backup of service "+v.ServiceName, v.BackupHealth)
+	}
+	return samples, unknown, nil
+}
+
+type alertState struct {
+	name       string
+	bad, good  int
+	since      time.Time
+	firing     bool
+	firedAt    time.Time
+	notified   bool
+	notifiedAt time.Time
+}
+
+type alertMessage int
+
+const (
+	sendNothing alertMessage = iota
+	sendFired
+	sendRecovered
+)
+
+// advance feeds one sample into the state and says which message is due.
+func (s *alertState) advance(rule AlertRule, bad bool, now time.Time) alertMessage {
+	needed := alertSamples
+	if rule.ID == ruleBackupFailed || rule.ID == ruleBackupOverdue {
+		needed = 1 // a backup record is a fact, not a reading that can spike
+	}
+	if bad {
+		s.good = 0
+		if s.bad++; s.bad == 1 {
+			s.since = now
+		}
+		if !s.firing && s.bad >= needed && now.Sub(s.since) >= time.Duration(rule.Minutes)*time.Minute {
+			s.firing, s.firedAt = true, now
+		}
+		if s.firing && !s.notified && now.Sub(s.notifiedAt) >= alertCooldown {
+			return sendFired
+		}
+		return sendNothing
+	}
+	s.bad = 0
+	if s.good++; s.firing && s.good >= needed {
+		s.firing = false
+		if s.notified {
+			s.notified = false
+			return sendRecovered
+		}
+	}
+	return sendNothing
+}
+
+// StartAlertWatcher evaluates the alert rules once a minute.
+func StartAlertWatcher(ctx context.Context, orch *orchestrator.Orchestrator, interval time.Duration) {
+	go func() {
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-ticker.C:
+				if err := evaluateAlerts(ctx, orch, now.UTC()); err != nil {
+					log.Printf("[tako-alerts] %v", err)
+				}
+			}
+		}
+	}()
+}
+
+func evaluateAlerts(ctx context.Context, orch *orchestrator.Orchestrator, now time.Time) error {
+	rules := map[string]AlertRule{}
+	for _, r := range loadAlertRules(ctx, orch) {
+		rules[r.ID] = r
+	}
+	samples, unknown, err := collectAlertSamples(ctx, orch, rules, now)
+	if err != nil {
+		return fmt.Errorf("read alert targets: %w", err)
+	}
+	states, err := loadAlertStates(ctx, orch)
+	if err != nil {
+		return fmt.Errorf("read alert states: %w", err)
+	}
+
+	for _, sample := range samples {
+		key := [2]string{sample.rule, sample.target}
+		if !rules[sample.rule].Enabled {
+			continue
+		}
+		state, before := states[key], states[key]
+		delete(states, key)
+		state.name = sample.name
+		message := state.advance(rules[sample.rule], sample.bad, now)
+		switch message {
+		case sendFired:
+			err := orch.SendAlert(ctx, sample.fired, sample.detail)
+			// With no channel to take it there is nothing to retry; the rule still shows as firing.
+			if !errors.Is(err, orchestrator.ErrNotDelivered) {
+				state.notified, state.notifiedAt = true, now
+			}
+		case sendRecovered:
+			_ = orch.SendAlert(ctx, sample.recovered, "")
+		}
+		if state.bad == 0 && before.bad == 0 && !state.firing && !before.firing && before.name == state.name {
+			continue // healthy before and now
+		}
+		if err := saveAlertState(ctx, orch, key, state); err != nil {
+			return fmt.Errorf("save alert state: %w", err)
+		}
+	}
+
+	// What is left was not sampled: the rule is off or the target is gone. Neither is a recovery.
+	for key, state := range states {
+		if (unknown[key] && rules[key[0]].Enabled) || (!state.firing && state.bad == 0) {
+			continue
+		}
+		state.bad, state.good, state.firing, state.notified = 0, 0, false, false
+		if err := saveAlertState(ctx, orch, key, state); err != nil {
+			return fmt.Errorf("save alert state: %w", err)
+		}
+	}
+	return nil
+}
+
+func loadAlertStates(ctx context.Context, orch *orchestrator.Orchestrator) (map[[2]string]alertState, error) {
+	rows, err := orch.DB().QueryContext(ctx, `
+		SELECT rule, target, target_name, bad, good, since, firing, fired_at, notified, notified_at FROM alert_states`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	states := map[[2]string]alertState{}
+	for rows.Next() {
+		var key [2]string
+		var s alertState
+		var since, firedAt, notifiedAt string
+		if err := rows.Scan(&key[0], &key[1], &s.name, &s.bad, &s.good, &since, &s.firing, &firedAt, &s.notified, &notifiedAt); err != nil {
+			return nil, err
+		}
+		s.since, _ = time.Parse(time.RFC3339, since)
+		s.firedAt, _ = time.Parse(time.RFC3339, firedAt)
+		s.notifiedAt, _ = time.Parse(time.RFC3339, notifiedAt)
+		states[key] = s
+	}
+	return states, rows.Err()
+}
+
+func saveAlertState(ctx context.Context, orch *orchestrator.Orchestrator, key [2]string, s alertState) error {
+	stamp := func(t time.Time) string {
+		if t.IsZero() {
+			return ""
+		}
+		return t.UTC().Format(time.RFC3339)
+	}
+	_, err := orch.DB().ExecContext(ctx, `
+		INSERT INTO alert_states (rule, target, target_name, bad, good, since, firing, fired_at, notified, notified_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(rule, target) DO UPDATE SET target_name = excluded.target_name, bad = excluded.bad,
+			good = excluded.good, since = excluded.since, firing = excluded.firing, fired_at = excluded.fired_at,
+			notified = excluded.notified, notified_at = excluded.notified_at`,
+		key[0], key[1], s.name, s.bad, s.good, stamp(s.since), s.firing, stamp(s.firedAt), s.notified, stamp(s.notifiedAt))
+	return err
+}
+
+// AlertRuleStatus is a rule with what it did last.
+type AlertRuleStatus struct {
+	AlertRule
+	Firing      []string `json:"firing"` // names of the targets it fires for now
+	LastFiredAt string   `json:"lastFiredAt,omitempty"`
+	LastTarget  string   `json:"lastTarget,omitempty"`
+}
+
+func registerAlertRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
+	respond := func(w http.ResponseWriter, r *http.Request) {
+		states, err := loadAlertStates(r.Context(), orch)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, "could not read the alerts")
+			return
+		}
+		failures, err := orch.NotificationFailures(r.Context())
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, "could not read the failed deliveries")
+			return
+		}
+		rules := []AlertRuleStatus{}
+		for _, rule := range loadAlertRules(r.Context(), orch) {
+			status := AlertRuleStatus{AlertRule: rule, Firing: []string{}}
+			var last time.Time
+			for key, s := range states {
+				if key[0] != rule.ID {
+					continue
+				}
+				if s.firing {
+					status.Firing = append(status.Firing, s.name)
+				}
+				if s.firedAt.After(last) {
+					last, status.LastFiredAt, status.LastTarget = s.firedAt, s.firedAt.Format(time.RFC3339), s.name
+				}
+			}
+			slices.Sort(status.Firing)
+			rules = append(rules, status)
+		}
+		RespondJSON(w, http.StatusOK, map[string]any{"rules": rules, "deliveryFailures": failures})
+	}
+
+	r.Get("/alerts", respond)
+	r.With(RequireAdmin).Put("/alerts/rules", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Rules []AlertRule `json:"rules"`
+		}
+		if err := DecodeJSON(r, &req); err != nil {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+		saved := map[string]AlertRule{}
+		for _, rule := range loadAlertRules(r.Context(), orch) {
+			saved[rule.ID] = rule
+		}
+		for _, rule := range req.Rules {
+			i := slices.IndexFunc(defaultAlertRules, func(d AlertRule) bool { return d.ID == rule.ID })
+			if i < 0 {
+				RespondError(w, http.StatusBadRequest, "unknown alert rule: "+rule.ID)
+				return
+			}
+			if defaultAlertRules[i].Threshold == 0 {
+				rule.Threshold = 0
+			} else if rule.Threshold < 1 || rule.Threshold > 100 {
+				RespondError(w, http.StatusBadRequest, "the threshold must be between 1 and 100 percent")
+				return
+			}
+			if defaultAlertRules[i].Minutes == 0 {
+				rule.Minutes = 0
+			} else if rule.Minutes < 1 || rule.Minutes > 1440 {
+				RespondError(w, http.StatusBadRequest, "the duration must be between 1 and 1440 minutes")
+				return
+			}
+			saved[rule.ID] = rule
+		}
+		value, _ := json.Marshal(saved)
+		if _, err := orch.Queries().SetSetting(r.Context(), db.SetSettingParams{Key: alertRulesKey, Value: string(value)}); err != nil {
+			RespondError(w, http.StatusInternalServerError, "could not save the alert rules")
+			return
+		}
+		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			Action: "update_alert_rules", TargetType: "notifications", TargetID: alertRulesKey, TargetName: "Alert rules",
+			Metadata: map[string]any{"rules": saved},
+		})
+		respond(w, r)
+	})
+}

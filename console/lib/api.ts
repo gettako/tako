@@ -328,6 +328,37 @@ export interface ApiSnapshot {
   createdAt: string;
 }
 
+export interface ApiAlertRule {
+  id:
+    | "node_disk"
+    | "node_memory"
+    | "node_offline"
+    | "service_down"
+    | "backup_failed"
+    | "backup_overdue";
+  enabled: boolean;
+  /** Percent. Only on rules that have one, like minutes. */
+  threshold?: number;
+  minutes?: number;
+}
+
+export interface ApiAlertRuleStatus extends ApiAlertRule {
+  /** Names of what it fires for now. */
+  firing: string[];
+  lastFiredAt?: string;
+  lastTarget?: string;
+}
+
+export interface ApiAlerts {
+  rules: ApiAlertRuleStatus[];
+  deliveryFailures: {
+    channel: string;
+    title: string;
+    error: string;
+    failedAt: string;
+  }[];
+}
+
 export interface ApiBackupHealth {
   state: "failed" | "never" | "stale" | "copy_failed" | "ok" | "none";
   scheduled: boolean;
