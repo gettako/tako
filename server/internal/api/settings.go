@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net"
 	"net/http"
 	"regexp"
@@ -193,7 +194,8 @@ type VerifyDomainRequest struct {
 // VerifyDomainResponse describes DNS resolution, A-record matches, and TLS certificate expiration.
 type VerifyDomainResponse struct {
 	Domain        string   `json:"domain"`
-	Valid         bool     `json:"valid"`
+	OK            bool     `json:"ok"`    // the domain points to this cluster
+	Valid         bool     `json:"valid"` // the domain is well formed
 	DnsVerified   bool     `json:"dnsVerified"`
 	ResolvedIPs   []string `json:"resolvedIps"`
 	ExpectedIP    string   `json:"expectedIp"`
@@ -288,7 +290,7 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 			var req UpdateSettingRequest
 			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-				http.Error(w, "invalid request body", http.StatusBadRequest)
+				RespondError(w, http.StatusBadRequest, "invalid request body")
 				return
 			}
 
@@ -300,7 +302,7 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					if err := json.Unmarshal(dsBytes, &ds); err == nil && ds.Domain != "" {
 						clean := cleanDomain(ds.Domain)
 						if !isValidDomain(clean) {
-							http.Error(w, `{"error":"Invalid domain format. Please provide a valid FQDN (e.g. console.example.com)."}`, http.StatusBadRequest)
+							RespondError(w, http.StatusBadRequest, "Invalid domain format. Please provide a valid FQDN (e.g. console.example.com).")
 							return
 						}
 					}
@@ -318,6 +320,9 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				if err := json.Unmarshal([]byte(existing.Value), &existingParsed); err == nil {
 					existingDecrypted := decryptSettingValue(key, existingParsed)
 					req.Value = restoreRedactedValues(req.Value, existingDecrypted)
+					if key == "domain_settings" {
+						req.Value = mergeDomainSettings(req.Value, existingDecrypted)
+					}
 				}
 			}
 
@@ -328,7 +333,7 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			encryptedValue := encryptSettingValue(key, req.Value)
 			valBytes, err := json.Marshal(encryptedValue)
 			if err != nil {
-				http.Error(w, "invalid value serialization", http.StatusBadRequest)
+				RespondError(w, http.StatusBadRequest, "invalid value serialization")
 				return
 			}
 
@@ -337,7 +342,7 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				Value: string(valBytes),
 			})
 			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
 
@@ -380,6 +385,9 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					if err := json.Unmarshal([]byte(existing.Value), &existingParsed); err == nil {
 						existingDecrypted := decryptSettingValue(k, existingParsed)
 						v = restoreRedactedValues(v, existingDecrypted)
+						if k == "domain_settings" {
+							v = mergeDomainSettings(v, existingDecrypted)
+						}
 					}
 				}
 				encryptedVal := encryptSettingValue(k, v)
@@ -414,17 +422,43 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	})
 }
 
+// dropVerifiedState removes what verification found out about the domain in settings.
+func dropVerifiedState(settings map[string]any) {
+	for _, key := range []string{"dnsVerified", "sslActive", "sslStatus", "sslIssuer", "sslExpiresAt", "lastCheckedAt"} {
+		delete(settings, key)
+	}
+}
+
+// mergeDomainSettings lays the saved fields over the stored ones, so a form that sends only its own
+// fields keeps the rest. What was verified holds only for the domain it was verified for.
+func mergeDomainSettings(saved, stored any) any {
+	in, ok := saved.(map[string]any)
+	if !ok {
+		return saved
+	}
+	old, _ := stored.(map[string]any)
+	merged := map[string]any{}
+	maps.Copy(merged, old)
+	maps.Copy(merged, in)
+	before, _ := old["domain"].(string)
+	after, _ := merged["domain"].(string)
+	if cleanDomain(before) != cleanDomain(after) {
+		dropVerifiedState(merged)
+	}
+	return merged
+}
+
 func handleVerifyDomain(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req VerifyDomainRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
+			RespondError(w, http.StatusBadRequest, "invalid request body")
 			return
 		}
 
 		domain := cleanDomain(req.Domain)
 		if domain == "" {
-			http.Error(w, `{"error":"domain is required"}`, http.StatusBadRequest)
+			RespondError(w, http.StatusBadRequest, "domain is required")
 			return
 		}
 
@@ -534,6 +568,7 @@ func handleVerifyDomain(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 		resp := VerifyDomainResponse{
 			Domain:        domain,
+			OK:            dnsVerified,
 			Valid:         true,
 			DnsVerified:   dnsVerified,
 			ResolvedIPs:   resolvedIPs,
@@ -550,6 +585,9 @@ func handleVerifyDomain(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		if existing, err := orch.Queries().GetSetting(r.Context(), "domain_settings"); err == nil && existing.Value != "" {
 			var current map[string]any
 			if err := json.Unmarshal([]byte(existing.Value), &current); err == nil {
+				if stored, _ := current["domain"].(string); cleanDomain(stored) != domain {
+					dropVerifiedState(current)
+				}
 				current["domain"] = domain
 				current["dnsVerified"] = dnsVerified
 				current["sslActive"] = sslActive

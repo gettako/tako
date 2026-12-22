@@ -129,9 +129,8 @@ func collectAlertSamples(ctx context.Context, orch *orchestrator.Orchestrator, r
 			unknown[[2]string{ruleServiceDown, s.ID}] = true // the node's own alert covers it
 			continue
 		}
-		// Anything else is stopped on purpose, being deployed, or was reported as a failed deployment.
-		if (s.Status != "healthy" && s.Status != "unhealthy") || s.MaintenanceMode != 0 {
-			continue
+		if s.Status == "stopped" || s.Status == "maintenance" || s.MaintenanceMode != 0 {
+			continue // down on purpose
 		}
 		problem := ""
 		if pt, ok := orch.GetLatestServiceTelemetry(s.ID, s.Slug); !ok {
@@ -140,6 +139,11 @@ func collectAlertSamples(ctx context.Context, orch *orchestrator.Orchestrator, r
 			problem = "its container keeps restarting"
 		} else if pt.Health == "unhealthy" {
 			problem = "it fails its health check"
+		}
+		// Without a live deployment nothing is expected to run, but only a running container ends an alert.
+		if problem != "" && s.Status != "healthy" && s.Status != "unhealthy" && !orch.HasLiveDeployment(ctx, s.ID) {
+			unknown[[2]string{ruleServiceDown, s.ID}] = true
+			continue
 		}
 		samples = append(samples, alertSample{
 			rule: ruleServiceDown, target: s.ID, name: s.Name, bad: problem != "",

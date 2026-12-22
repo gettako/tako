@@ -33,20 +33,39 @@ d=$FAKE_DIR
 echo "docker $*" >>$d/calls
 case "$1" in
 pull) [ -n "$FAKE_PULL_FAIL" ] && exit 1; exit 0;;
-image) [ -n "$FAKE_NO_ROLLBACK_IMAGE" ] && exit 1; exit 0;;
-tag) case "$3" in *:local) touch $d/restored;; esac; exit 0;;
+tag)
+	case "$2 $3" in tako-*:local\ tako-*:rollback | tako-*:rollback\ tako-*:local) ;; *) exit 64;; esac
+	[ "$FAKE_TAG_FAIL" = "$2" ] && exit 1
+	case "$2" in *:rollback) [ -n "$FAKE_NO_ROLLBACK_IMAGE" ] && exit 1; touch $d/restored;; esac; exit 0;;
 inspect)
+	for last; do :; done
+	case "$last" in tako-server | tako-console | tako-agent) name=${last#tako-};; *) exit 1;; esac
 	case "$*" in
-	*State.Running*) for last; do :; done; [ "$FAKE_BAD" = "${last#tako-}" ] && [ ! -f $d/restored ] && { echo "false 3"; exit 0; }; echo "true 0";;
-	*) echo 172.18.0.2;;
+	*State.Status*) # asked only about the containers a rollback brought back
+		[ "$FAKE_RESTORED_DOWN" = "$name" ] && { echo "exited 0"; exit 0; }
+		[ "$FAKE_RESTORED_LOOPS" = "$name" ] && { echo x >>$d/restarts; echo "running $(wc -l <$d/restarts)"; exit 0; }
+		echo "running 4";; # it restarted long before this update
+	*.Image*) [ "$FAKE_WRONG_IMAGE" = "$name" ] && [ -f $d/restored ] && { echo sha256:new; exit 0; }; echo sha256:old;;
+	*State.Running*) [ "$FAKE_BAD" = "${last#tako-}" ] && [ ! -f $d/restored ] && { echo "false 3"; exit 0; }; echo "true 0";;
+	*.IPAddress*) echo 172.18.0.2;;
+	*) exit 64;;
 	esac;;
 compose)
 	case "$2" in
 	build) [ -n "$FAKE_BUILD_FAIL" ] && exit 1; exit 0;;
 	up) [ -n "$FAKE_PREV_TAG" ] && grep -q ":$FAKE_PREV_TAG" $TAKO_DIR/docker-compose.yml && touch $d/restored
 		case "$*" in *agent*) [ -z "$FAKE_NO_CONFIRM" ] && [ ! -f $d/restored ] && cat $d/known >$FAKE_CONFIRM;; esac; exit 0;;
+	*) exit 64;;
 	esac;;
+*) exit 64;;
 esac
+`
+
+const fakeCurl = `#!/bin/sh
+for last; do :; done
+case "$last" in http://172.18.0.2:8080/health | https://ghcr.io/*) ;; *) exit 64;; esac
+[ -n "$FAKE_RESTORED_UNHEALTHY" ] && [ -f $FAKE_DIR/restored ] && exit 22
+exit 0
 `
 
 func newOTARig(t *testing.T) *otaRig {
@@ -58,7 +77,7 @@ func newOTARig(t *testing.T) *otaRig {
 	must(t, os.MkdirAll(filepath.Join(dir, "src", ".git"), 0o755)) // an install that builds from git has a checkout
 	must(t, os.WriteFile(filepath.Join(bin, "git"), []byte(fakeGit), 0o755))
 	must(t, os.WriteFile(filepath.Join(bin, "docker"), []byte(fakeDocker), 0o755))
-	must(t, os.WriteFile(filepath.Join(bin, "curl"), []byte("#!/bin/sh\nexit 0\n"), 0o755))
+	must(t, os.WriteFile(filepath.Join(bin, "curl"), []byte(fakeCurl), 0o755))
 	must(t, os.WriteFile(filepath.Join(dir, "fake", "head"), []byte("oldoldold\n"), 0o644))
 	must(t, os.WriteFile(filepath.Join(dir, "fake", "known"), []byte("newnewnew\n"), 0o644))
 	return &otaRig{t: t, dir: dir}
@@ -125,8 +144,8 @@ func TestOTAScriptBuildFailureTouchesNothing(t *testing.T) {
 	if exit != 1 || st["state"] != "failed" || !strings.Contains(st["message"], "nothing was restarted") {
 		t.Fatalf("exit %d %v", exit, st)
 	}
-	if strings.Contains(calls, "compose up") || !strings.Contains(calls, "git reset oldoldold") {
-		t.Fatalf("a failed build must not recreate anything and must restore the checkout:\n%s", calls)
+	if strings.Contains(calls, "compose up") || !strings.Contains(calls, "git reset oldoldold") || !strings.Contains(calls, "tag tako-server:rollback tako-server:local") {
+		t.Fatalf("a failed build must not recreate anything and must restore the checkout and the images:\n%s", calls)
 	}
 }
 
@@ -153,6 +172,58 @@ func TestOTAScriptRollsBackWhenAgentNeverReconnects(t *testing.T) {
 	exit, st, _ := r.run("FAKE_NO_CONFIRM=1")
 	if exit != 1 || st["state"] != "rolled_back" || !strings.Contains(st["message"], "agent") {
 		t.Fatalf("exit %d %v", exit, st)
+	}
+}
+
+// #264: a rollback that did not bring the previous build back must not read as rolled_back.
+func TestOTAScriptRollbackIsVerified(t *testing.T) {
+	rigs := map[string]struct {
+		rig func(*testing.T) *otaRig
+		env []string
+	}{
+		"nightly":           {newOTARig, nil},
+		"stable":            {stableRig, []string{"TAG=v0.3.1", "FAKE_PREV_TAG=v0.3.0"}},
+		"stable to nightly": {stableRig, []string{"SWITCH=1", "FAKE_PREV_TAG=v0.3.0"}},
+		"nightly to stable": {nightlyComposeRig, []string{"SWITCH=1", "TAG=v0.3.1"}},
+	}
+	for name, c := range rigs {
+		for env, want := range map[string]string{
+			"FAKE_RESTORED_DOWN=console": "console is not running",
+			"FAKE_RESTORED_LOOPS=server": "server keeps restarting",
+			"FAKE_RESTORED_UNHEALTHY=1":  "does not answer its health check",
+			"FAKE_WRONG_IMAGE=console":   "console does not run its previous image",
+		} {
+			t.Run(name+"/"+env, func(t *testing.T) {
+				exit, st, calls := c.rig(t).run(append([]string{"FAKE_BAD=console", env}, c.env...)...)
+				if exit != 2 || st["state"] != "failed" || !strings.Contains(st["message"], want) {
+					t.Errorf("exit %d %v\n%s", exit, st, calls)
+				}
+			})
+		}
+	}
+}
+
+// #264: without the previous image there is nothing to go back to, and the script has to say so.
+func TestOTAScriptMissingRollbackImageIsLoud(t *testing.T) {
+	for name, c := range map[string]struct {
+		rig func(*testing.T) *otaRig
+		env []string
+	}{
+		"nightly":           {newOTARig, nil},
+		"nightly to stable": {nightlyComposeRig, []string{"SWITCH=1", "TAG=v0.3.1"}},
+	} {
+		t.Run(name+"/cannot be kept", func(t *testing.T) {
+			exit, st, calls := c.rig(t).run(append([]string{"FAKE_TAG_FAIL=tako-console:local"}, c.env...)...)
+			if exit != 1 || st["state"] != "failed" || !strings.Contains(st["message"], "nothing was restarted") || strings.Contains(calls, "compose") {
+				t.Errorf("exit %d %v\n%s", exit, st, calls)
+			}
+		})
+		t.Run(name+"/gone when needed", func(t *testing.T) {
+			exit, st, calls := c.rig(t).run(append([]string{"FAKE_BAD=console", "FAKE_TAG_FAIL=tako-console:rollback"}, c.env...)...)
+			if exit != 2 || st["state"] != "failed" || !strings.Contains(st["message"], "image of console is gone") || strings.Contains(calls, "--no-deps server console agent") {
+				t.Errorf("exit %d %v\n%s", exit, st, calls)
+			}
+		})
 	}
 }
 

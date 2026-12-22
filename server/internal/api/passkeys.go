@@ -412,6 +412,7 @@ func handlePasskeyLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		orch.RegisterUserSession(token, user, sessionMeta(r))
 		setSessionCookie(w, r, token)
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			ActorID: user.ID, ActorName: user.Name, ActorEmail: user.Email,
 			Action: "login_passkey", TargetType: "user", TargetID: user.ID, TargetName: user.Email,
 		})
 

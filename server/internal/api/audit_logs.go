@@ -43,11 +43,6 @@ func mapAuditLogToResponse(log db.AuditLog, avatars map[string]int64) AuditLogRe
 		meta = make(map[string]interface{})
 	}
 
-	ip := strings.TrimSpace(log.IpAddress)
-	if ip == "" {
-		ip = "127.0.0.1"
-	}
-
 	// Only an uploaded avatar is linked; otherwise the console draws initials.
 	avatarURL := ""
 	if v, ok := avatars[log.ActorID]; ok && log.ActorID != "" {
@@ -67,7 +62,7 @@ func mapAuditLogToResponse(log db.AuditLog, avatars map[string]int64) AuditLogRe
 		TargetID:   log.TargetID,
 		TargetName: log.TargetName,
 		Metadata:   meta,
-		IPAddress:  ip,
+		IPAddress:  strings.TrimSpace(log.IpAddress),
 		Timestamp:  log.Timestamp.Format("2006-01-02T15:04:05Z07:00"),
 	}
 }

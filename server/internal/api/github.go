@@ -659,6 +659,7 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 		http.Error(w, "invalid or missing signature", http.StatusUnauthorized)
 		return
 	}
+	r = r.WithContext(orchestrator.WithAuditActor(r.Context(), orchestrator.AuditActor{ID: "github", Name: "GitHub"}))
 
 	if event == "ping" {
 		w.Header().Set("Content-Type", "application/json")
@@ -898,12 +899,6 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 					// Trigger automated deployment
 					dep, depErr := orch.TriggerDeployWithParams(r.Context(), s.ID, refName, commitHash)
 					if depErr == nil {
-						_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-							Action:     "github_push_deploy",
-							TargetType: "service",
-							TargetID:   s.ID,
-							TargetName: s.Name,
-						})
 						deployedList = append(deployedList, map[string]any{
 							"serviceId":    s.ID,
 							"deploymentId": dep.ID,

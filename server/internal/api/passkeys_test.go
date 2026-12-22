@@ -255,6 +255,27 @@ func TestPasskeyRegisterAndLoginWithBitwarden(t *testing.T) {
 	}
 }
 
+// #310: the login itself is made by the owner of the passkey.
+func TestPasskeyLoginIsAuditedAsItsOwner(t *testing.T) {
+	e := newPasskeyEnv(t)
+	bob, token := e.user("usr-bob", "bob@example.com", "member")
+	key := newSoftKey(t)
+	key.userID = bob.ID
+	if w := e.register(token, key, "Laptop"); w.Code != http.StatusCreated {
+		t.Fatalf("register: %d %s", w.Code, w.Body)
+	}
+	if w := e.login(func(c string) json.RawMessage { return key.assert(t, c) }); w.Code != http.StatusOK {
+		t.Fatalf("login: %d %s", w.Code, w.Body)
+	}
+	logs, err := e.orch.Queries().ListAuditLogs(context.Background(), db.ListAuditLogsParams{Limit: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(logs) != 1 || logs[0].Action != "login_passkey" || logs[0].ActorID != bob.ID || logs[0].ActorName != bob.Name || logs[0].ActorEmail != bob.Email {
+		t.Fatalf("audit = %+v", logs)
+	}
+}
+
 func TestPasskeyLoginRejectsWhatIsNotAValidAssertion(t *testing.T) {
 	e := newPasskeyEnv(t)
 	_, token := e.user("usr-bob", "bob@gettako.dev", "member")

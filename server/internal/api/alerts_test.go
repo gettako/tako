@@ -156,6 +156,53 @@ func TestServiceDownAlert(t *testing.T) {
 	rig.expect(rig.titles, "Service healthy is running again")
 }
 
+// #283: a failed redeploy of a dead service is not a recovery.
+func TestServiceDownAlertSurvivesAFailedDeploy(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, status) VALUES ('s', 'p', 'n1', 'web', 'web', 'healthy')`)
+	rig.exec(`INSERT INTO deployments (id, service_id, status) VALUES ('d', 's', 'live')`)
+	rig.expect(rig.run(8), "Service web is down")
+	for _, status := range []string{"deploying", "error"} {
+		rig.exec(`UPDATE services SET status = ?`, status)
+		rig.expect(rig.run(30))
+		if firing := rig.rule(ruleServiceDown).Firing; !slices.Equal(firing, []string{"web"}) {
+			t.Fatalf("firing while %s = %v", status, firing)
+		}
+	}
+	rig.heartbeat("web", "running", "healthy")
+	rig.expect(rig.run(3), "Service web is running again")
+}
+
+// #283: the container can also die while the status already says error.
+func TestServiceInErrorCanAlert(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	for _, slug := range []string{"web", "web-api"} {
+		rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, status) VALUES (?, 'p', 'n1', ?, ?, 'error')`, slug, slug, slug)
+		rig.exec(`INSERT INTO deployments (id, service_id, status) VALUES (?, ?, 'live')`, "dep-"+slug, slug)
+	}
+	rig.heartbeat("web", "running", "healthy") // its deploy failed, but the previous container still serves
+	rig.expect(rig.run(8), "Service web-api is down: it has no running container")
+
+	rig.exec(`UPDATE services SET status = 'stopped'`)
+	rig.expect(rig.run(3))
+	if firing := rig.rule(ruleServiceDown).Firing; len(firing) != 0 {
+		t.Fatalf("a service stopped on purpose still fires: %v", firing)
+	}
+}
+
+func (r *alertRig) heartbeat(slug, state, health string) {
+	r.t.Helper()
+	_, err := r.orch.Heartbeat(context.Background(), &takov1.HeartbeatRequest{
+		NodeId: "n1", DiskUsedGb: 50, MemoryUsedMb: 500,
+		Containers: []*takov1.ContainerTelemetry{{Name: "tako-app-" + slug, ServiceSlug: slug, State: state, Health: health}},
+	})
+	if err != nil {
+		r.t.Fatal(err)
+	}
+}
+
 func TestBackupAlerts(t *testing.T) {
 	rig := newAlertRig(t)
 	rig.set("backup_schedule", map[string]any{"enabled": true, "frequency": "daily"})
