@@ -160,6 +160,17 @@ test("the settings overview does not count a list that failed as empty", async (
   await expect(page.getByText("0 Snapshots Retained")).toHaveCount(0)
 })
 
+test("the settings overview does not call unread invites none", async ({
+  page,
+}) => {
+  await failOn(page, "GET", "**/api/v1/settings")
+  await page.goto("/settings")
+  await expect(
+    page.getByRole("button", { name: "Configure Team" })
+  ).toContainText("Could not load")
+  await expect(page.getByText("No pending invites")).toHaveCount(0)
+})
+
 // #325: the plan came from the console, not from the server.
 test("a service without a backup plan shows no plan", async ({ page }) => {
   await page.goto(servicePage)

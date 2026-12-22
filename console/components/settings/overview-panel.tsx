@@ -90,7 +90,8 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
   const usersQuery = useUsers()
   const { data: users = [] } = usersQuery
-  const { data: invites = [] } = useUserInvites()
+  const invitesQuery = useUserInvites()
+  const { data: invites = [] } = invitesQuery
   const registriesQuery = useRegistries()
   const { data: registries = [] } = registriesQuery
   const snapshotsQuery = useSnapshots()
@@ -249,6 +250,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       status: invites.length > 0 ? "warning" : "healthy",
       statusText: invites.length > 0 ? `${invites.length} Pending` : "Ready",
       ...notLoaded(usersQuery),
+      ...notLoaded(invitesQuery),
       actionLabel: "Manage team",
     },
     {
