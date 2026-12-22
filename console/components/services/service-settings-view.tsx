@@ -1292,7 +1292,9 @@ export function ServiceSettingsView({
                       </span>
                     </div>
                     <span className="font-mono text-xs font-semibold text-primary">
-                      Limit: {specs.cpuLimit} vCPU
+                      {specs.cpuLimit > 0
+                        ? `Limit: ${specs.cpuLimit} vCPU`
+                        : "No limit"}
                     </span>
                   </div>
 
@@ -1332,7 +1334,9 @@ export function ServiceSettingsView({
                       </span>
                     </div>
                     <span className="font-mono text-xs font-semibold text-emerald-500">
-                      Limit: {specs.memoryLimitMb} MB
+                      {specs.memoryLimitMb > 0
+                        ? `Limit: ${specs.memoryLimitMb} MB`
+                        : "No limit"}
                     </span>
                   </div>
 

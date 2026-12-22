@@ -499,3 +499,74 @@ test("a tab holds one event stream", async ({ page }) => {
     ).toEqual(["/api/v1/events/nodes"])
   }
 })
+
+// #246: a service without a memory limit was measured against one of 1024 MB, or said "0 MB".
+test("a service without a memory limit states none", async ({ page }) => {
+  await mockApi(page)
+  const open = {
+    ...MOCK_SERVICE,
+    limits: { cpuCores: 0, memoryMb: 0, swapMb: 0 },
+  }
+  await answerOn(page, "GET", "**/api/v1/services", [open])
+  await answerOn(page, "GET", `**/api/v1/services/${MOCK_SERVICE.id}`, open)
+  await answerOn(
+    page,
+    "GET",
+    "**/api/v1/services/*/metrics?*",
+    [0, 1].map((minute) => ({
+      timestamp: new Date(Date.now() - minute * 60_000).toISOString(),
+      cpu: 1,
+      memory: 300,
+      memoryPercent: 0,
+      networkRx: 0,
+      networkTx: 0,
+    }))
+  )
+  await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
+  await page.getByRole("button", { name: "Memory", exact: true }).click()
+  await page.locator("svg rect.cursor-crosshair").last().hover()
+  await expect(page.getByText("Memory: 300 MB", { exact: true })).toBeVisible()
+
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /CPU & Memory/ }).click()
+  await expect(page.getByText("No limit", { exact: true })).toHaveCount(2)
+  await expect(page.getByText(/Limit: 0/)).toHaveCount(0)
+})
+
+test("everything on a node card stays inside it", async ({ page }) => {
+  await mockApi(page)
+  const nodes = ["a", "b", "c", "d"].map((id) => ({
+    ...MOCK_NODE,
+    id,
+    name: `worker-${id}`,
+    role: "worker",
+    ipAddress: "203.113.110.210",
+    agentVersion: "nightly+054bd85",
+    agentBuild: "behind",
+  }))
+  await answerOn(page, "GET", "**/api/v1/nodes", nodes)
+  await page.route("**/api/v1/events/nodes", (route) =>
+    route.fulfill({
+      contentType: "text/event-stream",
+      body: `event: snapshot\ndata: ${JSON.stringify(nodes)}\n\n`,
+    })
+  )
+  await page.goto("/nodes")
+  const badge = page.getByRole("button", { name: "behind master, update" })
+  await expect(badge).toHaveCount(4)
+  for (const width of [320, 375, 768, 1024, 1280, 1536]) {
+    await page.setViewportSize({ width, height: 900 })
+    const spill = await badge.evaluateAll((badges) =>
+      badges.map((element) => {
+        const card = element.closest(".group")!
+        const right = Math.max(
+          ...[...card.querySelectorAll("*")].map(
+            (child) => child.getBoundingClientRect().right
+          )
+        )
+        return Math.round(right - card.getBoundingClientRect().right)
+      })
+    )
+    expect(Math.max(...spill), `at ${width} px`).toBeLessThanOrEqual(0)
+  }
+})

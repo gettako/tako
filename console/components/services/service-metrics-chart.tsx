@@ -32,7 +32,6 @@ interface ServicePoint {
   time: string
   cpu: number
   memoryMb: number
-  memoryPercent: number
   networkRx: number
   networkTx: number
 }
@@ -41,7 +40,7 @@ export function ServiceMetricsChart({
   serviceId,
   serviceSlug,
   cpuLimit = 1.0,
-  memoryLimitMb = 1024,
+  memoryLimitMb = 0,
 }: ServiceMetricsChartProps) {
   const [range, setRange] = React.useState<TimeRange>("1h")
   const [mode, setMode] = React.useState<MetricMode>("cpu")
@@ -88,17 +87,11 @@ export function ServiceMetricsChart({
           time: timeStr,
           cpu: Math.max(0, Math.round(p.cpu * 100) / 100),
           memoryMb: Math.max(0, p.memory),
-          memoryPercent:
-            p.memoryPercent ??
-            Math.min(
-              100,
-              Math.round((p.memory / (memoryLimitMb || 1024)) * 100)
-            ),
           networkRx: Math.max(0, Math.round(p.networkRx * 10) / 10),
           networkTx: Math.max(0, Math.round(p.networkTx * 10) / 10),
         }
       }),
-    [rawMetrics, memoryLimitMb]
+    [rawMetrics]
   )
 
   // Extract values based on active mode
@@ -468,7 +461,7 @@ export function ServiceMetricsChart({
             <div className="font-bold text-foreground">
               {mode === "cpu" && `CPU: ${activePoint.cpu}%`}
               {mode === "memory" &&
-                `Memory: ${activePoint.memoryMb} MB (${activePoint.memoryPercent}%)`}
+                `Memory: ${activePoint.memoryMb} MB${memoryLimitMb > 0 ? ` (${Math.round((activePoint.memoryMb / memoryLimitMb) * 100)}%)` : ""}`}
               {mode === "network" &&
                 `RX: ${activePoint.networkRx} KB/s • TX: ${activePoint.networkTx} KB/s`}
             </div>
