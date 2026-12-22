@@ -20,6 +20,10 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - **Stopping, starting, restarting or maintenance on an offline node answers 502** and leaves the status as it was. It used to say it worked. (#256, #270)
 - **A rollback restores the Compose file, Dockerfile settings, volumes and ports of that deployment,** and only a deployment that once was live can be restored. An edit that failed to deploy is replaced by the restored version. (#260, #261)
 - **Disconnecting GitHub disconnects every account of the App,** and the dialog lists them. A GitHub App setup must be finished in the browser tab that started it. (#305, #314)
+- **An update that cannot go back safely says so.** It ends as `failed` instead of `rolled_back` when the previous version does not really run again, and it does not start when the current image cannot be kept. The first update after this release still uses the old script. (#264)
+- **Verifying the console domain can fail now.** It used to report success whatever the lookup said. A domain behind a DNS proxy such as Cloudflare's does not verify. (#309)
+- **The audit log names who really did something.** GitHub, Tako itself and requests without a session are no longer recorded as an administrator, and `github_push_deploy` entries are gone because `deploy_service` already covers them. Older entries stay as they are. (#310)
+- **Alerts for a service that is down last until it runs again.** A service in `error` that has a live deployment now alerts too. (#283)
 
 ### Fixed
 - **Cluster snapshots are complete or fail.** A full disk no longer leaves a broken archive that counts as a backup, and two snapshots in the same second no longer overwrite each other. (#259)
@@ -30,6 +34,9 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - Repository and branch edits of a service are saved. (#303)
 - A failed read of the settings no longer clears GitHub connections or repositories. (#306)
 - A failed GitHub sync shows an error. (#307)
+- Saving the console domain keeps its certificate state and Cloudflare token, and a failed save shows an error. (#309)
+- *Your activity* in the profile lists only your own entries, taken from the latest 200 of the audit log. (#310)
+- The console shows why stopping, starting or restarting a service was refused, and says so when a domain change is saved but not live on the node yet. (#256, #257)
 - A failed scheduled snapshot waits an hour before the next try, not a minute. (#287)
 - Saving the backup schedule keeps the time of the last snapshot, and a finished snapshot keeps the edited schedule. (#297, #340)
 - A service backup without a bucket no longer claims it was uploaded. (#289)
