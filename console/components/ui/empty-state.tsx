@@ -38,7 +38,7 @@ export function EmptyState({
         <Icon className="size-6 text-foreground/80" aria-hidden="true" />
       </div>
 
-      <h3 className="text-sm font-semibold mt-4 text-foreground">{title}</h3>
+      <h3 className="mt-4 text-sm font-semibold text-foreground">{title}</h3>
 
       <p className="mt-1.5 max-w-sm text-sm leading-normal text-muted-foreground">
         {description}

@@ -7,9 +7,7 @@ test.describe("Login", () => {
     await mockApi(page, { authenticated: false })
     await page.goto("/login")
 
-    await expect(
-      page.getByRole("heading", { name: "Sign in" })
-    ).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
 
     await page
       .getByRole("button", { name: /sign in|login/i })

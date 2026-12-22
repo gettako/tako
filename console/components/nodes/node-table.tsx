@@ -75,9 +75,9 @@ export function NodeTable({
   }
 
   return (
-    <div className="overflow-x-auto border border-border bg-card tk-enter">
+    <div className="tk-enter overflow-x-auto border border-border bg-card">
       <table className="w-full text-left text-xs whitespace-nowrap">
-        <thead className="tk-label border-b border-border text-muted-foreground">
+        <thead className="border-b border-border tk-label text-muted-foreground">
           <tr>
             <th className="px-2.5 py-3">Node</th>
             <th className="px-2.5 py-3">Role</th>
@@ -135,10 +135,7 @@ export function NodeTable({
                 >
                   <div className="inline-flex items-center gap-1.5 border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs">
                     <span
-                      className={cn(
-                        "size-1.5",
-                        activeStatusDotClass(isOnline)
-                      )}
+                      className={cn("size-1.5", activeStatusDotClass(isOnline))}
                     />
                     <span className="capitalize">{node.status}</span>
                   </div>

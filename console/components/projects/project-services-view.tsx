@@ -3,7 +3,14 @@
 import * as React from "react"
 import Link from "next/link"
 import { PageHeader } from "@/components/layout/page-header"
-import { ArrowLeft, FolderGit2, Layers, Pencil, Search, Trash2 } from "lucide-react"
+import {
+  ArrowLeft,
+  FolderGit2,
+  Layers,
+  Pencil,
+  Search,
+  Trash2,
+} from "lucide-react"
 
 import { EditProjectDialog } from "@/components/projects/edit-project-dialog"
 import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog"
@@ -106,7 +113,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
   if (!project) {
     if (isProjectPending) {
       return (
-        <div className="flex h-64 items-center justify-center border border-border bg-card tk-enter">
+        <div className="tk-enter flex h-64 items-center justify-center border border-border bg-card">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
             <span className="size-2 animate-pulse bg-emerald-500" />
             Loading project...
@@ -150,12 +157,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
         title={project.name}
         description={project.description}
         badge={
-          <span
-            className={cn(
-              "tk-label border px-2 py-0.5",
-              envStyles
-            )}
-          >
+          <span className={cn("border px-2 py-0.5 tk-label", envStyles)}>
             {project.environment}
           </span>
         }
@@ -197,9 +199,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
         <div className="flex flex-col gap-3 border border-border bg-card/60 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
           {/* Quick status filters */}
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
-            <span className="tk-label mr-1 text-muted-foreground">
-              Health:
-            </span>
+            <span className="mr-1 tk-label text-muted-foreground">Health:</span>
             <button
               type="button"
               onClick={() => setStatusFilter("all")}

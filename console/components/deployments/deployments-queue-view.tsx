@@ -160,7 +160,7 @@ export function DeploymentsQueueView() {
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Active Builds</span>
           </div>
-          <div className="mt-2 font-heading tabular-nums text-2xl font-bold text-foreground">
+          <div className="mt-2 font-heading text-2xl font-bold text-foreground tabular-nums">
             {activeBuilding.length}
           </div>
           <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
@@ -172,7 +172,7 @@ export function DeploymentsQueueView() {
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Queued</span>
           </div>
-          <div className="mt-2 font-heading tabular-nums text-2xl font-bold text-foreground">
+          <div className="mt-2 font-heading text-2xl font-bold text-foreground tabular-nums">
             {queuedItems.length}
           </div>
           <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
@@ -184,7 +184,7 @@ export function DeploymentsQueueView() {
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Recent deployments</span>
           </div>
-          <div className="mt-2 font-heading tabular-nums text-2xl font-bold text-foreground">
+          <div className="mt-2 font-heading text-2xl font-bold text-foreground tabular-nums">
             {recent.length}
           </div>
           <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
@@ -215,7 +215,7 @@ export function DeploymentsQueueView() {
       )}
 
       {/* Active Deployment Queue */}
-      <div className="overflow-hidden border border-border bg-card tk-enter">
+      <div className="tk-enter overflow-hidden border border-border bg-card">
         <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
@@ -247,7 +247,7 @@ export function DeploymentsQueueView() {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-xs">
-            <thead className="tk-label border-b border-border text-muted-foreground">
+            <thead className="border-b border-border tk-label text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Service / Project</th>
                 <th className="px-4 py-2.5 font-semibold">Node</th>
@@ -359,7 +359,7 @@ export function DeploymentsQueueView() {
       </div>
 
       {/* Recent Deployments Across Cluster */}
-      <div className="overflow-hidden border border-border bg-card tk-enter">
+      <div className="tk-enter overflow-hidden border border-border bg-card">
         <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
@@ -407,7 +407,7 @@ export function DeploymentsQueueView() {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-xs">
-            <thead className="tk-label border-b border-border text-muted-foreground">
+            <thead className="border-b border-border tk-label text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Service</th>
                 <th className="px-4 py-2.5 font-semibold">Commit / Message</th>
@@ -473,10 +473,7 @@ export function DeploymentsQueueView() {
                             <Loader2 className="size-3 animate-spin" />
                           ) : (
                             <span
-                              className={cn(
-                                "size-1.5",
-                                statusMeta.dotClass
-                              )}
+                              className={cn("size-1.5", statusMeta.dotClass)}
                             />
                           )}
                           <span>{statusMeta.label}</span>

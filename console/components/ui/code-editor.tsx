@@ -107,7 +107,7 @@ export function CodeEditor({
               {title}
             </span>
           )}
-          <span className="tk-label border border-border/80 bg-background/80 px-1.5 py-0.5 text-muted-foreground">
+          <span className="border border-border/80 bg-background/80 px-1.5 py-0.5 tk-label text-muted-foreground">
             {language}
           </span>
         </div>

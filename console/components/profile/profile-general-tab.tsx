@@ -147,11 +147,11 @@ export function ProfileGeneralTab() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-4 border border-border bg-card tk-enter p-5">
+      <div className="tk-enter space-y-4 border border-border bg-card p-5">
         {/* Card Header */}
         <div className="flex items-center justify-between border-b border-border pb-3">
           <div>
-            <h2 className="text-sm font-semibold flex items-center gap-2 text-foreground">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <User className="size-4 text-primary" />
               <span>Profile</span>
             </h2>
@@ -220,10 +220,7 @@ export function ProfileGeneralTab() {
                       required
                     />
                   </div>
-                  <FieldError
-                    id="operator-handle-error"
-                    className="text-xs"
-                  >
+                  <FieldError id="operator-handle-error" className="text-xs">
                     {errors.handle}
                   </FieldError>
                 </Field>
@@ -276,10 +273,7 @@ export function ProfileGeneralTab() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   Used for timestamps in the console.
                 </p>
-                <FieldError
-                  id="operator-timezone-error"
-                  className="text-xs"
-                >
+                <FieldError id="operator-timezone-error" className="text-xs">
                   {errors.timezone}
                 </FieldError>
               </Field>
@@ -319,7 +313,7 @@ export function ProfileGeneralTab() {
               {/* Active Scopes: what RequireAdmin unlocks on the server */}
               {currentUser.role === "admin" && (
                 <div className="space-y-1.5 font-mono text-xs">
-                  <span className="tk-label block text-muted-foreground">
+                  <span className="block tk-label text-muted-foreground">
                     Admins can
                   </span>
                   <ul className="space-y-1.5 text-xs text-muted-foreground">

@@ -188,7 +188,7 @@ export function ServiceMetricsChart({
       : null
 
   return (
-    <div className="border border-border bg-card tk-enter">
+    <div className="tk-enter border border-border bg-card">
       {/* Header and Controls */}
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">

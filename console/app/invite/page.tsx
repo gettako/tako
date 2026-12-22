@@ -92,7 +92,7 @@ function InviteFormContent() {
           </p>
         </div>
 
-        <div className="border border-border bg-card tk-enter p-6">
+        <div className="tk-enter border border-border bg-card p-6">
           {isSuccess ? (
             <div className="flex flex-col items-center space-y-3 py-4 text-center">
               <CheckCircle2 className="size-10 animate-in text-emerald-500 duration-240 slide-in-from-bottom-1" />
@@ -127,9 +127,7 @@ function InviteFormContent() {
                     placeholder="tok_..."
                     required
                   />
-                  <FieldError className="text-xs">
-                    {errors.token}
-                  </FieldError>
+                  <FieldError className="text-xs">{errors.token}</FieldError>
                 </Field>
 
                 <Field data-invalid={Boolean(errors.name)}>
@@ -163,9 +161,7 @@ function InviteFormContent() {
                     placeholder="you@example.com"
                     required
                   />
-                  <FieldError className="text-xs">
-                    {errors.email}
-                  </FieldError>
+                  <FieldError className="text-xs">{errors.email}</FieldError>
                 </Field>
 
                 <Field data-invalid={Boolean(errors.password)}>
@@ -182,9 +178,7 @@ function InviteFormContent() {
                     placeholder="••••••••••••"
                     required
                   />
-                  <FieldError className="text-xs">
-                    {errors.password}
-                  </FieldError>
+                  <FieldError className="text-xs">{errors.password}</FieldError>
                 </Field>
 
                 <Button

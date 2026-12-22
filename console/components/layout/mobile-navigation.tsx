@@ -56,7 +56,7 @@ export function MobileNavigation({
         <nav className="mt-4 space-y-4">
           {sidebarNavigationGroups.map((group) => (
             <div key={group.title} className="space-y-1">
-              <div className="tk-label px-3 pb-1 text-muted-foreground">
+              <div className="px-3 pb-1 tk-label text-muted-foreground">
                 {group.title}
               </div>
               {group.items.map((item) => {

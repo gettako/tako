@@ -62,7 +62,7 @@ export function ProfileHeader() {
   }
 
   return (
-    <div className="border border-border bg-card tk-enter p-6">
+    <div className="tk-enter border border-border bg-card p-6">
       <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           {/* Avatar Block */}

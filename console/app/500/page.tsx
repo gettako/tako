@@ -15,8 +15,7 @@ export default function InternalErrorPage() {
       description="Something failed in the console. Containers on your nodes keep running."
       diagnosticInfo={{
         digest: "ERR_500",
-        message:
-          "The request timed out.",
+        message: "The request timed out.",
       }}
     />
   )

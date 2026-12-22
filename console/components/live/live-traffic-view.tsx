@@ -258,9 +258,7 @@ export function LiveTrafficView() {
             <TakoLogo className="size-5.5 shrink-0 sm:size-6" />
             <div className="flex flex-col">
               <div className="flex items-center gap-1">
-                <span className="tk-label text-foreground">
-                  Live
-                </span>
+                <span className="tk-label text-foreground">Live</span>
                 <span className="flex size-1.5 animate-pulse bg-emerald-500" />
               </div>
               <span className="hidden font-mono text-[9.5px] text-muted-foreground xl:inline">
@@ -340,11 +338,7 @@ export function LiveTrafficView() {
                 ? "border-border bg-muted font-semibold text-primary"
                 : "text-foreground hover:bg-muted"
             )}
-            title={
-              isNocMode
-                ? "Exit full-screen map"
-                : "Full-screen map"
-            }
+            title={isNocMode ? "Exit full-screen map" : "Full-screen map"}
           >
             <Tv className="size-3.5" />
             <span className="hidden md:inline">Full-screen</span>
@@ -376,11 +370,7 @@ export function LiveTrafficView() {
             variant="outline"
             onClick={() => setIsStreaming((prev) => !prev)}
             className="h-8 gap-1 px-2 text-xs font-medium text-foreground hover:bg-muted sm:px-2.5"
-            title={
-              isStreaming
-                ? "Pause live updates"
-                : "Resume live updates"
-            }
+            title={isStreaming ? "Pause live updates" : "Resume live updates"}
           >
             {isStreaming ? (
               <>

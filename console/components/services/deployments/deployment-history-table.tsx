@@ -84,7 +84,7 @@ export function DeploymentHistoryTable({
   }, [deployments, searchQuery, statusFilter])
 
   return (
-    <div className="overflow-hidden border border-border bg-card tk-enter">
+    <div className="tk-enter overflow-hidden border border-border bg-card">
       {/* Table Toolbar */}
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
@@ -169,7 +169,7 @@ export function DeploymentHistoryTable({
       {/* Table Structure */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="tk-label border-b border-border text-muted-foreground">
+          <thead className="border-b border-border tk-label text-muted-foreground">
             <tr>
               <th className="w-[180px] px-4 py-3 font-semibold">Commit</th>
               <th className="px-4 py-3 font-semibold">Message & Trigger</th>
@@ -264,7 +264,7 @@ export function DeploymentHistoryTable({
                               : dep.commitHash}
                           </span>
                           {dep.isRollback && (
-                            <span className="tk-label border border-amber-500/30 bg-amber-500/10 px-1.5 py-0 text-amber-500">
+                            <span className="border border-amber-500/30 bg-amber-500/10 px-1.5 py-0 tk-label text-amber-500">
                               Rollback
                             </span>
                           )}
@@ -317,10 +317,7 @@ export function DeploymentHistoryTable({
                             <History className="size-3" />
                           ) : (
                             <span
-                              className={cn(
-                                "size-1.5",
-                                statusMeta.dotClass
-                              )}
+                              className={cn("size-1.5", statusMeta.dotClass)}
                             />
                           )}
                           <span>{statusMeta.label}</span>
@@ -419,7 +416,8 @@ export function DeploymentHistoryTable({
       {/* Table Footer */}
       <div className="flex flex-col gap-2 border-t border-border bg-muted/10 px-4 py-2.5 font-mono text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <span>
-          Showing {filteredDeployments.length} of {deployments.length} deployments
+          Showing {filteredDeployments.length} of {deployments.length}{" "}
+          deployments
         </span>
         {selectedDeploymentId && (
           <span className="text-xs text-primary">

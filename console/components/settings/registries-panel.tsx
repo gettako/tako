@@ -108,7 +108,7 @@ export function RegistriesPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-5 border border-border bg-card tk-enter p-5 sm:p-6">
+      <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={Boxes}
           title="Private Container Registries"
@@ -314,10 +314,7 @@ export function RegistriesPanel() {
                   }
                   className="font-mono text-xs"
                 />
-                <FieldError
-                  id="registry-username-error"
-                  className="text-xs"
-                >
+                <FieldError id="registry-username-error" className="text-xs">
                   {errors.username}
                 </FieldError>
               </Field>
@@ -340,10 +337,7 @@ export function RegistriesPanel() {
                   }
                   className="font-mono text-xs"
                 />
-                <FieldError
-                  id="registry-password-error"
-                  className="text-xs"
-                >
+                <FieldError id="registry-password-error" className="text-xs">
                   {errors.password}
                 </FieldError>
               </Field>
@@ -381,8 +375,8 @@ export function RegistriesPanel() {
             </DialogTitle>
             <DialogDescription className="pt-1 text-xs leading-relaxed">
               Are you sure you want to remove &ldquo;{registryToDelete?.name}
-              &rdquo;? Agents will no longer be able to pull images
-              using these credentials.
+              &rdquo;? Agents will no longer be able to pull images using these
+              credentials.
             </DialogDescription>
           </DialogHeader>
 

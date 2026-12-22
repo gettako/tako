@@ -319,16 +319,16 @@ body {
     stroke-width: 1.5;
   }
   svg.lucide:is(
-    [class~="size-5"],
-    [class~="size-6"],
-    [class~="size-7"],
-    [class~="size-8"],
-    [class~="size-9"],
-    [class~="size-10"],
-    [class~="size-12"],
-    [class~="size-14"],
-    [class~="size-16"]
-  ):not([class*="stroke-"]) {
+      [class~="size-5"],
+      [class~="size-6"],
+      [class~="size-7"],
+      [class~="size-8"],
+      [class~="size-9"],
+      [class~="size-10"],
+      [class~="size-12"],
+      [class~="size-14"],
+      [class~="size-16"]
+    ):not([class*="stroke-"]) {
     stroke-width: 1.75;
   }
   html {
@@ -481,7 +481,6 @@ body {
     padding-right: 1.5rem;
   }
 }
-
 
 /* Tables and the sidebar read at 13px. */
 table,

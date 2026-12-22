@@ -52,7 +52,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
     .join(", ")
 
   return (
-    <div className="group relative flex flex-col justify-between border border-border bg-card tk-enter p-4.5 transition-all hover:border-primary/50">
+    <div className="group tk-enter relative flex flex-col justify-between border border-border bg-card p-4.5 transition-all hover:border-primary/50">
       <div className="min-w-0">
         {/* Top Header */}
         <div className="flex items-start justify-between gap-2.5">

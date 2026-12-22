@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (status === "error") {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background p-6">
-        <div className="max-w-md space-y-2 border border-destructive/30 bg-card tk-enter p-5 text-center">
+        <div className="tk-enter max-w-md space-y-2 border border-destructive/30 bg-card p-5 text-center">
           <p className="text-sm font-semibold text-foreground">
             Master unavailable
           </p>

@@ -193,8 +193,6 @@ export function SettingsView() {
             {activeSection === SETTINGS_SECTION.NOTIFICATIONS && (
               <NotificationsPanel />
             )}
-
-
           </motion.div>
         </main>
       </div>

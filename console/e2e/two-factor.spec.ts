@@ -79,9 +79,7 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
     // Enter valid code -> enabled
     await page.getByLabel("Verify 6-Digit Authenticator Code").fill("123456")
     await page.getByRole("button", { name: "Verify & Activate" }).click()
-    await expect(
-      page.getByText("2FA is on")
-    ).toBeVisible()
+    await expect(page.getByText("2FA is on")).toBeVisible()
 
     // Wait for modal to close, then disable with TOTP code
     await expect(

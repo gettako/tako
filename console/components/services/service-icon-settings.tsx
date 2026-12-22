@@ -36,7 +36,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-4 border border-border bg-card tk-enter p-5 sm:p-6">
+    <div className="tk-enter flex flex-wrap items-center gap-4 border border-border bg-card p-5 sm:p-6">
       <div className="flex size-12 shrink-0 items-center justify-center border border-border bg-muted/40">
         <ServiceIcon service={service} className="size-8" />
       </div>

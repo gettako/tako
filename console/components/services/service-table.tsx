@@ -27,9 +27,9 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
   const { triggerDeploy, activeDeployingId, nodes } = usePlatformData()
 
   return (
-    <div className="overflow-x-auto border border-border bg-card tk-enter">
+    <div className="tk-enter overflow-x-auto border border-border bg-card">
       <table className="w-full text-left text-xs">
-        <thead className="tk-label border-b border-border text-muted-foreground">
+        <thead className="border-b border-border tk-label text-muted-foreground">
           <tr>
             <th className="px-4 py-3">Service</th>
             <th className="px-4 py-3">Type</th>
@@ -76,7 +76,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                 </td>
 
                 <td className="px-4 py-3">
-                  <span className="tk-label bg-muted px-2 py-0.5">
+                  <span className="bg-muted px-2 py-0.5 tk-label">
                     {service.type === SERVICE_TYPE.DOCKERFILE
                       ? "Dockerfile"
                       : service.type === SERVICE_TYPE.IMAGE

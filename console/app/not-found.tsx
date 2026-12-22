@@ -4,8 +4,7 @@ import { ErrorView } from "@/components/error/error-view"
 
 export const metadata: Metadata = {
   title: "404 - Route Not Found",
-  description:
-    "That page was not found.",
+  description: "That page was not found.",
 }
 
 export default function NotFoundPage() {

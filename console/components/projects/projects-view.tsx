@@ -76,7 +76,7 @@ export function ProjectsView() {
 
       {/* Loading state */}
       {isPending ? (
-        <div className="flex h-64 items-center justify-center border border-border bg-card tk-enter">
+        <div className="tk-enter flex h-64 items-center justify-center border border-border bg-card">
           <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
             <span className="size-2 animate-pulse bg-emerald-500" />
             Loading projects...

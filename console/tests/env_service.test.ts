@@ -245,7 +245,7 @@ describe("parseDotenv", () => {
   })
 
   it("names the line of an unclosed quote and still reads the next one", () => {
-    const { items, errors } = parseDotenv("A=1\nB=\"open\nC=3")
+    const { items, errors } = parseDotenv('A=1\nB="open\nC=3')
     expect(items.map((i) => i.key)).toEqual(["A", "C"])
     expect(errors.map((e) => e.line)).toEqual([2])
   })
@@ -282,7 +282,7 @@ describe("parseDotenv", () => {
   it("reads back what formatRawEnv writes", () => {
     for (const value of [
       "a\nb",
-      "it's # \\n \"q\"\nz",
+      'it\'s # \\n "q"\nz',
       " padded ",
       "x # y",
       "C:\\new",

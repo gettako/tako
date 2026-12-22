@@ -100,10 +100,12 @@ export function ServiceOperatorNotes({ service }: { service: ProjectService }) {
           size="sm"
           className="gap-1.5 text-xs"
           disabled={!dirty || ops.isPending}
-          onClick={() => run({ notes: notes.trim() }, () => {
+          onClick={() =>
+            run({ notes: notes.trim() }, () => {
               setDraft(null)
               setJustSaved(true)
-            })}
+            })
+          }
         >
           {justSaved && !dirty ? (
             <Check className="size-3.5" />

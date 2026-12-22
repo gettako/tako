@@ -103,12 +103,7 @@ export function PageHeader({
             {status && (
               <>
                 <span title={status.label} className="shrink-0 sm:hidden">
-                  <span
-                    className={cn(
-                      "block size-2.5",
-                      status.dotClass
-                    )}
-                  />
+                  <span className={cn("block size-2.5", status.dotClass)} />
                   <span className="sr-only">{status.label}</span>
                 </span>
                 <div
@@ -117,9 +112,7 @@ export function PageHeader({
                     status.badgeClass
                   )}
                 >
-                  <span
-                    className={cn("size-1.5", status.dotClass)}
-                  />
+                  <span className={cn("size-1.5", status.dotClass)} />
                   <span>{status.label}</span>
                 </div>
               </>

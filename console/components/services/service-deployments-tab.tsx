@@ -335,7 +335,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
   return (
     <div className="space-y-6">
       {/* Unified Pipeline Card (Clean & Compact) */}
-      <div className="border border-border bg-card tk-enter p-4 sm:p-5">
+      <div className="tk-enter border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -359,12 +359,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 ) : isSelectedSuperseded ? (
                   <History className="size-3" />
                 ) : (
-                  <span
-                    className={cn(
-                      "size-2",
-                      selectedStatusMeta.dotClass
-                    )}
-                  />
+                  <span className={cn("size-2", selectedStatusMeta.dotClass)} />
                 )}
                 <span>
                   {isSelectedDeploying
@@ -396,7 +391,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               </div>
 
               {selectedDeployment.isRollback && (
-                <span className="tk-label border border-amber-500/30 bg-amber-500/10 px-1.5 py-0 text-amber-500">
+                <span className="border border-amber-500/30 bg-amber-500/10 px-1.5 py-0 tk-label text-amber-500">
                   Rollback
                 </span>
               )}
@@ -665,7 +660,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
 
                       <span
                         className={cn(
-                          "tk-label py-0.2 shrink-0 px-1.5",
+                          "py-0.2 shrink-0 px-1.5 tk-label",
                           log.level === "info" &&
                             "bg-sky-500/10 text-sky-700 dark:bg-sky-950/80 dark:text-sky-400",
                           log.level === "success" &&
@@ -787,7 +782,8 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                   <div className="text-xs leading-relaxed text-amber-500 dark:text-amber-400">
                     Rollback tells the agent on{" "}
-                    <strong>{service.targetNodeId}</strong> to run container image{" "}
+                    <strong>{service.targetNodeId}</strong> to run container
+                    image{" "}
                     <strong title={rollbackTarget.commitHash}>
                       tako/{service.slug}:
                       {formatCommitHash(rollbackTarget.commitHash)}
@@ -848,7 +844,6 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
     </div>
   )
 }

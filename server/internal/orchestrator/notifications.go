@@ -21,11 +21,11 @@ type NotificationSettings struct {
 	DiscordWebhook       string `json:"discordWebhook"`
 	SlackWebhook         string `json:"slackWebhook"`
 	// The console saves these names; accept them so stored settings dispatch.
-	WebhookURL      string `json:"webhookUrl"`
-	SlackWebhookURL string `json:"slackWebhookUrl"`
-	TelegramBotToken     string `json:"telegramBotToken"`
-	TelegramChatID       string `json:"telegramChatId"`
-	TelegramEnabled      bool   `json:"telegramEnabled"`
+	WebhookURL       string `json:"webhookUrl"`
+	SlackWebhookURL  string `json:"slackWebhookUrl"`
+	TelegramBotToken string `json:"telegramBotToken"`
+	TelegramChatID   string `json:"telegramChatId"`
+	TelegramEnabled  bool   `json:"telegramEnabled"`
 }
 
 // DeploymentNotificationData encapsulates deployment results for outbound webhooks.

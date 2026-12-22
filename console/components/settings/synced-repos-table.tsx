@@ -56,15 +56,15 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
   }, [repos, searchQuery, selectedOrg])
 
   return (
-    <div className="space-y-4 border border-border bg-card tk-enter p-5 sm:p-6">
+    <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
       <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-sm font-semibold text-foreground">
             Synced Repositories ({filteredRepos.length})
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Repositories synchronized from connected Git integrations.
-            Auto deploy is set per service, not per repository.
+            Repositories synchronized from connected Git integrations. Auto
+            deploy is set per service, not per repository.
           </p>
         </div>
 
@@ -100,7 +100,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
       <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
         <div className="overflow-x-auto">
           <table className="table-bleed w-full text-left text-xs">
-            <thead className="tk-label border-b border-border text-muted-foreground">
+            <thead className="border-b border-border tk-label text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Repository</th>
                 <th className="px-4 py-2.5 font-semibold">Visibility</th>
@@ -160,7 +160,6 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
                     <td className="px-4 py-3 text-xs text-muted-foreground">
                       {repo.updatedAt}
                     </td>
-
                   </tr>
                 ))
               )}

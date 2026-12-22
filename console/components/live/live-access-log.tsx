@@ -309,7 +309,7 @@ export function LiveAccessLog({
                 type="button"
                 onClick={() => setHttpStatusFilter(status)}
                 className={cn(
-                  "tk-label px-1.5 py-0.5 transition-colors sm:px-2",
+                  "px-1.5 py-0.5 tk-label transition-colors sm:px-2",
                   httpStatusFilter === status
                     ? status === "5xx"
                       ? "bg-red-500 font-bold text-white"
@@ -331,7 +331,7 @@ export function LiveAccessLog({
                 type="button"
                 onClick={() => setHttpMethodFilter(method)}
                 className={cn(
-                  "tk-label px-1.5 py-0.5 transition-colors sm:px-2",
+                  "px-1.5 py-0.5 tk-label transition-colors sm:px-2",
                   httpMethodFilter === method
                     ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -454,7 +454,7 @@ export function LiveAccessLog({
                   {/* Method */}
                   <span
                     className={cn(
-                      "tk-label py-0.2 shrink-0 px-1",
+                      "py-0.2 shrink-0 px-1 tk-label",
                       entry.method === "GET"
                         ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
                         : entry.method === "POST"

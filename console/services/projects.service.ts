@@ -1,4 +1,10 @@
-import { apiDelete, apiGet, apiPatch, apiPost, type ApiProject } from "@/lib/api"
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  type ApiProject,
+} from "@/lib/api"
 import { adaptProject } from "@/lib/adapters"
 import type { Project } from "@/types/platform"
 

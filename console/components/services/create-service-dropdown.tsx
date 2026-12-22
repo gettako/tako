@@ -87,7 +87,7 @@ export function CreateServiceDropdown({
           aria-orientation="vertical"
           className="absolute top-full right-0 z-50 mt-1 w-80 animate-in border border-border bg-popover p-1 text-popover-foreground fade-in-50 slide-in-from-bottom-1"
         >
-          <div className="tk-label px-2 py-1 text-muted-foreground">
+          <div className="px-2 py-1 tk-label text-muted-foreground">
             Deployment Model
           </div>
 

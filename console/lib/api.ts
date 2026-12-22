@@ -4,7 +4,7 @@ export const DEFAULT_PORTS = {
   CONSOLE: 3000,
   TRAEFIK_WEB: 80,
   TRAEFIK_WEBSECURE: 443,
-} as const;
+} as const
 
 export const STORAGE_KEYS = {
   AUTH_TOKEN: "tako_token",
@@ -12,325 +12,329 @@ export const STORAGE_KEYS = {
   NODES_LAYOUT: "tako_nodes_layout",
   PROJECTS_VIEW_MODE: "tako_view_mode_projects",
   SERVICES_VIEW_MODE: "tako_view_mode_services",
-} as const;
+} as const
 
 export const CUSTOM_EVENTS = {
   UNAUTHORIZED: "tako:unauthorized",
-} as const;
+} as const
 
-import type { DomainCertificate, HealthChange, ImageCheck } from "@/types/platform";
+import type {
+  DomainCertificate,
+  HealthChange,
+  ImageCheck,
+} from "@/types/platform"
 
-export const API_BASE = "/api/v1" as const;
+export const API_BASE = "/api/v1" as const
 
 export class ApiError extends Error {
-  status: number;
-  code?: string;
+  status: number
+  code?: string
 
   constructor(message: string, status: number, code?: string) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.code = code;
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+    this.code = code
   }
 }
 
 export interface ApiNodeUsage {
-  cpuPercent: number;
-  memoryUsedMb: number;
-  memoryLimitMb: number;
-  diskUsedGb?: number;
-  diskTotalGb?: number;
-  networkRxKbps?: number;
-  networkTxKbps?: number;
+  cpuPercent: number
+  memoryUsedMb: number
+  memoryLimitMb: number
+  diskUsedGb?: number
+  diskTotalGb?: number
+  networkRxKbps?: number
+  networkTxKbps?: number
 }
 
 export interface ApiNode {
-  id: string;
-  name: string;
-  ipAddress: string;
-  publicIp?: string;
-  role: "leader" | "worker" | string;
-  status: "online" | "offline" | "degraded" | string;
-  cpuTotalCores: number;
-  memoryTotalMb: number;
-  diskTotalGb: number;
-  usage: ApiNodeUsage;
-  servicesCount: number;
-  agentConnected: boolean;
-  ingressStatus?: "active" | "disabled" | "degraded";
-  draining?: boolean;
-  drained?: boolean;
-  agentVersion?: string;
-  agentCommit?: string;
-  agentChannel?: string;
+  id: string
+  name: string
+  ipAddress: string
+  publicIp?: string
+  role: "leader" | "worker" | string
+  status: "online" | "offline" | "degraded" | string
+  cpuTotalCores: number
+  memoryTotalMb: number
+  diskTotalGb: number
+  usage: ApiNodeUsage
+  servicesCount: number
+  agentConnected: boolean
+  ingressStatus?: "active" | "disabled" | "degraded"
+  draining?: boolean
+  drained?: boolean
+  agentVersion?: string
+  agentCommit?: string
+  agentChannel?: string
   /** How the agent build relates to the master: unknown when the agent does not report one. */
-  agentBuild?: "current" | "behind" | "ahead" | "differs" | "unknown";
-  dockerVersion: string;
-  os: string;
-  kernelVersion?: string;
-  uptime: string;
-  lastHeartbeat?: string;
+  agentBuild?: "current" | "behind" | "ahead" | "differs" | "unknown"
+  dockerVersion: string
+  os: string
+  kernelVersion?: string
+  uptime: string
+  lastHeartbeat?: string
   /** Where the user placed the node on the map. Absent until then. */
-  location?: { latitude: number; longitude: number; city?: string };
+  location?: { latitude: number; longitude: number; city?: string }
   /** Name shown for the node on the map. Needs no position. */
-  label?: string;
+  label?: string
   /** ISO country the node's public IP resolves to, looked up offline. */
-  locationCountry?: string;
+  locationCountry?: string
   /** "manual" once the user placed or labelled the node. */
-  locationSource?: "auto" | "manual";
+  locationSource?: "auto" | "manual"
 }
 
 export interface ApiProject {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  environment: string;
-  status: string;
-  tags: string[];
-  createdAt: string;
-  updatedAt: string;
-  servicesCount: number;
-  healthyServicesCount: number;
+  id: string
+  name: string
+  slug: string
+  description: string
+  environment: string
+  status: string
+  tags: string[]
+  createdAt: string
+  updatedAt: string
+  servicesCount: number
+  healthyServicesCount: number
 }
 
 export interface ApiDeploymentStep {
-  name: string;
-  status: string;
-  startedAt?: string;
-  finishedAt?: string;
-  durationMs?: number;
-  logs?: string[];
+  name: string
+  status: string
+  startedAt?: string
+  finishedAt?: string
+  durationMs?: number
+  logs?: string[]
 }
 
 export interface ApiDeployment {
-  id: string;
-  serviceId: string;
-  serviceName?: string;
-  serviceSlug?: string;
-  projectId?: string;
-  projectName?: string;
-  nodeId?: string;
-  nodeName?: string;
-  commitHash: string;
-  commitMessage: string;
-  branch: string;
-  author: string;
-  status: string;
-  url: string;
-  steps: ApiDeploymentStep[] | string;
-  logs?: string;
-  durationMs: number;
-  startedAt: string;
-  finishedAt?: string;
-  createdAt: string;
+  id: string
+  serviceId: string
+  serviceName?: string
+  serviceSlug?: string
+  projectId?: string
+  projectName?: string
+  nodeId?: string
+  nodeName?: string
+  commitHash: string
+  commitMessage: string
+  branch: string
+  author: string
+  status: string
+  url: string
+  steps: ApiDeploymentStep[] | string
+  logs?: string
+  durationMs: number
+  startedAt: string
+  finishedAt?: string
+  createdAt: string
 }
 
 export interface ApiDomain {
-  id: string;
-  domain: string;
-  ssl: boolean;
-  primary: boolean;
-  port: number;
-  path: string;
-  internalPath?: string;
-  targetService?: string;
-  createdAt: string;
-  authUsers?: string[];
-  certificate?: DomainCertificate;
+  id: string
+  domain: string
+  ssl: boolean
+  primary: boolean
+  port: number
+  path: string
+  internalPath?: string
+  targetService?: string
+  createdAt: string
+  authUsers?: string[]
+  certificate?: DomainCertificate
 }
 
 export interface ApiServiceEnvVar {
-  id: string;
-  key: string;
-  value: string;
-  isSecret: boolean;
+  id: string
+  key: string
+  value: string
+  isSecret: boolean
 }
 
 export interface ApiServiceVolume {
-  type: "volume" | "bind" | string;
-  source: string;
-  target: string;
-  readOnly?: boolean;
+  type: "volume" | "bind" | string
+  source: string
+  target: string
+  readOnly?: boolean
 }
 
 export interface ApiServicePortMapping {
-  hostPort: number;
-  containerPort: number;
-  protocol: "tcp" | "udp" | string;
-  hostIp?: string;
+  hostPort: number
+  containerPort: number
+  protocol: "tcp" | "udp" | string
+  hostIp?: string
 }
 
 export interface ApiServiceLimits {
-  cpuCores: number;
-  memoryMb: number;
-  swapMb: number;
+  cpuCores: number
+  memoryMb: number
+  swapMb: number
 }
 
 export interface ApiServiceUsage {
-  cpuPercent: number;
-  memoryUsedMb: number;
-  memoryLimitMb: number;
-  networkRxKbps: number;
-  networkTxKbps: number;
+  cpuPercent: number
+  memoryUsedMb: number
+  memoryLimitMb: number
+  networkRxKbps: number
+  networkTxKbps: number
   /** Docker state ("restarting") and health ("unhealthy"), absent from older agents. */
-  containerState?: string;
-  containerHealth?: string;
+  containerState?: string
+  containerHealth?: string
 }
 
 /** Docker inspect data of one running container; exitCode, finishedAt and oomKilled describe the last exit. */
 export interface ApiContainerRuntime {
-  name: string;
-  state?: string;
-  health?: string;
-  restartCount: number;
-  exitCode: number;
-  startedAt?: string;
-  finishedAt?: string;
-  oomKilled: boolean;
+  name: string
+  state?: string
+  health?: string
+  restartCount: number
+  exitCode: number
+  startedAt?: string
+  finishedAt?: string
+  oomKilled: boolean
 }
 
 export interface ApiServiceAutoScaling {
-  enabled: boolean;
-  minReplicas: number;
-  maxReplicas: number;
-  targetCpuPercent: number;
-  metric: string;
-  targetMemoryPercent: number;
-  scaleDownCpuPercent: number;
-  cooldownSeconds: number;
+  enabled: boolean
+  minReplicas: number
+  maxReplicas: number
+  targetCpuPercent: number
+  metric: string
+  targetMemoryPercent: number
+  scaleDownCpuPercent: number
+  cooldownSeconds: number
 }
 
 export interface ApiService {
-  id: string;
-  projectId: string;
-  nodeId: string;
-  nodeName?: string;
-  name: string;
-  slug: string;
-  type: string;
-  status: string;
-  repository?: string;
-  branch?: string;
-  commitHash?: string;
-  watchPaths?: string[];
-  triggerType?: "push" | "tag" | string;
-  tagPattern?: string;
-  dockerfile?: string;
-  buildCommand?: string;
-  composeFile?: string;
-  composeServices?: { name: string; ports: number[] }[];
-  image?: string;
-  databaseType?: string;
-  databaseVersion?: string;
-  connectionString?: string;
-  ports: number[];
-  portMappings?: ApiServicePortMapping[];
-  domains: string[];
-  domainDetails?: ApiDomain[];
-  publishToHost: boolean;
-  autoRollbackEnabled: boolean;
-  replicas: number;
-  limits: ApiServiceLimits;
-  usage?: ApiServiceUsage;
+  id: string
+  projectId: string
+  nodeId: string
+  nodeName?: string
+  name: string
+  slug: string
+  type: string
+  status: string
+  repository?: string
+  branch?: string
+  commitHash?: string
+  watchPaths?: string[]
+  triggerType?: "push" | "tag" | string
+  tagPattern?: string
+  dockerfile?: string
+  buildCommand?: string
+  composeFile?: string
+  composeServices?: { name: string; ports: number[] }[]
+  image?: string
+  databaseType?: string
+  databaseVersion?: string
+  connectionString?: string
+  ports: number[]
+  portMappings?: ApiServicePortMapping[]
+  domains: string[]
+  domainDetails?: ApiDomain[]
+  publishToHost: boolean
+  autoRollbackEnabled: boolean
+  replicas: number
+  limits: ApiServiceLimits
+  usage?: ApiServiceUsage
   /** Times the kernel killed the service for exceeding its memory limit in the last 24 hours. */
-  oomKills?: number;
-  pinned?: boolean;
-  notes?: string;
-  lastOomAt?: string;
-  containers?: ApiContainerRuntime[];
-  health?: HealthChange;
-  imageCheck?: ImageCheck;
-  icon?: { url: string; uploaded: boolean };
-  autoScaling?: ApiServiceAutoScaling;
-  envVars?: ApiServiceEnvVar[];
-  volumes?: ApiServiceVolume[];
-  lastDeployment?: ApiDeployment;
-  maintenanceMode: boolean;
-  healthCheckPath?: string;
-  healthCheckPort?: number;
-  healthCheckInterval?: number;
-  healthCheckTimeout?: number;
-  healthCheckRetries?: number;
-  healthCheckInitialDelay?: number;
-  registryId?: string;
-  createdAt: string;
-  updatedAt: string;
+  oomKills?: number
+  pinned?: boolean
+  notes?: string
+  lastOomAt?: string
+  containers?: ApiContainerRuntime[]
+  health?: HealthChange
+  imageCheck?: ImageCheck
+  icon?: { url: string; uploaded: boolean }
+  autoScaling?: ApiServiceAutoScaling
+  envVars?: ApiServiceEnvVar[]
+  volumes?: ApiServiceVolume[]
+  lastDeployment?: ApiDeployment
+  maintenanceMode: boolean
+  healthCheckPath?: string
+  healthCheckPort?: number
+  healthCheckInterval?: number
+  healthCheckTimeout?: number
+  healthCheckRetries?: number
+  healthCheckInitialDelay?: number
+  registryId?: string
+  createdAt: string
+  updatedAt: string
 }
 
 export interface ApiAuditLog {
-  id: string;
+  id: string
   actor: {
-    id: string;
-    name: string;
-    email: string;
-    avatarUrl?: string;
-  };
-  action: string;
-  targetType: string;
-  targetId: string;
-  targetName: string;
-  metadata?: Record<string, unknown>;
-  ipAddress: string;
-  timestamp: string;
+    id: string
+    name: string
+    email: string
+    avatarUrl?: string
+  }
+  action: string
+  targetType: string
+  targetId: string
+  targetName: string
+  metadata?: Record<string, unknown>
+  ipAddress: string
+  timestamp: string
 }
 
 export interface ApiUser {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  avatarUrl?: string;
-  twoFactorEnabled?: boolean;
-  createdAt: string;
+  id: string
+  name: string
+  email: string
+  role: string
+  avatarUrl?: string
+  twoFactorEnabled?: boolean
+  createdAt: string
 }
 
 export interface ApiCurrentUser {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  avatarUrl?: string;
-  twoFactorEnabled: boolean;
-  createdAt?: string;
+  id: string
+  name: string
+  email: string
+  role: string
+  avatarUrl?: string
+  twoFactorEnabled: boolean
+  createdAt?: string
 }
 
 export interface ApiTwoFactorSetupResponse {
-  secret: string;
-  otpauthUrl: string;
+  secret: string
+  otpauthUrl: string
 }
 
 export interface ApiLoginResponse {
-  token?: string;
-  requiresTwoFactor?: boolean;
-  user?: ApiCurrentUser;
+  token?: string
+  requiresTwoFactor?: boolean
+  user?: ApiCurrentUser
 }
 
 export interface ApiRegistry {
-  id: string;
-  name: string;
-  serverUrl: string;
-  username: string;
-  password: string;
-  createdAt: string;
-  updatedAt: string;
+  id: string
+  name: string
+  serverUrl: string
+  username: string
+  password: string
+  createdAt: string
+  updatedAt: string
 }
 
 export interface ApiSnapshot {
-  id: string;
-  filename: string;
-  sizeBytes: number;
-  sizeMb: number;
-  checksum: string;
-  status: string;
+  id: string
+  filename: string
+  sizeBytes: number
+  sizeMb: number
+  checksum: string
+  status: string
   /** Why it was taken, for example "before moving from nightly+a1b2c3d to stable". */
-  label?: string;
-  origin?: "manual" | "scheduled" | "pre_update";
-  pinned?: boolean;
-  locked?: string;
-  locations?: ("local" | "s3")[];
-  s3Error?: string;
-  createdAt: string;
+  label?: string
+  origin?: "manual" | "scheduled" | "pre_update"
+  pinned?: boolean
+  locked?: string
+  locations?: ("local" | "s3")[]
+  s3Error?: string
+  createdAt: string
 }
 
 export interface ApiAlertRule {
@@ -340,360 +344,363 @@ export interface ApiAlertRule {
     | "node_offline"
     | "service_down"
     | "backup_failed"
-    | "backup_overdue";
-  enabled: boolean;
+    | "backup_overdue"
+  enabled: boolean
   /** Percent. Only on rules that have one, like minutes. */
-  threshold?: number;
-  minutes?: number;
+  threshold?: number
+  minutes?: number
 }
 
 export interface ApiAlertRuleStatus extends ApiAlertRule {
   /** Names of what it fires for now. */
-  firing: string[];
-  lastFiredAt?: string;
-  lastTarget?: string;
+  firing: string[]
+  lastFiredAt?: string
+  lastTarget?: string
 }
 
 export interface ApiAlerts {
-  rules: ApiAlertRuleStatus[];
+  rules: ApiAlertRuleStatus[]
   deliveryFailures: {
-    channel: string;
-    title: string;
-    error: string;
-    failedAt: string;
-  }[];
+    channel: string
+    title: string
+    error: string
+    failedAt: string
+  }[]
 }
 
 export interface ApiBackupHealth {
-  state: "failed" | "never" | "stale" | "copy_failed" | "ok" | "none";
-  scheduled: boolean;
-  lastSuccessAt?: string;
-  locations?: ("local" | "s3")[];
-  failedAt?: string;
-  error?: string;
+  state: "failed" | "never" | "stale" | "copy_failed" | "ok" | "none"
+  scheduled: boolean
+  lastSuccessAt?: string
+  locations?: ("local" | "s3")[]
+  failedAt?: string
+  error?: string
 }
 
 export interface ApiBackupStatus {
-  snapshot: ApiBackupHealth;
+  snapshot: ApiBackupHealth
   services: (ApiBackupHealth & {
-    serviceId: string;
-    serviceName: string;
-    projectId: string;
-  })[];
+    serviceId: string
+    serviceName: string
+    projectId: string
+  })[]
 }
 
 export interface ApiVolumeBackupConfig {
-  id: string;
-  serviceId: string;
-  volumeSource: string;
-  volumeTarget: string;
-  volumeType: "volume" | "bind" | string;
-  enabled: boolean;
-  cronSchedule: string;
-  retentionCount: number;
-  destinationBucketId: string;
-  prefix: string;
-  lastBackupAt: string;
-  lastBackupStatus: string;
-  createdAt: string;
-  updatedAt: string;
+  id: string
+  serviceId: string
+  volumeSource: string
+  volumeTarget: string
+  volumeType: "volume" | "bind" | string
+  enabled: boolean
+  cronSchedule: string
+  retentionCount: number
+  destinationBucketId: string
+  prefix: string
+  lastBackupAt: string
+  lastBackupStatus: string
+  createdAt: string
+  updatedAt: string
 }
 
 export interface ApiVolumeBackup {
-  id: string;
-  serviceId: string;
-  configId: string;
-  volumeSource: string;
-  volumeTarget: string;
-  volumeType: "volume" | "bind" | string;
-  filename: string;
-  s3Key: string;
-  destinationBucketId: string;
-  sizeBytes: number;
-  checksum: string;
-  status: string;
-  storageSource: string;
-  errorMessage?: string;
-  createdAt: string;
-  completedAt?: string;
+  id: string
+  serviceId: string
+  configId: string
+  volumeSource: string
+  volumeTarget: string
+  volumeType: "volume" | "bind" | string
+  filename: string
+  s3Key: string
+  destinationBucketId: string
+  sizeBytes: number
+  checksum: string
+  status: string
+  storageSource: string
+  errorMessage?: string
+  createdAt: string
+  completedAt?: string
 }
 
 export interface ApiSession {
-  id: string;
-  userId: string;
-  ipAddress: string;
-  userAgent: string;
-  device: string;
-  location: string;
-  current: boolean;
-  lastActive: string;
+  id: string
+  userId: string
+  ipAddress: string
+  userAgent: string
+  device: string
+  location: string
+  current: boolean
+  lastActive: string
 }
 
 export interface ApiPasskey {
-  id: string;
-  name: string;
-  createdAt: string;
-  lastUsedAt?: string;
+  id: string
+  name: string
+  createdAt: string
+  lastUsedAt?: string
 }
 
 export interface ApiMetricPoint {
-  timestamp: string;
-  cpu: number;
-  memory: number;
-  memoryPercent?: number;
-  networkRx: number;
-  networkTx: number;
-  disk: number;
-  diskPercent?: number;
+  timestamp: string
+  cpu: number
+  memory: number
+  memoryPercent?: number
+  networkRx: number
+  networkTx: number
+  disk: number
+  diskPercent?: number
 }
 
 export type ApiOtaNodeState =
-  "pending" | "updating" | "succeeded" | "failed" | "rolled_back" | "skipped";
+  | "pending"
+  | "updating"
+  | "succeeded"
+  | "failed"
+  | "rolled_back"
+  | "skipped"
 
 export interface ApiOtaNode {
-  nodeId: string;
-  name: string;
-  master: boolean;
-  from?: string;
-  state: ApiOtaNodeState;
-  message?: string;
+  nodeId: string
+  name: string
+  master: boolean
+  from?: string
+  state: ApiOtaNodeState
+  message?: string
   /** The node updater's last log lines, set when the node failed or rolled back. */
-  log?: string;
+  log?: string
 }
 
 /** An ordered cluster update: workers one at a time, the master last. */
 export interface ApiOtaRun {
-  id: string;
-  target: string;
-  tag?: string;
+  id: string
+  target: string
+  tag?: string
   /** Set when the run moves the cluster to this channel. */
-  channel?: "stable" | "nightly";
-  snapshotId?: string;
-  state: "running" | "succeeded" | "failed";
-  message?: string;
-  nodes: ApiOtaNode[];
+  channel?: "stable" | "nightly"
+  snapshotId?: string
+  state: "running" | "succeeded" | "failed"
+  message?: string
+  nodes: ApiOtaNode[]
 }
 
-export type ApiChannel = "stable" | "nightly";
+export type ApiChannel = "stable" | "nightly"
 
 /** Whether the cluster may move to a channel, and the build it would install. */
 export interface ApiChannelOption {
-  channel: ApiChannel;
-  current?: boolean;
-  allowed: boolean;
-  requiresConfirmation?: boolean;
+  channel: ApiChannel
+  current?: boolean
+  allowed: boolean
+  requiresConfirmation?: boolean
   /** Why the move is refused, or what it costs. */
-  reason?: string;
+  reason?: string
   target?: {
-    label: string;
-    tag?: string;
-    commit: string;
-    schemaVersion: number;
-    protocolVersion: number;
-  };
+    label: string
+    tag?: string
+    commit: string
+    schemaVersion: number
+    protocolVersion: number
+  }
 }
 
 export interface ApiChannelInfo {
-  channel: ApiChannel;
-  schemaVersion: number;
-  protocolVersion: number;
-  options: ApiChannelOption[];
+  channel: ApiChannel
+  schemaVersion: number
+  protocolVersion: number
+  options: ApiChannelOption[]
 }
 
 export interface ApiSystemDatabase {
   /** False when the database has no file on disk. */
-  available: boolean;
-  sizeBytes: number;
+  available: boolean
+  sizeBytes: number
   /** The write-ahead log beside the main file; it counts toward the size. */
-  walBytes: number;
+  walBytes: number
 }
 
 export interface ApiSystemVersion {
-  currentVersion: string;
-  commit?: string;
-  channel?: string;
-  buildTime?: string;
-  latestVersion: string;
-  updateAvailable: boolean;
+  currentVersion: string
+  commit?: string
+  channel?: string
+  buildTime?: string
+  latestVersion: string
+  updateAvailable: boolean
   /** up_to_date, available, or unknown when the check could not tell. */
-  updateStatus?: "up_to_date" | "available" | "unknown";
-  commitsBehind?: number;
+  updateStatus?: "up_to_date" | "available" | "unknown"
+  commitsBehind?: number
   /** The first commits of main this build lacks, oldest first; commitsBehind may be larger. */
-  incoming?: { sha: string; title: string }[];
-  releaseUrl: string;
-  releaseNotes: string;
-  checkedAt: string;
+  incoming?: { sha: string; title: string }[]
+  releaseUrl: string
+  releaseNotes: string
+  checkedAt: string
 }
 
 export interface ApiCronJob {
-  id: string;
-  serviceId: string;
-  name: string;
-  schedule: string;
-  command: string;
-  status: string;
-  lastRunAt?: string;
-  nextRunAt?: string;
-  lastStatus?: string;
-  createdAt: string;
+  id: string
+  serviceId: string
+  name: string
+  schedule: string
+  command: string
+  status: string
+  lastRunAt?: string
+  nextRunAt?: string
+  lastStatus?: string
+  createdAt: string
 }
 
 export interface ApiCronRun {
-  id: string;
-  cronJobId: string;
-  startedAt: string;
-  finishedAt?: string;
-  durationMs: number;
-  status: string;
-  exitCode: number;
-  output: string;
+  id: string
+  cronJobId: string
+  startedAt: string
+  finishedAt?: string
+  durationMs: number
+  status: string
+  exitCode: number
+  output: string
 }
 
 export interface ApiAccessLog {
-  timestamp: string;
-  clientIp: string;
-  method: string;
-  path: string;
-  protocol: string;
-  statusCode: number;
-  durationMs: number;
-  routerName: string;
-  serviceName: string;
-  userAgent: string;
-  nodeId?: string;
-  nodeName?: string;
-  host?: string;
+  timestamp: string
+  clientIp: string
+  method: string
+  path: string
+  protocol: string
+  statusCode: number
+  durationMs: number
+  routerName: string
+  serviceName: string
+  userAgent: string
+  nodeId?: string
+  nodeName?: string
+  host?: string
   /** Visitor country code, only when the admin turned visitor countries on. */
-  country?: string;
+  country?: string
 }
 
 export interface ApiErrorBody {
-  error?: string;
-  message?: string;
-  code?: string;
+  error?: string
+  message?: string
+  code?: string
 }
 
 function errorMessage(status: number, body: unknown): string {
   if (body && typeof body === "object") {
-    const candidate = body as ApiErrorBody;
-    if (candidate.error) return candidate.error;
-    if (candidate.message) return candidate.message;
+    const candidate = body as ApiErrorBody
+    if (candidate.error) return candidate.error
+    if (candidate.message) return candidate.message
   }
-  return `Request failed with status ${status}`;
+  return `Request failed with status ${status}`
 }
 
 export function setAuthToken(token: string | null) {
   if (typeof window !== "undefined") {
     if (token) {
-      localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
+      localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token)
     } else {
-      localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+      localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN)
     }
   }
 }
 
 export function getAuthToken(): string | null {
   if (typeof window !== "undefined") {
-    return localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    return localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)
   }
-  return null;
+  return null
 }
 
 export async function apiRequest<T>(
   path: string,
-  init: RequestInit = {},
+  init: RequestInit = {}
 ): Promise<T> {
-  const headers = new Headers(init.headers);
+  const headers = new Headers(init.headers)
   if (init.body && !headers.has("Content-Type")) {
-    headers.set("Content-Type", "application/json");
+    headers.set("Content-Type", "application/json")
   }
   if (!headers.has("Authorization")) {
-    const token = getAuthToken();
+    const token = getAuthToken()
     if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
+      headers.set("Authorization", `Bearer ${token}`)
     }
   }
 
-  let response: Response;
+  let response: Response
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...init,
       headers,
       credentials: "same-origin",
       cache: "no-store",
-    });
+    })
   } catch {
-    throw new ApiError("Tako server is unreachable", 0);
+    throw new ApiError("Tako server is unreachable", 0)
   }
 
   if (!response.ok) {
     if (response.status === 401 && typeof window !== "undefined") {
-      setAuthToken(null);
-      window.dispatchEvent(new Event(CUSTOM_EVENTS.UNAUTHORIZED));
+      setAuthToken(null)
+      window.dispatchEvent(new Event(CUSTOM_EVENTS.UNAUTHORIZED))
     }
-    let body: unknown = null;
-    const contentType = response.headers.get("content-type") ?? "";
+    let body: unknown = null
+    const contentType = response.headers.get("content-type") ?? ""
     try {
       body = contentType.includes("application/json")
         ? await response.json()
-        : await response.text();
+        : await response.text()
     } catch {
-      body = null;
+      body = null
     }
     const code =
-      body && typeof body === "object"
-        ? (body as ApiErrorBody).code
-        : undefined;
+      body && typeof body === "object" ? (body as ApiErrorBody).code : undefined
     throw new ApiError(
       errorMessage(response.status, body),
       response.status,
-      code,
-    );
+      code
+    )
   }
 
   if (response.status === 204) {
-    return undefined as T;
+    return undefined as T
   }
 
-  const contentType = response.headers.get("content-type") ?? "";
+  const contentType = response.headers.get("content-type") ?? ""
   if (contentType.includes("application/json")) {
-    return (await response.json()) as T;
+    return (await response.json()) as T
   }
-  return (await response.text()) as T;
+  return (await response.text()) as T
 }
 
 export function apiGet<T>(path: string): Promise<T> {
-  return apiRequest<T>(path, { method: "GET" });
+  return apiRequest<T>(path, { method: "GET" })
 }
 
 export function apiPost<T>(path: string, body?: unknown): Promise<T> {
   return apiRequest<T>(path, {
     method: "POST",
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  })
 }
 
 export function apiPut<T>(path: string, body?: unknown): Promise<T> {
   return apiRequest<T>(path, {
     method: "PUT",
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  })
 }
 
 export function apiPatch<T>(path: string, body?: unknown): Promise<T> {
   return apiRequest<T>(path, {
     method: "PATCH",
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  })
 }
 
 export function apiDelete<T>(path: string): Promise<T> {
-  return apiRequest<T>(path, { method: "DELETE" });
+  return apiRequest<T>(path, { method: "DELETE" })
 }
 
 export interface SseHandlers {
-  onEvent?: (event: string, data: unknown) => void;
-  onError?: () => void;
+  onEvent?: (event: string, data: unknown) => void
+  onError?: () => void
 }
 
 /**
@@ -702,22 +709,22 @@ export interface SseHandlers {
  */
 export function subscribeSse(path: string, handlers: SseHandlers = {}) {
   if (typeof window === "undefined") {
-    return () => {};
+    return () => {}
   }
 
   const source = new EventSource(`${API_BASE}${path}`, {
     withCredentials: true,
-  });
+  })
 
   const handleMessage = (event: MessageEvent<string>) => {
-    let parsed: unknown = event.data;
+    let parsed: unknown = event.data
     try {
-      parsed = JSON.parse(event.data);
+      parsed = JSON.parse(event.data)
     } catch {
       // Keep the raw text for non-JSON payloads.
     }
-    handlers.onEvent?.(event.type || "message", parsed);
-  };
+    handlers.onEvent?.(event.type || "message", parsed)
+  }
 
   const events = [
     "snapshot",
@@ -725,14 +732,14 @@ export function subscribeSse(path: string, handlers: SseHandlers = {}) {
     "services",
     "node.status_changed",
     "node.metrics",
-  ];
+  ]
   for (const name of events) {
-    source.addEventListener(name, handleMessage as EventListener);
+    source.addEventListener(name, handleMessage as EventListener)
   }
-  source.onmessage = handleMessage;
+  source.onmessage = handleMessage
   source.onerror = () => {
-    handlers.onError?.();
-  };
+    handlers.onError?.()
+  }
 
-  return () => source.close();
+  return () => source.close()
 }

@@ -382,16 +382,16 @@ export function ServiceVolumeBackupsTab({
       )}
 
       {/* 1. Backup Plans / Schedules */}
-      <div className="overflow-hidden border border-border bg-card tk-enter">
+      <div className="tk-enter overflow-hidden border border-border bg-card">
         <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-sm font-semibold flex items-center gap-2 text-foreground">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <HardDrive className="size-4 text-primary" />
               <span>Volume Backup Schedules</span>
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Schedule SHA-256 verified backups of persistent Docker volumes
-              and bind mounts to S3 or local node storage. Backups are not
+              Schedule SHA-256 verified backups of persistent Docker volumes and
+              bind mounts to S3 or local node storage. Backups are not
               encrypted.
             </p>
           </div>
@@ -444,7 +444,7 @@ export function ServiceVolumeBackupsTab({
                     <span className="font-mono text-xs font-semibold text-foreground">
                       {cfg.volumeSource} &rarr; {cfg.volumeTarget}
                     </span>
-                    <span className="tk-label border border-border bg-muted/50 px-1.5 py-0.5 text-muted-foreground">
+                    <span className="border border-border bg-muted/50 px-1.5 py-0.5 tk-label text-muted-foreground">
                       {cfg.volumeType}
                     </span>
                     <span
@@ -516,9 +516,9 @@ export function ServiceVolumeBackupsTab({
       </div>
 
       {/* 2. Backup History */}
-      <div className="overflow-hidden border border-border bg-card tk-enter">
+      <div className="tk-enter overflow-hidden border border-border bg-card">
         <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-semibold flex items-center gap-2 text-foreground">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Archive className="size-4 text-primary" />
             <span>Volume Backup History</span>
             <span className="border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
@@ -529,7 +529,7 @@ export function ServiceVolumeBackupsTab({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[740px] text-left font-mono text-xs">
-            <thead className="tk-label border-b border-border text-muted-foreground">
+            <thead className="border-b border-border tk-label text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Volume / Archive</th>
                 <th className="px-4 py-2.5 font-semibold">Size</th>
@@ -571,7 +571,7 @@ export function ServiceVolumeBackupsTab({
                       {formatBackupBytes(b.sizeBytes)}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="tk-label border border-border bg-muted/50 px-1.5 py-0.5 text-foreground">
+                      <span className="border border-border bg-muted/50 px-1.5 py-0.5 tk-label text-foreground">
                         {b.storageSource === "s3" ? "S3" : "Local"}
                       </span>
                     </td>

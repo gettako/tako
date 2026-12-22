@@ -32,7 +32,7 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
   }[project.environment]
 
   return (
-    <div className="group relative flex flex-col justify-between border border-border bg-card tk-enter p-4.5 transition-colors hover:border-primary/50">
+    <div className="group tk-enter relative flex flex-col justify-between border border-border bg-card p-4.5 transition-colors hover:border-primary/50">
       <div className="min-w-0">
         {/* Header */}
         <div className="flex items-start justify-between gap-2.5">
@@ -58,10 +58,7 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
           </div>
 
           <span
-            className={cn(
-              "tk-label shrink-0 border px-2 py-0.5",
-              envStyles
-            )}
+            className={cn("shrink-0 border px-2 py-0.5 tk-label", envStyles)}
           >
             {project.environment}
           </span>

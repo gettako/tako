@@ -37,7 +37,7 @@ function DropdownMenuContent({
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
           className={cn(
-            "min-w-44 overflow-hidden border border-border bg-popover p-1 text-popover-foreground duration-[160ms] outline-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-1 data-closed:duration-120 data-closed:animate-out data-closed:fade-out-0",
+            "min-w-44 overflow-hidden border border-border bg-popover p-1 text-popover-foreground duration-[160ms] outline-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-1 data-closed:animate-out data-closed:duration-120 data-closed:fade-out-0",
             className
           )}
           {...props}
@@ -82,10 +82,7 @@ function DropdownMenuLabel({
   return (
     <div
       data-slot="dropdown-menu-label"
-      className={cn(
-        "tk-label px-2.5 py-1 text-muted-foreground",
-        className
-      )}
+      className={cn("px-2.5 py-1 tk-label text-muted-foreground", className)}
       {...props}
     />
   )
