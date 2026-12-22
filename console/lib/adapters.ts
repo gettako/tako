@@ -717,6 +717,9 @@ function auditCategory(targetType: string, action: string): AuditCategory {
   return "config"
 }
 
+/** Actor ids the server gives to work no signed-in user started. */
+const NON_USER_ACTORS = new Set(["system", "github", "cli", "anonymous"])
+
 export function adaptAuditLog(log: ApiAuditLog): AuditLogEntry {
   const metadata = log.metadata || {}
   const details =
@@ -729,18 +732,24 @@ export function adaptAuditLog(log: ApiAuditLog): AuditLogEntry {
         : "No additional metadata"
 
   const actorName = log.actor.name || log.actor.email || "system"
-  const actorType = actorName.toLowerCase().includes("agent")
-    ? "agent"
-    : log.actor.id
+  const actorType =
+    log.actor.id && !NON_USER_ACTORS.has(log.actor.id)
       ? "user"
-      : "system"
+      : actorName.toLowerCase().includes("agent")
+        ? "agent"
+        : "system"
 
   return {
     id: log.id,
     timestamp: log.timestamp,
     action: log.action,
     category: auditCategory(log.targetType, log.action),
-    actor: { name: actorName, type: actorType },
+    actor: {
+      id: log.actor.id,
+      name: actorName,
+      email: log.actor.email,
+      type: actorType,
+    },
     target: log.targetName || log.targetId || log.targetType || "—",
     details,
     status: /fail|error|denied/i.test(log.action) ? "failure" : "success",

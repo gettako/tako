@@ -70,6 +70,27 @@ test.describe("Create Service dialog", () => {
     ).toBeVisible()
   })
 
+  test("a name already taken on the node keeps the form open with the reason", async ({
+    page,
+  }) => {
+    const error = 'The name "web" is already used on this node by project Shop.'
+    await page.route("**/api/v1/services", (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({ status: 409, json: { error } })
+        : route.fulfill({ json: [] })
+    )
+    const dialog = page.getByRole("dialog")
+    await dialog
+      .getByPlaceholder("vaultwarden/server:latest")
+      .fill("nginx:alpine")
+    await dialog.getByPlaceholder("e.g. auth-gateway").fill("web")
+    await dialog.locator('button[type="submit"]').click()
+    await expect(dialog.getByRole("alert")).toHaveText(error)
+    await expect(dialog.getByPlaceholder("e.g. auth-gateway")).toHaveValue(
+      "web"
+    )
+  })
+
   test("an image deploys without a connected GitHub account", async ({
     page,
   }) => {

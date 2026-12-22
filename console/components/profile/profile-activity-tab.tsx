@@ -12,12 +12,16 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { usePlatformData } from "@/context/platform-data-context"
+import { useAuditLogs } from "@/hooks/use-audit"
 
 export function ProfileActivityTab() {
-  const { auditLogs } = usePlatformData()
+  const { currentUser } = usePlatformData()
+  const { data: auditLogs = [], isPending, error } = useAuditLogs()
 
-  // Filter logs associated with operator actions or take the recent logs
-  const operatorLogs = auditLogs.slice(0, 10)
+  // The API cannot filter by actor: this only sees the latest entries of everyone.
+  const operatorLogs = auditLogs
+    .filter((log) => log.actor.id === currentUser.id)
+    .slice(0, 10)
 
   return (
     <div className="space-y-6">
@@ -29,9 +33,6 @@ export function ProfileActivityTab() {
               <h2 className="text-sm font-semibold text-foreground">
                 Your activity
               </h2>
-              <span className="font-mono text-xs text-muted-foreground">
-                Recent 10 Events
-              </span>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Your latest entries in the audit log.
@@ -52,9 +53,17 @@ export function ProfileActivityTab() {
         </div>
 
         {/* Activity Stream */}
-        {operatorLogs.length === 0 ? (
+        {error ? (
+          <p role="alert" className="text-xs text-destructive">
+            The audit log could not be read: {error.message}
+          </p>
+        ) : operatorLogs.length === 0 ? (
           <div className="border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
-            No activity yet.
+            {isPending
+              ? "Loading..."
+              : auditLogs.length === 0
+                ? "No activity yet."
+                : `None of the latest ${auditLogs.length} audit log entries are yours.`}
           </div>
         ) : (
           <div className="space-y-2">
