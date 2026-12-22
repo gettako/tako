@@ -34,6 +34,10 @@ jobs:
         working-directory: console
         run: bun run lint
 
+      - name: Check Formatting
+        working-directory: console
+        run: bun run format:check
+
       - name: Run Tests
         working-directory: console
         run: bun test
