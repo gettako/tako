@@ -137,6 +137,17 @@ paths:
       responses:
         '200':
           description: Server certificate regenerated
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - regenerated
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/nodes/{id}:
@@ -334,6 +345,10 @@ paths:
       responses:
         '200':
           description: The services with their `blockers`, empty for those that move, and the DNS state of each domain against the target node
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DrainPreview'
         '400':
           description: The target is the node itself
         '401':
@@ -366,6 +381,17 @@ paths:
       responses:
         '202':
           description: Each service with the `deploymentId` that moves it, or the `blockers` that keep it
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - services
+                properties:
+                  services:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DrainService'
         '400':
           description: The target is the node itself
         '401':
@@ -407,6 +433,16 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '202':
+          description: The agent of the node is offline, so the node is only marked for a reboot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -426,14 +462,11 @@ paths:
           type: string
       responses:
         '200':
-          description: Traefik configuration content
+          description: The Traefik configuration
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  config:
-                    type: string
+                $ref: '#/components/schemas/NodeTraefikConfig'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -463,7 +496,11 @@ paths:
               - config
       responses:
         '200':
-          description: Operation succeeded
+          description: The Traefik configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeTraefikConfig'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -484,6 +521,19 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - reloaded
+                - message
+                properties:
+                  reloaded:
+                    type: boolean
+                    description: 'Always false: Traefik watches its files and applies changes by itself'
+                  message:
+                    type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -508,9 +558,13 @@ paths:
             application/json:
               schema:
                 type: object
+                required:
+                - current
+                - pinned
                 properties:
                   current:
                     type: string
+                    description: Empty when the agent cannot be asked
                   pinned:
                     type: string
         '401':
@@ -539,6 +593,10 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -566,14 +624,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  properties:
-                    name:
-                      type: string
-                    size:
-                      type: integer
-                    modified:
-                      type: string
+                  $ref: '#/components/schemas/TraefikConfigFile'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/nodes/{id}/traefik/files/{filename}:
@@ -596,11 +647,11 @@ paths:
           type: string
       responses:
         '200':
-          description: File contents
+          description: The file with its content
           content:
-            text/plain:
+            application/json:
               schema:
-                type: string
+                $ref: '#/components/schemas/TraefikConfigFileContent'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -630,7 +681,11 @@ paths:
               type: string
       responses:
         '200':
-          description: Operation succeeded
+          description: The file with its content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraefikConfigFileContent'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -655,6 +710,18 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - name
+                properties:
+                  success:
+                    type: boolean
+                  name:
+                    type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -826,18 +893,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  nodeId:
-                    type: string
-                  keepImageVersions:
-                    type: integer
-                  autoPruneThresholdPercent:
-                    type: number
-                  pruneBuildCache:
-                    type: boolean
-                  updatedAt:
-                    type: string
+                $ref: '#/components/schemas/NodeRetentionPolicy'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -876,18 +932,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  nodeId:
-                    type: string
-                  keepImageVersions:
-                    type: integer
-                  autoPruneThresholdPercent:
-                    type: number
-                  pruneBuildCache:
-                    type: boolean
-                  updatedAt:
-                    type: string
+                $ref: '#/components/schemas/NodeRetentionPolicy'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -928,20 +973,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                  spaceReclaimedBytes:
-                    type: integer
-                  spaceReclaimedMb:
-                    type: number
-                  imagesDeleted:
-                    type: integer
-                  buildCacheDeletedBytes:
-                    type: integer
-                  message:
-                    type: string
+                $ref: '#/components/schemas/PruneNodeResult'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -1308,17 +1340,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    enum: [resolves_here, resolves_elsewhere, unresolved]
-                  resolvedIps:
-                    type: array
-                    items:
-                      type: string
-                  record:
-                    type: string
+                $ref: '#/components/schemas/DomainDNS'
         '400':
           description: Invalid domain
         '401':
@@ -1346,6 +1368,18 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                properties:
+                  success:
+                    type: boolean
+                  warning:
+                    type: string
+                    description: It is saved, but the node did not update its routes
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -1401,6 +1435,10 @@ paths:
       responses:
         '200':
           description: The domain, with its usernames in `authUsers`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Domain'
         '400':
           description: Invalid username or password
         '401':
@@ -1432,6 +1470,18 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                properties:
+                  success:
+                    type: boolean
+                  warning:
+                    type: string
+                    description: It is saved, but the node did not update its routes
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -1466,11 +1516,17 @@ paths:
             application/json:
               schema:
                 type: object
+                required:
+                - deploymentId
+                - status
+                - deployment
                 properties:
                   deploymentId:
                     type: string
                   status:
                     type: string
+                  deployment:
+                    $ref: '#/components/schemas/StoredDeployment'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -1508,6 +1564,11 @@ paths:
             application/json:
               schema:
                 type: object
+                required:
+                - output
+                - stdout
+                - stderr
+                - exitCode
                 properties:
                   output:
                     type: string
@@ -1517,6 +1578,9 @@ paths:
                     type: string
                   exitCode:
                     type: integer
+                  error:
+                    type: string
+                    description: Why the command could not be run
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -1554,6 +1618,8 @@ paths:
             application/json:
               schema:
                 type: object
+                required:
+                - logs
                 properties:
                   logs:
                     type: string
@@ -1663,6 +1729,12 @@ paths:
       responses:
         '200':
           description: List of deployments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StoredDeployment'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/services/{id}/metrics:
@@ -1681,6 +1753,12 @@ paths:
       responses:
         '200':
           description: Resource metrics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServiceMetricPoint'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/services/{id}/terminal:
@@ -1889,10 +1967,17 @@ paths:
       responses:
         '200':
           description: The image
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '304':
+          description: Not modified
     put:
       summary: Upload a logo
       description: PNG, JPEG or SVG, at most 1 MB. Bitmaps are scaled down to fit 128x128 pixels.
@@ -1917,6 +2002,17 @@ paths:
       responses:
         '200':
           description: The icon now in use, or null
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - icon
+                properties:
+                  icon:
+                    oneOf:
+                    - $ref: '#/components/schemas/ServiceIcon'
+                    - type: 'null'
         '400':
           description: Not a supported image
         '413':
@@ -1940,6 +2036,17 @@ paths:
       responses:
         '200':
           description: The icon now in use, or null
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - icon
+                properties:
+                  icon:
+                    oneOf:
+                    - $ref: '#/components/schemas/ServiceIcon'
+                    - type: 'null'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -1960,6 +2067,17 @@ paths:
       responses:
         '200':
           description: The icon now in use, or null
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - icon
+                properties:
+                  icon:
+                    oneOf:
+                    - $ref: '#/components/schemas/ServiceIcon'
+                    - type: 'null'
         '409':
           description: The service has no domain
         '502':
@@ -1989,6 +2107,10 @@ paths:
       responses:
         '200':
           description: Reasons the move is refused in `blockers`, empty when it can go ahead, and the DNS state of each domain against the target node
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoveNodePreview'
         '400':
           description: The service already runs on this node
         '401':
@@ -2022,6 +2144,10 @@ paths:
       responses:
         '202':
           description: The deployment that carries out the move
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
         '400':
           description: The service already runs on this node
         '401':
@@ -2073,22 +2199,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  image:
-                    type: string
-                  runningDigest:
-                    type: string
-                  latestDigest:
-                    type: string
-                  updateAvailable:
-                    type: boolean
-                  error:
-                    type: string
-                    description: Why the check could not be made
-                  checkedAt:
-                    type: string
-                    format: date-time
+                $ref: '#/components/schemas/ImageCheck'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -2127,6 +2238,9 @@ paths:
             application/json:
               schema:
                 type: object
+                required:
+                - pinned
+                - notes
                 properties:
                   pinned:
                     type: boolean
@@ -2166,6 +2280,28 @@ paths:
       responses:
         '200':
           description: Health check test probe result
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                - status
+                - latencyMs
+                - message
+                properties:
+                  ok:
+                    type: boolean
+                  status:
+                    type: integer
+                    description: The HTTP status. 0 when the service did not answer.
+                  latencyMs:
+                    type: integer
+                    format: int64
+                  message:
+                    type: string
+                  error:
+                    type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -2277,6 +2413,20 @@ paths:
                     type: string
                   planName:
                     type: string
+                required:
+                - ok
+                - message
+                - filename
+                - sizeBytes
+                - sizeMb
+                - checksum
+                - s3Synced
+                - bucketId
+                - lastBackup
+                - databaseType
+                - hasDbDump
+                - container
+                - planName
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -2322,6 +2472,10 @@ paths:
       responses:
         '200':
           description: Updated deployment with status cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -2344,6 +2498,12 @@ paths:
       responses:
         '200':
           description: List of volume backup configurations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VolumeBackupConfig'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -2369,6 +2529,10 @@ paths:
       responses:
         '201':
           description: Created volume backup configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VolumeBackupConfig'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -2402,6 +2566,10 @@ paths:
       responses:
         '200':
           description: Updated volume backup configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VolumeBackupConfig'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -2428,6 +2596,10 @@ paths:
       responses:
         '200':
           description: Configuration deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -2448,6 +2620,12 @@ paths:
       responses:
         '200':
           description: List of volume backup records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VolumeBackup'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -2474,8 +2652,16 @@ paths:
       responses:
         '201':
           description: Completed volume backup record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VolumeBackup'
         '202':
           description: The backup is still running. Its record in the list of volume backups shows the outcome.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VolumeBackup'
         '409':
           description: A backup of this volume is already running
         '400':
@@ -2505,6 +2691,21 @@ paths:
       responses:
         '200':
           description: Volume restored successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - restored
+                - backupId
+                - checksum
+                properties:
+                  restored:
+                    type: boolean
+                  backupId:
+                    type: string
+                  checksum:
+                    type: string
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -2532,6 +2733,10 @@ paths:
       responses:
         '200':
           description: Volume backup deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -2777,6 +2982,12 @@ paths:
       responses:
         '200':
           description: List of deployments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Deployment'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/deployments/queue:
@@ -2789,6 +3000,12 @@ paths:
       responses:
         '200':
           description: Active deployment queue
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Deployment'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/deployments/{id}:
@@ -2807,6 +3024,10 @@ paths:
       responses:
         '200':
           description: Deployment details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -2827,6 +3048,10 @@ paths:
       responses:
         '200':
           description: Updated deployment with status cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -2847,8 +3072,20 @@ paths:
         schema:
           type: string
       responses:
-        '200':
-          description: Operation succeeded
+        '202':
+          description: The deployment that goes back was started
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - deploymentId
+                - status
+                properties:
+                  deploymentId:
+                    type: string
+                  status:
+                    type: string
         '400':
           description: The deployment never went live, so there is nothing to go back to.
         '401':
@@ -2892,7 +3129,11 @@ paths:
           type: string
       responses:
         '200':
-          description: Historical log entries
+          description: The stored log
+          content:
+            text/plain:
+              schema:
+                type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/projects:
@@ -3198,11 +3439,22 @@ paths:
             application/json:
               schema:
                 type: object
+                required:
+                - sessionId
+                - options
                 properties:
                   sessionId:
                     type: string
                   options:
                     type: object
+                    description: WebAuthn options for the browser
+                    required:
+                    - publicKey
+                    properties:
+                      publicKey:
+                        type: object
+                        additionalProperties: true
+                    additionalProperties: true
         '400':
           description: Missing or insecure Origin
   /api/v1/auth/passkey/login:
@@ -3231,6 +3483,10 @@ paths:
       responses:
         '200':
           description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/auth/logout:
@@ -3313,6 +3569,10 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -3370,6 +3630,18 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - enabled
+                properties:
+                  success:
+                    type: boolean
+                  enabled:
+                    type: boolean
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -3384,6 +3656,12 @@ paths:
       responses:
         '200':
           description: List of registered passkeys
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Passkey'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
     post:
@@ -3413,6 +3691,10 @@ paths:
       responses:
         '201':
           description: Passkey registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Passkey'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -3431,11 +3713,22 @@ paths:
             application/json:
               schema:
                 type: object
+                required:
+                - sessionId
+                - options
                 properties:
                   sessionId:
                     type: string
                   options:
                     type: object
+                    description: WebAuthn options for the browser
+                    required:
+                    - publicKey
+                    properties:
+                      publicKey:
+                        type: object
+                        additionalProperties: true
+                    additionalProperties: true
         '400':
           description: Missing or insecure Origin
         '401':
@@ -3456,6 +3749,10 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -3470,6 +3767,12 @@ paths:
       responses:
         '200':
           description: List of active sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Session'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/auth/sessions/{id}:
@@ -3488,6 +3791,10 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/auth/sessions/revoke-others:
@@ -3500,6 +3807,10 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/auth/users:
@@ -3512,6 +3823,12 @@ paths:
       responses:
         '200':
           description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSummary'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
     post:
@@ -3529,6 +3846,10 @@ paths:
       responses:
         '201':
           description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSummary'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -3558,6 +3879,8 @@ paths:
             application/json:
               schema:
                 type: object
+                required:
+                - avatarUrl
                 properties:
                   avatarUrl:
                     type: string
@@ -3646,7 +3969,11 @@ paths:
               type: object
       responses:
         '200':
-          description: Operation succeeded
+          description: The user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSummary'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/auth/users/{id}:
@@ -3665,6 +3992,10 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/auth/invite/accept:
@@ -3696,6 +4027,10 @@ paths:
       responses:
         '200':
           description: Invitation accepted, returns authentication session token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
         '400':
           $ref: '#/components/responses/BadRequestError'
   /api/v1/audit-logs:
@@ -3794,6 +4129,10 @@ paths:
       responses:
         '200':
           description: Setting value
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingValue'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -3824,6 +4163,10 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoredSetting'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -3916,7 +4259,11 @@ paths:
               type: object
       responses:
         '200':
-          description: Connection test successful
+          description: Whether the bucket could be reached, in `ok`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3TestResult'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -4041,6 +4388,10 @@ paths:
       responses:
         '200':
           description: Version information retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemVersion'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/system/version/check:
@@ -4053,6 +4404,10 @@ paths:
       responses:
         '200':
           description: Version check result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemVersion'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/system/update:
@@ -4117,16 +4472,18 @@ paths:
       - System
       responses:
         '200':
-          description: The latest run
+          description: The latest run, or null
           content:
             application/json:
               schema:
                 type: object
+                required:
+                - run
                 properties:
                   run:
-                    type: object
-                    nullable: true
-                    description: 'id, target, snapshotId, state (running, succeeded, failed), message and nodes (nodeId, name, master, from, state, message, timedOut). Node state is pending, updating, succeeded, failed, rolled_back or skipped. A node with timedOut failed only because it showed no progress: when it succeeds later, the run goes back to running and continues with the nodes that were left out.'
+                    oneOf:
+                    - $ref: '#/components/schemas/UpdateRun'
+                    - type: 'null'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
     post:
@@ -4155,6 +4512,15 @@ paths:
       responses:
         '202':
           description: The run was started
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - run
+                properties:
+                  run:
+                    $ref: '#/components/schemas/UpdateRun'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '409':
@@ -4174,20 +4540,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  channel:
-                    type: string
-                    enum: [stable, nightly]
-                  schemaVersion:
-                    type: integer
-                  protocolVersion:
-                    type: integer
-                  options:
-                    type: array
-                    items:
-                      type: object
-                      description: 'channel, current, allowed, requiresConfirmation, reason and target (label, tag, commit, schemaVersion, protocolVersion).'
+                $ref: '#/components/schemas/Channel'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
     post:
@@ -4219,6 +4572,15 @@ paths:
       responses:
         '202':
           description: The run was started
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - run
+                properties:
+                  run:
+                    $ref: '#/components/schemas/UpdateRun'
         '400':
           description: The channel is not stable or nightly
         '401':
@@ -4250,6 +4612,12 @@ paths:
       responses:
         '200':
           description: Host metrics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MetricPoint'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/webhooks/github:
@@ -4263,6 +4631,93 @@ paths:
       responses:
         '200':
           description: Webhook processed
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  description: Answer to `ping`
+                  required:
+                  - zen
+                  - hook_id
+                  - status
+                  properties:
+                    zen:
+                      type: string
+                    hook_id:
+                      type: integer
+                    status:
+                      type: string
+                - type: object
+                  description: Answer to `installation` and `installation_repositories`
+                  required:
+                  - ok
+                  - event
+                  properties:
+                    ok:
+                      type: boolean
+                    event:
+                      type: string
+                    action:
+                      type: string
+                - type: object
+                  description: Answer to a push that matched a service
+                  required:
+                  - deployed
+                  - deployments
+                  - skipped
+                  properties:
+                    deployed:
+                      type: boolean
+                    deployments:
+                      type:
+                      - array
+                      - 'null'
+                      items:
+                        type: object
+                        required:
+                        - serviceId
+                        - deploymentId
+                        properties:
+                          serviceId:
+                            type: string
+                          deploymentId:
+                            type: string
+                          tag:
+                            type: string
+                    skipped:
+                      type:
+                      - array
+                      - 'null'
+                      items:
+                        type: object
+                        required:
+                        - serviceId
+                        - deploymentId
+                        - reason
+                        properties:
+                          serviceId:
+                            type: string
+                          deploymentId:
+                            type: string
+                          reason:
+                            type: string
+                    serviceId:
+                      type: string
+                    deploymentId:
+                      type: string
+                - type: object
+                  description: Answer to anything else
+                  required:
+                  - received
+                  - event
+                  properties:
+                    received:
+                      type: boolean
+                    event:
+                      type: string
+                    ignored:
+                      type: string
         '400':
           $ref: '#/components/responses/BadRequestError'
   /api/v1/github/manifest:
@@ -4275,6 +4730,10 @@ paths:
       responses:
         '200':
           description: GitHub manifest
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GitHubManifest'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/github/manifest/convert:
@@ -4338,6 +4797,18 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                - message
+                properties:
+                  ok:
+                    type: boolean
+                  message:
+                    type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/github/installations/sync:
@@ -4349,7 +4820,13 @@ paths:
       - GitHub
       responses:
         '200':
-          description: Operation succeeded
+          description: The repositories the app can read
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GitHubRepository'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/alerts:
@@ -4463,6 +4940,20 @@ paths:
       responses:
         '200':
           description: The snapshot and each service's volume backups
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - snapshot
+                - services
+                properties:
+                  snapshot:
+                    $ref: '#/components/schemas/BackupHealth'
+                  services:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ServiceBackupHealth'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/backups/snapshots:
@@ -4480,6 +4971,12 @@ paths:
               description: Set when the S3 bucket could not be read, with the reason. Snapshots that are only in the bucket are then missing from the list.
               schema:
                 type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClusterSnapshot'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/backups/snapshots/{id}:
@@ -4509,6 +5006,10 @@ paths:
       responses:
         '200':
           description: The snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClusterSnapshot'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -4569,6 +5070,25 @@ paths:
       responses:
         '200':
           description: Backup created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                - snapshotSizeMb
+                - durationMs
+                - snapshot
+                properties:
+                  ok:
+                    type: boolean
+                  snapshotSizeMb:
+                    type: number
+                  durationMs:
+                    type: integer
+                    format: int64
+                  snapshot:
+                    $ref: '#/components/schemas/ClusterSnapshot'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/backups/restore:
@@ -4587,6 +5107,18 @@ paths:
       responses:
         '200':
           description: Operation succeeded
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                - message
+                properties:
+                  ok:
+                    type: boolean
+                  message:
+                    type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/registries:
@@ -5282,10 +5814,7 @@ components:
           type: string
         environment:
           type: string
-          enum:
-          - production
-          - staging
-          - preview
+          description: '`production`, `staging` or `preview`. A project from before this was checked can have another value.'
         status:
           type: string
           description: 'From its services: `healthy`, `degraded` when some of them are down, `unhealthy` when all are.'
@@ -6520,3 +7049,1010 @@ components:
           items:
             $ref: '#/components/schemas/NodeUpdateResult'
           description: What the agent of each node answered.
+    DomainDNS:
+      type: object
+      required:
+      - status
+      - resolvedIps
+      properties:
+        status:
+          type: string
+          enum:
+          - resolves_here
+          - resolves_elsewhere
+          - unresolved
+        resolvedIps:
+          type: array
+          items:
+            type: string
+        record:
+          type: string
+          description: The A record to create. Left out when the address of the node is unknown.
+    MoveNodeDomain:
+      type: object
+      required:
+      - domain
+      - dns
+      properties:
+        domain:
+          type: string
+        dns:
+          $ref: '#/components/schemas/DomainDNS'
+    MoveNodePreview:
+      type: object
+      required:
+      - blockers
+      - domains
+      properties:
+        blockers:
+          type: array
+          items:
+            type: string
+          description: Why the move is refused. Empty when it can go ahead.
+        domains:
+          type: array
+          items:
+            $ref: '#/components/schemas/MoveNodeDomain'
+    DrainService:
+      type: object
+      required:
+      - id
+      - name
+      - projectId
+      - blockers
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        projectId:
+          type: string
+        blockers:
+          type: array
+          items:
+            type: string
+          description: Why the service stays on the node. Empty when it moves.
+        deploymentId:
+          type: string
+          description: The deployment that moves the service, once started
+    DrainPreview:
+      type: object
+      required:
+      - services
+      - domains
+      properties:
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/DrainService'
+        domains:
+          type: array
+          items:
+            $ref: '#/components/schemas/MoveNodeDomain'
+    MetricPoint:
+      type: object
+      description: Usage of a node, or of all nodes that are online. A percentage of 0 is left out.
+      required:
+      - timestamp
+      - cpu
+      - memory
+      - networkRx
+      - networkTx
+      - disk
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        cpu:
+          type: number
+          description: Percent
+        memory:
+          type: integer
+          format: int64
+          description: MB
+        memoryPercent:
+          type: integer
+          format: int64
+        networkRx:
+          type: number
+          description: KB/s
+        networkTx:
+          type: number
+          description: KB/s
+        disk:
+          type: integer
+          format: int64
+          description: GB
+        diskPercent:
+          type: integer
+          format: int64
+        diskRead:
+          type: integer
+          format: int64
+        diskWrite:
+          type: integer
+          format: int64
+        swapUsedMb:
+          type: integer
+          format: int64
+        swapTotalMb:
+          type: integer
+          format: int64
+    ServiceMetricPoint:
+      type: object
+      required:
+      - timestamp
+      - cpu
+      - memory
+      - memoryPercent
+      - networkRx
+      - networkTx
+      - diskRead
+      - diskWrite
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        cpu:
+          type: number
+          description: Percent
+        memory:
+          type: integer
+          format: int64
+          description: MB
+        memoryPercent:
+          type: integer
+          format: int64
+          description: Of the memory limit. 0 when there is none.
+        networkRx:
+          type: number
+          description: KB/s
+        networkTx:
+          type: number
+          description: KB/s
+        diskRead:
+          type: integer
+          format: int64
+          description: Bytes
+        diskWrite:
+          type: integer
+          format: int64
+          description: Bytes
+    NodeTraefikConfig:
+      type: object
+      required:
+      - nodeId
+      - enabled
+      - httpPort
+      - httpsPort
+      - dashboardEnabled
+      - dashboardPort
+      - acmeEmail
+      - logLevel
+      - accessLogEnabled
+      - forceHttps
+      - dynamicConfigDir
+      - certResolver
+      - metricsEnabled
+      - activeRoutersCount
+      - activeServicesCount
+      properties:
+        nodeId:
+          type: string
+        enabled:
+          type: boolean
+        httpPort:
+          type: integer
+        httpsPort:
+          type: integer
+        dashboardEnabled:
+          type: boolean
+        dashboardPort:
+          type: integer
+        acmeEmail:
+          type: string
+        logLevel:
+          type: string
+        accessLogEnabled:
+          type: boolean
+        forceHttps:
+          type: boolean
+        dynamicConfigDir:
+          type: string
+        certResolver:
+          type: string
+        metricsEnabled:
+          type: boolean
+        lastReloadedAt:
+          type: string
+        activeRoutersCount:
+          type: integer
+        activeServicesCount:
+          type: integer
+    TraefikConfigFile:
+      type: object
+      required:
+      - name
+      - path
+      - size
+      - updatedAt
+      - isCustom
+      - type
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+        size:
+          type: integer
+          format: int64
+        updatedAt:
+          type: string
+        isCustom:
+          type: boolean
+        type:
+          type: string
+    TraefikConfigFileContent:
+      type: object
+      required:
+      - name
+      - path
+      - size
+      - updatedAt
+      - isCustom
+      - type
+      - content
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+        size:
+          type: integer
+          format: int64
+        updatedAt:
+          type: string
+        isCustom:
+          type: boolean
+        type:
+          type: string
+        content:
+          type: string
+    NodeRetentionPolicy:
+      type: object
+      required:
+      - nodeId
+      - keepImageVersions
+      - autoPruneThresholdPercent
+      - pruneBuildCache
+      - updatedAt
+      properties:
+        nodeId:
+          type: string
+        keepImageVersions:
+          type: integer
+          format: int64
+        autoPruneThresholdPercent:
+          type: number
+        pruneBuildCache:
+          type: boolean
+        updatedAt:
+          type: string
+    PruneNodeResult:
+      type: object
+      required:
+      - success
+      - message
+      - spaceReclaimedBytes
+      - imagesDeleted
+      - buildCacheDeletedBytes
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        spaceReclaimedBytes:
+          type: integer
+          format: int64
+        imagesDeleted:
+          type: integer
+        buildCacheDeletedBytes:
+          type: integer
+          format: int64
+    ServiceIcon:
+      type: object
+      required:
+      - url
+      - uploaded
+      properties:
+        url:
+          type: string
+        uploaded:
+          type: boolean
+          description: Whether it was uploaded, not taken from the website of the service
+    StoredDeployment:
+      type: object
+      description: A deployment as it is stored. `/api/v1/deployments` answers with `Deployment` instead.
+      required:
+      - id
+      - service_id
+      - commit_hash
+      - commit_message
+      - branch
+      - author
+      - status
+      - url
+      - steps
+      - logs
+      - duration_ms
+      - started_at
+      - finished_at
+      - created_at
+      properties:
+        id:
+          type: string
+        service_id:
+          type: string
+        commit_hash:
+          type: string
+        commit_message:
+          type: string
+        branch:
+          type: string
+        author:
+          type: string
+        status:
+          type: string
+        url:
+          type: string
+        steps:
+          type: string
+          description: The steps as JSON text
+        logs:
+          type: string
+        duration_ms:
+          type: integer
+          format: int64
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: object
+          required:
+          - Time
+          - Valid
+          properties:
+            Time:
+              type: string
+              format: date-time
+            Valid:
+              type: boolean
+              description: Whether the deployment has finished. `Time` means nothing until then.
+        created_at:
+          type: string
+          format: date-time
+    ImageCheck:
+      type: object
+      required:
+      - image
+      - updateAvailable
+      - checkedAt
+      properties:
+        image:
+          type: string
+        runningDigest:
+          type: string
+        latestDigest:
+          type: string
+        updateAvailable:
+          type: boolean
+        error:
+          type: string
+          description: Why the check could not be made
+        checkedAt:
+          type: string
+          format: date-time
+    VolumeBackupConfig:
+      type: object
+      required:
+      - id
+      - serviceId
+      - volumeSource
+      - volumeTarget
+      - volumeType
+      - enabled
+      - cronSchedule
+      - retentionCount
+      - destinationBucketId
+      - prefix
+      - lastBackupAt
+      - lastBackupStatus
+      - createdAt
+      - updatedAt
+      properties:
+        id:
+          type: string
+        serviceId:
+          type: string
+        volumeSource:
+          type: string
+        volumeTarget:
+          type: string
+        volumeType:
+          type: string
+        enabled:
+          type: boolean
+        cronSchedule:
+          type: string
+        retentionCount:
+          type: integer
+        destinationBucketId:
+          type: string
+        prefix:
+          type: string
+        lastBackupAt:
+          type: string
+        lastBackupStatus:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    VolumeBackup:
+      type: object
+      required:
+      - id
+      - serviceId
+      - configId
+      - volumeSource
+      - volumeTarget
+      - volumeType
+      - filename
+      - s3Key
+      - destinationBucketId
+      - sizeBytes
+      - checksum
+      - status
+      - storageSource
+      - createdAt
+      properties:
+        id:
+          type: string
+        serviceId:
+          type: string
+        configId:
+          type: string
+        volumeSource:
+          type: string
+        volumeTarget:
+          type: string
+        volumeType:
+          type: string
+        filename:
+          type: string
+        s3Key:
+          type: string
+        destinationBucketId:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+        checksum:
+          type: string
+        status:
+          type: string
+        storageSource:
+          type: string
+        errorMessage:
+          type: string
+        createdAt:
+          type: string
+        completedAt:
+          type: string
+    Passkey:
+      type: object
+      required:
+      - id
+      - name
+      - createdAt
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+        lastUsedAt:
+          type: string
+    Session:
+      type: object
+      required:
+      - id
+      - userId
+      - ipAddress
+      - userAgent
+      - device
+      - location
+      - current
+      - lastActive
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        ipAddress:
+          type: string
+        userAgent:
+          type: string
+        device:
+          type: string
+        location:
+          type: string
+          description: The IP address
+        current:
+          type: boolean
+          description: Whether it is the session of this request
+        lastActive:
+          type: string
+          description: In words, for example `5 minutes ago`
+    UserSummary:
+      type: object
+      required:
+      - id
+      - name
+      - email
+      - role
+      - createdAt
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/UserRole'
+        avatarUrl:
+          type: string
+        twoFactorEnabled:
+          type: boolean
+          description: Only in the list of users
+        createdAt:
+          type: string
+          format: date-time
+    Commit:
+      type: object
+      required:
+      - sha
+      - title
+      properties:
+        sha:
+          type: string
+        title:
+          type: string
+    SystemVersion:
+      type: object
+      required:
+      - currentVersion
+      - commit
+      - channel
+      - buildTime
+      - latestVersion
+      - updateAvailable
+      - updateStatus
+      - releaseUrl
+      - releaseNotes
+      - checkedAt
+      properties:
+        currentVersion:
+          type: string
+        commit:
+          type: string
+        channel:
+          type: string
+        buildTime:
+          type: string
+        latestVersion:
+          type: string
+        updateAvailable:
+          type: boolean
+        updateStatus:
+          type: string
+          enum:
+          - up_to_date
+          - available
+          - unknown
+          description: '`unknown` when the check could not tell'
+        commitsBehind:
+          type: integer
+        incoming:
+          type: array
+          items:
+            $ref: '#/components/schemas/Commit'
+          description: The first commits this build lacks, oldest first. `commitsBehind` can be larger.
+        releaseUrl:
+          type: string
+        releaseNotes:
+          type: string
+        checkedAt:
+          type: string
+          format: date-time
+    UpdateRunNode:
+      type: object
+      required:
+      - nodeId
+      - name
+      - master
+      - from
+      - state
+      properties:
+        nodeId:
+          type: string
+        name:
+          type: string
+        master:
+          type: boolean
+        from:
+          type: string
+        state:
+          type: string
+          enum:
+          - pending
+          - updating
+          - succeeded
+          - failed
+          - rolled_back
+          - skipped
+        message:
+          type: string
+        log:
+          type: string
+          description: The last lines of the updater when it failed or rolled back
+        timedOut:
+          type: boolean
+          description: 'It failed only because it showed no progress. When it succeeds later, the run goes back to `running` and continues with the nodes that were left out.'
+        startedAt:
+          type: string
+          format: date-time
+    UpdateRun:
+      type: object
+      required:
+      - id
+      - target
+      - state
+      - startedAt
+      - nodes
+      properties:
+        id:
+          type: string
+        target:
+          type: string
+        tag:
+          type: string
+          description: The release being installed on a stable cluster
+        channel:
+          type: string
+          description: Set when the run moves the cluster to this channel
+        snapshotId:
+          type: string
+        state:
+          type: string
+          enum:
+          - running
+          - succeeded
+          - failed
+        message:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+          description: '`0001-01-01T00:00:00Z` while it runs'
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/UpdateRunNode'
+    ChannelTarget:
+      type: object
+      required:
+      - label
+      - commit
+      - schemaVersion
+      - protocolVersion
+      properties:
+        label:
+          type: string
+        tag:
+          type: string
+        commit:
+          type: string
+        schemaVersion:
+          type: integer
+        protocolVersion:
+          type: integer
+    ChannelOption:
+      type: object
+      required:
+      - channel
+      - allowed
+      properties:
+        channel:
+          type: string
+        current:
+          type: boolean
+        allowed:
+          type: boolean
+        requiresConfirmation:
+          type: boolean
+        reason:
+          type: string
+        target:
+          $ref: '#/components/schemas/ChannelTarget'
+    Channel:
+      type: object
+      required:
+      - channel
+      - schemaVersion
+      - protocolVersion
+      - options
+      properties:
+        channel:
+          type: string
+          enum:
+          - stable
+          - nightly
+        schemaVersion:
+          type: integer
+        protocolVersion:
+          type: integer
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelOption'
+    BackupHealth:
+      type: object
+      required:
+      - state
+      - scheduled
+      properties:
+        state:
+          type: string
+          enum:
+          - failed
+          - never
+          - stale
+          - copy_failed
+          - ok
+          - none
+          description: '`copy_failed` when the backup was taken but not uploaded, `none` without a schedule or a backup'
+        scheduled:
+          type: boolean
+        lastSuccessAt:
+          type: string
+        locations:
+          type: array
+          items:
+            type: string
+        failedAt:
+          type: string
+        error:
+          type: string
+    ServiceBackupHealth:
+      type: object
+      required:
+      - serviceId
+      - serviceName
+      - projectId
+      - state
+      - scheduled
+      properties:
+        serviceId:
+          type: string
+        serviceName:
+          type: string
+        projectId:
+          type: string
+        state:
+          type: string
+          enum:
+          - failed
+          - never
+          - stale
+          - copy_failed
+          - ok
+          - none
+          description: '`copy_failed` when the backup was taken but not uploaded, `none` without a schedule or a backup'
+        scheduled:
+          type: boolean
+        lastSuccessAt:
+          type: string
+        locations:
+          type: array
+          items:
+            type: string
+        failedAt:
+          type: string
+        error:
+          type: string
+    ClusterSnapshot:
+      type: object
+      required:
+      - id
+      - filename
+      - sizeBytes
+      - sizeMb
+      - checksum
+      - status
+      - createdAt
+      properties:
+        id:
+          type: string
+        filename:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+        sizeMb:
+          type: number
+        checksum:
+          type: string
+        status:
+          type: string
+        source:
+          type: string
+        label:
+          type: string
+        createdAt:
+          type: string
+        origin:
+          type: string
+          description: 'What took it: `manual`, `scheduled` or `pre_update`. Left out when that was not recorded.'
+        pinned:
+          type: boolean
+        s3BucketId:
+          type: string
+        s3Error:
+          type: string
+          description: Why there is no copy in the bucket
+        locations:
+          type: array
+          items:
+            type: string
+          description: 'Where a copy exists now: `local`, `s3` or both'
+        locked:
+          type: string
+          description: Why the snapshot cannot be deleted
+    S3TestResult:
+      type: object
+      required:
+      - ok
+      - message
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        error:
+          type: string
+    StoredSetting:
+      type: object
+      required:
+      - key
+      - value
+      - updated_at
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+          description: The value as JSON text
+        updated_at:
+          type: string
+          format: date-time
+    SettingValue:
+      description: What is stored for a setting. The shape depends on the key.
+      type:
+      - object
+      - array
+      - string
+      - number
+      - boolean
+      - 'null'
+      items:
+        $ref: '#/components/schemas/SettingValue'
+      additionalProperties: true
+    GitHubManifest:
+      type: object
+      required:
+      - name
+      - url
+      - hook_attributes
+      - redirect_url
+      - public
+      - default_permissions
+      - default_events
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        url:
+          type: string
+        hook_attributes:
+          type: object
+          required:
+          - url
+          - active
+          properties:
+            url:
+              type: string
+            active:
+              type: boolean
+            secret:
+              type: string
+        redirect_url:
+          type: string
+        callback_urls:
+          type: array
+          items:
+            type: string
+        setup_url:
+          type: string
+        setup_on_update:
+          type: boolean
+        public:
+          type: boolean
+        default_permissions:
+          type: object
+          additionalProperties:
+            type: string
+        default_events:
+          type: array
+          items:
+            type: string
+    GitHubRepository:
+      type: object
+      required:
+      - id
+      - providerId
+      - installationId
+      - account
+      - accountType
+      - name
+      - fullName
+      - defaultBranch
+      - private
+      - isPrivate
+      - htmlUrl
+      - updatedAt
+      - autoDeploy
+      properties:
+        id:
+          type: string
+        providerId:
+          type: string
+        installationId:
+          type: integer
+          format: int64
+        account:
+          type: string
+        accountType:
+          type: string
+        name:
+          type: string
+        fullName:
+          type: string
+        defaultBranch:
+          type: string
+        private:
+          type: boolean
+        isPrivate:
+          type: boolean
+        htmlUrl:
+          type: string
+        updatedAt:
+          type: string
+        autoDeploy:
+          type: boolean

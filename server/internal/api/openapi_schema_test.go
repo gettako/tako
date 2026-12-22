@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	"gettako.dev/tako/internal/github"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store/db"
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"gopkg.in/yaml.v3"
 )
 
@@ -27,28 +29,59 @@ var specResponses = map[string]any{
 	"AdminUser":                 AuthUserResponse{},
 	"AlertRuleStatus":           AlertRuleStatus{},
 	"AuditLogEntry":             AuditLogResponse{},
+	"BackupHealth":              BackupHealth{},
+	"Channel":                   ChannelInfo{},
+	"ChannelOption":             ChannelOption{},
+	"ChannelTarget":             ChannelTarget{},
+	"ClusterSnapshot":           ClusterBackupSnapshot{},
+	"Commit":                    CommitSummary{},
 	"CronJob":                   CronJobResponse{},
 	"CronJobRun":                CronJobRunResponse{},
 	"Deployment":                DeploymentResponse{},
 	"Domain":                    ServiceDomainResponse{},
+	"DomainDNS":                 DomainDNS{},
+	"DrainPreview":              DrainPreview{},
+	"DrainService":              DrainService{},
 	"EnvVar":                    ServiceEnvVarResponse{},
 	"GitHubApp":                 github.AppPublicResponse{},
+	"GitHubManifest":            github.Manifest{},
 	"HealthChange":              orchestrator.HealthChange{},
+	"ImageCheck":                orchestrator.ImageCheck{},
 	"LoginResponse":             LoginResponse{},
+	"MetricPoint":               MetricPointResponse{},
+	"MoveNodeDomain":            MoveNodeDomain{},
+	"MoveNodePreview":           MoveNodePreview{},
 	"MoveServicePreview":        MoveServicePreview{},
 	"NodeLocation":              NodeLocationJSON{},
+	"NodeRetentionPolicy":       NodeRetentionPolicyResponse{},
+	"NodeTraefikConfig":         NodeTraefikConfig{},
 	"NodeUpdateResult":          NodeUpdateResult{},
 	"NotificationChannelResult": NotificationChannelResult{},
+	"Passkey":                   PasskeyItem{},
 	"Project":                   ProjectResponse{},
 	"ProjectEnvVar":             ProjectEnvVarResponse{},
+	"PruneNodeResult":           PruneNodeDiskResponse{},
 	"Registry":                  RegistryResponse{},
+	"S3TestResult":              TestS3Response{},
 	"Server":                    NodeResponse{},
 	"Service":                   ServiceResponse{},
 	"ServiceBackupConfig":       ServiceBackupConfig{},
+	"ServiceBackupHealth":       ServiceBackupHealth{},
 	"ServiceHealthHistory":      ServiceHealthHistory{},
+	"ServiceIcon":               orchestrator.ServiceIcon{},
+	"Session":                   SessionItem{},
+	"StoredDeployment":          db.Deployment{},
+	"StoredSetting":             db.ClusterSetting{},
 	"SystemUpdateResponse":      SystemUpdateResponse{},
+	"SystemVersion":             SystemVersionResponse{},
 	"TraefikAccessLogEntry":     TraefikAccessLogEntry{},
+	"TraefikConfigFile":         TraefikConfigFile{},
+	"TraefikConfigFileContent":  TraefikConfigFileContent{},
+	"UpdateRun":                 OTARun{},
+	"UpdateRunNode":             OTANode{},
 	"VisitorCountryStatus":      VisitorCountryStatus{},
+	"VolumeBackup":              VolumeBackupResponse{},
+	"VolumeBackupConfig":        VolumeBackupConfigResponse{},
 }
 
 var specRequests = map[string]any{
@@ -66,7 +99,11 @@ var specRequests = map[string]any{
 }
 
 // specUntyped have no Go type to compare with: scalars, and bodies a handler declares inside itself.
-var specUntyped = []string{"AddDomainRequest", "EnvVarInput", "ErrorResponse", "SuccessResponse", "UpdateServiceRequest", "UserRole"}
+// CheckAnswers holds the answers among them against what the server sends.
+var specUntyped = []string{
+	"AddDomainRequest", "EnvVarInput", "ErrorResponse", "GitHubRepository", "ServiceMetricPoint", "SettingValue",
+	"SuccessResponse", "UpdateServiceRequest", "UserRole", "UserSummary",
+}
 
 type schema = map[string]any
 
@@ -84,17 +121,72 @@ type apiSpec struct {
 	} `yaml:"components"`
 }
 
+var readSpec = sync.OnceValues(func() (apiSpec, error) {
+	var spec apiSpec
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "api", "openapi.yaml"))
+	if err == nil {
+		err = yaml.Unmarshal(data, &spec)
+	}
+	return spec, err
+})
+
 func loadSpec(t *testing.T) *apiSpec {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "..", "..", "api", "openapi.yaml"))
+	spec, err := readSpec()
 	if err != nil {
 		t.Fatal(err)
 	}
-	spec := &apiSpec{t: t}
-	if err := yaml.Unmarshal(data, spec); err != nil {
-		t.Fatal(err)
+	spec.t = t
+	return &spec
+}
+
+// path is the documented path a request belongs to. A literal one wins over one with parameters.
+func (s *apiSpec) path(method, target string) string {
+	parts, found := strings.Split(strings.TrimSuffix(target, "/"), "/"), ""
+	for path, item := range s.Paths {
+		names := strings.Split(path, "/")
+		if item[strings.ToLower(method)] == nil || len(names) != len(parts) {
+			continue
+		}
+		if slices.EqualFunc(names, parts, func(name, part string) bool { return name == part || strings.HasPrefix(name, "{") }) &&
+			(found == "" || strings.Count(path, "{") < strings.Count(found, "{")) {
+			found = path
+		}
 	}
-	return spec
+	return found
+}
+
+// CheckAnswers compares every success the handler tests get from the server with the description:
+// the status has to be documented, and a JSON body has to match its schema.
+func CheckAnswers(t *testing.T, next http.Handler) http.Handler {
+	spec := loadSpec(t)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		method, target := r.Method, r.URL.Path
+		next.ServeHTTP(w, r)
+		rec, ok := w.(*httptest.ResponseRecorder)
+		path := spec.path(method, target)
+		if !ok || path == "" || rec.Code < 200 || rec.Code > 299 {
+			return
+		}
+		media, _, _ := strings.Cut(rec.Header().Get("Content-Type"), ";")
+		if rec.Code == http.StatusNoContent || media == "text/event-stream" {
+			if op, _ := spec.Paths[path][strings.ToLower(method)].(schema); op["responses"].(schema)[fmt.Sprint(rec.Code)] == nil {
+				t.Errorf("%s %s answered %d, which is not documented", method, path, rec.Code)
+			}
+			return
+		}
+		sch := spec.response(method, path, rec.Code, media)
+		if sch == nil || media != "application/json" {
+			return
+		}
+		var value any
+		if err := json.Unmarshal(rec.Body.Bytes(), &value); err != nil {
+			t.Errorf("%s %s = %s", method, path, rec.Body)
+		}
+		for _, p := range spec.validate(method+" "+path, sch, value) {
+			t.Error(p)
+		}
+	})
 }
 
 func (s *apiSpec) resolve(sch schema) schema {
@@ -133,6 +225,9 @@ func jsonFields(rt reflect.Type) (map[string]reflect.Type, []string) {
 		if f.Anonymous || !f.IsExported() || name == "-" {
 			continue
 		}
+		if name == "" {
+			name = f.Name
+		}
 		fields[name] = f.Type
 		if !strings.Contains(opts, "omitempty") {
 			always = append(always, name)
@@ -156,7 +251,7 @@ func (s *apiSpec) compare(at string, sch schema, rt reflect.Type, response bool)
 	sch = s.resolve(sch)
 	want := map[reflect.Kind]string{
 		reflect.String: "string", reflect.Bool: "boolean", reflect.Slice: "array", reflect.Struct: "object", reflect.Map: "object",
-		reflect.Int: "integer", reflect.Int32: "integer", reflect.Int64: "integer", reflect.Float32: "number", reflect.Float64: "number",
+		reflect.Int: "integer", reflect.Int32: "integer", reflect.Int64: "integer", reflect.Uint64: "integer", reflect.Float32: "number", reflect.Float64: "number",
 	}[rt.Kind()]
 	if rt == reflect.TypeFor[time.Time]() {
 		want = "string"
@@ -292,11 +387,89 @@ func (s *apiSpec) response(method, path string, code int, media string) schema {
 	}
 	content, _ := res["content"].(schema)
 	body, _ := content[media].(schema)
+	if body == nil && strings.HasPrefix(media, "image/") {
+		body, _ = content["image/*"].(schema)
+	}
 	sch, _ := body["schema"].(schema)
 	if sch == nil {
 		s.t.Errorf("%s %s %d has no schema for %s", method, path, code, media)
 	}
 	return sch
+}
+
+// undescribed lists the places where a schema leaves open what the value is.
+func (s *apiSpec) undescribed(at string, sch schema) []string {
+	if sch["$ref"] != nil {
+		return nil
+	}
+	var problems []string
+	options, _ := sch["oneOf"].([]any)
+	for _, o := range options {
+		problems = append(problems, s.undescribed(at, o.(schema))...)
+	}
+	props, _ := sch["properties"].(schema)
+	for name, p := range props {
+		problems = append(problems, s.undescribed(at+"."+name, p.(schema))...)
+	}
+	if items, ok := sch["items"].(schema); ok {
+		problems = append(problems, s.undescribed(at+"[]", items)...)
+	} else if slices.Contains(types(sch), "array") {
+		problems = append(problems, at+" does not say what the array holds")
+	}
+	if options == nil && len(types(sch)) == 0 {
+		problems = append(problems, at+" has no type")
+	}
+	if slices.Contains(types(sch), "object") && len(props) == 0 && sch["additionalProperties"] == nil {
+		problems = append(problems, at+" does not say what the object holds")
+	}
+	return problems
+}
+
+// #345: every operation says what it answers: a schema, a file, an event stream, or a 204.
+func TestEveryOperationDescribesItsAnswer(t *testing.T) {
+	spec := loadSpec(t)
+	for path, item := range spec.Paths {
+		for method, o := range item {
+			if method == "parameters" {
+				continue
+			}
+			at, answers := strings.ToUpper(method)+" "+path, 0
+			for code, r := range o.(schema)["responses"].(schema) {
+				if !strings.HasPrefix(code, "2") && code != "101" {
+					continue
+				}
+				answers++
+				res := r.(schema)
+				if ref, _ := res["$ref"].(string); ref != "" {
+					res = spec.Components.Responses[strings.TrimPrefix(ref, "#/components/responses/")]
+				}
+				content, _ := res["content"].(schema)
+				if code == "204" || code == "101" {
+					if content != nil {
+						t.Errorf("%s %s has no body, but one is documented", at, code)
+					}
+					continue
+				}
+				if len(content) == 0 {
+					t.Errorf("%s %s does not say what the body is", at, code)
+				}
+				for media, body := range content {
+					sch, _ := body.(schema)["schema"].(schema)
+					for _, p := range spec.undescribed(at+" "+code+" "+media, sch) {
+						t.Error(p)
+					}
+				}
+			}
+			if answers == 0 {
+				t.Errorf("%s documents no success", at)
+			}
+		}
+	}
+	for name, sch := range spec.Components.Schemas {
+		for _, p := range spec.undescribed(name, sch) {
+			t.Error(p)
+		}
+	}
 }
 
 // #345: what the server really answers is what the description says, status and body.
@@ -331,6 +504,7 @@ func TestResponsesMatchTheirDescription(t *testing.T) {
 	call(http.MethodGet, project, projects+"/"+id, "", http.StatusOK)
 	call(http.MethodGet, project, projects+"/none", "", http.StatusNotFound)
 	call(http.MethodPatch, project, projects+"/"+id, `{"description":"d"}`, http.StatusOK)
+	call(http.MethodPut, project, projects+"/"+id, `{"description":"e"}`, http.StatusOK)
 	call(http.MethodPost, project+"/env", projects+"/"+id+"/env", `[{"key":"A","value":"1","isSecret":true}]`, http.StatusOK)
 
 	const services, service = "/api/v1/services", "/api/v1/services/{id}"
@@ -346,6 +520,7 @@ func TestResponsesMatchTheirDescription(t *testing.T) {
 	call(http.MethodPatch, service, at, `{"replicas":2}`, http.StatusOK)
 	call(http.MethodGet, service+"/health-history", at+"/health-history", "", http.StatusOK)
 	get(services)
+	get("/api/v1/ping")
 	get("/api/v1/nodes")
 	call(http.MethodGet, "/api/v1/nodes/{id}", "/api/v1/nodes/n1", "", http.StatusOK)
 
@@ -358,6 +533,12 @@ func TestResponsesMatchTheirDescription(t *testing.T) {
 	call(http.MethodPut, profile, profile, `{"name":"A","email":"a@example.com","handle":"a"}`, http.StatusOK)
 	call(http.MethodPost, update, update, `{"target":"traefik"}`, http.StatusBadGateway)
 	call(http.MethodPost, update, update, `{"target":"tako"}`, http.StatusBadRequest)
+
+	other := services + "/" + rig.snapshotRig.service("").ID + "/volume-backups/configs"
+	rig.agent(func(*takov1.MasterTask) *takov1.AgentTaskResult { return actionResult(true, "") })
+	call(http.MethodPost, "/api/v1/nodes/{id}/reboot", "/api/v1/nodes/node-b/reboot", "", http.StatusOK)
+	call(http.MethodPost, service+"/volume-backups/configs", other, `{"volumeSource":"data"}`, http.StatusCreated)
+	call(http.MethodGet, service+"/volume-backups/configs", other, "", http.StatusOK)
 
 	const test = "/api/v1/settings/notifications/test"
 	call(http.MethodPost, test, test, `{"webhookUrl":"`+rig.hookURL+`"}`, http.StatusOK)
