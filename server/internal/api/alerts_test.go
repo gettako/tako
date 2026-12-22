@@ -1,0 +1,243 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+)
+
+type alertRig struct {
+	*snapshotRig
+	now    time.Time
+	titles []string
+	refuse bool
+}
+
+func newAlertRig(t *testing.T) *alertRig {
+	rig := &alertRig{snapshotRig: newSnapshotRig(t), now: time.Now().UTC()}
+	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if rig.refuse {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		var msg struct{ Content string }
+		b, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(b, &msg)
+		rig.titles = append(rig.titles, msg.Content)
+	}))
+	t.Cleanup(hook.Close)
+	rig.set("platform_settings", map[string]any{"notificationsEnabled": true, "webhookUrl": hook.URL})
+	rig.exec(`DELETE FROM nodes`)
+	rig.exec(`INSERT INTO nodes (id, name, ip_address, status, disk_total_gb, disk_used_gb, memory_total_mb, memory_used_mb) VALUES ('n1', 'alpha', '10.0.0.1', 'online', 100, 50, 1000, 500)`)
+	return rig
+}
+
+func (r *alertRig) exec(q string, args ...any) {
+	r.t.Helper()
+	if _, err := r.orch.DB().Exec(q, args...); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+// run evaluates once a minute for the given minutes and returns the messages sent meanwhile.
+func (r *alertRig) run(minutes int) []string {
+	r.t.Helper()
+	r.titles = nil
+	for range minutes {
+		if err := evaluateAlerts(context.Background(), r.orch, r.now); err != nil {
+			r.t.Fatal(err)
+		}
+		r.now = r.now.Add(time.Minute)
+	}
+	return r.titles
+}
+
+func (r *alertRig) expect(got []string, want ...string) {
+	r.t.Helper()
+	if len(got) != len(want) {
+		r.t.Fatalf("messages = %q, want %q", got, want)
+	}
+	for i := range want {
+		if !strings.Contains(got[i], want[i]) {
+			r.t.Fatalf("message = %q, want %q", got[i], want[i])
+		}
+	}
+}
+
+func (r *alertRig) disk(used int) { r.exec(`UPDATE nodes SET disk_used_gb = ?`, used) }
+
+func TestDiskAlertLifecycle(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.expect(rig.run(10))
+
+	rig.disk(91)
+	rig.expect(rig.run(1))
+	rig.disk(50)
+	rig.expect(rig.run(1))
+	rig.disk(91)
+	rig.expect(rig.run(5)) // the spike before does not count
+	got := rig.run(1)
+	rig.expect(got, "Disk on node alpha is at 91%")
+	if !strings.Contains(got[0], "threshold of 85%") {
+		t.Fatalf("message lacks the threshold: %q", got[0])
+	}
+	rig.expect(rig.run(120)) // still full: no repeats
+
+	rig.disk(84)
+	rig.expect(rig.run(2))
+	rig.expect(rig.run(1), "Disk on node alpha is back to 84%")
+}
+
+func TestAlertCooldownSilencesFlapping(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.disk(91)
+	rig.expect(rig.run(6), "is at 91%")
+	rig.disk(50)
+	rig.expect(rig.run(3), "back to 50%")
+	for range 3 {
+		rig.disk(91)
+		rig.expect(rig.run(7))
+		rig.disk(50)
+		rig.expect(rig.run(4)) // its start was not sent, so neither is its end
+	}
+	rig.disk(92)
+	rig.expect(rig.run(60), "is at 92%") // still full once the hour is over
+}
+
+func TestOfflineNodeFiresOnceForTheNode(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.disk(95)
+	rig.expect(rig.run(6), "Disk on node alpha")
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, status) VALUES ('s', 'p', 'n1', 'web', 'web', 'unhealthy')`)
+	rig.exec(`UPDATE nodes SET status = 'offline'`)
+	got := rig.run(30)
+	rig.expect(got, "Node alpha is offline") // no service alert, and no disk recovery
+	if !strings.Contains(got[0], "Services on it: 1") {
+		t.Fatalf("message = %q", got[0])
+	}
+}
+
+func TestServiceDownAlert(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	for i, status := range []string{"healthy", "stopped", "deploying", "error"} {
+		rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, status) VALUES (?, 'p', 'n1', ?, ?, ?)`,
+			fmt.Sprintf("s%d", i), status, "svc-"+status, status)
+	}
+	rig.expect(rig.run(8), "Service healthy is down: it has no running container")
+
+	report := func(state, health string) {
+		_, err := rig.orch.Heartbeat(context.Background(), &takov1.HeartbeatRequest{
+			NodeId: "n1", DiskUsedGb: 50, MemoryUsedMb: 500,
+			Containers: []*takov1.ContainerTelemetry{{Name: "tako-app-svc-healthy", ServiceSlug: "svc-healthy", State: state, Health: health}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rig.now = time.Now().UTC()
+	}
+	report("running", "healthy")
+	rig.titles = nil
+	for range 3 {
+		if err := evaluateAlerts(context.Background(), rig.orch, time.Now().UTC()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rig.expect(rig.titles, "Service healthy is running again")
+}
+
+func TestBackupAlerts(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.set("backup_schedule", map[string]any{"enabled": true, "frequency": "daily"})
+	rig.expect(rig.run(5)) // just scheduled: nothing is late yet
+	rig.add(5, nil)
+	rig.expect(rig.run(1), "The cluster snapshot is overdue")
+	recordSnapshotFailure(context.Background(), rig.orch, fmt.Errorf("disk full"))
+	rig.expect(rig.run(5), "The cluster snapshot failed") // and it is still overdue
+	rig.add(0, func(s *ClusterBackupSnapshot) { s.CreatedAt = time.Now().UTC().Add(time.Second).Format(time.RFC3339) })
+	rig.expect(rig.run(1), "The cluster snapshot works again", "The cluster snapshot is up to date again")
+}
+
+func TestDisabledRuleAndDeletedTargetStaySilent(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.disk(95)
+	rig.expect(rig.run(6), "Disk on node")
+	if rec := rig.request("PUT", "/alerts/rules", `{"rules":[{"id":"node_disk","enabled":false,"threshold":85,"minutes":5}]}`); rec.Code != 200 {
+		t.Fatalf("disable = %d %s", rec.Code, rec.Body)
+	}
+	rig.expect(rig.run(10))
+	if rule := rig.rule(ruleDisk); rule.Enabled || len(rule.Firing) != 0 || rule.LastTarget != "alpha" || rule.LastFiredAt == "" {
+		t.Fatalf("rule = %+v", rule)
+	}
+	rig.exec(`UPDATE nodes SET status = 'offline'`)
+	rig.expect(rig.run(6), "is offline")
+	rig.exec(`DELETE FROM nodes`)
+	rig.expect(rig.run(3))
+	if rule := rig.rule(ruleNodeOffline); len(rule.Firing) != 0 {
+		t.Fatalf("a deleted node still fires: %+v", rule)
+	}
+}
+
+func TestFailedDeliveryIsVisibleAndRetried(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.refuse = true
+	rig.disk(95)
+	rig.run(6)
+	body := rig.request("GET", "/alerts", "").Body.String()
+	if !strings.Contains(body, `"channel":"Discord"`) || !strings.Contains(body, "HTTP 404") {
+		t.Fatalf("the failure is not visible: %s", body)
+	}
+	rig.refuse = false
+	rig.expect(rig.run(3), "Disk on node alpha")
+	if body := rig.request("GET", "/alerts", "").Body.String(); !strings.Contains(body, `"deliveryFailures":[]`) {
+		t.Fatalf("the failure outlives a working delivery: %s", body)
+	}
+}
+
+func TestAlertRulesAreValidated(t *testing.T) {
+	rig := newAlertRig(t)
+	for _, body := range []string{
+		`{"rules":[{"id":"nope","enabled":true}]}`,
+		`{"rules":[{"id":"node_disk","enabled":true,"threshold":0,"minutes":5}]}`,
+		`{"rules":[{"id":"node_disk","enabled":true,"threshold":101,"minutes":5}]}`,
+		`{"rules":[{"id":"node_offline","enabled":true,"minutes":0}]}`,
+	} {
+		if rec := rig.request("PUT", "/alerts/rules", body); rec.Code != http.StatusBadRequest {
+			t.Errorf("%s = %d, want 400", body, rec.Code)
+		}
+	}
+	if rec := rig.request("PUT", "/alerts/rules", `{"rules":[{"id":"node_disk","enabled":true,"threshold":70,"minutes":2}]}`); rec.Code != 200 {
+		t.Fatalf("valid rule = %d %s", rec.Code, rec.Body)
+	}
+	rig.disk(75)
+	rig.expect(rig.run(3), "is at 75%")
+	if !rig.rule(ruleMemory).Enabled {
+		t.Error("saving one rule changed another")
+	}
+}
+
+func (r *alertRig) request(method, path, body string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	r.router.ServeHTTP(rec, httptest.NewRequest(method, "/api/v1"+path, strings.NewReader(body)))
+	return rec
+}
+
+func (r *alertRig) rule(id string) AlertRuleStatus {
+	r.t.Helper()
+	var res struct{ Rules []AlertRuleStatus }
+	if err := json.Unmarshal(r.request("GET", "/alerts", "").Body.Bytes(), &res); err != nil {
+		r.t.Fatal(err)
+	}
+	i := slices.IndexFunc(res.Rules, func(s AlertRuleStatus) bool { return s.ID == id })
+	return res.Rules[i]
+}

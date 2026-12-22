@@ -6,7 +6,7 @@ description: "Node metrics, live logs, ingress access logs and health checks in 
 TAKO has basic built-in monitoring so you do not need a separate
 metrics stack to answer "is it up, and what is it doing?" It is not a
 replacement for Prometheus/Grafana if you need long retention or
-alerting rules beyond deploy failures.
+custom queries and alert rules.
 
 ## Node metrics
 
@@ -82,10 +82,33 @@ The dashboard lists every domain in one of these states.
 
 ## Alerts
 
-Deployment results (live, failed and rolled back) are sent to Discord,
-Slack or Telegram, and so is a certificate that comes within 14 days of
-expiry, once, and again if it expires. Configure channels under **Settings → Notifications**
-and use **Send Test Alert** to check each one; a test with no channel
-configured fails instead of reporting success. Node outages, security
-events and backup failures are not sent yet. The audit log in the
-console keeps a history of operator actions and system events.
+TAKO sends messages to Discord, Slack or Telegram. Configure the channels
+under **Settings → Notifications** and use **Send Test Alert** to check
+them. A test with no channel configured fails instead of reporting success.
+
+Deployment results (live, failed and rolled back) are always sent. So is a
+certificate that comes within 14 days of expiry, once, and again if it
+expires. The other alerts are rules you can change or turn off on the same
+page:
+
+| Rule | Fires when |
+| --- | --- |
+| Node disk is full | Disk use stays at 85% or more for 5 minutes |
+| Node memory is full | Memory use stays at 90% or more for 10 minutes |
+| Node is offline | The agent has not reported for 5 minutes |
+| Service is down | For 5 minutes, a service has no running container, keeps restarting or fails its health check |
+| Backup failed | A scheduled cluster snapshot or volume backup failed, or its S3 upload did |
+| Backup is overdue | A scheduled backup did not happen |
+
+TAKO checks once a minute. A rule needs three readings in a row to fire and
+three to clear, so one spike sends nothing. You get one message when it
+fires and one when it clears. If the same thing fires again within an hour of
+the last message, TAKO waits until the hour is over and only then sends it,
+if the problem is still there.
+
+When a node goes offline you get one alert for the node, not one for each
+service on it. Services in maintenance mode or stopped on purpose do not fire.
+
+If a channel refuses a message, the page shows which channel and why until a
+delivery works again. Alerts run on the master, so nothing is sent while the
+master itself is down.

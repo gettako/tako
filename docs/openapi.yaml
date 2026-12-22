@@ -3657,6 +3657,60 @@ paths:
           description: Operation succeeded
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/alerts:
+    get:
+      summary: Alert rules and failed deliveries
+      description: Every alert rule with its settings, what it fires for now and when it last fired, plus the channels whose latest delivery failed.
+      operationId: getAlerts
+      tags:
+      - Settings
+      responses:
+        '200':
+          description: Rules and failed deliveries
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/alerts/rules:
+    put:
+      summary: Change alert rules
+      description: Saves the given rules and leaves the others as they are. Requires the admin role.
+      operationId: updateAlertRules
+      tags:
+      - Settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - rules
+              properties:
+                rules:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - id
+                    - enabled
+                    properties:
+                      id:
+                        type: string
+                        enum: [node_disk, node_memory, node_offline, service_down, backup_failed, backup_overdue]
+                      enabled:
+                        type: boolean
+                      threshold:
+                        type: number
+                        description: Percent, for node_disk and node_memory
+                      minutes:
+                        type: integer
+                        description: How long it has to last, for the node and service rules
+      responses:
+        '200':
+          description: The rules after the change
+        '400':
+          description: Unknown rule, or a value out of range
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
   /api/v1/backups/status:
     get:
       summary: Backup freshness

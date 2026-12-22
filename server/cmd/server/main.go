@@ -109,6 +109,7 @@ func main() {
 	orch.StartCertificateWatcher(ctx, 5*time.Minute)
 	api.StartBackupScheduler(ctx, orch, 1*time.Minute)
 	api.StartVolumeBackupScheduler(ctx, orch, 1*time.Minute)
+	api.StartAlertWatcher(ctx, orch, time.Minute)
 	cronScheduler := orchestrator.NewCronScheduler(orch)
 	cronScheduler.StartScheduler(ctx, 15*time.Second)
 

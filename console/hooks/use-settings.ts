@@ -10,6 +10,7 @@ import {
   deleteSnapshot,
   deleteUser,
   disconnectGitProvider,
+  getAlerts,
   getBackupStatus,
   getGitProviders,
   getRegistries,
@@ -23,6 +24,7 @@ import {
   pinSnapshot,
   restoreSnapshot,
   revokeUserInvite,
+  saveAlertRules,
   syncGitRepos,
   testNotifications,
   testS3Bucket,
@@ -32,6 +34,7 @@ import {
   updateSystem,
   updateUserRole,
 } from "@/services/settings.service"
+import type { ApiAlertRule } from "@/lib/api"
 import type {
   BackupScheduleConfig,
   DockerRegistryConfig,
@@ -43,6 +46,7 @@ export const settingsKeys = {
   all: ["settings"] as const,
   list: (filters?: object) => [...settingsKeys.all, "list", filters] as const,
   detail: (id: string) => [...settingsKeys.all, "detail", id] as const,
+  alerts: () => [...settingsKeys.all, "alerts"] as const,
   snapshots: () => [...settingsKeys.all, "snapshots"] as const,
   registries: () => [...settingsKeys.all, "registries"] as const,
   users: () => [...settingsKeys.all, "users"] as const,
@@ -320,6 +324,24 @@ export function useUpdateSystem() {
 export function useTestS3Bucket() {
   return useMutation({
     mutationFn: (bucket: Partial<S3BucketConfig>) => testS3Bucket(bucket),
+  })
+}
+
+export function useAlerts() {
+  return useQuery({
+    queryKey: settingsKeys.alerts(),
+    queryFn: () => getAlerts(),
+    refetchInterval: 60_000,
+  })
+}
+
+export function useSaveAlertRules() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (rules: ApiAlertRule[]) => saveAlertRules(rules),
+    onSuccess: (alerts) =>
+      queryClient.setQueryData(settingsKeys.alerts(), alerts),
   })
 }
 

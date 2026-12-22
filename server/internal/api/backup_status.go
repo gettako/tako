@@ -35,6 +35,7 @@ type BackupHealth struct {
 	LastSuccessAt string   `json:"lastSuccessAt,omitempty"`
 	Locations     []string `json:"locations,omitempty"`
 	FailedAt      string   `json:"failedAt,omitempty"`
+	overdue       bool     // a scheduled backup did not happen, whatever State says
 	Error         string   `json:"error,omitempty"`
 }
 
@@ -105,6 +106,7 @@ func snapshotHealth(ctx context.Context, orch *orchestrator.Orchestrator, now ti
 	if h.Scheduled && freq == "weekly" {
 		maxAge = 8 * 24 * time.Hour
 	}
+	h.overdue = h.Scheduled && !last.IsZero() && now.Sub(last) > maxAge
 	switch {
 	case h.Scheduled && failedAt.After(last):
 		h.State, h.FailedAt, h.Error = backupFailed, failure.At, failure.Error
@@ -180,12 +182,13 @@ func volumeBackupHealth(ctx context.Context, orch *orchestrator.Orchestrator, no
 		if since == "" {
 			since = planned
 		}
+		v.overdue = v.Scheduled && missedVolumeBackup(cron, since, now)
 		switch {
 		case v.Scheduled && status == "failed" && v.FailedAt >= v.LastSuccessAt:
 			v.State = backupFailed
 		case v.LastSuccessAt == "":
 			v.State = backupNever
-		case v.Scheduled && missedVolumeBackup(cron, since, now):
+		case v.overdue:
 			v.State = backupStale
 		default:
 			v.State = backupOK
@@ -216,6 +219,7 @@ func worseBackup(a, b BackupHealth) BackupHealth {
 	}
 	slices.Sort(a.Locations)
 	a.Scheduled = a.Scheduled || b.Scheduled
+	a.overdue = a.overdue || b.overdue
 	return a
 }
 

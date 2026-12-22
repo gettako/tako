@@ -89,6 +89,7 @@ func NewRouter(db *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 				registerMetricsRoutes(r, orch)
 				registerGitHubRoutes(r, orch)
 				registerBackupRoutes(r, orch)
+				registerAlertRoutes(r, orch)
 				registerSystemRoutes(r, db, orch)
 				registerRegistryRoutes(r, orch)
 				registerCronRoutes(r, orch)
