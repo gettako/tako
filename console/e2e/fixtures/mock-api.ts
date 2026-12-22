@@ -214,6 +214,10 @@ export async function mockApi(
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" })
   )
 
+  await page.route("**/api/v1/alerts", (route) =>
+    route.fulfill({ json: { rules: [], deliveryFailures: [] } })
+  )
+
   await page.route("**/api/v1/backups/status", (route) =>
     route.fulfill({
       json: { snapshot: { state: "none", scheduled: false }, services: [] },

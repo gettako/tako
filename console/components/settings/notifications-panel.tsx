@@ -4,6 +4,7 @@ import * as React from "react"
 import { Bell, Check, MessageSquare, Save, Send } from "lucide-react"
 import { z } from "zod"
 
+import { AlertRulesSection } from "@/components/settings/alert-rules-section"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
 import {
@@ -165,7 +166,7 @@ export function NotificationsPanel() {
         <SettingsSectionHeader
           icon={Bell}
           title="Notification Channels"
-          description="Send deployment results (live, failed, rolled back) to Discord, Slack or Telegram."
+          description="Send deployment results and alerts to Discord, Slack or Telegram."
           action={
             <Button
               type="button"
@@ -207,7 +208,7 @@ export function NotificationsPanel() {
                   Global Notification Dispatch
                 </span>
                 <p className="text-xs text-muted-foreground">
-                  Turn deployment result alerts on or off for every channel.
+                  Turn every message on or off for all channels.
                 </p>
               </div>
               <input
@@ -283,7 +284,7 @@ export function NotificationsPanel() {
                       <span>Telegram Bot</span>
                     </span>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      Send deployment results to a Telegram chat or channel.
+                      Send messages to a Telegram chat or channel.
                     </p>
                   </div>
                   <input
@@ -371,6 +372,10 @@ export function NotificationsPanel() {
           </FieldGroup>
         </form>
       </div>
+
+      <AlertRulesSection
+        notificationsEnabled={settings.notificationsEnabled ?? false}
+      />
     </div>
   )
 }
