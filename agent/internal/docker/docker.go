@@ -208,6 +208,17 @@ func ComposeServiceContainers(all []types.Container, project, service string) []
 	return names
 }
 
+// OwnedByOther reports whether a container's labels name a service other than slug. Names alone do
+// not tell: tako-app-web-api-1a2b3c4d also starts like a container of the service "web". slug may
+// carry a revision, as in web-1a2b3c4d.
+func OwnedByOther(cont types.Container, slug string) bool {
+	owner := cont.Labels["tako.service.name"]
+	if project, ok := strings.CutPrefix(cont.Labels["com.docker.compose.project"], "tako-app-"); ok && owner == "" {
+		owner = project
+	}
+	return owner != "" && owner != slug && !strings.HasPrefix(slug, owner+"-")
+}
+
 // ResolveAllContainers returns all Tako-managed container names/IDs matching the given identifier
 // or service slug, prioritizing running containers and sorting by newest created timestamp first.
 // Foreign containers that happen to share the bare slug are never matched.
@@ -234,7 +245,7 @@ func (c *Client) ResolveAllContainers(ctx context.Context, nameOrSlug string) []
 	var matched []types.Container
 	for _, cont := range all {
 		isMatch := cont.Labels["tako.service.name"] == slug || cont.Labels["tako.service.id"] == nameOrSlug
-		if !isMatch {
+		if !isMatch && !OwnedByOther(cont, slug) {
 			for _, n := range cont.Names {
 				clean := strings.TrimPrefix(n, "/")
 				if strings.HasPrefix(clean, prefix) || clean == legacy {
@@ -271,7 +282,7 @@ func (c *Client) ResolveAllContainers(ctx context.Context, nameOrSlug string) []
 			baseLegacy := "tako-app-" + baseSlug
 			for _, cont := range all {
 				isMatch := cont.Labels["tako.service.name"] == baseSlug
-				if !isMatch {
+				if !isMatch && !OwnedByOther(cont, baseSlug) {
 					for _, n := range cont.Names {
 						clean := strings.TrimPrefix(n, "/")
 						if strings.HasPrefix(clean, basePrefix) || clean == baseLegacy {

@@ -454,6 +454,34 @@ func TestPruneOldDeployments(t *testing.T) {
 	}
 }
 
+// The names of "demo-api" start like revisions of "demo".
+func TestPruneOldDeployments_LeavesServicesWithALongerName(t *testing.T) {
+	dynDir := t.TempDir()
+	if err := traefik.WriteDynamicConfig(dynDir, traefik.RouteConfig{
+		ServiceName: "demo-api", Domains: []string{"api.test"}, TargetPort: 80,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	other := map[string]string{"tako.service.id": "srv-2", "tako.service.name": "demo-api"}
+	eng := newFakeDockerEngine()
+	eng.containers = []types.Container{
+		{ID: "demo-new", Names: []string{"/tako-app-demo-rev1"}, Labels: map[string]string{"tako.service.id": "srv-1"}, Created: 900},
+		{ID: "api-1", Names: []string{"/tako-app-demo-api-0badcafe"}, Labels: other, Created: 300},
+		{ID: "api-2", Names: []string{"/tako-app-demo-api-1badcafe"}, Labels: other, Created: 200},
+		{ID: "stack-db", Names: []string{"/tako-app-demo-stack-db-1"}, Labels: map[string]string{"com.docker.compose.project": "tako-app-demo-stack"}, Created: 100},
+	}
+	newTestExecutor(eng).pruneOldDeployments(context.Background(), &takov1.DeployRequest{
+		ServiceId: "srv-1", ServiceName: "demo", EnvVars: map[string]string{"TAKO_PREVIEW_RETENTION": "1"},
+	}, dynDir, func(_, _ string, _ bool) {})
+
+	if len(eng.removedIDs) != 0 {
+		t.Errorf("removed containers of other services: %v", eng.removedIDs)
+	}
+	if _, err := os.Stat(filepath.Join(dynDir, "demo-api.yml")); err != nil {
+		t.Errorf("the routes of demo-api are gone: %v", err)
+	}
+}
+
 func initLocalRepo(t *testing.T, files map[string]string) (string, string) {
 	t.Helper()
 	dir := t.TempDir()
