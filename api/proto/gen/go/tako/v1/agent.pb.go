@@ -623,8 +623,10 @@ type HeartbeatRequest struct {
 	// Container events since the last heartbeat that the master cannot see from telemetry,
 	// such as a process killed by the out-of-memory killer.
 	ContainerEvents []*ContainerEvent `protobuf:"bytes,17,rep,name=container_events,json=containerEvents,proto3" json:"container_events,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// True once deployment_containers also covers Docker Compose stacks.
+	ReportsComposeDeployments bool `protobuf:"varint,18,opt,name=reports_compose_deployments,json=reportsComposeDeployments,proto3" json:"reports_compose_deployments,omitempty"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *HeartbeatRequest) Reset() {
@@ -776,6 +778,13 @@ func (x *HeartbeatRequest) GetContainerEvents() []*ContainerEvent {
 	return nil
 }
 
+func (x *HeartbeatRequest) GetReportsComposeDeployments() bool {
+	if x != nil {
+		return x.ReportsComposeDeployments
+	}
+	return false
+}
+
 type ContainerEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ContainerName string                 `protobuf:"bytes,1,opt,name=container_name,json=containerName,proto3" json:"container_name,omitempty"`
@@ -842,7 +851,8 @@ type DeploymentContainerState struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	DeploymentId  string                 `protobuf:"bytes,1,opt,name=deployment_id,json=deploymentId,proto3" json:"deployment_id,omitempty"`
 	ContainerName string                 `protobuf:"bytes,2,opt,name=container_name,json=containerName,proto3" json:"container_name,omitempty"`
-	// Docker state: running, exited, created, ...
+	// Docker state: running, exited, created, ... or "completed" for a container of a Compose stack
+	// that ended with exit code 0.
 	State string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
 	// Docker health status: healthy, unhealthy, starting, or empty without a health check.
 	Health string `protobuf:"bytes,4,opt,name=health,proto3" json:"health,omitempty"`
@@ -1325,7 +1335,7 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\vfinished_at\x18\x11 \x01(\tR\n" +
 	"finishedAt\x12\x1d\n" +
 	"\n" +
-	"oom_killed\x18\x12 \x01(\bR\toomKilled\"\x80\x06\n" +
+	"oom_killed\x18\x12 \x01(\bR\toomKilled\"\xc0\x06\n" +
 	"\x10HeartbeatRequest\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x1f\n" +
 	"\vcpu_percent\x18\x02 \x01(\x01R\n" +
@@ -1348,7 +1358,8 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\fagent_commit\x18\x0e \x01(\tR\vagentCommit\x12#\n" +
 	"\ragent_channel\x18\x0f \x01(\tR\fagentChannel\x12(\n" +
 	"\x10agent_build_time\x18\x10 \x01(\tR\x0eagentBuildTime\x12B\n" +
-	"\x10container_events\x18\x11 \x03(\v2\x17.tako.v1.ContainerEventR\x0fcontainerEvents\"i\n" +
+	"\x10container_events\x18\x11 \x03(\v2\x17.tako.v1.ContainerEventR\x0fcontainerEvents\x12>\n" +
+	"\x1breports_compose_deployments\x18\x12 \x01(\bR\x19reportsComposeDeployments\"i\n" +
 	"\x0eContainerEvent\x12%\n" +
 	"\x0econtainer_name\x18\x01 \x01(\tR\rcontainerName\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x1c\n" +

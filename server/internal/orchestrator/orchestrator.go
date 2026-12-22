@@ -44,7 +44,8 @@ type Orchestrator struct {
 
 	deployQ       deployQueue
 	deployTimeout time.Duration
-	// deployCancelGrace is how long an agent gets to stop a deployment that ran out of time.
+	// deployCancelGrace is how long an agent gets to stop a deployment. Once Compose replaces
+	// containers it finishes that first, for which the agent allows two minutes.
 	deployCancelGrace time.Duration
 	moveMu            sync.Mutex
 	moveSlots         chan struct{}
@@ -75,7 +76,7 @@ func New(database *sql.DB, bus *events.Bus, _ string, masterNodeID ...string) *O
 		telemetry:         telemetry,
 		agents:            NewAgentRegistry(),
 		deployTimeout:     15 * time.Minute,
-		deployCancelGrace: 30 * time.Second,
+		deployCancelGrace: 150 * time.Second,
 		moveSlots:         make(chan struct{}, movesAtOnce),
 		retention:         NewRetentionCleaner(database, sessions, telemetry),
 	}

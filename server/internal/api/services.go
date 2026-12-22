@@ -346,6 +346,11 @@ func applyOOM(r *ServiceResponse, s orchestrator.OOMSummary) {
 	r.LastOOMAt = s.Last.Format(time.RFC3339)
 }
 
+const (
+	composeLimitsMessage   = "CPU and memory limits do not apply to a Docker Compose service. Set cpus and mem_limit per service in the compose file."
+	composeReplicasMessage = "Replicas and autoscaling do not apply to a Docker Compose service. Set deploy.replicas per service in the compose file."
+)
+
 func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVarResponse, enrichments ...ServiceEnrichment) ServiceResponse {
 	var ports []int32
 	_ = json.Unmarshal([]byte(s.Ports), &ports)
@@ -405,6 +410,11 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		if e.AutoRollbackEnabled != nil {
 			autoRollbackEnabled = *e.AutoRollbackEnabled
 		}
+	}
+
+	if orchestrator.IsCompose(s) {
+		// Older rows hold values that no container of the stack ever had.
+		s.CpuLimit, s.MemoryLimitMb, swapMb, s.Replicas = 0, 0, 0, 1
 	}
 
 	return ServiceResponse{
@@ -523,6 +533,12 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					return
 				}
 				createReplicas = *req.Replicas
+			}
+
+			compose := orchestrator.NormalizeServiceType(req.Type, req.Image, req.Repository, req.ComposeFile) == "compose"
+			if compose && createReplicas > 1 {
+				RespondError(w, http.StatusBadRequest, composeReplicasMessage)
+				return
 			}
 
 			for i, d := range req.Domains {
@@ -648,7 +664,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				MemoryLimitMB:    createMem,
 			})
 			if err != nil {
-				if errors.Is(err, orchestrator.ErrSlugTaken) {
+				if errors.Is(err, orchestrator.ErrSlugTaken) || errors.Is(err, orchestrator.ErrDomainTaken) {
 					RespondError(w, http.StatusConflict, err.Error())
 					return
 				}
@@ -676,7 +692,15 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			orch.RequestPlaceholderSync(srv.NodeID)
-			RespondJSON(w, http.StatusCreated, mapServiceToResponse(*srv, req.Domains, envVars))
+			domains := req.Domains
+			if srv.Type == "database" {
+				domains = nil // a database has no domains
+			}
+			res := mapServiceToResponse(*srv, domains, envVars)
+			if compose && ((createCPU != nil && *createCPU > 0) || (createMem != nil && *createMem > 0)) {
+				res.Warning = composeLimitsMessage
+			}
+			RespondJSON(w, http.StatusCreated, res)
 		})
 
 		// GET /api/v1/services
@@ -1007,6 +1031,11 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				RespondError(w, http.StatusBadRequest, "invalid replicas: must be between 1 and 20")
 				return
 			}
+			compose := orchestrator.IsCompose(srv)
+			if compose && ((req.Replicas != nil && *req.Replicas > 1) || (req.AutoScaling != nil && req.AutoScaling.Enabled != nil && *req.AutoScaling.Enabled)) {
+				RespondError(w, http.StatusBadRequest, composeReplicasMessage)
+				return
+			}
 			if req.HealthCheckPort != nil && (*req.HealthCheckPort < 0 || *req.HealthCheckPort > 65535) {
 				RespondError(w, http.StatusBadRequest, "invalid health check port: must be between 0 and 65535")
 				return
@@ -1055,7 +1084,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				validatedTagPattern = &ntp
 			}
 			if req.Domains != nil {
-				current := map[string]bool{}
+				current := map[string]bool{} // domains the service already has
 				if existing, err := orch.Queries().ListServiceDomains(r.Context(), id); err == nil {
 					for _, e := range existing {
 						current[e.Domain] = true
@@ -1069,6 +1098,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					}
 					if !isValidServiceDomain(dom) {
 						RespondError(w, http.StatusBadRequest, "invalid domain format")
+						return
+					}
+					if reason := orchestrator.WhyNoCertificate(dom); reason != "" && !current[dom] && d.SSL != nil && *d.SSL {
+						RespondError(w, http.StatusBadRequest, reason)
 						return
 					}
 					if d.Port < 0 || d.Port > 65535 {
@@ -1107,6 +1140,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				} else if req.MemoryLimitMB != nil {
 					memPtr = req.MemoryLimitMB
 				}
+			}
+			if compose && ((cpuPtr != nil && *cpuPtr > 0) || (memPtr != nil && *memPtr > 0) || (swapPtr != nil && *swapPtr > 0)) {
+				RespondError(w, http.StatusBadRequest, composeLimitsMessage)
+				return
 			}
 			if cpuPtr != nil || memPtr != nil || swapPtr != nil {
 				var assignedNode *db.Node
@@ -1148,6 +1185,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				req.HealthCheckPath != nil || req.HealthCheckPort != nil || req.HealthCheckInterval != nil ||
 				req.HealthCheckTimeout != nil || req.HealthCheckRetries != nil || req.HealthCheckInitialDelay != nil || req.RegistryID != nil
 
+			replicasBefore := srv.Replicas
 			if hasConfigUpdate {
 				updated, updateErr := orch.UpdateService(r.Context(), id, orchestrator.UpdateServiceParams{
 					Name:                    req.Name,
@@ -1200,7 +1238,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 
 				// Dispatch live limit update to active container
-				if cpuPtr != nil || memPtr != nil || swapPtr != nil {
+				if !compose && (cpuPtr != nil || memPtr != nil || swapPtr != nil) {
 					cpuVal := srv.CpuLimit
 					if cpuPtr != nil {
 						cpuVal = *cpuPtr
@@ -1221,7 +1259,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 			}
 
-			routeWarning := ""
+			var warnings []string
 			targetStatus := req.Status
 			action := strings.ToLower(strings.TrimSpace(req.Action))
 
@@ -1288,7 +1326,17 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					respondEnvError(w, err)
 					return
 				}
-				redeployForEnv(w, r.Context(), orch, srv)
+				if warning := redeployForEnv(w, r.Context(), orch, srv); warning != "" {
+					warnings = append(warnings, warning)
+				}
+			}
+			// Containers and their routes are made from the replica count at deploy time. A redeploy for
+			// changed variables already does that.
+			if srv.Replicas != replicasBefore && w.Header().Get("X-Tako-Redeploy-Triggered") != "true" &&
+				srv.MaintenanceMode == 0 && srv.Status != "stopped" && orch.HasLiveDeployment(r.Context(), id) {
+				if err := orch.ApplyReplicas(r.Context(), id); err != nil {
+					warnings = append(warnings, fmt.Sprintf("Saved, but the service still runs %d replicas because the redeploy did not start: %v", replicasBefore, err))
+				}
 			}
 
 			if req.Domains != nil {
@@ -1320,7 +1368,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					target, _ := orchestrator.ResolveDomainTarget(srv, d.TargetService)
 					path, internalPath, _ := normalizeDomainPaths(d.Path, d.InternalPath) // checked above
 					sslVal := int64(1)
-					if d.SSL != nil && !*d.SSL {
+					if (d.SSL != nil && !*d.SSL) || orchestrator.WhyNoCertificate(domName) != "" {
 						sslVal = 0
 					}
 					isPri := int64(0)
@@ -1355,7 +1403,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					RespondError(w, http.StatusInternalServerError, err.Error())
 					return
 				}
-				routeWarning = applyDomainRoutes(r.Context(), orch, srv)
+				if warning := applyDomainRoutes(r.Context(), orch, srv); warning != "" {
+					warnings = append(warnings, warning)
+				}
 			}
 
 			audit := func(name string, metadata map[string]any) {
@@ -1398,7 +1448,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			res := mapServiceToResponse(srv, domainStrings, envResponses, ServiceEnrichment{
 				DomainDetails: domainDetails,
 			})
-			res.Warning = routeWarning
+			res.Warning = strings.Join(warnings, " ")
 			RespondJSON(w, http.StatusOK, res)
 		})
 

@@ -20,7 +20,7 @@ const PlaceholderFile = "tako_placeholder.yml"
 // that no service is serving.
 const placeholderPriority = 2
 
-var placeholderDomain = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$`)
+var placeholderDomain = regexp.MustCompile(`^(\*\.)?[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$`)
 
 // PlaceholderStateHeader tells the placeholder page why nothing answers: "undeployed" or "stopped".
 // Traefik sets it on every request to the page, replacing whatever the client sent.
@@ -40,7 +40,7 @@ func placeholderRouterName(domain string) string {
 // Each custom domain gets its own TLS router, so each asks for its own certificate: one domain
 // that does not resolve to this node yet cannot hold back the others. The plain-HTTP router
 // leaves /.well-known/acme-challenge/ alone so a certificate can issue before the first deploy.
-// Domains on a wildcard DNS provider (sslip.io) have no certificate and are served over HTTP.
+// Domains that cannot have a certificate (see IsWildcardDomain) are served over HTTP.
 func WritePlaceholderConfig(dir string, domains []string, stopped map[string]bool, backend string) error {
 	if dir == "" {
 		return nil

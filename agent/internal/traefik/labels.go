@@ -70,9 +70,13 @@ func SanitizeName(s string) string {
 	return strings.Trim(s, "-")
 }
 
-// IsWildcardDomain reports whether domain uses a public DNS wildcard provider.
+// IsWildcardDomain reports whether domain is served over plain HTTP because Let's Encrypt cannot give
+// it a certificate: names of a public DNS wildcard provider, *.domains and localhost.
 func IsWildcardDomain(d string) bool {
 	t := strings.TrimSpace(d)
+	if strings.HasPrefix(t, "*.") || t == "localhost" || strings.HasSuffix(t, ".localhost") {
+		return true
+	}
 	return strings.HasSuffix(t, ".sslip.io") || strings.HasSuffix(t, ".nip.io") || strings.HasSuffix(t, ".xip.io")
 }
 

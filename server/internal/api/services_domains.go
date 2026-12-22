@@ -18,7 +18,7 @@ func newDomainResponse(d db.ServiceDomain, certs map[string]orchestrator.DomainC
 	res := ServiceDomainResponse{
 		ID:            d.ID,
 		Domain:        d.Domain,
-		SSL:           d.Ssl != 0 && !orchestrator.IsWildcardDNSHost(d.Domain),
+		SSL:           d.Ssl != 0 && !orchestrator.IsWildcardDNSHost(d.Domain) && orchestrator.WhyNoCertificate(d.Domain) == "",
 		Primary:       d.IsPrimary != 0,
 		Port:          d.Port,
 		Path:          d.Path,
@@ -111,6 +111,13 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 			return
 		}
 		sslVal := int64(1)
+		if reason := orchestrator.WhyNoCertificate(req.Domain); reason != "" {
+			if req.SSL != nil && *req.SSL {
+				RespondError(w, http.StatusBadRequest, reason)
+				return
+			}
+			sslVal = 0
+		}
 		if req.SSL != nil && !*req.SSL {
 			sslVal = 0
 		}

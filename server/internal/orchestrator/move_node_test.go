@@ -216,7 +216,8 @@ func TestCancelledMoveIsCleanedUpOnTheTarget(t *testing.T) {
 	if _, err := rig.orch.CancelDeployment(context.Background(), dep); err != nil {
 		t.Fatal(err)
 	}
-	rig.wait("the target was not cleaned up", func() bool { return strings.HasSuffix(rig.tasks(), "b remove") })
+	// The cancel itself and the clean-up both stop the deploy, in either order.
+	rig.wait("the target was not cleaned up", func() bool { return strings.Contains(rig.tasks(), "b remove") })
 	if strings.Contains(rig.tasks(), "a ") || rig.service() != "a healthy" {
 		t.Fatalf("the old node was touched: %s; service %s", rig.tasks(), rig.service())
 	}

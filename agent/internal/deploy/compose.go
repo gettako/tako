@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -190,6 +191,9 @@ func formatDotEnvContent(envVars map[string]string) string {
 	return b.String()
 }
 
+// ErrContainersReplaced means that a cancelled deploy left its new containers in place of the old ones.
+var ErrContainersReplaced = errors.New("its new containers were already started")
+
 func (e *Executor) executeComposeDeploy(
 	ctx context.Context,
 	req *takov1.DeployRequest,
@@ -207,8 +211,11 @@ func (e *Executor) executeComposeDeploy(
 	envPath := filepath.Join(projectDir, ".env")
 	deployed, _ := os.ReadFile(composePath) // what runs now, if anything
 	deployedEnv, _ := os.ReadFile(envPath)
-	up := false
+	up, touched := false, false
 	defer func() {
+		if err != nil && touched && ctx.Err() != nil {
+			err = fmt.Errorf("%w: %w", ErrContainersReplaced, err)
+		}
 		if err == nil || up {
 			return
 		}
@@ -296,17 +303,18 @@ func (e *Executor) executeComposeDeploy(
 		args = append(args, "--build")
 	}
 	if err := runComposeUp(ctx, runner, upDir, args, func(line string) {
+		touched = touched || touchesContainers(line)
 		sendLog("Deploy", line, false)
 	}); err != nil {
 		sendLog("Deploy", fmt.Sprintf("Docker Compose deployment failed: %v", err), true)
 		return fmt.Errorf("docker compose up failed: %w", err)
 	}
 	up = true
-	// The containers are replaced, so a cancel comes too late: the routes have to follow.
+	// The containers are replaced, so the routes have to follow, even after a cancel.
 	finishCtx, stop := outlive(ctx)
 	defer stop()
 	settle := func() error {
-		return e.settleCompose(finishCtx, projectName, req.GetEnvVars(), began, sendLog)
+		return e.settleCompose(ctx, projectName, req.GetEnvVars(), began, sendLog)
 	}
 
 	dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")

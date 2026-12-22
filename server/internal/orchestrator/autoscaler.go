@@ -47,6 +47,7 @@ func (o *Orchestrator) evaluateAutoScaling(ctx context.Context) {
 		       cooldown_seconds, memory_limit_mb
 		FROM services
 		WHERE auto_scaling_enabled = 1 AND status IN ('live', 'healthy')
+		  AND type NOT IN ('compose', 'docker-compose') AND trim(compose_file) = ''
 		  AND node_id NOT IN (SELECT id FROM nodes WHERE draining = 1)
 	`)
 	if err != nil {
@@ -277,22 +278,30 @@ func (o *Orchestrator) deploymentInFlight(ctx context.Context, serviceID string)
 	return err != nil || n > 0
 }
 
-// applyReplicas makes the running containers match the service's replica count by redeploying
-// the revision that is already live: containers and load-balancer servers are created from the
-// replica count at deploy time. A Git service is pinned to its current commit so scaling never
-// ships newer code.
+// applyReplicas makes the running containers match the service's replica count after autoscaling.
 func (o *Orchestrator) applyReplicas(ctx context.Context, serviceID string) {
+	if err := o.redeployLive(ctx, serviceID, "autoscale", "Autoscale to %d replicas"); err != nil {
+		log.Printf("[autoscaler] could not redeploy %s after scaling: %v", serviceID, err)
+	}
+}
+
+// ApplyReplicas is applyReplicas for a count somebody set.
+func (o *Orchestrator) ApplyReplicas(ctx context.Context, serviceID string) error {
+	return o.redeployLive(ctx, serviceID, "scale", "Scale to %d replicas")
+}
+
+// redeployLive redeploys the revision that is already live with the service's current replica count:
+// containers and load-balancer servers are created from that count at deploy time. A Git service is
+// pinned to the live commit so scaling never ships other code.
+func (o *Orchestrator) redeployLive(ctx context.Context, serviceID, trigger, message string) error {
 	srv, err := o.queries.GetServiceByID(ctx, serviceID)
 	if err != nil {
-		return
+		return err
 	}
 	commit := ""
 	if srv.Repository != "" {
-		commit = srv.CommitHash
+		commit = o.liveCommit(ctx, srv)
 	}
-	_, err = o.triggerDeployAs(ctx, serviceID, "", commit, "autoscale",
-		fmt.Sprintf("Autoscale to %d replicas", srv.Replicas), nil)
-	if err != nil {
-		log.Printf("[autoscaler] could not redeploy %s after scaling: %v", srv.Name, err)
-	}
+	_, err = o.triggerDeployAs(ctx, serviceID, "", commit, trigger, fmt.Sprintf(message, srv.Replicas), nil)
+	return err
 }

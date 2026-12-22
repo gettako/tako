@@ -33,6 +33,9 @@ message DeployLogChunk {
   string message = 3;
   int64 timestamp = 4;
   bool is_error = 5;
+  // Set on the last chunk of a Compose deploy that was cancelled or ran out of time after it had
+  // started new containers: they are still there and the previous ones are gone.
+  bool containers_replaced = 6;
 }
 
 message StreamLogsRequest {

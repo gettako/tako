@@ -2,8 +2,15 @@ package orchestrator
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
 	"sync"
+	"time"
 
+	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/store/db"
 )
 
@@ -111,7 +118,7 @@ func (o *Orchestrator) startPipeline(srv db.Service, depID, previewDomain, previ
 			o.moveSlots <- struct{}{}
 			defer func() { <-o.moveSlots }()
 		}
-		if o.deployQ.isCancelled(depID) {
+		if o.deployQ.isCancelled(depID) || o.skipForNewerPush(context.Background(), depID) {
 			o.deployQ.unregisterActive(depID)
 			return
 		}
@@ -120,6 +127,50 @@ func (o *Orchestrator) startPipeline(srv db.Service, depID, previewDomain, previ
 		}
 		o.runDeploymentPipeline(srv, depID, previewDomain, previewURL)
 	}()
+}
+
+// pushTrigger marks deployments started by a push or a tag.
+const pushTrigger = "push"
+
+// skipForNewerPush ends a push deployment whose turn came after a later push joined the queue: only
+// the newest commit is worth deploying.
+func (o *Orchestrator) skipForNewerPush(ctx context.Context, depID string) bool {
+	var newer string
+	err := o.db.QueryRowContext(ctx, `SELECT n.commit_hash FROM deployments d JOIN deployments n ON n.service_id = d.service_id
+		WHERE d.id = ?1 AND d.trigger = ?2 AND n.trigger = ?2 AND n.status = 'queued' AND n.rowid > d.rowid
+		ORDER BY n.rowid DESC LIMIT 1`, depID, pushTrigger).Scan(&newer)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false
+	}
+	var dep db.Deployment
+	if err == nil {
+		dep, err = o.queries.GetDeploymentByID(ctx, depID)
+	}
+	if err != nil {
+		log.Printf("[orchestrator] looking for a newer push than %s: %v", depID, err)
+		return false
+	}
+	now := time.Now().UTC()
+	at := formatStepTime(now)
+	reason := "Skipped: a newer push (" + newer[:min(7, len(newer))] + ") is deployed instead"
+	line := fmt.Sprintf("[%s] %s\n", now.Format("15:04:05"), reason)
+	var steps []DeploymentStepJSON
+	_ = json.Unmarshal([]byte(dep.Steps), &steps) // written by createDeployment
+	endRunningSteps(steps, "success", now)
+	steps = append(steps, DeploymentStepJSON{Name: "Skipped", Status: "skipped", StartedAt: at, FinishedAt: at, Logs: []string{reason}})
+	stepsJSON, _ := json.Marshal(steps)
+	if err := o.queries.UpdateDeploymentStatus(ctx, db.UpdateDeploymentStatusParams{
+		ID: depID, Status: "skipped", DurationMs: now.Sub(dep.CreatedAt).Milliseconds(),
+		FinishedAt: sql.NullTime{Time: now, Valid: true}, Steps: string(stepsJSON), Logs: dep.Logs + line, Url: "",
+	}); err != nil {
+		log.Printf("[orchestrator] skipping %s for a newer push: %v", depID, err)
+		return false
+	}
+	o.bus.Publish(events.Event{Type: events.EventDeploymentLog, Payload: map[string]any{
+		"deployment_id": depID, "service_id": dep.ServiceID, "step": "Skipped", "message": line,
+		"status": "skipped", "done": true, "steps": steps,
+	}})
+	return true
 }
 
 // TriggerEnvRedeploy redeploys a service so changed env vars apply. Bursts of

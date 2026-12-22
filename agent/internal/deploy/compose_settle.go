@@ -28,7 +28,7 @@ type composeProblem struct {
 // finished with exit code 0. On failure it logs the reason and the end of that container's output.
 func (e *Executor) settleCompose(ctx context.Context, projectName string, env map[string]string, began time.Time, sendLog func(step, msg string, isError bool)) error {
 	if e.dockerCli == nil {
-		return nil
+		return ctx.Err()
 	}
 	sendLog("Health check", "Checking that every container stays up...", false)
 	interval := e.probeInterval

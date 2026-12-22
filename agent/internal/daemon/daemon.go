@@ -415,7 +415,7 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 	var deploymentContainers []*takov1.DeploymentContainerState
 	reportsDeployments := false
 	if d.dockerCli != nil {
-		if states, err := d.dockerCli.DeploymentContainerStates(ctx, traefikDynamicDir()); err == nil {
+		if states, err := d.dockerCli.DeploymentContainerStates(ctx, traefikDynamicDir(), d.composeDeployment); err == nil {
 			deploymentContainers = states
 			reportsDeployments = true
 		}
@@ -441,9 +441,10 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 
 		ContainerEvents: pendingEvents,
 
-		ReportsDeployments:   reportsDeployments,
-		ActiveDeploymentIds:  activeDeployments,
-		DeploymentContainers: deploymentContainers,
+		ReportsDeployments:        reportsDeployments,
+		ReportsComposeDeployments: reportsDeployments,
+		ActiveDeploymentIds:       activeDeployments,
+		DeploymentContainers:      deploymentContainers,
 	}
 
 	// Dedicated RPC context with 5s timeout
@@ -717,6 +718,7 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 
 		log.Printf("[tako-agent] executing deploy task %s for service %s", taskID, deployReq.GetServiceName())
 		if err := d.executor.ExecuteDeployWithCallback(deployCtx, deployReq, sendDeployLog); err != nil {
+			replaced := errors.Is(err, deploy.ErrContainersReplaced)
 			// The master waits for this after a cancel: nothing of the deploy runs any more.
 			if ctxErr := deployCtx.Err(); ctxErr != nil {
 				cause := "it was cancelled"
@@ -730,12 +732,17 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 				}
 			}
 			sendDeployLog(&takov1.DeployLogChunk{
-				DeploymentId: deployReq.GetDeploymentId(),
-				Step:         "Error",
-				Message:      fmt.Sprintf("Deployment failed: %v", err),
-				Timestamp:    time.Now().Unix(),
-				IsError:      true,
+				DeploymentId:       deployReq.GetDeploymentId(),
+				Step:               "Error",
+				Message:            fmt.Sprintf("Deployment failed: %v", err),
+				Timestamp:          time.Now().Unix(),
+				IsError:            true,
+				ContainersReplaced: replaced,
 			})
+		} else if env := deployReq.GetEnvVars(); env["_TAKO_COMPOSE_FILE"] != "" || env["_TAKO_COMPOSE_FROM_GIT"] == "1" {
+			if err := d.recordComposeDeployment(deployReq); err != nil {
+				log.Printf("[tako-agent] could not record that %s runs deployment %s: %v", deployReq.GetServiceName(), depKey, err)
+			}
 		}
 
 	case *takov1.MasterTask_Exec:
@@ -1184,6 +1191,34 @@ func (d *Daemon) executeHostReboot() {
 // otaStatusPath is where the node's updater leaves its verdict; the host path is /opt/tako/data/agent.
 func (d *Daemon) otaStatusPath() string {
 	return filepath.Join(filepath.Dir(d.cfg.StateFile), "ota-status.json")
+}
+
+// composeRecordPath is where the agent keeps which deployment a Compose project runs. It survives a
+// new agent container, so a master that was away during the deploy can still learn the result.
+func (d *Daemon) composeRecordPath(project string) string {
+	return filepath.Join(filepath.Dir(d.cfg.StateFile), "compose-deployments", project)
+}
+
+// recordComposeDeployment notes that a stack passed its deployment.
+func (d *Daemon) recordComposeDeployment(req *takov1.DeployRequest) error {
+	name := req.GetServiceName()
+	if name == "" {
+		name = req.GetServiceId()
+	}
+	path := d.composeRecordPath(deploy.ComposeProjectName(name))
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(path, []byte(req.GetDeploymentId()), 0o600)
+}
+
+// composeDeployment returns the deployment a Compose project runs, or "" when none was recorded.
+func (d *Daemon) composeDeployment(project string) string {
+	b, err := os.ReadFile(d.composeRecordPath(project))
+	if err != nil {
+		return ""
+	}
+	return string(b)
 }
 
 // otaPreflight says whether this node can take an update, and why not when it cannot.

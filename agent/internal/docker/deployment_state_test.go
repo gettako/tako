@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/docker/docker/api/types"
 )
 
 func TestHealthFromStatus(t *testing.T) {
@@ -36,5 +38,34 @@ func TestRouteTargets(t *testing.T) {
 	}
 	if routeTargets(dir, "other", "tako-app-web-abc12345-r0") || routeTargets("", "web", "x") {
 		t.Error("missing route file or directory must not count as routed")
+	}
+}
+
+// Regression test for #243: Compose containers carry no deployment label, so the master could not
+// tell how an interrupted stack ended.
+func TestDeploymentStatesCoverComposeStacks(t *testing.T) {
+	ct := func(name, project, oneoff, state, status string) types.Container {
+		return types.Container{Names: []string{"/" + name}, State: state, Status: status, Labels: map[string]string{
+			"com.docker.compose.project": project, "com.docker.compose.oneoff": oneoff,
+		}}
+	}
+	got := deploymentStates([]types.Container{
+		ct("web", "tako-app-stack", "False", "running", "Up 2 minutes (healthy)"),
+		ct("migrate", "tako-app-stack", "False", "exited", "Exited (0) 2 minutes ago"),
+		ct("worker", "tako-app-stack", "False", "exited", "Exited (1) 2 minutes ago"),
+		ct("shell", "tako-app-stack", "True", "exited", "Exited (1) 2 minutes ago"),
+		ct("unrecorded", "tako-app-other", "False", "running", "Up 2 minutes"),
+		ct("foreign", "stack", "False", "running", "Up 2 minutes"),
+	}, "", func(project string) string {
+		return map[string]string{"tako-app-stack": "dep-1", "stack": "dep-x"}[project]
+	})
+	want := map[string]string{"web": "running", "migrate": "completed", "worker": "exited"}
+	if len(got) != len(want) {
+		t.Fatalf("states = %v", got)
+	}
+	for _, c := range got {
+		if c.GetDeploymentId() != "dep-1" || c.GetState() != want[c.GetContainerName()] || !c.GetRouted() {
+			t.Errorf("state = %v", c)
+		}
 	}
 }

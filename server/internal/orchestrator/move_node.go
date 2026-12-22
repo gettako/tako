@@ -131,16 +131,21 @@ func (o *Orchestrator) MoveServiceToNode(ctx context.Context, srv db.Service, ta
 	if len(blockers) > 0 {
 		return nil, fmt.Errorf("%w: %s", ErrMoveBlocked, strings.Join(blockers, "; "))
 	}
-	// The revision that serves now. The service's own commit may be one that failed to deploy.
-	commit := srv.CommitHash
-	_ = o.db.QueryRowContext(ctx, "SELECT commit_hash FROM deployments WHERE service_id = ? AND status = 'live' ORDER BY created_at DESC LIMIT 1", srv.ID).Scan(&commit)
 	from := o.nodeName(ctx, srv.NodeID)
 	return o.createDeployment(ctx, srv, deployOptions{
-		commit:  commit,
+		commit:  o.liveCommit(ctx, srv),
 		trigger: "move",
 		message: fmt.Sprintf("Move from %s to %s", from, target.Name),
 		moveTo:  target.ID,
 	})
+}
+
+// liveCommit returns the revision that serves now. The service's own commit may be one that failed
+// to deploy, or one that is still being built.
+func (o *Orchestrator) liveCommit(ctx context.Context, srv db.Service) string {
+	commit := srv.CommitHash
+	_ = o.db.QueryRowContext(ctx, "SELECT commit_hash FROM deployments WHERE service_id = ? AND status = 'live' ORDER BY created_at DESC, rowid DESC LIMIT 1", srv.ID).Scan(&commit)
+	return commit
 }
 
 func (o *Orchestrator) nodeName(ctx context.Context, nodeID string) string {
