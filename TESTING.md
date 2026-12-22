@@ -9,7 +9,35 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-22 (second wave), four-node cluster on
+Latest partial pass: 2026-12-22 (third wave, audit fixes), master
+node on `nightly+d5f758f` with the other three nodes still on
+`nightly+b8a463c`, covering PR #346, #347 and #348 (30 closed
+issues): cron stepped ranges firing (#258), missing-domain 404
+(#292), access-log scoping/merging/no raw line (#311, #318, #319)
+with visitor country present, metrics range refusal and real
+history (#320), project slug/environment rules (#344), env-var
+saves validated and transactional (#298, #322), mask round-trip
+(#304), create-form env vars stored (#302), PATCH env redeploy
+(#293), `isSecret`/`is_secret` (#312), manifest test-code refusal
+and admin gate (#299), unsigned webhook 401 (#300, partial: a
+secret is configured here), member settings scoping (#301),
+auto-deploy toggle surviving sync (#316, partial), pinned-commit
+checkout failure (#249), host-port release and route removal
+touching only the owning service (#251, #252), failed compose
+deploy restoring the working compose file (#262), health-check
+budget following the configured timing with auto-rollback (#267),
+Dockerfile-change rebuild at the same commit (#268), maintenance
+mode covering per-commit previews (#271) and route sync over the
+newest revision for a `-r` slug (#276). Partial, resting on
+regression tests for the unexercised part: health-history restart
+ordering (#294), webhook repository equality (#315), sync
+pagination past 100 (#317; live sync had 4 installations and 92
+repositories), route-write failure failing the deploy (#263) and
+retention timestamp ties (#291). One still-open bug corroborated
+live: a compose deploy reported live while its container was
+still health-starting (#248). Disposable project, services and
+member account removed after; service count back to the original.
+Second wave that day, four-node cluster on
 `nightly+3ae5d75`, covering the fixes and features merged after the
 first wave that day: dashboard reports failing services (#215),
 service CPU/memory summed over containers (#216), a Compose service
@@ -454,6 +482,51 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   endpoint, `tail=0` was refused with 400 and a container outside
   the service scope with 403, on `nightly+11552e7`
   (2026-12-22, #239)
+- ✅ Audit-fix batch on `nightly+d5f758f` (master node; the other
+  nodes were still on `nightly+b8a463c`, so agent fixes are only
+  proven on the updated node): stepped-range cron fired on
+  schedule (#258); deleting/promoting a missing domain answers
+  404 (#292); unknown-service access logs 404, global access logs
+  merge all four nodes with visitor country and no raw Traefik
+  line (#311, #318, #319); unknown metrics range 400 and real
+  history series (#320); project slug/environment validation and
+  consistent slug conflict (#344); duplicate env keys refused
+  with stored values intact for service and project saves (#298,
+  #322); mask round-trip preserves the stored value in the
+  redeployed container (#304); create-form env vars stored and
+  applied (#302); PATCH `envVars` redeploys and applies (#293);
+  `isSecret` and legacy `is_secret` both stored secret (#312);
+  manifest `test-` code forwarded to GitHub and refused, member
+  gets 403 (#299); member settings limited to allowed keys with
+  invites/GitHub config 403 (#301); auto-deploy toggle survives
+  a live sync (#316); pinned nonexistent commit fails at clone
+  instead of building the branch tip (#249); releasing one
+  service's host port and deleting its routes left a same-prefix
+  service's container, routes and preview untouched (#251,
+  #252); failed compose deploy restored the previous compose
+  file with the running container healthy (#262); health-check
+  budget followed the configured timing (failed at ~90s, not the
+  old 35s cap) and auto-rolled back live (#267); changing the
+  Dockerfile setting rebuilt at the same commit instead of
+  reusing the cached image (#268); maintenance mode 503s both
+  canonical and per-commit preview hosts and restores after
+  (#271); route sync for a `-r` slug balances only over the
+  newest revision (#276). Disposable project/services/member
+  removed after (2026-12-22, PR #346, #347, #348)
+- ⚠️ Same batch, partial: unsigned webhook 401 but a secret is
+  configured on this cluster, so the no-secret case rests on
+  tests (#300); webhook repository equality and the toggle being
+  honoured by a signed push not exercised live (#315, #316);
+  sync pagination past 100 not exercised (4 installations, 92
+  repositories live) (#317); health-history changes read back in
+  event-time order but simultaneous-restart insertion not
+  reproduced (#294); route-write failure not induced on a live
+  node (#263); retention pruning observed keeping the newest
+  revision but the timestamp tie not reproduced (#291)
+  (2026-12-22)
+- ❌ Compose deploy still reported live while its container was
+  health-starting and not yet serving, corroborating the open
+  issue on `nightly+d5f758f` (2026-12-22, #248)
 
 - ✅ Container logs readable from the console and API
 - ✅ Service metrics returned (freshness questioned in #86)
