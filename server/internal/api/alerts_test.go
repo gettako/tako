@@ -20,6 +20,8 @@ type alertRig struct {
 	now    time.Time
 	titles []string
 	refuse bool
+
+	hookURL string
 }
 
 func newAlertRig(t *testing.T) *alertRig {
@@ -35,6 +37,7 @@ func newAlertRig(t *testing.T) *alertRig {
 		rig.titles = append(rig.titles, msg.Content)
 	}))
 	t.Cleanup(hook.Close)
+	rig.hookURL = hook.URL
 	rig.set("platform_settings", map[string]any{"notificationsEnabled": true, "webhookUrl": hook.URL})
 	rig.exec(`DELETE FROM nodes`)
 	rig.exec(`INSERT INTO nodes (id, name, ip_address, status, disk_total_gb, disk_used_gb, memory_total_mb, memory_used_mb) VALUES ('n1', 'alpha', '10.0.0.1', 'online', 100, 50, 1000, 500)`)
@@ -249,6 +252,81 @@ func TestFailedDeliveryIsVisibleAndRetried(t *testing.T) {
 	if body := rig.request("GET", "/alerts", "").Body.String(); !strings.Contains(body, `"deliveryFailures":[]`) {
 		t.Fatalf("the failure outlives a working delivery: %s", body)
 	}
+}
+
+// #281: a recovery that no channel took is sent again.
+func TestRecoveryIsRetried(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.disk(91)
+	rig.expect(rig.run(6), "is at 91%")
+	rig.refuse = true
+	rig.disk(50)
+	rig.expect(rig.run(4))
+	if firing := rig.rule(ruleDisk).Firing; len(firing) != 0 {
+		t.Fatalf("firing = %v after the recovery", firing)
+	}
+	rig.refuse = false
+	rig.expect(rig.run(5), "is back to 50%")
+	rig.expect(rig.run(60))
+}
+
+// #281: the channel that took the recovery does not hear it again while the other one is retried.
+func TestEachChannelHearsTheStartAndTheEndOnce(t *testing.T) {
+	rig := newAlertRig(t)
+	var slack []string
+	refuse := true
+	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if refuse {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		var msg struct{ Text string }
+		_ = json.NewDecoder(r.Body).Decode(&msg)
+		slack = append(slack, msg.Text)
+	}))
+	defer hook.Close()
+	rig.set("platform_settings", map[string]any{"notificationsEnabled": true, "webhookUrl": rig.hookURL, "slackWebhookUrl": hook.URL})
+
+	rig.disk(91)
+	rig.expect(rig.run(20), "is at 91%")
+	refuse = false
+	rig.expect(rig.run(30))
+	rig.expect(slack, "is at 91%")
+	refuse = true
+	rig.disk(50)
+	rig.expect(rig.run(20), "is back to 50%")
+	refuse = false
+	rig.expect(rig.run(30))
+	rig.expect(slack, "is at 91%", "is back to 50%")
+
+	// It never heard of this one, so it does not hear its end either.
+	rig.run(60)
+	slack, refuse = nil, true
+	rig.disk(92)
+	rig.expect(rig.run(10), "is at 92%")
+	rig.disk(50)
+	rig.expect(rig.run(3), "is back to 50%")
+	refuse = false
+	rig.expect(rig.run(60))
+	rig.expect(slack)
+}
+
+// #282: an alert from before the first channel existed is sent once there is one.
+func TestAlertWaitsForAChannel(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.set("platform_settings", map[string]any{"notificationsEnabled": true})
+	rig.disk(91)
+	rig.expect(rig.run(10))
+	rig.set("platform_settings", map[string]any{"notificationsEnabled": true, "webhookUrl": rig.hookURL})
+	rig.expect(rig.run(10), "is at 91%")
+
+	rig.set("platform_settings", map[string]any{"notificationsEnabled": true})
+	rig.exec(`DELETE FROM alert_states`)
+	rig.run(10)
+	rig.disk(50)
+	rig.run(5)
+	rig.set("platform_settings", map[string]any{"notificationsEnabled": true, "webhookUrl": rig.hookURL})
+	rig.expect(rig.run(10)) // over before anybody could hear of it
 }
 
 func TestAlertRulesAreValidated(t *testing.T) {

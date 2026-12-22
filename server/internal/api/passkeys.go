@@ -426,6 +426,7 @@ func handlePasskeyLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			User: AuthUserResponse{
 				ID: user.ID, Name: user.Name, Email: user.Email, Role: user.Role, AvatarURL: avatar,
 				TwoFactorEnabled: twoFactorEnabled, CreatedAt: user.CreatedAt.Format(time.RFC3339),
+				Handle: user.Handle, Timezone: user.Timezone,
 			},
 		})
 	}

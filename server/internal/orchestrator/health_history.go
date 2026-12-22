@@ -14,13 +14,14 @@ import (
 
 // Health states of a service. Unknown covers the time the master itself was not running.
 const (
-	HealthRunning    = "running"
-	HealthRestarting = "restarting"
-	HealthUnhealthy  = "unhealthy"
-	HealthDown       = "down"
-	HealthStopped    = "stopped"
-	HealthDeploying  = "deploying"
-	HealthUnknown    = "unknown"
+	HealthRunning     = "running"
+	HealthRestarting  = "restarting"
+	HealthUnhealthy   = "unhealthy"
+	HealthDown        = "down"
+	HealthStopped     = "stopped"
+	HealthMaintenance = "maintenance"
+	HealthDeploying   = "deploying"
+	HealthUnknown     = "unknown"
 )
 
 const (
@@ -285,14 +286,17 @@ func (o *Orchestrator) serviceSet(ctx context.Context, query string, args ...any
 // serviceHealth is the state of a service right now, or an empty state when there is nothing to
 // say about it yet.
 func (o *Orchestrator) serviceHealth(ctx context.Context, srv db.Service, last HealthChange, containers []ContainerRuntime, restarts map[string]restartTrack, deploying, live bool, now time.Time) HealthChange {
-	switch srv.Status {
-	case "stopped":
+	// A deploy or an offline node changes the status, but visitors still get the maintenance page.
+	maintenance := srv.Status == "maintenance" || srv.MaintenanceMode != 0
+	switch {
+	case srv.Status == "stopped":
 		return HealthChange{State: HealthStopped}
-	case "unhealthy": // only ever set when the node stopped reporting
+	case srv.Status == "unhealthy" && !maintenance: // only ever set when the node stopped reporting
 		return HealthChange{State: HealthDown, Detail: fmt.Sprintf("Node %s is offline", o.nodeName(ctx, srv.NodeID))}
-	}
-	if deploying {
+	case deploying:
 		return HealthChange{State: HealthDeploying}
+	case maintenance:
+		return HealthChange{State: HealthMaintenance}
 	}
 	switch srv.Status {
 	case "healthy", "live", "running":
@@ -373,8 +377,8 @@ func (o *Orchestrator) HealthHistory(ctx context.Context, serviceID string, from
 }
 
 // Uptime is the percentage of the time between from and now that a service was running, out of the
-// time it should have been. Time spent stopped, deploying or unknown does not count. It returns nil
-// when nothing counts.
+// time it should have been. Time spent stopped, in maintenance, deploying or unknown does not count.
+// It returns nil when nothing counts.
 func Uptime(changes []HealthChange, from, now time.Time) *float64 {
 	var up, down time.Duration
 	for i, c := range changes {

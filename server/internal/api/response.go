@@ -41,7 +41,6 @@ var allowedSettingKeys = map[string]bool{
 	"synced_repos":             true,
 	"github_app_config":        true,
 	"user_invites":             true,
-	"user_profile_extra":       true,
 	"preview_retention":        true,
 	"cluster_backup_snapshots": true,
 	"notifications":            true,

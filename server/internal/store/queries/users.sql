@@ -16,7 +16,7 @@ SELECT id, name, email, role, avatar_url, created_at, updated_at FROM users ORDE
 
 -- name: UpdateUserProfile :one
 UPDATE users
-SET name = ?, email = ?, avatar_url = ?, updated_at = CURRENT_TIMESTAMP
+SET name = ?, email = ?, avatar_url = ?, handle = ?, timezone = ?, updated_at = CURRENT_TIMESTAMP
 WHERE id = ?
 RETURNING *;
 

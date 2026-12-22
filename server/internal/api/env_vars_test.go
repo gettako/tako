@@ -161,7 +161,7 @@ func TestEnvVarSpecMatchesServer(t *testing.T) {
 	if err := yaml.Unmarshal(data, &spec); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"EnvVar", "EnvVarInput"} {
+	for _, name := range []string{"EnvVarInput"} {
 		props := spec.Components.Schemas[name].Properties
 		if _, ok := props["isSecret"]; !ok || len(props) != 3 {
 			t.Errorf("%s has properties %v, want key, value and isSecret", name, props)

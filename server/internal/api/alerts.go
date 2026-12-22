@@ -3,11 +3,11 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -190,7 +190,7 @@ type alertState struct {
 	since      time.Time
 	firing     bool
 	firedAt    time.Time
-	notified   bool
+	told       []string // channels that were told it fires and not yet that it is over
 	notifiedAt time.Time
 }
 
@@ -216,20 +216,43 @@ func (s *alertState) advance(rule AlertRule, bad bool, now time.Time) alertMessa
 		if !s.firing && s.bad >= needed && now.Sub(s.since) >= time.Duration(rule.Minutes)*time.Minute {
 			s.firing, s.firedAt = true, now
 		}
-		if s.firing && !s.notified && now.Sub(s.notifiedAt) >= alertCooldown {
+		// The cooldown is for a new firing, not for channels that still miss this one.
+		if s.firing && (!s.notifiedAt.Before(s.firedAt) || now.Sub(s.notifiedAt) >= alertCooldown) {
 			return sendFired
 		}
 		return sendNothing
 	}
 	s.bad = 0
-	if s.good++; s.firing && s.good >= needed {
+	if s.good++; s.good >= needed {
 		s.firing = false
-		if s.notified {
-			s.notified = false
-			return sendRecovered
-		}
+	}
+	if !s.firing && len(s.told) > 0 {
+		return sendRecovered
 	}
 	return sendNothing
+}
+
+// deliver sends the message to the channels that still miss it. One that failed stays due, and the
+// next evaluation tries it again.
+func (s *alertState) deliver(ctx context.Context, orch *orchestrator.Orchestrator, sample alertSample, message alertMessage, now time.Time) error {
+	told := func(channel string) bool { return slices.Contains(s.told, channel) }
+	switch message {
+	case sendFired:
+		took, _, err := orch.SendAlert(ctx, now, sample.fired, sample.detail, func(channel string) bool { return !told(channel) })
+		if err != nil {
+			return err
+		}
+		if len(took) > 0 {
+			s.told, s.notifiedAt = append(s.told, took...), now
+		}
+	case sendRecovered:
+		_, missed, err := orch.SendAlert(ctx, now, sample.recovered, "", told)
+		if err != nil {
+			return err
+		}
+		s.told = missed
+	}
+	return nil
 }
 
 // StartAlertWatcher evaluates the alert rules once a minute.
@@ -272,18 +295,10 @@ func evaluateAlerts(ctx context.Context, orch *orchestrator.Orchestrator, now ti
 		state, before := states[key], states[key]
 		delete(states, key)
 		state.name = sample.name
-		message := state.advance(rules[sample.rule], sample.bad, now)
-		switch message {
-		case sendFired:
-			err := orch.SendAlert(ctx, sample.fired, sample.detail)
-			// With no channel to take it there is nothing to retry; the rule still shows as firing.
-			if !errors.Is(err, orchestrator.ErrNotDelivered) {
-				state.notified, state.notifiedAt = true, now
-			}
-		case sendRecovered:
-			_ = orch.SendAlert(ctx, sample.recovered, "")
+		if err := state.deliver(ctx, orch, sample, state.advance(rules[sample.rule], sample.bad, now), now); err != nil {
+			log.Printf("[tako-alerts] %s for %s: %v", sample.rule, sample.name, err)
 		}
-		if state.bad == 0 && before.bad == 0 && !state.firing && !before.firing && before.name == state.name {
+		if state.bad == 0 && before.bad == 0 && !state.firing && !before.firing && len(before.told) == 0 && before.name == state.name {
 			continue // healthy before and now
 		}
 		if err := saveAlertState(ctx, orch, key, state); err != nil {
@@ -293,10 +308,10 @@ func evaluateAlerts(ctx context.Context, orch *orchestrator.Orchestrator, now ti
 
 	// What is left was not sampled: the rule is off or the target is gone. Neither is a recovery.
 	for key, state := range states {
-		if (unknown[key] && rules[key[0]].Enabled) || (!state.firing && state.bad == 0) {
+		if (unknown[key] && rules[key[0]].Enabled) || (!state.firing && state.bad == 0 && len(state.told) == 0) {
 			continue
 		}
-		state.bad, state.good, state.firing, state.notified = 0, 0, false, false
+		state.bad, state.good, state.firing, state.told = 0, 0, false, nil
 		if err := saveAlertState(ctx, orch, key, state); err != nil {
 			return fmt.Errorf("save alert state: %w", err)
 		}
@@ -306,7 +321,7 @@ func evaluateAlerts(ctx context.Context, orch *orchestrator.Orchestrator, now ti
 
 func loadAlertStates(ctx context.Context, orch *orchestrator.Orchestrator) (map[[2]string]alertState, error) {
 	rows, err := orch.DB().QueryContext(ctx, `
-		SELECT rule, target, target_name, bad, good, since, firing, fired_at, notified, notified_at FROM alert_states`)
+		SELECT rule, target, target_name, bad, good, since, firing, fired_at, told, notified_at FROM alert_states`)
 	if err != nil {
 		return nil, err
 	}
@@ -315,13 +330,16 @@ func loadAlertStates(ctx context.Context, orch *orchestrator.Orchestrator) (map[
 	for rows.Next() {
 		var key [2]string
 		var s alertState
-		var since, firedAt, notifiedAt string
-		if err := rows.Scan(&key[0], &key[1], &s.name, &s.bad, &s.good, &since, &s.firing, &firedAt, &s.notified, &notifiedAt); err != nil {
+		var since, firedAt, told, notifiedAt string
+		if err := rows.Scan(&key[0], &key[1], &s.name, &s.bad, &s.good, &since, &s.firing, &firedAt, &told, &notifiedAt); err != nil {
 			return nil, err
 		}
 		s.since, _ = time.Parse(time.RFC3339, since)
 		s.firedAt, _ = time.Parse(time.RFC3339, firedAt)
 		s.notifiedAt, _ = time.Parse(time.RFC3339, notifiedAt)
+		if told != "" {
+			s.told = strings.Split(told, ",")
+		}
 		states[key] = s
 	}
 	return states, rows.Err()
@@ -334,13 +352,14 @@ func saveAlertState(ctx context.Context, orch *orchestrator.Orchestrator, key [2
 		}
 		return t.UTC().Format(time.RFC3339)
 	}
+	// notified is only read by the version before told existed, after a rollback.
 	_, err := orch.DB().ExecContext(ctx, `
-		INSERT INTO alert_states (rule, target, target_name, bad, good, since, firing, fired_at, notified, notified_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO alert_states (rule, target, target_name, bad, good, since, firing, fired_at, notified, told, notified_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(rule, target) DO UPDATE SET target_name = excluded.target_name, bad = excluded.bad,
 			good = excluded.good, since = excluded.since, firing = excluded.firing, fired_at = excluded.fired_at,
-			notified = excluded.notified, notified_at = excluded.notified_at`,
-		key[0], key[1], s.name, s.bad, s.good, stamp(s.since), s.firing, stamp(s.firedAt), s.notified, stamp(s.notifiedAt))
+			notified = excluded.notified, told = excluded.told, notified_at = excluded.notified_at`,
+		key[0], key[1], s.name, s.bad, s.good, stamp(s.since), s.firing, stamp(s.firedAt), len(s.told) > 0, strings.Join(s.told, ","), stamp(s.notifiedAt))
 	return err
 }
 

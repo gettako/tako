@@ -176,23 +176,22 @@ http:
 `, d, "`"+d+"`", "`"+d+"`", "`"+d+"`", "`"+d+"`")
 }
 
+// consoleTraefikDir is a variable so tests can point it at a temporary folder.
+var consoleTraefikDir = "/etc/tako/traefik"
+
 // SyncConsoleTraefikConfig synchronizes /etc/tako/traefik/tako.yml on disk
 // according to the current domain_settings in the database.
 func SyncConsoleTraefikConfig(ctx context.Context, orch *orchestrator.Orchestrator) error {
 	domain := getAssignedConsoleDomain(ctx, orch)
 	content := generateConsoleTraefikYaml(domain)
 
-	traefikDir := "/etc/tako/traefik"
-	if fi, err := os.Stat(traefikDir); err == nil && fi.IsDir() {
-		_ = os.WriteFile(filepath.Join(traefikDir, "tako.yml"), []byte(content), 0644)
+	var failed []error
+	for _, dir := range []string{consoleTraefikDir, filepath.Join(consoleTraefikDir, "dynamic")} {
+		if fi, err := os.Stat(dir); err == nil && fi.IsDir() {
+			failed = append(failed, os.WriteFile(filepath.Join(dir, "tako.yml"), []byte(content), 0644))
+		}
 	}
-
-	dynamicDir := filepath.Join(traefikDir, "dynamic")
-	if fi, err := os.Stat(dynamicDir); err == nil && fi.IsDir() {
-		_ = os.WriteFile(filepath.Join(dynamicDir, "tako.yml"), []byte(content), 0644)
-	}
-
-	return nil
+	return errors.Join(failed...)
 }
 
 func defaultTraefikStaticConfig() string {

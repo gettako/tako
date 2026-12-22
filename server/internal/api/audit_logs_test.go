@@ -2,14 +2,18 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
 func TestAuditLogsAPI(t *testing.T) {
@@ -142,32 +146,58 @@ func TestAuditLogsIPRecordingAndNoThirdPartyAvatar(t *testing.T) {
 	if logs[0].Actor.AvatarURL != "" {
 		t.Errorf("expected no AvatarURL without an upload, got %s", logs[0].Actor.AvatarURL)
 	}
+}
 
-	// 3. Direct POST /api/v1/audit-logs with X-Real-IP
-	postLogBody, _ := json.Marshal(map[string]any{
-		"action":     "export_metrics",
-		"targetType": "system",
-		"targetId":   "sys-1",
-		"targetName": "Prometheus Exporter",
-	})
-	postReq := httptest.NewRequest(http.MethodPost, "/api/v1/audit-logs", bytes.NewReader(postLogBody))
-	postReq.Header.Set("Content-Type", "application/json")
-	postReq.RemoteAddr = "10.0.0.1:5555" // trusted proxy
-	postReq.Header.Set("X-Real-IP", "198.51.100.77")
-	postW := httptest.NewRecorder()
-	router.ServeHTTP(postW, postReq)
-	if postW.Code != http.StatusCreated {
-		t.Fatalf("expected 201 Created for POST /audit-logs, got %d: %s", postW.Code, postW.Body.String())
+// #334: only the server writes the audit log, and says itself what an entry is about and how it went.
+func TestAuditLogIsWrittenByTheServerOnly(t *testing.T) {
+	rig := newSnapshotRig(t)
+	entries := func() []AuditLogResponse {
+		t.Helper()
+		var logs []AuditLogResponse
+		if _, body := rig.request(http.MethodGet, "/api/v1/audit-logs", ""); json.Unmarshal([]byte(body), &logs) != nil {
+			t.Fatalf("audit log = %s", body)
+		}
+		return logs
+	}
+	if code, _ := rig.request(http.MethodPost, "/api/v1/audit-logs", `{"action":"delete_user","targetType":"user"}`); code != http.StatusMethodNotAllowed || len(entries()) != 0 {
+		t.Fatalf("a forged entry = %d, log %+v", code, entries())
 	}
 
-	var createdLog AuditLogResponse
-	if err := json.Unmarshal(postW.Body.Bytes(), &createdLog); err != nil {
-		t.Fatalf("failed to parse created audit log: %v", err)
+	// What the console used to report itself.
+	srv := rig.service("none")
+	rig.agent(func(*takov1.MasterTask) *takov1.AgentTaskResult { return actionResult(true, "") })
+	path := "/api/v1/services/" + srv.ID
+	for _, step := range []struct{ body, action, changed string }{
+		{`{"action":"restart"}`, "restart_service", ""},
+		{`{"action":"stop"}`, "stop_service", ""},
+		{`{"action":"start"}`, "start_service", ""},
+		{`{"cpuLimit":0.5}`, "update_service", "settings"},
+		{`{"domains":[{"domain":"a.example.com"}],"name":"web"}`, "update_service", "domains, settings"},
+	} {
+		if code, body := rig.request(http.MethodPatch, path, step.body); code != http.StatusOK {
+			t.Fatalf("%s = %d %s", step.body, code, body)
+		}
+		last := slices.MaxFunc(entries(), func(a, b AuditLogResponse) int { return strings.Compare(a.ID, b.ID) })
+		changed, _ := last.Metadata["changed"].(string)
+		if last.Action != step.action || changed != step.changed || last.TargetID != srv.ID || last.Category != "deployment" || last.Status != "success" {
+			t.Errorf("%s left %+v", step.body, last)
+		}
 	}
-	if createdLog.IPAddress != "198.51.100.77" {
-		t.Errorf("expected IP '198.51.100.77', got '%s'", createdLog.IPAddress)
+
+	// Entries from before: one the console wrote about a failure, one the server did.
+	for _, in := range []orchestrator.AuditLogInput{
+		{Action: "2FA Disabled", TargetType: "security", Metadata: map[string]any{"status": "failure"}},
+		{Action: "create_service_backup", TargetType: "service", Metadata: map[string]any{"error": "no space left"}},
+		{Action: "update_user_role", TargetType: "user"},
+	} {
+		if _, err := rig.orch.RecordAudit(context.Background(), in); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if createdLog.Action != "export_metrics" {
-		t.Errorf("expected action 'export_metrics', got '%s'", createdLog.Action)
+	want := map[string]string{"2FA Disabled": "security failure", "create_service_backup": "deployment failure", "update_user_role": "security success"}
+	for _, e := range entries() {
+		if w, ok := want[e.Action]; ok && w != e.Category+" "+e.Status {
+			t.Errorf("%s = %s %s, want %s", e.Action, e.Category, e.Status, w)
+		}
 	}
 }

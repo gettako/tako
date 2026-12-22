@@ -28,7 +28,7 @@ type Subscriber chan Event
 
 // Bus manages registered subscribers with thread-safe fanout publishing.
 type Bus struct {
-	mu          sync.RWMutex
+	mu          sync.Mutex
 	subscribers map[Subscriber]struct{}
 }
 
@@ -49,7 +49,7 @@ func (b *Bus) Subscribe() Subscriber {
 	return ch
 }
 
-// Unsubscribe removes and closes the subscriber channel.
+// Unsubscribe removes and closes the subscriber channel, unless Publish already did.
 func (b *Bus) Unsubscribe(sub Subscriber) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -60,16 +60,18 @@ func (b *Bus) Unsubscribe(sub Subscriber) {
 	}
 }
 
-// Publish broadcasts an event to all subscribers non-blockingly.
+// Publish broadcasts an event to all subscribers without blocking. One that cannot keep up is
+// unsubscribed and its channel closed, so that it knows it missed something and starts over.
 func (b *Bus) Publish(event Event) {
-	b.mu.RLock()
-	defer b.mu.RUnlock()
+	b.mu.Lock()
+	defer b.mu.Unlock()
 
 	for sub := range b.subscribers {
 		select {
 		case sub <- event:
 		default:
-			// Non-blocking drop if consumer buffer is full
+			delete(b.subscribers, sub)
+			close(sub)
 		}
 	}
 }

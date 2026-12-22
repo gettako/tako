@@ -33,7 +33,7 @@ The overview of a service shows its last 24 hours and 7 days: the uptime, and ev
 
 - TAKO checks every 10 seconds and stores changes only, for seven days. A restart that was over between two checks is still recorded, with the times Docker reports.
 - **Restarting** means a container is waiting to be restarted, or restarted three times within five minutes. It ends when the container has stayed up for five minutes. A worker that exits on purpose now and then is recorded as a short restart.
-- Uptime is the time running out of the time running, restarting, unhealthy or down. Stopping or deploying a service does not lower it.
+- Uptime is the time running out of the time running, restarting, unhealthy or down. Stopping a service, deploying it or putting it into maintenance does not lower it.
 - With several containers, one that is restarting or unhealthy is enough for the whole service to count as such.
 - **Down** means the last deploy failed with nothing older serving, no container is running, or the node is offline. Containers on an offline node may still serve; TAKO cannot see them.
 - If the master itself was off for more than five minutes, that time is **Unknown** and does not count.
@@ -121,6 +121,7 @@ if the problem is still there.
 When a node goes offline you get one alert for the node, not one for each
 service on it. Services in maintenance mode or stopped on purpose do not fire.
 
-If a channel refuses a message, the page shows which channel and why until a
-delivery works again. Alerts run on the master, so nothing is sent while the
+If a channel refuses a message, TAKO sends it to that channel again, first after
+a minute and then less and less often, up to every 30 minutes. The page shows
+which channel and why until a delivery works again. Alerts run on the master, so nothing is sent while the
 master itself is down.

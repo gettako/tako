@@ -3,9 +3,9 @@ package orchestrator
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
+	"slices"
 	"strings"
 	"time"
 )
@@ -41,7 +41,7 @@ type certificateRow struct {
 	domain, serviceID, serviceName             string
 	nodeID, ingress                            string
 	issuer, notBefore, notAfter, problem, fail string
-	checkedAt, notified                        string
+	checkedAt, notified, told                  string
 }
 
 // certificate works out the state at now, so an old check still counts down.
@@ -83,7 +83,7 @@ func (o *Orchestrator) certificateRows(ctx context.Context) ([]certificateRow, e
 	rows, err := o.db.QueryContext(ctx, `
 		SELECT d.domain, d.service_id, s.name, s.node_id, n.ingress_status,
 			COALESCE(c.issuer, ''), COALESCE(c.not_before, ''), COALESCE(c.not_after, ''),
-			COALESCE(c.problem, ''), COALESCE(c.error, ''), COALESCE(c.checked_at, ''), COALESCE(c.notified, '')
+			COALESCE(c.problem, ''), COALESCE(c.error, ''), COALESCE(c.checked_at, ''), COALESCE(c.notified, ''), COALESCE(c.told, '')
 		FROM service_domains d
 		JOIN services s ON s.id = d.service_id
 		JOIN nodes n ON n.id = s.node_id
@@ -97,7 +97,7 @@ func (o *Orchestrator) certificateRows(ctx context.Context) ([]certificateRow, e
 	for rows.Next() {
 		var r certificateRow
 		if err := rows.Scan(&r.domain, &r.serviceID, &r.serviceName, &r.nodeID, &r.ingress, &r.issuer, &r.notBefore, &r.notAfter,
-			&r.problem, &r.fail, &r.checkedAt, &r.notified); err != nil {
+			&r.problem, &r.fail, &r.checkedAt, &r.notified, &r.told); err != nil {
 			return nil, err
 		}
 		if IsWildcardDNSHost(r.domain) || strings.HasPrefix(r.domain, "*.") {
@@ -224,10 +224,11 @@ func (o *Orchestrator) checkNodeCertificates(ctx context.Context, nodeID string,
 }
 
 // notifyCertificates alerts once when a certificate gets close to expiry and once when it expires.
-// An alert no channel took is tried again on the next run.
+// A channel that did not take it is tried again, the others are not.
 func (o *Orchestrator) notifyCertificates(ctx context.Context, now time.Time) {
 	rows, err := o.certificateRows(ctx)
 	if err != nil {
+		log.Printf("[orchestrator] certificate alerts: %v", err)
 		return
 	}
 	for _, r := range rows {
@@ -242,18 +243,26 @@ func (o *Orchestrator) notifyCertificates(ctx context.Context, now time.Time) {
 		case CertUnchecked:
 			continue
 		}
-		if state == r.notified {
-			continue
-		}
+		var told []string
 		if state != "" {
+			if state == r.notified && r.told != "" {
+				told = strings.Split(r.told, ",")
+			}
 			body := fmt.Sprintf("Service: %s\nIssuer: %s\nExpires: %s\nTraefik has not renewed it.", r.serviceName, c.Issuer, c.ExpiresAt)
-			if err := o.SendAlert(ctx, title, body); err != nil {
-				if !errors.Is(err, ErrNoNotificationChannel) {
-					log.Printf("[orchestrator] certificate alert for %s: %v", r.domain, err)
-				}
+			took, _, err := o.SendAlert(ctx, now, title, body, func(channel string) bool { return !slices.Contains(told, channel) })
+			if err != nil {
+				log.Printf("[orchestrator] certificate alert for %s: %v", r.domain, err)
 				continue
 			}
+			if len(took) == 0 {
+				continue
+			}
+			told = append(told, took...)
+		} else if r.notified == "" {
+			continue
 		}
-		_, _ = o.db.ExecContext(ctx, "UPDATE domain_certificates SET notified = ? WHERE domain = ?", state, r.domain)
+		if _, err := o.db.ExecContext(ctx, "UPDATE domain_certificates SET notified = ?, told = ? WHERE domain = ?", state, strings.Join(told, ","), r.domain); err != nil {
+			log.Printf("[orchestrator] could not record the certificate alert for %s: %v", r.domain, err)
+		}
 	}
 }

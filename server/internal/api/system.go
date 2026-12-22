@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -46,6 +47,16 @@ type SystemUpdateResponse struct {
 	Message           string   `json:"message"`
 	UpdatedComponents []string `json:"updatedComponents"`
 	SnapshotID        string   `json:"snapshotId,omitempty"`
+	// Nodes says for each node whether its agent accepted the update.
+	Nodes []NodeUpdateResult `json:"nodes"`
+}
+
+// NodeUpdateResult is one node's answer to an update request.
+type NodeUpdateResult struct {
+	NodeID   string `json:"nodeId"`
+	NodeName string `json:"nodeName"`
+	OK       bool   `json:"ok"`
+	Error    string `json:"error,omitempty"`
 }
 
 var (
@@ -220,24 +231,61 @@ func registerSystemRoutes(r chi.Router, db *sql.DB, orch *orchestrator.Orchestra
 				return
 			}
 
+			nodes, err := orch.Queries().ListNodes(r.Context())
+			if err != nil {
+				RespondError(w, http.StatusInternalServerError, "could not list the nodes: "+err.Error())
+				return
+			}
+			results := make([]NodeUpdateResult, len(nodes))
+			var wg sync.WaitGroup
+			for i, n := range nodes {
+				wg.Go(func() {
+					results[i] = NodeUpdateResult{NodeID: n.ID, NodeName: n.Name, OK: true}
+					if err := orch.DispatchContainerAction(r.Context(), n.ID, "tako-traefik", "update-traefik"); err != nil {
+						results[i].OK, results[i].Error = false, err.Error()
+					}
+				})
+			}
+			wg.Wait()
+
+			var failed []string
+			for _, res := range results {
+				if !res.OK {
+					failed = append(failed, res.NodeName+" ("+res.Error+")")
+				}
+			}
+			metadata := map[string]any{"target": req.Target}
+			if len(failed) > 0 {
+				metadata["error"] = strings.Join(failed, ", ")
+			}
 			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 				Action:     "system_update",
 				TargetType: "cluster",
 				TargetID:   "all",
 				TargetName: "Traefik ingress",
 				IPAddress:  extractRequestIP(r),
-				Metadata:   map[string]any{"target": req.Target},
+				Metadata:   metadata,
 			})
 
-			if nodes, err := orch.Queries().ListNodes(r.Context()); err == nil {
-				for _, n := range nodes {
-					_ = orch.DispatchContainerAction(r.Context(), n.ID, "tako-traefik", "update-traefik")
+			if len(failed) == len(results) {
+				message := "There is no node to update."
+				if len(failed) > 0 {
+					message = "No node accepted the Traefik update: " + strings.Join(failed, ", ")
 				}
+				RespondJSON(w, http.StatusBadGateway, map[string]any{
+					"error": message, "status": http.StatusBadGateway, "nodes": results,
+				})
+				return
+			}
+			message := "Traefik update started on every node."
+			if len(failed) > 0 {
+				message = fmt.Sprintf("Traefik update started on %d of %d nodes. Failed: %s.", len(results)-len(failed), len(results), strings.Join(failed, ", "))
 			}
 			RespondJSON(w, http.StatusOK, SystemUpdateResponse{
-				Success:           true,
-				Message:           "Traefik update initiated on every node.",
+				Success:           len(failed) == 0,
+				Message:           message,
 				UpdatedComponents: []string{"traefik"},
+				Nodes:             results,
 			})
 		})
 	})

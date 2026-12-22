@@ -16,7 +16,7 @@ INSERT INTO users (
     id, name, email, password_hash, role, avatar_url
 ) VALUES (
     ?, ?, ?, ?, ?, ?
-) RETURNING id, name, email, password_hash, role, avatar_url, created_at, updated_at
+) RETURNING id, name, email, password_hash, role, avatar_url, created_at, updated_at, handle, timezone
 `
 
 type CreateUserParams struct {
@@ -47,12 +47,14 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.AvatarUrl,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Handle,
+		&i.Timezone,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, name, email, password_hash, role, avatar_url, created_at, updated_at FROM users WHERE email = ? LIMIT 1
+SELECT id, name, email, password_hash, role, avatar_url, created_at, updated_at, handle, timezone FROM users WHERE email = ? LIMIT 1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -67,12 +69,14 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.AvatarUrl,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Handle,
+		&i.Timezone,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, name, email, password_hash, role, avatar_url, created_at, updated_at FROM users WHERE id = ? LIMIT 1
+SELECT id, name, email, password_hash, role, avatar_url, created_at, updated_at, handle, timezone FROM users WHERE id = ? LIMIT 1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
@@ -87,6 +91,8 @@ func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
 		&i.AvatarUrl,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Handle,
+		&i.Timezone,
 	)
 	return i, err
 }
@@ -140,7 +146,7 @@ const updateUserPassword = `-- name: UpdateUserPassword :one
 UPDATE users
 SET password_hash = ?, updated_at = CURRENT_TIMESTAMP
 WHERE id = ?
-RETURNING id, name, email, password_hash, role, avatar_url, created_at, updated_at
+RETURNING id, name, email, password_hash, role, avatar_url, created_at, updated_at, handle, timezone
 `
 
 type UpdateUserPasswordParams struct {
@@ -160,21 +166,25 @@ func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPassword
 		&i.AvatarUrl,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Handle,
+		&i.Timezone,
 	)
 	return i, err
 }
 
 const updateUserProfile = `-- name: UpdateUserProfile :one
 UPDATE users
-SET name = ?, email = ?, avatar_url = ?, updated_at = CURRENT_TIMESTAMP
+SET name = ?, email = ?, avatar_url = ?, handle = ?, timezone = ?, updated_at = CURRENT_TIMESTAMP
 WHERE id = ?
-RETURNING id, name, email, password_hash, role, avatar_url, created_at, updated_at
+RETURNING id, name, email, password_hash, role, avatar_url, created_at, updated_at, handle, timezone
 `
 
 type UpdateUserProfileParams struct {
 	Name      string         `json:"name"`
 	Email     string         `json:"email"`
 	AvatarUrl sql.NullString `json:"avatar_url"`
+	Handle    string         `json:"handle"`
+	Timezone  string         `json:"timezone"`
 	ID        string         `json:"id"`
 }
 
@@ -183,6 +193,8 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		arg.Name,
 		arg.Email,
 		arg.AvatarUrl,
+		arg.Handle,
+		arg.Timezone,
 		arg.ID,
 	)
 	var i User
@@ -195,6 +207,8 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.AvatarUrl,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Handle,
+		&i.Timezone,
 	)
 	return i, err
 }
