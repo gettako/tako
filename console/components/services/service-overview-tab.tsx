@@ -89,7 +89,11 @@ export function ServiceOverviewTab({
       : latestSample
         ? Math.round(latestSample.memory)
         : 0
-  const effectiveMemoryLimitMb = specs.memoryLimitMb || 0
+  // Usage is the sum over all containers, so the limit is too. The limits do not apply to the
+  // containers of a Compose stack.
+  const limited = service.type === SERVICE_TYPE.COMPOSE ? 0 : specs.replicas
+  const effectiveCpuLimit = specs.cpuLimit * limited
+  const effectiveMemoryLimitMb = (specs.memoryLimitMb || 0) * limited
 
   const memoryPercent =
     effectiveMemoryLimitMb > 0
@@ -170,7 +174,8 @@ export function ServiceOverviewTab({
           </div>
           <span className="font-mono text-xs text-muted-foreground">
             {reportedSpecs &&
-              `limit ${specs.cpuLimit} vCPU${specs.cpuReservation ? `, reserved ${specs.cpuReservation}` : ""}`}
+              effectiveCpuLimit > 0 &&
+              `limit ${effectiveCpuLimit} vCPU${specs.cpuReservation ? `, reserved ${specs.cpuReservation}` : ""}`}
           </span>
         </div>
 
@@ -291,8 +296,8 @@ export function ServiceOverviewTab({
       <ServiceMetricsChart
         serviceId={service.id}
         serviceSlug={service.slug}
-        cpuLimit={specs.cpuLimit}
-        memoryLimitMb={specs.memoryLimitMb}
+        cpuLimit={effectiveCpuLimit}
+        memoryLimitMb={effectiveMemoryLimitMb}
       />
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">

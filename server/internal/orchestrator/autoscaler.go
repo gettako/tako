@@ -122,15 +122,17 @@ func (o *Orchestrator) evaluateAutoScaling(ctx context.Context) {
 		}
 
 		pt, hasData := o.GetLatestServiceTelemetry(c.id, c.slug)
-		if !hasData {
+		if !hasData || pt.Containers == 0 {
 			continue
 		}
+		// The targets are per replica, the sample is the sum over them.
+		pt.CPUPercent /= float64(pt.Containers)
 
 		// Calculate RAM consumption percentage
 		memPercent := 0.0
 		limitMB := pt.MemoryLimitMB
 		if limitMB <= 0 {
-			limitMB = c.memoryLimitMB
+			limitMB = c.memoryLimitMB * int64(pt.Containers)
 		}
 		if limitMB > 0 && pt.MemoryUsedMB > 0 {
 			memPercent = (float64(pt.MemoryUsedMB) / float64(limitMB)) * 100.0

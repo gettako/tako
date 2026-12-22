@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/store/db"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -171,9 +172,16 @@ func TestDeployRace_CachedRollbackSyncsServiceCommit(t *testing.T) {
 	waitStatus(t, orch, rbDep.ID, "live")
 	_ = envDep
 
-	gotSrv, err := orch.Queries().GetServiceByID(ctx, srv.ID)
-	if err != nil {
-		t.Fatal(err)
+	// The commit is recorded shortly after the deployment turns live.
+	var gotSrv db.Service
+	for range 200 {
+		if gotSrv, err = orch.Queries().GetServiceByID(ctx, srv.ID); err != nil {
+			t.Fatal(err)
+		}
+		if gotSrv.CommitHash == "9c7028d" {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
 	}
 	servingMu.Lock()
 	gotServing := serving

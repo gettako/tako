@@ -61,7 +61,8 @@ func extractSlugCandidatesFromContainerName(name string) []string {
 	return out
 }
 
-// ServiceTelemetryPoint represents a single metric snapshot of container CPU, RAM, Network, and Disk I/O.
+// ServiceTelemetryPoint is the CPU, RAM, network and disk use of a service at one moment, summed
+// over its containers.
 type ServiceTelemetryPoint struct {
 	Timestamp      time.Time `json:"timestamp"`
 	CPUPercent     float64   `json:"cpuPercent"`
@@ -74,6 +75,8 @@ type ServiceTelemetryPoint struct {
 	// State and Health are the Docker container state and health status, empty from older agents.
 	State  string `json:"state,omitempty"`
 	Health string `json:"health,omitempty"`
+	// Containers is how many running containers the sums cover. A restarting one uses nothing.
+	Containers int `json:"-"`
 }
 
 // ContainerRuntime is what Docker inspect says about one container: how often it was restarted and
@@ -102,8 +105,7 @@ type TelemetryStore struct {
 	latest  map[string]ServiceTelemetryPoint
 	history map[string][]ServiceTelemetryPoint
 	// runtime holds the latest ContainerRuntime of every container of a service, by service key and
-	// container name. A service with several containers (Compose, replicas) needs all of them: latest
-	// keeps only one sample per key.
+	// container name. latest only has their sums.
 	runtime map[string]map[string]ContainerRuntime
 }
 
@@ -116,7 +118,9 @@ func NewTelemetryStore() *TelemetryStore {
 	}
 }
 
-// RecordContainerSamples ingests container metrics, updating the latest point and appending to rolling history.
+// RecordContainerSamples takes the container metrics of one heartbeat, and sets the latest point and
+// appends to the rolling history of each service. A service runs on one node, so one heartbeat has
+// all its containers.
 func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTelemetry) {
 	if len(containers) == 0 {
 		return
@@ -125,6 +129,7 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 	defer t.mu.Unlock()
 
 	now := time.Now().UTC()
+	totals := make(map[string]ServiceTelemetryPoint)
 	for _, c := range containers {
 		pt := ServiceTelemetryPoint{
 			Timestamp:      now,
@@ -181,23 +186,41 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 				}
 				byName[rt.Name] = rt
 			}
-			// With several replicas, a troubled one is not hidden by a healthy one in the same batch.
-			if prev, ok := t.latest[k]; ok && prev.Timestamp.Equal(now) && prev.Troubled() && !pt.Troubled() {
-				pt.State, pt.Health = prev.State, prev.Health
-			}
-			t.latest[k] = pt
-			if c.GetState() == "restarting" {
-				// No stats while restarting: keep zeros out of the charts.
-				continue
-			}
-			hist := t.history[k]
-			hist = append(hist, pt)
-			if len(hist) > 300 {
-				hist = hist[len(hist)-300:]
-			}
-			t.history[k] = hist
+			totals[k] = totals[k].add(pt)
 		}
 	}
+	for k, total := range totals {
+		t.latest[k] = total
+		if total.Containers == 0 {
+			// No stats while restarting: keep zeros out of the charts.
+			continue
+		}
+		hist := append(t.history[k], total)
+		if len(hist) > 300 {
+			hist = hist[len(hist)-300:]
+		}
+		t.history[k] = hist
+	}
+}
+
+// add returns the sum of p and the sample of one more container. A troubled container is not hidden
+// by a healthy one.
+func (p ServiceTelemetryPoint) add(c ServiceTelemetryPoint) ServiceTelemetryPoint {
+	if p.Timestamp.IsZero() || (c.Troubled() && !p.Troubled()) {
+		p.State, p.Health = c.State, c.Health
+	}
+	p.Timestamp = c.Timestamp
+	p.CPUPercent += c.CPUPercent
+	p.MemoryUsedMB += c.MemoryUsedMB
+	p.MemoryLimitMB += c.MemoryLimitMB
+	p.NetworkRxKBps += c.NetworkRxKBps
+	p.NetworkTxKBps += c.NetworkTxKBps
+	p.DiskReadBytes += c.DiskReadBytes
+	p.DiskWriteBytes += c.DiskWriteBytes
+	if c.State != "restarting" {
+		p.Containers++
+	}
+	return p
 }
 
 // GetLatest retrieves the most recently sampled telemetry point for a service,

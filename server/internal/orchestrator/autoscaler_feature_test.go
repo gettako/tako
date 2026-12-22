@@ -120,14 +120,20 @@ func TestFeature_AutoscalingScaleUpAndDownLifecycle(t *testing.T) {
 	// 6. Wait for cooldown to expire
 	time.Sleep(1100 * time.Millisecond)
 
-	// 7. Inject Low CPU Telemetry (10.0% < 25.0% scale down threshold)
+	// 7. Inject Low CPU Telemetry: both replicas are below the 25.0% scale down threshold, though
+	// their sum is above it.
 	_, _ = orch.Heartbeat(ctx, &takov1.HeartbeatRequest{
 		NodeId:     nodeID,
 		CpuPercent: 20.0,
 		Containers: []*takov1.ContainerTelemetry{
 			{
 				ServiceId:    srv.ID,
-				CpuPercent:   10.0,
+				CpuPercent:   20.0,
+				MemoryUsedMb: 128,
+			},
+			{
+				ServiceId:    srv.ID,
+				CpuPercent:   15.0,
 				MemoryUsedMb: 128,
 			},
 		},
