@@ -317,8 +317,7 @@ func (r *AgentRegistry) DispatchContainerActionWithResult(ctx context.Context, n
 		return "", ctx.Err()
 	}
 
-	select {
-	case res := <-resCh:
+	answer := func(res *takov1.AgentTaskResult) (string, error) {
 		actRes := res.GetContainerActionResult()
 		if actRes == nil {
 			return "", fmt.Errorf("invalid response from agent")
@@ -327,6 +326,17 @@ func (r *AgentRegistry) DispatchContainerActionWithResult(ctx context.Context, n
 			return actRes.Message, fmt.Errorf("%s", actRes.Message)
 		}
 		return actRes.Message, nil
+	}
+	select {
+	case res := <-resCh:
+		return answer(res)
+	case <-sess.gone:
+		select {
+		case res := <-resCh: // it answered and then left
+			return answer(res)
+		default:
+			return "", fmt.Errorf("node agent disconnected before it answered: %s", nodeID)
+		}
 	case <-time.After(timeout):
 		return "", fmt.Errorf("container action timed out waiting for agent response")
 	case <-ctx.Done():

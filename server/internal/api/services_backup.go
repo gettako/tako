@@ -1,12 +1,12 @@
 package api
 
 import (
-	"archive/tar"
-	"compress/gzip"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store/db"
 	"github.com/go-chi/chi/v5"
 )
@@ -265,6 +266,25 @@ func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFun
 		filename := fmt.Sprintf("service-%s-%s.tar.gz", srv.Slug, timestamp)
 		archivePath := filepath.Join(backupDir, filename)
 
+		saveStatus := func() {
+			if selectedIndex < 0 {
+				return
+			}
+			storedConfigs[selectedIndex] = selectedConfig
+			if data, err := json.Marshal(storedConfigs); err == nil {
+				_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{Key: key, Value: string(data)})
+			}
+		}
+		failBackup := func(cause error) {
+			selectedConfig.LastBackupAt, selectedConfig.LastBackupStatus = now.Format(time.RFC3339), "failed"
+			saveStatus()
+			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+				Action: "create_service_backup", TargetType: "service", TargetID: srv.ID, TargetName: srv.Name,
+				Metadata: map[string]any{"error": cause.Error(), "backupPlan": selectedConfig.Name, "container": selectedConfig.TargetContainer},
+			})
+			RespondError(w, http.StatusBadGateway, cause.Error())
+		}
+
 		// Create service backup archive containing metadata, env vars, domains, and database dump (if stateful)
 		domains, _ := orch.Queries().ListServiceDomains(r.Context(), srv.ID)
 		envVars, _ := orch.Queries().ListServiceEnvVars(r.Context(), srv.ID)
@@ -288,11 +308,12 @@ func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFun
 		var dbDumpBytes []byte
 		var dbDumpFilename string
 		if dbType != "none" && srv.NodeID != "" {
-			dumpOut, dumpFile, _ := performDatabaseDump(r.Context(), orch, srv.NodeID, targetContainer, dbType, selectedConfig.DatabaseName, selectedConfig.DatabaseUser, envVars)
-			if len(dumpOut) > 0 {
-				dbDumpBytes = dumpOut
-				dbDumpFilename = dumpFile
+			dumpOut, dumpFile, dumpErr := performDatabaseDump(r.Context(), orch, srv.NodeID, targetContainer, dbType, selectedConfig.DatabaseName, selectedConfig.DatabaseUser, envVars)
+			if dumpErr != nil {
+				failBackup(dumpErr)
+				return
 			}
+			dbDumpBytes, dbDumpFilename = dumpOut, dumpFile
 		}
 
 		payload := map[string]any{
@@ -314,52 +335,14 @@ func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFun
 			return
 		}
 
-		tarGzFile, err := os.Create(archivePath)
-		if err != nil {
-			RespondError(w, http.StatusInternalServerError, fmt.Sprintf("failed to create archive file: %v", err))
+		entries := []archiveEntry{{"service-manifest.json", int64(len(manifestBytes)), bytes.NewReader(manifestBytes)}}
+		if len(dbDumpBytes) > 0 {
+			entries = append(entries, archiveEntry{dbDumpFilename, int64(len(dbDumpBytes)), bytes.NewReader(dbDumpBytes)})
+		}
+		if err := writeTarGz(archivePath, now, entries...); err != nil {
+			failBackup(fmt.Errorf("could not write the archive: %w", err))
 			return
 		}
-
-		gzWriter := gzip.NewWriter(tarGzFile)
-		tarWriter := tar.NewWriter(gzWriter)
-
-		manifestHeader := &tar.Header{
-			Name:    "service-manifest.json",
-			Mode:    0o644,
-			Size:    int64(len(manifestBytes)),
-			ModTime: now,
-		}
-		if err := tarWriter.WriteHeader(manifestHeader); err != nil {
-			_ = tarWriter.Close()
-			_ = gzWriter.Close()
-			_ = tarGzFile.Close()
-			RespondError(w, http.StatusInternalServerError, "failed to write archive header")
-			return
-		}
-		if _, err := tarWriter.Write(manifestBytes); err != nil {
-			_ = tarWriter.Close()
-			_ = gzWriter.Close()
-			_ = tarGzFile.Close()
-			RespondError(w, http.StatusInternalServerError, "failed to write archive content")
-			return
-		}
-
-		// Write database dump file if generated
-		if len(dbDumpBytes) > 0 && dbDumpFilename != "" {
-			dumpHeader := &tar.Header{
-				Name:    dbDumpFilename,
-				Mode:    0o644,
-				Size:    int64(len(dbDumpBytes)),
-				ModTime: now,
-			}
-			if err := tarWriter.WriteHeader(dumpHeader); err == nil {
-				_, _ = tarWriter.Write(dbDumpBytes)
-			}
-		}
-
-		_ = tarWriter.Close()
-		_ = gzWriter.Close()
-		_ = tarGzFile.Close()
 
 		fi, _ := os.Stat(archivePath)
 		sizeBytes := int64(0)
@@ -387,15 +370,7 @@ func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFun
 			selectedConfig.LastBackupStatus = "local_only"
 		}
 
-		if selectedIndex >= 0 && selectedIndex < len(storedConfigs) {
-			storedConfigs[selectedIndex] = selectedConfig
-			if updatedData, mErr := json.Marshal(storedConfigs); mErr == nil {
-				_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-					Key:   key,
-					Value: string(updatedData),
-				})
-			}
-		}
+		saveStatus()
 
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "create_service_backup",
@@ -414,7 +389,7 @@ func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFun
 
 		s3Msg := "Backup saved locally and successfully uploaded to S3 destination."
 		if !s3Uploaded {
-			if s3Err != nil {
+			if !errors.Is(s3Err, errNoS3Bucket) {
 				s3Msg = fmt.Sprintf("Backup saved locally (S3 upload notice: %v).", s3Err)
 			} else {
 				s3Msg = "Backup saved locally (no S3 destination configured)."
@@ -490,7 +465,7 @@ func performDatabaseDump(ctx context.Context, orch *orchestrator.Orchestrator, n
 		if database == "" {
 			database = findEnvValue(envVars, "POSTGRES_DB", user)
 		}
-		cmd = fmt.Sprintf("pg_dump -U %s -d %s --clean --if-exists", user, database)
+		cmd = fmt.Sprintf("pg_dump -U %s -d %s --clean --if-exists", shellQuote(user), shellQuote(database))
 		filename = "database_dump.sql"
 
 	case "mysql", "mariadb":
@@ -506,14 +481,14 @@ func performDatabaseDump(ctx context.Context, orch *orchestrator.Orchestrator, n
 
 		passArg := ""
 		if pass != "" {
-			passArg = fmt.Sprintf("-p'%s'", pass)
+			passArg = "-p" + shellQuote(pass)
 		}
 
 		dbArg := "--all-databases"
 		if database != "" {
-			dbArg = database
+			dbArg = shellQuote(database)
 		}
-		cmd = fmt.Sprintf("mysqldump -u %s %s %s", user, passArg, dbArg)
+		cmd = fmt.Sprintf("mysqldump -u %s %s %s", shellQuote(user), passArg, dbArg)
 		filename = "database_dump.sql"
 
 	case "redis":
@@ -529,8 +504,14 @@ func performDatabaseDump(ctx context.Context, orch *orchestrator.Orchestrator, n
 	}
 
 	out, code, err := orch.DispatchExec(ctx, nodeID, containerName, cmd)
-	if err != nil || code != 0 {
-		return nil, "", fmt.Errorf("database dump failed (exit %d): %v", code, err)
+	if err != nil {
+		return nil, "", fmt.Errorf("the %s dump failed: %w", dbType, err)
+	}
+	if code != 0 {
+		return nil, "", fmt.Errorf("the %s dump failed with exit code %d", dbType, code)
+	}
+	if out == "" {
+		return nil, "", fmt.Errorf("the %s dump is empty", dbType)
 	}
 
 	return []byte(out), filename, nil
@@ -539,8 +520,17 @@ func performDatabaseDump(ctx context.Context, orch *orchestrator.Orchestrator, n
 func findEnvValue(envVars []db.ServiceEnvVar, key, fallback string) string {
 	for _, ev := range envVars {
 		if strings.EqualFold(ev.Key, key) && ev.Value != "" {
+			if ev.IsSecret != 0 {
+				if plain, err := security.Decrypt(ev.Value); err == nil {
+					return plain
+				}
+			}
 			return ev.Value
 		}
 	}
 	return fallback
+}
+
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }

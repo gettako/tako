@@ -101,7 +101,14 @@ func TestServiceBackupEndpoints(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rec = httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
-	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, http.StatusBadGateway, rec.Code, "no agent is connected, so there is no dump")
+
+	triggerBody = `{"backupId":"backup-postgres","databaseType":"none"}`
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/services/"+srvID+"/backup", bytes.NewBufferString(triggerBody))
+	req.Header.Set("Content-Type", "application/json")
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
 
 	var triggerResp map[string]any
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &triggerResp))

@@ -64,14 +64,16 @@ type VolumeBackupResponse struct {
 }
 
 type volumeBackupConfigRequest struct {
-	VolumeSource        string `json:"volumeSource"`
-	VolumeTarget        string `json:"volumeTarget"`
-	VolumeType          string `json:"volumeType"`
-	Enabled             *bool  `json:"enabled"`
-	CronSchedule        string `json:"cronSchedule"`
-	RetentionCount      *int   `json:"retentionCount"`
-	DestinationBucketID string `json:"destinationBucketId"`
-	Prefix              string `json:"prefix"`
+	VolumeSource   string `json:"volumeSource"`
+	VolumeTarget   string `json:"volumeTarget"`
+	VolumeType     string `json:"volumeType"`
+	Enabled        *bool  `json:"enabled"`
+	CronSchedule   string `json:"cronSchedule"`
+	RetentionCount *int   `json:"retentionCount"`
+	// An empty bucket means storage on the node, and an empty prefix the default one. Left out of an
+	// update, they keep their value.
+	DestinationBucketID *string `json:"destinationBucketId"`
+	Prefix              *string `json:"prefix"`
 }
 
 type triggerVolumeBackupRequest struct {
@@ -276,8 +278,13 @@ func handleCreateVolumeBackupConfig(orch *orchestrator.Orchestrator) http.Handle
 		}
 
 		cfgID := "vbc-" + randomHexID(8)
-		prefix := sanitizeS3Prefix(req.Prefix)
-		bucketID := strings.TrimSpace(req.DestinationBucketID)
+		var prefix, bucketID string
+		if req.Prefix != nil {
+			prefix = sanitizeS3Prefix(*req.Prefix)
+		}
+		if req.DestinationBucketID != nil {
+			bucketID = strings.TrimSpace(*req.DestinationBucketID)
+		}
 
 		_, err = orch.DB().ExecContext(r.Context(), `
 			INSERT INTO service_volume_backup_configs (
@@ -386,12 +393,12 @@ func handleUpdateVolumeBackupConfig(orch *orchestrator.Orchestrator) http.Handle
 		}
 
 		bucketID := existing.DestinationBucketID
-		if req.DestinationBucketID != "" {
-			bucketID = strings.TrimSpace(req.DestinationBucketID)
+		if req.DestinationBucketID != nil {
+			bucketID = strings.TrimSpace(*req.DestinationBucketID)
 		}
 		prefix := existing.Prefix
-		if req.Prefix != "" {
-			prefix = sanitizeS3Prefix(req.Prefix)
+		if req.Prefix != nil {
+			prefix = sanitizeS3Prefix(*req.Prefix)
 		}
 
 		_, err = orch.DB().ExecContext(r.Context(), `
@@ -547,7 +554,42 @@ func handleTriggerVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 			return
 		}
 
-		backup, execErr := executeServiceVolumeBackup(r.Context(), orch, srv, configID, vType, vSource, vTarget, bucketID, prefix, retentionCount)
+		// The backup outlives the request: a large volume takes longer than a browser waits.
+		type outcome struct {
+			backup VolumeBackupResponse
+			err    error
+		}
+		done := make(chan outcome, 1)
+		started := make(chan string, 1)
+		go func() {
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), volumeBackupTimeout)
+			defer cancel()
+			b, err := executeServiceVolumeBackup(ctx, orch, srv, configID, vType, vSource, vTarget, bucketID, prefix, retentionCount, started)
+			done <- outcome{b, err}
+		}()
+		var backup VolumeBackupResponse
+		var execErr error
+		select {
+		case o := <-done:
+			backup, execErr = o.backup, o.err
+		case <-time.After(volumeBackupWait):
+			select {
+			case id := <-started:
+				running, err := loadVolumeBackupByID(r.Context(), orch, id, serviceID)
+				if err != nil {
+					RespondError(w, http.StatusInternalServerError, err.Error())
+					return
+				}
+				RespondJSON(w, http.StatusAccepted, running)
+			case o := <-done:
+				RespondError(w, http.StatusInternalServerError, fmt.Sprintf("the backup could not start: %v", o.err))
+			}
+			return
+		}
+		if errors.Is(execErr, errVolumeBackupRunning) {
+			RespondError(w, http.StatusConflict, execErr.Error())
+			return
+		}
 		if execErr != nil {
 			RespondJSON(w, http.StatusBadGateway, map[string]any{
 				"error":  execErr.Error(),
@@ -559,12 +601,22 @@ func handleTriggerVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 	}
 }
 
+const volumeBackupTimeout = 6 * time.Hour
+
+// volumeBackupWait is how long a request waits for the backup it started before it answers 202.
+var volumeBackupWait = 25 * time.Second
+
+var errVolumeBackupRunning = errors.New("a backup of this volume is already running")
+
+// executeServiceVolumeBackup runs a backup to its end. It sends the ID of the record on started, if
+// given, once the backup is running.
 func executeServiceVolumeBackup(
 	ctx context.Context,
 	orch *orchestrator.Orchestrator,
 	srv db.Service,
 	configID, volumeType, volumeSource, volumeTarget, destBucketID, prefix string,
 	retentionCount int,
+	started chan<- string,
 ) (VolumeBackupResponse, error) {
 	backupID := "vb-" + randomHexID(8)
 	now := time.Now().UTC()
@@ -573,29 +625,42 @@ func executeServiceVolumeBackup(
 	var s3Key, presignedPutURL string
 	storageSource := "local"
 	usedBucketID := destBucketID
-	if bucket := selectTargetS3Bucket(ctx, orch, destBucketID); bucket != nil {
+	var bucket *S3BucketConfig
+	if destBucketID != "" {
+		bucket = selectTargetS3Bucket(ctx, orch, destBucketID)
+	}
+	if bucket != nil {
 		usedBucketID = bucket.ID
 		if prefix != "" {
 			s3Key = fmt.Sprintf("%s/%s/%s", prefix, srv.Slug, filename)
 		} else {
 			s3Key = fmt.Sprintf("volumes/%s/%s", srv.Slug, filename)
 		}
-		if u, err := generateS3PresignedURL(bucket, http.MethodPut, s3Key, 15*time.Minute); err == nil {
+		if u, err := generateS3PresignedURL(bucket, http.MethodPut, s3Key, volumeBackupTimeout); err == nil {
 			presignedPutURL = u
 			storageSource = "s3"
 		}
 	}
 
-	_, err := orch.DB().ExecContext(ctx, `
+	res, err := orch.DB().ExecContext(ctx, `
 		INSERT INTO service_volume_backups (
 			id, service_id, config_id, volume_source, volume_target, volume_type,
 			filename, s3_key, destination_bucket_id, status, storage_source
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', ?)`,
+		) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', ?
+		WHERE NOT EXISTS (
+			SELECT 1 FROM service_volume_backups WHERE service_id = ? AND volume_source = ? AND status = 'running'
+		)`,
 		backupID, srv.ID, configID, volumeSource, volumeTarget, volumeType,
-		filename, s3Key, usedBucketID, storageSource,
+		filename, s3Key, usedBucketID, storageSource, srv.ID, volumeSource,
 	)
 	if err != nil {
 		return VolumeBackupResponse{}, err
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return VolumeBackupResponse{}, errors.Join(errVolumeBackupRunning, err)
+	}
+	if started != nil {
+		started <- backupID
 	}
 
 	payloadBytes, _ := json.Marshal(map[string]any{
@@ -608,7 +673,10 @@ func executeServiceVolumeBackup(
 		"localDir":        strings.TrimSpace(os.Getenv("TAKO_VOLUME_BACKUP_DIR")),
 	})
 
-	msg, dispatchErr := orch.DispatchContainerActionWithResult(ctx, srv.NodeID, "tako-app-"+srv.Slug, volumeBackupActionPrefix+string(payloadBytes), 5*time.Minute)
+	msg, dispatchErr := orch.DispatchContainerActionWithResult(ctx, srv.NodeID, "tako-app-"+srv.Slug, volumeBackupActionPrefix+string(payloadBytes), volumeBackupTimeout)
+	// Whatever ended the wait, the outcome has to be recorded.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+	defer cancel()
 	completedAt := time.Now().UTC().Format(time.RFC3339)
 
 	if dispatchErr != nil {
@@ -753,7 +821,7 @@ func handleRestoreVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 				RespondError(w, http.StatusBadRequest, "configured S3 bucket for this backup is no longer available")
 				return
 			}
-			u, err := generateS3PresignedURL(bucket, http.MethodGet, backup.S3Key, 15*time.Minute)
+			u, err := generateS3PresignedURL(bucket, http.MethodGet, backup.S3Key, volumeBackupTimeout)
 			if err != nil {
 				RespondError(w, http.StatusInternalServerError, "failed to presign S3 download URL: "+err.Error())
 				return
@@ -766,7 +834,10 @@ func handleRestoreVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 		containerTarget := "tako-app-" + srv.Slug
 
 		// 1. Stop running service container before writing to its volume
-		_ = orch.DispatchContainerAction(r.Context(), srv.NodeID, containerTarget, "stop")
+		// From here on the restore runs to its end: a closed browser must not start the container
+		// while its volume is being written.
+		ctx := context.WithoutCancel(r.Context())
+		_ = orch.DispatchContainerAction(ctx, srv.NodeID, containerTarget, "stop")
 
 		// 2. Dispatch volume-restore with SHA-256 verification
 		restorePayload, _ := json.Marshal(map[string]any{
@@ -779,7 +850,7 @@ func handleRestoreVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 			"localPath":        localPath,
 			"expectedChecksum": backup.Checksum,
 		})
-		_, restoreErr := orch.DispatchContainerActionWithResult(r.Context(), srv.NodeID, containerTarget, volumeRestoreActionPrefix+string(restorePayload), 5*time.Minute)
+		_, restoreErr := orch.DispatchContainerActionWithResult(ctx, srv.NodeID, containerTarget, volumeRestoreActionPrefix+string(restorePayload), volumeBackupTimeout)
 
 		// 3. Always attempt to restart service container even if restore returned an error
 		startCtx, startCancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -798,7 +869,7 @@ func handleRestoreVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 		if startErr != nil {
 			auditMeta["startError"] = startErr.Error()
 		}
-		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+		_, _ = orch.RecordAudit(ctx, orchestrator.AuditLogInput{
 			Action:     "restore_volume_backup",
 			TargetType: "service",
 			TargetID:   srv.ID,
@@ -883,6 +954,8 @@ func StartVolumeBackupScheduler(ctx context.Context, orch *orchestrator.Orchestr
 	if checkInterval <= 0 {
 		checkInterval = 1 * time.Minute
 	}
+	failInterruptedVolumeBackups(ctx, orch)
+	missed := missedVolumeBackups(ctx, orch, time.Now().UTC())
 	go func() {
 		ticker := time.NewTicker(checkInterval)
 		defer ticker.Stop()
@@ -891,13 +964,48 @@ func StartVolumeBackupScheduler(ctx context.Context, orch *orchestrator.Orchestr
 			case <-ctx.Done():
 				return
 			case now := <-ticker.C:
-				checkAndRunScheduledVolumeBackups(ctx, orch, now.UTC())
+				checkAndRunScheduledVolumeBackups(ctx, orch, now.UTC(), missed)
 			}
 		}
 	}()
 }
 
-func checkAndRunScheduledVolumeBackups(ctx context.Context, orch *orchestrator.Orchestrator, nowUTC time.Time) {
+// failInterruptedVolumeBackups ends the records of backups nothing is waiting for any more, after a
+// restart of this server or a restored snapshot. A record left running would block the next backup.
+func failInterruptedVolumeBackups(ctx context.Context, orch *orchestrator.Orchestrator) {
+	if _, err := orch.DB().ExecContext(ctx, `
+		UPDATE service_volume_backups
+		SET status = 'failed', error_message = 'The backup was interrupted.', completed_at = ?
+		WHERE status = 'running'`, time.Now().UTC().Format(time.RFC3339)); err != nil {
+		log.Printf("[tako-volume-backups] could not close interrupted backups: %v", err)
+	}
+}
+
+// missedVolumeBackups returns the plans that were due while this server was off.
+func missedVolumeBackups(ctx context.Context, orch *orchestrator.Orchestrator, now time.Time) map[string]bool {
+	missed := map[string]bool{}
+	configs, err := enabledVolumeBackupConfigs(ctx, orch)
+	if err != nil {
+		log.Printf("[tako-volume-backups] could not look for missed backups: %v", err)
+	}
+	for _, cfg := range configs {
+		// A plan changed since then starts with its next regular run.
+		since, _ := time.Parse(time.RFC3339, cfg.UpdatedAt)
+		if last, err := time.Parse(time.RFC3339, cfg.LastBackupAt); err == nil && last.After(since) {
+			since = last
+		}
+		oldest := now.AddDate(0, 0, -35)
+		for at := now.Truncate(time.Minute); at.After(since) && at.After(oldest); at = at.Add(-time.Minute) {
+			if matchesVolumeBackupCron(cfg.CronSchedule, at) {
+				missed[cfg.ID] = true
+				break
+			}
+		}
+	}
+	return missed
+}
+
+func enabledVolumeBackupConfigs(ctx context.Context, orch *orchestrator.Orchestrator) ([]VolumeBackupConfigResponse, error) {
 	rows, err := orch.DB().QueryContext(ctx, `
 		SELECT id, service_id, volume_source, volume_target, volume_type,
 		       enabled, cron_schedule, retention_count, destination_bucket_id, prefix,
@@ -905,19 +1013,30 @@ func checkAndRunScheduledVolumeBackups(ctx context.Context, orch *orchestrator.O
 		FROM service_volume_backup_configs
 		WHERE enabled = 1`)
 	if err != nil {
-		return
+		return nil, err
 	}
+	defer rows.Close()
 	var configs []VolumeBackupConfigResponse
 	for rows.Next() {
 		if c, scanErr := scanVolumeBackupConfig(rows); scanErr == nil {
 			configs = append(configs, c)
 		}
 	}
-	_ = rows.Close()
+	return configs, rows.Err()
+}
 
+// checkAndRunScheduledVolumeBackups starts the plans due at nowUTC, and those in missed as soon as
+// their node is connected.
+func checkAndRunScheduledVolumeBackups(ctx context.Context, orch *orchestrator.Orchestrator, nowUTC time.Time, missed map[string]bool) {
+	configs, err := enabledVolumeBackupConfigs(ctx, orch)
+	if err != nil {
+		log.Printf("[tako-volume-backups] could not read the backup plans: %v", err)
+		return
+	}
 	minuteBucket := nowUTC.Format("2006-01-02T15:04")
 	for _, cfg := range configs {
-		if !matchesVolumeBackupCron(cfg.CronSchedule, nowUTC) {
+		due := matchesVolumeBackupCron(cfg.CronSchedule, nowUTC)
+		if !due && !missed[cfg.ID] {
 			continue
 		}
 		if cfg.LastBackupAt != "" {
@@ -928,13 +1047,14 @@ func checkAndRunScheduledVolumeBackups(ctx context.Context, orch *orchestrator.O
 			}
 		}
 		srv, err := orch.Queries().GetServiceByID(ctx, cfg.ServiceID)
-		if err != nil {
+		if err != nil || (!due && orch.GetAgentSession(srv.NodeID) == nil) {
 			continue
 		}
+		delete(missed, cfg.ID)
 		go func(c VolumeBackupConfigResponse, s db.Service) {
-			runCtx, cancel := context.WithTimeout(context.Background(), 6*time.Minute)
+			runCtx, cancel := context.WithTimeout(context.Background(), volumeBackupTimeout)
 			defer cancel()
-			if _, err := executeServiceVolumeBackup(runCtx, orch, s, c.ID, c.VolumeType, c.VolumeSource, c.VolumeTarget, c.DestinationBucketID, c.Prefix, c.RetentionCount); err != nil {
+			if _, err := executeServiceVolumeBackup(runCtx, orch, s, c.ID, c.VolumeType, c.VolumeSource, c.VolumeTarget, c.DestinationBucketID, c.Prefix, c.RetentionCount, nil); err != nil {
 				log.Printf("[tako-volume-backups] scheduled backup failed for service %s (%s): %v", s.Name, c.VolumeSource, err)
 			}
 		}(cfg, srv)

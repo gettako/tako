@@ -248,7 +248,7 @@ func TestSettingsS3AndNotificationTestEndpoints(t *testing.T) {
 		payload, _ := json.Marshal(TestS3Request{
 			Endpoint:       mockS3.URL,
 			Bucket:         "test-backups",
-			ForcePathStyle: true,
+			ForcePathStyle: new(true),
 		})
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/settings/s3/test", bytes.NewReader(payload))
 		req.Header.Set("Content-Type", "application/json")
@@ -276,7 +276,7 @@ func TestSettingsS3AndNotificationTestEndpoints(t *testing.T) {
 			Bucket:         "test-forbidden-backups",
 			AccessKey:      "AKIA_INVALID",
 			SecretKey:      "INVALID_SECRET",
-			ForcePathStyle: true,
+			ForcePathStyle: new(true),
 		})
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/settings/s3/test", bytes.NewReader(payload))
 		req.Header.Set("Content-Type", "application/json")

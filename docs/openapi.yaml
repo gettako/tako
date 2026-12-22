@@ -2307,6 +2307,10 @@ paths:
       responses:
         '201':
           description: Completed volume backup record
+        '202':
+          description: The backup is still running. Its record in the list of volume backups shows the outcome.
+        '409':
+          description: A backup of this volume is already running
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
