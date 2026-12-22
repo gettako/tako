@@ -1550,9 +1550,11 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			count, step := RangeToStepConfig(timeRange)
 			now := time.Now().UTC()
-			memLimit := srv.MemoryLimitMb
-			if memLimit <= 0 {
-				memLimit = 1024
+			// The limit is per replica and the samples are per service. It does not apply to the
+			// containers of a Compose stack.
+			memLimit := srv.MemoryLimitMb * max(srv.Replicas, 1)
+			if orchestrator.NormalizeServiceType(srv.Type, srv.Image, srv.Repository, srv.ComposeFile) == "compose" {
+				memLimit = 0
 			}
 
 			type ServiceMetricItem struct {

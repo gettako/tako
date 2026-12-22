@@ -285,16 +285,17 @@ export function ServiceMetricsChart({
             {avgVal} {unit}
           </div>
         </div>
-        {mode !== "network" && (
-          <div className="px-4 py-3">
-            <span className="text-xs text-muted-foreground">
-              Allocation limit
-            </span>
-            <div className="mt-0.5 font-semibold text-muted-foreground">
-              {mode === "cpu" ? `${cpuLimit} vCPU` : `${memoryLimitMb} MB`}
+        {mode !== "network" &&
+          (mode === "cpu" ? cpuLimit : memoryLimitMb) > 0 && (
+            <div className="px-4 py-3">
+              <span className="text-xs text-muted-foreground">
+                Allocation limit
+              </span>
+              <div className="mt-0.5 font-semibold text-muted-foreground">
+                {mode === "cpu" ? `${cpuLimit} vCPU` : `${memoryLimitMb} MB`}
+              </div>
             </div>
-          </div>
-        )}
+          )}
       </div>
 
       {/* SVG Interactive Chart */}

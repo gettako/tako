@@ -207,6 +207,41 @@ describe("Issue #29 Wave B fixes", () => {
     expect(updated[2].metrics.memoryMb).toBe(8)
     expect(updated[2].metrics.cpuPercent).toBe(0.4)
     expect(updated[2].metrics.memoryLimitMb).toBe(512)
+
+    // The total of all containers, whatever their order, a restarting one included.
+    const stack = [
+      { service_slug: "beta", cpu_percent: 1.5, memory_used_mb: 300 },
+      { service_slug: "beta", cpu_percent: 0, memory_used_mb: 0 },
+      { service_slug: "beta", cpu_percent: 2, memory_used_mb: 80 },
+      { service_id: "other", service_slug: "beta", memory_used_mb: 999 },
+    ]
+    for (const samples of [stack, [...stack].reverse()]) {
+      const beta = applyContainerTelemetryToServices(services, samples)[1]
+      expect(beta.metrics.memoryMb).toBe(380)
+      expect(beta.metrics.cpuPercent).toBe(3.5)
+    }
+
+    // "gamma-api" is another service, not a container of "gamma".
+    const pair = [...services, makeSvc("svc-4", "gamma-api")]
+    const both = applyContainerTelemetryToServices(pair, [
+      {
+        name: "tako-app-gamma-web-1",
+        service_slug: "gamma-web-1",
+        memory_used_mb: 5,
+      },
+      {
+        name: "tako-app-gamma-db-1",
+        service_slug: "gamma-db-1",
+        memory_used_mb: 6,
+      },
+      {
+        name: "tako-app-gamma-api",
+        service_slug: "gamma-api",
+        memory_used_mb: 70,
+      },
+    ])
+    expect(both[2].metrics.memoryMb).toBe(11)
+    expect(both[3].metrics.memoryMb).toBe(70)
   })
 })
 
