@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
-## [0.6.2] - Unreleased
+## [0.6.2] - 2026-12-23
 
 Reliability release: it fixes the medium-priority bugs of the audit. No new features.
 
@@ -23,7 +23,7 @@ Reliability release: it fixes the medium-priority bugs of the audit. No new feat
 
 ### Changed
 - **A new number of replicas takes effect right away.** Tako redeploys the live version with it; before, nothing happened until the next deploy. Other settings that were saved but not deployed go live with it. (#277)
-- **Compose services refuse CPU and memory limits, more than one replica and autoscaling.** They were saved and shown but never applied. (#245, #277)
+- **Compose services refuse CPU and memory limits, more than one replica and autoscaling.** They were saved and shown but never applied. Creating a service with limits still works, but the limits are dropped with a warning. (#245, #277)
 - **Cancelling a Compose deploy, or running out of time, undoes it.** Its new containers used to keep running. The previous version is deployed again, also with automatic rollback off, and a first deploy is removed. Volumes are kept. Nodes need the updated agent. (#253)
 - **After a push, only the newest commit is deployed.** Older ones still in the queue are marked as skipped. (#244)
 - **Preview addresses contain the service name:** `<commit>-<service>.<ip>.sslip.io`, from the next deploy on. Two services on the same commit used to share one. (#275)
@@ -31,10 +31,11 @@ Reliability release: it fixes the medium-priority bugs of the audit. No new feat
 - Creating a service with a domain that is already in use fails with a 409 and creates nothing. The domain used to be dropped silently. (#273)
 - **Handle and time zone belong to each user.** All users shared one setting before. Members can change their own. (#308)
 - **Only the server writes the audit log.** Entries carry a category and whether the action worked. Details such as exact CPU numbers are no longer recorded. (#334)
+- **Downloading, pinning or deleting a snapshot answers 502 when the S3 bucket cannot be read** and the snapshot is not known otherwise. It used to be a 404. (#324)
 - **Verifying a domain changes nothing.** It used to replace the saved console domain. A saved domain is checked about 10 seconds after the save and then every 5 minutes. (#359)
 - Saving several settings at once saves all or none, and saving the console domain fails when its route cannot be written. (#356)
 - A Traefik update reports each node and answers 502 when no node accepted it. (#327)
-- A slow node no longer fails an update while it is still building. It fails after 20 minutes without progress or after 3 hours, and an update that succeeds late continues with the other nodes. (#266)
+- A slow node no longer fails an update while it is still building. It fails after 20 minutes without progress or after 3 hours, and an update that succeeds late continues with the other nodes. Older agents send no progress, so in the update to this release a node that needs more than 20 minutes can still be shown as failed. (#266)
 - The Compose templates use published images and a random database password for each service. The Microservices template is gone. (#332)
 - After a timeout, the master waits up to 150 seconds for the agent to stop the deploy, not 30. (#253)
 
