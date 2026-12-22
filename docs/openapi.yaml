@@ -3825,7 +3825,7 @@ paths:
   /api/v1/settings/domain/verify:
     post:
       summary: Verify domain DNS resolution
-      description: Performs public DNS lookups to verify that A/AAAA or CNAME records point to the server IP.
+      description: Looks up whether the domain points to the server and which certificate it serves. It saves nothing. The state of the saved domain is in the setting domain_settings, checked within seconds of a save and every five minutes.
       operationId: verifyDomainDNS
       tags:
       - Settings
