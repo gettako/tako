@@ -134,7 +134,7 @@ func newPasskeyEnv(t *testing.T) *passkeyEnv {
 		t.Fatal(err)
 	}
 	orch := orchestrator.New(sqlDB, events.NewBus(), "test-secret")
-	return &passkeyEnv{t: t, orch: orch, router: NewRouter(sqlDB, orch)}
+	return &passkeyEnv{t: t, orch: orch, router: CheckAnswers(t, NewRouter(sqlDB, orch))}
 }
 
 func (e *passkeyEnv) user(id, email, role string) (db.User, string) {

@@ -9,6 +9,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
+## [0.6.2] - Unreleased
+
+Reliability release: it fixes the medium-priority bugs of the audit. No new features.
+
+**Before you update**
+- Take a snapshot. This release adds one database migration, and a rollback restores containers, not the database.
+- Update the server and the console together. An older console cannot show the health history of a service in maintenance.
+- Update the agent on every node. Cancelling a Compose deploy and recovering one after a master restart need it.
+- Set CPU and memory limits and replicas of Compose services in the compose file. Tako now refuses them. (#245, #277)
+- Enter your handle and time zone again under **Profile**. They start empty. (#308)
+- Scripts that call `POST /audit-logs` get a 405. (#334)
+
+### Changed
+- **A new number of replicas takes effect right away.** Tako redeploys the live version with it; before, nothing happened until the next deploy. Other settings that were saved but not deployed go live with it. (#277)
+- **Compose services refuse CPU and memory limits, more than one replica and autoscaling.** They were saved and shown but never applied. (#245, #277)
+- **Cancelling a Compose deploy, or running out of time, undoes it.** Its new containers used to keep running. The previous version is deployed again, also with automatic rollback off, and a first deploy is removed. Volumes are kept. Nodes need the updated agent. (#253)
+- **After a push, only the newest commit is deployed.** Older ones still in the queue are marked as skipped. (#244)
+- **Preview addresses contain the service name:** `<commit>-<service>.<ip>.sslip.io`, from the next deploy on. Two services on the same commit used to share one. (#275)
+- **Wildcard domains and localhost are HTTP only.** No certificate can be issued for them, so turning SSL on is refused. (#278)
+- Creating a service with a domain that is already in use fails with a 409 and creates nothing. The domain used to be dropped silently. (#273)
+- **Handle and time zone belong to each user.** All users shared one setting before. Members can change their own. (#308)
+- **Only the server writes the audit log.** Entries carry a category and whether the action worked. Details such as exact CPU numbers are no longer recorded. (#334)
+- **Verifying a domain changes nothing.** It used to replace the saved console domain. A saved domain is checked about 10 seconds after the save and then every 5 minutes. (#359)
+- Saving several settings at once saves all or none, and saving the console domain fails when its route cannot be written. (#356)
+- A Traefik update reports each node and answers 502 when no node accepted it. (#327)
+- A slow node no longer fails an update while it is still building. It fails after 20 minutes without progress or after 3 hours, and an update that succeeds late continues with the other nodes. (#266)
+- The Compose templates use published images and a random database password for each service. The Microservices template is gone. (#332)
+- After a timeout, the master waits up to 150 seconds for the agent to stop the deploy, not 30. (#253)
+
+### Fixed
+- **Saving a settings page that was opened by a direct link no longer deletes what is stored.** Notification webhooks, the backup schedule, the console domain and S3 buckets were at risk. (#362)
+- **Alerts reach every channel once.** One failing channel no longer costs the others a message or a repeat, and the end of an alert is sent again when it did not arrive. A channel that failed for long can get a new alert up to 30 minutes late. (#280, #281, #282)
+- **A failed read no longer looks like an empty list.** Users, invites, registries, snapshots, sessions, passkeys, cron jobs, backup plans, metrics and access logs show the reason, as does an S3 bucket that cannot be read. (#324)
+- **"Saved" and "done" appear only when they are true.** Dialogs stay open and actions show the reason when a request fails. (#326, #330, #331)
+- When variables are saved but the redeploy does not start, the console says so. (#290)
+- A failed read of the settings no longer deletes pending invites. (#352)
+- A Compose deploy that a master restart interrupts gets its real result and keeps its steps. Nodes need the updated agent. (#243)
+- An update that was cut short is no longer reported as finished. (#265)
+- Autoscaling redeploys the version that is live, not the latest commit of the branch. (#269)
+- Domains given while creating a service get the right port, and only the first is the primary one. (#273)
+- Live updates come back by themselves after a server restart or a slow connection. (#321)
+- Maintenance is a state of its own in the health history and does not count against the uptime. (#279)
+- The notification test names the channels that failed, and why. (#339)
+- A service without a backup plan no longer shows an invented one, and the last plan can be removed. (#325)
+- The API description matches what the server sends. Clients generated from it change. (#345)
+
 ## [0.6.1] - 2026-12-22
 
 Reliability release: it fixes the critical and high-priority bugs of an audit of the whole codebase. No new features.
