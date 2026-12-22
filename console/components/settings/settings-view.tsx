@@ -105,24 +105,12 @@ export function SettingsView() {
     document.title = `${titlePrefix} | ${siteConfig.name}`
   }, [activeSection])
 
-  // S3 Storage state (Multi-bucket)
-  const [s3Buckets, setS3Buckets] = React.useState<S3BucketConfig[]>(
-    settings.s3Buckets && settings.s3Buckets.length > 0
-      ? settings.s3Buckets
-      : []
-  )
-
-  React.useEffect(() => {
-    if (settings.s3Buckets) {
-      setS3Buckets(settings.s3Buckets)
-    }
-  }, [settings.s3Buckets])
+  const s3Buckets = settings.s3Buckets ?? []
 
   const handleBucketsChange = React.useCallback(
     (newBuckets: S3BucketConfig[]) => {
-      setS3Buckets(newBuckets)
       const defaultB = newBuckets.find((b) => b.isDefault) || newBuckets[0]
-      updateSettings({
+      return updateSettings({
         s3Buckets: newBuckets,
         ...(defaultB
           ? {

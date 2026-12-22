@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import { AlertRulesSection } from "@/components/settings/alert-rules-section"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import {
   Field,
@@ -203,11 +204,10 @@ export function NotificationsPanel() {
                   Turn every message on or off for all channels.
                 </p>
               </div>
-              <input
-                type="checkbox"
+              <Checkbox
+                aria-label="Global Notification Dispatch"
                 checked={notificationsEnabled}
                 onChange={(e) => setNotificationsEnabled(e.target.checked)}
-                className="size-4 cursor-pointer accent-primary"
               />
             </div>
 
@@ -279,12 +279,11 @@ export function NotificationsPanel() {
                       Send messages to a Telegram chat or channel.
                     </p>
                   </div>
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    aria-label="Telegram Bot"
                     checked={telegramEnabled}
                     onChange={(e) => setTelegramEnabled(e.target.checked)}
                     disabled={!notificationsEnabled}
-                    className="size-4 cursor-pointer accent-primary disabled:opacity-50"
                   />
                 </div>
 

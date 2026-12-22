@@ -4,6 +4,7 @@ import * as React from "react"
 import { AlertTriangle, Check, Loader2, Save } from "lucide-react"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useAlerts, useSaveAlertRules } from "@/hooks/use-settings"
@@ -118,13 +119,12 @@ export function AlertRulesSection({
                 className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
               >
                 <label className="flex min-w-52 flex-1 cursor-pointer items-start gap-3">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={rule.enabled}
                     onChange={(e) =>
                       edit(rule.id, { enabled: e.target.checked })
                     }
-                    className="mt-0.5 size-4 cursor-pointer accent-primary"
+                    className="mt-0.5"
                   />
                   <span>
                     <span className="block text-xs font-semibold text-foreground">

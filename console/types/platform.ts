@@ -285,7 +285,6 @@ export interface ServiceHealthCheck {
 export interface ServiceMetrics {
   cpuPercent: number
   memoryMb: number
-  memoryLimitMb: number
   networkRxMb: number
   networkTxMb: number
 }
@@ -374,7 +373,7 @@ export interface ProjectService {
   tagPattern?: string
   lastDeployment: DeploymentRecord
   metrics: ServiceMetrics
-  restartPolicy: "always" | "on-failure" | "unless-stopped"
+  restartPolicy?: "unless-stopped"
   domains?: ServiceDomain[]
   resourceSpecs: ServiceResourceSpecs
   healthCheck?: ServiceHealthCheck
@@ -472,8 +471,6 @@ export interface S3BucketConfig {
   isDefault: boolean
   retentionDays?: number
   purpose?: S3BucketPurpose
-  status?: "connected" | "error" | "untested"
-  lastTested?: string
 }
 
 export const USER_ROLE = {

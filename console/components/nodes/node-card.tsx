@@ -116,7 +116,7 @@ export function NodeCard({
         </div>
 
         {/* Network & Agent Connection Strip */}
-        <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-xs">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 font-mono text-xs">
           {/* Copyable IP Pill */}
           <button
             type="button"
@@ -155,7 +155,7 @@ export function NodeCard({
 
           {/* Agent Telemetry Status */}
           <div
-            className="flex shrink-0 items-center gap-1.5 text-muted-foreground"
+            className="flex flex-wrap items-center gap-1.5 text-muted-foreground"
             title={
               node.agentConnected
                 ? `Agent connected (${node.agentVersion || "build not reported"})`
@@ -353,7 +353,7 @@ export function NodeCard({
       </div>
 
       {/* Footer Info & Quick Actions */}
-      <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2.5 font-mono text-xs text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-t border-border/60 pt-2.5 font-mono text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
           {/* Workload */}
           <div
@@ -382,7 +382,7 @@ export function NodeCard({
           )}
         </div>
 
-        <div className="relative z-10 flex items-center gap-1.5">
+        <div className="relative z-10 ml-auto flex items-center gap-1.5">
           {onDelete && node.role !== NODE_ROLE.MASTER && (
             <Button
               type="button"

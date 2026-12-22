@@ -32,7 +32,6 @@ interface ServicePoint {
   time: string
   cpu: number
   memoryMb: number
-  memoryPercent: number
   networkRx: number
   networkTx: number
 }
@@ -41,11 +40,10 @@ export function ServiceMetricsChart({
   serviceId,
   serviceSlug,
   cpuLimit = 1.0,
-  memoryLimitMb = 1024,
+  memoryLimitMb = 0,
 }: ServiceMetricsChartProps) {
   const [range, setRange] = React.useState<TimeRange>("1h")
   const [mode, setMode] = React.useState<MetricMode>("cpu")
-  const [points, setPoints] = React.useState<ServicePoint[]>([])
   const [hoverIndex, setHoverIndex] = React.useState<number | null>(null)
 
   const containerRef = React.useRef<HTMLDivElement>(null)
@@ -78,9 +76,9 @@ export function ServiceMetricsChart({
   const { data: rawMetrics, isLoading } = metricsQuery
   const isUnreadable = metricsQuery.isError && !rawMetrics
 
-  React.useEffect(() => {
-    if (Array.isArray(rawMetrics) && rawMetrics.length > 0) {
-      const mapped: ServicePoint[] = rawMetrics.map((p) => {
+  const points = React.useMemo(
+    () =>
+      (rawMetrics ?? []).map((p): ServicePoint => {
         const d = new Date(p.timestamp)
         const timeStr = !isNaN(d.getTime())
           ? d.toTimeString().slice(0, 5)
@@ -89,19 +87,12 @@ export function ServiceMetricsChart({
           time: timeStr,
           cpu: Math.max(0, Math.round(p.cpu * 100) / 100),
           memoryMb: Math.max(0, p.memory),
-          memoryPercent:
-            p.memoryPercent ??
-            Math.min(
-              100,
-              Math.round((p.memory / (memoryLimitMb || 1024)) * 100)
-            ),
           networkRx: Math.max(0, Math.round(p.networkRx * 10) / 10),
           networkTx: Math.max(0, Math.round(p.networkTx * 10) / 10),
         }
-      })
-      setPoints(mapped)
-    }
-  }, [rawMetrics, memoryLimitMb])
+      }),
+    [rawMetrics]
+  )
 
   // Extract values based on active mode
   const values = React.useMemo(() => {
@@ -270,19 +261,19 @@ export function ServiceMetricsChart({
           <div className="px-4 py-3">
             <span className="text-xs text-muted-foreground">Current</span>
             <div className="mt-0.5 font-semibold text-foreground">
-              {currentVal} {unit}
+              {points.length > 0 ? `${currentVal} ${unit}` : "—"}
             </div>
           </div>
           <div className="px-4 py-3">
             <span className="text-xs text-muted-foreground">Peak</span>
             <div className="mt-0.5 font-semibold text-foreground">
-              {peakVal} {unit}
+              {points.length > 0 ? `${peakVal} ${unit}` : "—"}
             </div>
           </div>
           <div className="px-4 py-3">
             <span className="text-xs text-muted-foreground">Average</span>
             <div className="mt-0.5 font-semibold text-foreground">
-              {avgVal} {unit}
+              {points.length > 0 ? `${avgVal} ${unit}` : "—"}
             </div>
           </div>
           {mode !== "network" &&
@@ -309,7 +300,7 @@ export function ServiceMetricsChart({
           </div>
         ) : points.length === 0 ? (
           <div className="flex h-44 w-full items-center justify-center font-mono text-xs text-muted-foreground">
-            No metrics recorded yet for this service.
+            No metrics in this range.
           </div>
         ) : (
           <svg
@@ -470,7 +461,7 @@ export function ServiceMetricsChart({
             <div className="font-bold text-foreground">
               {mode === "cpu" && `CPU: ${activePoint.cpu}%`}
               {mode === "memory" &&
-                `Memory: ${activePoint.memoryMb} MB (${activePoint.memoryPercent}%)`}
+                `Memory: ${activePoint.memoryMb} MB${memoryLimitMb > 0 ? ` (${Math.round((activePoint.memoryMb / memoryLimitMb) * 100)}%)` : ""}`}
               {mode === "network" &&
                 `RX: ${activePoint.networkRx} KB/s • TX: ${activePoint.networkTx} KB/s`}
             </div>

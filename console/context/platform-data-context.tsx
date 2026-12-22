@@ -72,7 +72,6 @@ import {
   getSystemVersion,
   checkSystemVersion as serviceCheckSystemVersion,
   updateSystem as serviceUpdateSystem,
-  testS3Bucket as serviceTestS3Bucket,
   testNotifications,
 } from "@/services/settings.service"
 import {
@@ -313,19 +312,13 @@ interface PlatformDataContextType {
   addPasskey: (name: string) => Promise<void>
   removePasskey: (id: string) => Promise<void>
 
-  testS3Bucket: (bucket: Partial<S3BucketConfig>) => Promise<{
-    ok: boolean
-    message: string
-    latencyMs?: number
-    error?: string
-  }>
   testNotifications: (
     config?: Record<string, unknown>
   ) => Promise<{ ok: boolean; error?: string }>
 
   systemVersion: ApiSystemVersion | null
   refreshSystemVersion: () => Promise<void>
-  checkSystemVersion: () => Promise<ApiSystemVersion | null>
+  checkSystemVersion: () => Promise<void>
   updateSystem: (target: string) => Promise<void>
 }
 
@@ -455,7 +448,6 @@ function mapSettings(raw: Record<string, unknown>): PlatformSettings {
       secretKey: String(bucket.secretAccessKey || bucket.secretKey || ""),
       forcePathStyle: Boolean(bucket.forcePathStyle),
       isDefault: Boolean(bucket.isDefault),
-      status: "untested",
     })),
     backupSchedule: {
       ...DEFAULT_SETTINGS.backupSchedule!,
@@ -920,13 +912,19 @@ export function PlatformDataProvider({
   React.useEffect(() => {
     if (status !== "authenticated") return
 
-    const closeNodes = subscribeSse("/events/nodes", {
+    const closeEvents = subscribeSse("/events/nodes", {
       onEvent: (event, data) => {
         if (event === "snapshot" && Array.isArray(data)) {
           // The backend's array order isn't stable across pushes, so every
           // snapshot gets re-sorted here too (master first, then name) —
           // otherwise the fleet list visibly reorders on every SSE tick.
           setNodes(sortNodes((data as ApiNode[]).map(adaptNode)))
+          // Sent on every connection, so also after changes of services were missed.
+          scheduleServiceRefresh()
+          return
+        }
+        if (event === "services") {
+          scheduleServiceRefresh()
           return
         }
         if (event === "node.status_changed") {
@@ -975,15 +973,6 @@ export function PlatformDataProvider({
       },
     })
 
-    const closeServices = subscribeSse("/events/services", {
-      onEvent: (event) => {
-        // "ready" comes on every connection, so also after changes were missed.
-        if (event === "services" || event === "ready") {
-          scheduleServiceRefresh()
-        }
-      },
-    })
-
     const telemetrySafetyTimer = setInterval(() => {
       if (
         typeof document === "undefined" ||
@@ -994,8 +983,7 @@ export function PlatformDataProvider({
     }, 15_000)
 
     return () => {
-      closeNodes()
-      closeServices()
+      closeEvents()
       clearInterval(telemetrySafetyTimer)
     }
   }, [status, scheduleNodeRefresh, scheduleServiceRefresh, refreshServices])
@@ -1481,43 +1469,21 @@ export function PlatformDataProvider({
     [refreshSettings]
   )
 
-  const testS3Bucket = React.useCallback(
-    async (bucket: Partial<S3BucketConfig>) => {
-      try {
-        const res = await apiPost<{
-          ok: boolean
-          message: string
-          error?: string
-        }>("/settings/s3/test", {
-          endpoint: bucket.endpoint,
-          bucket: bucket.bucket,
-          region: bucket.region,
-          accessKey: bucket.accessKey,
-          secretKey: bucket.secretKey,
-          forcePathStyle: bucket.forcePathStyle,
-        })
-        return res
-      } catch (err: unknown) {
-        return {
-          ok: false,
-          message: "",
-          error:
-            err instanceof Error
-              ? err.message
-              : "Failed to connect to S3 endpoint.",
-        }
-      }
-    },
-    []
-  )
-
   const checkSystemVersion = React.useCallback(async () => {
     try {
-      const data = await serviceCheckSystemVersion()
-      setSystemVersion(data)
-      return data
-    } catch {
-      return null
+      setSystemVersion(await serviceCheckSystemVersion())
+    } catch (error) {
+      // The running version is still known; how it compares is not.
+      setSystemVersion(
+        (current) =>
+          current && {
+            ...current,
+            updateAvailable: false,
+            updateStatus: "unknown",
+            releaseNotes: "",
+          }
+      )
+      throw error
     }
   }, [])
 
@@ -1826,7 +1792,6 @@ export function PlatformDataProvider({
       refreshSystemVersion,
       checkSystemVersion,
       updateSystem,
-      testS3Bucket,
       testNotifications,
     }),
     [
@@ -1903,7 +1868,6 @@ export function PlatformDataProvider({
       refreshSystemVersion,
       checkSystemVersion,
       updateSystem,
-      testS3Bucket,
     ]
   )
 

@@ -983,7 +983,7 @@ paths:
   /api/v1/events/nodes:
     get:
       summary: Node real-time SSE event stream
-      description: 'Streams the state and the resource use of the nodes as Server-Sent Events. Each event is a line `event: <name>` and a line `data: <JSON>`; `x-events` lists them with the schema of their data. A client that falls behind is disconnected and gets the first event again when it reconnects.'
+      description: 'Streams the state and the resource use of the nodes, and the changes of services that `/api/v1/events/services` streams, as Server-Sent Events. Each event is a line `event: <name>` and a line `data: <JSON>`; `x-events` lists them with the schema of their data. A client that falls behind is disconnected and gets the first event again when it reconnects.'
       operationId: streamNodeEvents
       tags:
       - Events
@@ -1043,6 +1043,8 @@ paths:
               items:
                 type: object
                 additionalProperties: true
+        services:
+          $ref: '#/components/schemas/ServiceChange'
         heartbeat:
           type: object
           properties: {}
@@ -1069,33 +1071,7 @@ paths:
           properties: {}
           description: The stream is open, sent first.
         services:
-          type: object
-          description: Something changed on the service. Read it again for its full state.
-          required:
-          - service_id
-          properties:
-            service_id:
-              type: string
-            project_id:
-              type: string
-            node_id:
-              type: string
-            name:
-              type: string
-            slug:
-              type: string
-            status:
-              type: string
-            replicas:
-              type: integer
-            scaled_event:
-              type: string
-              enum:
-              - up
-              - down
-            reason:
-              type: string
-              description: Why it was scaled.
+          $ref: '#/components/schemas/ServiceChange'
         heartbeat:
           type: object
           properties: {}
@@ -5315,6 +5291,34 @@ components:
           schema:
             $ref: '#/components/schemas/SuccessResponse'
   schemas:
+    ServiceChange:
+      type: object
+      description: Something changed on the service. Read it again for its full state.
+      required:
+      - service_id
+      properties:
+        service_id:
+          type: string
+        project_id:
+          type: string
+        node_id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        status:
+          type: string
+        replicas:
+          type: integer
+        scaled_event:
+          type: string
+          enum:
+          - up
+          - down
+        reason:
+          type: string
+          description: Why it was scaled.
     VisitorCountryStatus:
       type: object
       required:

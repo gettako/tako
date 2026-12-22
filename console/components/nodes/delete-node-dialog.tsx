@@ -3,6 +3,7 @@
 import * as React from "react"
 import { AlertTriangle, Trash2 } from "lucide-react"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -150,7 +151,7 @@ export function DeleteNodeDialog({
                     !canUninstall && "cursor-not-allowed opacity-60"
                   )}
                 >
-                  <input
+                  <Checkbox
                     type="radio"
                     name="node-removal-mode"
                     className="mt-0.5"
@@ -185,7 +186,7 @@ export function DeleteNodeDialog({
                       : "border-border/80"
                   )}
                 >
-                  <input
+                  <Checkbox
                     type="radio"
                     name="node-removal-mode"
                     className="mt-0.5"
@@ -209,8 +210,7 @@ export function DeleteNodeDialog({
 
                 {activeMode === "uninstall" && (
                   <label className="flex cursor-pointer items-start gap-2.5 px-1 pt-1">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       className="mt-0.5"
                       checked={purge}
                       onChange={(e) => setPurge(e.target.checked)}

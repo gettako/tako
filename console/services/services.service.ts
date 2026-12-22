@@ -362,12 +362,7 @@ export async function saveServiceBackups(
 export async function triggerServiceBackup(
   serviceId: string,
   planId: string
-): Promise<{
-  success: boolean
-  message: string
-  filename?: string
-  sizeBytes?: number
-}> {
+): Promise<{ message: string; s3Synced: boolean }> {
   return apiPost(`/services/${serviceId}/backup`, { backupId: planId })
 }
 

@@ -142,7 +142,6 @@ export function SearchableSelect({
               id={listboxId}
               role="listbox"
               initialFocus={inputRef}
-              style={{ minWidth: "var(--anchor-width, 220px)" }}
               className={cn(
                 "max-h-72 w-[var(--anchor-width)] max-w-[var(--available-width)] min-w-[220px] overflow-hidden border border-border bg-popover text-popover-foreground duration-120 outline-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-1 data-closed:animate-out data-closed:fade-out-0",
                 dropdownClassName
