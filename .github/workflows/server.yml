@@ -33,6 +33,14 @@ jobs:
           go-version-file: 'go.work'
           cache: true
 
+      - name: Check Formatting
+        run: |
+          files=$(gofmt -l server api)
+          if [ -n "$files" ]; then
+            echo "::error::Run gofmt -w on:" $files
+            exit 1
+          fi
+
       - name: Run Server Tests
         working-directory: server
         run: go test -v -race ./...
