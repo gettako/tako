@@ -1515,9 +1515,17 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				RespondError(w, http.StatusForbidden, err.Error())
 				return
 			}
-			logs, err := orch.DispatchContainerLogs(r.Context(), srv.NodeID, containerName, 100)
+			tail := 100
+			if raw := r.URL.Query().Get("tail"); raw != "" {
+				if tail, err = strconv.Atoi(raw); err != nil || tail < 1 || tail > 1000 {
+					RespondError(w, http.StatusBadRequest, "tail must be a number from 1 to 1000")
+					return
+				}
+			}
+			logs, err := orch.DispatchContainerLogs(r.Context(), srv.NodeID, containerName, tail)
 			if err != nil {
-				logs = fmt.Sprintf("[%s] Notice: container not active or offline (%v)\n", time.Now().Format("15:04:05"), err)
+				RespondError(w, http.StatusBadGateway, err.Error())
+				return
 			}
 
 			RespondJSON(w, http.StatusOK, map[string]string{

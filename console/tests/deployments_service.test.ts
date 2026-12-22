@@ -150,7 +150,7 @@ describe("deployments.service", () => {
     expect(await getDeploymentLogs("dep-1")).toEqual([])
   })
 
-  it("queries container logs with query params and falls back on error", async () => {
+  it("queries container logs with query params and reports a failure", async () => {
     let seenUrl = ""
     globalThis.fetch = mock(async (input: RequestInfo | URL) => {
       seenUrl = String(input)
@@ -161,11 +161,13 @@ describe("deployments.service", () => {
     }) as unknown as typeof fetch
 
     expect(await getServiceLogs("srv-1", "web", 50)).toBe("hello world")
-    expect(seenUrl).toBe("/api/v1/services/srv-1/logs?container=web&tail=50")
+    expect(seenUrl).toBe(
+      "/api/v1/services/srv-1/container-logs?containerName=web&tail=50"
+    )
 
     globalThis.fetch = mock(async () => {
       return new Response("err", { status: 503 })
     }) as unknown as typeof fetch
-    expect(await getServiceLogs("srv-1")).toBe("")
+    await expect(getServiceLogs("srv-1")).rejects.toThrow()
   })
 })

@@ -16,61 +16,27 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useServiceLogs } from "@/hooks/use-deployments"
 import { copyToClipboard } from "@/lib/clipboard"
+import { getMainContainer, getServiceContainers } from "@/lib/container"
+import {
+  formatLogTime,
+  parseServiceLogs,
+  type ServiceLogEntry,
+} from "@/lib/service-logs"
 import { cn } from "@/lib/utils"
 import { SERVICE_STATUS, type ProjectService } from "@/types/platform"
-
-type ServiceLogLevel = "info" | "warn" | "error"
-
-interface ServiceLogEntry {
-  id: string
-  timestamp: string
-  level: ServiceLogLevel
-  container: string
-  message: string
-}
 
 interface ServiceLogsTabProps {
   service: ProjectService
 }
 
-const MAX_LOG_ENTRIES = 500
-
-function parseRawContainerLogs(
-  rawText: string,
-  containerName: string
-): ServiceLogEntry[] {
-  if (!rawText || !rawText.trim()) return []
-  const lines = rawText.split("\n").filter((l) => l.trim().length > 0)
-  return lines.map((line, idx) => {
-    let timestamp = ""
-    let message = line
-    const match = line.match(/^\[(.*?)\]\s*(.*)$/)
-    if (match) {
-      timestamp = match[1]
-      message = match[2]
-    }
-
-    let level: ServiceLogLevel = "info"
-    if (/(error|failed|fatal|panic|exception)/i.test(line)) {
-      level = "error"
-    } else if (/(warn|warning)/i.test(line)) {
-      level = "warn"
-    }
-
-    return {
-      id: `real-log-${idx}-${line.slice(0, 16)}`,
-      timestamp,
-      level,
-      container: containerName,
-      message,
-    }
-  })
-}
+const LOG_LINES = 500
 
 export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
-  const [logs, setLogs] = React.useState<ServiceLogEntry[]>([])
+  const [preferredContainer, setPreferredContainer] = React.useState("")
+  const [clearedLogs, setClearedLogs] = React.useState<string>()
   const [isStreaming, setIsStreaming] = React.useState(true)
   const [levelFilter, setLevelFilter] = React.useState<string>("all")
   const [searchQuery, setSearchQuery] = React.useState("")
@@ -79,27 +45,25 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
 
   const logContainerRef = React.useRef<HTMLDivElement>(null)
 
-  const mainContainer = `tako-app-${service.slug}`
+  const containers = getServiceContainers(service)
+  const container = (
+    containers.find((c) => c.name === preferredContainer) ??
+    getMainContainer(service) ??
+    containers[0]
+  ).name
   const canStream = service.status === SERVICE_STATUS.RUNNING
   const streamActive = isStreaming && canStream
 
-  const targetContainer = mainContainer
-  const { data: rawLogs, isPending: isLogsPending } = useServiceLogs(
-    service.id,
-    targetContainer,
-    100,
-    streamActive
-  )
+  const {
+    data: rawLogs = "",
+    isPending,
+    error,
+  } = useServiceLogs(service.id, container, LOG_LINES, streamActive)
 
-  React.useEffect(() => {
-    if (typeof rawLogs !== "string") return
-    if (rawLogs.trim().length === 0) {
-      setLogs([])
-      return
-    }
-    const parsed = parseRawContainerLogs(rawLogs, targetContainer)
-    setLogs(parsed.slice(-MAX_LOG_ENTRIES))
-  }, [rawLogs, targetContainer])
+  const logs = React.useMemo(
+    () => (rawLogs === clearedLogs ? [] : parseServiceLogs(rawLogs)),
+    [rawLogs, clearedLogs]
+  )
 
   const filteredLogs = React.useMemo(() => {
     return logs.filter((entry) => {
@@ -107,7 +71,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase()
         const text =
-          `${entry.timestamp} ${entry.container} ${entry.message}`.toLowerCase()
+          `${formatLogTime(entry.timestamp)} ${entry.message}`.toLowerCase()
 
         if (!text.includes(query)) return false
       }
@@ -130,7 +94,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
   }, [filteredLogs, autoScroll])
 
   const formatLogLine = (entry: ServiceLogEntry) =>
-    `${entry.timestamp ? `[${entry.timestamp}] ` : ""}${entry.level.toUpperCase()} [${entry.container}] ${entry.message}`
+    `${entry.timestamp ? `[${entry.timestamp}] ` : ""}${entry.level.toUpperCase()} [${container}] ${entry.message}`
 
   const copyLogs = async () => {
     const content = filteredLogs.map(formatLogLine).join("\n")
@@ -153,7 +117,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
     URL.revokeObjectURL(url)
   }
 
-  const clearLogs = () => setLogs([])
+  const clearLogs = () => setClearedLogs(rawLogs)
 
   return (
     <div className="tk-enter flex h-[560px] w-full flex-col overflow-hidden border border-border bg-card">
@@ -178,9 +142,27 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-          <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-            {mainContainer}
-          </span>
+          {containers.length > 1 ? (
+            <div className="w-full sm:w-44">
+              <SearchableSelect
+                size="sm"
+                value={container}
+                onChange={(name) => {
+                  setPreferredContainer(name)
+                  setClearedLogs(undefined)
+                }}
+                options={containers.map((c) => ({
+                  value: c.name,
+                  label: `${c.name}${c.isMain ? " (main)" : ""}`,
+                }))}
+                aria-label="Container"
+              />
+            </div>
+          ) : (
+            <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+              {container}
+            </span>
+          )}
 
           <div className="flex w-full items-center gap-0.5 sm:w-auto">
             {["all", "error", "warn", "info"].map((level) => (
@@ -305,27 +287,36 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
         </div>
       </div>
 
+      {error && (
+        <div
+          role="alert"
+          className="border-b border-border px-3 py-2 text-xs text-destructive"
+        >
+          Could not load the logs: {error.message}
+        </div>
+      )}
+
       <div
         ref={logContainerRef}
         className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto p-3 font-mono text-[11.5px] leading-relaxed select-text"
       >
         {filteredLogs.length === 0 ? (
           <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-            {isLogsPending && streamActive
+            {isPending
               ? "Loading logs..."
-              : logs.length === 0
-                ? "No container logs available yet."
-                : "No service logs matching the current filter."}
+              : logs.length > 0
+                ? "No service logs matching the current filter."
+                : !error && "No container logs available yet."}
           </div>
         ) : (
           <div className="space-y-1">
-            {filteredLogs.map((entry) => {
+            {filteredLogs.map((entry, index) => {
               const isError = entry.level === "error"
               const isWarn = entry.level === "warn"
 
               return (
                 <div
-                  key={entry.id}
+                  key={`${entry.timestamp}-${index}`}
                   className={cn(
                     "flex flex-wrap items-baseline gap-x-2 px-1.5 py-0.5 transition-colors",
                     isError
@@ -336,7 +327,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
                   )}
                 >
                   <span className="shrink-0 text-muted-foreground/70">
-                    [{entry.timestamp || "—"}]
+                    {formatLogTime(entry.timestamp)}
                   </span>
 
                   <span
@@ -350,13 +341,6 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
                     )}
                   >
                     {entry.level}
-                  </span>
-
-                  <span
-                    className="shrink-0 bg-muted px-1 tk-label text-muted-foreground"
-                    title={entry.container}
-                  >
-                    main
                   </span>
 
                   <span className="break-all">{entry.message}</span>
