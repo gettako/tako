@@ -1,0 +1,180 @@
+import { expect, test, type Page } from "@playwright/test"
+
+import {
+  mockApi,
+  MOCK_NODE,
+  MOCK_PROJECT,
+  MOCK_SERVICE,
+} from "./fixtures/mock-api"
+
+const WARNING =
+  "Saved, but the node did not update its routes: the agent is offline"
+const domain = (name: string, primary: boolean) => ({
+  id: `dom-${name}`,
+  domain: name,
+  ssl: true,
+  primary,
+  port: 3000,
+  path: "/",
+  createdAt: "2026-01-01T00:00:00Z",
+})
+
+/** A server with one service. It takes domain changes and actions, and refuses anything else. */
+async function mockServer(page: Page, status = "running") {
+  await mockApi(page, { authenticated: true })
+  const state = {
+    warning: WARNING as string | undefined,
+    // What the action answers, and the status it leaves behind.
+    failure: null as { error: string; status: string } | null,
+    audits: [] as string[],
+    service: {
+      ...MOCK_SERVICE,
+      status,
+      domainDetails: [
+        domain("a.example.com", true),
+        domain("b.example.com", false),
+      ],
+      containers: [{ name: "tako-app-storefront-api", state: "running" }],
+    },
+  }
+  await page.route("**/api/v1/audit-logs**", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: [] })
+    const body = route.request().postDataJSON()
+    state.audits.push(body.action)
+    return route.fulfill({
+      status: 201,
+      json: {
+        ...body,
+        id: "aud-1",
+        actor: { id: "user-1", name: "Sam", email: "" },
+        ipAddress: "",
+        timestamp: "2026-01-01T00:00:00Z",
+      },
+    })
+  })
+  await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, (route) =>
+    route.fulfill({ json: MOCK_NODE })
+  )
+  await page.route("**/api/v1/services", (route) =>
+    route.fulfill({ json: [state.service] })
+  )
+  await page.route(`**/api/v1/services/${MOCK_SERVICE.id}**`, (route) => {
+    const request = route.request()
+    if (request.method() === "GET")
+      return route.fulfill({ json: state.service })
+    const body = request.postDataJSON()
+    const keys = Object.keys(body ?? {}).join()
+    if (request.method() === "PATCH" && keys === "action") {
+      if (state.failure) {
+        state.service = { ...state.service, status: state.failure.status }
+        return route.fulfill({
+          status: 502,
+          json: { error: state.failure.error },
+        })
+      }
+      const next = body.action === "stop" ? "stopped" : "running"
+      state.service = { ...state.service, status: next }
+      return route.fulfill({ json: state.service })
+    }
+    if (request.method() === "PATCH" && keys === "domains") {
+      state.service = {
+        ...state.service,
+        domainDetails: body.domains.map(
+          (d: { domain: string; isPrimary: boolean }) =>
+            domain(d.domain, d.isPrimary)
+        ),
+      }
+      return route.fulfill({
+        json: { ...state.service, warning: state.warning },
+      })
+    }
+    return route.fulfill({ status: 400, json: { error: `refused: ${keys}` } })
+  })
+  return state
+}
+
+const servicePage = `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`
+
+async function openDomains(page: Page) {
+  await page.goto(servicePage)
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page
+    .getByRole("button", { name: /Domains & Routing/ })
+    .first()
+    .click()
+}
+
+// #257
+test("a domain change the node did not apply shows the warning, and a clean one clears it", async ({
+  page,
+}) => {
+  const state = await mockServer(page)
+  await openDomains(page)
+  await page.getByTitle("Delete domain").last().click()
+  await expect(page.getByText(WARNING)).toBeVisible()
+  expect(state.service.domainDetails).toHaveLength(1)
+
+  state.warning = undefined
+  await page.getByRole("button", { name: "Add Domain" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("textbox").first().fill("c.example.com")
+  await dialog.getByRole("combobox", { name: "Entry Point" }).click()
+  await page.getByRole("option").first().click()
+  await dialog.getByRole("button", { name: "Add Domain" }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText("c.example.com").first()).toBeVisible()
+  await expect(page.getByText(WARNING)).toHaveCount(0)
+})
+
+// #257
+for (const [status, button, error] of [
+  ["running", "Restart", "The agent did not restart the service: offline"],
+  ["running", "Stop Service", "The agent did not stop the service: offline"],
+  ["stopped", "Start Service", "The agent did not start the service: offline"],
+]) {
+  test(`a refused ${button} shows the reason and keeps the status`, async ({
+    page,
+  }) => {
+    const state = await mockServer(page, status)
+    state.failure = { error, status }
+    await page.goto(servicePage)
+    await page.getByRole("button", { name: button, exact: true }).click()
+
+    await expect(page.getByRole("alert").getByText(error)).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: button, exact: true })
+    ).toBeVisible()
+    expect(state.audits).toEqual([])
+  })
+}
+
+// #257: the server answers 502 here although the service did stop.
+test("a stop that worked only halfway shows the real status", async ({
+  page,
+}) => {
+  const state = await mockServer(page)
+  const error =
+    "The service is stopped, but its routes are still there: offline"
+  state.failure = { error, status: "stopped" }
+  await page.goto(servicePage)
+  await page.getByRole("button", { name: "Stop Service" }).click()
+  await expect(page.getByRole("alert").getByText(error)).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Start Service" })
+  ).toBeVisible()
+})
+
+// #257
+test("a refused restart from the node page shows the reason", async ({
+  page,
+}) => {
+  const state = await mockServer(page)
+  state.failure = { error: "The agent did not restart it", status: "running" }
+  await page.goto(`/nodes/${MOCK_NODE.id}`)
+  await page.getByRole("button", { name: /Containers/i }).click()
+  await page.getByRole("button", { name: "Restart service" }).click()
+  await expect(
+    page.getByRole("alert").getByText("The agent did not restart it")
+  ).toBeVisible()
+  expect(state.audits).toEqual([])
+})

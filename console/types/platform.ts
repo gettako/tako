@@ -675,7 +675,9 @@ export interface AuditLogEntry {
   action: string
   category: AuditCategory
   actor: {
+    id?: string
     name: string
+    email?: string
     type: "user" | "system" | "agent"
   }
   target: string

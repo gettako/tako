@@ -243,6 +243,7 @@ export function ServiceSettingsView({
     domain: string
     dns: DomainDnsResult
   } | null>(null)
+  const [domainWarning, setDomainWarning] = React.useState<string | null>(null)
   const [authDomain, setAuthDomain] = React.useState<string | null>(null)
   // Read from the server's copy: the local list is only updated by edits made here.
   const savedDomain = (domain: string) =>
@@ -520,7 +521,8 @@ export function ServiceSettingsView({
     }
     const updated = [...domains, newDom]
     try {
-      await updateService(service.id, { domains: updated })
+      const warning = await updateService(service.id, { domains: updated })
+      setDomainWarning(warning ?? null)
     } catch (error) {
       setDomainErrors({
         domain:
@@ -551,7 +553,8 @@ export function ServiceSettingsView({
     const updated = domains.filter((d) => d.id !== domId)
     setDomainDeleteError(null)
     try {
-      await updateService(service.id, { domains: updated })
+      const warning = await updateService(service.id, { domains: updated })
+      setDomainWarning(warning ?? null)
     } catch (err) {
       setDomainDeleteError(
         err instanceof Error && err.message
@@ -1221,6 +1224,12 @@ export function ServiceSettingsView({
                     )}
                   >
                     {describeDomainDns(domainDns.domain, domainDns.dns)}
+                  </output>
+                )}
+
+                {domainWarning && (
+                  <output className="block border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+                    {domainWarning}
                   </output>
                 )}
 

@@ -233,7 +233,11 @@ interface PlatformDataContextType {
   deleteProject: (id: string) => Promise<void>
 
   addService: (service: CreateServiceInput) => Promise<ProjectService>
-  updateService: (id: string, updates: Record<string, unknown>) => Promise<void>
+  /** Resolves to the server's warning when it saved a change the node did not apply. */
+  updateService: (
+    id: string,
+    updates: Record<string, unknown>
+  ) => Promise<string | undefined>
   deleteService: (id: string) => Promise<void>
 
   triggerDeploy: (serviceId: string) => Promise<void>
@@ -1251,10 +1255,19 @@ export function PlatformDataProvider({
         delete payload.envVars
       }
 
+      let warning: string | undefined
       if (Object.keys(payload).length > 0) {
-        await apiPatch(`/services/${id}`, payload)
+        try {
+          const saved = await apiPatch<ApiService>(`/services/${id}`, payload)
+          warning = saved.warning
+        } catch (err) {
+          // A refused action can still have changed the service, so show its real state.
+          await Promise.allSettled([refreshServices()])
+          throw err
+        }
       }
       await refreshServices()
+      return warning
     },
     [refreshServices]
   )

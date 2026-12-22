@@ -207,6 +207,8 @@ export interface ApiServiceAutoScaling {
 
 export interface ApiService {
   id: string
+  /** Set by an update that was saved but not applied by the node. */
+  warning?: string
   projectId: string
   nodeId: string
   nodeName?: string
