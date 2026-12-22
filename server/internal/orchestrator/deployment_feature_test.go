@@ -3,6 +3,7 @@ package orchestrator_test
 import (
 	"context"
 	"gettako.dev/tako/internal/testutil"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -36,6 +37,10 @@ func setupTestOrchestrator(t *testing.T) (*orchestrator.Orchestrator, *events.Bu
 
 	cleanup := func() {
 		database.Close()
+		// A deployment can still be running and write to the database once more while the folder is removed.
+		for deadline := time.Now().Add(5 * time.Second); os.RemoveAll(tmpDir) != nil && time.Now().Before(deadline); {
+			time.Sleep(10 * time.Millisecond)
+		}
 	}
 
 	return orch, bus, cleanup

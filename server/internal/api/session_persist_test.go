@@ -20,7 +20,7 @@ import (
 func newServerOn(t *testing.T, database *sql.DB) (http.Handler, *orchestrator.Orchestrator) {
 	t.Helper()
 	orch := orchestrator.New(database, events.NewBus(), "test-master-token")
-	return api.NewRouter(database, orch), orch
+	return api.CheckAnswers(t, api.NewRouter(database, orch)), orch
 }
 
 func authed(h http.Handler, method, path, token, body string) *httptest.ResponseRecorder {

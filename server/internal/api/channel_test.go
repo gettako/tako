@@ -176,12 +176,12 @@ func newSwitchRig(t *testing.T, channel string, g *githubSource) *switchRig {
 			next.ServeHTTP(w, req.WithContext(context.WithValue(req.Context(), authUserContextKey, db.User{ID: "u", Role: role})))
 		})
 	})
-	registerChannelRoutes(r, orch, coord)
-	return &switchRig{t: t, orch: orch, host: host, coord: coord, router: r, github: g}
+	r.Route("/api/v1/system", func(r chi.Router) { registerChannelRoutes(r, orch, coord) })
+	return &switchRig{t: t, orch: orch, host: host, coord: coord, router: CheckAnswers(t, r), github: g}
 }
 
 func (s *switchRig) post(body string, headers ...string) (int, map[string]any) {
-	req := httptest.NewRequest(http.MethodPost, "/channel", bytes.NewBufferString(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/system/channel", bytes.NewBufferString(body))
 	for i := 0; i+1 < len(headers); i += 2 {
 		req.Header.Set(headers[i], headers[i+1])
 	}
@@ -371,6 +371,11 @@ func TestSwitchInfoListsBothDirections(t *testing.T) {
 	opts := channelOptions(context.Background(), running)
 	if len(opts) != 2 || opts[0].Channel != "stable" || opts[0].Allowed || opts[0].Reason == "" || !opts[1].Current {
 		t.Fatalf("%+v", opts)
+	}
+	rec := httptest.NewRecorder()
+	s.router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/system/channel", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("channel = %d %s", rec.Code, rec.Body)
 	}
 }
 

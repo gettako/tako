@@ -25,13 +25,14 @@ import (
 type testRouterWrapper struct {
 	chi.Router
 	token string
+	t     *testing.T
 }
 
 func (tr *testRouterWrapper) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("Authorization") == "" && r.Header.Get("Cookie") == "" && r.URL.Query().Get("token") == "" && r.Header.Get("X-No-Auth") != "true" {
 		r.Header.Set("Authorization", "Bearer "+tr.token)
 	}
-	tr.Router.ServeHTTP(w, r)
+	api.CheckAnswers(tr.t, tr.Router).ServeHTTP(w, r)
 }
 
 func setupTestRouter(t *testing.T) (http.Handler, *orchestrator.Orchestrator) {
@@ -72,6 +73,7 @@ func setupTestRouter(t *testing.T) (http.Handler, *orchestrator.Orchestrator) {
 	return &testRouterWrapper{
 		Router: router.(chi.Router),
 		token:  token,
+		t:      t,
 	}, orch
 }
 

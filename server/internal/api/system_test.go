@@ -41,7 +41,7 @@ func setupSystemTestRouter(t *testing.T) (http.Handler, *orchestrator.Orchestrat
 	token := "test-admin-token-" + user.ID
 	orch.RegisterUserSession(token, user)
 
-	router := api.NewRouter(database, orch)
+	router := api.CheckAnswers(t, api.NewRouter(database, orch))
 
 	testHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" && r.Header.Get("Cookie") == "" && r.URL.Query().Get("token") == "" && r.Header.Get("X-No-Auth") != "true" {

@@ -35,7 +35,7 @@ func TestAuthLogin(t *testing.T) {
 
 	bus := events.NewBus()
 	orch := orchestrator.New(db, bus, "test-secret")
-	router := NewRouter(db, orch)
+	router := CheckAnswers(t, NewRouter(db, orch))
 
 	// Case 1: Wrong password
 	invalidBody, _ := json.Marshal(LoginRequest{
@@ -325,7 +325,7 @@ func TestAuthRateLimit(t *testing.T) {
 
 	bus := events.NewBus()
 	orch := orchestrator.New(db, bus, "test-secret")
-	router := NewRouter(db, orch)
+	router := CheckAnswers(t, NewRouter(db, orch))
 
 	loginPayload, _ := json.Marshal(LoginRequest{
 		Email:    "target@gettako.dev",
@@ -390,7 +390,7 @@ func TestAuthRateLimit_PerAccountDoesNotLockOutOtherAccountOnSameIP(t *testing.T
 
 	bus := events.NewBus()
 	orch := orchestrator.New(dbConn, bus, "test-secret")
-	router := NewRouter(dbConn, orch)
+	router := CheckAnswers(t, NewRouter(dbConn, orch))
 
 	sharedIP := "198.51.100.77"
 	t.Cleanup(func() {
@@ -458,7 +458,7 @@ func TestAuthRateLimit_IPWideSpray(t *testing.T) {
 
 	bus := events.NewBus()
 	orch := orchestrator.New(dbConn, bus, "test-secret")
-	router := NewRouter(dbConn, orch)
+	router := CheckAnswers(t, NewRouter(dbConn, orch))
 
 	sprayIP := "198.51.100.99"
 	t.Cleanup(func() {
@@ -512,7 +512,7 @@ func TestAcceptInviteStrictValidation(t *testing.T) {
 
 	bus := events.NewBus()
 	orch := orchestrator.New(db, bus, "test-secret")
-	router := NewRouter(db, orch)
+	router := CheckAnswers(t, NewRouter(db, orch))
 
 	// 1. Accept invite when no user_invites setting exists -> 400 Bad Request
 	body1, _ := json.Marshal(AcceptInvitePayload{
@@ -621,7 +621,7 @@ func TestProfileUpdateScopedToAuthenticatedUser(t *testing.T) {
 
 	bus := events.NewBus()
 	orch := orchestrator.New(sqlDB, bus, "test-secret")
-	router := NewRouter(sqlDB, orch)
+	router := CheckAnswers(t, NewRouter(sqlDB, orch))
 
 	// Create member user
 	memberUser, err := orch.Queries().CreateUser(context.Background(), db.CreateUserParams{
@@ -681,7 +681,7 @@ func TestTOTP2FALifecycle(t *testing.T) {
 
 	bus := events.NewBus()
 	orch := orchestrator.New(dbConn, bus, "test-secret")
-	router := NewRouter(dbConn, orch)
+	router := CheckAnswers(t, NewRouter(dbConn, orch))
 
 	doReq := func(method, path, token string, body any) *httptest.ResponseRecorder {
 		var r *bytes.Reader

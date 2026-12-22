@@ -55,7 +55,7 @@ func newAvatarEnv(t *testing.T) avatarEnv {
 	}
 	orch.RegisterUserSession("admin-token", admin)
 	orch.RegisterUserSession("member-token", member)
-	return avatarEnv{router: api.NewRouter(database, orch), admin: admin, member: member}
+	return avatarEnv{router: api.CheckAnswers(t, api.NewRouter(database, orch)), admin: admin, member: member}
 }
 
 func (e avatarEnv) do(method, path, token, contentType string, body []byte) *httptest.ResponseRecorder {
