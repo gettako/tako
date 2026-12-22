@@ -11,7 +11,12 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 Latest partial pass: 2026-12-23 (sixth wave, low audit fixes),
 leader server on `nightly+378f170` with agents updated past the old
-worker build, covering PR #368 and #370 (15 closed low issues).
+worker build, covering PR #368 and #370 (15 closed low issues), then
+`cbbd940` deployed the same morning: server, console and agent
+containers recreated on it and the shipped console build carries the
+server-held update run (`otaRun`), so a running update stays visible
+after a reload; partial, because no real cluster update was started
+to watch it live — that path rests on the e2e spec added with the fix.
 Pass: service memory limit capped at node memory (#246), unknown
 role refused 400 and unknown user delete 404 (#369), node answers
 without disk-io/swap fields (#338), access logs carrying country
