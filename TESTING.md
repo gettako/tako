@@ -9,8 +9,8 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Needs a live retest: the create modal and the new service screens in a
-real browser, light and dark, desktop and phone width (#396, #397),
+Needs a live retest: the create modal and the Not Deployed screens at
+phone width (#396, #397; light and dark desktop passed 2026-12-24),
 and whether `node_metrics` stays at its new size over 24 hours (#375).
 Also: the console changes of #394 (node page actions and
 confirmations, limits on the service page, Live header with the log
@@ -48,11 +48,24 @@ samples younger than 6 hours, at most one row per minute older than
 7 hours, and nothing older than 7 days. The database file stayed
 88,748,032 bytes while free pages rose from 0 to about 16,500. Graph
 data for node and cluster at 15m, 1h, 6h, 24h and 7d had no holes
-(largest gap 104 s, in the 7d cluster series). Not tested: the modal
-and screens in a browser (light, dark, phone width, screenshots), a
-service originally created from a Compose template (none could be
+(largest gap 104 s, in the 7d cluster series). The browser pass
+followed the same morning (2026-12-24, done by 03:07 WITA): the New
+Service menu offers only Application, Container Image and Docker
+Compose (no Database, as known); each modal asks only for source,
+name and node, with Cancel and Create Service and no deploy button;
+Compose sources are GitHub and Public URL only, no Template. The
+Not Deployed card and detail show Deploy / Deploy Now only, no
+Start, Stop or Restart, and the App Port field is visible under
+Networking & Ports. Light and dark matched. Cluster and node charts
+rendered without holes at 15m, 1h, 6h and 24h; neither page offers
+a 7d range in the console, so the 7d series is only verified through
+the graph API. Not tested: the modal and Not Deployed screens at
+phone width (no viewport emulation in the browser used), a service
+originally created from a Compose template (none could be
 identified), the GitHub delivery body, and the 24-hour `node_metrics`
-size, which is still to be measured. Before that, 2026-12-23 (fixes for #387, #388 and #390 on the
+size, which is still to be measured. With #396 and #397 deployed
+(02:51 WITA) and live-tested, the 14-day v1.0 clock starts
+2026-12-24 03:07 WITA. Before that, 2026-12-23 (fixes for #387, #388 and #390 on the
 cluster), disposable `lt-` project and database services on the aarch64
 leader after a cluster snapshot, removed after with the production count
 unchanged at 20. The cluster was on `nightly+c880e93` when the snapshot
