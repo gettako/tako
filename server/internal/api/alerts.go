@@ -190,6 +190,13 @@ func collectAlertSamples(ctx context.Context, orch *orchestrator.Orchestrator, r
 	for _, v := range volumes {
 		backup(v.ServiceID, v.ServiceName, "The volume backup of service "+v.ServiceName, v.BackupHealth)
 	}
+	databases, err := databaseBackupHealth(ctx, orch, now)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, d := range databases {
+		backup(databaseAlertTarget(d.ServiceID), d.ServiceName, "The database backup of service "+d.ServiceName, d.BackupHealth)
+	}
 	return samples, unknown, nil
 }
 
@@ -331,24 +338,23 @@ func evaluateAlerts(ctx context.Context, orch *orchestrator.Orchestrator, now ti
 	return nil
 }
 
+// databaseAlertTarget keeps the alerts of the database backup apart from those of the volumes.
+func databaseAlertTarget(serviceID string) string { return "database:" + serviceID }
+
 // endAlertsOfDeletedPlan ends the backup alerts of a service without a recovery message, unless
 // another plan of the service still gives a reason for them.
-func endAlertsOfDeletedPlan(ctx context.Context, orch *orchestrator.Orchestrator, serviceID string) error {
-	volumes, err := volumeBackupHealth(ctx, orch, time.Now())
-	if err != nil {
-		return err
-	}
+func endAlertsOfDeletedPlan(ctx context.Context, orch *orchestrator.Orchestrator, backups []ServiceBackupHealth, serviceID, target string) error {
 	failed, overdue := false, false
-	for _, v := range volumes {
-		if v.ServiceID == serviceID {
-			failed, overdue = v.State == backupFailed, v.overdue
+	for _, b := range backups {
+		if b.ServiceID == serviceID {
+			failed, overdue = b.State == backupFailed || b.State == backupCopyFailed, b.overdue
 		}
 	}
 	for rule, stays := range map[string]bool{ruleBackupFailed: failed, ruleBackupOverdue: overdue} {
 		if stays {
 			continue
 		}
-		if _, err := orch.DB().ExecContext(ctx, "UPDATE alert_states SET bad = 0, firing = 0, told = '' WHERE rule = ? AND target = ?", rule, serviceID); err != nil {
+		if _, err := orch.DB().ExecContext(ctx, "UPDATE alert_states SET bad = 0, firing = 0, told = '' WHERE rule = ? AND target = ?", rule, target); err != nil {
 			return err
 		}
 	}
