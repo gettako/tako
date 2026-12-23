@@ -9,7 +9,11 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Needs a live retest: the console changes of #394 (node page actions and
+Needs a live retest: creating a service without deploying it (#397), the
+Compose modal without templates (#396), the volumes MongoDB and other
+images declare across a redeploy (#395), and the thinning of
+`node_metrics` on the production database (#375).
+Also: the console changes of #394 (node page actions and
 confirmations, limits on the service page, Live header with the log
 hidden and in full screen, version in the navigation, terminal prompt).
 So far only browser tests with a mocked API, and the prompt in local

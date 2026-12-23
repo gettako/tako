@@ -45,7 +45,18 @@ func TestDatabaseDataVolume(t *testing.T) {
 		"anonymous volume of an unknown engine": {image: "clickhouse", old: anonymous("/var/lib/clickhouse"), want: []string{anonymousVolume + ":/var/lib/clickhouse"}},
 		"anonymous volume next to the data volume": {
 			image: "mongo:8", old: append(anonymous("/data/configdb"), types.MountPoint{Type: mount.TypeVolume, Name: "tako-data-shop", Destination: "/data/db"}),
-			want: []string{"tako-data-shop:/data/db"},
+			want: []string{anonymousVolume + ":/data/configdb", "tako-data-shop:/data/db"}, // #395
+		},
+		// PGDATA was removed since: the named volume has the data, not the parent the image declares.
+		"anonymous volume where the data volume goes now": {
+			image: "postgres:latest", imagePGData: "/var/lib/postgresql/19/docker",
+			old:  append(anonymous("/var/lib/postgresql"), types.MountPoint{Type: mount.TypeVolume, Name: "tako-data-shop", Destination: "/var/lib/postgresql/data"}),
+			want: []string{"tako-data-shop:/var/lib/postgresql"},
+		},
+		"own volume where an anonymous one was": {
+			image: "mongo:8", volumes: `[{"source":"mine","target":"/data/configdb"}]`,
+			old:  append(anonymous("/data/configdb"), types.MountPoint{Type: mount.TypeVolume, Name: "tako-data-shop", Destination: "/data/db"}),
+			want: []string{"mine:/data/configdb", "tako-data-shop:/data/db"},
 		},
 		"named volume no longer configured": {
 			image: "clickhouse", old: []types.MountPoint{{Type: mount.TypeVolume, Name: "mine", Destination: "/var/lib/clickhouse"}},

@@ -83,14 +83,20 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
       projectServices.filter((s) => s.status === SERVICE_STATUS.FAILED).length,
     [projectServices]
   )
-  const stoppedCount = React.useMemo(
-    () =>
-      projectServices.filter((s) => s.status === SERVICE_STATUS.STOPPED).length,
-    [projectServices]
-  )
+  const idleFilters = [
+    { status: SERVICE_STATUS.STOPPED, label: "Stopped" },
+    { status: SERVICE_STATUS.NOT_DEPLOYED, label: "Not deployed" },
+  ]
+    .map((filter) => ({
+      ...filter,
+      count: projectServices.filter((s) => s.status === filter.status).length,
+    }))
+    .filter((filter) => filter.count > 0)
   const totalContainers = React.useMemo(
     () =>
-      projectServices.reduce((acc, s) => acc + (s.containers?.length || 1), 0),
+      projectServices
+        .filter((s) => s.status !== SERVICE_STATUS.NOT_DEPLOYED)
+        .reduce((acc, s) => acc + (s.containers?.length || 1), 0),
     [projectServices]
   )
   const uniqueNodesCount = React.useMemo(
@@ -289,30 +295,27 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
               </button>
             )}
 
-            {stoppedCount > 0 && (
+            {idleFilters.map(({ status, label, count }) => (
               <button
+                key={status}
                 type="button"
                 onClick={() =>
-                  setStatusFilter(
-                    statusFilter === SERVICE_STATUS.STOPPED
-                      ? "all"
-                      : SERVICE_STATUS.STOPPED
-                  )
+                  setStatusFilter(statusFilter === status ? "all" : status)
                 }
                 className={cn(
                   "inline-flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors",
-                  statusFilter === SERVICE_STATUS.STOPPED
+                  statusFilter === status
                     ? "border border-border bg-background text-foreground"
                     : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
                 )}
               >
                 <span className="size-1.5 bg-muted-foreground" />
-                <span>Stopped</span>
+                <span>{label}</span>
                 <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-                  {stoppedCount}
+                  {count}
                 </span>
               </button>
-            )}
+            ))}
           </div>
 
           {/* Aggregates: Containers & Target Nodes */}
@@ -360,7 +363,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
           icon={Layers}
           title="No Services in this Project"
           description="Deploy a Dockerfile, a container image or a Compose file."
-          actionLabel="Deploy Service"
+          actionLabel="Create Service"
           onAction={() => setCreateServiceOpen(true)}
         />
       ) : filteredServices.length === 0 ? (

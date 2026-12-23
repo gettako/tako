@@ -166,44 +166,6 @@ test("services are read again when their event stream reconnects", async ({
   })
 })
 
-// #332: the password was the same, published one in every installation.
-test("a template with a database gets a password of its own", async ({
-  page,
-}) => {
-  await mockApi(page)
-  const created: {
-    composeFile: string
-    envVars: { key: string; value: string }[]
-  }[] = []
-  await page.route("**/api/v1/services", (route) => {
-    if (route.request().method() !== "POST") return route.fallback()
-    created.push(route.request().postDataJSON())
-    return route.fulfill({ status: 201, json: MOCK_SERVICE })
-  })
-  for (const name of ["stack-one", "stack-two"]) {
-    await page.goto(`/projects/${MOCK_PROJECT.id}`)
-    await page
-      .getByRole("button", { name: /Service/ })
-      .first()
-      .click()
-    const dialog = page.getByRole("dialog")
-    await dialog.getByRole("tab", { name: "Compose" }).click()
-    await dialog
-      .getByRole("button", { name: "Deploy from Stack Template" })
-      .click()
-    await dialog.getByRole("button", { name: /PostgreSQL/ }).click()
-    await dialog.getByPlaceholder("e.g. auth-gateway").fill(name)
-    await dialog.locator('button[type="submit"]').click()
-    await expect(dialog).toHaveCount(0)
-  }
-  const passwords = created.map(
-    (body) => body.envVars.find((env) => env.key === "POSTGRES_PASSWORD")?.value
-  )
-  expect(passwords[0]).toMatch(/^[0-9a-f]{48}$/)
-  expect(passwords[1]).not.toBe(passwords[0])
-  expect(created[0].composeFile).toContain("${POSTGRES_PASSWORD}")
-})
-
 // #321: the browser gives up on an event stream for good after an answer that is not 200.
 test("event streams come back after a proxy error", async ({ page }) => {
   await mockApi(page)
@@ -285,43 +247,6 @@ test("a Compose service offers no limits and no replicas", async ({ page }) => {
   await expect(page.getByRole("button", { name: /CPU & Memory/ })).toHaveCount(
     0
   )
-})
-
-test("a new Compose service is created without limits, and a warning is shown", async ({
-  page,
-}) => {
-  await mockApi(page)
-  const warning = "The service was created, but one setting has no effect."
-  const created: Record<string, unknown>[] = []
-  await page.route("**/api/v1/services", (route) => {
-    if (route.request().method() !== "POST") return route.fallback()
-    created.push(route.request().postDataJSON())
-    return route.fulfill({
-      status: 201,
-      json: { ...MOCK_SERVICE, id: "service-2", warning },
-    })
-  })
-  await page.goto(`/projects/${MOCK_PROJECT.id}`)
-  await page
-    .getByRole("button", { name: /Service/ })
-    .first()
-    .click()
-  const dialog = page.getByRole("dialog")
-  await dialog.getByRole("tab", { name: "Compose" }).click()
-  await dialog
-    .getByRole("button", { name: "Deploy from Stack Template" })
-    .click()
-  await dialog.getByPlaceholder("e.g. auth-gateway").fill("stack")
-  await dialog.getByRole("button", { name: /^Advanced/ }).click()
-  await expect(dialog.getByText("Replicas")).toHaveCount(0)
-  await expect(dialog.getByText(/vCPU/)).toHaveCount(0)
-  await dialog.locator('button[type="submit"]').click()
-
-  await expect(dialog.getByRole("alert").getByText(warning)).toBeVisible()
-  await expect(dialog.locator('button[type="submit"]')).toHaveCount(0)
-  expect(created).toHaveLength(1)
-  expect(created[0]).not.toHaveProperty("limits")
-  expect(created[0]).not.toHaveProperty("replicas")
 })
 
 const storedBucket = {

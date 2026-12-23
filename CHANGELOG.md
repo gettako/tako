@@ -11,16 +11,19 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 
 ## [0.6.4] - 2026-12-23
 
-Bug fix release: database backups run on their schedule, databases show addresses that work, and git submodules are fetched. The images are smaller too. No new features.
+Creating a service no longer deploys it, and the Compose templates are gone. Database backups run on their schedule, databases show addresses that work, and git submodules are fetched. The images are smaller too. No new features.
 
 **Before you update**
-- Take a snapshot. This release adds one database migration.
+- Take a snapshot. This release adds two database migrations.
+- **Creating a service no longer deploys it.** Click **Deploy Now** on its page. A push deploys it only after that. Services that already ran keep working as before. (#397)
+- A service created earlier that never had a deployment changes from Stopped to Not deployed, and waits for its first deploy too. (#397)
 - **Database backup plans start to run.** The console created them as enabled, daily at 02:00 UTC, with 14 days of retention, but nothing ran them. Turn off the ones you do not want. (#382)
 - Update the agent on every node, then deploy each database once. It gets the address for other services with that deploy. (#383)
 - A repository with a submodule Tako cannot read fails to deploy, even if the build does not need it. Set `update = none` for it in `.gitmodules`. (#381)
 - Scripts that run `docker` inside the agent container stop working. Use the `docker` of the host. (#375)
 
 **Not tested yet**
+- The new way to create a service (#397), the volumes of databases (#395) and the smaller metrics table (#375) on a live cluster.
 - The three database fixes #387, #388 and #390 on a cluster. They were tested in a fresh Ubuntu 24.04 container.
 - The console changes of #394 on a live cluster. They were tested with automated browser tests.
 - A reboot of the host with the smaller agent image.
@@ -28,6 +31,10 @@ Bug fix release: database backups run on their schedule, databases show addresse
 - The new installer on a server with a real domain and a Let's Encrypt certificate. It was tested in a fresh Ubuntu 24.04 container.
 
 ### Changed
+- **Creating a service asks only for its type, source, name and node.** It opens on its own page as Not deployed, without a container or a route. Set its variables, ports, volumes, domains and limits there, then deploy it. (#397)
+- **A push or a tag does not deploy a service before its first deploy.** The node can still be changed until then. (#397)
+- **New services no longer get port 8080, `PORT`, `NODE_ENV` and a 1024 MB limit filled in.** They use port 80 and 512 MB until you change that. The port is under **Networking & Ports**, and the API accepts `ports` on an update. (#397)
+- Metrics of nodes are kept in full for 6 hours, then as one average per minute for 7 days. Short peaks are less sharp in the 24-hour graph of a node. (#375)
 - **A deploy of a database stops the old container before it starts the new one.** The database is down for some seconds. If the new one fails, the old one starts again. (#383)
 - **Creating a database of an unknown type without an image is refused.** The API answers 400 and names the supported types. Before, `mariadb` was accepted and failed to deploy. (#390)
 - A failed health check shows the last output of the container. (#387)
@@ -41,7 +48,12 @@ Bug fix release: database backups run on their schedule, databases show addresse
 - The terminal of a service shows user, host and folder in color. Update the agent on the node to get it. (#394)
 - The agent and console images are smaller: 99 MB instead of 128, and 166 MB instead of 212, unpacked on amd64. The agent image no longer has the `docker` command in it. (#375)
 
+### Removed
+- **The Compose templates**, "Web App + Redis Cache" and "REST API + PostgreSQL". A Compose stack comes from GitHub or a public Git URL. Services made from a template keep running. (#396)
+
 ### Fixed
+- **A redeploy of a database keeps every volume.** Volumes that the image declares for itself, such as `/data/configdb` of MongoDB, were replaced by empty ones. The volume with the data was never affected. (#395)
+- **The metrics of nodes no longer fill the database.** The table grew by about 10 MB a day on four nodes. The file does not get smaller by itself, but the freed space is used again. (#375)
 - **Database backup plans run on their schedule.** Old archives are deleted after the retention time, except the newest one, and failed or late backups send an alert. (#382)
 - **A database backup without the database in it is a failure.** PostgreSQL could be skipped, MySQL dumps had warnings mixed in and could not be restored, and Redis dumps never worked. (#382)
 - **A redeploy no longer runs two database servers on the same data.** The old container kept running next to the new one, which can corrupt the data. (#383)

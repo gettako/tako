@@ -406,7 +406,17 @@ export function applyContainerTelemetryToServices(
   return changed ? next : services
 }
 
-function normalizeServiceStatus(status: string): ServiceStatus {
+function normalizeServiceStatus(
+  status: string,
+  lastDeployment?: string
+): ServiceStatus {
+  // The service only leaves this state when its first deployment ends.
+  if (
+    status === "not_deployed" &&
+    normalizeDeploymentStatus(lastDeployment) === DEPLOYMENT_STATUS.BUILDING
+  ) {
+    return SERVICE_STATUS.DEPLOYING
+  }
   switch (status) {
     case "healthy":
     case "live":
@@ -420,6 +430,8 @@ function normalizeServiceStatus(status: string): ServiceStatus {
     case "error":
     case "unhealthy":
       return SERVICE_STATUS.FAILED
+    case "not_deployed":
+      return SERVICE_STATUS.NOT_DEPLOYED
     default:
       return SERVICE_STATUS.STOPPED
   }
@@ -576,10 +588,14 @@ export function adaptService(service: ApiService): ProjectService {
         ? `Image ${service.image}`
         : "",
     type,
-    status: normalizeServiceStatus(service.status),
+    status: normalizeServiceStatus(
+      service.status,
+      service.lastDeployment?.status
+    ),
     targetNodeId: service.nodeId,
     targetNodeName: service.nodeName,
     portMappings: fromApiPortMappings(service),
+    containerPort: ports[0],
     publishToHost: service.publishToHost,
     envVars: (service.envVars || []).map((item) => ({
       key: item.key,

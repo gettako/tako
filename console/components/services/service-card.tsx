@@ -21,7 +21,7 @@ import {
   SERVICE_TYPE,
   type ProjectService,
 } from "@/types/platform"
-import { activeStatusDotClass } from "@/lib/status"
+import { activeStatusDotClass, statusDotClass } from "@/lib/status"
 import { formatCommitHash, formatRelativeTime } from "@/lib/adapters"
 import { failureMessage } from "@/lib/failure"
 import { formatPortMappingDisplay } from "@/lib/ports"
@@ -116,7 +116,12 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
               <Loader2 className="size-3 animate-spin text-primary" />
             ) : (
               <span
-                className={cn("size-1.5", activeStatusDotClass(isRunning))}
+                className={cn(
+                  "size-1.5",
+                  service.status === SERVICE_STATUS.NOT_DEPLOYED
+                    ? statusDotClass(service.status)
+                    : activeStatusDotClass(isRunning)
+                )}
               />
             )}
             <span className="capitalize">

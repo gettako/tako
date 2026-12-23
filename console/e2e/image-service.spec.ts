@@ -56,9 +56,7 @@ test.describe("Container Image service creation (#5)", () => {
     })
 
     await page.goto(`/projects/${MOCK_PROJECT.id}`)
-    await page
-      .getByRole("button", { name: "Select service deployment type" })
-      .click()
+    await page.getByRole("button", { name: "Select service type" }).click()
     await page.getByRole("menuitem", { name: /Container Image/i }).click()
 
     const dialog = page.getByRole("dialog")
@@ -66,9 +64,6 @@ test.describe("Container Image service creation (#5)", () => {
       .getByPlaceholder("vaultwarden/server:latest")
       .fill("vaultwarden/server:latest")
     await dialog.getByPlaceholder("e.g. auth-gateway").fill("vaultwarden")
-    await dialog
-      .getByPlaceholder("app.example.com, vault.example.com")
-      .fill("vault.example.com")
 
     await Promise.all([
       page.waitForResponse(
@@ -83,8 +78,6 @@ test.describe("Container Image service creation (#5)", () => {
     expect(capturedPayload?.type).toBe("image")
     expect(capturedPayload?.image).toBe("vaultwarden/server:latest")
     expect(capturedPayload?.repository).toBe("")
-    expect(capturedPayload?.dockerfile).toBe("")
-    expect(capturedPayload?.domains).toEqual(["vault.example.com"])
 
     await expect(page.getByText("vaultwarden").first()).toBeVisible()
   })

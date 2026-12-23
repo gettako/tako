@@ -73,10 +73,12 @@ func TestFeature_DemoVerify_CompleteE2ELifecycle(t *testing.T) {
 		Dockerfile: "Dockerfile",
 		Ports:      []int32{8080},
 		Domains:    []string{"demo.gettako.dev"},
-		AutoDeploy: true,
 	})
 	if err != nil {
 		t.Fatalf("CreateService failed: %v", err)
+	}
+	if _, err := orch.TriggerDeploy(ctx, srv.ID); err != nil {
+		t.Fatalf("first deploy failed: %v", err)
 	}
 
 	if srv.Repository != "https://github.com/supianidz/tako-demo-verify" {
@@ -86,19 +88,19 @@ func TestFeature_DemoVerify_CompleteE2ELifecycle(t *testing.T) {
 		t.Errorf("expected branch main, got %s", srv.Branch)
 	}
 
-	// Consume auto-deploy task triggered by CreateService
+	// Consume the task of the first deploy
 	select {
 	case initialTask := <-taskChan:
 		if initialTask.GetDeploy().GetRepository() != "https://github.com/supianidz/tako-demo-verify" {
 			t.Errorf("expected initial repo deploy task")
 		}
-		// Deploys of one service are serialized: finish the auto-deploy so later ones can start.
+		// Deploys of one service are serialized: finish the first one so later ones can start.
 		agentSession.HandleResult(&takov1.AgentTaskResult{
 			TaskId: initialTask.GetTaskId(),
 			Result: &takov1.AgentTaskResult_DeployLog{DeployLog: &takov1.DeployLogChunk{Step: "Live", Message: "ok"}},
 		})
 	case <-time.After(3 * time.Second):
-		t.Fatalf("timed out waiting for initial auto-deploy task")
+		t.Fatalf("timed out waiting for the first deploy task")
 	}
 
 	// -------------------------------------------------------------

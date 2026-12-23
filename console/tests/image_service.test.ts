@@ -55,22 +55,24 @@ describe("pre-built Docker image service mode (#5)", () => {
       type: SERVICE_TYPE.IMAGE,
       repository: "",
       branch: "",
-      dockerfile: "",
       image: "vaultwarden/server:latest",
-      composeFile: "",
-      ports: [80],
-      domains: ["vault.example.com"],
-      environmentVars: { SIGNUPS_ALLOWED: "false" },
-      publishToHost: false,
-      limits: { cpuCores: 1, memoryMb: 512 },
-      replicas: 1,
     })
 
     expect(capturedBody.type).toBe("image")
     expect(capturedBody.image).toBe("vaultwarden/server:latest")
     expect(capturedBody.repository).toBe("")
-    expect(capturedBody.dockerfile).toBe("")
-    expect(capturedBody.domains).toEqual(["vault.example.com"])
+    // #397: the rest is set on the detail page. Without publishToHost the API would open the port.
+    expect(Object.keys(capturedBody).sort()).toEqual([
+      "branch",
+      "image",
+      "name",
+      "nodeId",
+      "projectId",
+      "publishToHost",
+      "repository",
+      "slug",
+      "type",
+    ])
     expect(capturedBody.publishToHost).toBe(false)
     expect(created.type).toBe(SERVICE_TYPE.IMAGE)
     expect(created.image).toBe("vaultwarden/server:latest")

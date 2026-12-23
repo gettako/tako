@@ -101,15 +101,7 @@ describe("createService repository normalization (#12)", () => {
       type: "dockerfile",
       repository: buildGitHubCloneUrl("octocat", "hello-world"),
       branch: "main",
-      dockerfile: "",
       image: "",
-      composeFile: "",
-      ports: [8080],
-      domains: [],
-      environmentVars: {},
-      publishToHost: false,
-      limits: { cpuCores: 1, memoryMb: 512 },
-      replicas: 1,
     })
 
     expect(capturedBody?.repository).toBe(

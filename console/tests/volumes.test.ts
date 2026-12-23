@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, mock } from "bun:test"
 
 import { adaptService } from "../lib/adapters"
 import { normalizeServiceVolumes, validateServiceVolume } from "../lib/volumes"
-import { createService, updateService } from "../services/services.service"
+import { updateService } from "../services/services.service"
 
 const originalFetch = globalThis.fetch
 
@@ -155,28 +155,6 @@ describe("persistent volume & bind mount validation (#2)", () => {
       }
     ) as unknown as typeof fetch
 
-    await createService({
-      projectId: "proj-1",
-      nodeId: "node-1",
-      name: "vault",
-      slug: "vault",
-      type: "image",
-      repository: "",
-      branch: "",
-      dockerfile: "",
-      image: "vaultwarden/server:latest",
-      composeFile: "",
-      ports: [80],
-      domains: [],
-      environmentVars: {},
-      volumes: [
-        { type: "volume", source: "vw_data", target: "/data", readOnly: false },
-      ],
-      publishToHost: false,
-      limits: { cpuCores: 1, memoryMb: 512 },
-      replicas: 1,
-    })
-
     await updateService("srv-vol", {
       volumes: [
         { type: "volume", source: "vw_data", target: "/data", readOnly: false },
@@ -189,12 +167,8 @@ describe("persistent volume & bind mount validation (#2)", () => {
       ],
     })
 
-    expect(captured[0].method).toBe("POST")
+    expect(captured[0].method).toBe("PATCH")
     expect(captured[0].body.volumes).toEqual([
-      { type: "volume", source: "vw_data", target: "/data", readOnly: false },
-    ])
-    expect(captured[1].method).toBe("PATCH")
-    expect(captured[1].body.volumes).toEqual([
       { type: "volume", source: "vw_data", target: "/data", readOnly: false },
       {
         type: "bind",

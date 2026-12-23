@@ -1115,7 +1115,7 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
     post:
       summary: Create service
-      description: Configures and provisions a new service assigned to a specific server and project.
+      description: Registers a service on a node and in a project. It has no container and no route until its first deploy, and its status is `not_deployed`.
       operationId: createService
       tags:
       - Services
@@ -1164,7 +1164,7 @@ paths:
           $ref: '#/components/responses/NotFoundError'
     patch:
       summary: Update service
-      description: Updates service configuration such as branch, Dockerfile path, port, or target server.
+      description: Updates service configuration such as branch, Dockerfile path or port. The node can only be changed before the first deploy.
       operationId: updateService
       tags:
       - Services
@@ -1194,7 +1194,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundError'
         '409':
-          description: One of the domains belongs to another service. The stored domains are unchanged.
+          description: One of the domains belongs to another service, the service was never deployed and cannot start, stop or restart, or it was deployed and cannot change its node here. Nothing is changed.
         '502':
           description: The node did not start, stop or restart the service, or did not apply maintenance mode. The service keeps its previous state unless the message says otherwise.
     delete:
@@ -4643,7 +4643,7 @@ paths:
                     action:
                       type: string
                 - type: object
-                  description: Answer to a push that matched a service
+                  description: Answer to a push that matched a service. A service that was never deployed is in `skipped` with an empty `deploymentId`.
                   required:
                   - deployed
                   - deployments
@@ -6060,7 +6060,7 @@ components:
           description: For example github_repo, docker_image, docker_compose or managed_database.
         status:
           type: string
-          description: For example running, healthy, unhealthy, deploying or stopped.
+          description: For example running, healthy, unhealthy, deploying or stopped. A service is `not_deployed` until its first deploy.
         repository:
           type: string
           example: acme/web-frontend
@@ -6376,6 +6376,16 @@ components:
           default: 1
         publishToHost:
           type: boolean
+        nodeId:
+          type: string
+          description: Only before the first deploy. Afterwards the service moves with `move-node`.
+        ports:
+          type: array
+          description: The port the app listens on inside the container. Applies on the next deploy. Refused for databases.
+          items:
+            type: integer
+            minimum: 1
+            maximum: 65535
         volumes:
           type: array
           items:

@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// RetentionCleaner purges historical deployments, audit logs, and metrics older than a configured threshold.
+// RetentionCleaner purges historical deployments and audit logs older than a configured threshold, and keeps metrics to what the graphs show.
 type RetentionCleaner struct {
 	db        *sql.DB
 	sessions  *SessionStore
@@ -71,11 +71,8 @@ func (c *RetentionCleaner) Prune(ctx context.Context, retentionDays int) {
 		log.Printf("[orchestrator] pruned %d old audit logs (>%d days)", rows, retentionDays)
 	}
 
-	resMetrics, err := c.db.ExecContext(ctx, "DELETE FROM node_metrics WHERE recorded_at < datetime('now', ?)", modifier)
-	if err != nil {
+	if err := c.compactNodeMetrics(ctx, time.Now()); err != nil {
 		log.Printf("[orchestrator] retention cleanup node_metrics error: %v", err)
-	} else if rows, _ := resMetrics.RowsAffected(); rows > 0 {
-		log.Printf("[orchestrator] pruned %d old node metrics (>%d days)", rows, retentionDays)
 	}
 
 	if err := c.pruneHealth(ctx, time.Now()); err != nil {

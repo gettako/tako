@@ -136,6 +136,8 @@ export function ServiceDetailView({
     activeDeployingId === service.id ||
     service.status === SERVICE_STATUS.DEPLOYING
   const isRunning = service.status === SERVICE_STATUS.RUNNING
+  // Before the first deploy there is nothing to start, stop or restart.
+  const hasContainers = service.status !== SERVICE_STATUS.NOT_DEPLOYED
 
   const handleTriggerDeploy = async () => {
     if (isDeploying || isStartingDeploy) return
@@ -318,33 +320,37 @@ export function ServiceDetailView({
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isRestarting || !isRunning}
-            onClick={handleRestartService}
-            className="h-11 gap-1.5 text-sm sm:h-9"
-          >
-            <span>
-              {isRestarting
-                ? "Restarting..."
-                : restartSuccess
-                  ? "Restarted"
-                  : "Restart"}
-            </span>
-          </Button>
+          {hasContainers && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isRestarting || !isRunning}
+                onClick={handleRestartService}
+                className="h-11 gap-1.5 text-sm sm:h-9"
+              >
+                <span>
+                  {isRestarting
+                    ? "Restarting..."
+                    : restartSuccess
+                      ? "Restarted"
+                      : "Restart"}
+                </span>
+              </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleToggleState}
-            className={cn(
-              "h-11 gap-1.5 text-sm sm:h-9",
-              isRunning && "text-destructive hover:text-destructive"
-            )}
-          >
-            <span>{isRunning ? "Stop Service" : "Start Service"}</span>
-          </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleToggleState}
+                className={cn(
+                  "h-11 gap-1.5 text-sm sm:h-9",
+                  isRunning && "text-destructive hover:text-destructive"
+                )}
+              >
+                <span>{isRunning ? "Stop Service" : "Start Service"}</span>
+              </Button>
+            </>
+          )}
 
           <Button
             type="button"

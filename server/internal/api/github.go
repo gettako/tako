@@ -818,6 +818,16 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 						continue
 					}
 
+					// Nobody has configured or deployed it yet; the first deploy is a person's decision.
+					if waiting, err := orch.AwaitsFirstDeploy(r.Context(), s); err != nil || waiting {
+						reason := "Skipped: the service has not been deployed yet"
+						if err != nil {
+							reason = "Skipped: could not tell whether the service was deployed: " + err.Error()
+						}
+						skippedList = append(skippedList, map[string]any{"serviceId": s.ID, "deploymentId": "", "reason": reason})
+						continue
+					}
+
 					triggerType := strings.ToLower(strings.TrimSpace(s.TriggerType))
 					if triggerType == "" {
 						triggerType = "push"

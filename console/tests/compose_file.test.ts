@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, mock } from "bun:test"
 
 import { adaptService } from "../lib/adapters"
-import { createService, updateService } from "../services/services.service"
+import { updateService } from "../services/services.service"
 import { SERVICE_TYPE } from "../types/platform"
 
 const originalFetch = globalThis.fetch
@@ -18,7 +18,7 @@ const VALID_COMPOSE = `services:
 `
 
 describe("composeFile persistence and adaptation (#4)", () => {
-  it("sends composeFile on createService and updateService and maps ServiceResponse.composeFile", async () => {
+  it("sends composeFile on updateService and maps ServiceResponse.composeFile", async () => {
     const captured: Array<{ method: string; body: Record<string, unknown> }> =
       []
 
@@ -54,38 +54,14 @@ describe("composeFile persistence and adaptation (#4)", () => {
       }
     ) as unknown as typeof fetch
 
-    const created = await createService({
-      projectId: "proj-1",
-      nodeId: "node-1",
-      name: "stack-app",
-      slug: "stack-app",
-      type: SERVICE_TYPE.COMPOSE,
-      repository: "",
-      branch: "main",
-      dockerfile: "",
-      image: "",
-      composeFile: VALID_COMPOSE,
-      ports: [8080],
-      domains: [],
-      environmentVars: {},
-      publishToHost: false,
-      limits: { cpuCores: 1, memoryMb: 512 },
-      replicas: 1,
-    })
-
-    expect(captured[0].method).toBe("POST")
-    expect(captured[0].body.composeFile).toBe(VALID_COMPOSE)
-    expect(created.type).toBe(SERVICE_TYPE.COMPOSE)
-    expect(created.composeContent).toBe(VALID_COMPOSE)
-
     const updatedYaml = `${VALID_COMPOSE}  worker:\n    image: alpine:latest\n`
     const updated = await updateService("srv-compose-1", {
       composeContent: updatedYaml,
     })
 
-    expect(captured[1].method).toBe("PATCH")
-    expect(captured[1].body.composeFile).toBe(updatedYaml)
-    expect(captured[1].body.composeContent).toBeUndefined()
+    expect(captured[0].method).toBe("PATCH")
+    expect(captured[0].body.composeFile).toBe(updatedYaml)
+    expect(captured[0].body.composeContent).toBeUndefined()
     expect(updated.composeContent).toBe(updatedYaml)
   })
 

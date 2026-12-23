@@ -13,6 +13,14 @@ If the mode is unresolved, ask during/after and end the response; wait for the a
 To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` and pick Overwrite them.
 <!-- antislop:end -->
 
+## Project rules
+
+- **No catalog of application templates.** Every entry needs version bumps, a review of its secrets and testing against upstream. The database presets stay: they are a fixed set of service types. (#226, #396)
+- **Create registers a service, deploy is a separate step.** A new service has no container and no route until someone clicks Deploy. Auto-deploy waits for that first deploy. No "Create & Deploy". (#397)
+- **The create modal asks only for what is mandatory:** type, source, name and node. Everything else is set on the page of the service. (#397)
+- **Simplicity wins over completeness.**
+- **Features are frozen until v1.0.** Only bug fixes, security fixes and stability work go in. v1.0 needs 14 days without a serious bug, counted from when #396 and #397 are deployed and tested live. Ideas become issues for after v1.0.
+
 ## Engineering Standards
 
 All code contributions must adhere to the following principles:

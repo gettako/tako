@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Boxes, FileCode2, Package, Rocket } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { Boxes, FileCode2, Package } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -18,51 +19,36 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { useCreateService } from "@/hooks/use-services"
 import { useZodForm } from "@/hooks/use-zod-form"
 import {
-  advancedHasProblem,
   defaultTargetNode,
   groupReposByAccount,
   slugify,
-  sourceModeForType,
   type CreateServiceForm,
 } from "@/lib/create-service"
 import { serviceSchema } from "@/lib/create-service-schema"
 import { buildGitHubCloneUrl, normalizeRepositoryUrl } from "@/lib/git"
-import { blocksNewDomains } from "@/lib/ingress"
-import { validatePortMapping } from "@/lib/ports"
-import { randomHex } from "@/lib/random"
-import { normalizeServiceVolumes, validateServiceVolume } from "@/lib/volumes"
 import {
   SERVICE_TYPE,
-  type PortMapping,
+  type ProjectService,
   type ServiceType,
 } from "@/types/platform"
 
-import { AdvancedSection } from "./create-service/advanced-section"
 import { DeployTypeTabs } from "./create-service/deploy-type-tabs"
 import { ServiceSection } from "./create-service/service-section"
 import { SourceSection } from "./create-service/source-section"
-import { COMPOSE_TEMPLATES } from "./create-service/templates"
 
-const TYPE_COPY: Record<
-  ServiceType,
-  { title: string; description: string; target: string }
-> = {
+const TYPE_COPY: Record<ServiceType, { title: string; description: string }> = {
   [SERVICE_TYPE.DOCKERFILE]: {
     title: "Create Application Service",
     description: "Built from the Dockerfile in a Git repository",
-    target: "Application",
   },
   [SERVICE_TYPE.IMAGE]: {
-    title: "Deploy Container Image",
-    description:
-      "Deploy a pre-built Docker or OCI image directly from a registry",
-    target: "Container Image",
+    title: "Create Container Image Service",
+    description: "A pre-built Docker or OCI image from a registry",
   },
   [SERVICE_TYPE.COMPOSE]: {
     title: "Create Docker Compose Stack",
     description:
       "Several containers, networks and volumes run from one Compose file",
-    target: "Compose",
   },
 }
 
@@ -79,29 +65,13 @@ function initialForm(
   return {
     type,
     name: "",
-    slug: "",
     sourceMode: "github",
     selectedAccount: "",
     selectedRepo: "",
     gitBranch: "main",
     publicGitUrl: "",
     dockerImage: "",
-    selectedComposeTemplate: COMPOSE_TEMPLATES[0].id,
-    composeYaml: COMPOSE_TEMPLATES[0].content,
-    domainsInput: "",
     targetNode: defaultTargetNode(nodes),
-    cpuLimit: 1,
-    memoryLimitMb: 1024,
-    hostPort: "8080",
-    containerPort: "8080",
-    extraPortMappings: [],
-    publishToHost: false,
-    replicas: 1,
-    envVars: [
-      { key: "PORT", value: "8080" },
-      { key: "NODE_ENV", value: "production" },
-    ],
-    volumes: [],
   }
 }
 
@@ -121,6 +91,7 @@ function CreateServiceContent({
     () => groupReposByAccount(syncedRepos),
     [syncedRepos]
   )
+  const router = useRouter()
   const createServiceMutation = useCreateService()
   const { errors, validate, clearError, setErrors } = useZodForm(serviceSchema)
 
@@ -136,29 +107,15 @@ function CreateServiceContent({
     ? draft
     : { ...draft, targetNode: defaultTargetNode(nodes) }
 
-  const [advancedOpen, setAdvancedOpen] = React.useState(false)
-  const [portMappingError, setPortMappingError] = React.useState<string | null>(
-    null
-  )
-  const [volumeError, setVolumeError] = React.useState<string | null>(null)
   const [submitError, setSubmitError] = React.useState<string | null>(null)
-  const [createdWarning, setCreatedWarning] = React.useState("")
 
   const formRef = React.useRef<HTMLFormElement>(null)
   const pendingFocus = React.useRef(false)
   const [focusTick, setFocusTick] = React.useState(0)
 
-  // After a failed Deploy, open Advanced when the problem is inside it, then
-  // scroll to the first field that complains.
+  // After a failed Create, scroll to the first field that complains.
   React.useEffect(() => {
     if (!pendingFocus.current) return
-    if (
-      !advancedOpen &&
-      advancedHasProblem(errors, [portMappingError, volumeError])
-    ) {
-      setAdvancedOpen(true)
-      return
-    }
     pendingFocus.current = false
     const target = formRef.current?.querySelector<HTMLElement>(
       '[aria-invalid="true"], [data-invalid="true"] :is(input, button, select, textarea), [role="alert"]'
@@ -173,7 +130,7 @@ function CreateServiceContent({
       })
     }
     target?.focus({ preventScroll: true })
-  }, [errors, advancedOpen, portMappingError, volumeError, focusTick])
+  }, [errors, focusTick])
 
   const failSubmit = () => {
     pendingFocus.current = true
@@ -184,9 +141,8 @@ function CreateServiceContent({
     setForm((current) => ({
       ...current,
       type,
-      sourceMode: sourceModeForType(current.sourceMode, type),
       ...(type === SERVICE_TYPE.IMAGE && current.name === current.selectedRepo
-        ? { name: "", slug: "" }
+        ? { name: "" }
         : {}),
     }))
     setErrors({})
@@ -208,7 +164,6 @@ function CreateServiceContent({
             selectedRepo: first.name,
             gitBranch: first.defaultBranch,
             name: first.name,
-            slug: first.name,
           }
         : { selectedAccount: account }
     )
@@ -223,7 +178,6 @@ function CreateServiceContent({
             selectedRepo: repoName,
             gitBranch: repo.defaultBranch,
             name: repo.name,
-            slug: repo.name,
           }
         : { selectedRepo: repoName }
     )
@@ -238,7 +192,7 @@ function CreateServiceContent({
       .pop()
     set(
       repoName && (!form.name || form.name === "new-service")
-        ? { publicGitUrl: url, name: repoName, slug: slugify(repoName) }
+        ? { publicGitUrl: url, name: repoName }
         : { publicGitUrl: url }
     )
   }
@@ -254,150 +208,38 @@ function CreateServiceContent({
       .toLowerCase()
     set(
       cleanName && (!form.name || form.name === form.selectedRepo)
-        ? { dockerImage: value, name: cleanName, slug: cleanName }
+        ? { dockerImage: value, name: cleanName }
         : { dockerImage: value }
     )
   }
 
-  const handleTemplateChange = (id: string) => {
-    clearError("selectedComposeTemplate")
-    const tmpl = COMPOSE_TEMPLATES.find((t) => t.id === id)
-    if (!tmpl) {
-      set({ selectedComposeTemplate: id })
-      return
-    }
-    set({
-      selectedComposeTemplate: id,
-      composeYaml: tmpl.content,
-      ...(form.name ? {} : { name: tmpl.id, slug: tmpl.id }),
-    })
-  }
-
-  const selectedNode = nodes.find((n) => n.id === form.targetNode) || nodes[0]
-  const noIngress = blocksNewDomains(selectedNode)
-
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
     if (createServiceMutation.isPending) return
-    // The schema still carries fields the dialog no longer asks for
-    // (description, build path, reservations, restart policy) because the
-    // API does not accept them; feed it neutral defaults, never user input.
-    if (
-      !validate({
-        ...form,
-        description: "",
-        rootDirectory: "/",
-        cpuReservation: 0.05,
-        memoryReservationMb: 32,
-        restartPolicy: "unless-stopped",
-        // A Compose service has no fields for these.
-        ...(form.type === SERVICE_TYPE.COMPOSE
-          ? { cpuLimit: 1, memoryLimitMb: 512, replicas: 1 }
-          : {}),
-      })
-    ) {
+    if (!validate(form)) {
       failSubmit()
       return
     }
 
-    const isImageService = form.type === SERVICE_TYPE.IMAGE
-    const gitRepoUrl = isImageService
-      ? ""
-      : form.sourceMode === "github"
-        ? buildGitHubCloneUrl(form.selectedAccount, form.selectedRepo)
-        : form.sourceMode === "public_url"
-          ? normalizeRepositoryUrl(form.publicGitUrl)
-          : "embedded-compose-manifest"
-
-    const parsedDomains = (noIngress ? "" : form.domainsInput)
-      .split(",")
-      .map((d) => d.trim())
-      .filter(Boolean)
-
-    const nonEmptyVolumes = form.volumes.filter(
-      (v) => v.source.trim().length > 0 || v.target.trim().length > 0
-    )
-    for (const vol of nonEmptyVolumes) {
-      const err = validateServiceVolume(vol)
-      if (err) {
-        setVolumeError(err)
-        failSubmit()
-        return
-      }
-    }
-    setVolumeError(null)
-    const cleanVolumes = normalizeServiceVolumes(nonEmptyVolumes)
-
-    const environmentVars: Record<string, string> = {}
-    for (const row of form.envVars) {
-      if (row.key.trim().length > 0) environmentVars[row.key] = row.value
-    }
-
-    const template =
-      form.type === SERVICE_TYPE.COMPOSE && form.sourceMode === "template"
-        ? COMPOSE_TEMPLATES.find((t) => t.id === form.selectedComposeTemplate)
-        : undefined
-    for (const key of template?.passwords ?? []) {
-      environmentVars[key] ||= randomHex(24)
-    }
-
-    // The primary host port only exists when publishing to the host; send it
-    // as an explicit mapping so the chosen host port is the one bound.
-    const validExtraPorts: PortMapping[] = form.publishToHost
-      ? [
-          {
-            host: Number.parseInt(form.hostPort, 10) || 0,
-            container: Number.parseInt(form.containerPort, 10) || 0,
-            protocol: "tcp",
-          },
-        ]
-      : []
-    for (const pm of form.extraPortMappings) {
-      const err = validatePortMapping(pm, validExtraPorts)
-      if (err) {
-        setPortMappingError(err)
-        failSubmit()
-        return
-      }
-      validExtraPorts.push(pm)
-    }
-    setPortMappingError(null)
-
+    const isImage = form.type === SERVICE_TYPE.IMAGE
     const name = form.name.trim()
     setSubmitError(null)
-    let warning: string | undefined
+    let created: ProjectService
     try {
-      const created = await createServiceMutation.mutateAsync({
+      created = await createServiceMutation.mutateAsync({
         projectId,
         nodeId: form.targetNode,
         name,
-        slug: form.slug || name.toLowerCase(),
+        slug: slugify(name),
         type: form.type,
-        repository: gitRepoUrl || "",
-        branch: isImageService ? "" : form.gitBranch || "main",
-        dockerfile: "",
-        image: isImageService ? form.dockerImage.trim() : "",
-        // A Compose stack from git uses the repository's own compose file;
-        // never substitute a sample stack the operator did not write.
-        composeFile:
-          form.type === SERVICE_TYPE.COMPOSE && form.sourceMode === "template"
-            ? form.composeYaml
-            : "",
-        ports: [Number.parseInt(form.containerPort, 10) || 8080],
-        ...(validExtraPorts.length > 0
-          ? { portMappings: validExtraPorts }
-          : {}),
-        domains: parsedDomains,
-        environmentVars,
-        ...(cleanVolumes.length > 0 ? { volumes: cleanVolumes } : {}),
-        publishToHost: form.publishToHost,
-        limits: {
-          cpuCores: Number(form.cpuLimit) || 1,
-          memoryMb: Number(form.memoryLimitMb) || 512,
-        },
-        replicas: form.replicas,
+        repository: isImage
+          ? ""
+          : form.sourceMode === "github"
+            ? buildGitHubCloneUrl(form.selectedAccount, form.selectedRepo)
+            : normalizeRepositoryUrl(form.publicGitUrl),
+        branch: isImage ? "" : form.gitBranch,
+        image: isImage ? form.dockerImage.trim() : "",
       })
-      warning = created.warning
     } catch (err) {
       setSubmitError(
         err instanceof Error && err.message
@@ -407,10 +249,10 @@ function CreateServiceContent({
       return
     }
 
+    // The detail page reads the service from the refreshed list.
     await refresh()
-
-    if (warning) setCreatedWarning(warning)
-    else onClose()
+    onClose()
+    router.push(`/projects/${projectId}/services/${created.id}`)
   }
 
   const copy = TYPE_COPY[form.type]
@@ -453,29 +295,17 @@ function CreateServiceContent({
           onRepoChange={handleRepoChange}
           onPublicUrlChange={handlePublicUrlChange}
           onImageChange={handleImageChange}
-          onTemplateChange={handleTemplateChange}
         />
 
-        <ServiceSection {...section} noIngress={noIngress} />
-
-        <AdvancedSection
-          {...section}
-          nodes={nodes}
-          open={advancedOpen}
-          onToggle={() => setAdvancedOpen((open) => !open)}
-          portMappingError={portMappingError}
-          volumeError={volumeError}
-          onPortMappingChange={() => setPortMappingError(null)}
-          onVolumeChange={() => setVolumeError(null)}
-        />
+        <ServiceSection {...section} nodes={nodes} />
       </form>
 
-      {(submitError || createdWarning) && (
+      {submitError && (
         <div
           role="alert"
           className="mx-6 mb-3 border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
         >
-          {submitError || createdWarning}
+          {submitError}
         </div>
       )}
 
@@ -483,24 +313,19 @@ function CreateServiceContent({
         <DialogClose
           render={
             <Button variant="outline" size="sm" className="text-xs">
-              {createdWarning ? "Close" : "Cancel"}
+              Cancel
             </Button>
           }
         />
-        {!createdWarning && (
-          <Button
-            type="submit"
-            form="create-service-form"
-            size="sm"
-            disabled={createServiceMutation.isPending}
-            className="gap-1.5 text-xs font-semibold"
-          >
-            <Rocket className="size-3.5" />
-            <span>
-              {createServiceMutation.isPending ? "Deploying..." : "Deploy"}
-            </span>
-          </Button>
-        )}
+        <Button
+          type="submit"
+          form="create-service-form"
+          size="sm"
+          disabled={createServiceMutation.isPending}
+          className="text-xs font-semibold"
+        >
+          {createServiceMutation.isPending ? "Creating..." : "Create Service"}
+        </Button>
       </DialogFooter>
     </>
   )
