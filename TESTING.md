@@ -14,8 +14,46 @@ confirmations, limits on the service page, Live header with the log
 hidden and in full screen, version in the navigation, terminal prompt).
 So far only browser tests with a mocked API, and the prompt in local
 Alpine, BusyBox, PostgreSQL and MariaDB containers.
-Latest partial pass: 2026-12-23 (fixes for #387, #388 and #390), not on
-the cluster: server and agent built from PR #391 in a throwaway Ubuntu
+Latest partial pass: 2026-12-23 (fixes for #387, #388 and #390 on the
+cluster), disposable `lt-` project and database services on the aarch64
+leader after a cluster snapshot, removed after with the production count
+unchanged at 20. The cluster was on `nightly+c880e93` when the snapshot
+was taken and updated to `nightly+9f7574d` before the deploys ran; both
+contain the fix. Pass: PostgreSQL without a version deployed 19.0 with
+its volume at `/var/lib/postgresql`, PostgreSQL 18.7 likewise and 17.12
+at the legacy `/var/lib/postgresql/data`, each keeping a marker row
+across two redeploys with one container; changing the 17 service to
+`postgres:19` failed as `failed_rolled_back` with the container's own
+reason in the log (existing data, `pg_upgrade` needed) and rolled back
+to 17 with the marker. `pgvector/pgvector:pg17` and
+`timescale/timescaledb:latest-pg17` as type `postgresql` got
+`tako-data-<slug>` volumes, passed the `pg_isready` probe and kept
+their markers across two redeploys; the vector extension installed.
+KeyDB (`eqalpha/keydb:latest`, type `redis`; `keydb/keydb` does not
+exist in the registry) got its volume at `/data` and stayed healthy
+although the image has only `keydb-cli`, so the probe fell back to the
+port; its marker survived two redeploys. `mariadb` and `cassandra`
+without an image answered 400 naming the supported types, and
+`mariadb:11` with its own env and port 3306 deployed healthy through
+`mariadb-admin`, keeping its marker across two redeploys. One-click
+MySQL 26.10.0, Redis 8.12.2 and MongoDB 9.0.9 without a version all
+deployed healthy and kept their markers across two redeploys. Every
+connection string shown connected as written from the host (loopback)
+and from a container on `tako-network` (stable name), each database
+tested while it was the only one of its kind on the node; for MySQL and
+MariaDB the client took the address and credentials from the string,
+as it does not read the URI itself. Manual backups of the no-version
+PostgreSQL and of pgvector restored into empty containers with their
+markers. New issue: a redeploy discards anonymous volumes beside the
+named data volume (MongoDB's `/data/configdb` was a fresh volume after
+each redeploy, #395). Not tested: data in an anonymous volume from an
+older agent (every node already ran an agent newer than the fix, so
+there was no old node to start from) and Percona (its image is
+amd64-only and the leader is aarch64). The password in the generated
+KeyDB connection string is not enforced by that image, which ignores
+`REDIS_PASSWORD`; `redis-cli` still connects. Before that, 2026-12-23
+(fixes for #387, #388 and #390), not on the cluster: server and agent
+built from PR #391 in a throwaway Ubuntu
 24.04 container, master only, services first deployed on `179b680` and
 then updated. Pass: TimescaleDB 17 with a row in its anonymous volume
 kept it across two redeploys; the PostgreSQL service without a version
