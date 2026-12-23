@@ -9,7 +9,24 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-23 (benchmark follow-ups), leader node
+Latest partial pass: 2026-12-23 (disposable-service live tests),
+leader on `nightly+29b845e`. Pass: fresh git deploy with the slim
+agent, Dockerfile in a subdirectory (`app/Dockerfile`, build context
+repo root) live and answering HTTP 200; watch paths both ways — a
+push touching `app/**` auto-deployed to live, a push touching only
+`other/` recorded a `skipped` deployment naming the watch paths;
+cancelling a queued deployment ended it `cancelled` with the live
+release untouched; manual database backup of a disposable Postgres
+saved locally with dump and checksum, and a dump of a nonexistent
+database failed honestly (502, plan status `failed`). Fail, issues
+opened: git submodules are not initialised on clone, so builds
+copying submodule files fail (#381); database backup plans never
+run on their cron schedule, retention never prunes, and backup
+alerts ignore them (#382); a database connection string points at
+the node public IP while the port only binds loopback (#383).
+Disposable project, services and backup archive removed after;
+production service count unchanged. Before that, 2026-12-23
+(benchmark follow-ups), leader node
 running the slim images from PR #379 (agent without the Docker CLI,
 standalone `docker-compose` v2.27.0 answering inside the agent,
 console without npm or sharp, Node v22.24.0; compressed image sizes
@@ -483,7 +500,9 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   (retested 2026-12-19 on a clean stable install, #37)
 - ⚠️ Database services (Postgres, MySQL, Redis, Mongo) create containers
   and volumes; early builds failed them with an HTTP health probe against
-  the database port (#10)
+  the database port (#10). Postgres retested 2026-12-23: container
+  healthy, port bound to loopback only, but the connection string
+  points at the node public IP (#383)
 - ✅ Compose stack with database, queue worker, and scheduler containers
   running as one service
 - ✅ Deleting a service removes its containers and routes; foreign
@@ -614,8 +633,9 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   snapshot (#340); service backup with no bucket records
   `local_only`, no S3 claim (#289). Disposable projects/services
   removed after (2026-12-22)
-- ⚠️ Same batches, partial: failing-dump backup path not induced
-  (#288); rollback of a real never-live deployment not exercised,
+- ⚠️ Same batches, partial: failing-dump backup path since induced
+  live and honest (2026-12-23); rollback of a real never-live
+  deployment not exercised,
   bogus id refused 404 (#260); maintenance traffic not re-probed
   (#270); domain route-sync warning and replace-failure paths not
   induced (#257, #274); console manifest state check not exercised
@@ -687,8 +707,6 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 
 Automatable, just not done yet:
 
-- ⬜ Watch-path filtering against a real webhook push: a push touching
-  only unwatched paths must not deploy
 - ⬜ Full `--no-traefik` → `--enable-traefik` cutover on a live host,
   including the downtime window and certificate issuance
 - ⬜ Uninstall and unenroll a worker on a disposable host; master shows
@@ -697,11 +715,12 @@ Automatable, just not done yet:
   reconciles honestly
 - ⬜ Disk full on a node during a build: failure is reported, other
   services keep running
-- ⬜ Scheduled backup actually firing on its schedule and retention
-  pruning old snapshots
+- ❌ Scheduled database backup firing on its schedule and retention
+  pruning old snapshots: plans never run, retention never prunes
+  (2026-12-23, #382)
 - ⬜ Certificate renewal near expiry, and recovery when ACME fails
-- ⬜ Monorepo service built from a subdirectory; git submodules in the
-  cloned repository
+- ❌ Git submodules in the cloned repository: not initialised, builds
+  copying submodule files fail (2026-12-23, #381)
 - ⬜ Notification delivery to a real Discord and Telegram webhook on
   deploy success and failure
 - ⬜ ARM64 node joining the cluster and running a service
