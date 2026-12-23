@@ -1,14 +1,14 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/logo/dark.png" />
-    <img src="docs/logo/light.png" alt="TAKO" width="212" />
+    <img src="docs/logo/light.png" alt="Tako" width="212" />
   </picture>
 </p>
 
 <p align="center"><strong>Ship to every server you own.</strong></p>
 
 <p align="center">
-  TAKO is a self-hosted deploy platform. Connect a GitHub repository, and TAKO
+  Tako is a self-hosted deploy platform. Connect a GitHub repository, and Tako
   builds your app, checks that it is healthy and serves it over HTTPS. It runs
   on one Linux server and grows to several, all managed from one console.
 </p>
@@ -26,15 +26,15 @@
 </p>
 
 > [!WARNING]
-> TAKO is pre-1.0. It runs the maintainer's own production services, but
+> Tako is pre-1.0. It runs the maintainer's own production services, but
 > updates can bring breaking changes. Take a snapshot and read the
 > [changelog](CHANGELOG.md) before you update.
 >
-> New features are frozen until 1.0, which follows once TAKO has run on a real
+> New features are frozen until 1.0, which follows once Tako has run on a real
 > cluster for a while without a serious bug.
 
 <p align="center">
-  <img src="docs/images/dashboard-dark.png" alt="TAKO console dashboard showing a four-node cluster" width="100%" />
+  <img src="docs/images/dashboard-dark.png" alt="Tako console dashboard showing a four-node cluster" width="100%" />
 </p>
 
 ## What it does
@@ -50,7 +50,7 @@
   backups to S3-compatible storage.
 - **Works for a team:** roles, invites, passkeys, 2FA and an audit log.
 
-## Why TAKO
+## Why Tako
 
 - **No SSH to your servers.** A small agent on each server connects out to the
   master over mutual TLS. Agent nodes need no inbound management port and can
@@ -86,7 +86,7 @@ Next, follow the [quickstart](https://docs.gettako.dev/quickstart) to deploy
 your first app. To add a server, open **Nodes → Add Node** in the console and
 run the command it shows.
 
-Later: [update TAKO](https://docs.gettako.dev/guides/upgrading) from the
+Later: [update Tako](https://docs.gettako.dev/guides/upgrading) from the
 console, or [uninstall it](https://docs.gettako.dev/guides/uninstall).
 
 ## How it works
@@ -115,9 +115,9 @@ down. More in the [architecture guide](https://docs.gettako.dev/architecture).
   layout and what CI checks.
 - We follow a [Code of Conduct](CODE_OF_CONDUCT.md).
 
-If TAKO saves you time, consider
+If Tako saves you time, consider
 [sponsoring the maintainer](https://github.com/sponsors/supianidz).
 
 ## License
 
-[Apache 2.0](LICENSE). The TAKO name and logo are not covered by the license.
+[Apache 2.0](LICENSE). The Tako name and logo are not covered by the license.
