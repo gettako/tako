@@ -20,18 +20,16 @@ Bug fix release: database backups run on their schedule, databases show addresse
 - A repository with a submodule Tako cannot read fails to deploy, even if the build does not need it. Set `update = none` for it in `.gitmodules`. (#381)
 - Scripts that run `docker` inside the agent container stop working. Use the `docker` of the host. (#375)
 
-**Known issues**
-- A PostgreSQL service without a version does not deploy. Choose version 17. (#387)
-- Database images Tako does not know by name, such as pgvector, get no data volume. (#388)
-
 **Not tested yet**
-- Backups of MongoDB and MariaDB on a real server, and a private submodule through the GitHub App.
+- The three database fixes #387, #388 and #390 on a cluster. They were tested in a fresh Ubuntu 24.04 container.
 - A reboot of the host with the smaller agent image.
 - Running on ARM64. The images are built for it, but no ARM64 node has been tested.
 - The new installer on a server with a real domain and a Let's Encrypt certificate. It was tested in a fresh Ubuntu 24.04 container.
 
 ### Changed
 - **A deploy of a database stops the old container before it starts the new one.** The database is down for some seconds. If the new one fails, the old one starts again. (#383)
+- **Creating a database of an unknown type without an image is refused.** The API answers 400 and names the supported types. Before, `mariadb` was accepted and failed to deploy. (#390)
+- A failed health check shows the last output of the container. (#387)
 - In the API, `connectionString` is the address from the node, and `internalConnectionString` the one for other services on it. Either is left out when it would not connect. (#383)
 - **After an install, you open the console through an SSH tunnel or a domain.** The installer prints `http://localhost:3000` with the `ssh -L` command to run on your computer, and where to set a domain. By default the console still listens only on the master itself, and the bare IP still answers 404. (#374)
 - **Running the installer again on a master keeps the route of the console domain.** It used to overwrite it. (#374)
@@ -42,6 +40,8 @@ Bug fix release: database backups run on their schedule, databases show addresse
 - **Database backup plans run on their schedule.** Old archives are deleted after the retention time, except the newest one, and failed or late backups send an alert. (#382)
 - **A database backup without the database in it is a failure.** PostgreSQL could be skipped, MySQL dumps had warnings mixed in and could not be restored, and Redis dumps never worked. (#382)
 - **A redeploy no longer runs two database servers on the same data.** The old container kept running next to the new one, which can corrupt the data. (#383)
+- **PostgreSQL without a version deploys.** Since version 18 it keeps its data in another folder. Data of an older major version is not upgraded: that deploy fails and the old version keeps running. (#387)
+- **Databases such as pgvector and TimescaleDB keep their data.** With an image name Tako did not know, every deploy started an empty database, or failed its health check. The next deploy uses the data of the running container. (#388)
 - **The connection string of a database works.** It showed the public IP of the node, where nothing listens. (#383)
 - **Git submodules are fetched.** One that cannot be fetched fails the deploy with the reason. (#381)
 - **The installer no longer prints an address that answers 404.** It printed `http://<server-ip>`. (#374)
