@@ -456,7 +456,7 @@ export function ProfileSecurityTab() {
                           : "Very Strong"}
                     </span>
                   </div>
-                  <div className="grid h-1.5 w-full grid-cols-4 gap-1.5 overflow-hidden bg-muted/60">
+                  <div className="grid h-1.5 w-full grid-cols-4 gap-1.5 overflow-hidden bg-muted/60 dark:bg-border">
                     <div
                       className={`h-full transition-all ${
                         strengthScore >= 1 ? "bg-destructive" : "bg-transparent"

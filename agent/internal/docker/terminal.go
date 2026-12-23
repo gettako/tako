@@ -13,9 +13,22 @@ import (
 	"github.com/docker/docker/api/types/container"
 )
 
+// prompt is "user@host folder #" in color, in the escapes that bash and the sh of BusyBox share.
+const prompt = `\[\e[1;32m\]\u\[\e[0m\]@\[\e[1;36m\]\h \[\e[1;33m\]\w\[\e[0m\] \$ `
+
 // loginShell prefers bash, for its completion and history, and takes sh where there is none. The
-// first line it prints is its PID in the container, which exec keeps.
-const loginShell = `echo $$; if command -v bash >/dev/null 2>&1; then exec bash; else exec sh; fi`
+// first line it prints is its PID in the container, which exec keeps. The startup files of bash
+// often set a plain prompt, so ours is set once after them. Other shells print the escapes as they
+// are and keep their own prompt.
+const loginShell = `echo $$
+export TAKO_PS1='` + prompt + `'
+if command -v bash >/dev/null 2>&1; then
+  export PROMPT_COMMAND='PS1=$TAKO_PS1; unset PROMPT_COMMAND TAKO_PS1'
+  exec bash
+fi
+[ -z "$BB_ASH_VERSION" ] || export PS1="$TAKO_PS1"
+unset TAKO_PS1
+exec sh`
 
 // Terminal is a shell running on a PTY inside a container.
 type Terminal struct {

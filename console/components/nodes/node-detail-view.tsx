@@ -21,11 +21,10 @@ import {
   HardDrive,
   LogOut,
   Layers,
-  MoreHorizontal,
   RotateCw,
   Server,
   Shield,
-  MapPin,
+  Pencil,
   Trash2,
 } from "lucide-react"
 
@@ -39,10 +38,17 @@ import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
 import { NodeMetricsCharts } from "@/components/nodes/node-metrics-charts"
 import { NodeTraefikConfigView } from "@/components/nodes/node-traefik-config-view"
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -105,6 +111,13 @@ function containerDotClass(container: NodeContainer): string {
   }
 }
 
+interface Confirmation {
+  title: string
+  description: string
+  label: string
+  run: () => Promise<void>
+}
+
 interface NodeDetailViewProps {
   nodeId: string
 }
@@ -125,6 +138,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const [agentRestartSuccess, setAgentRestartSuccess] = React.useState(false)
   const [isPruning, setIsPruning] = React.useState(false)
   const [pruneSuccess, setPruneSuccess] = React.useState<string | null>(null)
+  const [confirm, setConfirm] = React.useState<Confirmation | null>(null)
+  const [confirmOpen, setConfirmOpen] = React.useState(false)
+  const ask = (confirmation: Confirmation) => {
+    setConfirm(confirmation)
+    setConfirmOpen(true)
+  }
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
   const [locationDialogOpen, setLocationDialogOpen] = React.useState(false)
   const [drainDialogOpen, setDrainDialogOpen] = React.useState(false)
@@ -189,6 +208,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     )
   }
 
+  const isMaster = node.role === NODE_ROLE.MASTER
   const isOnline = node.status === NODE_STATUS.ONLINE
   const memoryUsedGb = (
     (node.totalMemoryGb * node.memoryPercent) /
@@ -294,10 +314,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 <button
                   type="button"
                   onClick={() => setLocationDialogOpen(true)}
-                  className="hover:text-foreground hover:underline"
+                  className="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"
                   title="Edit label and location"
+                  aria-label={`Edit label and location: ${node.location.city || node.location.name}`}
                 >
-                  {node.location.city || node.location.name}
+                  <span>{node.location.city || node.location.name}</span>
+                  <Pencil className="size-3" />
                 </button>
               ) : (
                 <span>{node.location.city || node.location.name}</span>
@@ -336,13 +358,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         </div>
 
         {/* Quick Operations */}
-        <div className="flex flex-wrap items-center gap-2">
-          {agentRestartSuccess && (
-            <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
-              <CheckCircle2 className="size-3" />
-              <span>Agent update signal sent</span>
-            </span>
-          )}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {pruneSuccess && (
             <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
               <CheckCircle2 className="size-3" />
@@ -350,90 +366,75 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             </span>
           )}
 
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  size="md"
-                  variant="outline"
-                  className="gap-1.5 text-xs text-foreground hover:bg-muted"
-                >
-                  <MoreHorizontal className="size-3.5" />
-                  <span>Actions</span>
-                  <ChevronDown className="size-3 text-muted-foreground" />
-                </Button>
+          {isAdmin && (
+            <Button
+              size="md"
+              variant="outline"
+              disabled={isPruning || !node.agentConnected}
+              onClick={() =>
+                ask({
+                  title: `Prune the Docker cache on ${node.name}?`,
+                  description:
+                    "Removes untagged images, and the build cache if the cleanup settings include it. Containers, volumes and tagged images stay.",
+                  label: "Prune",
+                  run: handlePruneDisk,
+                })
               }
-            />
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuLabel>Node Operations</DropdownMenuLabel>
-              <DropdownMenuItem
-                disabled={isRestartingAgent || !node.agentConnected}
-                onClick={handleRestartAgent}
-                className="gap-2 text-xs"
-              >
-                {isRestartingAgent ? (
-                  <RotateCw className="size-3.5 animate-spin text-primary" />
-                ) : (
-                  <ArrowUpCircle className="size-3.5 text-primary" />
-                )}
-                <span>
-                  {isRestartingAgent
-                    ? "Updating Agent..."
-                    : "Update Agent to Latest"}
-                </span>
-              </DropdownMenuItem>
-
-              <DropdownMenuItem
-                disabled={isPruning || !node.agentConnected}
-                onClick={handlePruneDisk}
-                className="gap-2 text-xs"
-              >
-                {isPruning ? (
-                  <RotateCw className="size-3.5 animate-spin text-muted-foreground" />
-                ) : (
-                  <HardDrive className="size-3.5 text-muted-foreground" />
-                )}
-                <span>
-                  {isPruning ? "Pruning Disk..." : "Prune Docker Cache"}
-                </span>
-              </DropdownMenuItem>
-
-              {isAdmin && (
-                <DropdownMenuItem
-                  onClick={() => setLocationDialogOpen(true)}
-                  className="gap-2 text-xs"
-                >
-                  <MapPin className="size-3.5 text-muted-foreground" />
-                  <span>Edit label and location</span>
-                </DropdownMenuItem>
+            >
+              {isPruning ? (
+                <RotateCw className="size-3.5 animate-spin" />
+              ) : (
+                <HardDrive className="size-3.5" />
               )}
+              <span>{isPruning ? "Pruning..." : "Prune Docker Cache"}</span>
+            </Button>
+          )}
 
-              {isAdmin && !node.draining && (
+          {/* The master cannot be removed, so draining is all that is left there. */}
+          {isAdmin && isMaster && !node.draining && (
+            <Button
+              size="md"
+              variant="outline"
+              onClick={() => setDrainDialogOpen(true)}
+            >
+              <LogOut className="size-3.5" />
+              <span>Drain node</span>
+            </Button>
+          )}
+
+          {isAdmin && !isMaster && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button size="md" variant="outline">
+                    <span>Actions</span>
+                    <ChevronDown className="size-3 text-muted-foreground" />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="w-44">
+                {!node.draining && (
+                  <>
+                    <DropdownMenuItem
+                      onClick={() => setDrainDialogOpen(true)}
+                      className="gap-2 text-xs"
+                    >
+                      <LogOut className="size-3.5 text-muted-foreground" />
+                      <span>Drain node</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 <DropdownMenuItem
-                  onClick={() => setDrainDialogOpen(true)}
-                  className="gap-2 text-xs"
+                  onClick={() => setDeleteDialogOpen(true)}
+                  className="gap-2 text-xs text-destructive focus:bg-destructive/10 focus:text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
                 >
-                  <LogOut className="size-3.5 text-muted-foreground" />
-                  <span>Drain node</span>
+                  <Trash2 className="size-3.5" />
+                  <span>Remove Node</span>
                 </DropdownMenuItem>
-              )}
-
-              <DropdownMenuSeparator />
-
-              <DropdownMenuItem
-                disabled={node.role === NODE_ROLE.MASTER}
-                onClick={() => setDeleteDialogOpen(true)}
-                className="gap-2 text-xs text-destructive focus:bg-destructive/10 focus:text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
-              >
-                <Trash2 className="size-3.5" />
-                <span>
-                  {node.role === NODE_ROLE.MASTER
-                    ? "Master Cannot Be Removed"
-                    : "Remove Node"}
-                </span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </div>
 
@@ -447,7 +448,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         <div className="flex flex-col gap-3 border border-border bg-card px-5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
           <p className="text-foreground">
             {node.drained
-              ? node.role === NODE_ROLE.MASTER
+              ? isMaster
                 ? "No services are left here. Switching the master off still stops the console and all deploys."
                 : "This node is empty. It can be switched off or removed."
               : node.servicesCount > 0
@@ -499,7 +500,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               {node.totalCores} vCPUs
             </span>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
+          <div className="mt-3 h-2 w-full overflow-hidden bg-muted dark:bg-border">
             <div
               className={cn(
                 "h-full transition-all duration-240",
@@ -527,7 +528,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               {memoryUsedGb} / {node.totalMemoryGb} GB
             </span>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
+          <div className="mt-3 h-2 w-full overflow-hidden bg-muted dark:bg-border">
             <div
               className={cn(
                 "h-full transition-all duration-240",
@@ -562,12 +563,21 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               {node.diskTotalGb} GB
             </span>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
+          <div className="mt-3 h-2 w-full overflow-hidden bg-muted dark:bg-border">
             <div
               className="h-full bg-muted-foreground/60 transition-all duration-240"
               style={{ width: `${node.diskPercent}%` }}
             />
           </div>
+          {node.diskPercent > 0 && (
+            <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
+              <span>Available Free</span>
+              <span className="font-medium text-foreground">
+                {(node.diskTotalGb * (1 - node.diskPercent / 100)).toFixed(1)}{" "}
+                GB
+              </span>
+            </div>
+          )}
         </div>
 
         {/* gRPC & Docker Engine */}
@@ -617,6 +627,39 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 </div>
               )}
           </div>
+          {isAdmin && (
+            <Button
+              size="xs"
+              variant="outline"
+              className="mt-3"
+              disabled={
+                isRestartingAgent || agentRestartSuccess || !node.agentConnected
+              }
+              onClick={() =>
+                ask({
+                  title: `Update ${node.name}?`,
+                  description: `Installs the newest Tako on this node${isMaster ? " and restarts the console" : ""}. If a check fails, the previous version is put back.`,
+                  label: "Update",
+                  run: handleRestartAgent,
+                })
+              }
+            >
+              {isRestartingAgent ? (
+                <RotateCw className="animate-spin" />
+              ) : agentRestartSuccess ? (
+                <Check />
+              ) : (
+                <ArrowUpCircle />
+              )}
+              <span>
+                {isRestartingAgent
+                  ? "Starting..."
+                  : agentRestartSuccess
+                    ? "Update started"
+                    : "Update agent"}
+              </span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -822,7 +865,14 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                                 size="icon-xs"
                                 variant="ghost"
                                 onClick={() =>
-                                  handleRestartService(c.serviceId)
+                                  ask({
+                                    title: `Restart ${c.serviceName}?`,
+                                    description:
+                                      "It may not answer until it is running again.",
+                                    label: "Restart",
+                                    run: () =>
+                                      handleRestartService(c.serviceId),
+                                  })
                                 }
                                 disabled={isRestarting}
                                 className="size-7 text-muted-foreground hover:text-foreground"
@@ -853,6 +903,33 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           <NodeTraefikConfigView node={node} />
         )}
       </motion.div>
+
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{confirm?.title}</DialogTitle>
+            <DialogDescription>{confirm?.description}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setConfirmOpen(false)
+                void confirm?.run()
+              }}
+            >
+              {confirm?.label}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <NodeLocationDialog
         node={node}

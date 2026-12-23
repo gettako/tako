@@ -59,7 +59,7 @@ async function serveNode(page: Page) {
 }
 
 test.describe("Node map location", () => {
-  test("label and position are edited in a dialog from the Actions menu", async ({
+  test("label and position are edited in a dialog from the page header", async ({
     page,
   }) => {
     await mockApi(page, { authenticated: true })
@@ -70,9 +70,8 @@ test.describe("Node map location", () => {
     await expect(page.getByText("Map location")).toHaveCount(0)
 
     const open = async () => {
-      await page.getByRole("button", { name: "Actions" }).click()
       await page
-        .getByRole("menuitem", { name: "Edit label and location" })
+        .getByRole("button", { name: /Edit label and location/ })
         .click()
       return page.getByRole("dialog")
     }
@@ -110,10 +109,7 @@ test.describe("Node map location", () => {
     await serveNode(page)
 
     await page.goto(`/nodes/${MOCK_NODE.id}`)
-    await page.getByRole("button", { name: "Actions" }).click()
-    await page
-      .getByRole("menuitem", { name: "Edit label and location" })
-      .click()
+    await page.getByRole("button", { name: /Edit label and location/ }).click()
     const dialog = page.getByRole("dialog")
 
     const picker = dialog.getByRole("button", { name: /Pick a position/ })
