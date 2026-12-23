@@ -48,6 +48,9 @@ func syncComposeRepo(ctx context.Context, repoURL, branch, commitHash, dir strin
 			return "", fmt.Errorf("git update failed: %s (%w)", msg, err)
 		}
 	}
+	if err := updateSubmodules(ctx, repoURL, dir, sendLog); err != nil {
+		return "", err
+	}
 	return logHeadCommit(ctx, dir, sendLog), nil
 }
 
