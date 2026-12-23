@@ -65,7 +65,8 @@ func invalidProjectFields(slug, environment string) string {
 }
 
 // mapProjectToResponse converts a db.Project entity into an API response, computing overall project health status.
-func mapProjectToResponse(p db.Project, servicesCount, healthyServicesCount int) ProjectResponse {
+// Services that were never deployed are counted, but say nothing about its health.
+func mapProjectToResponse(p db.Project, servicesCount, healthyServicesCount, notDeployed int) ProjectResponse {
 	var tags []string
 	if p.Tags != "" {
 		_ = json.Unmarshal([]byte(p.Tags), &tags)
@@ -75,10 +76,10 @@ func mapProjectToResponse(p db.Project, servicesCount, healthyServicesCount int)
 	}
 
 	status := p.Status
-	if servicesCount > 0 {
+	if deployed := servicesCount - notDeployed; deployed > 0 {
 		if healthyServicesCount == 0 {
 			status = "unhealthy"
-		} else if healthyServicesCount < servicesCount {
+		} else if healthyServicesCount < deployed {
 			status = "degraded"
 		} else {
 			status = "healthy"
@@ -125,17 +126,21 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			servicesCountMap := make(map[string]int)
 			healthyCountMap := make(map[string]int)
+			notDeployedMap := make(map[string]int)
 			for _, s := range allServices {
 				servicesCountMap[s.ProjectID]++
 				isHostOffline := nodeOfflineMap[s.NodeID]
 				if (s.Status == "running" || s.Status == "healthy") && !isHostOffline {
 					healthyCountMap[s.ProjectID]++
 				}
+				if s.Status == orchestrator.StatusNotDeployed {
+					notDeployedMap[s.ProjectID]++
+				}
 			}
 
 			items := make([]ProjectResponse, 0, len(projects))
 			for _, p := range projects {
-				items = append(items, mapProjectToResponse(p, servicesCountMap[p.ID], healthyCountMap[p.ID]))
+				items = append(items, mapProjectToResponse(p, servicesCountMap[p.ID], healthyCountMap[p.ID], notDeployedMap[p.ID]))
 			}
 			RespondJSON(w, http.StatusOK, items)
 		})
@@ -191,7 +196,7 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				},
 			})
 
-			RespondJSON(w, http.StatusCreated, mapProjectToResponse(p, 0, 0))
+			RespondJSON(w, http.StatusCreated, mapProjectToResponse(p, 0, 0, 0))
 		})
 
 		r.Get("/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -210,15 +215,18 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			services, _ := orch.Queries().ListServicesByProject(r.Context(), p.ID)
-			healthyCount := 0
+			healthyCount, notDeployed := 0, 0
 			for _, s := range services {
 				node, _ := orch.Queries().GetNodeByID(r.Context(), s.NodeID)
 				if (s.Status == "running" || s.Status == "healthy") && node.Status != "offline" {
 					healthyCount++
 				}
+				if s.Status == orchestrator.StatusNotDeployed {
+					notDeployed++
+				}
 			}
 
-			RespondJSON(w, http.StatusOK, mapProjectToResponse(p, len(services), healthyCount))
+			RespondJSON(w, http.StatusOK, mapProjectToResponse(p, len(services), healthyCount, notDeployed))
 		})
 
 		updateHandler := func(w http.ResponseWriter, r *http.Request) {
@@ -309,15 +317,18 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			})
 
 			services, _ := orch.Queries().ListServicesByProject(r.Context(), updated.ID)
-			healthyCount := 0
+			healthyCount, notDeployed := 0, 0
 			for _, s := range services {
 				node, _ := orch.Queries().GetNodeByID(r.Context(), s.NodeID)
 				if (s.Status == "running" || s.Status == "healthy") && node.Status != "offline" {
 					healthyCount++
 				}
+				if s.Status == orchestrator.StatusNotDeployed {
+					notDeployed++
+				}
 			}
 
-			RespondJSON(w, http.StatusOK, mapProjectToResponse(updated, len(services), healthyCount))
+			RespondJSON(w, http.StatusOK, mapProjectToResponse(updated, len(services), healthyCount, notDeployed))
 		}
 
 		r.Patch("/{id}", updateHandler)

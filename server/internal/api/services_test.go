@@ -167,6 +167,7 @@ func TestServiceCRUDAndLifecycle(t *testing.T) {
 			t.Fatal(err)
 		}
 		connectAgent(t, orch, stored.NodeID)
+		markDeployed(t, orch, serviceID)
 		patchPayload := map[string]string{"status": "stopped"}
 		data, _ := json.Marshal(patchPayload)
 
@@ -591,6 +592,7 @@ func TestServiceExecAndLogsWithAgentSession(t *testing.T) {
 
 	// 3. PATCH /api/v1/services/{id} - Dispatches container action to Agent
 	t.Run("Dispatch Container Action to Agent", func(t *testing.T) {
+		markDeployed(t, orch, srv.ID)
 		payload := map[string]string{"status": "stopped"}
 		data, _ := json.Marshal(payload)
 
@@ -772,6 +774,16 @@ func TestServiceDomainsAPI(t *testing.T) {
 	})
 }
 
+// markDeployed ends the state a created service starts in, as its first deployment would.
+func markDeployed(t *testing.T, orch *orchestrator.Orchestrator, ids ...string) {
+	t.Helper()
+	for _, id := range ids {
+		if err := orch.Queries().UpdateServiceStatus(context.Background(), db.UpdateServiceStatusParams{ID: id, Status: "healthy"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 // connectAgent gives a node an agent that does the container actions these tests ask for.
 func connectAgent(t *testing.T, orch *orchestrator.Orchestrator, nodeID string) {
 	t.Helper()
@@ -814,6 +826,7 @@ func TestServiceActionsAndLimits(t *testing.T) {
 	}
 
 	connectAgent(t, orch, srv.NodeID)
+	markDeployed(t, orch, srv.ID)
 
 	// 1. PATCH with action: stop
 	t.Run("Stop Action", func(t *testing.T) {
@@ -918,6 +931,7 @@ func TestServiceMaintenanceMode(t *testing.T) {
 		}
 	})
 
+	markDeployed(t, orch, srv.ID)
 	t.Run("1-Click Toggle Maintenance Mode ON", func(t *testing.T) {
 		payload := map[string]interface{}{"enabled": true}
 		data, _ := json.Marshal(payload)

@@ -231,6 +231,8 @@ export function ServiceSettingsView({
     formatWatchPathsInput(service.watchPaths)
   )
   const [tagPattern, setTagPattern] = React.useState(service.tagPattern || "")
+  const notDeployed = service.status === SERVICE_STATUS.NOT_DEPLOYED
+  const [targetNodeId, setTargetNodeId] = React.useState(service.targetNodeId)
   const [generalSaveError, setGeneralSaveError] = React.useState<string | null>(
     null
   )
@@ -336,6 +338,12 @@ export function ServiceSettingsView({
   const [portMappings, setPortMappings] = React.useState(
     service.portMappings || []
   )
+  const [containerPort, setContainerPort] = React.useState(
+    String(service.containerPort ?? 80)
+  )
+  const [containerPortError, setContainerPortError] = React.useState<
+    string | null
+  >(null)
   const [newHostPort, setNewHostPort] = React.useState("")
   const [newContainerPort, setNewContainerPort] = React.useState("")
   const [newProtocol, setNewProtocol] = React.useState<"tcp" | "udp">("tcp")
@@ -429,6 +437,7 @@ export function ServiceSettingsView({
         triggerType,
         watchPaths: parsedWatchPaths,
         tagPattern: cleanedTagPattern,
+        ...(notDeployed ? { nodeId: targetNodeId } : {}),
       })
       triggerFeedback("general")
     } catch (err) {
@@ -628,6 +637,26 @@ export function ServiceSettingsView({
     } finally {
       setIsSavingVolumes(false)
     }
+  }
+
+  const handleSaveContainerPort = async () => {
+    const port = Number(containerPort)
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      setContainerPortError("Container port must be between 1 and 65535.")
+      return
+    }
+    setContainerPortError(null)
+    try {
+      await updateService(service.id, { ports: [port] })
+    } catch (err) {
+      setContainerPortError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to save the container port."
+      )
+      return
+    }
+    triggerFeedback("container-port")
   }
 
   // Handle adding port mapping
@@ -1047,6 +1076,27 @@ export function ServiceSettingsView({
                   )}
                 </div>
 
+                {notDeployed && (
+                  <Field>
+                    <FieldLabel className="text-xs">Target Node</FieldLabel>
+                    <SearchableSelect
+                      aria-label="Target node"
+                      value={targetNodeId}
+                      onChange={setTargetNodeId}
+                      options={nodes
+                        .filter(
+                          (n) => !n.draining || n.id === service.targetNodeId
+                        )
+                        .map((n) => ({
+                          value: n.id,
+                          label: n.name,
+                          description: n.publicIp,
+                        }))}
+                      searchPlaceholder="Search nodes"
+                    />
+                  </Field>
+                )}
+
                 {generalSaveError && (
                   <p className="text-xs text-destructive">{generalSaveError}</p>
                 )}
@@ -1054,7 +1104,8 @@ export function ServiceSettingsView({
 
               <div className="flex items-center justify-between border-t border-border pt-4">
                 <span className="font-mono text-xs text-muted-foreground">
-                  Target Node: {targetNode?.name || service.targetNodeId}
+                  {!notDeployed &&
+                    `Target Node: ${targetNode?.name || service.targetNodeId}`}
                 </span>
                 <Button
                   type="button"
@@ -1857,6 +1908,46 @@ export function ServiceSettingsView({
                 </p>
               </div>
 
+              {!service.databaseType && (
+                <form
+                  noValidate
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    void handleSaveContainerPort()
+                  }}
+                  className="space-y-2"
+                >
+                  <Field data-invalid={Boolean(containerPortError)}>
+                    <FieldLabel htmlFor="app-port" className="text-xs">
+                      App Port
+                    </FieldLabel>
+                    <div className="flex gap-2">
+                      <Input
+                        id="app-port"
+                        type="number"
+                        value={containerPort}
+                        onChange={(e) => {
+                          setContainerPort(e.target.value)
+                          setContainerPortError(null)
+                        }}
+                        aria-invalid={Boolean(containerPortError)}
+                        className="max-w-40 font-mono text-xs"
+                      />
+                      <Button type="submit" size="sm" className="h-9 text-xs">
+                        {saveSuccess === "container-port" ? "Saved" : "Save"}
+                      </Button>
+                    </div>
+                    <FieldError className="text-xs">
+                      {containerPortError}
+                    </FieldError>
+                  </Field>
+                  <p className="text-xs text-muted-foreground">
+                    The port the app listens on inside its container.
+                    {!notDeployed && " A change applies on the next deploy."}
+                  </p>
+                </form>
+              )}
+
               <div className="space-y-3">
                 <span className="text-xs font-semibold text-foreground">
                   Active Port Forwarding
@@ -2396,7 +2487,7 @@ export function ServiceSettingsView({
                   </Button>
                 </div>
 
-                {nodes.length > 1 && (
+                {nodes.length > 1 && !notDeployed && (
                   <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <div className="text-xs font-bold text-foreground">

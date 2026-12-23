@@ -69,14 +69,17 @@ Within a few seconds the node shows as **Online** in the console.
 ## 4. Deploy your first service
 
 1. In the console, create a project, then **New Service**.
-2. Pick a source: a Git repository (branch and Dockerfile path), a
-   Compose stack, or a pre-built image such as `nginx:alpine` or
-   `ghcr.io/your-org/api:v1.0.0`.
-3. Set the port your application listens on inside the container.
-4. Click **Deploy**.
+2. Pick a source: a Git repository, a Compose stack, or a pre-built
+   image such as `nginx:alpine` or `ghcr.io/your-org/api:v1.0.0`. Give
+   the service a name, choose its node and click **Create Service**.
+   Nothing runs yet.
+3. On the page of the service, open **Service Settings → Networking &
+   Ports** and set **App Port** to the port your application listens on
+   inside the container. Add environment variables if it needs them.
+4. Click **Deploy Now**.
 
-The new container starts beside the old one and only receives traffic
-after its health check passes. Build and runtime logs stream live in
+On later deploys the new container starts beside the old one and only
+receives traffic after its health check passes. Build and runtime logs stream live in
 the console. See the [Deployments guide](/guides/deployments) for
 environment variables, private registries and rollbacks.
 

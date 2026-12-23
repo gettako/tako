@@ -70,15 +70,14 @@ DELETE FROM service_env_vars WHERE service_id = ?;
 UPDATE services SET
     status = 'unhealthy',
     updated_at = CURRENT_TIMESTAMP
-WHERE node_id = ? AND status != 'stopped'
+WHERE node_id = ? AND status NOT IN ('stopped', 'not_deployed')
 RETURNING id, project_id, node_id, name, slug, status;
 
 -- name: MarkServicesUnhealthyForOfflineNodes :many
 UPDATE services SET
     status = 'unhealthy',
     updated_at = CURRENT_TIMESTAMP
-WHERE status != 'stopped'
-  AND status != 'unhealthy'
+WHERE status NOT IN ('stopped', 'not_deployed', 'unhealthy')
   AND node_id IN (SELECT id FROM nodes WHERE status = 'offline')
 RETURNING id, project_id, node_id, name, slug, status;
 

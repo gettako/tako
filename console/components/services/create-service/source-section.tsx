@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { GitBranch, Globe, Layers, Package } from "lucide-react"
+import { GitBranch, Globe, Package } from "lucide-react"
 
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -7,15 +7,10 @@ import {
   SearchableSelect,
   type SelectOption,
 } from "@/components/ui/searchable-select"
-import {
-  sourceModesFor,
-  type GitHubAccountGroup,
-  type SourceMode,
-} from "@/lib/create-service"
+import type { GitHubAccountGroup, SourceMode } from "@/lib/create-service"
 import { cn } from "@/lib/utils"
 import { SERVICE_TYPE } from "@/types/platform"
 
-import { COMPOSE_TEMPLATES } from "./templates"
 import { choiceClass, type SectionProps } from "./shared"
 
 const GITHUB_MARK =
@@ -23,11 +18,10 @@ const GITHUB_MARK =
 
 const SOURCE_MODE_UI: Record<
   SourceMode,
-  { label: string; aria: string; icon: React.ReactNode }
+  { label: string; icon: React.ReactNode }
 > = {
   github: {
     label: "GitHub",
-    aria: "Deploy from GitHub Account",
     icon: (
       <svg
         className="size-3.5 shrink-0 fill-current"
@@ -40,13 +34,7 @@ const SOURCE_MODE_UI: Record<
   },
   public_url: {
     label: "Public URL",
-    aria: "Deploy from Public Git URL",
     icon: <Globe className="size-3.5 shrink-0" />,
-  },
-  template: {
-    label: "Template",
-    aria: "Deploy from Stack Template",
-    icon: <Layers className="size-3.5 shrink-0" />,
   },
 }
 
@@ -56,7 +44,6 @@ interface SourceSectionProps extends SectionProps {
   onRepoChange: (repo: string) => void
   onPublicUrlChange: (url: string) => void
   onImageChange: (image: string) => void
-  onTemplateChange: (id: string) => void
 }
 
 function BranchField({
@@ -103,9 +90,7 @@ export function SourceSection({
   onRepoChange,
   onPublicUrlChange,
   onImageChange,
-  onTemplateChange,
 }: SourceSectionProps) {
-  const modes = sourceModesFor(form.type)
   const currentAccount = accounts.find(
     (a) => a.username === form.selectedAccount
   )
@@ -146,16 +131,15 @@ export function SourceSection({
         >
           Source
         </h3>
-        {modes.length > 0 && (
+        {form.type !== SERVICE_TYPE.IMAGE && (
           <fieldset className="m-0 flex w-full min-w-0 gap-1.5 border-0 p-0 sm:w-auto">
             <legend className="sr-only">Source method</legend>
-            {modes.map((mode) => {
+            {(Object.keys(SOURCE_MODE_UI) as SourceMode[]).map((mode) => {
               const ui = SOURCE_MODE_UI[mode]
               return (
                 <button
                   key={mode}
                   type="button"
-                  aria-label={ui.aria}
                   aria-pressed={form.sourceMode === mode}
                   onClick={() => set({ sourceMode: mode })}
                   className={cn(
@@ -270,38 +254,6 @@ export function SourceSection({
             </FieldError>
           </Field>
           {branchField("Branch / Tag / Ref", "service-public")}
-        </div>
-      )}
-
-      {form.type === SERVICE_TYPE.COMPOSE && form.sourceMode === "template" && (
-        <div>
-          <FieldLabel className="mb-2 block text-xs">
-            Compose Stack Template
-          </FieldLabel>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {COMPOSE_TEMPLATES.map((tmpl) => (
-              <button
-                key={tmpl.id}
-                type="button"
-                aria-pressed={form.selectedComposeTemplate === tmpl.id}
-                onClick={() => onTemplateChange(tmpl.id)}
-                className={cn(
-                  "border p-2.5 text-left transition-colors",
-                  choiceClass(form.selectedComposeTemplate === tmpl.id)
-                )}
-              >
-                <div className="text-xs font-semibold text-foreground">
-                  {tmpl.title}
-                </div>
-                <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                  {tmpl.description}
-                </div>
-              </button>
-            ))}
-          </div>
-          <FieldError id="service-template-error" className="text-xs">
-            {errors.selectedComposeTemplate}
-          </FieldError>
         </div>
       )}
     </section>

@@ -206,6 +206,7 @@ func TestGitHubAppAPI(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to create service: %v", err)
 		}
+		markDeployed(t, orch, srv.ID)
 
 		pushBody := []byte(`{
 			"ref": "refs/heads/main",

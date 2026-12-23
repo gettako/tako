@@ -6,7 +6,7 @@ import {
   toApiPortMappings,
   validatePortMapping,
 } from "../lib/ports"
-import { createService, updateService } from "../services/services.service"
+import { updateService } from "../services/services.service"
 
 const originalFetch = globalThis.fetch
 
@@ -146,29 +146,8 @@ describe("multi-port TCP/UDP portMappings (#3)", () => {
       },
     ])
 
-    await createService({
-      projectId: "proj-1",
-      nodeId: "node-1",
-      name: "adguard",
-      slug: "adguard",
-      type: "image",
-      repository: "",
-      branch: "",
-      dockerfile: "",
-      image: "adguard/adguardhome:latest",
-      composeFile: "",
-      ports: [3000],
-      portMappings: mappings,
-      domains: [],
-      environmentVars: {},
-      publishToHost: false,
-      limits: { cpuCores: 1, memoryMb: 512 },
-      replicas: 1,
-    })
-
     await updateService("srv-adguard", { portMappings: mappings })
 
-    expect(captured[0].body.ports).toEqual([3000])
     expect(captured[0].body.portMappings).toEqual([
       { hostPort: 53, containerPort: 53, protocol: "udp" },
       { hostPort: 53, containerPort: 53, protocol: "tcp" },
@@ -179,6 +158,5 @@ describe("multi-port TCP/UDP portMappings (#3)", () => {
         hostIp: "127.0.0.1",
       },
     ])
-    expect(captured[1].body.portMappings).toEqual(captured[0].body.portMappings)
   })
 })

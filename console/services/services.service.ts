@@ -43,21 +43,7 @@ export interface CreateServiceInput {
   type: string
   repository: string
   branch: string
-  dockerfile: string
   image: string
-  composeFile: string
-  ports: number[]
-  portMappings?: PortMapping[]
-  domains: string[]
-  environmentVars: Record<string, string>
-  volumes?: ServiceVolume[]
-  publishToHost: boolean
-  limits: { cpuCores: number; memoryMb: number }
-  replicas: number
-  registryId?: string
-  watchPaths?: string[]
-  triggerType?: "push" | "tag"
-  tagPattern?: string
 }
 
 export interface ServiceMetricPoint {
@@ -79,56 +65,19 @@ export async function getService(id: string): Promise<ProjectService> {
   return adaptService(data)
 }
 
+/** Registers a service. It runs nothing until its first deploy. */
 export async function createService(
   input: CreateServiceInput
 ): Promise<ProjectService> {
-  const payload = {
-    projectId: input.projectId,
-    nodeId: input.nodeId,
-    name: input.name,
-    slug: input.slug,
-    type: input.type,
+  const created = await apiPost<ApiService>("/services", {
+    ...input,
     repository: input.repository
       ? normalizeRepositoryUrl(input.repository)
       : "",
-    branch: input.branch,
-    dockerfile: input.dockerfile,
-    image: input.image,
-    composeFile: input.composeFile,
-    ports: input.ports,
-    ...(input.portMappings
-      ? { portMappings: toApiPortMappings(input.portMappings) }
-      : {}),
-    domains: input.domains,
-    envVars: Object.entries(input.environmentVars).map(([key, value]) => ({
-      key,
-      value,
-      isSecret: false,
-    })),
-    ...(input.volumes
-      ? { volumes: normalizeServiceVolumes(input.volumes) }
-      : {}),
-    publishToHost: input.publishToHost,
-    // Neither has an effect on a Compose service.
-    ...(input.type === SERVICE_TYPE.COMPOSE
-      ? {}
-      : {
-          limits: {
-            cpuCores: input.limits.cpuCores,
-            memoryMb: input.limits.memoryMb,
-            swapMb: 512,
-          },
-          replicas: input.replicas,
-        }),
-    registryId: input.registryId,
-    ...(input.watchPaths !== undefined ? { watchPaths: input.watchPaths } : {}),
-    ...(input.triggerType !== undefined
-      ? { triggerType: input.triggerType }
-      : {}),
-    ...(input.tagPattern !== undefined ? { tagPattern: input.tagPattern } : {}),
-  }
-  const created = await apiPost<ApiService>("/services", payload)
-  return { ...adaptService(created), warning: created.warning }
+    // Without this the API would publish the port on the node for everyone.
+    publishToHost: false,
+  })
+  return adaptService(created)
 }
 
 export interface MoveServicePreview {

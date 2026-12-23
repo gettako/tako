@@ -14,7 +14,7 @@ import {
   SERVICE_TYPE,
   type ProjectService,
 } from "@/types/platform"
-import { activeStatusDotClass } from "@/lib/status"
+import { activeStatusDotClass, statusDotClass } from "@/lib/status"
 import { failureMessage } from "@/lib/failure"
 import { formatPortMappingDisplay } from "@/lib/ports"
 import { cn } from "@/lib/utils"
@@ -111,7 +111,9 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                       <span
                         className={cn(
                           "size-1.5",
-                          activeStatusDotClass(isRunning)
+                          service.status === SERVICE_STATUS.NOT_DEPLOYED
+                            ? statusDotClass(service.status)
+                            : activeStatusDotClass(isRunning)
                         )}
                       />
                     )}

@@ -2,15 +2,28 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store/db"
 )
 
+// maintenanceErrorStatus tells a service that has nothing to close from a node that did not do it.
+func maintenanceErrorStatus(err error) int {
+	if errors.Is(err, orchestrator.ErrNotDeployed) {
+		return http.StatusConflict
+	}
+	return http.StatusBadGateway
+}
+
 // setMaintenance closes or reopens a service on its node. When the node does not apply it, the
 // service keeps its old state: it must not look closed while visitors still reach it.
 func setMaintenance(ctx context.Context, orch *orchestrator.Orchestrator, srv db.Service, enabled bool) (*db.Service, error) {
+	if srv.Status == orchestrator.StatusNotDeployed {
+		return nil, orchestrator.ErrNotDeployed // maintenance would give it a route
+	}
 	updated, err := orch.UpdateService(ctx, srv.ID, orchestrator.UpdateServiceParams{MaintenanceMode: &enabled})
 	if err != nil {
 		return nil, err

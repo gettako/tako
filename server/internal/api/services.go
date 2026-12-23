@@ -812,7 +812,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				nodeName := ""
 				if hasNode {
 					nodeName = node.Name
-					if node.Status == "offline" && s.Status != "stopped" {
+					if node.Status == "offline" && s.Status != "stopped" && s.Status != orchestrator.StatusNotDeployed {
 						s.Status = "unhealthy"
 					}
 				}
@@ -875,7 +875,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			node, _ := orch.Queries().GetNodeByID(r.Context(), srv.NodeID)
-			if node.Status == "offline" && srv.Status != "stopped" {
+			if node.Status == "offline" && srv.Status != "stopped" && srv.Status != orchestrator.StatusNotDeployed {
 				srv.Status = "unhealthy"
 			}
 
@@ -976,6 +976,8 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				Status              string                             `json:"status"`
 				Action              string                             `json:"action"`
 				Name                *string                            `json:"name"`
+				NodeID              *string                            `json:"nodeId"`
+				Ports               *[]int32                           `json:"ports"`
 				Repository          *string                            `json:"repository"`
 				Branch              *string                            `json:"branch"`
 				CommitHash          *string                            `json:"commitHash"`
@@ -1042,7 +1044,23 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				RespondError(w, http.StatusBadRequest, "invalid replicas: must be between 1 and 20")
 				return
 			}
+			if srv.Status == orchestrator.StatusNotDeployed && (req.Status != "" || req.Action != "") {
+				RespondError(w, http.StatusConflict, orchestrator.ErrNotDeployed.Error())
+				return
+			}
 			compose := orchestrator.IsCompose(srv)
+			if req.Ports != nil {
+				if srv.Type == "database" {
+					RespondError(w, http.StatusBadRequest, "the port of a database follows its engine")
+					return
+				}
+				for _, p := range *req.Ports {
+					if p < 1 || p > 65535 {
+						RespondError(w, http.StatusBadRequest, "invalid port: must be between 1 and 65535")
+						return
+					}
+				}
+			}
 			if compose && ((req.Replicas != nil && *req.Replicas > 1) || (req.AutoScaling != nil && req.AutoScaling.Enabled != nil && *req.AutoScaling.Enabled)) {
 				RespondError(w, http.StatusBadRequest, composeReplicasMessage)
 				return
@@ -1189,12 +1207,31 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			hasConfigUpdate := req.Name != nil || req.Repository != nil || req.Branch != nil ||
 				req.CommitHash != nil || req.Dockerfile != nil || req.BuildCommand != nil || req.ComposeFile != nil ||
-				req.Image != nil || req.Replicas != nil || req.PublishToHost != nil || validatedVolumes != nil || validatedPortMappings != nil ||
+				req.Image != nil || req.Replicas != nil || req.Ports != nil || req.PublishToHost != nil || validatedVolumes != nil || validatedPortMappings != nil ||
 				validatedWatchPaths != nil || validatedTriggerType != nil || validatedTagPattern != nil ||
 				cpuPtr != nil || memPtr != nil || swapPtr != nil ||
 				req.AutoScaling != nil || req.AutoRollbackEnabled != nil || req.MaintenanceMode != nil ||
 				req.HealthCheckPath != nil || req.HealthCheckPort != nil || req.HealthCheckInterval != nil ||
 				req.HealthCheckTimeout != nil || req.HealthCheckRetries != nil || req.HealthCheckInitialDelay != nil || req.RegistryID != nil
+
+			movedNode := req.NodeID != nil && *req.NodeID != srv.NodeID
+			if movedNode {
+				_, target, ok := resolveMoveNode(w, r, orch, *req.NodeID)
+				if !ok {
+					return
+				}
+				if own, err := orch.Queries().ListServiceDomains(r.Context(), id); err != nil {
+					RespondError(w, http.StatusInternalServerError, err.Error())
+					return
+				} else if len(own) > 0 && refuseDomainWithoutIngress(w, r.Context(), orch, target.ID) {
+					return
+				}
+				if err := orch.ChangeTargetNode(r.Context(), srv, target); err != nil {
+					RespondError(w, deployErrorStatus(err), err.Error())
+					return
+				}
+				srv.NodeID = target.ID
+			}
 
 			replicasBefore := srv.Replicas
 			if hasConfigUpdate {
@@ -1208,6 +1245,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					ComposeFile:             req.ComposeFile,
 					Image:                   req.Image,
 					Replicas:                req.Replicas,
+					Ports:                   req.Ports,
 					PublishToHost:           req.PublishToHost,
 					Volumes:                 validatedVolumes,
 					PortMappings:            validatedPortMappings,
@@ -1242,14 +1280,14 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				if req.MaintenanceMode != nil && *req.MaintenanceMode != (srv.MaintenanceMode != 0) {
 					switched, err := setMaintenance(r.Context(), orch, srv, *req.MaintenanceMode)
 					if err != nil {
-						RespondError(w, http.StatusBadGateway, err.Error())
+						RespondError(w, maintenanceErrorStatus(err), err.Error())
 						return
 					}
 					srv = *switched
 				}
 
 				// Dispatch live limit update to active container
-				if !compose && (cpuPtr != nil || memPtr != nil || swapPtr != nil) {
+				if !compose && srv.Status != orchestrator.StatusNotDeployed && (cpuPtr != nil || memPtr != nil || swapPtr != nil) {
 					cpuVal := srv.CpuLimit
 					if cpuPtr != nil {
 						cpuVal = *cpuPtr
@@ -1428,7 +1466,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				audit(performed, nil)
 			}
 			changed := []string{}
-			for part, sent := range map[string]bool{"settings": hasConfigUpdate, "environment": req.EnvVars != nil, "domains": req.Domains != nil} {
+			for part, sent := range map[string]bool{"settings": hasConfigUpdate, "node": movedNode, "environment": req.EnvVars != nil, "domains": req.Domains != nil} {
 				if sent {
 					changed = append(changed, part)
 				}
@@ -1494,7 +1532,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 			updated, err := setMaintenance(r.Context(), orch, srv, req.Enabled)
 			if err != nil {
-				RespondError(w, http.StatusBadGateway, err.Error())
+				RespondError(w, maintenanceErrorStatus(err), err.Error())
 				return
 			}
 
@@ -1678,7 +1716,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 			points := make([]ServiceMetricItem, 0, count+1)
 
-			if srv.Status == "stopped" && !hasLatest {
+			if (srv.Status == "stopped" || srv.Status == orchestrator.StatusNotDeployed) && !hasLatest {
 				for i := count; i >= 0; i-- {
 					t := now.Add(-time.Duration(i) * step)
 					points = append(points, ServiceMetricItem{

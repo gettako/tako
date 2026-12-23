@@ -147,6 +147,11 @@ func TestServiceDeployTriggers_CRUDAndWebhookFlow(t *testing.T) {
 		t.Fatalf("unexpected tag service response: %+v", tagSvc)
 	}
 
+	// Pushes do nothing before the first deploy.
+	if _, err := orch.DB().Exec("UPDATE services SET status = 'healthy'"); err != nil {
+		t.Fatal(err)
+	}
+
 	// 4. PATCH invalid triggerType -> 400; valid PATCH persists
 	badPatch, _ := json.Marshal(map[string]any{"triggerType": "invalid"})
 	wBadPatch := httptest.NewRecorder()

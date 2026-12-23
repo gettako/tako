@@ -372,12 +372,13 @@ func (e *Executor) ExecuteDeployWithCallback(
 		if isDatabaseWorkload(targetImage, req.GetEnvVars()) {
 			endpoint.Aliases = []string{docker.StableHost(serviceName)}
 			var err error
-			if databaseEngine(targetImage, req.GetEnvVars()) == enginePostgres {
+			engine := databaseEngine(targetImage, req.GetEnvVars())
+			if engine == enginePostgres {
 				if pgData, err = e.postgresDataDir(ctx, targetImage, req.GetEnvVars()); err != nil {
 					sendLog("Deploy", fmt.Sprintf("Notice: %v. Using the volume path of PostgreSQL 17 and earlier", err), false)
 				}
 			}
-			if anonymousVolumes, err = e.anonymousDataVolumes(ctx, req.GetServiceId(), serviceName); err != nil {
+			if anonymousVolumes, err = e.anonymousDataVolumes(ctx, req.GetServiceId(), serviceName, databaseDataTarget(engine, pgData)); err != nil {
 				sendLog("Deploy", fmt.Sprintf("Error: %v", err), true)
 				return err
 			}
@@ -952,7 +953,7 @@ type volumeMountSpec struct {
 
 // buildContainerBinds assembles Docker HostConfig.Binds from explicit service volume mounts
 // (_TAKO_VOLUMES) and engine-default database data volumes without duplicating explicit targets.
-// anonymousVolumes hold the data of a database that has no data volume, by mount path.
+// anonymousVolumes are the ones the current container of a database uses, by mount path.
 func buildContainerBinds(serviceName, targetImage string, envVars map[string]string, pgData string, anonymousVolumes map[string]string) []string {
 	var binds []string
 	declaredTargets := make(map[string]bool)
