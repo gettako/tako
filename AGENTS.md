@@ -36,6 +36,12 @@ GitHub Issues via `gh` CLI.
 
 Canonical five-role triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`).
 
+### Release titles
+
+- Patch: `Tako vX.Y.Z`, nothing else.
+- Minor or milestone: `Tako vX.Y.0 — one theme`, at most four words, no comma list.
+- Write "Tako", not "TAKO". Details go in the body.
+
 ### Domain docs
 
 Single-context domain modeling.
