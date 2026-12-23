@@ -38,8 +38,8 @@ Canonical five-role triage labels (`needs-triage`, `needs-info`, `ready-for-agen
 
 ### Release titles
 
-- Patch: `Tako vX.Y.Z`, nothing else.
-- Minor or milestone: `Tako vX.Y.0 — one theme`, at most four words, no comma list.
+- Every release, minor ones too: `Tako vX.Y.Z`, nothing else.
+- One exception: `Tako v0.6.0 — feature freeze` keeps its text, as a reminder of the freeze.
 - Write "Tako", not "TAKO". Details go in the body.
 
 ### Domain docs
