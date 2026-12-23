@@ -125,7 +125,7 @@ export function MobileNavigation({
               </div>
               <ExternalLink className="size-3.5 text-muted-foreground/60" />
             </a>
-            <NavVersion onClick={onClose} />
+            <NavVersion onClick={onClose} className="text-sm" />
           </div>
         </nav>
       </div>
