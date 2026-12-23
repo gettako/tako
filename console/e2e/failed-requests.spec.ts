@@ -448,6 +448,49 @@ test("the last backup plan can be removed", async ({ page }) => {
   expect(plans).toEqual([])
 })
 
+// #382: the schedule was stored with every plan, but the console said there was none.
+test("a backup plan shows its schedule and can change it", async ({ page }) => {
+  let plans: Record<string, unknown>[] = [
+    {
+      id: "plan-1",
+      name: "Nightly",
+      enabled: true,
+      cronSchedule: "0 2 * * *",
+      retentionDays: 14,
+      targetContainer: "tako-app-db",
+      databaseType: "postgres",
+      destinationBucketId: "",
+      prefix: "",
+      lastBackupAt: new Date(Date.now() - 7_200_000).toISOString(),
+      lastBackupStatus: "failed",
+    },
+  ]
+  await page.route("**/api/v1/services/*/backup", (route) => {
+    if (route.request().method() === "PUT") {
+      plans = route.request().postDataJSON()
+    }
+    return route.fulfill({ json: plans })
+  })
+  await page.goto(servicePage)
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
+  const row = page.getByRole("row", { name: /Nightly/ })
+  await expect(row).toContainText("0 2 * * * UTC, keep 14 days")
+  await expect(row).toContainText("Failed, 2h ago")
+
+  await page.getByTitle("Edit Configuration").click()
+  await page.getByLabel("Cron Schedule (UTC)").fill("30 4 * * *")
+  await page.getByLabel("Keep Backups (days)").fill("3")
+  await page.getByLabel("Run on this schedule").uncheck()
+  await page.getByRole("button", { name: "Save Backup Plan" }).click()
+  await expect(row).toContainText("Off")
+  expect(plans[0]).toMatchObject({
+    enabled: false,
+    cronSchedule: "30 4 * * *",
+    retentionDays: 3,
+  })
+})
+
 // #324: snapshots that are only in an unreadable bucket were missing without a word.
 test("an unreadable bucket is named next to the snapshot list", async ({
   page,

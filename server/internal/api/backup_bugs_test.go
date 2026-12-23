@@ -204,7 +204,7 @@ func TestServiceBackupReportsWhatHappened(t *testing.T) {
 	}
 	var mu sync.Mutex
 	var command string
-	result := execResult("-- dump", 0)
+	result := dumpResult("-- dump")
 	rig.agent(func(task *takov1.MasterTask) *takov1.AgentTaskResult {
 		mu.Lock()
 		defer mu.Unlock()
@@ -232,7 +232,7 @@ func TestServiceBackupReportsWhatHappened(t *testing.T) {
 		t.Fatalf("save plan = %d %s", code, body)
 	}
 
-	for name, res := range map[string]*takov1.AgentTaskResult{"failed": execResult("", 2), "empty": execResult("", 0)} {
+	for name, res := range map[string]*takov1.AgentTaskResult{"failed": execResult("", 2), "empty": dumpResult(""), "silent": execResult("", 0), "cut off": execResult("9\nLS0gZHU=\n", 0)} {
 		mu.Lock()
 		result = res
 		mu.Unlock()

@@ -36,12 +36,12 @@ VACUUM INTO '/data/backups/temp-<snapshot-id>.db'
 
 ## See whether backups are current
 
-The dashboard shows the age of the last cluster snapshot and of the last volume backup of each service, and where they are stored. The ages come from the backups themselves. It flags:
+The dashboard shows the age of the last cluster snapshot and of the last volume and database backups of each service, and where they are stored. The ages come from the backups themselves. It flags:
 
 - a scheduled backup that failed
 - a schedule under which nothing has succeeded yet
 - a cluster snapshot older than 48 hours, or 8 days on a weekly schedule
-- a volume backup that missed its scheduled time by more than an hour
+- a volume or database backup that missed its scheduled time by more than an hour
 - a snapshot whose S3 upload failed
 
 ---
@@ -63,6 +63,18 @@ You can delete a snapshot from the same page, except the newest one and the one 
   variables inside it stay encrypted, but service settings, user accounts and
   other variables can be read.
 </Warning>
+
+---
+
+## Back up a database
+
+Add a plan under **Service Settings → Backups & S3 Storage** of the service. A plan dumps PostgreSQL, MySQL, MariaDB, Redis, Valkey or MongoDB with the tools inside the container and stores the archive on the master, plus a copy in S3 if a bucket is configured.
+
+- **Schedule**: five cron fields in UTC. If the node is offline at that time, the backup runs once it is back. **Run** takes one right away.
+- **Retention**: archives older than the number of days you set are deleted, from the master and from S3. The newest archive of a plan always stays, and so do archives made with v0.6.3 or earlier.
+- **Size**: a dump has to finish within 5 minutes, needs free space in `/tmp` of the container and passes through the memory of the master. For a large database, back up its volume.
+
+A dump that fails or is empty counts as a failed backup and fires the **Backup failed** [alert](/guides/monitoring#alerts). Each archive has the dump and a `service-manifest.json` with the settings of the service. There is no restore button: load the dump with `psql`, `mysql` or `mongorestore --archive`, or start Redis with the `dump.rdb` in its data directory.
 
 ---
 

@@ -465,6 +465,7 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 
 	// Delete in child-to-parent reverse dependency order to respect foreign key constraints
 	deleteTables := []string{
+		"service_backups",
 		"service_volume_backups",
 		"service_volume_backup_configs",
 		"cron_job_runs",
@@ -514,6 +515,7 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		"service_ops",
 		"service_volume_backup_configs",
 		"service_volume_backups",
+		"service_backups",
 		"cron_jobs",
 		"cron_job_runs",
 		"deployments",
@@ -555,6 +557,7 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 	}
 
 	failInterruptedVolumeBackups(ctx, orch)
+	failInterruptedServiceBackups(ctx, orch)
 
 	// The restored catalog is as old as the snapshot, so the current one stays. The restored one
 	// only adds what it knows about archives this server found in the bucket.
