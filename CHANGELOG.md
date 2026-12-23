@@ -22,6 +22,7 @@ Bug fix release: database backups run on their schedule, databases show addresse
 
 **Not tested yet**
 - The three database fixes #387, #388 and #390 on a cluster. They were tested in a fresh Ubuntu 24.04 container.
+- The console changes of #394 on a live cluster. They were tested with automated browser tests.
 - A reboot of the host with the smaller agent image.
 - Running on ARM64. The images are built for it, but no ARM64 node has been tested.
 - The new installer on a server with a real domain and a Let's Encrypt certificate. It was tested in a fresh Ubuntu 24.04 container.
@@ -34,6 +35,10 @@ Bug fix release: database backups run on their schedule, databases show addresse
 - **After an install, you open the console through an SSH tunnel or a domain.** The installer prints `http://localhost:3000` with the `ssh -L` command to run on your computer, and where to set a domain. By default the console still listens only on the master itself, and the bare IP still answers 404. (#374)
 - **Running the installer again on a master keeps the route of the console domain.** It used to overwrite it. (#374)
 - **The tab and the settings section of a service are part of its address.** Reload, shared links, Back and Forward keep them. Before, every reload went back to the overview. (#372)
+- **Pruning, updating and restarting on the page of a node ask first.** Prune and Update agent have their own buttons now, and actions that only admins may use are hidden from others. (#394)
+- The header of the Live page is one line. It showed the node status twice and had two pause and two full screen buttons. (#394)
+- The console shows the free disk space of a node and of the cluster, and the running version at the foot of the navigation. (#394)
+- The terminal of a service shows user, host and folder in color. Update the agent on the node to get it. (#394)
 - The agent and console images are smaller: 99 MB instead of 128, and 166 MB instead of 212, unpacked on amd64. The agent image no longer has the `docker` command in it. (#375)
 
 ### Fixed
@@ -43,6 +48,9 @@ Bug fix release: database backups run on their schedule, databases show addresse
 - **PostgreSQL without a version deploys.** Since version 18 it keeps its data in another folder. Data of an older major version is not upgraded: that deploy fails and the old version keeps running. (#387)
 - **Databases such as pgvector and TimescaleDB keep their data.** With an image name Tako did not know, every deploy started an empty database, or failed its health check. The next deploy uses the data of the running container. (#388)
 - **The connection string of a database works.** It showed the public IP of the node, where nothing listens. (#383)
+- **Usage bars and the steps of a deployment can be seen in dark mode.** They had the color of the page. (#394)
+- **Hiding the log on the Live page no longer freezes the map.** The full-screen map stopped the requests that the map and the figures are read from. (#394)
+- The page of a service says when it has no CPU or memory limit, and shows the memory limit of a Compose stack. The line was empty. (#394)
 - **Git submodules are fetched.** One that cannot be fetched fails the deploy with the reason. (#381)
 - **The installer no longer prints an address that answers 404.** It printed `http://<server-ip>`. (#374)
 - **Running the installer again no longer opens the console on every host.** The route it wrote also answered on the bare IP, over plain HTTP, until the server restarted. (#374)
