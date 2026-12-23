@@ -12,7 +12,6 @@ description: "Install the TAKO master, add an agent node, and deploy your first 
 - Ports:
   - `80/tcp` and `443/tcp` on every node that serves traffic (Traefik). An agent node can
     join without them using `--no-traefik`; see [Managing Nodes](/guides/nodes).
-  - `3000/tcp` on the master for the console, until you put it behind a domain
   - `50051/tcp` on the master for agents. The connection is mutual TLS,
     but limit it to your agent node IPs or a private network where you can.
 
@@ -39,9 +38,17 @@ URL and the admin credentials. Save the password; it is shown once.
 
 ## 2. Open the console
 
-Go to `http://<SERVER_IP>:3000` and sign in with the admin account from
-the installer. You should see the master node online with live CPU, RAM
-and network metrics.
+The console listens only on the master itself until you give it a domain.
+Open an SSH tunnel from your computer:
+
+```bash
+ssh -L 3000:127.0.0.1:3000 root@<SERVER_IP>
+```
+
+Then go to `http://localhost:3000` and sign in with the admin account from
+the installer. To reach it without the tunnel, set a domain in
+**Settings → Cluster Domain**. You should see the master node online with
+live CPU, RAM and network metrics.
 
 ## 3. Add an agent node (optional)
 
