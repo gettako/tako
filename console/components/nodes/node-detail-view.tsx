@@ -309,7 +309,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               </div>
             </div>
 
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <div className="tk-dotted mt-1.5 gap-y-1 text-xs text-muted-foreground">
               {isAdmin ? (
                 <button
                   type="button"
@@ -324,7 +324,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               ) : (
                 <span>{node.location.city || node.location.name}</span>
               )}
-              <span>•</span>
               <div className="flex items-center gap-1 font-mono">
                 <span>IP:</span>
                 <span className="text-foreground">{node.ipAddress}</span>
@@ -346,12 +345,10 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   )}
                 </Button>
               </div>
-              <span>•</span>
               <span className="inline-flex items-center gap-1.5 font-mono">
                 <OsIcon os={node.os} className="size-3.5" />
                 {node.os}
               </span>
-              <span>•</span>
               <span className="font-mono">Uptime: {node.uptime}</span>
             </div>
           </div>
