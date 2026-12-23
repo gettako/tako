@@ -9,7 +9,22 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-23 (sixth wave, low audit fixes),
+Latest partial pass: 2026-12-23 (benchmark follow-ups), leader node
+running the slim images from PR #379 (agent without the Docker CLI,
+standalone `docker-compose` v2.27.0 answering inside the agent,
+console without npm or sharp, Node v22.24.0; compressed image sizes
+about 34 MB agent and 61 MB console). Bare-IP HTTP on the leader
+answers 404 from Traefik and the console answers on loopback, as
+PR #378 intends; the installer output itself was not re-run on a
+fresh host. The idle benchmark page from PR #376 is live at
+docs.gettako.dev/benchmark with the measured numbers and caveats.
+Notifications form retested live with a dummy Discord webhook:
+direct-open of `/settings#notifications` showed the stored value,
+Save without changes kept it across a reload, then the dummy was
+removed and notifications turned back off; the PR #361 finding does
+not reproduce on current code. Not covered: host reboot from the
+slim agent and a fresh git deploy, both waiting on a disposable
+host. Before that, 2026-12-23 (sixth wave, low audit fixes),
 leader server on `nightly+378f170` with agents updated past the old
 worker build, covering PR #368 and #370 (15 closed low issues), then
 `cbbd940` deployed the same morning: server, console and agent
