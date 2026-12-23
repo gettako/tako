@@ -9,16 +9,50 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Needs a live retest: creating a service without deploying it (#397), the
-Compose modal without templates (#396), the volumes MongoDB and other
-images declare across a redeploy (#395), and the thinning of
-`node_metrics` on the production database (#375).
+Needs a live retest: the create modal and the new service screens in a
+real browser, light and dark, desktop and phone width (#396, #397),
+and whether `node_metrics` stays at its new size over 24 hours (#375).
 Also: the console changes of #394 (node page actions and
 confirmations, limits on the service page, Live header with the log
 hidden and in full screen, version in the navigation, terminal prompt).
 So far only browser tests with a mocked API, and the prompt in local
 Alpine, BusyBox, PostgreSQL and MariaDB containers.
-Latest partial pass: 2026-12-23 (fixes for #387, #388 and #390 on the
+Latest partial pass: 2026-12-24 (PR #398, `082584e`, on the cluster),
+whole cluster updated by OTA from `9f7574d` after a manual snapshot
+(`snap-1798051688809`), disposable `lt-pr398` project, services,
+volumes, DNS record and repository removed after with the production
+count unchanged at 20. Pass: only the two services that had never
+deployed (`test-placeholder`, `lihat-placeholder`) became
+`not_deployed`; every other production service kept its status, node
+and leader container ID, and production domains answered as before
+(`v4.siopen.my.id` was 500 before and after). A new Application
+service was `not_deployed` in the API list and detail, with no
+container, no deployment and only the placeholder page on its domain;
+start, stop and restart answered 409. A push before the first deploy
+reached the GitHub webhook (200) and created no deployment or
+container; the delivery body in GitHub was not read. Changing the
+node, setting App Port 18080, an env var and a domain all saved while
+still undeployed. The first explicit deploy ran on the newly chosen
+node, answered through the domain with the env var, and the next push
+auto-deployed; changing the node afterwards answered 409. Image and
+Compose (public URL) services likewise created undeployed and then
+deployed live. Cancelling a first deploy returned the service to
+`not_deployed` and its node could still be changed. MongoDB kept
+`tako-data-lt-pr398-mongo` at `/data/db` and the same anonymous volume
+at `/data/configdb` across two redeploys, with a marker document and a
+marker file intact and one container running (#395); PostgreSQL kept
+its named volume and marker row across two redeploys. `node_metrics`
+fell from 513,540 rows to 53,043 as the new server started, with no
+retention error in the log; afterwards each node held about 7,190
+samples younger than 6 hours, at most one row per minute older than
+7 hours, and nothing older than 7 days. The database file stayed
+88,748,032 bytes while free pages rose from 0 to about 16,500. Graph
+data for node and cluster at 15m, 1h, 6h, 24h and 7d had no holes
+(largest gap 104 s, in the 7d cluster series). Not tested: the modal
+and screens in a browser (light, dark, phone width, screenshots), a
+service originally created from a Compose template (none could be
+identified), the GitHub delivery body, and the 24-hour `node_metrics`
+size, which is still to be measured. Before that, 2026-12-23 (fixes for #387, #388 and #390 on the
 cluster), disposable `lt-` project and database services on the aarch64
 leader after a cluster snapshot, removed after with the production count
 unchanged at 20. The cluster was on `nightly+c880e93` when the snapshot
