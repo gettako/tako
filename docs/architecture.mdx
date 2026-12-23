@@ -153,5 +153,7 @@ about 160 MiB. An agent node adds roughly 10 MiB for TAKO itself, plus
 Traefik. Your applications need whatever they need on top; builds are the
 main CPU and memory spike, and they run on the node being deployed to.
 
-These are one cluster's numbers on one date, not a benchmark. Measure
-your own with `docker stats` after installing.
+These are one cluster's numbers on one date, not a benchmark. A fresh
+install without applications uses less; the [idle benchmark](/benchmark)
+measures that next to Dokploy, Deplo and Coolify. Measure your own with
+`docker stats` after installing.
