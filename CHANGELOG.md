@@ -13,6 +13,11 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 
 ### Changed
 - **The tab and the settings section of a service are part of its address.** Reload, shared links, Back and Forward keep them. Before, every reload went back to the overview. (#372)
+- The agent and console images are smaller: 99 MB instead of 128, and 166 MB instead of 212. The agent image no longer has the `docker` command in it. (#375)
+
+### Fixed
+- **The installer prints a console address that opens.** It printed `http://<server-ip>`, which answered 404. It now prints the SSH tunnel command and where to set a domain. (#374)
+- **Running the installer again on a master no longer opens the console on every host.** It replaced the domain route with one that also answered on the bare IP, over plain HTTP, until the server restarted. (#374)
 
 ## [0.6.3] - 2026-12-23
 
