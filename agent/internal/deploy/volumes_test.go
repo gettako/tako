@@ -82,7 +82,7 @@ func TestExecutorDeduplicatesExplicitDBVolumeMount(t *testing.T) {
 
 	binds := buildContainerBinds("mydb", "postgres:16-alpine", map[string]string{
 		"_TAKO_VOLUMES": string(volsJSON),
-	})
+	}, "", nil)
 
 	if len(binds) != 2 {
 		t.Fatalf("expected exactly 2 binds (auto postgres volume deduplicated), got %v", binds)

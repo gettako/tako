@@ -56,13 +56,8 @@ func (e *Executor) settleCompose(ctx context.Context, projectName string, env ma
 		} else {
 			stable = 0
 			if problem.final || i >= budget {
-				// The master stops reading at the first error, so the output goes first.
 				if problem.container != "" {
-					out, err := e.dockerCli.ContainerLogs(ctx, problem.container, 20)
-					if err != nil {
-						out = fmt.Sprintf("(could not be read: %v)", err)
-					}
-					sendLog("Health check", fmt.Sprintf("Last output of %s:\n%s", problem.container, strings.TrimSpace(out)), false)
+					e.sendLastOutput(ctx, problem.container, sendLog)
 				}
 				sendLog("Health check", "Health check FAILED: "+problem.reason, true)
 				return fmt.Errorf("compose stack did not stay up: %s", problem.reason)
@@ -74,6 +69,16 @@ func (e *Executor) settleCompose(ctx context.Context, projectName string, env ma
 		case <-time.After(interval):
 		}
 	}
+}
+
+// sendLastOutput logs the end of what a failed container printed. Call it before logging the error:
+// the master stops reading at the first one.
+func (e *Executor) sendLastOutput(ctx context.Context, name string, sendLog func(step, msg string, isError bool)) {
+	out, err := e.dockerCli.ContainerLogs(ctx, name, 20)
+	if err != nil {
+		out = fmt.Sprintf("(could not be read: %v)", err)
+	}
+	sendLog("Health check", fmt.Sprintf("Last output of %s:\n%s", name, strings.TrimSpace(out)), false)
 }
 
 // findComposeProblem looks at the project once. restarts carries the restart counts between calls;
