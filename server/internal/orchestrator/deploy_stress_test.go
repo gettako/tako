@@ -43,18 +43,23 @@ func TestDeployStress_ConcurrentEnvRollbackAndManualDeploy(t *testing.T) {
 	}
 	wg.Wait()
 
-	// Wait until all queued/building/deploying records for this service settle.
+	// Wait until all records of this service settle. A finished deployment turns live a few queries
+	// before the previous one is superseded and the service takes its commit.
 	deadline := time.Now().Add(15 * time.Second)
 	for time.Now().Before(deadline) {
 		deps, err := orch.Queries().ListDeploymentsByService(ctx, svcID)
 		if err == nil {
-			active := 0
+			active, live := 0, 0
 			for _, d := range deps {
-				if d.Status == "queued" || d.Status == "building" || d.Status == "deploying" {
+				switch d.Status {
+				case "queued", "building", "deploying":
 					active++
+				case "live":
+					live++
 				}
 			}
-			if active == 0 && atomic.LoadInt32(&agent.running) == 0 {
+			srv, err := orch.Queries().GetServiceByID(ctx, svcID)
+			if err == nil && active == 0 && live == 1 && srv.CommitHash == agent.Serving() && atomic.LoadInt32(&agent.running) == 0 {
 				break
 			}
 		}

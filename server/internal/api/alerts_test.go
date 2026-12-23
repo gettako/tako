@@ -221,6 +221,8 @@ func TestBackupAlerts(t *testing.T) {
 // #296: turning a schedule off ends its alerts, but nothing was backed up.
 func TestTurningABackupScheduleOffIsNoRecovery(t *testing.T) {
 	rig := newAlertRig(t)
+	// The test moves the clock by more than two hours, which must not pass the 03:00 of the plans below.
+	rig.now = rig.now.Truncate(24 * time.Hour).Add(12 * time.Hour)
 	silent := func(rules ...string) {
 		t.Helper()
 		rig.expect(rig.run(3))
