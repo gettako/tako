@@ -30,6 +30,7 @@ import {
   serviceSettingsTabs,
 } from "@/components/services/service-settings-tabs"
 import { Checkbox } from "@/components/ui/checkbox"
+import { formatRelativeTime } from "@/lib/adapters"
 import { Button } from "@/components/ui/button"
 import { CodeEditor } from "@/components/ui/code-editor"
 import {
@@ -166,6 +167,19 @@ const domainRouteSchema = z.object({
   port: z.string().trim().min(1, "Select a target port."),
   entryPoint: z.string().trim().min(1, "Select an entry point."),
 })
+
+const BACKUP_RUN_LABEL: Record<string, string> = {
+  completed: "Done",
+  local_only: "Done, local only",
+  failed: "Failed",
+}
+
+function lastBackupRun(plan: ServiceBackupConfig): string {
+  if (!plan.lastBackupStatus) return "Never run"
+  const status =
+    BACKUP_RUN_LABEL[plan.lastBackupStatus] ?? plan.lastBackupStatus
+  return `${status}, ${formatRelativeTime(plan.lastBackupAt).toLowerCase()}`
+}
 
 export function ServiceSettingsView({
   service,
@@ -2142,8 +2156,8 @@ export function ServiceSettingsView({
                     Database & Container Backups
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Manual database dumps to S3 or local disk. These run only
-                    when you press Run; there is no schedule.
+                    Database dumps to S3 or local disk, on a schedule or when
+                    you press Run.
                   </p>
                 </div>
                 <Button
@@ -2190,8 +2204,7 @@ export function ServiceSettingsView({
                     No backup plans configured
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Create a backup target, then run it whenever you need a
-                    dump.
+                    Add a plan to dump the database on a schedule.
                   </p>
                   <Button
                     type="button"
@@ -2212,6 +2225,7 @@ export function ServiceSettingsView({
                         <tr>
                           <th className="px-3 py-3 font-medium">Last run</th>
                           <th className="px-3 py-3 font-medium">Plan Name</th>
+                          <th className="px-3 py-3 font-medium">Schedule</th>
                           <th className="px-3 py-3 font-medium">
                             Container & Type
                           </th>
@@ -2240,13 +2254,26 @@ export function ServiceSettingsView({
                               className="transition-colors hover:bg-muted/20"
                             >
                               <td className="px-3 py-3 text-muted-foreground">
-                                {plan.lastBackupStatus || "never run"}
+                                {lastBackupRun(plan)}
                               </td>
 
                               <td className="px-3 py-3 font-semibold text-foreground">
                                 <div className="flex items-center gap-1.5">
                                   <span>{plan.name}</span>
                                 </div>
+                              </td>
+
+                              <td className="px-3 py-3 text-muted-foreground">
+                                {plan.enabled ? (
+                                  <>
+                                    <span className="font-mono text-foreground">
+                                      {plan.cronSchedule}
+                                    </span>{" "}
+                                    UTC, keep {plan.retentionDays} days
+                                  </>
+                                ) : (
+                                  "Off"
+                                )}
                               </td>
 
                               <td className="px-3 py-3 font-mono text-xs">
@@ -2848,8 +2875,7 @@ export function ServiceSettingsView({
               </span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Configure the container target, database dump options, and S3
-              destination. Backups run manually.
+              Choose what to dump, when, and where to keep it.
             </DialogDescription>
           </DialogHeader>
 
@@ -2940,7 +2966,7 @@ export function ServiceSettingsView({
                       },
                       {
                         value: "none",
-                        label: "None (Config & Volumes only)",
+                        label: "None (service settings only)",
                         description: "Metadata snapshot without db dump",
                       },
                     ]}
@@ -3020,6 +3046,59 @@ export function ServiceSettingsView({
                     searchPlaceholder="Search S3 buckets..."
                   />
                 </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="backup-cron" className="text-xs">
+                    Cron Schedule (UTC)
+                  </FieldLabel>
+                  <Input
+                    id="backup-cron"
+                    value={editingPlan.cronSchedule}
+                    onChange={(e) =>
+                      setEditingPlan({
+                        ...editingPlan,
+                        cronSchedule: e.target.value,
+                      })
+                    }
+                    placeholder="0 2 * * *"
+                    required
+                    className="font-mono text-xs"
+                  />
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="backup-retention" className="text-xs">
+                    Keep Backups (days)
+                  </FieldLabel>
+                  <Input
+                    id="backup-retention"
+                    type="number"
+                    min={1}
+                    max={3650}
+                    value={editingPlan.retentionDays || ""}
+                    onChange={(e) =>
+                      setEditingPlan({
+                        ...editingPlan,
+                        retentionDays: Number(e.target.value),
+                      })
+                    }
+                    required
+                    className="font-mono text-xs"
+                  />
+                </Field>
+
+                <label className="flex items-center gap-2 text-xs sm:col-span-2">
+                  <Checkbox
+                    checked={editingPlan.enabled}
+                    onChange={(e) =>
+                      setEditingPlan({
+                        ...editingPlan,
+                        enabled: e.target.checked,
+                      })
+                    }
+                  />
+                  Run on this schedule
+                </label>
               </div>
 
               {backupPlanError && (

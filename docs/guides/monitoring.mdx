@@ -109,7 +109,7 @@ page:
 | Node memory is full | Memory use stays at 90% or more for 10 minutes |
 | Node is offline | The agent has not reported for 5 minutes |
 | Service is down | For 5 minutes, a service has no running container, keeps restarting or fails its health check |
-| Backup failed | A scheduled cluster snapshot or volume backup failed, or its S3 upload did |
+| Backup failed | A cluster snapshot, volume backup or database backup failed, or the S3 upload of a snapshot or database backup did |
 | Backup is overdue | A scheduled backup did not happen |
 
 TAKO checks once a minute. A rule needs three readings in a row to fire and

@@ -6998,6 +6998,7 @@ components:
           type: boolean
         cronSchedule:
           type: string
+          description: When an enabled plan runs, in UTC. Five cron fields or an alias such as `@daily`.
           example: 0 2 * * *
         targetContainer:
           type: string
@@ -7009,6 +7010,7 @@ components:
           type: string
         retentionDays:
           type: integer
+          description: Archives of the plan older than this are deleted, except the newest one.
         destinationBucketId:
           type: string
         prefix:
@@ -7018,6 +7020,11 @@ components:
           format: date-time
         lastBackupStatus:
           type: string
+          description: '`completed` with a copy in S3, `local_only` without one, or `failed`'
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the schedule was last set or turned on or off. Set by the server, like the last backup.
     ServiceHealthHistory:
       type: object
       required:

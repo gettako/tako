@@ -2,7 +2,9 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -56,9 +58,22 @@ func handleBackupStatus(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusInternalServerError, "could not read the volume backups")
 			return
 		}
+		databases, err := databaseBackupHealth(r.Context(), orch, now)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, "could not read the database backups")
+			return
+		}
+		services := volumes
+		for _, d := range databases {
+			if i := slices.IndexFunc(volumes, func(v ServiceBackupHealth) bool { return v.ServiceID == d.ServiceID }); i >= 0 {
+				services[i].BackupHealth = worseBackup(services[i].BackupHealth, d.BackupHealth)
+			} else {
+				services = append(services, d)
+			}
+		}
 		RespondJSON(w, http.StatusOK, map[string]any{
 			"snapshot": snapshotHealth(r.Context(), orch, now),
-			"services": volumes,
+			"services": services,
 		})
 	}
 }
@@ -249,10 +264,109 @@ func missedVolumeBackup(cron, since string, now time.Time) bool {
 		last = oldest // every plan runs at least monthly
 	}
 	// A backup finishes a little after the minute it was due, so the due time before it is not missed.
-	for t := last.UTC().Truncate(time.Minute).Add(time.Minute); t.Before(now.Add(-time.Hour)); t = t.Add(time.Minute) {
+	return cronMatchedBetween(cron, last, now.Add(-time.Hour-time.Nanosecond))
+}
+
+// cronMatchedBetween says whether a minute after since, up to and including until, matches.
+func cronMatchedBetween(cron string, since, until time.Time) bool {
+	if oldest := until.AddDate(0, 0, -35); since.Before(oldest) {
+		since = oldest
+	}
+	for t := since.UTC().Truncate(time.Minute).Add(time.Minute); !t.After(until); t = t.Add(time.Minute) {
 		if matchesVolumeBackupCron(cron, t) {
 			return true
 		}
 	}
 	return false
+}
+
+// databaseBackupHealth reports each service that has a database backup plan, as healthy as its worst one.
+func databaseBackupHealth(ctx context.Context, orch *orchestrator.Orchestrator, now time.Time) ([]ServiceBackupHealth, error) {
+	services, err := servicesWithBackupPlans(ctx, orch)
+	if err != nil {
+		return nil, err
+	}
+	out := []ServiceBackupHealth{}
+	for _, srv := range services {
+		plans, err := loadServiceBackupConfigs(ctx, orch, srv.ID)
+		if errors.Is(err, errUnreadablePlans) {
+			out = append(out, ServiceBackupHealth{srv.ID, srv.Name, srv.ProjectID, BackupHealth{
+				State: backupFailed, Scheduled: true, failing: true, Error: err.Error()}})
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		var health *BackupHealth
+		for _, p := range plans {
+			h, err := databasePlanHealth(ctx, orch, srv.ID, p, now)
+			if err != nil {
+				return nil, err
+			}
+			if !p.Enabled && h.LastSuccessAt == "" {
+				continue
+			}
+			if health != nil {
+				h = worseBackup(*health, h)
+			}
+			health = &h
+		}
+		if health != nil {
+			out = append(out, ServiceBackupHealth{srv.ID, srv.Name, srv.ProjectID, *health})
+		}
+	}
+	return out, nil
+}
+
+func databasePlanHealth(ctx context.Context, orch *orchestrator.Orchestrator, serviceID string, p ServiceBackupConfig, now time.Time) (BackupHealth, error) {
+	h := BackupHealth{Scheduled: p.Enabled}
+	last := func(statuses string) (status, at, bucket, message string, err error) {
+		err = orch.DB().QueryRowContext(ctx, `
+			SELECT status, completed_at, s3_bucket_id, error_message FROM service_backups
+			WHERE service_id = ? AND plan_id = ? AND status IN (`+statuses+`) ORDER BY rowid DESC LIMIT 1`, serviceID, p.ID).
+			Scan(&status, &at, &bucket, &message)
+		if errors.Is(err, sql.ErrNoRows) {
+			err = nil
+		}
+		return
+	}
+	latest, latestAt, _, latestError, err := last("'completed', 'failed'")
+	if err != nil {
+		return h, err
+	}
+	_, okAt, bucket, copyError, err := last("'completed'")
+	if err != nil {
+		return h, err
+	}
+	if latest == "" { // the plan may have run before runs were recorded
+		if latest, latestAt = p.LastBackupStatus, p.LastBackupAt; latest != "failed" {
+			okAt = latestAt
+		}
+	}
+	h.LastSuccessAt = okAt
+	if okAt != "" {
+		h.Locations = []string{"local"}
+		if bucket != "" {
+			h.Locations = append(h.Locations, "s3")
+		}
+	}
+	// A schedule that was just set has nothing to catch up on.
+	missed := p.UpdatedAt != "" && missedVolumeBackup(p.CronSchedule, max(okAt, p.UpdatedAt), now)
+	h.overdue = p.Enabled && missed
+	h.failing = latest == "failed" || copyError != ""
+	if !p.Enabled && (h.failing || missed) {
+		h.stoppedAt, _ = time.Parse(time.RFC3339, p.UpdatedAt)
+	}
+	switch {
+	case p.Enabled && latest == "failed":
+		h.State, h.FailedAt, h.Error = backupFailed, latestAt, latestError
+	case okAt == "":
+		h.State = backupNever
+	case h.overdue:
+		h.State = backupStale
+	case copyError != "":
+		h.State, h.Error = backupCopyFailed, copyError
+	default:
+		h.State = backupOK
+	}
+	return h, nil
 }

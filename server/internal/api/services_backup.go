@@ -1,17 +1,13 @@
 package api
 
 import (
-	"bytes"
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -36,6 +32,8 @@ type ServiceBackupConfig struct {
 	Prefix              string `json:"prefix"`
 	LastBackupAt        string `json:"lastBackupAt,omitempty"`
 	LastBackupStatus    string `json:"lastBackupStatus,omitempty"`
+	// UpdatedAt is when the schedule was set or turned on or off. It counts from there.
+	UpdatedAt string `json:"updatedAt,omitempty"`
 }
 
 // defaultServiceBackupConfig is what a manual run uses when the service has no plan. It is never
@@ -59,10 +57,12 @@ func defaultServiceBackupConfig(srv db.Service) ServiceBackupConfig {
 		CronSchedule:    "0 2 * * *",
 		TargetContainer: "tako-app-" + slug,
 		DatabaseType:    dbType,
-		RetentionDays:   14,
+		RetentionDays:   defaultServiceRetentionDays,
 		Prefix:          fmt.Sprintf("services/%s/backups/", slug),
 	}
 }
+
+var errUnreadablePlans = errors.New("the stored backup plans are unreadable")
 
 // loadServiceBackupConfigs returns the stored plans, none when nothing was ever saved.
 func loadServiceBackupConfigs(ctx context.Context, orch *orchestrator.Orchestrator, serviceID string) ([]ServiceBackupConfig, error) {
@@ -90,7 +90,7 @@ func loadServiceBackupConfigs(ctx context.Context, orch *orchestrator.Orchestrat
 		}
 		return []ServiceBackupConfig{single}, nil
 	}
-	return nil, errors.New("the stored backup plans are unreadable")
+	return nil, errUnreadablePlans
 }
 
 func handleGetServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFunc {
@@ -136,18 +136,28 @@ func handleUpdateServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 		}
 
 		// Normalize configs
+		seen := map[string]bool{}
 		for i := range configs {
 			if configs[i].ID == "" {
 				configs[i].ID = "backup-" + randomHexID(6)
 			}
+			if seen[configs[i].ID] {
+				RespondError(w, http.StatusBadRequest, fmt.Sprintf("two backup plans have the ID %q", configs[i].ID))
+				return
+			}
+			seen[configs[i].ID] = true
 			if configs[i].Name == "" {
 				configs[i].Name = fmt.Sprintf("Backup Plan %d", i+1)
 			}
 			if configs[i].RetentionDays <= 0 {
-				configs[i].RetentionDays = 14
+				configs[i].RetentionDays = defaultServiceRetentionDays
 			}
 			if configs[i].CronSchedule == "" {
 				configs[i].CronSchedule = "0 2 * * *"
+			}
+			if err := orchestrator.ValidateCron(configs[i].CronSchedule); err != nil {
+				RespondError(w, http.StatusBadRequest, fmt.Sprintf("backup plan %q: %v", configs[i].Name, err))
+				return
 			}
 			if configs[i].TargetContainer == "" {
 				configs[i].TargetContainer = "tako-app-" + srv.Slug
@@ -160,20 +170,19 @@ func handleUpdateServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 			}
 		}
 
-		data, err := json.Marshal(configs)
+		removed, err := replaceServiceBackupPlans(r.Context(), orch, id, configs)
 		if err != nil {
-			RespondError(w, http.StatusInternalServerError, "failed to serialize backup config")
+			RespondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-
-		key := fmt.Sprintf("service_backup_%s", id)
-		_, err = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-			Key:   key,
-			Value: string(data),
-		})
-		if err != nil {
-			RespondError(w, http.StatusInternalServerError, "failed to save backup configuration")
-			return
+		if removed {
+			databases, err := databaseBackupHealth(r.Context(), orch, time.Now().UTC())
+			if err == nil {
+				err = endAlertsOfDeletedPlan(r.Context(), orch, databases, id, databaseAlertTarget(id))
+			}
+			if err != nil {
+				log.Printf("[tako-service-backups] alerts of the removed plan of service %s: %v", srv.Name, err)
+			}
 		}
 
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
@@ -190,6 +199,31 @@ func handleUpdateServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 	}
 }
 
+// replaceServiceBackupPlans stores the plans. What only the server knows about them is taken from the
+// stored ones, not from the request. It reports whether a plan is gone.
+func replaceServiceBackupPlans(ctx context.Context, orch *orchestrator.Orchestrator, serviceID string, plans []ServiceBackupConfig) (bool, error) {
+	servicePlansMu.Lock()
+	defer servicePlansMu.Unlock()
+	stored, err := loadServiceBackupConfigs(ctx, orch, serviceID)
+	if err != nil && !errors.Is(err, errUnreadablePlans) { // replacing unreadable plans is the only way out
+		return false, err
+	}
+	before := map[string]ServiceBackupConfig{}
+	for _, p := range stored {
+		before[p.ID] = p
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	for i := range plans {
+		p, old := &plans[i], before[plans[i].ID]
+		delete(before, p.ID)
+		p.LastBackupAt, p.LastBackupStatus, p.UpdatedAt = old.LastBackupAt, old.LastBackupStatus, old.UpdatedAt
+		if p.UpdatedAt == "" || p.Enabled != old.Enabled || p.CronSchedule != old.CronSchedule {
+			p.UpdatedAt = now
+		}
+	}
+	return len(before) > 0, saveServiceBackupConfigs(ctx, orch, serviceID, plans)
+}
+
 func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "id")
@@ -198,8 +232,6 @@ func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFun
 			RespondError(w, http.StatusNotFound, "service not found")
 			return
 		}
-
-		key := fmt.Sprintf("service_backup_%s", id)
 		storedConfigs, err := loadServiceBackupConfigs(r.Context(), orch, id)
 		if err != nil {
 			RespondError(w, http.StatusInternalServerError, err.Error())
@@ -217,191 +249,70 @@ func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFun
 		}
 		_ = DecodeJSON(r, &triggerReq)
 
-		selectedConfig := defaultServiceBackupConfig(srv)
-		selectedIndex := -1
-		if triggerReq.BackupID != "" {
-			for idx, c := range storedConfigs {
-				if c.ID == triggerReq.BackupID {
-					selectedConfig = c
-					selectedIndex = idx
-					break
-				}
-			}
+		plan := defaultServiceBackupConfig(srv)
+		if len(storedConfigs) > 0 {
+			plan = storedConfigs[0]
 		}
-		if selectedIndex == -1 && len(storedConfigs) > 0 {
-			selectedConfig = storedConfigs[0]
-			selectedIndex = 0
-		}
-
-		// Apply manual request overrides if specified
-		if triggerReq.TargetContainer != "" {
-			selectedConfig.TargetContainer = triggerReq.TargetContainer
-		}
-		if triggerReq.DatabaseType != "" {
-			selectedConfig.DatabaseType = triggerReq.DatabaseType
-		}
-		if triggerReq.DatabaseName != "" {
-			selectedConfig.DatabaseName = triggerReq.DatabaseName
-		}
-		if triggerReq.DatabaseUser != "" {
-			selectedConfig.DatabaseUser = triggerReq.DatabaseUser
-		}
-		if triggerReq.DestinationBucketID != "" {
-			selectedConfig.DestinationBucketID = triggerReq.DestinationBucketID
-		}
-
-		targetBucketID := selectedConfig.DestinationBucketID
-
-		backupDir := getBackupDir()
-		now := time.Now().UTC()
-		timestamp := now.Format("20060102-150405")
-		filename := fmt.Sprintf("service-%s-%s.tar.gz", srv.Slug, timestamp)
-		archivePath := filepath.Join(backupDir, filename)
-
-		saveStatus := func() {
-			if selectedIndex < 0 {
-				return
-			}
-			storedConfigs[selectedIndex] = selectedConfig
-			if data, err := json.Marshal(storedConfigs); err == nil {
-				_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{Key: key, Value: string(data)})
-			}
-		}
-		failBackup := func(cause error) {
-			selectedConfig.LastBackupAt, selectedConfig.LastBackupStatus = now.Format(time.RFC3339), "failed"
-			saveStatus()
-			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-				Action: "create_service_backup", TargetType: "service", TargetID: srv.ID, TargetName: srv.Name,
-				Metadata: map[string]any{"error": cause.Error(), "backupPlan": selectedConfig.Name, "container": selectedConfig.TargetContainer},
-			})
-			RespondError(w, http.StatusBadGateway, cause.Error())
-		}
-
-		// Create service backup archive containing metadata, env vars, domains, and database dump (if stateful)
-		domains, _ := orch.Queries().ListServiceDomains(r.Context(), srv.ID)
-		envVars, _ := orch.Queries().ListServiceEnvVars(r.Context(), srv.ID)
-
-		// Determine target database type and container
-		targetContainer := selectedConfig.TargetContainer
-		if targetContainer == "" {
-			targetContainer = "tako-app-" + srv.Slug
-		}
-
-		dbType := selectedConfig.DatabaseType
-		if dbType == "" || dbType == "auto" {
-			if srv.DatabaseType != "" {
-				dbType = srv.DatabaseType
-			} else {
-				dbType = detectDatabaseTypeFromEnv(envVars, targetContainer)
+		for _, c := range storedConfigs {
+			if triggerReq.BackupID != "" && c.ID == triggerReq.BackupID {
+				plan = c
+				break
 			}
 		}
 
-		// Perform database dump if database container/type detected
-		var dbDumpBytes []byte
-		var dbDumpFilename string
-		if dbType != "none" && srv.NodeID != "" {
-			dumpOut, dumpFile, dumpErr := performDatabaseDump(r.Context(), orch, srv.NodeID, targetContainer, dbType, selectedConfig.DatabaseName, selectedConfig.DatabaseUser, envVars)
-			if dumpErr != nil {
-				failBackup(dumpErr)
-				return
+		run := plan
+		for _, override := range []struct{ to, value *string }{
+			{&run.TargetContainer, &triggerReq.TargetContainer},
+			{&run.DatabaseType, &triggerReq.DatabaseType},
+			{&run.DatabaseName, &triggerReq.DatabaseName},
+			{&run.DatabaseUser, &triggerReq.DatabaseUser},
+			{&run.DestinationBucketID, &triggerReq.DestinationBucketID},
+		} {
+			if *override.value != "" {
+				*override.to = *override.value
 			}
-			dbDumpBytes, dbDumpFilename = dumpOut, dumpFile
+		}
+		if run.TargetContainer == "" {
+			run.TargetContainer = "tako-app-" + srv.Slug
+		}
+		planID := plan.ID
+		if run != plan {
+			planID = "" // a backup of something else says nothing about the plan
 		}
 
-		payload := map[string]any{
-			"service":      srv,
-			"domains":      domains,
-			"envVars":      envVars,
-			"backupAt":     now.Format(time.RFC3339),
-			"version":      "1.0",
-			"backupPlan":   selectedConfig.Name,
-			"databaseType": dbType,
-			"hasDbDump":    len(dbDumpBytes) > 0,
-			"dbDumpFile":   dbDumpFilename,
-			"container":    targetContainer,
+		// A closed browser must not stop the backup and count as a failure.
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), serviceBackupTimeout)
+		defer cancel()
+		res, err := runServiceBackup(ctx, orch, srv, run, planID)
+		if errors.Is(err, errServiceBackupRunning) {
+			RespondError(w, http.StatusConflict, err.Error())
+			return
 		}
-
-		manifestBytes, err := json.MarshalIndent(payload, "", "  ")
 		if err != nil {
-			RespondError(w, http.StatusInternalServerError, "failed to serialize service metadata")
+			RespondError(w, http.StatusBadGateway, err.Error())
 			return
 		}
 
-		entries := []archiveEntry{{"service-manifest.json", int64(len(manifestBytes)), bytes.NewReader(manifestBytes)}}
-		if len(dbDumpBytes) > 0 {
-			entries = append(entries, archiveEntry{dbDumpFilename, int64(len(dbDumpBytes)), bytes.NewReader(dbDumpBytes)})
+		message := "Backup saved locally (no S3 destination configured)."
+		if res.BucketID != "" {
+			message = "Backup saved locally and successfully uploaded to S3 destination."
+		} else if res.CopyError != nil {
+			message = fmt.Sprintf("Backup saved locally (S3 upload notice: %v).", res.CopyError)
 		}
-		if err := writeTarGz(archivePath, now, entries...); err != nil {
-			failBackup(fmt.Errorf("could not write the archive: %w", err))
-			return
-		}
-
-		fi, _ := os.Stat(archivePath)
-		sizeBytes := int64(0)
-		if fi != nil {
-			sizeBytes = fi.Size()
-		}
-		sizeMb := float64(sizeBytes) / (1024 * 1024)
-
-		// Calculate checksum
-		h := sha256.New()
-		if fData, rErr := os.ReadFile(archivePath); rErr == nil {
-			h.Write(fData)
-		}
-		checksum := hex.EncodeToString(h.Sum(nil))
-
-		// Upload to specified S3 storage bucket
-		s3Err := uploadSnapshotToS3(r.Context(), orch, archivePath, filename, targetBucketID)
-		s3Uploaded := s3Err == nil
-
-		// Update service backup metadata
-		selectedConfig.LastBackupAt = now.Format(time.RFC3339)
-		if s3Uploaded {
-			selectedConfig.LastBackupStatus = "completed"
-		} else {
-			selectedConfig.LastBackupStatus = "local_only"
-		}
-
-		saveStatus()
-
-		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
-			Action:     "create_service_backup",
-			TargetType: "service",
-			TargetID:   srv.ID,
-			TargetName: srv.Name,
-			Metadata: map[string]any{
-				"filename":            filename,
-				"sizeBytes":           sizeBytes,
-				"destinationBucketId": targetBucketID,
-				"s3Synced":            s3Uploaded,
-				"backupPlan":          selectedConfig.Name,
-				"container":           targetContainer,
-			},
-		})
-
-		s3Msg := "Backup saved locally and successfully uploaded to S3 destination."
-		if !s3Uploaded {
-			if !errors.Is(s3Err, errNoS3Bucket) {
-				s3Msg = fmt.Sprintf("Backup saved locally (S3 upload notice: %v).", s3Err)
-			} else {
-				s3Msg = "Backup saved locally (no S3 destination configured)."
-			}
-		}
-
 		RespondJSON(w, http.StatusOK, map[string]any{
 			"ok":           true,
-			"message":      s3Msg,
-			"filename":     filename,
-			"sizeBytes":    sizeBytes,
-			"sizeMb":       float64(int(sizeMb*100)) / 100,
-			"checksum":     checksum,
-			"s3Synced":     s3Uploaded,
-			"bucketId":     targetBucketID,
-			"lastBackup":   selectedConfig.LastBackupAt,
-			"databaseType": dbType,
-			"hasDbDump":    len(dbDumpBytes) > 0,
-			"container":    targetContainer,
-			"planName":     selectedConfig.Name,
+			"message":      message,
+			"filename":     res.Filename,
+			"sizeBytes":    res.SizeBytes,
+			"sizeMb":       float64(int(float64(res.SizeBytes)/(1024*1024)*100)) / 100,
+			"checksum":     res.Checksum,
+			"s3Synced":     res.BucketID != "",
+			"bucketId":     run.DestinationBucketID,
+			"lastBackup":   res.StartedAt.Format(time.RFC3339),
+			"databaseType": res.DatabaseType,
+			"hasDbDump":    res.HasDump,
+			"container":    run.TargetContainer,
+			"planName":     run.Name,
 		})
 	}
 }
@@ -480,33 +391,46 @@ func performDatabaseDump(ctx context.Context, orch *orchestrator.Orchestrator, n
 		if database != "" {
 			dbArg = shellQuote(database)
 		}
-		cmd = fmt.Sprintf("mysqldump -u %s %s %s", shellQuote(user), passArg, dbArg)
+		// Without the first two options a user of one database cannot dump it, and the dump cannot be
+		// restored on the server it came from. MariaDB does not have the GTID one.
+		cmd = fmt.Sprintf(`d=$(command -v mysqldump || command -v mariadb-dump); g=; "$d" --help | grep -q set-gtid-purged && g=--set-gtid-purged=OFF
+"$d" --no-tablespaces $g -u %s %s %s`, shellQuote(user), passArg, dbArg)
 		filename = "database_dump.sql"
 
 	case "redis":
-		cmd = "redis-cli bgsave && sleep 1 && cat /data/dump.rdb 2>/dev/null || redis-cli --rdb /tmp/dump.rdb && cat /tmp/dump.rdb"
+		cmd = `r=$(mktemp) && redis-cli --rdb "$r" >&2 && cat "$r"; c=$?; rm -f "$r"; exit "$c"`
+		if pass := findEnvValue(envVars, "REDIS_PASSWORD", ""); pass != "" {
+			cmd = "export REDISCLI_AUTH=" + shellQuote(pass) + "; " + cmd
+		}
 		filename = "dump.rdb"
 
 	case "mongodb":
 		cmd = "mongodump --archive"
+		if user := findEnvValue(envVars, "MONGO_INITDB_ROOT_USERNAME", ""); user != "" {
+			cmd += fmt.Sprintf(" --authenticationDatabase admin -u %s -p %s", shellQuote(user), shellQuote(findEnvValue(envVars, "MONGO_INITDB_ROOT_PASSWORD", "")))
+		}
 		filename = "mongo_dump.archive"
 
 	default:
-		return nil, "", nil
+		return nil, "", fmt.Errorf("no dump is known for the database type %q", dbType)
 	}
 
-	out, code, err := orch.DispatchExec(ctx, nodeID, containerName, cmd)
+	out, code, err := orch.DispatchExec(ctx, nodeID, containerName, dumpScript(cmd))
 	if err != nil {
 		return nil, "", fmt.Errorf("the %s dump failed: %w", dbType, err)
 	}
 	if code != 0 {
-		return nil, "", fmt.Errorf("the %s dump failed with exit code %d", dbType, code)
+		reason := strings.Join(strings.Fields(out), " ")
+		if reason != "" {
+			reason = ": " + reason[max(0, len(reason)-300):]
+		}
+		return nil, "", fmt.Errorf("the %s dump failed with exit code %d%s", dbType, code, strings.ToValidUTF8(reason, ""))
 	}
-	if out == "" {
-		return nil, "", fmt.Errorf("the %s dump is empty", dbType)
+	dump, err := readDump(out)
+	if err != nil {
+		return nil, "", fmt.Errorf("the %s dump %w", dbType, err)
 	}
-
-	return []byte(out), filename, nil
+	return dump, filename, nil
 }
 
 func findEnvValue(envVars []db.ServiceEnvVar, key, fallback string) string {
