@@ -9,8 +9,19 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-23 (fixes for #381, #382 and #383 on the
-cluster), whole cluster updated by OTA to `f295aa5` after a snapshot,
+Latest partial pass: 2026-12-23 (fixes for #387, #388 and #390), not on
+the cluster: server and agent built from PR #391 in a throwaway Ubuntu
+24.04 container, master only, services first deployed on `179b680` and
+then updated. Pass: TimescaleDB 17 with a row in its anonymous volume
+kept it across two redeploys; the PostgreSQL service without a version
+that failed before deployed 19.0 and kept its data across a redeploy;
+pgvector 17 deployed, got `tako-data-vec` and kept its data across a
+redeploy; PostgreSQL 17 kept its volume path and data, and changing it
+to 19 failed with the reason in the log and rolled back to 17 with the
+data; `mariadb` without an image answered 400, and with `mariadb:11` it
+deployed healthy. Not tested: these on the cluster, PostgreSQL 18,
+KeyDB, Percona. Before that, 2026-12-23 (fixes for #381, #382 and #383
+on the cluster), whole cluster updated by OTA to `f295aa5` after a snapshot,
 disposable project and services on the leader, removed after with the
 production count unchanged at 19. Pass: a PostgreSQL 17 backup plan
 with cron `* * * * *` ran without a trigger, set `lastBackupAt`, and
@@ -537,7 +548,7 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   and volumes; early builds failed them with an HTTP health probe against
   the database port (#10). PostgreSQL 17 and Valkey 8 retested 2026-12-23 in a
   throwaway container: healthy, and the shown addresses connect (#383).
-  The default PostgreSQL version fails (#387)
+  The default PostgreSQL version (19.0) and pgvector pass there too (#387, #388)
 - ✅ Compose stack with database, queue worker, and scheduler containers
   running as one service
 - ✅ Deleting a service removes its containers and routes; foreign
