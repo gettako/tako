@@ -98,10 +98,11 @@ func belongsToService(c types.Container, serviceID, serviceName string) bool {
 
 var anonymousVolumeRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
-// anonymousDataVolumes returns the volumes Docker made for the current container of a database that
-// never got a data volume from Tako, by mount path. Its data is there, so the next container has to
-// use them: a new volume would start an empty database.
-func (e *Executor) anonymousDataVolumes(ctx context.Context, serviceID, serviceName string) (map[string]string, error) {
+// anonymousDataVolumes returns the volumes Docker made for the current container of a database, by
+// mount path. The next container has to use them: a new volume would lose what the image keeps
+// there, which is the whole database when it never got a data volume from Tako. When it has one,
+// that volume alone belongs at dataTarget.
+func (e *Executor) anonymousDataVolumes(ctx context.Context, serviceID, serviceName, dataTarget string) (map[string]string, error) {
 	all, err := e.dockerCli.ListContainers(ctx, true)
 	if err != nil {
 		return nil, fmt.Errorf("listing the containers of the database failed: %w", err)
@@ -120,13 +121,16 @@ func (e *Executor) anonymousDataVolumes(ctx context.Context, serviceID, serviceN
 		return nil, nil
 	}
 	volumes := map[string]string{}
+	hasDataVolume := false
 	for _, m := range current.Mounts {
 		if m.Name == dataVolumeName(serviceName) {
-			return nil, nil
-		}
-		if m.Type == mount.TypeVolume && anonymousVolumeRe.MatchString(m.Name) {
+			hasDataVolume = true
+		} else if m.Type == mount.TypeVolume && anonymousVolumeRe.MatchString(m.Name) {
 			volumes[path.Clean(m.Destination)] = m.Name
 		}
+	}
+	if hasDataVolume {
+		delete(volumes, dataTarget)
 	}
 	return volumes, nil
 }
