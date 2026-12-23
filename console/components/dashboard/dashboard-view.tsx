@@ -93,6 +93,7 @@ function Metric({
   total,
   note,
   meterPercent,
+  className,
 }: {
   href: Route
   label: string
@@ -100,11 +101,15 @@ function Metric({
   total?: string
   note: string
   meterPercent?: number
+  className?: string
 }) {
   return (
     <Link
       href={href}
-      className="flex min-w-0 flex-col gap-1.5 px-4 py-4 transition-colors outline-none hover:bg-muted focus-visible:bg-muted sm:px-5"
+      className={cn(
+        "flex min-w-0 flex-col gap-1.5 px-4 py-4 transition-colors outline-none hover:bg-muted focus-visible:bg-muted sm:px-5",
+        className
+      )}
     >
       <span className="text-xs text-muted-foreground">{label}</span>
       <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
@@ -384,6 +389,17 @@ export function DashboardView() {
       )
     : 0
 
+  // Of all disk space together: nodes differ in size, so an average of the percentages would not
+  // match the free space next to it.
+  const disks = onlineNodes.filter((n) => n.diskPercent > 0)
+  const diskTotalGb = disks.reduce((acc, n) => acc + n.diskTotalGb, 0)
+  const diskUsedGb = disks.reduce(
+    (acc, n) => acc + (n.diskTotalGb * n.diskPercent) / 100,
+    0
+  )
+  const diskPercent =
+    diskTotalGb > 0 ? Math.round((diskUsedGb / diskTotalGb) * 100) : undefined
+
   // Stable fleet order: master always first, the rest alphabetically by
   // name, never by status or load, which change on every poll and would
   // make the list reorder itself under the person's cursor. See
@@ -507,7 +523,7 @@ export function DashboardView() {
         aria-label="Cluster summary"
         className={cn(
           CARD,
-          "grid grid-cols-2 divide-x divide-border overflow-hidden lg:grid-cols-4"
+          "grid grid-cols-2 divide-x divide-border overflow-hidden *:even:border-r-0 lg:grid-cols-5 lg:*:even:border-r"
         )}
       >
         <Metric
@@ -537,6 +553,18 @@ export function DashboardView() {
           value={hasLoad ? `${avgMem}%` : "-"}
           meterPercent={hasLoad ? avgMem : undefined}
           note=""
+        />
+        <Metric
+          href="/nodes"
+          label="Disk, total"
+          value={diskPercent === undefined ? "-" : `${diskPercent}%`}
+          meterPercent={diskPercent}
+          note={
+            diskPercent === undefined
+              ? ""
+              : `${Math.round(diskTotalGb - diskUsedGb)} GB free`
+          }
+          className="col-span-2 lg:col-span-1"
         />
       </section>
 

@@ -23,7 +23,7 @@ curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent --no-traefik \
   --token <TOKEN> --ca-fingerprint <SHA256> --master <MASTER_IP>:50051
 ```
 
-The installer skips the port `80`/`443` check and installs only the agent. The node enrolls and deploys services as usual, but **domains and HTTPS are not routed on it**: the console marks it **No ingress**, and TAKO refuses to add a domain to a service on it (HTTP 409, code `no_ingress`). Domains that were there before stay listed as **Not routed** and can be removed. `--no-traefik` is only for agent nodes; the master always runs Traefik.
+The installer skips the port `80`/`443` check and installs only the agent. The node enrolls and deploys services as usual, but **domains and HTTPS are not routed on it**: the console marks it **No ingress**, and Tako refuses to add a domain to a service on it (HTTP 409, code `no_ingress`). Domains that were there before stay listed as **Not routed** and can be removed. `--no-traefik` is only for agent nodes; the master always runs Traefik.
 
 Route files for your domains are still written, so once Traefik starts they take effect. After the other platform has released the ports and you have moved your stacks over:
 
@@ -63,7 +63,7 @@ Set `TAKO_GRPC_SANS` on the master too, so the name is included whenever the ser
 ## Move a service to another node
 
 An admin can move a service under **Service Settings → Danger Zone → Move to
-node**. TAKO deploys the running revision on the new node, waits until it is
+node**. Tako deploys the running revision on the new node, waits until it is
 healthy, and only then removes the containers and routes from the old one. If
 the deploy fails or is cancelled, the service keeps running where it was.
 Domains, environment variables and deployment history stay with the service.
@@ -79,13 +79,13 @@ Domains, environment variables and deployment history stay with the service.
 
 ## Empty a node
 
-Before maintenance, or before you remove a node, an admin can choose **Actions →
-Drain node** on its page. From then on nothing new is deployed to it: new
+Before maintenance, or before you remove a node, an admin can choose
+**Drain node** on its page, under **Actions** on a worker. From then on nothing new is deployed to it: new
 services, redeploys, rollbacks, pushes and moves to it are refused, and its
 services are not autoscaled. The console marks it **Draining** wherever it is
 listed.
 
-Pick a node for its services to move to. TAKO moves every service that
+Pick a node for its services to move to. Tako moves every service that
 [can move](#move-a-service-to-another-node), two at a time, and lists the ones
 that stay with the reason. Use **Move services** again for another target, or
 after you have dealt with what stayed.

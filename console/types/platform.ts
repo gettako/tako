@@ -285,6 +285,8 @@ export interface ServiceHealthCheck {
 export interface ServiceMetrics {
   cpuPercent: number
   memoryMb: number
+  /** What Docker enforces, summed over the containers. The memory of the node when one has no limit. */
+  memoryLimitMb: number
   networkRxMb: number
   networkTxMb: number
 }

@@ -576,3 +576,25 @@ table .text-sm {
     scroll-behavior: auto !important;
   }
 }
+
+/* A row of facts with a dot between them. The dot sits left of its item, so it is clipped where a
+   line starts and never hangs at the end of one. */
+@utility tk-dotted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.5rem;
+  overflow-x: clip;
+
+  & > * {
+    position: relative;
+  }
+
+  & > *::before {
+    position: absolute;
+    left: -1rem;
+    width: 0.5rem;
+    text-align: center;
+    content: "•" / "";
+  }
+}

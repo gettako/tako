@@ -3,19 +3,19 @@ title: "Introduction"
 description: "A self-hosted deploy platform that turns your servers into one deploy target."
 ---
 
-**TAKO** is a self-hosted deploy platform. Push to GitHub and it builds,
+**Tako** is a self-hosted deploy platform. Push to GitHub and it builds,
 health-checks and routes your application over HTTPS — on your servers,
 under your control. It is open source under
 [Apache 2.0](https://github.com/gettako/tako/blob/main/LICENSE).
 
-TAKO is early and actively developed (pre-1.0). Expect breaking changes
+Tako is early and actively developed (pre-1.0). Expect breaking changes
 between updates, and take a [snapshot](/guides/backups) before
 upgrading.
 
 ## How it differs
 
 Most self-hosted PaaS tools manage servers over SSH: every agent node needs
-port 22 reachable and a private key stored on the master. TAKO works the
+port 22 reachable and a private key stored on the master. Tako works the
 other way around.
 
 - **Agents dial out.** A small Go agent (`tako-agent`) on each server

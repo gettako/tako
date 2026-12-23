@@ -5,7 +5,7 @@ description: "How the master, agents and Traefik routing fit together."
 
 ## Overview
 
-TAKO splits into a **master** (`tako-server`) and an **agent** on every node, including the master itself.
+Tako splits into a **master** (`tako-server`) and an **agent** on every node, including the master itself.
 
 ```mermaid
 flowchart TD
@@ -106,7 +106,7 @@ A deployment starts as a preview container next to the running one. Traffic only
 sequenceDiagram
     autonumber
     actor Operator as Operator
-    participant Console as TAKO Console
+    participant Console as Tako Console
     participant Server as tako-server
     participant DB as SQLite DB
     participant Agent as tako-agent
@@ -149,7 +149,7 @@ deployments:
 | Traefik (each node) | 62–106 MiB, by routes served | under 1% |
 
 The whole master stack — server, console, agent and Traefik — idles at
-about 160 MiB. An agent node adds roughly 10 MiB for TAKO itself, plus
+about 160 MiB. An agent node adds roughly 10 MiB for Tako itself, plus
 Traefik. Your applications need whatever they need on top; builds are the
 main CPU and memory spike, and they run on the node being deployed to.
 

@@ -622,6 +622,7 @@ export function adaptService(service: ApiService): ProjectService {
     metrics: {
       cpuPercent: Math.round((usage?.cpuPercent || 0) * 10) / 10,
       memoryMb: usage?.memoryUsedMb || 0,
+      memoryLimitMb: usage?.memoryLimitMb || 0,
       networkRxMb: Number(((usage?.networkRxKbps || 0) / 1024).toFixed(2)),
       networkTxMb: Number(((usage?.networkTxKbps || 0) / 1024).toFixed(2)),
     },

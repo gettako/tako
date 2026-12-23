@@ -1,9 +1,9 @@
 ---
 title: "Monitoring"
-description: "Node metrics, live logs, ingress access logs and health checks in TAKO."
+description: "Node metrics, live logs, ingress access logs and health checks in Tako."
 ---
 
-TAKO has basic built-in monitoring so you do not need a separate
+Tako has basic built-in monitoring so you do not need a separate
 metrics stack to answer "is it up, and what is it doing?" It is not a
 replacement for Prometheus/Grafana if you need long retention or
 custom queries and alert rules.
@@ -25,17 +25,17 @@ keep serving; only management and new deployments to it pause.
 
 The service page shows CPU, memory and network from the container's own samples, at the times they were taken. When a container is gone the numbers stop; they are not carried forward.
 
-If the kernel kills a service for exceeding its memory limit (OOM kill), Docker restarts the container and the service looks healthy again. TAKO records each kill: the service overview shows how many happened in the last 24 hours and when the last one was, the API returns `oomKills` and `lastOomAt` on the service, and the audit log gets a `service_oom_killed` entry. If it keeps happening, raise the memory limit under **Settings** or look for a leak.
+If the kernel kills a service for exceeding its memory limit (OOM kill), Docker restarts the container and the service looks healthy again. Tako records each kill: the service overview shows how many happened in the last 24 hours and when the last one was, the API returns `oomKills` and `lastOomAt` on the service, and the audit log gets a `service_oom_killed` entry. If it keeps happening, raise the memory limit under **Settings** or look for a leak.
 
 ## Health history
 
 The overview of a service shows its last 24 hours and 7 days: the uptime, and every change between running, restarting, unhealthy, down, stopped and deploying, with its time and cause. The dashboard says since when a service has been failing.
 
-- TAKO checks every 10 seconds and stores changes only, for seven days. A restart that was over between two checks is still recorded, with the times Docker reports.
+- Tako checks every 10 seconds and stores changes only, for seven days. A restart that was over between two checks is still recorded, with the times Docker reports.
 - **Restarting** means a container is waiting to be restarted, or restarted three times within five minutes. It ends when the container has stayed up for five minutes. A worker that exits on purpose now and then is recorded as a short restart.
 - Uptime is the time running out of the time running, restarting, unhealthy or down. Stopping a service, deploying it or putting it into maintenance does not lower it.
 - With several containers, one that is restarting or unhealthy is enough for the whole service to count as such.
-- **Down** means the last deploy failed with nothing older serving, no container is running, or the node is offline. Containers on an offline node may still serve; TAKO cannot see them.
+- **Down** means the last deploy failed with nothing older serving, no container is running, or the node is offline. Containers on an offline node may still serve; Tako cannot see them.
 - If the master itself was off for more than five minutes, that time is **Unknown** and does not count.
 
 ## Logs
@@ -80,7 +80,7 @@ request resolves to the proxy's country, or to none.
 
 ## Domain certificates
 
-TAKO reads the certificate Traefik actually serves for each HTTPS domain,
+Tako reads the certificate Traefik actually serves for each HTTPS domain,
 by connecting to Traefik on the service's node. A healthy certificate is
 read every six hours, anything else every five minutes. The service page
 shows the issuer, the expiry date and the days left, and says so when:
@@ -94,7 +94,7 @@ The dashboard lists every domain in one of these states.
 
 ## Alerts
 
-TAKO sends messages to Discord, Slack or Telegram. Configure the channels
+Tako sends messages to Discord, Slack or Telegram. Configure the channels
 under **Settings → Notifications** and use **Send Test Alert** to check
 them. A test with no channel configured fails instead of reporting success.
 
@@ -112,16 +112,16 @@ page:
 | Backup failed | A cluster snapshot, volume backup or database backup failed, or the S3 upload of a snapshot or database backup did |
 | Backup is overdue | A scheduled backup did not happen |
 
-TAKO checks once a minute. A rule needs three readings in a row to fire and
+Tako checks once a minute. A rule needs three readings in a row to fire and
 three to clear, so one spike sends nothing. You get one message when it
 fires and one when it clears. If the same thing fires again within an hour of
-the last message, TAKO waits until the hour is over and only then sends it,
+the last message, Tako waits until the hour is over and only then sends it,
 if the problem is still there.
 
 When a node goes offline you get one alert for the node, not one for each
 service on it. Services in maintenance mode or stopped on purpose do not fire.
 
-If a channel refuses a message, TAKO sends it to that channel again, first after
+If a channel refuses a message, Tako sends it to that channel again, first after
 a minute and then less and less often, up to every 30 minutes. The page shows
 which channel and why until a delivery works again. Alerts run on the master, so nothing is sent while the
 master itself is down.

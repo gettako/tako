@@ -156,6 +156,10 @@ test("a refused restart from the node page shows the reason", async ({
   await page.goto(`/nodes/${MOCK_NODE.id}`)
   await page.getByRole("button", { name: /Containers/i }).click()
   await page.getByRole("button", { name: "Restart service" }).click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Restart" })
+    .click()
   await expect(
     page.getByRole("alert").getByText("The agent did not restart it")
   ).toBeVisible()

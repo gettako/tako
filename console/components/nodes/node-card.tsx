@@ -252,7 +252,7 @@ export function NodeCard({
                 <Cpu className="size-3 text-muted-foreground" />
                 <span>CPU</span>
               </span>
-              <div className="h-1.5 flex-1 overflow-hidden bg-muted">
+              <div className="h-1.5 flex-1 overflow-hidden bg-muted dark:bg-border">
                 <div
                   className={cn(
                     "h-full transition-all duration-240",
@@ -288,7 +288,7 @@ export function NodeCard({
                 <Server className="size-3 text-muted-foreground" />
                 <span>RAM</span>
               </span>
-              <div className="h-1.5 flex-1 overflow-hidden bg-muted">
+              <div className="h-1.5 flex-1 overflow-hidden bg-muted dark:bg-border">
                 <div
                   className={cn(
                     "h-full transition-all duration-240",
@@ -324,7 +324,7 @@ export function NodeCard({
                 <HardDrive className="size-3 text-muted-foreground" />
                 <span>Disk</span>
               </span>
-              <div className="h-1.5 flex-1 overflow-hidden bg-muted">
+              <div className="h-1.5 flex-1 overflow-hidden bg-muted dark:bg-border">
                 <div
                   className={cn(
                     "h-full bg-muted-foreground/60 transition-all duration-240",

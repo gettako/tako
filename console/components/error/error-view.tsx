@@ -171,7 +171,7 @@ export function ErrorView({
 
   const handleCopyDiagnostic = async () => {
     const lines = [
-      "=== TAKO ERROR REPORT ===",
+      "=== Tako error report ===",
       `STATUS_CODE : ${statusCode}`,
       `ERROR_TITLE : ${title}`,
       `ENDPOINT_URI: ${displayPath}`,

@@ -270,7 +270,7 @@ export function ServiceDetailView({
           )}
 
           {targetNode && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <div className="tk-dotted mt-3 gap-y-1 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <Flag
                   src={targetNode.location.flag}

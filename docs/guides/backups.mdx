@@ -5,8 +5,8 @@ description: "Snapshot the SQLite state to S3-compatible storage and restore a m
 
 ## What gets backed up
 
-All TAKO state — projects, services, deployments, users, settings —
-lives in one embedded SQLite database on the master. Backing up TAKO
+All Tako state — projects, services, deployments, users, settings —
+lives in one embedded SQLite database on the master. Backing up Tako
 means snapshotting that file.
 
 <Warning>
@@ -19,7 +19,7 @@ means snapshotting that file.
 
 ## How snapshots work
 
-Copying the SQLite file while the server is writing can corrupt it. TAKO avoids this by using SQLite's online backup:
+Copying the SQLite file while the server is writing can corrupt it. Tako avoids this by using SQLite's online backup:
 
 ```text
 VACUUM INTO '/data/backups/temp-<snapshot-id>.db'
@@ -91,7 +91,7 @@ Any S3-compatible storage works, including **AWS S3**, **Cloudflare R2**, **MinI
    - **Access Key ID**: Your S3 access key.
    - **Secret Access Key**: Your S3 secret key (encrypted at rest with AES-256-GCM).
    - **Set as Default**: Toggle ON to designate this destination for automated cluster snapshots.
-3. Click **Test & Save Configuration**. TAKO checks that it can reach and write to the bucket before saving.
+3. Click **Test & Save Configuration**. Tako checks that it can reach and write to the bucket before saving.
 
 ---
 
@@ -127,10 +127,10 @@ curl -X POST "https://console.yourdomain.com/api/v1/backups/snapshot" \
 
 ## Restore
 
-If the master dies, install TAKO on a fresh server and restore the latest snapshot onto it:
+If the master dies, install Tako on a fresh server and restore the latest snapshot onto it:
 
 ### From the console or API
-If the TAKO server is running:
+If the Tako server is running:
 1. Open **Settings > Backups**.
 2. Select the snapshot and click **Restore**.
 3. Or call the API:
@@ -153,6 +153,6 @@ If the server is completely offline:
    ```bash
    sudo cp tako.db /etc/tako/data/tako.db
    ```
-4. Start the TAKO containers (`docker compose up -d`).
+4. Start the Tako containers (`docker compose up -d`).
 5. Agents reconnect to the restored master on their own, as long as the enrollment token and master address still match.
 

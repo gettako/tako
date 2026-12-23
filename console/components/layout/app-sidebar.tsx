@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { BookOpen, ExternalLink, Star } from "lucide-react"
 import { motion } from "motion/react"
 
+import { NavVersion } from "@/components/layout/nav-version"
 import { sidebarNavigationGroups } from "@/config/navigation"
 import { siteConfig } from "@/config/site"
 import { TakoLockup } from "@/components/ui/tako-lockup"
@@ -157,6 +158,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
             <ExternalLink className="size-3 text-muted-foreground/60" />
           )}
         </a>
+        {!isCollapsed && <NavVersion />}
       </div>
     </aside>
   )

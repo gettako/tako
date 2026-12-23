@@ -354,7 +354,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
               </button>
 
               {isDynamicOpen && (
-                <div className="mt-1 space-y-0.5 border-l border-border/80 pl-3.5">
+                <div className="mt-1 ml-2.5 space-y-0.5 border-l border-border/80 pl-1.5">
                   {dynamicFiles.length === 0 ? (
                     <div className="py-2 text-xs text-muted-foreground italic">
                       {listError

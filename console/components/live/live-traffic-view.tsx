@@ -5,19 +5,13 @@ import type { Route } from "next"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import {
-  AlertTriangle,
   ArrowLeft,
-  CheckCircle2,
-  Gauge,
-  Layers,
   Maximize2,
   Minimize2,
   Pause,
   PanelRightClose,
   PanelRightOpen,
   Play,
-  Tv,
-  Zap,
 } from "lucide-react"
 
 import { LiveAccessLog } from "@/components/live/live-access-log"
@@ -33,13 +27,7 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { useSetNodeLocation } from "@/hooks/use-nodes"
 import { p95DurationMs, requestsPerSecond } from "@/lib/access-log-stream"
 import { cn } from "@/lib/utils"
-import {
-  NODE_ROLE,
-  NODE_STATUS,
-  SERVICE_STATUS,
-  USER_ROLE,
-  type HttpTrafficEvent,
-} from "@/types/platform"
+import { NODE_STATUS, USER_ROLE, type HttpTrafficEvent } from "@/types/platform"
 
 export function LiveTrafficView() {
   const searchParams = useSearchParams()
@@ -47,7 +35,7 @@ export function LiveTrafficView() {
   const backHref = (fromParam === "nodes" ? "/nodes" : "/monitor") as Route
   const backLabel = fromParam === "nodes" ? "Nodes" : "Monitor"
 
-  const { nodes, services, currentUser, refresh } = usePlatformData()
+  const { nodes, currentUser, refresh } = usePlatformData()
   const setNodeLocation = useSetNodeLocation()
   const visitorCountry = useVisitorCountryStatus()
   const canPlaceNodes =
@@ -67,10 +55,9 @@ export function LiveTrafficView() {
     HttpTrafficEvent[]
   >([])
   const [now, setNow] = React.useState(() => Date.now())
-  const [isNocMode, setIsNocMode] = React.useState<boolean>(false)
 
-  // On wide screens the log is a side panel an admin can hide; the choice is
-  // remembered. Below that width it stays under the map as before.
+  // The log can be hidden from tablet width up; the choice is remembered. It stays mounted, since
+  // the map and the figures in the header live off its requests.
   const [logOpen, setLogOpen] = React.useState(true)
   React.useEffect(() => {
     if (window.localStorage.getItem("tako.live.logOpen") === "0") {
@@ -216,21 +203,18 @@ export function LiveTrafficView() {
   const offlineNodes = nodes.filter(
     (n) => n.status === NODE_STATUS.OFFLINE
   ).length
-  const runningServicesCount = services.filter(
-    (s) => s.status === SERVICE_STATUS.RUNNING
-  ).length
 
-  // Fullscreen toggle handler
-  const handleToggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {})
-      setIsFullscreen(true)
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {})
-        setIsFullscreen(false)
-      }
-    }
+  // Esc leaves fullscreen without going through the button.
+  React.useEffect(() => {
+    const sync = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener("fullscreenchange", sync)
+    return () => document.removeEventListener("fullscreenchange", sync)
+  }, [])
+  const toggleFullscreen = () => {
+    const change = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen()
+    change.catch(() => {})
   }
 
   return (
@@ -254,99 +238,37 @@ export function LiveTrafficView() {
 
           <div className="hidden h-5 w-px bg-border/80 sm:block" />
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <TakoLogo className="size-5.5 shrink-0 sm:size-6" />
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1">
-                <span className="tk-label text-foreground">Live</span>
-                <span className="flex size-1.5 animate-pulse bg-emerald-500" />
-              </div>
-              <span className="hidden font-mono text-[9.5px] text-muted-foreground xl:inline">
-                Nodes and ingress traffic
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Center: Cluster Telemetry Badges (Desktop) */}
-        <div className="hidden items-center gap-2 font-mono text-xs whitespace-nowrap lg:flex">
-          {/* Nodes Online Ratio */}
-          <div
-            className={cn(
-              "flex items-center gap-1.5 border px-2.5 py-1 text-xs",
-              offlineNodes > 0
-                ? "border-red-500/40 bg-red-950/30 text-red-300"
-                : "border-border/80 bg-muted/30 text-foreground"
-            )}
-          >
-            {offlineNodes > 0 ? (
-              <AlertTriangle className="size-3 text-red-500" />
-            ) : (
-              <CheckCircle2 className="size-3 text-emerald-500" />
-            )}
-            <span className="text-muted-foreground">Cluster Nodes:</span>
-            <span className="font-bold">
-              {onlineNodes}/{totalNodes} Online
+          <TakoLogo className="size-5.5 shrink-0 sm:size-6" />
+          <div className="tk-dotted flex-nowrap! font-mono text-xs whitespace-nowrap text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 text-foreground">
+              <span
+                className={cn(
+                  "size-1.5",
+                  isStreaming ? "animate-pulse bg-emerald-500" : "bg-amber-500"
+                )}
+              />
+              {isStreaming ? "Live" : "Paused"}
             </span>
-          </div>
-
-          {/* P95 Latency */}
-          <div className="flex items-center gap-1.5 border border-border/80 bg-muted/30 px-2.5 py-1 text-xs">
-            <Gauge className="size-3 text-emerald-500" />
+            <span className={cn(offlineNodes > 0 && "text-destructive")}>
+              {onlineNodes}/{totalNodes} online
+            </span>
             <span
-              className="text-muted-foreground"
+              className="hidden lg:inline"
               title="95th percentile response time over the last 60 seconds"
             >
-              P95:
+              P95 {p95Latency === null ? "—" : `${p95Latency} ms`}
             </span>
-            <span className="font-semibold text-foreground">
-              {p95Latency === null ? "—" : `${p95Latency} ms`}
-            </span>
-          </div>
-
-          {/* Edge Throughput */}
-          <div className="flex items-center gap-1.5 border border-border/80 bg-muted/30 px-2.5 py-1 text-xs">
-            <Zap className="size-3 text-amber-500" />
-            <span className="text-muted-foreground">Throughput:</span>
-            <span className="font-semibold text-foreground">
-              {liveThroughputRps === null ? "—" : `${liveThroughputRps} req/s`}
-            </span>
-          </div>
-
-          {/* Active Workloads */}
-          <div className="flex items-center gap-1.5 border border-border/80 bg-muted/30 px-2.5 py-1 text-xs">
-            <Layers className="size-3 text-primary" />
-            <span className="text-muted-foreground">Services:</span>
-            <span className="font-semibold text-foreground">
-              {runningServicesCount > 0
-                ? `${runningServicesCount} Active`
-                : `${services.length} Total`}
+            <span className="hidden lg:inline">
+              {liveThroughputRps === null ? "—" : liveThroughputRps} req/s
             </span>
           </div>
         </div>
 
         {/* Right: Stream Toggle & Tools */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* NOC Mode Wallboard Toggle */}
-          <Button
-            size="sm"
-            variant={isNocMode ? "secondary" : "outline"}
-            onClick={() => setIsNocMode((prev) => !prev)}
-            className={cn(
-              "h-8 gap-1 px-2 text-xs font-medium sm:px-2.5",
-              isNocMode
-                ? "border-border bg-muted font-semibold text-primary"
-                : "text-foreground hover:bg-muted"
-            )}
-            title={isNocMode ? "Exit full-screen map" : "Full-screen map"}
-          >
-            <Tv className="size-3.5" />
-            <span className="hidden md:inline">Full-screen</span>
-          </Button>
-
           <VisitorCountryToggle />
 
-          {/* Log panel toggle (side panel, wide screens) */}
+          {/* Log panel toggle; a phone has the view switcher on the map */}
           <Button
             size="sm"
             variant="outline"
@@ -354,7 +276,7 @@ export function LiveTrafficView() {
             aria-pressed={logOpen}
             title={logOpen ? "Hide the access log" : "Show the access log"}
             aria-label={logOpen ? "Hide the access log" : "Show the access log"}
-            className="hidden h-8 gap-1 px-2 text-xs font-medium xl:inline-flex"
+            className="hidden h-8 gap-1 px-2 text-xs font-medium md:inline-flex"
           >
             {logOpen ? (
               <PanelRightClose className="size-3.5" />
@@ -389,10 +311,10 @@ export function LiveTrafficView() {
           <Button
             size="icon-xs"
             variant="ghost"
-            onClick={handleToggleFullscreen}
+            onClick={toggleFullscreen}
             className="hidden size-8 sm:inline-flex"
-            title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-            aria-label="Toggle Fullscreen"
+            title={isFullscreen ? "Exit full screen" : "Full screen"}
+            aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
           >
             {isFullscreen ? (
               <Minimize2 className="size-4" />
@@ -406,17 +328,13 @@ export function LiveTrafficView() {
         </div>
       </header>
 
-      {/* Main Content: Split View (Map Top, Telemetry Bottom, with Mobile Adaptability & NOC Mode) */}
+      {/* Main Content: Split View (Map Top, Telemetry Bottom) */}
       <main className="flex flex-1 flex-col gap-1.5 overflow-hidden p-1.5 sm:gap-3 sm:p-3 md:gap-4 md:p-4 xl:flex-row">
         {/* Live Topology Map */}
         <div
           className={cn(
             "min-h-0",
-            isNocMode
-              ? "flex flex-1"
-              : mobileView === "log"
-                ? "hidden md:flex md:flex-1"
-                : "flex flex-1"
+            mobileView === "log" ? "hidden md:flex md:flex-1" : "flex flex-1"
           )}
         >
           <LiveTopologyMap
@@ -426,8 +344,6 @@ export function LiveTrafficView() {
             isStreaming={isStreaming}
             mobileView={mobileView}
             onMobileViewChange={setMobileView}
-            onlineNodes={onlineNodes}
-            totalNodes={totalNodes}
 
             trafficEvents={trafficEvents}
             attribution={
@@ -451,7 +367,7 @@ export function LiveTrafficView() {
         </div>
 
         {/* Side panel width handle (wide screens) */}
-        {!isNocMode && logOpen && (
+        {logOpen && (
           <button
             type="button"
             aria-label="Resize the access log"
@@ -472,14 +388,15 @@ export function LiveTrafficView() {
           </button>
         )}
 
-        {/* Resizable Divider Handle (in split view, hidden in NOC mode) */}
-        {!isNocMode && mobileView === "split" && (
+        {/* Resizable Divider Handle (in split view) */}
+        {mobileView === "split" && (
           <div
             onPointerDown={handleSplitterPointerDown}
             onDoubleClick={handleSplitterDoubleClick}
             className={cn(
               "group relative z-30 flex h-3.5 w-full shrink-0 cursor-row-resize touch-none items-center justify-center py-0.5 select-none xl:hidden",
-              isDraggingSplitter && "cursor-row-resize"
+              isDraggingSplitter && "cursor-row-resize",
+              !logOpen && "md:hidden"
             )}
             title="Drag to resize the log (double click to snap)"
             aria-label="Drag to resize the log"
@@ -496,41 +413,38 @@ export function LiveTrafficView() {
           </div>
         )}
 
-        {/* Live Telemetry Stream Log (hidden in NOC mode) */}
-        {!isNocMode && (
-          <div
-            style={
-              {
-                "--log-w": `${logWidth}px`,
-                ...(mobileView === "split"
-                  ? { "--log-h": `${logHeight}px` }
-                  : {}),
-              } as React.CSSProperties
-            }
-            className={cn(
-              logOpen
-                ? "xl:flex! xl:h-auto! xl:w-(--log-w) xl:flex-none! xl:overflow-hidden"
-                : "xl:hidden!",
-              mobileView === "map"
-                ? "hidden md:block md:h-72 md:shrink-0 lg:h-80"
-                : mobileView === "log"
-                  ? "flex flex-1 overflow-hidden md:h-72 md:shrink-0 lg:h-80"
-                  : "h-(--log-h) shrink-0 overflow-hidden"
-            )}
-          >
-            <LiveAccessLog
-              nodes={nodes}
-              isStreaming={isStreaming}
-              onToggleStreaming={() => setIsStreaming((prev) => !prev)}
-              selectedNodeId={selectedNodeId}
-              onSelectNode={setSelectedNodeId}
-              mobileView={mobileView}
-              onMobileViewChange={setMobileView}
-              onTrafficEvent={handleTrafficEvent}
-              onEventsChange={setRecentRequests}
-            />
-          </div>
-        )}
+        {/* Live Telemetry Stream Log */}
+        <div
+          style={
+            {
+              "--log-w": `${logWidth}px`,
+              ...(mobileView === "split"
+                ? { "--log-h": `${logHeight}px` }
+                : {}),
+            } as React.CSSProperties
+          }
+          className={cn(
+            logOpen
+              ? "xl:flex! xl:h-auto! xl:w-(--log-w) xl:flex-none! xl:overflow-hidden"
+              : "md:hidden!",
+            mobileView === "map"
+              ? "hidden md:block md:h-72 md:shrink-0 lg:h-80"
+              : mobileView === "log"
+                ? "flex flex-1 overflow-hidden md:h-72 md:shrink-0 lg:h-80"
+                : "h-(--log-h) shrink-0 overflow-hidden"
+          )}
+        >
+          <LiveAccessLog
+            nodes={nodes}
+            isStreaming={isStreaming}
+            selectedNodeId={selectedNodeId}
+            onSelectNode={setSelectedNodeId}
+            mobileView={mobileView}
+            onMobileViewChange={setMobileView}
+            onTrafficEvent={handleTrafficEvent}
+            onEventsChange={setRecentRequests}
+          />
+        </div>
       </main>
     </div>
   )
