@@ -16,7 +16,8 @@ test.describe("Database publishToHost default and masked connectionString (#25)"
       databaseType: "redis",
       databaseVersion: "7",
       connectionString: "redis://default:********@127.0.0.1:6379",
-      internalConnectionString: "redis://default:********@tako-app-primary-redis:6379",
+      internalConnectionString:
+        "redis://default:********@tako-app-primary-redis:6379",
       publishToHost: false,
       ports: [6379],
     }
