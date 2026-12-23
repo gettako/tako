@@ -9,7 +9,20 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-23 (disposable-service live tests),
+Latest partial pass: 2026-12-23 (fixes for #381, #382 and #383), not on
+the cluster: server and agent built from PR #384, #385 and #386 in a
+throwaway Ubuntu 24.04 container, master only. Pass: a backup plan with
+cron `* * * * *` ran without a trigger and set `lastBackupAt`, its dump
+restored, an archive dated past the retention was pruned, and a failing
+plan sent the backup alert to a webhook; a repository with a submodule
+built with its files, and a missing submodule failed the Clone step
+with its URL; every connection string shown for two PostgreSQL 17 and
+one Valkey 8 connected from the node and from another container, and a
+redeploy kept the data with one container running. Fail, issues opened:
+the default PostgreSQL version does not deploy (#387), images such as
+pgvector get no data volume (#388). Still to do on the cluster: all
+three fixes, backup copies in S3, MySQL and MongoDB, a private
+submodule. Before that, 2026-12-23 (disposable-service live tests),
 leader on `nightly+29b845e`. Pass: fresh git deploy with the slim
 agent, Dockerfile in a subdirectory (`app/Dockerfile`, build context
 repo root) live and answering HTTP 200; watch paths both ways — a
@@ -500,9 +513,9 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
   (retested 2026-12-19 on a clean stable install, #37)
 - ⚠️ Database services (Postgres, MySQL, Redis, Mongo) create containers
   and volumes; early builds failed them with an HTTP health probe against
-  the database port (#10). Postgres retested 2026-12-23: container
-  healthy, port bound to loopback only, but the connection string
-  points at the node public IP (#383)
+  the database port (#10). PostgreSQL 17 and Valkey 8 retested 2026-12-23 in a
+  throwaway container: healthy, and the shown addresses connect (#383).
+  The default PostgreSQL version fails (#387)
 - ✅ Compose stack with database, queue worker, and scheduler containers
   running as one service
 - ✅ Deleting a service removes its containers and routes; foreign
@@ -715,12 +728,13 @@ Automatable, just not done yet:
   reconciles honestly
 - ⬜ Disk full on a node during a build: failure is reported, other
   services keep running
-- ❌ Scheduled database backup firing on its schedule and retention
-  pruning old snapshots: plans never run, retention never prunes
-  (2026-12-23, #382)
+- ⚠️ Scheduled database backup firing on its schedule and retention
+  pruning old archives: pass in a throwaway container (2026-12-23,
+  #382), not yet on the cluster or with S3
 - ⬜ Certificate renewal near expiry, and recovery when ACME fails
-- ❌ Git submodules in the cloned repository: not initialised, builds
-  copying submodule files fail (2026-12-23, #381)
+- ⚠️ Git submodules in the cloned repository: pass in a throwaway
+  container (2026-12-23, #381), not yet on the cluster or with a
+  private submodule
 - ⬜ Notification delivery to a real Discord and Telegram webhook on
   deploy success and failure
 - ⬜ ARM64 node joining the cluster and running a service
