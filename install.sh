@@ -126,6 +126,38 @@ add_traefik_to_compose() {
     && mv "${compose}.new" "$compose"
 }
 
+# Writes the console route file Traefik mounts. The server fills in the router once a console domain is
+# set, so a file that is already there may hold that domain and is kept.
+write_console_route() {
+  [[ -f "$1" ]] && return 0
+  cat << 'EOF' > "$1"
+http:
+  services:
+    tako-console:
+      loadBalancer:
+        servers:
+          - url: "http://tako-console:3000"
+EOF
+}
+
+# Prints how to open the console. Traefik answers 404 on the bare IP, so a loopback bind needs a tunnel.
+print_console_address() {
+  local ip="$1" bind="$2" port="${2##*:}"
+  case "$bind" in
+    127.* | localhost:* | "[::1]:"*)
+      echo -e "Console Dashboard : ${BOLD}http://localhost:${port}${NC}, through an SSH tunnel from your computer:"
+      echo -e "                    ${BOLD}ssh -L ${port}:${bind} ${SUDO_USER:-root}@${ip}${NC}"
+      echo -e "                    To open it without the tunnel, set a domain in Settings > Cluster Domain."
+      ;;
+    0.0.0.0:* | "[::]:"*)
+      echo -e "Console Dashboard : ${BOLD}http://${ip}:${port}${NC}"
+      ;;
+    *)
+      echo -e "Console Dashboard : ${BOLD}http://${bind}${NC}"
+      ;;
+  esac
+}
+
 # Waits for tako-traefik to stay up; Traefik that cannot bind 80/443 restarts forever.
 verify_traefik_running() {
   local i state
@@ -1008,32 +1040,7 @@ if [[ -z "${TAKO_PRIVATE_IP:-}" ]]; then
   prompt_input "Enter Server Private IP" "$SERVER_PRIVATE_IP" SERVER_PRIVATE_IP
 fi
 
-# Write dynamic Tako Console routing config for Traefik
-cat << 'EOF' > /etc/tako/traefik/tako.yml
-http:
-  routers:
-    tako-console-secure:
-      rule: "PathPrefix(`/`)"
-      entryPoints:
-        - websecure
-      priority: 1
-      tls:
-        certResolver: letsencrypt
-      service: tako-console
-
-    tako-console:
-      rule: "PathPrefix(`/`)"
-      entryPoints:
-        - web
-      priority: 1
-      service: tako-console
-
-  services:
-    tako-console:
-      loadBalancer:
-        servers:
-          - url: "http://tako-console:3000"
-EOF
+write_console_route /etc/tako/traefik/tako.yml
 
 # Save credentials & environment variables to .env with 600 permissions
 cat << EOF > "${TAKO_DIR}/.env"
@@ -1153,7 +1160,7 @@ else
   echo -e "${GREEN}${BOLD}✓ Tako Master Installed Successfully from Source (nightly)!${NC}"
 fi
 echo -e "=================================================="
-echo -e "Console Dashboard : ${BOLD}http://${SERVER_IP}${NC} (local bind: http://${CONSOLE_BIND})"
+print_console_address "$SERVER_IP" "$CONSOLE_BIND"
 echo -e "Admin Email       : ${BOLD}${ADMIN_EMAIL}${NC}"
 echo -e "Admin Password    : ${YELLOW}${BOLD}${ADMIN_PASSWORD}${NC}  ${RED}(Save this password!)${NC}"
 echo -e "Working Dir       : ${BOLD}${TAKO_DIR}${NC}"

@@ -19,10 +19,11 @@ idles at about 160 MiB on the maintainer's production cluster; see
 
 ## Which ports have to be open?
 
-`80/tcp` and `443/tcp` on nodes that serve traffic, `50051/tcp` on the
-master for agents, and `3000/tcp` on the master for the console until you
-put it behind a domain. Agent nodes need no inbound management port: the
-agent dials out to the master over mutual TLS.
+`80/tcp` and `443/tcp` on nodes that serve traffic, and `50051/tcp` on the
+master once you add agent nodes. The console stays on the master's own
+loopback address until you give it a domain; see the
+[Quickstart](/quickstart#2-open-the-console). Agent nodes need no inbound
+management port: the agent dials out to the master over mutual TLS.
 
 ## Does TAKO use SSH to manage my servers?
 
