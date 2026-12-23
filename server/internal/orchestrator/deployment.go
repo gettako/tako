@@ -569,6 +569,9 @@ func NormalizeServiceType(rawType, image, repository, composeFile string) string
 	return t
 }
 
+// ErrUnknownDatabaseType means Tako has no image for the type of a new database.
+var ErrUnknownDatabaseType = errors.New("unknown databaseType")
+
 // ErrDomainTaken means a domain already belongs to a service.
 var ErrDomainTaken = errors.New("domain already exists")
 
@@ -776,6 +779,11 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 			}
 			if p.ConnectionString == "" {
 				p.ConnectionString = databaseURL("mongodb", p.EnvironmentVars["MONGO_INITDB_ROOT_USERNAME"], p.EnvironmentVars["MONGO_INITDB_ROOT_PASSWORD"], p.Ports[0], p.EnvironmentVars["MONGO_INITDB_DATABASE"]) + "?authSource=admin"
+			}
+
+		default:
+			if p.DatabaseType != "" && p.Image == "" && p.Repository == "" && p.ComposeFile == "" {
+				return nil, fmt.Errorf("%w: %q. Use postgresql, mysql, redis or mongodb, or set the image and ports of the database yourself", ErrUnknownDatabaseType, p.DatabaseType)
 			}
 		}
 	}
@@ -1535,6 +1543,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 
 		if srv.Type == "database" {
 			envMap["_TAKO_SERVICE_TYPE"] = "database"
+			envMap["_TAKO_DATABASE_TYPE"] = srv.DatabaseType
 			// Database services use protocol-specific readiness probes on the agent, never HTTP GET.
 			delete(envMap, "TAKO_HEALTHCHECK_PATH")
 		} else if srv.HealthCheckPath != "" {

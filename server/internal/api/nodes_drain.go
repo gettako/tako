@@ -33,6 +33,9 @@ func deployErrorStatus(err error) int {
 	if errors.Is(err, orchestrator.ErrNodeDraining) {
 		return http.StatusConflict
 	}
+	if errors.Is(err, orchestrator.ErrUnknownDatabaseType) {
+		return http.StatusBadRequest
+	}
 	return http.StatusInternalServerError
 }
 
