@@ -365,6 +365,7 @@ export interface ProjectService {
   databaseType?: string
   databaseVersion?: string
   connectionString?: string
+  internalConnectionString?: string
   gitRepo: string
   gitBranch: string
   commitHash?: string

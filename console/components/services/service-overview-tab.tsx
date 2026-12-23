@@ -49,7 +49,16 @@ export function ServiceOverviewTab({
   onNavigateTab,
 }: ServiceOverviewTabProps) {
   const [copiedDomain, setCopiedDomain] = React.useState<string | null>(null)
-  const displayedConnectionString = service.connectionString ?? ""
+  const connections = [
+    {
+      from: "Other services on this node",
+      address: service.internalConnectionString,
+    },
+    {
+      from: service.publishToHost ? "Any network" : "The node itself",
+      address: service.connectionString,
+    },
+  ].filter((connection) => connection.address)
 
   const handleCopy = async (text: string, id: string) => {
     if (await copyToClipboard(text)) {
@@ -135,12 +144,19 @@ export function ServiceOverviewTab({
             </span>
           </div>
 
-          {displayedConnectionString && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-xs">
-              <code className="break-all text-foreground">
-                {displayedConnectionString}
-              </code>
-            </div>
+          {connections.length > 0 && (
+            <dl className="space-y-3 px-4 py-3 text-xs">
+              {connections.map(({ from, address }) => (
+                <div key={from} className="gap-4 sm:flex">
+                  <dt className="shrink-0 text-muted-foreground sm:w-44">
+                    {from}
+                  </dt>
+                  <dd className="font-mono break-all text-foreground">
+                    {address}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           )}
         </section>
       )}

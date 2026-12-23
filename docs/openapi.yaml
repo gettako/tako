@@ -6099,6 +6099,10 @@ components:
           type: string
         connectionString:
           type: string
+          description: How to reach the database from the host of its node, or from anywhere when it is published to the host. Left out when no host port is bound, for example because another service holds it. The password is only in the answer to creating the service.
+        internalConnectionString:
+          type: string
+          description: How other containers on the same node reach the database, by a name that stays the same across deploys. Left out when the running container was deployed with v0.6.3 or earlier; deploy it once.
         ports:
           type: array
           items:

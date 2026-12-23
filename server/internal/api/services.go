@@ -213,52 +213,54 @@ type ServiceResponse struct {
 	// Icon is absent when the console should draw the type icon.
 	Icon *orchestrator.ServiceIcon `json:"icon,omitempty"`
 	// Pinned services sort first in lists; Notes is the operator's own free-text note.
-	Pinned                  bool                              `json:"pinned"`
-	Notes                   string                            `json:"notes,omitempty"`
-	ProjectID               string                            `json:"projectId"`
-	NodeID                  string                            `json:"nodeId"`
-	NodeName                string                            `json:"nodeName,omitempty"`
-	Name                    string                            `json:"name"`
-	Slug                    string                            `json:"slug"`
-	Type                    string                            `json:"type"`
-	Status                  string                            `json:"status"`
-	Repository              string                            `json:"repository,omitempty"`
-	Branch                  string                            `json:"branch,omitempty"`
-	CommitHash              string                            `json:"commitHash,omitempty"`
-	Dockerfile              string                            `json:"dockerfile,omitempty"`
-	BuildCommand            string                            `json:"buildCommand,omitempty"`
-	ComposeFile             string                            `json:"composeFile,omitempty"`
-	ComposeServices         []ComposeServiceResponse          `json:"composeServices,omitempty"`
-	Image                   string                            `json:"image,omitempty"`
-	DatabaseType            string                            `json:"databaseType,omitempty"`
-	DatabaseVersion         string                            `json:"databaseVersion,omitempty"`
-	ConnectionString        string                            `json:"connectionString,omitempty"`
-	Ports                   []int32                           `json:"ports"`
-	PortMappings            []orchestrator.ServicePortMapping `json:"portMappings"`
-	Volumes                 []orchestrator.ServiceVolume      `json:"volumes"`
-	WatchPaths              []string                          `json:"watchPaths"`
-	TriggerType             string                            `json:"triggerType"`
-	TagPattern              string                            `json:"tagPattern"`
-	Domains                 []string                          `json:"domains"`
-	DomainDetails           []ServiceDomainResponse           `json:"domainDetails,omitempty"`
-	PublishToHost           bool                              `json:"publishToHost"`
-	AutoRollbackEnabled     bool                              `json:"autoRollbackEnabled"`
-	Replicas                int64                             `json:"replicas"`
-	Limits                  ServiceLimitsResponse             `json:"limits"`
-	Usage                   *ServiceUsageResponse             `json:"usage,omitempty"`
-	AutoScaling             *ServiceAutoScalingResponse       `json:"autoScaling,omitempty"`
-	EnvVars                 []ServiceEnvVarResponse           `json:"envVars,omitempty"`
-	LastDeployment          *DeploymentResponse               `json:"lastDeployment,omitempty"`
-	MaintenanceMode         bool                              `json:"maintenanceMode"`
-	HealthCheckPath         string                            `json:"healthCheckPath,omitempty"`
-	HealthCheckPort         int32                             `json:"healthCheckPort,omitempty"`
-	HealthCheckInterval     int32                             `json:"healthCheckInterval,omitempty"`
-	HealthCheckTimeout      int32                             `json:"healthCheckTimeout,omitempty"`
-	HealthCheckRetries      int32                             `json:"healthCheckRetries,omitempty"`
-	HealthCheckInitialDelay int32                             `json:"healthCheckInitialDelay,omitempty"`
-	RegistryID              string                            `json:"registryId,omitempty"`
-	CreatedAt               string                            `json:"createdAt"`
-	UpdatedAt               string                            `json:"updatedAt"`
+	Pinned           bool                     `json:"pinned"`
+	Notes            string                   `json:"notes,omitempty"`
+	ProjectID        string                   `json:"projectId"`
+	NodeID           string                   `json:"nodeId"`
+	NodeName         string                   `json:"nodeName,omitempty"`
+	Name             string                   `json:"name"`
+	Slug             string                   `json:"slug"`
+	Type             string                   `json:"type"`
+	Status           string                   `json:"status"`
+	Repository       string                   `json:"repository,omitempty"`
+	Branch           string                   `json:"branch,omitempty"`
+	CommitHash       string                   `json:"commitHash,omitempty"`
+	Dockerfile       string                   `json:"dockerfile,omitempty"`
+	BuildCommand     string                   `json:"buildCommand,omitempty"`
+	ComposeFile      string                   `json:"composeFile,omitempty"`
+	ComposeServices  []ComposeServiceResponse `json:"composeServices,omitempty"`
+	Image            string                   `json:"image,omitempty"`
+	DatabaseType     string                   `json:"databaseType,omitempty"`
+	DatabaseVersion  string                   `json:"databaseVersion,omitempty"`
+	ConnectionString string                   `json:"connectionString,omitempty"`
+	// InternalConnectionString is for other containers on the node of the database.
+	InternalConnectionString string                            `json:"internalConnectionString,omitempty"`
+	Ports                    []int32                           `json:"ports"`
+	PortMappings             []orchestrator.ServicePortMapping `json:"portMappings"`
+	Volumes                  []orchestrator.ServiceVolume      `json:"volumes"`
+	WatchPaths               []string                          `json:"watchPaths"`
+	TriggerType              string                            `json:"triggerType"`
+	TagPattern               string                            `json:"tagPattern"`
+	Domains                  []string                          `json:"domains"`
+	DomainDetails            []ServiceDomainResponse           `json:"domainDetails,omitempty"`
+	PublishToHost            bool                              `json:"publishToHost"`
+	AutoRollbackEnabled      bool                              `json:"autoRollbackEnabled"`
+	Replicas                 int64                             `json:"replicas"`
+	Limits                   ServiceLimitsResponse             `json:"limits"`
+	Usage                    *ServiceUsageResponse             `json:"usage,omitempty"`
+	AutoScaling              *ServiceAutoScalingResponse       `json:"autoScaling,omitempty"`
+	EnvVars                  []ServiceEnvVarResponse           `json:"envVars,omitempty"`
+	LastDeployment           *DeploymentResponse               `json:"lastDeployment,omitempty"`
+	MaintenanceMode          bool                              `json:"maintenanceMode"`
+	HealthCheckPath          string                            `json:"healthCheckPath,omitempty"`
+	HealthCheckPort          int32                             `json:"healthCheckPort,omitempty"`
+	HealthCheckInterval      int32                             `json:"healthCheckInterval,omitempty"`
+	HealthCheckTimeout       int32                             `json:"healthCheckTimeout,omitempty"`
+	HealthCheckRetries       int32                             `json:"healthCheckRetries,omitempty"`
+	HealthCheckInitialDelay  int32                             `json:"healthCheckInitialDelay,omitempty"`
+	RegistryID               string                            `json:"registryId,omitempty"`
+	CreatedAt                string                            `json:"createdAt"`
+	UpdatedAt                string                            `json:"updatedAt"`
 }
 
 type ServiceEnrichment struct {
@@ -336,6 +338,12 @@ func maskConnectionString(raw string) string {
 		return raw
 	}
 	return raw[:schemeEnd+3] + userInfo[:colonIdx+1] + "********" + rest[atIdx:]
+}
+
+// applyConnections sets the connection strings of a database, without its password.
+func applyConnections(r *ServiceResponse, orch *orchestrator.Orchestrator, s db.Service, node db.Node) {
+	host, internal := orch.DatabaseConnections(s, node)
+	r.ConnectionString, r.InternalConnectionString = maskConnectionString(host), maskConnectionString(internal)
 }
 
 func applyOOM(r *ServiceResponse, s orchestrator.OOMSummary) {
@@ -452,7 +460,6 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		Image:               s.Image,
 		DatabaseType:        s.DatabaseType,
 		DatabaseVersion:     s.DatabaseVersion,
-		ConnectionString:    s.ConnectionString,
 		Ports:               ports,
 		PortMappings:        portMappings,
 		Volumes:             volumes,
@@ -714,6 +721,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				domains = nil // a database has no domains
 			}
 			res := mapServiceToResponse(*srv, domains, envVars)
+			// The only answer with the password in it.
+			node, _ := orch.Queries().GetNodeByID(r.Context(), srv.NodeID)
+			res.ConnectionString, res.InternalConnectionString = orch.DatabaseConnections(*srv, node)
 			if compose && ((createCPU != nil && *createCPU > 0) || (createMem != nil && *createMem > 0)) {
 				res.Warning = composeLimitsMessage
 			}
@@ -829,7 +839,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				if usage != nil {
 					sResp.Containers = orch.GetServiceContainerRuntimes(s.ID, s.Slug)
 				}
-				sResp.ConnectionString = maskConnectionString(sResp.ConnectionString)
+				applyConnections(&sResp, orch, s, node)
 				if nodeName != "" {
 					sResp.NodeName = nodeName
 				}
@@ -910,7 +920,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			if usage != nil {
 				sResp.Containers = orch.GetServiceContainerRuntimes(srv.ID, srv.Slug)
 			}
-			sResp.ConnectionString = maskConnectionString(sResp.ConnectionString)
+			applyConnections(&sResp, orch, srv, node)
 			if node.Name != "" {
 				sResp.NodeName = node.Name
 			}
@@ -1450,6 +1460,8 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				DomainDetails: domainDetails,
 			})
 			res.Warning = strings.Join(warnings, " ")
+			node, _ := orch.Queries().GetNodeByID(r.Context(), srv.NodeID)
+			applyConnections(&res, orch, srv, node)
 			RespondJSON(w, http.StatusOK, res)
 		})
 
@@ -1491,7 +1503,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			for _, d := range domainsDB {
 				domains = append(domains, d.Domain)
 			}
-			RespondJSON(w, http.StatusOK, mapServiceToResponse(*updated, domains, nil))
+			res := mapServiceToResponse(*updated, domains, nil)
+			node, _ := orch.Queries().GetNodeByID(r.Context(), updated.NodeID)
+			applyConnections(&res, orch, *updated, node)
+			RespondJSON(w, http.StatusOK, res)
 		})
 
 		// Domains

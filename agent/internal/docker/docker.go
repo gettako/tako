@@ -9,7 +9,9 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -931,6 +933,7 @@ func cpuPercent(usedNanos uint64, over time.Duration) float64 {
 // time there, which would read as a clean exit.
 func applyRuntime(t *takov1.ContainerTelemetry, ins types.ContainerJSON) {
 	t.RestartCount = int32(ins.RestartCount)
+	applyAddresses(t, ins.NetworkSettings)
 	if ins.ContainerJSONBase == nil || ins.State == nil {
 		return
 	}
@@ -940,6 +943,27 @@ func applyRuntime(t *takov1.ContainerTelemetry, ins types.ContainerJSON) {
 		t.ExitCode = int32(ins.State.ExitCode)
 		t.OomKilled = ins.State.OOMKilled
 	}
+}
+
+// StableHost is the name a database service keeps on tako-network across deploys. Its container
+// name changes with each one.
+func StableHost(serviceSlug string) string { return "tako-app-" + serviceSlug }
+
+// applyAddresses copies where the container can be reached. A host port that was taken is dropped
+// at deploy, so what was asked for is not always there.
+func applyAddresses(t *takov1.ContainerTelemetry, settings *types.NetworkSettings) {
+	if settings == nil {
+		return
+	}
+	if ep := settings.Networks["tako-network"]; ep != nil && t.ServiceSlug != "" && slices.Contains(ep.Aliases, StableHost(t.ServiceSlug)) {
+		t.StableHost = StableHost(t.ServiceSlug)
+	}
+	for port, bindings := range settings.Ports {
+		for _, b := range bindings {
+			t.PublishedPorts = append(t.PublishedPorts, fmt.Sprintf("%s->%s", net.JoinHostPort(b.HostIP, b.HostPort), port))
+		}
+	}
+	slices.Sort(t.PublishedPorts)
 }
 
 // dockerTime returns Docker's timestamp as is, or empty for its "never happened" zero time.

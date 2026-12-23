@@ -15,7 +15,9 @@ test.describe("Database publishToHost default and masked connectionString (#25)"
       slug: "primary-redis",
       databaseType: "redis",
       databaseVersion: "7",
-      connectionString: "redis://:********@127.0.0.1:6379",
+      connectionString: "redis://default:********@127.0.0.1:6379",
+      internalConnectionString:
+        "redis://default:********@tako-app-primary-redis:6379",
       publishToHost: false,
       ports: [6379],
     }
@@ -32,7 +34,10 @@ test.describe("Database publishToHost default and masked connectionString (#25)"
 
     await expect(page.getByText("Private / Localhost")).toBeVisible()
     await expect(
-      page.getByText("redis://:********@127.0.0.1:6379")
+      page.getByText("redis://default:********@127.0.0.1:6379")
+    ).toBeVisible()
+    await expect(
+      page.getByText("redis://default:********@tako-app-primary-redis:6379")
     ).toBeVisible()
     await expect(page.getByRole("button", { name: "Reveal" })).toHaveCount(0)
   })

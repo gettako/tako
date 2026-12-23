@@ -232,6 +232,7 @@ export interface ApiService {
   databaseType?: string
   databaseVersion?: string
   connectionString?: string
+  internalConnectionString?: string
   ports: number[]
   portMappings?: ApiServicePortMapping[]
   domains: string[]

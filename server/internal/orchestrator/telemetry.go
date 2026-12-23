@@ -83,15 +83,18 @@ type ServiceTelemetryPoint struct {
 // how its last run ended. ExitCode, FinishedAt and OOMKilled describe that last exit and are zero
 // until the container has exited once.
 type ContainerRuntime struct {
-	Name         string    `json:"name"`
-	State        string    `json:"state,omitempty"`
-	Health       string    `json:"health,omitempty"`
-	RestartCount int       `json:"restartCount"`
-	ExitCode     int       `json:"exitCode"`
-	StartedAt    string    `json:"startedAt,omitempty"`
-	FinishedAt   string    `json:"finishedAt,omitempty"`
-	OOMKilled    bool      `json:"oomKilled"`
-	seen         time.Time `json:"-"`
+	Name         string `json:"name"`
+	State        string `json:"state,omitempty"`
+	Health       string `json:"health,omitempty"`
+	RestartCount int    `json:"restartCount"`
+	ExitCode     int    `json:"exitCode"`
+	StartedAt    string `json:"startedAt,omitempty"`
+	FinishedAt   string `json:"finishedAt,omitempty"`
+	OOMKilled    bool   `json:"oomKilled"`
+	// StableHost and PublishedPorts are where the container can be reached, as the agent found it.
+	StableHost     string    `json:"-"`
+	PublishedPorts []string  `json:"-"`
+	seen           time.Time `json:"-"`
 }
 
 // Troubled reports a container that is restarting or failing its health check.
@@ -161,15 +164,17 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 		}
 
 		rt := ContainerRuntime{
-			Name:         strings.TrimPrefix(c.GetName(), "/"),
-			State:        c.GetState(),
-			Health:       c.GetHealth(),
-			RestartCount: int(c.GetRestartCount()),
-			ExitCode:     int(c.GetExitCode()),
-			StartedAt:    c.GetStartedAt(),
-			FinishedAt:   c.GetFinishedAt(),
-			OOMKilled:    c.GetOomKilled(),
-			seen:         now,
+			Name:           strings.TrimPrefix(c.GetName(), "/"),
+			State:          c.GetState(),
+			Health:         c.GetHealth(),
+			RestartCount:   int(c.GetRestartCount()),
+			ExitCode:       int(c.GetExitCode()),
+			StartedAt:      c.GetStartedAt(),
+			FinishedAt:     c.GetFinishedAt(),
+			OOMKilled:      c.GetOomKilled(),
+			StableHost:     c.GetStableHost(),
+			PublishedPorts: c.GetPublishedPorts(),
+			seen:           now,
 		}
 
 		for k := range keys {
