@@ -269,3 +269,15 @@ nav[aria-label="Table of contents"] div[class*="flex-wrap"] {
     animation-duration: 0.001ms !important;
   }
 }
+
+/* Wide tables scroll sideways on a phone; the row labels stay in view. */
+.wide-table :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: #ffffff;
+}
+
+.dark .wide-table :is(th, td):first-child {
+  background-color: var(--tako-ink);
+}
