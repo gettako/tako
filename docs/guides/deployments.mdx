@@ -7,6 +7,13 @@ description: "Deploy from Git or a pre-built image, manage environment variables
 
 You can deploy a service from source in a Git repository, from a Compose stack, or from a pre-built image in a public or private registry.
 
+### Create, configure, deploy
+Creating a service asks for its type, source, name and node, and only registers it. It shows as **Not deployed**: it has no container and no route.
+
+Set its environment variables, port, volumes, domains and limits in **Service Settings**, then click **Deploy Now**. Until that first deploy:
+- a push or a tag does not deploy the service, even when it matches the deploy trigger;
+- you can choose another node under **Service Settings → General**. Afterwards use **Move to node**.
+
 ---
 
 ## Deploy from a Git repository
@@ -15,15 +22,13 @@ The agent clones the repository on the target node and builds the Dockerfile the
 
 ### Setup
 1. Navigate to your project in the Tako Console and click **New Service**.
-2. Select **Git Repository** as the deployment source.
-3. Configure the following parameters:
-   - **Repository URL**: Standard HTTPS Git URL (e.g., `https://github.com/org/repo.git`).
-   - **Target Branch**: Branch to track (e.g., `main` or `production`).
-   - **Dockerfile Path**: Relative path to the Dockerfile within the repository (default: `Dockerfile`).
-   - **Build Context**: Relative path for the Docker build context (default: `.`).
+2. Choose **Application**, then a source:
+   - **GitHub**: pick the account and repository.
+   - **Public URL**: a standard HTTPS Git URL (e.g., `https://github.com/org/repo.git`).
+3. Set the branch, the name and the node, and click **Create Service**. Tako builds the `Dockerfile` in the root of the repository.
    - **Private repositories**: Connect the GitHub App in **Settings → Git** and install it on the account or organization that owns the repository. Tako clones with a short-lived installation token; there is no personal access token or deploy key to attach.
    - **Submodules**: Fetched with the repository, nested ones included. A private submodule needs the same owner as the repository and access for the GitHub App. A submodule that cannot be fetched fails the deployment; set `update = none` for it in `.gitmodules` if the build does not need it.
-4. Click **Deploy Service**.
+4. Configure the service, then click **Deploy Now**.
 
 ### What happens during a build
 When a Git deployment is triggered:
@@ -33,6 +38,8 @@ When a Git deployment is triggered:
 
 ### Connecting to a database
 The overview of a database service shows how to reach it. Services on the same node use `tako-app-<service>`, a name that stays the same across deploys. The node itself uses `127.0.0.1`, so from your computer open an SSH tunnel first. A database is reachable from other machines only if you publish it to the host. The password is in the environment variables of the service.
+
+Volumes that the image declares for itself, such as `/data/configdb` of MongoDB, stay with the service across deploys, next to the volume with its data.
 
 A deploy stops the running database before the new container starts, as both use the same data. If the new one fails, the old one is started again.
 
@@ -94,7 +101,8 @@ you choose to delete them.
 
 Routing goes through Traefik on each node. Set the port your application
 listens on inside the container (for example `3000` for Next.js, `8080`
-for Go). For direct TCP access, such as PostgreSQL on `5432`, you can also
+for Go) as **App Port** under **Service Settings → Networking & Ports**.
+Without one Tako uses port 80. For direct TCP access, such as PostgreSQL on `5432`, you can also
 bind an explicit host port; if that port is already taken on the node,
 Tako drops only that binding, keeps the other published ports, and names
 the dropped binding in the deploy log. HTTP and HTTPS traffic is routed

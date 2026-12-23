@@ -17,6 +17,9 @@ every few seconds. In the console:
 - Opening a node shows history charts for the last 15 minutes, 1 hour,
   6 hours or 24 hours.
 
+Every sample is kept for 6 hours, then one average per minute for 7 days.
+Older metrics are deleted.
+
 If a node stops reporting, the master marks it **Offline** after about
 15 seconds and records an audit event. Running containers on that node
 keep serving; only management and new deployments to it pause.
