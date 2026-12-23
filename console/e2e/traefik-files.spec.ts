@@ -12,6 +12,8 @@ const FILES = ["traefik.yml", "tako.yml", "web.yml"].map((name) => ({
 }))
 
 async function openTraefik(page: Page, role: string, down: string[] = []) {
+  // A page that is still open would ask for data while the mocks are replaced.
+  await page.goto("about:blank")
   await mockApi(page, { authenticated: true })
   const node = { ...MOCK_NODE, role }
   const offline = {
