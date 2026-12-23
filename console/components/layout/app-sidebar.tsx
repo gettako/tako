@@ -158,7 +158,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
             <ExternalLink className="size-3 text-muted-foreground/60" />
           )}
         </a>
-        {!isCollapsed && <NavVersion />}
+        <NavVersion isCollapsed={isCollapsed} className="text-xs" />
       </div>
     </aside>
   )

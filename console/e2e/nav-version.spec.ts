@@ -20,6 +20,12 @@ test("the sidebar shows the version, and marks it only when an update is out", a
   updateAvailable = true
   await page.reload()
   await expect(version).toContainText("Update")
+
+  await page.getByRole("button", { name: /sidebar/i }).click()
+  await expect(
+    page.getByRole("link", { name: "v0.6.0, update available" })
+  ).toBeVisible()
+  await page.getByRole("button", { name: /sidebar/i }).click()
   await version.click()
   await expect(page).toHaveURL(/\/settings/)
 })
