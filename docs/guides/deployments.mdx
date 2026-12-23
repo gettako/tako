@@ -22,6 +22,7 @@ The agent clones the repository on the target node and builds the Dockerfile the
    - **Dockerfile Path**: Relative path to the Dockerfile within the repository (default: `Dockerfile`).
    - **Build Context**: Relative path for the Docker build context (default: `.`).
    - **Private repositories**: Connect the GitHub App in **Settings → Git** and install it on the account or organization that owns the repository. TAKO clones with a short-lived installation token; there is no personal access token or deploy key to attach.
+   - **Submodules**: Fetched with the repository, nested ones included. A private submodule needs the same owner as the repository and access for the GitHub App. A submodule that cannot be fetched fails the deployment; set `update = none` for it in `.gitmodules` if the build does not need it.
 4. Click **Deploy Service**.
 
 ### What happens during a build

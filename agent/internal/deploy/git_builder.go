@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -273,7 +274,64 @@ func cloneRepo(ctx context.Context, repoURL, branch, commitHash, dir string, sen
 		}
 	}
 
+	if err := updateSubmodules(ctx, repoURL, dir, sendLog); err != nil {
+		return "", err
+	}
 	return logHeadCommit(ctx, dir, sendLog), nil
+}
+
+// updateSubmodules fetches the submodules of the checkout in dir, nested ones included, at the
+// commits the repository names. A submodule with "update = none" in .gitmodules is skipped by git.
+func updateSubmodules(ctx context.Context, repoURL, dir string, sendLog func(step, msg string, isError bool)) error {
+	if _, err := os.Stat(filepath.Join(dir, ".gitmodules")); errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	sendLog("Clone", "Fetching submodules...", false)
+	env := append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	env = append(env, submoduleConfig(repoURL)...)
+	for _, args := range [][]string{
+		{"-C", dir, "submodule", "sync", "--quiet", "--recursive"},
+		{"-C", dir, "submodule", "update", "--quiet", "--init", "--recursive", "--force", "--depth", "1"},
+	} {
+		cmd := exec.CommandContext(ctx, "git", args...)
+		cmd.WaitDelay = commandWaitDelay
+		cmd.Env = env
+		if out, err := cmd.CombinedOutput(); err != nil {
+			err = fmt.Errorf("a submodule cannot be fetched: %s (%w). For a private submodule on GitHub, give the GitHub App of Tako access to it. It must have the same owner as this repository",
+				strings.ReplaceAll(redactCredentials(strings.TrimSpace(string(out)), repoURL), dir+"/", ""), err)
+			sendLog("Clone", "Error: "+err.Error(), true)
+			return err
+		}
+	}
+	return nil
+}
+
+// submoduleConfig is the git configuration, as environment variables, that lets submodules on the
+// host of repoURL be fetched over HTTP like the repository itself: SSH addresses are rewritten, as
+// the agent has no SSH key, and the token goes along to repositories of the same owner only.
+func submoduleConfig(repoURL string) []string {
+	u, err := url.Parse(repoURL)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
+		return nil
+	}
+	owner, _, _ := strings.Cut(strings.TrimPrefix(u.Path, "/"), "/")
+	plain := url.URL{Scheme: u.Scheme, Host: u.Host, Path: "/"}
+	withToken := url.URL{Scheme: u.Scheme, Host: u.Host, User: u.User, Path: "/" + owner + "/"}
+	var env []string
+	rewrite := func(to, from string) {
+		n := len(env) / 2
+		env = append(env, fmt.Sprintf("GIT_CONFIG_KEY_%d=url.%s.insteadOf", n, to), fmt.Sprintf("GIT_CONFIG_VALUE_%d=%s", n, from))
+	}
+	for _, from := range []string{"git@" + u.Hostname() + ":", "ssh://git@" + u.Hostname() + "/"} {
+		rewrite(plain.String(), from)
+		if u.User != nil {
+			rewrite(withToken.String(), from+owner+"/")
+		}
+	}
+	if u.User != nil {
+		rewrite(withToken.String(), plain.String()+owner+"/")
+	}
+	return append(env, fmt.Sprintf("GIT_CONFIG_COUNT=%d", len(env)/2))
 }
 
 // checkoutCommit checks out commit in a shallow clone, fetching it first when it is missing.
@@ -336,8 +394,11 @@ func createTarArchive(srcDir string) (io.Reader, error) {
 			if err != nil {
 				return err
 			}
-			if info.IsDir() && info.Name() == ".git" {
-				return filepath.SkipDir
+			if info.Name() == ".git" {
+				if info.IsDir() {
+					return filepath.SkipDir
+				}
+				return nil // a submodule has a file that points to the .git directory
 			}
 			relPath, err := filepath.Rel(srcDir, path)
 			if err != nil {
