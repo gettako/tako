@@ -1,11 +1,14 @@
 package docker
 
 import (
+	"slices"
 	"testing"
 
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/network"
+	"github.com/docker/go-connections/nat"
 )
 
 func inspectOf(restarts int, st container.State) types.ContainerJSON {
@@ -42,5 +45,22 @@ func TestApplyRuntimeLeavesExitEmptyForAContainerThatNeverExited(t *testing.T) {
 	}))
 	if got.FinishedAt != "" || got.ExitCode != 0 || got.OomKilled || got.StartedAt == "" {
 		t.Fatalf("unexpected telemetry: %+v", got)
+	}
+}
+
+func TestApplyRuntimeReportsWhereTheContainerIsReached(t *testing.T) {
+	ins := inspectOf(0, container.State{})
+	ins.NetworkSettings = &types.NetworkSettings{Networks: map[string]*network.EndpointSettings{"tako-network": {Aliases: []string{"tako-app-db"}}}}
+	ins.NetworkSettings.Ports = nat.PortMap{"5432/tcp": {{HostIP: "127.0.0.1", HostPort: "5432"}}, "9000/tcp": nil}
+	got := &takov1.ContainerTelemetry{ServiceSlug: "db"}
+	applyRuntime(got, ins)
+	if got.StableHost != "tako-app-db" || !slices.Equal(got.PublishedPorts, []string{"127.0.0.1:5432->5432/tcp"}) {
+		t.Fatalf("unexpected telemetry: %+v", got)
+	}
+	// The container of an older version has no stable name.
+	got = &takov1.ContainerTelemetry{ServiceSlug: "db"}
+	ins.NetworkSettings.Networks["tako-network"].Aliases = []string{"0123456789ab"}
+	if applyRuntime(got, ins); got.StableHost != "" {
+		t.Fatalf("stable host %q", got.StableHost)
 	}
 }

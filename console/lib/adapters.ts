@@ -593,6 +593,7 @@ export function adaptService(service: ApiService): ProjectService {
     databaseType: service.databaseType || undefined,
     databaseVersion: service.databaseVersion || undefined,
     connectionString: service.connectionString || undefined,
+    internalConnectionString: service.internalConnectionString || undefined,
     gitRepo: service.repository || "",
     gitBranch: service.branch || "",
     commitHash: service.commitHash || undefined,

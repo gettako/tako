@@ -690,15 +690,6 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 			p.EnvironmentVars = make(map[string]string)
 		}
 
-		nodeIP := "127.0.0.1"
-		if node, err := o.queries.GetNodeByID(ctx, p.NodeID); err == nil {
-			if node.PublicIp != "" {
-				nodeIP = node.PublicIp
-			} else if node.IpAddress != "" {
-				nodeIP = node.IpAddress
-			}
-		}
-
 		cleanDBName := strings.ReplaceAll(p.Slug, "-", "_")
 		if cleanDBName == "" {
 			cleanDBName = "tako_db"
@@ -724,12 +715,7 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 				p.EnvironmentVars["POSTGRES_PASSWORD"] = defaultPass
 			}
 			if p.ConnectionString == "" {
-				p.ConnectionString = fmt.Sprintf("postgresql://%s:%s@%s:%d/%s",
-					p.EnvironmentVars["POSTGRES_USER"],
-					p.EnvironmentVars["POSTGRES_PASSWORD"],
-					nodeIP, p.Ports[0],
-					p.EnvironmentVars["POSTGRES_DB"],
-				)
+				p.ConnectionString = databaseURL("postgresql", p.EnvironmentVars["POSTGRES_USER"], p.EnvironmentVars["POSTGRES_PASSWORD"], p.Ports[0], p.EnvironmentVars["POSTGRES_DB"])
 			}
 
 		case "mysql":
@@ -753,12 +739,7 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 				p.EnvironmentVars["MYSQL_ROOT_PASSWORD"] = defaultPass
 			}
 			if p.ConnectionString == "" {
-				p.ConnectionString = fmt.Sprintf("mysql://%s:%s@tcp(%s:%d)/%s",
-					p.EnvironmentVars["MYSQL_USER"],
-					p.EnvironmentVars["MYSQL_PASSWORD"],
-					nodeIP, p.Ports[0],
-					p.EnvironmentVars["MYSQL_DATABASE"],
-				)
+				p.ConnectionString = databaseURL("mysql", p.EnvironmentVars["MYSQL_USER"], p.EnvironmentVars["MYSQL_PASSWORD"], p.Ports[0], p.EnvironmentVars["MYSQL_DATABASE"])
 			}
 
 		case "redis":
@@ -773,7 +754,7 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 				p.EnvironmentVars["REDIS_PASSWORD"] = randomHex(16)
 			}
 			if p.ConnectionString == "" {
-				p.ConnectionString = fmt.Sprintf("redis://:%s@%s:%d", p.EnvironmentVars["REDIS_PASSWORD"], nodeIP, p.Ports[0])
+				p.ConnectionString = databaseURL("redis", "default", p.EnvironmentVars["REDIS_PASSWORD"], p.Ports[0], "")
 			}
 
 		case "mongodb", "mongo":
@@ -794,12 +775,7 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 				p.EnvironmentVars["MONGO_INITDB_DATABASE"] = cleanDBName
 			}
 			if p.ConnectionString == "" {
-				p.ConnectionString = fmt.Sprintf("mongodb://%s:%s@%s:%d/%s?authSource=admin",
-					p.EnvironmentVars["MONGO_INITDB_ROOT_USERNAME"],
-					p.EnvironmentVars["MONGO_INITDB_ROOT_PASSWORD"],
-					nodeIP, p.Ports[0],
-					p.EnvironmentVars["MONGO_INITDB_DATABASE"],
-				)
+				p.ConnectionString = databaseURL("mongodb", p.EnvironmentVars["MONGO_INITDB_ROOT_USERNAME"], p.EnvironmentVars["MONGO_INITDB_ROOT_PASSWORD"], p.Ports[0], p.EnvironmentVars["MONGO_INITDB_DATABASE"]) + "?authSource=admin"
 			}
 		}
 	}

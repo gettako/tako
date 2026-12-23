@@ -88,6 +88,10 @@ message ContainerTelemetry {
   string finished_at = 17;
   // Docker's own flag for the last exit; exit code 137 alone does not mean the kernel ran out of memory.
   bool oom_killed = 18;
+  // The name a database keeps on tako-network across deploys. Empty if this container does not have it.
+  string stable_host = 19;
+  // Ports Docker really published, such as "127.0.0.1:5432->5432/tcp".
+  repeated string published_ports = 20;
 }
 
 message HeartbeatRequest {

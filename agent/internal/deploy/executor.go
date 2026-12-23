@@ -364,6 +364,17 @@ func (e *Executor) ExecuteDeployWithCallback(
 			envList = append(envList, fmt.Sprintf("%s=%s", k, v))
 		}
 
+		endpoint := &network.EndpointSettings{}
+		var stoppedDatabase []string
+		if isDatabaseWorkload(targetImage, req.GetEnvVars()) {
+			endpoint.Aliases = []string{docker.StableHost(serviceName)}
+			var err error
+			if stoppedDatabase, err = e.stopDatabase(ctx, req.GetServiceId(), serviceName, replicaNames, sendLog); err != nil {
+				return err
+			}
+		}
+		networkingConfig := &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{"tako-network": endpoint}}
+
 		exposedPorts, portBindings, hostPortsToRelease, portLogs := buildContainerPorts(targetImage, req.GetEnvVars(), targetPort, req.GetPublishToHost())
 		for _, hp := range hostPortsToRelease {
 			if ctx.Err() != nil {
@@ -423,6 +434,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 				}
 				cancel()
 			}
+			e.restartDatabase(stoppedDatabase, sendLog)
 		}
 
 		var startedReplicas []string
@@ -468,11 +480,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 					Binds:         binds,
 					LogConfig:     logConfig,
 				},
-				&network.NetworkingConfig{
-					EndpointsConfig: map[string]*network.EndpointSettings{
-						"tako-network": {},
-					},
-				},
+				networkingConfig,
 				nil,
 				rName,
 			)
@@ -502,11 +510,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 							Binds:         binds,
 							LogConfig:     logConfig,
 						},
-						&network.NetworkingConfig{
-							EndpointsConfig: map[string]*network.EndpointSettings{
-								"tako-network": {},
-							},
-						},
+						networkingConfig,
 						nil,
 						rName,
 					)
@@ -665,6 +669,14 @@ func (e *Executor) ExecuteDeployWithCallback(
 					return ctx.Err()
 				case <-time.After(e.traefikConvergeDelay):
 				}
+			}
+		}
+		for _, id := range stoppedDatabase {
+			if len(binds) == 0 {
+				break // the only copy of its data may be in the old container
+			}
+			if err := e.dockerCli.ContainerRemove(ctx, id, container.RemoveOptions{Force: true}); err != nil {
+				sendLog("Deploy", fmt.Sprintf("Notice: the stopped old database container could not be removed: %v", err), false)
 			}
 		}
 	} else {
