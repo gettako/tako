@@ -333,6 +333,11 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     (item) => item.status === "warning"
   )
 
+  const commitsBehind = systemVersion?.commitsBehind
+  // The badge says it all when the build is current or a number of commits behind.
+  const showsNote =
+    systemVersion?.updateStatus !== "up_to_date" && !commitsBehind
+
   return (
     <div className="space-y-6">
       {/* 1. Control plane */}
@@ -412,10 +417,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 </span>
                 {systemVersion?.updateAvailable ? (
                   <span className="border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
-                    Update Available
-                    {systemVersion.commitsBehind
-                      ? ` (${systemVersion.commitsBehind} commits behind)`
-                      : ""}
+                    {commitsBehind
+                      ? `${commitsBehind} commit${commitsBehind === 1 ? "" : "s"} behind`
+                      : `${systemVersion.latestVersion} available`}
                   </span>
                 ) : systemVersion?.updateStatus === "up_to_date" ? (
                   <span className="border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-500">
@@ -431,12 +435,12 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 <p role="alert" className="text-xs text-destructive">
                   {updateCheckError}
                 </p>
-              ) : (
+              ) : showsNote ? (
                 <p className="text-xs text-muted-foreground">
                   {systemVersion?.releaseNotes ||
                     "Check for updates to compare this build with main."}
                 </p>
-              )}
+              ) : null}
             </div>
           </div>
 
