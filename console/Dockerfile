@@ -16,7 +16,14 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN bun run build
 
-FROM node:22-alpine AS runner
+FROM node:22-alpine3.25 AS node
+
+# Only the Node binary: npm, yarn and the headers of the node image are not used at runtime.
+# Keep this Alpine version the same as the one above, the binary links its libstdc++.
+FROM alpine:3.25 AS runner
+
+RUN apk add --no-cache libstdc++
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
 
 WORKDIR /app
 

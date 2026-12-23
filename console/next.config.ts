@@ -3,6 +3,11 @@ import type { NextConfig } from "next"
 const nextConfig: NextConfig = {
   output: "standalone",
   typedRoutes: true,
+  // Every <Image> is unoptimized already, so the optimizer and its sharp binaries stay out.
+  images: { unoptimized: true },
+  outputFileTracingExcludes: {
+    "**/*": ["node_modules/@img/**", "node_modules/sharp/**"],
+  },
   env: {
     NEXT_PUBLIC_TAKO_SERVER_URL:
       process.env.NEXT_PUBLIC_TAKO_SERVER_URL ||
