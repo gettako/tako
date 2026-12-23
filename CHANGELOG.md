@@ -35,7 +35,7 @@ Bug fix release: database backups run on their schedule, databases show addresse
 - **After an install, you open the console through an SSH tunnel or a domain.** The installer prints `http://localhost:3000` with the `ssh -L` command to run on your computer, and where to set a domain. By default the console still listens only on the master itself, and the bare IP still answers 404. (#374)
 - **Running the installer again on a master keeps the route of the console domain.** It used to overwrite it. (#374)
 - **The tab and the settings section of a service are part of its address.** Reload, shared links, Back and Forward keep them. Before, every reload went back to the overview. (#372)
-- **Pruning, updating and restarting on the page of a node ask first.** Prune and Update agent have their own buttons now, and actions that only admins may use are hidden from others. (#394)
+- **Pruning, updating and restarting on the page of a node ask first.** Update agent can only be chosen when there is an update. Actions that only admins may use are hidden from others. (#394)
 - The header of the Live page is one line. It showed the node status twice and had two pause and two full screen buttons. (#394)
 - The console shows the free disk space of a node and of the cluster, and the running version at the foot of the navigation. (#394)
 - The terminal of a service shows user, host and folder in color. Update the agent on the node to get it. (#394)
