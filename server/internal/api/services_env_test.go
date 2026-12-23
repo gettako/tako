@@ -98,7 +98,7 @@ func TestEnvUpdate_RedeployGatingAndHeader(t *testing.T) {
 		if err != nil {
 			t.Fatalf("CreateService failed: %v", err)
 		}
-		// Default status is "stopped" and 0 deployments
+		// A created service is not deployed and has 0 deployments
 		rec := putEnv(srv.ID)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("expected 200 OK, got %d: %s", rec.Code, rec.Body.String())

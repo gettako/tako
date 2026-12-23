@@ -17,6 +17,9 @@ import (
 // MoveBlockers says why a service cannot move to a node, or returns nothing when it can. Only
 // what can be recreated from the database moves, so anything that keeps state on its node stays.
 func (o *Orchestrator) MoveBlockers(ctx context.Context, srv db.Service, target db.Node) ([]string, error) {
+	if srv.Status == StatusNotDeployed {
+		return []string{"it has not been deployed yet, so there is nothing to move. Choose another target node in its general settings"}, nil
+	}
 	var out []string
 	switch {
 	case srv.Type == "database":

@@ -296,7 +296,6 @@ type CreateServiceParams struct {
 	DatabaseVersion  string
 	ConnectionString string
 	RegistryID       string
-	AutoDeploy       bool
 	CPULimit         *float64
 	MemoryLimitMB    *int64
 }
@@ -313,6 +312,7 @@ type UpdateServiceParams struct {
 	ComposeFile             *string
 	Image                   *string
 	Replicas                *int64
+	Ports                   *[]int32
 	PublishToHost           *bool
 	Volumes                 *[]ServiceVolume
 	PortMappings            *[]ServicePortMapping
@@ -494,6 +494,15 @@ func (o *Orchestrator) UpdateService(ctx context.Context, id string, p UpdateSer
 			_, _ = o.db.ExecContext(ctx, "UPDATE services SET volumes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", string(b), id)
 		}
 	}
+	if p.Ports != nil {
+		b, err := json.Marshal(*p.Ports)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := o.db.ExecContext(ctx, "UPDATE services SET ports = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", string(b), id); err != nil {
+			return nil, fmt.Errorf("store the container port: %w", err)
+		}
+	}
 	if p.PortMappings != nil {
 		pms := *p.PortMappings
 		if pms == nil {
@@ -613,7 +622,7 @@ func (o *Orchestrator) createServiceDomains(ctx context.Context, srv db.Service,
 	return nil
 }
 
-// CreateService creates a new service, associates domains and environment variables.
+// CreateService registers a service with its domains and environment variables. It deploys nothing.
 func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams) (*db.Service, error) {
 	if p.ProjectID == "" {
 		p.ProjectID = "default"
@@ -824,7 +833,7 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		Name:             p.Name,
 		Slug:             p.Slug,
 		Type:             p.Type,
-		Status:           "stopped",
+		Status:           StatusNotDeployed,
 		Repository:       p.Repository,
 		Branch:           p.Branch,
 		Dockerfile:       p.Dockerfile,
@@ -928,13 +937,6 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 			"image":     srv.Image,
 		},
 	})
-
-	// Automatically trigger initial deployment if explicitly requested and repository, image, or composeFile is configured
-	if p.AutoDeploy && (srv.Repository != "" || srv.Image != "" || srv.ComposeFile != "") {
-		if _, err := o.TriggerDeploy(ctx, srv.ID); err == nil {
-			srv.Status = "queued"
-		}
-	}
 
 	return &srv, nil
 }

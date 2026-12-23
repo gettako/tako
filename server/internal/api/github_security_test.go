@@ -295,3 +295,34 @@ func TestMembersDoNotSeeAdminSettings(t *testing.T) {
 		t.Error("an admin no longer sees the invites")
 	}
 }
+
+// #397: nobody has configured the service yet, so a push must not deploy it.
+func TestPushWaitsForTheFirstDeploy(t *testing.T) {
+	r := newHubRig(t)
+	r.connect()
+	r.gitService("fresh", "https://github.com/acme/app")
+	setStatus := func(status string) {
+		if _, err := r.orch.DB().Exec("UPDATE services SET status = ? WHERE id = 'fresh'", status); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setStatus("not_deployed")
+	for _, trigger := range []string{"push", "tag"} {
+		if _, err := r.orch.DB().Exec("UPDATE services SET trigger_type = ? WHERE id = 'fresh'", trigger); err != nil {
+			t.Fatal(err)
+		}
+		if code, body := r.push("acme/app"); code != http.StatusOK || !strings.Contains(body, "has not been deployed yet") {
+			t.Errorf("%s: push = %d %s", trigger, code, body)
+		}
+		if r.deployed("fresh") {
+			t.Fatalf("%s: a push made a deployment before the first deploy", trigger)
+		}
+	}
+	if _, err := r.orch.DB().Exec("UPDATE services SET trigger_type = 'push' WHERE id = 'fresh'"); err != nil {
+		t.Fatal(err)
+	}
+	setStatus("healthy")
+	if r.push("acme/app"); !r.deployed("fresh") {
+		t.Error("a push after the first deploy did nothing")
+	}
+}
