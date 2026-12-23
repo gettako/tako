@@ -204,6 +204,9 @@ func handleMoveService(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		for _, d := range domainsDB {
 			domains = append(domains, d.Domain)
 		}
-		RespondJSON(w, http.StatusOK, mapServiceToResponse(updated, domains, nil))
+		res := mapServiceToResponse(updated, domains, nil)
+		node, _ := orch.Queries().GetNodeByID(r.Context(), updated.NodeID)
+		applyConnections(&res, orch, updated, node)
+		RespondJSON(w, http.StatusOK, res)
 	}
 }

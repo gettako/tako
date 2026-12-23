@@ -557,7 +557,7 @@ func TestDatabaseDefaultsRedisAuthAndMaskedList(t *testing.T) {
 	if redisSrv.PublishToHost {
 		t.Fatalf("expected database service PublishToHost to default to false")
 	}
-	if !strings.HasPrefix(redisSrv.ConnectionString, "redis://:") || !strings.Contains(redisSrv.ConnectionString, "@10.0.0.70:6379") {
+	if !strings.HasPrefix(redisSrv.ConnectionString, "redis://:") || !strings.Contains(redisSrv.ConnectionString, "@127.0.0.1:6379") {
 		t.Fatalf("expected authenticated Redis connection string, got: %q", redisSrv.ConnectionString)
 	}
 
@@ -603,7 +603,7 @@ func TestDatabaseDefaultsRedisAuthAndMaskedList(t *testing.T) {
 	foundPGMasked := false
 	for _, s := range listed {
 		if s.ID == redisSrv.ID {
-			if s.ConnectionString != "redis://:********@10.0.0.70:6379" {
+			if s.ConnectionString != "redis://:********@127.0.0.1:6379" {
 				t.Fatalf("expected masked redis connection string, got %q", s.ConnectionString)
 			}
 			foundRedisMasked = true
@@ -626,7 +626,7 @@ func TestDatabaseDefaultsRedisAuthAndMaskedList(t *testing.T) {
 	}
 	var detailSrv ServiceResponse
 	_ = json.NewDecoder(recDetail.Body).Decode(&detailSrv)
-	if detailSrv.ConnectionString != "redis://:********@10.0.0.70:6379" || strings.Contains(recDetail.Body.String(), plainPass) {
+	if detailSrv.ConnectionString != "redis://:********@127.0.0.1:6379" || strings.Contains(recDetail.Body.String(), plainPass) {
 		t.Fatalf("expected admin GET /services/{id} to mask connectionString, got %q", detailSrv.ConnectionString)
 	}
 

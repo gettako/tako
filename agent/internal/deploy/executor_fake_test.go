@@ -31,6 +31,7 @@ type fakeDockerEngine struct {
 	containers        []types.Container
 	createdConfigs    []*container.Config
 	createdHosts      []*container.HostConfig
+	createdNetworks   []*network.NetworkingConfig
 	createdNames      []string
 	stoppedIDs        []string
 	removedIDs        []string
@@ -157,7 +158,7 @@ func (f *fakeDockerEngine) ContainerRemove(_ context.Context, containerID string
 	return nil
 }
 
-func (f *fakeDockerEngine) ContainerCreate(_ context.Context, config *container.Config, hostConfig *container.HostConfig, _ *network.NetworkingConfig, _ *ocispec.Platform, containerName string) (container.CreateResponse, error) {
+func (f *fakeDockerEngine) ContainerCreate(_ context.Context, config *container.Config, hostConfig *container.HostConfig, networkingConfig *network.NetworkingConfig, _ *ocispec.Platform, containerName string) (container.CreateResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.createErr != nil {
@@ -168,6 +169,7 @@ func (f *fakeDockerEngine) ContainerCreate(_ context.Context, config *container.
 	f.createdConfigs = append(f.createdConfigs, config)
 	f.createdHosts = append(f.createdHosts, hostConfig)
 	f.createdNames = append(f.createdNames, containerName)
+	f.createdNetworks = append(f.createdNetworks, networkingConfig)
 	return container.CreateResponse{ID: id}, nil
 }
 
