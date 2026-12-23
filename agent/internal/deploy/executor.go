@@ -672,6 +672,9 @@ func (e *Executor) ExecuteDeployWithCallback(
 			}
 		}
 		for _, id := range stoppedDatabase {
+			if len(binds) == 0 {
+				break // the only copy of its data may be in the old container
+			}
 			if err := e.dockerCli.ContainerRemove(ctx, id, container.RemoveOptions{Force: true}); err != nil {
 				sendLog("Deploy", fmt.Sprintf("Notice: the stopped old database container could not be removed: %v", err), false)
 			}

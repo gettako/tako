@@ -40,6 +40,8 @@ func TestDatabaseConnections(t *testing.T) {
 		{name: "node offline", conn: pg, edit: func(_ *db.Service, n *db.Node) { n.Status = "offline" }, containers: running(""), host: loop, internal: cluster},
 		{name: "old MySQL form", conn: "mysql://tako:p@w@tcp(203.0.113.7:3306)/shop", edit: func(s *db.Service, _ *db.Node) { s.Ports = "[3306]" },
 			host: "mysql://tako:p@w@127.0.0.1:3306/shop", internal: "mysql://tako:p@w@tako-app-shop:3306/shop"},
+		{name: "old Redis form", conn: "redis://:pw@203.0.113.7:6379", edit: func(s *db.Service, _ *db.Node) { s.Ports = "[6379]" },
+			host: "redis://default:pw@127.0.0.1:6379", internal: "redis://default:pw@tako-app-shop:6379"},
 		{name: "written by the user", conn: "postgresql://me:pw@db.example.com:5432/x", host: "postgresql://me:pw@db.example.com:5432/x"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -57,7 +59,7 @@ func TestDatabaseConnections(t *testing.T) {
 }
 
 func TestDatabaseURLEscapesThePassword(t *testing.T) {
-	if got, want := databaseURL("redis", "", "a@b/c", 6379, ""), "redis://:a%40b%2Fc@127.0.0.1:6379"; got != want {
+	if got, want := databaseURL("redis", "default", "a@b/c", 6379, ""), "redis://default:a%40b%2Fc@127.0.0.1:6379"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }

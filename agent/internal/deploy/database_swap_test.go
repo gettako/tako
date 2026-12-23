@@ -12,8 +12,17 @@ import (
 
 // Two database servers on one data volume corrupt it, and one name must not lead to both.
 func TestDatabaseRedeployNeverRunsTwoServersOnTheSameData(t *testing.T) {
-	for name, failing := range map[string]bool{"healthy": false, "failing": true} {
+	for name, c := range map[string]struct {
+		image         string
+		failing, gone bool
+	}{
+		"healthy": {image: "postgres:17", gone: true},
+		"failing": {image: "postgres:17", failing: true},
+		// Not recognised as Postgres, so its data is not on a volume the new container has.
+		"no shared volume": {image: "pgvector/pgvector:pg17"},
+	} {
 		t.Run(name, func(t *testing.T) {
+			failing := c.failing
 			t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
 			eng := newFakeDockerEngine()
 			eng.containers = []types.Container{
@@ -31,7 +40,7 @@ func TestDatabaseRedeployNeverRunsTwoServersOnTheSameData(t *testing.T) {
 				return types.ContainerJSON{ContainerJSONBase: &types.ContainerJSONBase{ID: id, State: &types.ContainerState{Running: true, Health: &types.Health{Status: status}}}}, nil
 			}
 			err := newTestExecutor(eng).ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
-				DeploymentId: "dep-33333333", ServiceId: "srv", ServiceName: "shop", Image: "postgres:18", Ports: []int32{5432},
+				DeploymentId: "dep-33333333", ServiceId: "srv", ServiceName: "shop", Image: c.image, Ports: []int32{5432},
 				EnvVars: map[string]string{"_TAKO_SERVICE_TYPE": "database"},
 			}, nil)
 			if (err != nil) != failing {
@@ -40,8 +49,8 @@ func TestDatabaseRedeployNeverRunsTwoServersOnTheSameData(t *testing.T) {
 			if back := slices.Contains(eng.startedIDs, "old"); back != failing {
 				t.Errorf("old container started again = %v, want %v", back, failing)
 			}
-			if gone := slices.Contains(eng.removedIDs, "old"); gone == failing {
-				t.Errorf("old container removed = %v, want %v", gone, !failing)
+			if gone := slices.Contains(eng.removedIDs, "old"); gone != c.gone {
+				t.Errorf("old container removed = %v, want %v", gone, c.gone)
 			}
 			if slices.Contains(eng.stoppedIDs, "other") || slices.Contains(eng.removedIDs, "other") {
 				t.Error("the container of another service was touched")

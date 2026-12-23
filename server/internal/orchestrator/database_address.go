@@ -33,6 +33,10 @@ func (o *Orchestrator) DatabaseConnections(s db.Service, node db.Node) (host, in
 	if s.Type != "database" || len(ports) == 0 || !generatedConnection(s.ConnectionString) {
 		return s.ConnectionString, "" // written by the user
 	}
+	// Older versions left the user out, which redis-cli sends as an empty name and Redis refuses.
+	if rest, ok := strings.CutPrefix(s.ConnectionString, "redis://:"); ok {
+		s.ConnectionString = "redis://default:" + rest
+	}
 	port := strconv.Itoa(int(ports[0]))
 	bindIP, hostPort, stable := plannedBindIP(s), port, "tako-app-"+s.Slug
 	if ip, mapped, ok := mappedAddress(s.PortMappings, ports[0]); ok {

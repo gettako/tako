@@ -754,7 +754,7 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 				p.EnvironmentVars["REDIS_PASSWORD"] = randomHex(16)
 			}
 			if p.ConnectionString == "" {
-				p.ConnectionString = databaseURL("redis", "", p.EnvironmentVars["REDIS_PASSWORD"], p.Ports[0], "")
+				p.ConnectionString = databaseURL("redis", "default", p.EnvironmentVars["REDIS_PASSWORD"], p.Ports[0], "")
 			}
 
 		case "mongodb", "mongo":
