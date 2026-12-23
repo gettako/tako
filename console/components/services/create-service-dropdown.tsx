@@ -68,7 +68,7 @@ export function CreateServiceDropdown({
         size={size}
         onClick={() => setIsOpen((prev) => !prev)}
         className="border-l border-primary-foreground/20 px-2 text-xs"
-        aria-label="Select service deployment type"
+        aria-label="Select service type"
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
@@ -88,7 +88,7 @@ export function CreateServiceDropdown({
           className="absolute top-full right-0 z-50 mt-1 w-80 animate-in border border-border bg-popover p-1 text-popover-foreground fade-in-50 slide-in-from-bottom-1"
         >
           <div className="px-2 py-1 tk-label text-muted-foreground">
-            Deployment Model
+            Service Type
           </div>
 
           {/* Option 1: Application (Dockerfile / Repo) */}
@@ -111,8 +111,8 @@ export function CreateServiceDropdown({
                 </span>
               </div>
               <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                Deploy from a GitHub repository or public Git URL. The
-                repository Dockerfile is built on the target node.
+                Built from the Dockerfile of a GitHub repository or public Git
+                URL, on the target node.
               </p>
             </div>
           </button>

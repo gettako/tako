@@ -33,7 +33,7 @@ export function DeployTypeTabs({ type, onChange }: DeployTypeTabsProps) {
   return (
     <div
       role="tablist"
-      aria-label="Deploy type"
+      aria-label="Service type"
       className="grid grid-cols-3 gap-1 bg-muted p-1"
     >
       {TABS.map((tab) => {

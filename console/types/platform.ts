@@ -88,6 +88,7 @@ export const SERVICE_STATUS = {
   DEPLOYING: "deploying",
   STOPPED: "stopped",
   FAILED: "failed",
+  NOT_DEPLOYED: "not deployed",
 } as const
 export type ServiceStatus = (typeof SERVICE_STATUS)[keyof typeof SERVICE_STATUS]
 
@@ -357,6 +358,8 @@ export interface ProjectService {
   targetNodeId: string
   targetNodeName?: string
   portMappings: PortMapping[]
+  /** The port the app listens on; the agent uses 80 when it is not set. */
+  containerPort?: number
   publishToHost: boolean
   containers?: ServiceContainer[]
   envVars: EnvVariable[]

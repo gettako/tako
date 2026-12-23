@@ -45,13 +45,13 @@ test.describe("Console bug fixes (#29)", () => {
     await expect(page.getByText("6379/tcp").first()).toBeVisible()
     await expect(page.getByText("0:6379")).toHaveCount(0)
 
-    await page
-      .getByRole("button", { name: "Select service deployment type" })
-      .click()
+    await page.getByRole("button", { name: "Select service type" }).click()
     await page.getByRole("menuitem", { name: /Container Image/i }).click()
 
     const dialog = page.getByRole("dialog")
-    await expect(dialog.getByText("Deploy Container Image")).toBeVisible()
+    await expect(
+      dialog.getByText("Create Container Image Service")
+    ).toBeVisible()
     await expect(dialog.getByText("Deploy Docker Service")).toHaveCount(0)
   })
 

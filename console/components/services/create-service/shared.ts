@@ -15,8 +15,3 @@ export function choiceClass(selected: boolean): string {
     ? "border-primary bg-primary/5 text-foreground"
     : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:bg-muted/40"
 }
-
-// Replace one row of a list field without mutating it.
-export function patchAt<T>(rows: T[], index: number, patch: Partial<T>): T[] {
-  return rows.map((row, i) => (i === index ? { ...row, ...patch } : row))
-}
