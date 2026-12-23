@@ -49,10 +49,10 @@ mutual TLS. Port 22 stays closed, agent nodes need no inbound management
 port and can sit behind NAT. See [Architecture](/architecture#agent-security).
 
 State is one SQLite file, so backups are single-file snapshots and there
-is no database container to operate. The whole master stack idles at
-about 160 MB; see [Resource usage](/architecture#resource-usage). Each
-node routes its own traffic with Traefik, so requests never pass through
-the master.
+is no database container to operate. On a fresh install the four TAKO
+containers idle at 70.8 MiB in total; the [idle benchmark](/benchmark) has
+the same measurement for Coolify and Dokploy. Each node routes its own
+traffic with Traefik, so requests never pass through the master.
 
 What TAKO does not have: a template library, Nixpacks-style build
 detection, or Swarm-style replica failover. It is also pre-1.0, where
