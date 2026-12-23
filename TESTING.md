@@ -9,20 +9,42 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 🙋 needs a human with a real device or account (maintainer manual test)
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
-Latest partial pass: 2026-12-23 (fixes for #381, #382 and #383), not on
-the cluster: server and agent built from PR #384, #385 and #386 in a
-throwaway Ubuntu 24.04 container, master only. Pass: a backup plan with
-cron `* * * * *` ran without a trigger and set `lastBackupAt`, its dump
-restored, an archive dated past the retention was pruned, and a failing
-plan sent the backup alert to a webhook; a repository with a submodule
-built with its files, and a missing submodule failed the Clone step
-with its URL; every connection string shown for two PostgreSQL 17 and
-one Valkey 8 connected from the node and from another container, and a
-redeploy kept the data with one container running. Fail, issues opened:
-the default PostgreSQL version does not deploy (#387), images such as
-pgvector get no data volume (#388). Still to do on the cluster: all
-three fixes, backup copies in S3, MySQL and MongoDB, a private
-submodule. Before that, 2026-12-23 (disposable-service live tests),
+Latest partial pass: 2026-12-23 (fixes for #381, #382 and #383 on the
+cluster), whole cluster updated by OTA to `f295aa5` after a snapshot,
+disposable project and services on the leader, removed after with the
+production count unchanged at 19. Pass: a PostgreSQL 17 backup plan
+with cron `* * * * *` ran without a trigger, set `lastBackupAt`, and
+its dump restored with the marker row; a copy uploaded to a disposable
+S3 endpoint and was listed in the bucket, and when the endpoint was
+stopped the scheduled run recorded the upload error and the backup
+alert reached a webhook ("It was taken, but the upload to S3 failed");
+an archive engineered three days old (row, local file and S3 object)
+was pruned from disk and bucket by a one-day retention while the newest
+stayed; a wrong database name failed with the pg_dump reason, sent the
+alert, and fixing it sent the recovery; restarting the server container
+between schedules still ran the next backup; MySQL, MariaDB (Compose),
+Redis and MongoDB dumps all restored with their markers. A repository
+whose Dockerfile copies `sub/demo/README.md` built and served the
+submodule file, a missing submodule failed the Clone step naming its
+URL, a private submodule of the same owner deployed through the GitHub
+App with the token masked in the log, and a Compose service with a
+submodule deployed twice. Every connection string shown for
+PostgreSQL 17, MySQL, Redis and MongoDB connected as written from the
+host and from another container; the second PostgreSQL on the node
+showed no `127.0.0.1` address; database ports were closed from outside;
+a published database showed the public address and bound `0.0.0.0`
+(connecting from the internet timed out at the cloud firewall);
+redeploy kept the data with one container, and a deploy with a missing
+image rolled back to a live container with the data. Confirmed still
+failing: PostgreSQL with no version (`postgres:latest`, unhealthy,
+#387) and `pgvector/pgvector:pg17` (TCP probe, unhealthy, no
+`tako-data-<slug>` volume, #388). New issue: `databaseType: "mariadb"`
+is accepted at creation but cannot deploy (#390). Footprint numbers
+are on #375. Not tested: host reboot with the new agent (no disposable
+host), Valkey separately from Redis, a submodule the GitHub App cannot
+read beyond the missing-repository case. Before that, 2026-12-23
+(fixes for #381, #382 and #383 in a throwaway container), then
+2026-12-23 (disposable-service live tests),
 leader on `nightly+29b845e`. Pass: fresh git deploy with the slim
 agent, Dockerfile in a subdirectory (`app/Dockerfile`, build context
 repo root) live and answering HTTP 200; watch paths both ways — a
@@ -728,13 +750,7 @@ Automatable, just not done yet:
   reconciles honestly
 - ⬜ Disk full on a node during a build: failure is reported, other
   services keep running
-- ⚠️ Scheduled database backup firing on its schedule and retention
-  pruning old archives: pass in a throwaway container (2026-12-23,
-  #382), not yet on the cluster or with S3
 - ⬜ Certificate renewal near expiry, and recovery when ACME fails
-- ⚠️ Git submodules in the cloned repository: pass in a throwaway
-  container (2026-12-23, #381), not yet on the cluster or with a
-  private submodule
 - ⬜ Notification delivery to a real Discord and Telegram webhook on
   deploy success and failure
 - ⬜ ARM64 node joining the cluster and running a service
