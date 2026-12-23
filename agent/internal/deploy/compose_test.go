@@ -205,15 +205,16 @@ func TestResolveComposeCommand_PluginFallbackAndMissingError(t *testing.T) {
 	})
 }
 
-func TestAgentDockerfileIncludesDockerComposePlugin(t *testing.T) {
+func TestAgentDockerfileIncludesDockerCompose(t *testing.T) {
 	dockerfilePath := filepath.Clean(filepath.Join("..", "..", "Dockerfile"))
 	raw, err := os.ReadFile(dockerfilePath)
 	if err != nil {
 		t.Fatalf("failed to read agent/Dockerfile at %s: %v", dockerfilePath, err)
 	}
 	content := string(raw)
-	if !strings.Contains(content, "docker-cli-compose") {
-		t.Fatalf("expected agent/Dockerfile to install docker-cli-compose, got:\n%s", content)
+	_, runner, _ := strings.Cut(content, " AS runner")
+	if !strings.Contains(runner, "/usr/local/bin/docker-compose") {
+		t.Fatalf("expected the runner stage of agent/Dockerfile to have docker-compose, got:\n%s", content)
 	}
 }
 
