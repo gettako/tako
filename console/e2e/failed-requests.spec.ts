@@ -362,12 +362,20 @@ test("a deploy that did not start says so", async ({ page }) => {
 test("node actions that failed say so", async ({ page }) => {
   await failOn(page, "POST", `**/api/v1/nodes/${MOCK_NODE.id}/**`)
   await failOn(page, "POST", "**/api/v1/system/ota")
+  await answer(page, "**/api/v1/system/version", {
+    currentVersion: "v0.6.0",
+    latestVersion: "v0.6.1",
+    updateAvailable: true,
+  })
   await page.goto(`/nodes/${MOCK_NODE.id}`)
   for (const [item, message] of [
     ["Update agent", "Could not update the agent"],
     ["Prune Docker Cache", "Could not prune the Docker cache"],
   ]) {
-    await page.getByRole("button", { name: item }).click()
+    if (item === "Update agent") {
+      await page.getByRole("button", { name: "Actions" }).click()
+      await page.getByRole("menuitem", { name: item }).click()
+    } else await page.getByRole("button", { name: item }).click()
     await page
       .getByRole("dialog")
       .getByRole("button", { name: /^(Update|Prune)$/ })

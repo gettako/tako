@@ -5,6 +5,7 @@ import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import * as React from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useSystemVersion } from "@/hooks/use-settings"
 import { useScrollActiveTab } from "@/hooks/use-scroll-active-tab"
 import Link from "next/link"
 import type { Route } from "next"
@@ -124,6 +125,7 @@ interface NodeDetailViewProps {
 
 export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const { data: nodeQuery } = useNode(nodeId)
+  const { data: systemVersion } = useSystemVersion()
   const restartAgentMutation = useRestartNodeAgent()
   const pruneDiskMutation = usePruneNodeDisk()
 
@@ -209,6 +211,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   }
 
   const isMaster = node.role === NODE_ROLE.MASTER
+  // An agent on the build of the master is only as new as the master. One that does not report its
+  // build is older than that field.
+  const hasUpdate =
+    !node.agentBuild || node.agentBuild === "current"
+      ? Boolean(systemVersion?.updateAvailable)
+      : node.agentBuild !== "ahead"
   const isOnline = node.status === NODE_STATUS.ONLINE
   const memoryUsedGb = (
     (node.totalMemoryGb * node.memoryPercent) /
@@ -356,10 +364,10 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
         {/* Quick Operations */}
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {pruneSuccess && (
+          {(pruneSuccess || agentRestartSuccess) && (
             <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
               <CheckCircle2 className="size-3" />
-              <span>{pruneSuccess}</span>
+              <span>{pruneSuccess ?? "Update started"}</span>
             </span>
           )}
 
@@ -387,19 +395,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             </Button>
           )}
 
-          {/* The master cannot be removed, so draining is all that is left there. */}
-          {isAdmin && isMaster && !node.draining && (
-            <Button
-              size="md"
-              variant="outline"
-              onClick={() => setDrainDialogOpen(true)}
-            >
-              <LogOut className="size-3.5" />
-              <span>Drain node</span>
-            </Button>
-          )}
-
-          {isAdmin && !isMaster && (
+          {isAdmin && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -411,24 +407,46 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               />
               <DropdownMenuContent align="end" className="w-44">
                 {!node.draining && (
-                  <>
-                    <DropdownMenuItem
-                      onClick={() => setDrainDialogOpen(true)}
-                      className="gap-2 text-xs"
-                    >
-                      <LogOut className="size-3.5 text-muted-foreground" />
-                      <span>Drain node</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
+                  <DropdownMenuItem
+                    onClick={() => setDrainDialogOpen(true)}
+                    className="gap-2 text-xs"
+                  >
+                    <LogOut className="size-3.5 text-muted-foreground" />
+                    <span>Drain node</span>
+                  </DropdownMenuItem>
                 )}
                 <DropdownMenuItem
-                  onClick={() => setDeleteDialogOpen(true)}
-                  className="gap-2 text-xs text-destructive focus:bg-destructive/10 focus:text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
+                  disabled={
+                    !hasUpdate ||
+                    isRestartingAgent ||
+                    agentRestartSuccess ||
+                    !node.agentConnected
+                  }
+                  onClick={() =>
+                    ask({
+                      title: `Update ${node.name}?`,
+                      description: `Installs the newest Tako on this node${isMaster ? " and restarts the console" : ""}. If a check fails, the previous version is put back.`,
+                      label: "Update",
+                      run: handleRestartAgent,
+                    })
+                  }
+                  className="gap-2 text-xs"
                 >
-                  <Trash2 className="size-3.5" />
-                  <span>Remove Node</span>
+                  <ArrowUpCircle className="size-3.5 text-muted-foreground" />
+                  <span>Update agent</span>
                 </DropdownMenuItem>
+                {!isMaster && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => setDeleteDialogOpen(true)}
+                      className="gap-2 text-xs text-destructive focus:bg-destructive/10 focus:text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
+                    >
+                      <Trash2 className="size-3.5" />
+                      <span>Remove Node</span>
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -624,39 +642,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 </div>
               )}
           </div>
-          {isAdmin && (
-            <Button
-              size="xs"
-              variant="outline"
-              className="mt-3"
-              disabled={
-                isRestartingAgent || agentRestartSuccess || !node.agentConnected
-              }
-              onClick={() =>
-                ask({
-                  title: `Update ${node.name}?`,
-                  description: `Installs the newest Tako on this node${isMaster ? " and restarts the console" : ""}. If a check fails, the previous version is put back.`,
-                  label: "Update",
-                  run: handleRestartAgent,
-                })
-              }
-            >
-              {isRestartingAgent ? (
-                <RotateCw className="animate-spin" />
-              ) : agentRestartSuccess ? (
-                <Check />
-              ) : (
-                <ArrowUpCircle />
-              )}
-              <span>
-                {isRestartingAgent
-                  ? "Starting..."
-                  : agentRestartSuccess
-                    ? "Update started"
-                    : "Update agent"}
-              </span>
-            </Button>
-          )}
         </div>
       </div>
 

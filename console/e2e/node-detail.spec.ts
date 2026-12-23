@@ -138,25 +138,72 @@ test.describe("Node detail page", () => {
       if (request.method() === "POST") posts.push(request.url())
     })
 
-    // The master cannot be removed, so it has no menu, only its one action.
+    // The master cannot be removed.
     await page.goto(`/nodes/${MOCK_NODE.id}`)
-    await expect(page.getByRole("button", { name: "Drain node" })).toBeVisible()
-    await expect(page.getByRole("button", { name: "Actions" })).toHaveCount(0)
-    for (const name of ["Prune Docker Cache", "Update agent"]) {
-      await page.getByRole("button", { name }).click()
-      await page
-        .getByRole("dialog")
-        .getByRole("button", { name: "Cancel" })
-        .click()
-      await expect(page.getByRole("dialog")).toHaveCount(0)
-    }
+    await page.getByRole("button", { name: "Actions" }).click()
+    await expect(page.getByRole("menuitem")).toHaveText([
+      "Drain node",
+      "Update agent",
+    ])
+    await page.keyboard.press("Escape")
+    await page.getByRole("button", { name: "Prune Docker Cache" }).click()
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Cancel" })
+      .click()
+    await expect(page.getByRole("dialog")).toHaveCount(0)
     expect(posts).toEqual([])
 
     await page.goto("/nodes/node-2")
     await page.getByRole("button", { name: "Actions" }).click()
     await expect(page.getByRole("menuitem")).toHaveText([
       "Drain node",
+      "Update agent",
       "Remove Node",
     ])
   })
+
+  for (const [what, agentBuild, updateAvailable, enabled] of [
+    ["the newest build", "current", false, false],
+    ["a build ahead of the master", "ahead", true, false],
+    ["the build of the master, with a newer one out", "current", true, true],
+    ["a build behind the master", "behind", false, true],
+    ["a build it does not report", "unknown", false, true],
+  ] as const) {
+    test(`an agent on ${what} ${enabled ? "can" : "cannot"} be updated`, async ({
+      page,
+    }) => {
+      await mockApi(page, { authenticated: true })
+      const node = { ...MOCK_NODE, agentBuild }
+      await page.route("**/api/v1/nodes", (route) =>
+        route.fulfill({ json: [node] })
+      )
+      await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, (route) =>
+        route.fulfill({ json: node })
+      )
+      await page.route("**/api/v1/events/nodes", (route) =>
+        route.fulfill({
+          contentType: "text/event-stream",
+          body: `event: snapshot\ndata: ${JSON.stringify([node])}\n\n`,
+        })
+      )
+      await page.route("**/api/v1/system/version", (route) =>
+        route.fulfill({
+          json: {
+            currentVersion: "v0.6.0",
+            latestVersion: "",
+            updateAvailable,
+          },
+        })
+      )
+      await page.goto(`/nodes/${MOCK_NODE.id}`)
+      await page.getByRole("button", { name: "Actions" }).click()
+      const item = page.getByRole("menuitem", { name: "Update agent" })
+      if (!enabled) return expect(item).toBeDisabled()
+      await item.click()
+      await expect(
+        page.getByRole("dialog").getByRole("button", { name: "Update" })
+      ).toBeVisible()
+    })
+  }
 })
