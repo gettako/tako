@@ -9,15 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
-## [0.6.4] - Unreleased
+## [0.6.4] - 2026-12-23
+
+Small release: the installer prints a console address that works, and the images are smaller. No new features and no database migration.
+
+**Before you update**
+- Scripts that run `docker` inside the agent container stop working. Use the `docker` of the host. (#375)
+
+**Not tested yet**
+- A reboot of the host with the smaller agent image.
+- Running on ARM64. The images are built for it, but no ARM64 node has been tested.
+- The new installer on a server with a real domain and a Let's Encrypt certificate. It was tested in a fresh Ubuntu 24.04 container.
 
 ### Changed
+- **After an install, you open the console through an SSH tunnel or a domain.** The installer prints `http://localhost:3000` with the `ssh -L` command to run on your computer, and where to set a domain. By default the console still listens only on the master itself, and the bare IP still answers 404. (#374)
+- **Running the installer again on a master keeps the route of the console domain.** It used to overwrite it. (#374)
 - **The tab and the settings section of a service are part of its address.** Reload, shared links, Back and Forward keep them. Before, every reload went back to the overview. (#372)
-- The agent and console images are smaller: 99 MB instead of 128, and 166 MB instead of 212. The agent image no longer has the `docker` command in it. (#375)
+- The agent and console images are smaller: 99 MB instead of 128, and 166 MB instead of 212, unpacked on amd64. The agent image no longer has the `docker` command in it. (#375)
 
 ### Fixed
-- **The installer prints a console address that opens.** It printed `http://<server-ip>`, which answered 404. It now prints the SSH tunnel command and where to set a domain. (#374)
-- **Running the installer again on a master no longer opens the console on every host.** It replaced the domain route with one that also answered on the bare IP, over plain HTTP, until the server restarted. (#374)
+- **The installer no longer prints an address that answers 404.** It printed `http://<server-ip>`. (#374)
+- **Running the installer again no longer opens the console on every host.** The route it wrote also answered on the bare IP, over plain HTTP, until the server restarted. (#374)
 
 ## [0.6.3] - 2026-12-23
 
