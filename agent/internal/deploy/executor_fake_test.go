@@ -40,6 +40,7 @@ type fakeDockerEngine struct {
 	builtOpts         []types.ImageBuildOptions
 	cachedImages      map[string]bool
 	imageLabels       map[string]string
+	imageEnv          []string
 	pullErr           error
 	buildErr          error
 	buildStreamBody   string
@@ -118,7 +119,7 @@ func (f *fakeDockerEngine) ImageInspectWithRaw(_ context.Context, imageID string
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.cachedImages[imageID] {
-		raw, _ := json.Marshal(map[string]any{"Id": "sha256:cached", "Config": map[string]any{"Labels": f.imageLabels}})
+		raw, _ := json.Marshal(map[string]any{"Id": "sha256:cached", "Config": map[string]any{"Labels": f.imageLabels, "Env": f.imageEnv}})
 		var img types.ImageInspect
 		err := json.Unmarshal(raw, &img)
 		return img, raw, err

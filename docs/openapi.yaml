@@ -6305,6 +6305,7 @@ components:
           type: boolean
         databaseType:
           type: string
+          description: "`postgresql`, `mysql`, `redis` or `mongodb`. Any other type is refused unless `image` is set; set `ports` too."
         databaseVersion:
           type: string
         connectionString:

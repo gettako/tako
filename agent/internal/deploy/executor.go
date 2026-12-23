@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -366,9 +367,20 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 		endpoint := &network.EndpointSettings{}
 		var stoppedDatabase []string
+		var pgData string
+		var anonymousVolumes map[string]string
 		if isDatabaseWorkload(targetImage, req.GetEnvVars()) {
 			endpoint.Aliases = []string{docker.StableHost(serviceName)}
 			var err error
+			if databaseEngine(targetImage, req.GetEnvVars()) == enginePostgres {
+				if pgData, err = e.postgresDataDir(ctx, targetImage, req.GetEnvVars()); err != nil {
+					sendLog("Deploy", fmt.Sprintf("Notice: %v. Using the volume path of PostgreSQL 17 and earlier", err), false)
+				}
+			}
+			if anonymousVolumes, err = e.anonymousDataVolumes(ctx, req.GetServiceId(), serviceName); err != nil {
+				sendLog("Deploy", fmt.Sprintf("Error: %v", err), true)
+				return err
+			}
 			if stoppedDatabase, err = e.stopDatabase(ctx, req.GetServiceId(), serviceName, replicaNames, sendLog); err != nil {
 				return err
 			}
@@ -396,7 +408,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 			containerResources.MemorySwap = memBytes
 		}
 
-		binds := buildContainerBinds(serviceName, targetImage, req.GetEnvVars())
+		binds := buildContainerBinds(serviceName, targetImage, req.GetEnvVars(), pgData, anonymousVolumes)
 
 		var healthDesc string
 		healthConfig, healthDesc = buildContainerHealthConfig(targetImage, req.GetEnvVars(), targetPort)
@@ -576,6 +588,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 				if inspect.State != nil {
 					if !inspect.State.Running && inspect.State.ExitCode != 0 {
+						e.sendLastOutput(ctx, rName, sendLog)
 						cleanupReplicas(startedReplicas)
 						errMsg := fmt.Sprintf("Health check FAILED: container %s exited prematurely with code %d (Error: %s)", rName, inspect.State.ExitCode, inspect.State.Error)
 						sendLog("Health check", errMsg, true)
@@ -591,6 +604,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 					if inspect.State.Health != nil {
 						switch inspect.State.Health.Status {
 						case "unhealthy":
+							e.sendLastOutput(ctx, rName, sendLog)
 							cleanupReplicas(startedReplicas)
 							errMsg := fmt.Sprintf("Health check FAILED: container %s reported unhealthy status", rName)
 							sendLog("Health check", errMsg, true)
@@ -620,6 +634,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 			}
 
 			if !healthy {
+				e.sendLastOutput(ctx, rName, sendLog)
 				cleanupReplicas(startedReplicas)
 				errMsg := fmt.Sprintf("Health check FAILED: container %s did not become healthy within timeout", rName)
 				if lastInspectErr != nil {
@@ -749,35 +764,43 @@ func buildContainerHealthConfig(image string, envVars map[string]string, targetP
 		checkPort = v
 	}
 
-	lowerImg := strings.ToLower(image)
+	engine := databaseEngine(image, envVars)
 	isDatabase := strings.EqualFold(envVars["_TAKO_SERVICE_TYPE"], "database") ||
 		strings.EqualFold(envVars["TAKO_SERVICE_TYPE"], "database")
 
 	var dbCmd string
 	var dbLabel string
 	switch {
-	case strings.Contains(lowerImg, "postgres"):
+	case engine == enginePostgres:
 		dbCmd = `pg_isready -U "${POSTGRES_USER:-postgres}" -d "${POSTGRES_DB:-postgres}"`
 		dbLabel = "pg_isready"
-	case strings.Contains(lowerImg, "mysql") || strings.Contains(lowerImg, "mariadb"):
-		dbCmd = `mysqladmin ping -h 127.0.0.1 -u root ${MYSQL_ROOT_PASSWORD:+-p"$MYSQL_ROOT_PASSWORD"}`
+	case engine == engineMySQL:
+		// The MariaDB image has only mariadb-admin since version 11.
+		const ping = `ping -h 127.0.0.1 -u root ${MYSQL_ROOT_PASSWORD:+-p"$MYSQL_ROOT_PASSWORD"}`
+		dbCmd = "mysqladmin " + ping + " || mariadb-admin " + ping
 		dbLabel = "mysqladmin ping"
-	case strings.Contains(lowerImg, "redis") || strings.Contains(lowerImg, "valkey"):
+	case engine == engineRedis:
 		if envVars["REDIS_PASSWORD"] != "" {
 			dbCmd = `redis-cli -a "$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG`
 		} else {
 			dbCmd = `if [ -n "$REDIS_PASSWORD" ]; then redis-cli -a "$REDIS_PASSWORD" --no-auth-warning ping; else redis-cli ping; fi | grep -q PONG`
 		}
 		dbLabel = "redis-cli ping"
-	case strings.Contains(lowerImg, "mongo"):
+	case engine == engineMongo:
 		dbCmd = `mongosh --quiet --eval "db.adminCommand('ping').ok" || mongo --quiet --eval "db.adminCommand('ping').ok"`
 		dbLabel = "mongosh ping"
-	case isDatabase:
+	}
+	if isDatabase && engineNamed(image) == "" {
 		if checkPort <= 0 {
 			checkPort = 5432
 		}
-		dbCmd = fmt.Sprintf(`nc -z 127.0.0.1 %d || (exec 3<>/dev/tcp/127.0.0.1/%d) 2>/dev/null || exit 1`, checkPort, checkPort)
-		dbLabel = fmt.Sprintf("TCP 127.0.0.1:%d", checkPort)
+		tcp := fmt.Sprintf(`nc -z 127.0.0.1 %d || bash -c "exec 3<>/dev/tcp/127.0.0.1/%d" 2>/dev/null || exit 1`, checkPort, checkPort)
+		if dbCmd == "" {
+			dbCmd, dbLabel = tcp, fmt.Sprintf("TCP 127.0.0.1:%d", checkPort)
+		} else {
+			// An image that only speaks the protocol, such as KeyDB, may not have the client.
+			dbCmd += " || " + tcp
+		}
 	}
 
 	if dbCmd != "" {
@@ -808,13 +831,7 @@ func isDatabaseWorkload(image string, envVars map[string]string) bool {
 		strings.EqualFold(envVars["TAKO_SERVICE_TYPE"], "database") {
 		return true
 	}
-	lowerImg := strings.ToLower(image)
-	return strings.Contains(lowerImg, "postgres") ||
-		strings.Contains(lowerImg, "mysql") ||
-		strings.Contains(lowerImg, "mariadb") ||
-		strings.Contains(lowerImg, "redis") ||
-		strings.Contains(lowerImg, "valkey") ||
-		strings.Contains(lowerImg, "mongo")
+	return engineNamed(image) != ""
 }
 
 // resolveHostBindIP determines whether and on which host interface to bind a container port.
@@ -832,8 +849,7 @@ func resolveHostBindIP(image string, envVars map[string]string, publishToHost bo
 
 // buildDatabaseContainerCmd returns engine-specific command arguments (such as Redis --requirepass).
 func buildDatabaseContainerCmd(image string, envVars map[string]string) []string {
-	lowerImg := strings.ToLower(image)
-	if strings.Contains(lowerImg, "redis") || strings.Contains(lowerImg, "valkey") {
+	if engineNamed(image) == engineRedis {
 		if pass := strings.TrimSpace(envVars["REDIS_PASSWORD"]); pass != "" {
 			return []string{"redis-server", "--requirepass", pass}
 		}
@@ -936,7 +952,8 @@ type volumeMountSpec struct {
 
 // buildContainerBinds assembles Docker HostConfig.Binds from explicit service volume mounts
 // (_TAKO_VOLUMES) and engine-default database data volumes without duplicating explicit targets.
-func buildContainerBinds(serviceName, targetImage string, envVars map[string]string) []string {
+// anonymousVolumes hold the data of a database that has no data volume, by mount path.
+func buildContainerBinds(serviceName, targetImage string, envVars map[string]string, pgData string, anonymousVolumes map[string]string) []string {
 	var binds []string
 	declaredTargets := make(map[string]bool)
 
@@ -963,20 +980,14 @@ func buildContainerBinds(serviceName, targetImage string, envVars map[string]str
 		}
 	}
 
-	lowerImg := strings.ToLower(targetImage)
-	var autoDBTarget string
-	switch {
-	case strings.Contains(lowerImg, "postgres"):
-		autoDBTarget = "/var/lib/postgresql/data"
-	case strings.Contains(lowerImg, "mysql") || strings.Contains(lowerImg, "mariadb"):
-		autoDBTarget = "/var/lib/mysql"
-	case strings.Contains(lowerImg, "redis") || strings.Contains(lowerImg, "valkey"):
-		autoDBTarget = "/data"
-	case strings.Contains(lowerImg, "mongo"):
-		autoDBTarget = "/data/db"
+	for _, target := range slices.Sorted(maps.Keys(anonymousVolumes)) {
+		if !declaredTargets[target] {
+			declaredTargets[target] = true
+			binds = append(binds, fmt.Sprintf("%s:%s", anonymousVolumes[target], target))
+		}
 	}
-	if autoDBTarget != "" && !declaredTargets[filepath.Clean(autoDBTarget)] {
-		binds = append(binds, fmt.Sprintf("tako-data-%s:%s", serviceName, autoDBTarget))
+	if target := databaseDataTarget(databaseEngine(targetImage, envVars), pgData); target != "" && !declaredTargets[target] {
+		binds = append(binds, fmt.Sprintf("%s:%s", dataVolumeName(serviceName), target))
 	}
 
 	return binds

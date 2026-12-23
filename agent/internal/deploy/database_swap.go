@@ -8,8 +8,6 @@ import (
 	"time"
 
 	"github.com/docker/docker/api/types/container"
-
-	"gettako.dev/tako/agent/internal/docker"
 )
 
 // stopDatabase stops the running containers of a database service before the next one starts, and
@@ -25,15 +23,11 @@ func (e *Executor) stopDatabase(ctx context.Context, serviceID, serviceName stri
 	timeout := int((60 * time.Second).Seconds())
 	var stopped []string
 	for _, c := range running {
-		if len(c.Names) == 0 {
+		if !belongsToService(c, serviceID, serviceName) || len(c.Names) == 0 {
 			continue
 		}
 		name := strings.TrimPrefix(c.Names[0], "/")
-		ours := c.Labels["tako.service.id"] == serviceID
-		if c.Labels["tako.service.id"] == "" {
-			ours = !docker.OwnedByOther(c, serviceName) && (name == docker.StableHost(serviceName) || strings.HasPrefix(name, docker.StableHost(serviceName)+"-"))
-		}
-		if !ours || slices.Contains(keep, name) {
+		if slices.Contains(keep, name) {
 			continue
 		}
 		if err := e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{Timeout: &timeout}); err != nil {

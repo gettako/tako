@@ -230,6 +230,25 @@ func TestOneClickDatabaseProvisioning(t *testing.T) {
 	}
 }
 
+// #390: an engine Tako has no image for was accepted and then failed to deploy.
+func TestCreateDatabaseRefusesATypeWithoutAnImage(t *testing.T) {
+	router, _ := setupTestRouter(t)
+	for body, want := range map[string]int{
+		`{"name":"a","slug":"a","type":"database","databaseType":"mariadb","databaseVersion":"11"}`: http.StatusBadRequest,
+		`{"name":"b","slug":"b","type":"database","databaseType":"mariadb","image":"mariadb:11"}`:   http.StatusCreated,
+		`{"name":"c","slug":"c","type":"database","databaseType":"Postgres"}`:                       http.StatusCreated,
+	} {
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/v1/services", strings.NewReader(body)))
+		if w.Code != want {
+			t.Errorf("%s: %d, want %d: %s", body, w.Code, want, w.Body)
+		}
+		if want == http.StatusBadRequest && !strings.Contains(w.Body.String(), "postgresql, mysql, redis or mongodb") {
+			t.Errorf("the supported types are not named: %s", w.Body)
+		}
+	}
+}
+
 // 3. Auto-Rollback on Health Check Failure Test
 func TestAutoRollbackOnHealthCheckFailure(t *testing.T) {
 	_, orch := setupTestRouter(t)
