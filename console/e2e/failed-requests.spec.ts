@@ -364,11 +364,14 @@ test("node actions that failed say so", async ({ page }) => {
   await failOn(page, "POST", "**/api/v1/system/ota")
   await page.goto(`/nodes/${MOCK_NODE.id}`)
   for (const [item, message] of [
-    ["Update Agent to Latest", "Could not update the agent"],
+    ["Update agent", "Could not update the agent"],
     ["Prune Docker Cache", "Could not prune the Docker cache"],
   ]) {
-    await page.getByRole("button", { name: "Actions" }).click()
-    await page.getByRole("menuitem", { name: item }).click()
+    await page.getByRole("button", { name: item }).click()
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^(Update|Prune)$/ })
+      .click()
     await expect(alert(page, `${message}: ${REASON}`)).toBeVisible()
   }
 })

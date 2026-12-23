@@ -1,14 +1,14 @@
 ---
 title: "Comparison"
-description: "How TAKO differs from Coolify and Dokploy."
+description: "How Tako differs from Coolify and Dokploy."
 ---
 
 Coolify and Dokploy are the two self-hosted PaaS tools people usually
 compare first. This page is based on their public documentation at the
-time of writing. Check their docs for current details, and treat the TAKO
+time of writing. Check their docs for current details, and treat the Tako
 column as the maintainer's own description, not a neutral benchmark.
 
-| | Coolify (v4) | Dokploy | TAKO |
+| | Coolify (v4) | Dokploy | Tako |
 | :--- | :--- | :--- | :--- |
 | **Master** | PHP / Laravel | TypeScript / Next.js | Go server, Next.js console |
 | **On each node** | No agent; Docker commands over SSH | Docker Swarm worker | `tako-agent`, one Go binary (~10 MB) |
@@ -42,19 +42,19 @@ The cost is Swarm itself: ports 2377, 7946 and 4789 open between nodes, an
 IPSec VXLAN overlay to keep healthy, and a PostgreSQL container running
 just to hold Dokploy's state.
 
-## TAKO
+## Tako
 
 A small Go agent on each server dials out to the master over gRPC with
 mutual TLS. Port 22 stays closed, agent nodes need no inbound management
 port and can sit behind NAT. See [Architecture](/architecture#agent-security).
 
 State is one SQLite file, so backups are single-file snapshots and there
-is no database container to operate. On a fresh install the four TAKO
+is no database container to operate. On a fresh install the four Tako
 containers idle at 70.8 MiB in total; the [idle benchmark](/benchmark) has
 the same measurement for Coolify and Dokploy. Each node routes its own
 traffic with Traefik, so requests never pass through the master.
 
-What TAKO does not have: a template library, Nixpacks-style build
+What Tako does not have: a template library, Nixpacks-style build
 detection, or Swarm-style replica failover. It is also pre-1.0, where
 Coolify and Dokploy are older projects. See [Limitations](/limitations).
 
@@ -63,6 +63,6 @@ Coolify and Dokploy are older projects. See [Limitations](/limitations).
 - **Coolify** if you want one-click templates and have RAM to spare, and
   you are fine with SSH keys on the master.
 - **Dokploy** if you want Swarm replica distribution across servers.
-- **TAKO** if your servers are small, you do not want inbound management
+- **Tako** if your servers are small, you do not want inbound management
   ports or SSH keys on the master, and you would rather not operate
   PostgreSQL and Redis just to run the platform.

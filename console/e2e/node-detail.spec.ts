@@ -33,6 +33,17 @@ test.describe("Node detail page", () => {
       })
     )
 
+    const node = {
+      ...MOCK_NODE,
+      usage: { ...MOCK_NODE.usage, diskUsedGb: 42, diskTotalGb: 200 },
+    }
+    await page.route("**/api/v1/nodes", (route) =>
+      route.fulfill({ json: [node] })
+    )
+    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, (route) =>
+      route.fulfill({ json: node })
+    )
+
     await page.goto(`/nodes/${MOCK_NODE.id}`)
     await expect(page.getByText(MOCK_NODE.name).first()).toBeVisible()
     await expect(page.getByText(MOCK_NODE.dockerVersion).first()).toBeVisible()
@@ -47,6 +58,8 @@ test.describe("Node detail page", () => {
     // The latest point of GET /metrics, not the 12% in the node's own record.
     await expect(page.getByText(`${MOCK_METRICS.cpu}%`).first()).toBeVisible()
 
+    await expect(page.getByText("158.0 GB")).toBeVisible()
+
     // Nothing on the page is invented or repeated.
     await expect(page.getByText("Agent Report")).toHaveCount(0)
     await expect(page.getByText(/Load Avg/)).toHaveCount(0)
@@ -56,6 +69,24 @@ test.describe("Node detail page", () => {
     // Switch to Containers tab and verify the reported container appears
     await page.getByRole("button", { name: /Containers/i }).click()
     await expect(page.getByText(containerName).first()).toBeVisible()
+
+    // A restart asks first.
+    let restarts = 0
+    await page.route(`**/api/v1/services/${MOCK_SERVICE.id}`, (route) => {
+      restarts++
+      return route.fulfill({ json: MOCK_SERVICE })
+    })
+    await page.getByRole("button", { name: "Restart service" }).click()
+    const restart = page.getByRole("dialog")
+    await expect(
+      restart.getByText(`Restart ${MOCK_SERVICE.name}?`)
+    ).toBeVisible()
+    await restart.getByRole("button", { name: "Cancel" }).click()
+    await expect(restart).toHaveCount(0)
+    expect(restarts).toBe(0)
+    await page.getByRole("button", { name: "Restart service" }).click()
+    await restart.getByRole("button", { name: "Restart" }).click()
+    await expect.poll(() => restarts).toBe(1)
 
     // Switch to Traefik Config tab without crashing
     await page.getByRole("button", { name: /Traefik/i }).click()
@@ -84,5 +115,48 @@ test.describe("Node detail page", () => {
     expect(upgrades).toBe(0)
     await dialog.getByRole("button", { name: "Cancel" }).click()
     expect(upgrades).toBe(0)
+  })
+
+  test("prune and update ask first, and each role gets the actions it can use", async ({
+    page,
+  }) => {
+    await mockApi(page, { authenticated: true })
+    const worker = {
+      ...MOCK_NODE,
+      id: "node-2",
+      name: "worker-a",
+      role: "agent",
+    }
+    await page.route("**/api/v1/nodes", (route) =>
+      route.fulfill({ json: [MOCK_NODE, worker] })
+    )
+    await page.route("**/api/v1/nodes/node-2", (route) =>
+      route.fulfill({ json: worker })
+    )
+    const posts: string[] = []
+    page.on("request", (request) => {
+      if (request.method() === "POST") posts.push(request.url())
+    })
+
+    // The master cannot be removed, so it has no menu, only its one action.
+    await page.goto(`/nodes/${MOCK_NODE.id}`)
+    await expect(page.getByRole("button", { name: "Drain node" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Actions" })).toHaveCount(0)
+    for (const name of ["Prune Docker Cache", "Update agent"]) {
+      await page.getByRole("button", { name }).click()
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Cancel" })
+        .click()
+      await expect(page.getByRole("dialog")).toHaveCount(0)
+    }
+    expect(posts).toEqual([])
+
+    await page.goto("/nodes/node-2")
+    await page.getByRole("button", { name: "Actions" }).click()
+    await expect(page.getByRole("menuitem")).toHaveText([
+      "Drain node",
+      "Remove Node",
+    ])
   })
 })

@@ -31,7 +31,7 @@ describe("Error Routing & Status Views Specification", () => {
     const stack = "Error: Execution timeout\n    at test.ts:10:5"
 
     const lines = [
-      "=== TAKO TELEMETRY INCIDENT REPORT ===",
+      "=== Tako error report ===",
       `STATUS_CODE : ${statusCode}`,
       `ERROR_TITLE : ${title}`,
       `ENDPOINT_URI: ${displayPath}`,
@@ -47,7 +47,7 @@ describe("Error Routing & Status Views Specification", () => {
     ]
 
     const report = lines.join("\n")
-    expect(report).toContain("=== TAKO TELEMETRY INCIDENT REPORT ===")
+    expect(report).toContain("=== Tako error report ===")
     expect(report).toContain("STATUS_CODE : 500")
     expect(report).toContain("--- RUNTIME STACK TRACE ---")
     expect(report).toContain("test.ts:10:5")

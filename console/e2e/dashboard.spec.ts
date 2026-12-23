@@ -18,6 +18,32 @@ test.describe("Authenticated dashboard", () => {
     await expect(page.getByText(MOCK_NODE.name).first()).toBeVisible()
   })
 
+  test("shows the disk of the cluster, by size and not as an average", async ({
+    page,
+  }) => {
+    const node = (id: string, diskTotalGb: number, diskUsedGb: number) => ({
+      ...MOCK_NODE,
+      id,
+      name: id,
+      diskTotalGb,
+      usage: { ...MOCK_NODE.usage, diskTotalGb, diskUsedGb },
+    })
+    const nodes = [node("big", 900, 90), node("small", 100, 90)]
+    await page.route("**/api/v1/nodes", (route) =>
+      route.fulfill({ json: nodes })
+    )
+    await page.route("**/api/v1/events/nodes", (route) =>
+      route.fulfill({
+        contentType: "text/event-stream",
+        body: `event: snapshot\ndata: ${JSON.stringify(nodes)}\n\n`,
+      })
+    )
+    await page.goto("/dashboard")
+    const disk = page.getByRole("link", { name: /^Disk, total/ })
+    await expect(disk).toContainText("18%")
+    await expect(disk).toContainText("820 GB free")
+  })
+
   test("does not call a cluster with restarting containers operational", async ({
     page,
   }) => {

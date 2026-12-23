@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { BookOpen, ExternalLink, Star, X } from "lucide-react"
 
+import { NavVersion } from "@/components/layout/nav-version"
 import { Button } from "@/components/ui/button"
 import { sidebarNavigationGroups } from "@/config/navigation"
 import { TakoLockup } from "@/components/ui/tako-lockup"
@@ -124,6 +125,7 @@ export function MobileNavigation({
               </div>
               <ExternalLink className="size-3.5 text-muted-foreground/60" />
             </a>
+            <NavVersion onClick={onClose} />
           </div>
         </nav>
       </div>

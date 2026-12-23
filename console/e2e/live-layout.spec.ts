@@ -31,6 +31,26 @@ test.describe("Live layout", () => {
     await expect(page.getByText("Traefik access log")).toBeVisible()
   })
 
+  test("the figures keep updating while the log is hidden", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await mockApi(page, { authenticated: true })
+    let polls = 0
+    await page.route("**/access-logs*", (route) => {
+      polls++
+      return route.fallback()
+    })
+    await page.goto("/live")
+    await page.getByRole("button", { name: "Hide the access log" }).click()
+    await expect(page.getByText("Traefik access log")).toBeHidden()
+    const before = polls
+    await expect.poll(() => polls, { timeout: 10_000 }).toBeGreaterThan(before)
+
+    await page.getByRole("button", { name: "Pause" }).click()
+    await expect(page.getByText("Paused", { exact: true })).toBeVisible()
+  })
+
   test("a node without a position is one collapsed chip that opens on click", async ({
     page,
   }) => {

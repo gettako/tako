@@ -5,8 +5,6 @@ import {
   ArrowDown,
   Download,
   Globe,
-  Pause,
-  Play,
   Search,
   Shield,
   Trash2,
@@ -33,7 +31,6 @@ const BUFFER_SIZE = 250
 export interface LiveAccessLogProps {
   nodes: ClusterNode[]
   isStreaming: boolean
-  onToggleStreaming: () => void
   selectedNodeId?: string | null
   onSelectNode?: (id: string | null) => void
   mobileView?: "split" | "map" | "log"
@@ -54,7 +51,6 @@ function formatClock(timestamp: string) {
 export function LiveAccessLog({
   nodes,
   isStreaming,
-  onToggleStreaming,
   selectedNodeId,
   onSelectNode,
   mobileView,
@@ -265,26 +261,6 @@ export function LiveAccessLog({
             >
               <ArrowDown className="size-3" />
               <span className="hidden sm:inline xl:hidden">Scroll</span>
-            </Button>
-
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={onToggleStreaming}
-              className="h-6.5 gap-1 px-1.5 text-[10.5px] sm:h-7 sm:px-2 sm:text-xs"
-              title={isStreaming ? "Pause updates" : "Resume updates"}
-            >
-              {isStreaming ? (
-                <>
-                  <Pause className="size-3 text-amber-500" />
-                  <span className="hidden sm:inline xl:hidden">Pause</span>
-                </>
-              ) : (
-                <>
-                  <Play className="size-3 text-emerald-500" />
-                  <span className="hidden sm:inline xl:hidden">Resume</span>
-                </>
-              )}
             </Button>
 
             <Button

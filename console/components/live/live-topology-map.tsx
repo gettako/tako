@@ -50,8 +50,6 @@ export interface LiveTopologyMapProps {
   isStreaming?: boolean
   mobileView?: "split" | "map" | "log"
   onMobileViewChange?: (view: "split" | "map" | "log") => void
-  onlineNodes?: number
-  totalNodes?: number
   fullscreenHref?: Route | string
   trafficEvents?: HttpTrafficEvent[]
   /** Credit for the country database, shown while visitor countries are on. */
@@ -73,8 +71,6 @@ export function LiveTopologyMap({
   isStreaming = true,
   mobileView,
   onMobileViewChange,
-  onlineNodes,
-  totalNodes,
   fullscreenHref,
   trafficEvents,
   attribution,
@@ -559,49 +555,6 @@ export function LiveTopologyMap({
     <div className="relative flex h-full w-full flex-col overflow-hidden border border-border/80 bg-card/70 select-none">
       {/* Top Map Status Overlay */}
       <div className="absolute top-2 left-2 z-40 flex flex-wrap items-center gap-1.5 sm:top-3 sm:left-4 sm:gap-2">
-        {/* Mobile Combined Status Pill (< sm) */}
-        <div className="flex items-center gap-1.5 border border-border/80 bg-background/90 px-2 py-1 font-mono text-[10.5px] sm:hidden">
-          <span className="flex size-2">
-            <span
-              className={cn(
-                "size-2",
-                isStreaming ? "animate-pulse bg-emerald-500" : "bg-amber-500"
-              )}
-            />
-          </span>
-          <span className="font-bold text-foreground">
-            {typeof onlineNodes === "number"
-              ? `${onlineNodes}/${totalNodes}`
-              : "LIVE"}
-          </span>
-        </div>
-
-        {/* Desktop status pill (sm+): state, node count and master in one line */}
-        <div
-          className="hidden items-center gap-2 border border-border/80 bg-background/90 px-2.5 py-1 text-xs sm:flex"
-          title="Green dot: node online. Red dot: node offline."
-        >
-          <span
-            className={cn(
-              "size-2",
-              isStreaming ? "animate-pulse bg-emerald-500" : "bg-amber-500"
-            )}
-          />
-          <span className="font-mono font-medium text-foreground">
-            {isStreaming ? "LIVE" : "PAUSED"}
-          </span>
-          {typeof onlineNodes === "number" && (
-            <span className="font-mono text-xs text-muted-foreground">
-              {onlineNodes}/{totalNodes} online
-            </span>
-          )}
-          {masterNode && (
-            <span className="hidden font-mono text-xs text-muted-foreground lg:inline">
-              Master {masterNode.name}
-            </span>
-          )}
-        </div>
-
         {/* Quick Node Focus Select */}
         <div className="relative z-50 hidden w-44 md:block lg:w-52">
           <SearchableSelect

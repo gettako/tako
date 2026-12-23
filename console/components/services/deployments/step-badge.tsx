@@ -91,14 +91,15 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
                 onClick={onClick}
                 aria-label={label}
                 className={cn(
-                  "relative flex h-7 w-full items-center justify-end gap-1.5 overflow-hidden bg-muted px-2 text-right transition-all outline-none select-none focus-visible:ring-1 focus-visible:ring-primary sm:h-8",
+                  "relative flex h-7 w-full items-center justify-end gap-1.5 overflow-hidden bg-muted px-2 text-right transition-all outline-none select-none focus-visible:ring-1 focus-visible:ring-primary sm:h-8 dark:bg-border",
                   step.status === DEPLOYMENT_STEP_STATUS.PENDING ||
                     step.status === DEPLOYMENT_STEP_STATUS.SKIPPED
                     ? "cursor-default opacity-60"
-                    : "cursor-pointer hover:bg-border",
-                  step.status === DEPLOYMENT_STEP_STATUS.RUNNING && "bg-border",
+                    : "cursor-pointer hover:bg-border dark:hover:bg-input",
+                  step.status === DEPLOYMENT_STEP_STATUS.RUNNING &&
+                    "bg-border dark:bg-input",
                   step.status === DEPLOYMENT_STEP_STATUS.FAILED &&
-                    "bg-rose-500/10",
+                    "bg-rose-500/10 dark:bg-rose-500/20",
                   isActive && "ring-1 ring-primary"
                 )}
               />

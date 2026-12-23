@@ -14,14 +14,14 @@ You can deploy a service from source in a Git repository, from a Compose stack, 
 The agent clones the repository on the target node and builds the Dockerfile there.
 
 ### Setup
-1. Navigate to your project in the TAKO Console and click **New Service**.
+1. Navigate to your project in the Tako Console and click **New Service**.
 2. Select **Git Repository** as the deployment source.
 3. Configure the following parameters:
    - **Repository URL**: Standard HTTPS Git URL (e.g., `https://github.com/org/repo.git`).
    - **Target Branch**: Branch to track (e.g., `main` or `production`).
    - **Dockerfile Path**: Relative path to the Dockerfile within the repository (default: `Dockerfile`).
    - **Build Context**: Relative path for the Docker build context (default: `.`).
-   - **Private repositories**: Connect the GitHub App in **Settings → Git** and install it on the account or organization that owns the repository. TAKO clones with a short-lived installation token; there is no personal access token or deploy key to attach.
+   - **Private repositories**: Connect the GitHub App in **Settings → Git** and install it on the account or organization that owns the repository. Tako clones with a short-lived installation token; there is no personal access token or deploy key to attach.
    - **Submodules**: Fetched with the repository, nested ones included. A private submodule needs the same owner as the repository and access for the GitHub App. A submodule that cannot be fetched fails the deployment; set `update = none` for it in `.gitmodules` if the build does not need it.
 4. Click **Deploy Service**.
 
@@ -39,7 +39,7 @@ A deploy stops the running database before the new container starts, as both use
 A new major version of PostgreSQL does not open the data of an older one, so the deploy fails and the old version keeps running. Without a version the service follows the latest one: set the version when you create it. To upgrade, restore a [backup](/guides/backups) into a new service.
 
 ### Several Compose files in one repository
-A Compose service deploys the file set as **Compose file path** in its settings. Left empty, TAKO uses the first of `docker-compose.yml`, `docker-compose.yaml`, `compose.yml` and `compose.yaml` in the repository root. Set the path whenever a repository holds more than one stack.
+A Compose service deploys the file set as **Compose file path** in its settings. Left empty, Tako uses the first of `docker-compose.yml`, `docker-compose.yaml`, `compose.yml` and `compose.yaml` in the repository root. Set the path whenever a repository holds more than one stack.
 
 If the file found that way is a different stack than the one stored for the service, the deploy is refused and names the file that matches, so one stack cannot replace another. When a deploy drops services that were running, its log lists them before their containers are removed.
 
@@ -66,12 +66,12 @@ ghcr.io/org/api:v1.2.0
 
 ### Using Private Registries (GHCR, Docker Hub, Quay, Harbor, …)
 To deploy from a private registry:
-1. Go to **Settings > Registries** in the TAKO Console.
+1. Go to **Settings > Registries** in the Tako Console.
 2. Click **Add Registry** and select your provider:
    - **GitHub Container Registry (`ghcr.io`)**: Provide your GitHub username and a token with `read:packages` scope.
    - **Docker Hub (`docker.io`)**: Provide your Docker ID and Access Token.
    - **Custom Registry**: Provide the registry URL, username, and password or token. Any registry that accepts username/password (or token) authentication works; cloud registries that need short-lived IAM credentials are not supported directly.
-3. In your service configuration, reference the full image name (`ghcr.io/your-org/private-service:v1.0.0`). TAKO automatically injects the authenticated pull credentials during deployment.
+3. In your service configuration, reference the full image name (`ghcr.io/your-org/private-service:v1.0.0`). Tako automatically injects the authenticated pull credentials during deployment.
 
 ### Checking for a newer image
 
@@ -96,7 +96,7 @@ Routing goes through Traefik on each node. Set the port your application
 listens on inside the container (for example `3000` for Next.js, `8080`
 for Go). For direct TCP access, such as PostgreSQL on `5432`, you can also
 bind an explicit host port; if that port is already taken on the node,
-TAKO drops only that binding, keeps the other published ports, and names
+Tako drops only that binding, keeps the other published ports, and names
 the dropped binding in the deploy log. HTTP and HTTPS traffic is routed
 by domain name, so web services do not need host ports at all.
 
@@ -108,20 +108,20 @@ users. Traefik asks for the credentials before a request reaches your app,
 and strips them, so the app never sees them. The change applies without a
 redeploy.
 
-- The `sslip.io` addresses TAKO adds itself, previews of older deployments
+- The `sslip.io` addresses Tako adds itself, previews of older deployments
   included, take the primary domain's users. If the primary domain is open
   and already serves the whole app, they stay open too.
-- TAKO stores bcrypt hashes and cannot show a password again. Set a new one
+- Tako stores bcrypt hashes and cannot show a password again. Set a new one
   if it is lost.
 - `sslip.io` addresses and domains without TLS are plain HTTP, so the
   password travels unencrypted there.
 - A published host port bypasses Traefik, and the password with it.
-- The node's agent must be up to date. TAKO refuses to protect a domain on a
+- The node's agent must be up to date. Tako refuses to protect a domain on a
   node that would leave it open.
 
 ### Service icon
 
-TAKO shows the favicon of a service's primary domain next to its name. The
+Tako shows the favicon of a service's primary domain next to its name. The
 master fetches the largest icon the site offers after a deploy and when the
 primary domain changes, and stores it, so your browser never contacts the
 service for it. To use your own logo, upload a PNG, JPEG or SVG of up to 1 MB
@@ -156,7 +156,7 @@ curl -X POST "https://console.yourdomain.com/api/v1/services/<SERVICE_ID>/deploy
 
 ### GitHub Actions example
 ```yaml
-name: Deploy to TAKO
+name: Deploy to Tako
 on:
   push:
     branches: [main]
@@ -165,7 +165,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger TAKO Deployment
+      - name: Trigger Tako Deployment
         run: |
           curl -X POST "${{ secrets.TAKO_SERVER_URL }}/api/v1/services/${{ secrets.TAKO_SERVICE_ID }}/deploy" \
             -H "Authorization: Bearer ${{ secrets.TAKO_SESSION_TOKEN }}" \

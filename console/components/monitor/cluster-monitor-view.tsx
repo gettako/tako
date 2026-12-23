@@ -115,7 +115,7 @@ export function ClusterMonitorView() {
                 {totalCores} Total Cores
               </span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
+            <div className="mt-3 h-2 w-full overflow-hidden bg-muted dark:bg-border">
               <div
                 className={cn(
                   "h-full transition-all duration-240",
@@ -151,7 +151,7 @@ export function ClusterMonitorView() {
                 {totalMemoryGb} GB Capacity
               </span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
+            <div className="mt-3 h-2 w-full overflow-hidden bg-muted dark:bg-border">
               <div
                 className={cn(
                   "h-full transition-all duration-240",
@@ -208,7 +208,7 @@ export function ClusterMonitorView() {
                   : "all online"}
               </span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden bg-muted">
+            <div className="mt-3 h-2 w-full overflow-hidden bg-muted dark:bg-border">
               <div
                 className="h-full bg-muted-foreground transition-all duration-240"
                 style={{

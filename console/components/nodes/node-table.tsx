@@ -254,7 +254,7 @@ export function NodeTable({
                   aria-label={`CPU ${node.cpuPercent}%`}
                 >
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 w-6 overflow-hidden bg-muted">
+                    <div className="h-1.5 w-6 overflow-hidden bg-muted dark:bg-border">
                       <div
                         className="h-full bg-muted-foreground"
                         style={{ width: `${node.cpuPercent}%` }}
@@ -269,7 +269,7 @@ export function NodeTable({
                   aria-label={`Memory ${node.memoryPercent}%`}
                 >
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 w-6 overflow-hidden bg-muted">
+                    <div className="h-1.5 w-6 overflow-hidden bg-muted dark:bg-border">
                       <div
                         className="h-full bg-emerald-500"
                         style={{ width: `${node.memoryPercent}%` }}
@@ -284,7 +284,7 @@ export function NodeTable({
                   aria-label={`Disk ${node.diskPercent}%`}
                 >
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 w-6 overflow-hidden bg-muted">
+                    <div className="h-1.5 w-6 overflow-hidden bg-muted dark:bg-border">
                       <div
                         className="h-full bg-muted-foreground/60"
                         style={{ width: `${node.diskPercent}%` }}

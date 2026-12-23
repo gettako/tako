@@ -91,19 +91,36 @@ export function ServiceOverviewTab({
       : latestSample
         ? Math.round(latestSample.memory)
         : 0
-  // Usage is the sum over all containers, so the limit is too. The limits do not apply to the
-  // containers of a Compose stack.
-  const limited = service.type === SERVICE_TYPE.COMPOSE ? 0 : specs.replicas
-  const effectiveCpuLimit = specs.cpuLimit * limited
-  const effectiveMemoryLimitMb = (specs.memoryLimitMb || 0) * limited
+  // Usage is the sum over all containers, so the limit is too. A Compose stack has its limits in
+  // the compose file: Docker reports the memory limit, and nothing reports the CPU limit.
+  const isCompose = service.type === SERVICE_TYPE.COMPOSE
+  const nodeMemoryMb = (targetNode?.totalMemoryGb ?? 0) * 1024
+  const enforcedMemoryMb = service.metrics.memoryLimitMb
+  const effectiveCpuLimit = isCompose ? 0 : specs.cpuLimit * specs.replicas
+  // Without a limit Docker reports the memory of the node, which is rounded here.
+  const effectiveMemoryLimitMb = !isCompose
+    ? (specs.memoryLimitMb || 0) * specs.replicas
+    : enforcedMemoryMb < nodeMemoryMb * 0.99
+      ? enforcedMemoryMb
+      : 0
+  const cpuNote =
+    effectiveCpuLimit > 0
+      ? `limit ${effectiveCpuLimit} vCPU${specs.cpuReservation ? `, reserved ${specs.cpuReservation}` : ""}`
+      : isCompose
+        ? "limit set in the compose file, if any"
+        : `no limit${targetNode?.totalCores ? `, node has ${targetNode.totalCores} vCPU` : ""}`
 
+  const memoryCapacityMb = effectiveMemoryLimitMb || nodeMemoryMb
   const memoryPercent =
-    effectiveMemoryLimitMb > 0
-      ? Math.min(
-          100,
-          Math.round((effectiveMemoryMb / effectiveMemoryLimitMb) * 100)
-        )
+    memoryCapacityMb > 0
+      ? Math.min(100, Math.round((effectiveMemoryMb / memoryCapacityMb) * 100))
       : (latestSample?.memoryPercent ?? 0)
+  const memoryNote =
+    effectiveMemoryLimitMb > 0
+      ? `${memoryPercent}% of ${effectiveMemoryLimitMb} MB`
+      : isCompose && (!enforcedMemoryMb || !nodeMemoryMb)
+        ? "limit set in the compose file, if any"
+        : `no limit${nodeMemoryMb ? `, node has ${targetNode?.totalMemoryGb} GB` : ""}`
 
   const deployment = service.lastDeployment
   const deploymentMeta = getDeploymentStatusMeta(deployment.status)
@@ -182,8 +199,7 @@ export function ServiceOverviewTab({
             />
           </div>
           <span className="font-mono text-xs text-muted-foreground">
-            {effectiveCpuLimit > 0 &&
-              `limit ${effectiveCpuLimit} vCPU${specs.cpuReservation ? `, reserved ${specs.cpuReservation}` : ""}`}
+            {cpuNote}
           </span>
         </div>
 
@@ -203,8 +219,7 @@ export function ServiceOverviewTab({
             />
           </div>
           <span className="font-mono text-xs text-muted-foreground">
-            {effectiveMemoryLimitMb > 0 &&
-              `${memoryPercent}% of ${effectiveMemoryLimitMb} MB`}
+            {memoryNote}
           </span>
         </div>
 
