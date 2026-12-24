@@ -15,6 +15,7 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - **Settings → Overview** shows the state of the cluster in one box, now with the time of the last snapshot, instead of two lists of the settings sections. Only real problems are marked: a cluster without private registries, S3 buckets or notifications no longer says it needs attention.
 
 ### Fixed
+- **Every delete asks first.** The trash button of a service on the project page deleted the service at once; it now asks for the name, like the service settings. Domains, ports, backup plans, invites, uploaded logos, profile images and node locations ask too. Questions and errors no longer open in a dialog of the browser.
 - A project shows a green check only when all its services are healthy. It was green for 1 of 4 too.
 
 ## [0.6.4] - 2026-12-24

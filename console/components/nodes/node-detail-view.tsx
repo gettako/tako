@@ -41,14 +41,6 @@ import {
   TimeRangePicker,
   type TimeRange,
 } from "@/components/nodes/node-metrics-charts"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { NodeTraefikConfigView } from "@/components/nodes/node-traefik-config-view"
 import {
   DropdownMenu,
@@ -68,6 +60,7 @@ import {
 import { copyToClipboard } from "@/lib/clipboard"
 import { failureMessage } from "@/lib/failure"
 import { activeStatusDotClass, statusDotClass } from "@/lib/status"
+import { confirmAction, type ConfirmOptions } from "@/lib/confirm"
 import { cn } from "@/lib/utils"
 import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
 import { OsIcon } from "@/components/ui/os-icon"
@@ -116,10 +109,7 @@ function containerDotClass(container: NodeContainer): string {
   }
 }
 
-interface Confirmation {
-  title: string
-  description: string
-  label: string
+interface Confirmation extends ConfirmOptions {
   run: () => Promise<void>
 }
 
@@ -144,11 +134,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const [agentRestartSuccess, setAgentRestartSuccess] = React.useState(false)
   const [isPruning, setIsPruning] = React.useState(false)
   const [pruneSuccess, setPruneSuccess] = React.useState<string | null>(null)
-  const [confirm, setConfirm] = React.useState<Confirmation | null>(null)
-  const [confirmOpen, setConfirmOpen] = React.useState(false)
-  const ask = (confirmation: Confirmation) => {
-    setConfirm(confirmation)
-    setConfirmOpen(true)
+  const ask = async ({ run, ...options }: Confirmation) => {
+    if (await confirmAction(options)) await run()
   }
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
   const [range, setRange] = React.useState<TimeRange>("1h")
@@ -895,33 +882,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           <NodeTraefikConfigView node={node} />
         )}
       </motion.div>
-
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{confirm?.title}</DialogTitle>
-            <DialogDescription>{confirm?.description}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setConfirmOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                setConfirmOpen(false)
-                void confirm?.run()
-              }}
-            >
-              {confirm?.label}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <NodeLocationDialog
         node={node}

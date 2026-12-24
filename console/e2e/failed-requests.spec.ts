@@ -320,6 +320,7 @@ test("invites are not rewritten when they cannot be read", async ({ page }) => {
   await failOn(page, "GET", "**/api/v1/settings")
 
   await page.getByRole("button", { name: "Revoke" }).click()
+  await page.getByRole("button", { name: "Revoke invite" }).click()
   await expect(
     alert(page, `Could not revoke the invite: ${REASON}`)
   ).toBeVisible()
@@ -452,6 +453,7 @@ test("the last backup plan can be removed", async ({ page }) => {
   await page.getByRole("button", { name: "Service Settings" }).click()
   await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
   await page.getByTitle("Delete Plan").click()
+  await page.getByRole("button", { name: "Delete plan", exact: true }).click()
   await expect(page.getByText("No backup plans configured")).toBeVisible()
   expect(plans).toEqual([])
 })
@@ -547,6 +549,7 @@ test("a backup plan that was not removed stays in the list", async ({
   await page.getByRole("button", { name: "Service Settings" }).click()
   await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
   await page.getByTitle("Delete Plan").click()
+  await page.getByRole("button", { name: "Delete plan", exact: true }).click()
   await expect(
     alert(page, `Could not remove the backup plan: ${REASON}`)
   ).toBeVisible()

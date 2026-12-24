@@ -13,6 +13,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { usePlatformData } from "@/context/platform-data-context"
+import { confirmAction } from "@/lib/confirm"
 import { copyToClipboard } from "@/lib/clipboard"
 import { UserAvatar } from "@/components/ui/user-avatar"
 import { imageToAvatarBlob } from "@/lib/avatar"
@@ -41,6 +42,13 @@ export function ProfileHeader() {
   }
 
   const removeAvatar = async () => {
+    const confirmed = await confirmAction({
+      title: "Remove your profile image?",
+      description: "Your initials are shown instead.",
+      label: "Remove image",
+      destructive: true,
+    })
+    if (!confirmed) return
     setAvatarBusy(true)
     setAvatarError(null)
     try {

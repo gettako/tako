@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useClearNodeLocation, useSetNodeLocation } from "@/hooks/use-nodes"
+import { confirmAction } from "@/lib/confirm"
 import { parseNodeLocation, type NodeLocationForm } from "@/lib/node-location"
 import { cn } from "@/lib/utils"
 import type { ClusterNode } from "@/types/platform"
@@ -109,6 +110,13 @@ export function NodeLocationDialog({
   }
 
   const remove = async () => {
+    const confirmed = await confirmAction({
+      title: `Reset the location of ${node.name}?`,
+      description: "The label and position you set are deleted.",
+      label: "Reset location",
+      destructive: true,
+    })
+    if (!confirmed) return
     try {
       await clearLocation.mutateAsync(node.id)
       await refresh()
