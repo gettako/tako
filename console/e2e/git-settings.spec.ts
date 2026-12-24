@@ -205,3 +205,25 @@ test("accepts the state it sent to GitHub, once", async ({ page }) => {
   await expect(page.getByText(/GitHub App not connected/)).toBeVisible()
   expect(github.calls.filter((call) => call === convert)).toHaveLength(1)
 })
+
+// #399: GitHub adds its own setup_action to the one in the setup URL.
+test("a new organization shows up on the return from GitHub", async ({
+  page,
+}) => {
+  const github = await mockGitHub(page)
+  github.settings.git_providers = PROVIDERS.slice(0, 1)
+  await page.route("**/api/v1/github/installations/sync", (route) => {
+    github.settings.git_providers = PROVIDERS
+    return route.fulfill({ json: REPOS })
+  })
+  const response = await page.goto(
+    "/settings?tab=git&setup_action=installed&installation_id=2&setup_action=install"
+  )
+  expect(response?.status()).toBe(200)
+  await expect(page.getByText("Repositories are synced")).toBeVisible()
+  for (const login of ["acme", "example"]) {
+    await expect(
+      page.getByTitle(`Configure repositories for ${login} on GitHub`)
+    ).toBeVisible()
+  }
+})

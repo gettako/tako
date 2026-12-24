@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -25,7 +26,8 @@ import (
 // fakeGitHub answers the GitHub API calls Tako makes. repos holds the repositories per installation.
 type fakeGitHub struct {
 	repos  map[int64][]string
-	broken string // paths starting with this answer 500
+	login  map[int64]string // account of an installation, "acme" when not set
+	broken string           // paths starting with this answer 500
 }
 
 func newFakeGitHub(t *testing.T) *fakeGitHub {
@@ -57,7 +59,11 @@ func newFakeGitHub(t *testing.T) *fakeGitHub {
 		case path == "/app/installations":
 			list := []map[string]any{}
 			for id := range f.repos {
-				list = append(list, map[string]any{"id": id, "account": map[string]string{"login": "acme"}})
+				login := f.login[id]
+				if login == "" {
+					login = "acme"
+				}
+				list = append(list, map[string]any{"id": id, "account": map[string]string{"login": login}, "suspended_at": nil})
 			}
 			_ = json.NewEncoder(w).Encode(list)
 		case path == "/installation/repositories":
@@ -115,11 +121,14 @@ func (r hubRig) connect() {
 }
 
 func (r hubRig) push(repo string) (int, string) {
-	body := fmt.Sprintf(`{"ref":"refs/heads/main","repository":{"full_name":%q},"head_commit":{"id":"abc123"}}`, repo)
+	return r.event("push", fmt.Sprintf(`{"ref":"refs/heads/main","repository":{"full_name":%q},"head_commit":{"id":"abc123"}}`, repo))
+}
+
+func (r hubRig) event(name, body string) (int, string) {
 	mac := hmac.New(sha256.New, []byte("hook-secret"))
 	mac.Write([]byte(body))
 	return r.call(http.MethodPost, "/api/v1/webhooks/github", body,
-		"X-GitHub-Event", "push", "X-Hub-Signature-256", "sha256="+hex.EncodeToString(mac.Sum(nil)))
+		"X-GitHub-Event", name, "X-Hub-Signature-256", "sha256="+hex.EncodeToString(mac.Sum(nil)))
 }
 
 func (r hubRig) gitService(id, repo string) {
@@ -324,5 +333,70 @@ func TestPushWaitsForTheFirstDeploy(t *testing.T) {
 	setStatus("healthy")
 	if r.push("acme/app"); !r.deployed("fresh") {
 		t.Error("a push after the first deploy did nothing")
+	}
+}
+
+// #399: an app that already serves one organization is installed on another. Both the webhook and
+// the return to Tako take it in, in any order and more than once.
+func TestInstallingTheAppOnAnotherOrganization(t *testing.T) {
+	const sync = "/api/v1/github/installations/sync"
+	const created = `{"action":"created","installation":{"id":2}}`
+	accounts := func(r hubRig) string {
+		var repos, providers []map[string]any
+		_ = json.Unmarshal([]byte(r.setting("synced_repos")), &repos)
+		_ = json.Unmarshal([]byte(r.setting("git_providers")), &providers)
+		var names []string
+		for _, repo := range repos {
+			names = append(names, fmt.Sprint(repo["fullName"]))
+		}
+		for _, p := range providers {
+			names = append(names, fmt.Sprint(p["username"]))
+		}
+		slices.Sort(names)
+		return strings.Join(names, " ")
+	}
+	for name, steps := range map[string][]string{
+		"webhook only": {"hook"}, "return only": {"sync"}, "webhook, then return twice": {"hook", "sync", "sync"}, "return, then webhook": {"sync", "hook"},
+	} {
+		r := newHubRig(t)
+		r.hub.repos[1] = []string{"acme/app"}
+		r.connect()
+		r.hub.repos[2], r.hub.login = []string{"newco/site"}, map[int64]string{2: "NewCo"}
+		for _, step := range steps {
+			send := func() (int, string) { return r.call(http.MethodPost, sync, `{}`) }
+			if step == "hook" {
+				send = func() (int, string) { return r.event("installation", created) }
+			}
+			code, body := send()
+			if code != http.StatusOK {
+				t.Errorf("%s: %s = %d %s", name, step, code, body)
+			}
+		}
+		if got := accounts(r); got != "NewCo acme acme/app newco/site" {
+			t.Errorf("%s: stored %q", name, got)
+		}
+	}
+
+	// GitHub not answering for the new organization costs the first one nothing, is reported to
+	// both callers, and the next try completes.
+	r := newHubRig(t)
+	r.hub.repos[1] = []string{"acme/app"}
+	r.connect()
+	r.hub.repos[2], r.hub.login = []string{"newco/site"}, map[int64]string{2: "NewCo"}
+	r.hub.broken = "/app/installations/2/access_tokens"
+	if code, body := r.call(http.MethodPost, sync, `{}`); code != http.StatusBadGateway || !strings.Contains(body, "NewCo") {
+		t.Errorf("sync = %d %s", code, body)
+	}
+	for _, event := range []string{"installation", "installation_repositories"} {
+		if code, body := r.event(event, created); code != http.StatusBadGateway || !strings.Contains(body, "NewCo") {
+			t.Errorf("%s webhook = %d %s, want a failed delivery", event, code, body)
+		}
+	}
+	if got := accounts(r); got != "acme acme/app" {
+		t.Errorf("after the failure: stored %q", got)
+	}
+	r.hub.broken = ""
+	if code, body := r.event("installation", created); code != http.StatusOK || accounts(r) != "NewCo acme acme/app newco/site" {
+		t.Errorf("retry = %d %s, stored %q", code, body, accounts(r))
 	}
 }

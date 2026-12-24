@@ -623,6 +623,12 @@ func removeGitProvider(ctx context.Context, orch *orchestrator.Orchestrator, id 
 	})
 }
 
+// refuseWebhookSync fails the delivery, so GitHub lists it as failed and it can be sent again.
+func refuseWebhookSync(w http.ResponseWriter, err error) {
+	log.Printf("[github] sync after an installation event failed: %v", err)
+	RespondError(w, http.StatusBadGateway, "GitHub sync failed: "+err.Error())
+}
+
 func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator) {
 	event := r.Header.Get("X-GitHub-Event")
 	if event == "" {
@@ -706,7 +712,10 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 							Key:   "github_app_config",
 							Value: string(cfgJSON),
 						})
-						_, _ = syncGitHubInstallationRepos(r.Context(), orch, &cfg)
+						if _, err := syncGitHubInstallationRepos(r.Context(), orch, &cfg); err != nil {
+							refuseWebhookSync(w, err)
+							return
+						}
 					}
 				}
 			}
@@ -721,7 +730,10 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 			var cfg GitHubAppConfig
 			if err := json.Unmarshal([]byte(setting.Value), &cfg); err == nil {
 				decryptGitHubAppConfig(&cfg)
-				_, _ = syncGitHubInstallationRepos(r.Context(), orch, &cfg)
+				if _, err := syncGitHubInstallationRepos(r.Context(), orch, &cfg); err != nil {
+					refuseWebhookSync(w, err)
+					return
+				}
 			}
 		}
 		w.Header().Set("Content-Type", "application/json")
