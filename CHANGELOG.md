@@ -32,6 +32,9 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - Borders in a dialog are sharp again. Depending on its height a dialog could stop on half a pixel, and every border in it looked thick, most often under *Container Image* when creating a service.
 - **Every delete asks first.** The trash button of a service on the project page deleted the service at once; it now asks for the name, like the service settings. Domains, ports, backup plans, invites, uploaded logos, profile images and node locations ask too. Questions and errors no longer open in a dialog of the browser.
 - A project shows a green check only when all its services are healthy. It was green for 1 of 4 too.
+- **Redeploying a service with a bind mount or volume works when it locks its files.** The new container started while the old one still held them, so the redeploy could fail, and the rollback after it too. Tako now stops the old container first, as it already did for databases, and starts it again if the new one fails. Such a service is down for the moment between the two. Read-only mounts do not count. Not tested on a live cluster yet. (#408)
+- **A failed deploy no longer takes the host ports of a service.** The deploy took them from the running container and never gave them back, so after a failed rollback the service could run without its ports, with only its web page answering. Not tested on a live cluster yet. (#408)
+- A rollback to an old deployment keeps the port and initial delay of the health check when that deployment did not record them, and never leaves a service with only some of its environment variables. (#408)
 
 ## [0.6.4] - 2026-12-24
 

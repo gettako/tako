@@ -24,6 +24,12 @@ And the console redesign: the new look on every page in light and dark
 and at phone width, the setup card, `/live` with the log under the map,
 the topology, the Git accounts and the Update Tako dialog. Browser
 tests with a mocked API only.
+And the redeploy fixes of #408: a service with a writable bind mount or
+volume stops its old container before the new one starts, a failed
+deploy gives the host ports back, and a rollback keeps what an old
+snapshot does not have. Go tests and throwaway containers on a local
+Docker engine only. Start with a disposable service, not with the
+service of the issue.
 Latest partial pass: 2026-12-25, `node_metrics` retention remeasured on
 the leader about 24 hours after PR #398 (#375), read-only. 66,789 rows
 at 19:38:50 UTC against 54,141 at the first measurement on 2026-12-24
@@ -724,6 +730,11 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 - ✅ One host port already in use drops only that binding and says so
   in the deployment log, keeping the other mappings live
   (retested 2026-12-19 on a clean stable install, #37)
+- ⬜ Redeploy of a service that locks a file in a bind mount or named
+  volume: the old container stops first and the redeploy succeeds (#408)
+- ⬜ Failed redeploy of a service with TCP and UDP host ports, with and
+  without a mount: the ports answer from outside again after the
+  rollback, and also when the rollback fails (#408)
 - ⚠️ Database services (Postgres, MySQL, Redis, Mongo) create containers
   and volumes; early builds failed them with an HTTP health probe against
   the database port (#10). PostgreSQL 17 and Valkey 8 retested 2026-12-23 in a

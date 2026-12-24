@@ -100,7 +100,7 @@ Agent connections use mutual TLS (TLS 1.3) with a certificate authority that liv
 
 ## What happens during a deployment
 
-A deployment starts as a preview container next to the running one. Traffic only switches after the health check passes; if it fails, the previous release keeps serving:
+A deployment starts as a preview container next to the running one. Traffic only switches after the health check passes; if it fails, the previous release keeps serving. A database, or a service with a writable volume or bind mount, is stopped first instead, as two containers must not write to the same data:
 
 ```mermaid
 sequenceDiagram

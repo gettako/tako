@@ -41,6 +41,8 @@ When a Git deployment is triggered:
 2. The agent executes a localized Docker build with cache optimizations.
 3. The new container is named after the service and short commit hash (`tako-app-<service>-<commit>`), so releases sit side by side until the health check passes.
 
+A service with a volume or bind mount it can write to is different: Tako stops the running container before the new one starts, as both use the same files. The service is down until the new one is ready. If the new one fails, the old one is started again. Mark a mount read-only if the service only reads it, and it keeps running during a deploy.
+
 ### Connecting to a database
 
 The overview of a database service shows how to reach it. Services on the same node use `tako-app-<service>`, a name that stays the same across deploys. The node itself uses `127.0.0.1`, so from your computer open an SSH tunnel first. A database is reachable from other machines only if you publish it to the host. The password is in the environment variables of the service.
