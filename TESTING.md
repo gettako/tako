@@ -10,8 +10,7 @@ Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tes
 
 Last full pass: 2026-12-18, cluster on `dev+8fff3a4`, Traefik v3.8.3.
 Needs a live retest: the create modal and the Not Deployed screens at
-phone width (#396, #397; light and dark desktop passed 2026-12-24),
-and whether `node_metrics` stays at its new size over 24 hours (#375).
+phone width (#396, #397; light and dark desktop passed 2026-12-24).
 Also: the console changes of #394 (node page actions and
 confirmations, limits on the service page, Live header with the log
 hidden and in full screen, version in the navigation, terminal prompt).
@@ -25,7 +24,27 @@ And the console redesign: the new look on every page in light and dark
 and at phone width, the setup card, `/live` with the log under the map,
 the topology, the Git accounts and the Update Tako dialog. Browser
 tests with a mocked API only.
-Latest partial pass: 2026-12-24 (PR #404, `edca12a`, on the cluster;
+Latest partial pass: 2026-12-25, `node_metrics` retention remeasured on
+the leader about 24 hours after PR #398 (#375), read-only. 66,789 rows
+at 19:38:50 UTC against 54,141 at the first measurement on 2026-12-24
+(and 513,292 before retention): the rise is the fifth node, which joined
+after that first measurement and already holds 8,477 rows, plus the two
+nodes from 2026-12-21 still filling their 7-day window (12,085 and
+11,967 rows). The two nodes with a full window sit at 17,130 rows each,
+the cap of about 7,200 raw samples for 6 hours plus one row a minute
+for the rest of the 7 days, plus the fringe younger than the hourly
+cleanup. Per node about 7,194 samples are younger than 6 hours; older
+than 7 hours there is at most one row per node per minute; the only rows
+past their tier are the minutes that crossed 6 hours, and 20 rows that
+crossed 7 days, since the cleanup at the 19:28 UTC server start, which
+the next hourly run removes. The database file is unchanged at
+88,748,032 bytes, `page_count` unchanged at 21,667, and
+`freelist_count` fell from 16,487 to 15,649 as new rows reused free
+pages. No `retention cleanup node_metrics error` in the `tako-server`
+log since that start; the previous container's log is gone, so the full
+24 hours of log could not be checked. Bounded: with five nodes the
+table plateaus near 85,000 rows and the file does not grow while free
+pages remain. Before that, 2026-12-24 (PR #404, `edca12a`, on the cluster;
 CI green on main, manual snapshot `snap-1798116555312` first, then the
 whole cluster updated by OTA from `50a2bb3`, run `ota-1798116567489`
 succeeded 12:52 UTC with all five nodes online on `nightly+edca12a`,
