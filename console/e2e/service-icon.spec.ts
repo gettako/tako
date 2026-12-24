@@ -47,7 +47,9 @@ test("shows the favicon, takes an uploaded logo and goes back", async ({
 
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
   await page.getByRole("button", { name: "Service Settings" }).click()
-  await expect(page.getByText("Favicon of the primary domain")).toBeVisible()
+  await expect(
+    page.getByText("Favicon of the primary domain", { exact: true })
+  ).toBeVisible()
   await page.getByRole("button", { name: "Refresh Favicon" }).click()
   await expect(page.getByText(/answered HTTP 503/)).toBeVisible()
 
@@ -59,7 +61,9 @@ test("shows the favicon, takes an uploaded logo and goes back", async ({
 
   await page.getByRole("button", { name: "Use Favicon" }).click()
   await page.getByRole("button", { name: "Remove logo" }).click()
-  await expect(page.getByText("Favicon of the primary domain")).toBeVisible()
+  await expect(
+    page.getByText("Favicon of the primary domain", { exact: true })
+  ).toBeVisible()
 })
 
 test("falls back to the type icon when the image does not load", async ({
