@@ -38,7 +38,7 @@ Tako is a specialized self-hosted edge infrastructure and real-time agent teleme
 
 For any UI, visual, layout, or copywriting task:
 
-1. **Read `DESIGN.md` first:** Consult [DESIGN.md](file:///Users/SupianIDz/Work/gettako/tako/DESIGN.md) for identity, visual tokens (colors, typography, rounded scales, spacing), and component definitions.
+1. **Read `DESIGN.md` first:** Consult [DESIGN.md](DESIGN.md) for identity, visual tokens (colors, typography, rounded scales, spacing), and component definitions.
 2. **Token Source of Truth:** `DESIGN.md` adheres to the Google Labs `design.md` specification. Validate changes using:
    ```bash
    bunx @google/design.md lint DESIGN.md
