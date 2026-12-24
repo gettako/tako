@@ -3,18 +3,17 @@
 import * as React from "react"
 import {
   Archive,
-  ArrowRight,
   ArrowUpCircle,
   Bell,
   Boxes,
   CheckCircle2,
+  ChevronRight,
+  CircleAlert,
   FolderGit2,
   Globe,
   HardDrive,
-  Info,
   Loader2,
   RefreshCw,
-  Server,
   ShieldCheck,
   Sliders,
   Users,
@@ -35,7 +34,7 @@ import {
 } from "@/services/settings.service"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import type { SettingsSection } from "@/components/settings/settings-nav"
-import { NODE_ROLE, NODE_STATUS, SERVICE_STATUS } from "@/types/platform"
+import { NODE_ROLE, NODE_STATUS } from "@/types/platform"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import {
@@ -64,22 +63,28 @@ interface OverviewPanelProps {
   onNavigateToTab?: (tab: SettingsSection) => void
 }
 
-/** What a row says while its list is missing, so an unread list is not counted as empty. */
-function notLoaded(query: { data?: unknown; isError: boolean }) {
+function count(n: number, noun: string, plural = `${noun}s`): string {
+  return `${n} ${n === 1 ? noun : plural}`
+}
+
+/** What a row says while its data is missing, so an unread list is not counted as empty. */
+function notLoaded(query: {
+  data?: unknown
+  isError?: boolean
+  error?: unknown
+}) {
   if (query.data) return undefined
   return {
-    headline: query.isError ? "Could not load" : "Loading...",
-    subline: "",
-    status: "neutral",
-    statusText: "Unknown",
+    detail: query.isError || query.error ? "Could not load" : "Loading...",
+    warning: false,
   }
 }
 
 export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const {
     nodes,
-    services,
     settings,
+    settingsQuery,
     domainConfig,
     gitProviders,
     syncedRepos,
@@ -131,17 +136,11 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     onlineNodes[0] ||
     nodes[0]
   const masterIp = resolveClusterDnsTargetIp(nodes) || "Unavailable"
-  const runningServices = services.filter(
-    (s) =>
-      s.status === SERVICE_STATUS.RUNNING ||
-      s.status === SERVICE_STATUS.DEPLOYING
-  )
   const isClusterHealthy =
     nodes.length > 0 && onlineNodes.length === nodes.length
 
   const isGitConnected = gitProviders.some((provider) => provider.connected)
   const s3Buckets = settings.s3Buckets || []
-  const defaultBucket = s3Buckets.find((b) => b.isDefault) || s3Buckets[0]
 
   // Active notification channels
   const activeChannels: string[] = []
@@ -216,122 +215,89 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     }
   }
 
-  const subsystemItems = [
+  // Registries, buckets, Git, a domain and alerts are optional: unset is not a problem.
+  const sections: {
+    id: SettingsSection
+    title: string
+    icon: React.ComponentType<{ className?: string }>
+    detail: string
+    warning?: boolean
+  }[] = [
     {
-      id: "users" as SettingsSection,
+      id: "users",
       title: "Team",
       icon: Users,
-      headline: `${users.length} user${users.length === 1 ? "" : "s"}`,
-      subline:
-        invites.length > 0
-          ? `${invites.length} pending invite${invites.length === 1 ? "" : "s"}`
-          : "No pending invites",
-      status: invites.length > 0 ? "warning" : "healthy",
-      statusText: invites.length > 0 ? `${invites.length} Pending` : "Ready",
+      detail: [
+        count(users.length, "user"),
+        invites.length > 0 && count(invites.length, "pending invite"),
+      ]
+        .filter(Boolean)
+        .join(", "),
       ...notLoaded(usersQuery),
       ...notLoaded(invitesQuery),
-      actionLabel: "Manage team",
     },
     {
-      id: "registries" as SettingsSection,
+      id: "registries",
       title: "Docker Registries",
       icon: Boxes,
-      headline: `${registries.length} Registries Configured`,
-      subline:
-        registries.length > 0
-          ? registries.map((r) => r.name).join(", ")
-          : "No private registry",
-      status: registries.length > 0 ? "neutral" : "warning",
-      statusText: registries.length > 0 ? "Configured" : "Action Needed",
+      detail: registries.map((r) => r.name).join(", ") || "None",
       ...notLoaded(registriesQuery),
-      actionLabel: "Configure registries",
     },
     {
-      id: "storage" as SettingsSection,
+      id: "storage",
       title: "S3 Object Storage",
       icon: HardDrive,
-      headline: `${s3Buckets.length} Configured Buckets`,
-      subline: defaultBucket
-        ? `Default: ${defaultBucket.name}`
-        : "No storage bucket active",
-      status: s3Buckets.length > 0 ? "neutral" : "warning",
-      statusText: s3Buckets.length > 0 ? "Configured" : "Unconfigured",
-      actionLabel: "Manage buckets",
+      detail: s3Buckets.map((b) => b.name).join(", ") || "None",
+      ...notLoaded(settingsQuery),
     },
     {
-      id: "git" as SettingsSection,
+      id: "git",
       title: "Git Providers",
       icon: FolderGit2,
-      headline: gitProviders.length > 0 ? "GitHub" : "No Git Provider",
-      subline: `${syncedRepos.length} repositories synced`,
-      status: isGitConnected ? "healthy" : "neutral",
-      statusText: isGitConnected ? "Connected" : "Disconnected",
-      actionLabel: "Manage providers",
+      detail: isGitConnected
+        ? `GitHub, ${count(syncedRepos.length, "repository", "repositories")}`
+        : "Not connected",
+      ...notLoaded(settingsQuery),
     },
     {
-      id: "backups" as SettingsSection,
+      id: "backups",
       title: "Backups & Snapshots",
       icon: Archive,
-      headline: `${snapshots.length} Snapshots Retained`,
-      subline: snapshotsWarning
+      detail: snapshotsWarning
         ? "The S3 bucket could not be read"
-        : settings.backupSchedule?.enabled
-          ? `Scheduled ${settings.backupSchedule.frequency}`
-          : "No schedule enabled",
-      status: snapshots.length > 0 && !snapshotsWarning ? "healthy" : "warning",
-      statusText: settings.backupSchedule?.enabled
-        ? "Scheduled"
-        : snapshots.length > 0
-          ? "Manual only"
-          : "No Backups",
+        : snapshots.length === 0
+          ? "None yet"
+          : `${count(snapshots.length, "snapshot")}, ${
+              settings.backupSchedule?.enabled
+                ? settings.backupSchedule.frequency
+                : "no schedule"
+            }`,
+      warning: Boolean(snapshotsWarning) || snapshots.length === 0,
       ...notLoaded(snapshotsQuery),
-      actionLabel: "Configure backups",
     },
     {
-      id: "domain" as SettingsSection,
+      id: "domain",
       title: "Cluster Domain",
       icon: Globe,
-      headline: domainConfig?.domain || "No domain set",
-      subline:
-        domainConfig?.domain && domainConfig.sslActive
-          ? "Let's Encrypt renews the certificate automatically"
-          : "",
-      status: domainConfig?.sslActive ? "healthy" : "warning",
-      statusText: domainConfig?.sslActive
-        ? "SSL Active"
-        : domainConfig?.domain
-          ? "SSL not verified"
-          : "Not set",
-      actionLabel: "Manage domain",
+      detail: !domainConfig?.domain
+        ? "Not set"
+        : domainConfig.sslActive
+          ? domainConfig.domain
+          : `${domainConfig.domain}, SSL not verified`,
+      warning: Boolean(domainConfig?.domain) && !domainConfig?.sslActive,
+      ...notLoaded(settingsQuery),
     },
     {
-      id: "notifications" as SettingsSection,
+      id: "notifications",
       title: "Notifications",
       icon: Bell,
-      headline:
-        activeChannels.length > 0
-          ? `${activeChannels.join(", ")} Active`
-          : "No Channels Configured",
-      subline: settings.notificationsEnabled
-        ? "Deployment result notifications"
-        : "Notifications are off",
-      status:
+      detail:
         settings.notificationsEnabled && activeChannels.length > 0
-          ? "healthy"
-          : "warning",
-      statusText:
-        settings.notificationsEnabled && activeChannels.length > 0
-          ? "On"
+          ? activeChannels.join(", ")
           : "Off",
-      actionLabel: "Configure alerts",
+      ...notLoaded(settingsQuery),
     },
   ]
-
-  // Subsystems that need attention, surfaced above the matrix so they aren't
-  // lost among the healthy ones below — same weight as everything else there.
-  const attentionItems = subsystemItems.filter(
-    (item) => item.status === "warning"
-  )
 
   const commitsBehind = systemVersion?.commitsBehind
   // The badge says it all when the build is current or a number of commits behind.
@@ -475,125 +441,33 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         </div>
       </div>
 
-      {/* 2. Proactive Attention Notice (settings that need action, if any) */}
-      {attentionItems.length > 0 && (
-        <div className="tk-enter space-y-2.5 border border-border bg-card p-4">
-          <div className="flex items-center gap-2.5 text-xs">
-            <Info className="size-4 shrink-0 text-amber-500" />
-            <span className="text-foreground">
-              <strong>
-                {attentionItems.length} setting
-                {attentionItems.length > 1 ? "s" : ""}
-              </strong>{" "}
-              need
-              {attentionItems.length > 1 ? "" : "s"} attention.
-            </span>
-          </div>
-          <div className="divide-y divide-border">
-            {attentionItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onNavigateToTab?.(item.id)}
-                className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs transition-colors hover:bg-muted"
+      <ul className="tk-enter divide-y divide-border border border-border bg-card">
+        {sections.map(({ id, title, icon: Icon, detail, warning }) => (
+          <li key={id}>
+            <button
+              type="button"
+              onClick={() => onNavigateToTab?.(id)}
+              aria-label={`Configure ${title}: ${detail}`}
+              className="flex w-full items-center gap-3 px-5 py-3 text-left text-xs transition-colors outline-none hover:bg-muted focus-visible:bg-muted sm:px-6"
+            >
+              <Icon className="size-4 shrink-0 text-muted-foreground" />
+              <span className="shrink-0 font-medium text-foreground">
+                {title}
+              </span>
+              <span
+                className={cn(
+                  "ml-auto inline-flex min-w-0 items-center gap-1.5",
+                  warning ? "text-amber-500" : "text-muted-foreground"
+                )}
               >
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="size-1.5 shrink-0 bg-amber-500" />
-                  <span className="truncate font-medium text-foreground">
-                    {item.title}
-                  </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    — {item.statusText}
-                  </span>
-                </span>
-                <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-amber-500">
-                  <span>Review</span>
-                  <ArrowRight className="size-3" />
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 3. Configuration status */}
-      <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
-        <SettingsSectionHeader
-          icon={Server}
-          title="Configuration"
-          description="Configuration status for this cluster."
-          action={
-            <span className="font-mono text-xs text-muted-foreground">
-              {runningServices.length} / {services.length} Services Active
-            </span>
-          }
-        />
-
-        <div className="grid grid-cols-1 gap-px overflow-hidden border border-border bg-border md:grid-cols-2">
-          {subsystemItems.map((item) => {
-            const Icon = item.icon
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onNavigateToTab?.(item.id)}
-                aria-label={`Configure ${item.title}`}
-                className="group flex w-full items-center justify-between gap-4 bg-card p-4 text-left transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <div className="flex min-w-0 items-start gap-3.5">
-                  <div className="flex size-9 shrink-0 items-center justify-center text-primary transition-colors group-hover:border-primary/50 group-hover:bg-muted">
-                    <Icon className="size-4" />
-                  </div>
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-foreground transition-colors group-hover:text-primary">
-                        {item.title}
-                      </span>
-                      <span
-                        className={cn(
-                          "px-1.5 py-0.5 font-mono text-xs font-medium",
-                          item.status === "healthy" &&
-                            "border border-emerald-500/30 bg-emerald-500/10 text-emerald-500",
-                          item.status === "warning" &&
-                            "border border-amber-500/30 bg-amber-500/10 text-amber-500",
-                          item.status === "neutral" &&
-                            "border border-border bg-muted text-muted-foreground"
-                        )}
-                      >
-                        {item.statusText}
-                      </span>
-                    </div>
-
-                    <p className="truncate font-mono text-xs font-medium text-foreground">
-                      {item.headline}
-                    </p>
-                    <p className="line-clamp-1 text-xs text-muted-foreground">
-                      {item.subline}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex size-8 shrink-0 items-center justify-center text-muted-foreground transition-all group-hover:border-primary/50 group-hover:bg-muted group-hover:text-primary">
-                  <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-                </div>
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Summary footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
-          <div className="font-mono text-xs">
-            <span className="font-semibold text-foreground">
-              {runningServices.length} services
-            </span>
-            <span> running, </span>
-            <span className="font-semibold text-foreground">
-              {onlineNodes.length} nodes online
-            </span>
-          </div>
-        </div>
-      </div>
+                {warning && <CircleAlert className="size-3.5 shrink-0" />}
+                <span className="truncate">{detail}</span>
+              </span>
+              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+            </button>
+          </li>
+        ))}
+      </ul>
 
       {/* Update dialog */}
       <Dialog open={updateModalOpen} onOpenChange={setUpdateModalOpen}>
