@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
+### Changed
+- The cards and the table of nodes are calmer. **Update node**, **Edit location** and **Remove node** are in one menu, for admins only; an outdated or offline agent still shows without opening it. The dashboard shows the state of an agent only when it is outdated or offline.
+
 ## [0.6.4] - 2026-12-24
 
 Creating a service no longer deploys it, and the Compose templates are gone. Database backups run on their schedule, databases show addresses that work, and git submodules are fetched. The images are smaller too. No new features.

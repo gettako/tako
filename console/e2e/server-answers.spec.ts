@@ -483,7 +483,7 @@ test("everything on a node card stays inside it", async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     const spill = await badge.evaluateAll((badges) =>
       badges.map((element) => {
-        const card = element.closest(".group")!
+        const card = element.closest("[data-slot=node-card]")!
         const right = Math.max(
           ...[...card.querySelectorAll("*")].map(
             (child) => child.getBoundingClientRect().right

@@ -8,6 +8,7 @@ import { Plus, Radio, Search, Server } from "lucide-react"
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeCard } from "@/components/nodes/node-card"
+import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
 import { NodeTable } from "@/components/nodes/node-table"
 import { NodeTopology } from "@/components/nodes/node-topology"
 import { OtaProgress } from "@/components/settings/ota-progress"
@@ -17,12 +18,12 @@ import { Input } from "@/components/ui/input"
 import { ViewModeToggle } from "@/components/ui/view-mode-toggle"
 import { useNodes, useDeleteNode } from "@/hooks/use-nodes"
 import { usePlatformData } from "@/context/platform-data-context"
-import { ClusterNode, NODE_ROLE } from "@/types/platform"
+import { ClusterNode, NODE_ROLE, USER_ROLE } from "@/types/platform"
 
 export function NodesView() {
   const { data: nodes = [], isPending, isError } = useNodes()
   const deleteNodeMutation = useDeleteNode()
-  const { nodesViewMode, setNodesViewMode } = usePlatformData()
+  const { currentUser, nodesViewMode, setNodesViewMode } = usePlatformData()
   const nodeUpdate = useNodeUpdate()
 
   const deleteNode = async (id: string, options?: NodeRemovalOptions) => {
@@ -33,6 +34,18 @@ export function NodesView() {
   const [nodeToDelete, setNodeToDelete] = React.useState<ClusterNode | null>(
     null
   )
+  const [nodeToLocate, setNodeToLocate] = React.useState<ClusterNode | null>(
+    null
+  )
+  const isAdmin =
+    currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
+  const actions = isAdmin
+    ? {
+        onUpdate: (n: ClusterNode) => nodeUpdate.start(n.id),
+        onEditLocation: setNodeToLocate,
+        onDelete: setNodeToDelete,
+      }
+    : undefined
   const [searchQuery, setSearchQuery] = React.useState("")
 
   const filteredNodes = nodes.filter(
@@ -151,8 +164,7 @@ export function NodesView() {
             <NodeCard
               key={node.id}
               node={node}
-              onDelete={setNodeToDelete}
-              onUpdate={(n) => nodeUpdate.start(n.id)}
+              actions={actions}
               updating={nodeUpdate.busyIds.includes(node.id)}
             />
           ))}
@@ -160,13 +172,19 @@ export function NodesView() {
       ) : (
         <NodeTable
           nodes={filteredNodes}
-          onDelete={setNodeToDelete}
-          onUpdate={(n) => nodeUpdate.start(n.id)}
+          actions={actions}
           updatingIds={nodeUpdate.busyIds}
         />
       )}
 
       <AddNodeDialog open={addNodeOpen} onOpenChange={setAddNodeOpen} />
+      {nodeToLocate && (
+        <NodeLocationDialog
+          node={nodeToLocate}
+          open
+          onOpenChange={(open) => !open && setNodeToLocate(null)}
+        />
+      )}
       <DeleteNodeDialog
         node={nodeToDelete}
         open={!!nodeToDelete}

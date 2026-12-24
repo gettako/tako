@@ -85,9 +85,12 @@ test("the nodes page shows a running update after a reload, not an old one", asy
   const server = await serveRun(page, "running")
   await page.goto("/nodes")
   await expect(page.getByText("Update to 0123456")).toBeVisible()
+  await expect(page.getByText("Updating...")).toBeVisible()
+  await page.getByRole("button", { name: "Actions for" }).click()
   await expect(
-    page.getByRole("button", { name: "Update node" }).first()
-  ).toBeDisabled()
+    page.getByRole("menuitem", { name: "Update node" })
+  ).toHaveAttribute("aria-disabled", "true")
+  await page.keyboard.press("Escape")
 
   // It ends while the page is open: the result stays until it is dismissed.
   server.current = run("succeeded")
@@ -95,8 +98,9 @@ test("the nodes page shows a running update after a reload, not an old one", asy
   await expect(page.getByText("Update to 0123456")).toBeHidden()
 
   await page.reload()
+  await page.getByRole("button", { name: "Actions for" }).click()
   await expect(
-    page.getByRole("button", { name: "Update node" }).first()
-  ).toBeEnabled()
+    page.getByRole("menuitem", { name: "Update node" })
+  ).not.toHaveAttribute("aria-disabled", "true")
   await expect(page.getByText("Update to 0123456")).toBeHidden()
 })
