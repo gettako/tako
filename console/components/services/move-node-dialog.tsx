@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRightLeft } from "lucide-react"
+import { ArrowsLeftRightIcon } from "@phosphor-icons/react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 
 import { DomainDnsWarning } from "@/components/nodes/domain-dns-warning"
@@ -68,7 +68,7 @@ export function MoveNodeDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ArrowRightLeft className="size-4 shrink-0 text-primary" />
+            <ArrowsLeftRightIcon className="size-4 shrink-0 text-primary" />
             <span className="min-w-0 break-words">
               Move {service.name} to another node
             </span>

@@ -3,7 +3,12 @@
 import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
 import * as React from "react"
 import Link from "next/link"
-import { Check, Copy, Loader2, Radio } from "lucide-react"
+import {
+  BroadcastIcon,
+  CheckIcon,
+  CircleNotchIcon,
+  CopyIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/ui/flag"
@@ -162,9 +167,9 @@ export function NodeTable({
                       }
                     >
                       {copiedId === node.id ? (
-                        <Check className="size-3 text-emerald-500" />
+                        <CheckIcon className="size-3 text-emerald-500" />
                       ) : (
-                        <Copy className="size-3" />
+                        <CopyIcon className="size-3" />
                       )}
                     </Button>
                   </div>
@@ -180,7 +185,7 @@ export function NodeTable({
                 >
                   <div className="flex items-center gap-2 text-foreground">
                     <div className="flex items-center gap-1.5">
-                      <Radio
+                      <BroadcastIcon
                         className={cn(
                           "size-3 shrink-0",
                           node.agentConnected
@@ -193,7 +198,7 @@ export function NodeTable({
                       </span>
                       {isBusy(node.id) ? (
                         <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                          <Loader2 className="size-3 animate-spin" />
+                          <CircleNotchIcon className="size-3 animate-spin" />
                           Updating...
                         </span>
                       ) : (

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { Maximize2, Minus, Plus } from "lucide-react"
+import { ArrowsOutIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react"
 
 import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
@@ -403,7 +403,7 @@ function TopologyCanvas({
           aria-label="Zoom out"
           onClick={() => zoomBy(1 / 1.25)}
         >
-          <Minus className="size-4" />
+          <MinusIcon className="size-4" />
         </Button>
         <span className="w-10 text-center text-xs text-muted-foreground tabular-nums">
           {Math.round(view.zoom * 100)}%
@@ -414,7 +414,7 @@ function TopologyCanvas({
           aria-label="Zoom in"
           onClick={() => zoomBy(1.25)}
         >
-          <Plus className="size-4" />
+          <PlusIcon className="size-4" />
         </Button>
         <Button
           variant="ghost"
@@ -423,7 +423,7 @@ function TopologyCanvas({
           title="Fit to screen"
           onClick={() => canvas && setView(fitView(cards, canvas))}
         >
-          <Maximize2 className="size-4" />
+          <ArrowsOutIcon className="size-4" />
         </Button>
       </div>
       <div

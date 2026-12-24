@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AlertTriangle, CircleHelp } from "lucide-react"
+import { QuestionIcon, WarningIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -49,9 +49,9 @@ export function ConfirmDialog() {
             )}
           >
             {options?.destructive ? (
-              <AlertTriangle className="size-4 shrink-0" />
+              <WarningIcon className="size-4 shrink-0" />
             ) : (
-              <CircleHelp className="size-4 shrink-0 text-primary" />
+              <QuestionIcon className="size-4 shrink-0 text-primary" />
             )}
             <span className="min-w-0 break-words">{options?.title}</span>
           </DialogTitle>

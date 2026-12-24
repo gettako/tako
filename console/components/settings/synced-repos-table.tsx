@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { ExternalLink, GitBranch, Lock, Search } from "lucide-react"
+import {
+  ArrowSquareOutIcon,
+  GitBranchIcon,
+  LockIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react"
 
 import { Input } from "@/components/ui/input"
 import {
@@ -71,7 +76,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
         <div className="flex items-center gap-2">
           {/* Search Input using shadcn Input */}
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
               placeholder="Search..."
@@ -135,14 +140,14 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
                       >
                         <GitHubIcon className="size-3.5 shrink-0 text-muted-foreground" />
                         <span>{repo.fullName}</span>
-                        <ExternalLink className="size-3 text-muted-foreground/60" />
+                        <ArrowSquareOutIcon className="size-3 text-muted-foreground/60" />
                       </a>
                     </td>
 
                     <td className="px-4 py-3">
                       {repo.isPrivate ? (
                         <span className="inline-flex items-center gap-1 border border-border/50 bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                          <Lock className="size-2.5" />
+                          <LockIcon className="size-2.5" />
                           <span>Private</span>
                         </span>
                       ) : (
@@ -154,7 +159,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
 
                     <td className="px-4 py-3 text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
-                        <GitBranch className="size-3 text-muted-foreground" />
+                        <GitBranchIcon className="size-3 text-muted-foreground" />
                         <span>{repo.defaultBranch}</span>
                       </span>
                     </td>

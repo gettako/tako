@@ -2,15 +2,15 @@
 
 import * as React from "react"
 import {
-  CheckCircle2,
-  ExternalLink,
-  FolderGit2,
-  MoreHorizontal,
-  Plus,
-  RefreshCw,
-  ShieldAlert,
-  Trash2,
-} from "lucide-react"
+  ArrowSquareOutIcon,
+  ArrowsClockwiseIcon,
+  CheckCircleIcon,
+  DotsThreeIcon,
+  GitBranchIcon,
+  PlusIcon,
+  ShieldWarningIcon,
+  TrashIcon,
+} from "@phosphor-icons/react"
 
 import {
   GitConnectModal,
@@ -235,7 +235,7 @@ export function GitPanel() {
       {/* GitHub App setup feedback alerts */}
       {isProcessingCode && (
         <div className="flex items-center gap-2 border-t border-border pt-3 text-xs text-primary">
-          <RefreshCw className="size-4 shrink-0 animate-spin" />
+          <ArrowsClockwiseIcon className="size-4 shrink-0 animate-spin" />
           <span>Finishing the GitHub App setup...</span>
         </div>
       )}
@@ -243,7 +243,7 @@ export function GitPanel() {
       {setupSuccessMessage && (
         <div className="flex items-center justify-between border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-600 dark:text-emerald-400">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="size-4 shrink-0" />
+            <CheckCircleIcon className="size-4 shrink-0" />
             <span>{setupSuccessMessage}</span>
           </div>
           <button
@@ -259,7 +259,7 @@ export function GitPanel() {
       {setupErrorMessage && (
         <div className="flex items-center justify-between border border-destructive/30 bg-destructive/10 p-3.5 text-xs text-destructive">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="size-4 shrink-0" />
+            <ShieldWarningIcon className="size-4 shrink-0" />
             <span>{setupErrorMessage}</span>
           </div>
           <button
@@ -277,7 +277,7 @@ export function GitPanel() {
           role="alert"
           className="flex items-center gap-2 border border-destructive/30 bg-destructive/10 p-3.5 text-xs text-destructive"
         >
-          <ShieldAlert className="size-4 shrink-0" />
+          <ShieldWarningIcon className="size-4 shrink-0" />
           <span>{syncError}</span>
         </div>
       )}
@@ -285,7 +285,7 @@ export function GitPanel() {
       {/* 1. Connected Git Providers */}
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
-          icon={FolderGit2}
+          icon={GitBranchIcon}
           title="Git"
           description="Connect a GitHub App to deploy on push."
           action={
@@ -306,7 +306,7 @@ export function GitPanel() {
                   !hasConnectedProviders && "cursor-not-allowed opacity-50"
                 )}
               >
-                <RefreshCw
+                <ArrowsClockwiseIcon
                   className={cn("size-3", isSyncing && "animate-spin")}
                 />
                 <span>
@@ -326,7 +326,7 @@ export function GitPanel() {
                     title="Install the GitHub App on another account or organization"
                     className={cn(buttonVariants({ size: "sm" }), "text-xs")}
                   >
-                    <Plus className="size-3.5" />
+                    <PlusIcon className="size-3.5" />
                     Add account
                   </a>
                   <DropdownMenu>
@@ -341,13 +341,13 @@ export function GitPanel() {
                         />
                       }
                     >
-                      <MoreHorizontal className="size-4" />
+                      <DotsThreeIcon weight="bold" className="size-4" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                       <DropdownMenuItem
                         onClick={() => setConnectModalOpen(true)}
                       >
-                        <Plus className="size-3.5" />
+                        <PlusIcon className="size-3.5" />
                         Connect Provider
                       </DropdownMenuItem>
                       {/* All accounts are on one app, so this is not an action of a single row. */}
@@ -357,7 +357,7 @@ export function GitPanel() {
                         }
                         className="text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
                       >
-                        <Trash2 className="size-3.5" />
+                        <TrashIcon className="size-3.5" />
                         Disconnect GitHub App
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -370,7 +370,7 @@ export function GitPanel() {
                   onClick={() => setConnectModalOpen(true)}
                   className="gap-1.5 text-xs"
                 >
-                  <Plus className="size-3.5" />
+                  <PlusIcon className="size-3.5" />
                   <span>Connect Provider</span>
                 </Button>
               )}
@@ -404,7 +404,7 @@ export function GitPanel() {
                     )}
                   >
                     Configure
-                    <ExternalLink className="size-3" />
+                    <ArrowSquareOutIcon className="size-3" />
                   </a>
                 ) : (
                   <span className="text-xs text-amber-600">Disconnected</span>
@@ -442,7 +442,7 @@ export function GitPanel() {
                   buttonVariants({ variant: "outline", size: "xs" })
                 )}
               >
-                <ExternalLink className="size-3" />
+                <ArrowSquareOutIcon className="size-3" />
                 <span>Open app settings</span>
               </a>
               <Button
@@ -462,7 +462,7 @@ export function GitPanel() {
       {hasConnectedProviders && syncedRepos.length === 0 && !syncError && (
         <div className="flex flex-col items-start justify-between gap-3 border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-600 sm:flex-row sm:items-center dark:text-amber-400">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="size-4 shrink-0" />
+            <ShieldWarningIcon className="size-4 shrink-0" />
             <span>
               GitHub App is connected, but no repositories are accessible yet.
               Install the App on your GitHub organization or account to choose
@@ -479,7 +479,7 @@ export function GitPanel() {
               className="shrink-0 gap-1 text-xs"
             >
               <span>Install on GitHub</span>
-              <ExternalLink className="size-3" />
+              <ArrowSquareOutIcon className="size-3" />
             </Button>
           )}
         </div>
@@ -503,7 +503,7 @@ export function GitPanel() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
-              <ShieldAlert className="size-4 shrink-0" />
+              <ShieldWarningIcon className="size-4 shrink-0" />
               <span>Disconnect GitHub App?</span>
             </DialogTitle>
             <DialogDescription className="pt-1 text-xs leading-relaxed">
@@ -538,7 +538,7 @@ export function GitPanel() {
               disabled={isDisconnecting}
               className="gap-1.5 text-xs"
             >
-              <Trash2 className="size-3.5" />
+              <TrashIcon className="size-3.5" />
               <span>{isDisconnecting ? "Disconnecting..." : "Disconnect"}</span>
             </Button>
           </DialogFooter>

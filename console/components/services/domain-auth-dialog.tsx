@@ -2,7 +2,12 @@
 
 import * as React from "react"
 import { useMutation } from "@tanstack/react-query"
-import { Loader2, Lock, Plus, Trash2 } from "lucide-react"
+import {
+  CircleNotchIcon,
+  LockIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -74,7 +79,7 @@ export function DomainAuthDialog({
         >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Lock className="size-4 shrink-0 text-primary" />
+              <LockIcon className="size-4 shrink-0 text-primary" />
               <span className="min-w-0 break-words">Password protection</span>
             </DialogTitle>
             <DialogDescription className="font-mono break-all">
@@ -126,7 +131,7 @@ export function DomainAuthDialog({
                     className="text-muted-foreground hover:text-destructive"
                     aria-label={`Remove user ${index + 1}`}
                   >
-                    <Trash2 className="size-3.5" />
+                    <TrashIcon className="size-3.5" />
                   </Button>
                 </div>
               )
@@ -144,7 +149,7 @@ export function DomainAuthDialog({
                 ])
               }}
             >
-              <Plus className="size-3.5" />
+              <PlusIcon className="size-3.5" />
               Add user
             </Button>
             {opens && wasProtected && (
@@ -172,7 +177,9 @@ export function DomainAuthDialog({
               size="sm"
               disabled={save.isPending || (opens && !wasProtected)}
             >
-              {save.isPending && <Loader2 className="size-3.5 animate-spin" />}
+              {save.isPending && (
+                <CircleNotchIcon className="size-3.5 animate-spin" />
+              )}
               {opens && wasProtected ? "Remove protection" : "Save"}
             </Button>
           </DialogFooter>

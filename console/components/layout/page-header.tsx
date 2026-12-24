@@ -3,7 +3,7 @@
 import type { ComponentType, ReactNode } from "react"
 import type { Route } from "next"
 import Link from "next/link"
-import { MoreHorizontal } from "lucide-react"
+import { DotsThreeIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -105,7 +105,7 @@ function ActionsMenu({
             className={cn("shrink-0", className)}
             aria-label="More actions"
           >
-            <MoreHorizontal className="size-4" />
+            <DotsThreeIcon weight="bold" className="size-4" />
           </Button>
         }
       />

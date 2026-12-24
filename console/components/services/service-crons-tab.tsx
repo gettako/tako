@@ -2,17 +2,17 @@
 
 import * as React from "react"
 import {
-  Clock,
-  Play,
-  Pause,
-  Trash2,
-  Plus,
-  RotateCw,
-  Terminal,
-  CheckCircle2,
-  XCircle,
-  HelpCircle,
-} from "lucide-react"
+  ArrowClockwiseIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  PauseIcon,
+  PlayIcon,
+  PlusIcon,
+  QuestionIcon,
+  TerminalIcon,
+  TrashIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -179,7 +179,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             disabled={isRefreshing || isLoading}
             className="h-8 gap-1.5 text-xs"
           >
-            <RotateCw
+            <ArrowClockwiseIcon
               className={cn("size-3.5", isRefreshing && "animate-spin")}
             />
             <span>Refresh</span>
@@ -190,7 +190,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             onClick={() => setIsCreateOpen(true)}
             className="h-8 gap-1.5 text-xs"
           >
-            <Plus className="size-3.5" />
+            <PlusIcon className="size-3.5" />
             <span>New Cron Job</span>
           </Button>
         </div>
@@ -208,13 +208,13 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
       {isLoading ? (
         <div className="tk-enter flex h-48 items-center justify-center border border-border bg-card">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <RotateCw className="size-4 animate-spin text-primary" />
+            <ArrowClockwiseIcon className="size-4 animate-spin text-primary" />
             <span>Loading scheduled tasks...</span>
           </div>
         </div>
       ) : !cronsQuery.data ? null : crons.length === 0 ? (
         <EmptyState
-          icon={Clock}
+          icon={ClockIcon}
           title="No cron jobs configured"
           description="Run a command in this service on a schedule."
           actionLabel="Create First Cron Job"
@@ -246,7 +246,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                     >
                       <td className="px-4 py-3.5 font-medium text-foreground">
                         <div className="flex items-center gap-2">
-                          <Clock className="size-3.5 shrink-0 text-primary" />
+                          <ClockIcon className="size-3.5 shrink-0 text-primary" />
                           <span>{cron.name}</span>
                         </div>
                       </td>
@@ -288,11 +288,11 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                         {cron.lastRunAt ? (
                           <div className="flex items-center gap-1.5">
                             {cron.lastStatus === "success" ? (
-                              <CheckCircle2 className="size-3 text-emerald-500" />
+                              <CheckCircleIcon className="size-3 text-emerald-500" />
                             ) : cron.lastStatus === "failed" ? (
-                              <XCircle className="size-3 text-destructive" />
+                              <XCircleIcon className="size-3 text-destructive" />
                             ) : (
-                              <Clock className="size-3 text-amber-500" />
+                              <ClockIcon className="size-3 text-amber-500" />
                             )}
                             <span>
                               {new Date(cron.lastRunAt).toLocaleTimeString()}
@@ -316,7 +316,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             title="Run Now"
                             aria-label="Run cron job now"
                           >
-                            <Play
+                            <PlayIcon
                               className={cn(
                                 "size-3",
                                 isRunning && "animate-spin"
@@ -338,9 +338,9 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             }
                           >
                             {isActive ? (
-                              <Pause className="size-3 text-amber-500" />
+                              <PauseIcon className="size-3 text-amber-500" />
                             ) : (
-                              <Play className="size-3 text-emerald-500" />
+                              <PlayIcon className="size-3 text-emerald-500" />
                             )}
                           </Button>
 
@@ -352,7 +352,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             title="Execution Logs"
                             aria-label="View execution history"
                           >
-                            <Terminal className="size-3" />
+                            <TerminalIcon className="size-3" />
                           </Button>
 
                           <Button
@@ -363,7 +363,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             title="Delete"
                             aria-label="Delete cron job"
                           >
-                            <Trash2 className="size-3" />
+                            <TrashIcon className="size-3" />
                           </Button>
                         </div>
                       </td>
@@ -381,7 +381,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Clock className="size-4 shrink-0 text-primary" />
+              <ClockIcon className="size-4 shrink-0 text-primary" />
               <span>New Scheduled Cron Job</span>
             </DialogTitle>
             <DialogDescription>
@@ -431,7 +431,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                 required
               />
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <HelpCircle className="size-3" />
+                <QuestionIcon className="size-3" />
                 Format: minute hour day month day-of-week (UTC)
               </span>
             </div>
@@ -487,7 +487,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
         <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Terminal className="size-4 text-primary" />
+              <TerminalIcon className="size-4 text-primary" />
               <span>Execution History: {selectedCron?.name}</span>
             </DialogTitle>
             <DialogDescription>
@@ -504,7 +504,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             <LoadError what="the runs" query={runsQuery} />
             {isLoadingRuns ? (
               <div className="flex h-36 items-center justify-center">
-                <RotateCw className="size-4 animate-spin text-primary" />
+                <ArrowClockwiseIcon className="size-4 animate-spin text-primary" />
               </div>
             ) : runsQuery.isSuccess && runs.length === 0 ? (
               <div className="p-6 text-center text-xs text-muted-foreground">
@@ -520,9 +520,9 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                   <div className="flex items-center justify-between border-b border-border/60 pb-2">
                     <div className="flex items-center gap-2">
                       {r.status === "success" ? (
-                        <CheckCircle2 className="size-3.5 text-emerald-500" />
+                        <CheckCircleIcon className="size-3.5 text-emerald-500" />
                       ) : (
-                        <XCircle className="size-3.5 text-destructive" />
+                        <XCircleIcon className="size-3.5 text-destructive" />
                       )}
                       <span className="font-semibold text-foreground capitalize">
                         {r.status}

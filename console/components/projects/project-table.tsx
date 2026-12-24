@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { FolderGit2 } from "lucide-react"
+import { FolderIcon } from "@phosphor-icons/react"
 
 import { ProjectHealthIcon } from "@/components/projects/project-health-icon"
 import { ProjectActionsMenu } from "@/components/projects/project-actions-menu"
@@ -54,7 +54,7 @@ export function ProjectTable({
               >
                 <div className="flex items-center gap-2.5">
                   <div className="flex size-7 shrink-0 items-center justify-center text-foreground">
-                    <FolderGit2 className="size-3.5 text-primary" />
+                    <FolderIcon className="size-3.5 text-primary" />
                   </div>
                   <div>
                     <Link

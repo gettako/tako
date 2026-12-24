@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { Check, ChevronDown } from "lucide-react"
+import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 import type { Route } from "next"
@@ -71,7 +71,7 @@ export function BreadcrumbDropdown({
           title={`Switch service (currently ${label})`}
         >
           <span className="truncate">{label}</span>
-          <ChevronDown
+          <CaretDownIcon
             className={cn(
               "size-3 shrink-0 text-muted-foreground transition-transform duration-120 group-hover:text-foreground",
               isOpen && "rotate-180 text-foreground"
@@ -98,7 +98,7 @@ export function BreadcrumbDropdown({
             )}
             title={`Switch project (currently ${label})`}
           >
-            <ChevronDown
+            <CaretDownIcon
               className={cn(
                 "size-3 transition-transform duration-120",
                 isOpen && "rotate-180"
@@ -140,7 +140,7 @@ export function BreadcrumbDropdown({
                     )}
                   </div>
                   {active && (
-                    <Check className="size-3.5 shrink-0 text-primary" />
+                    <CheckIcon className="size-3.5 shrink-0 text-primary" />
                   )}
                 </Link>
               )

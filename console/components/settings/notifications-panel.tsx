@@ -1,7 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { Bell, Check, MessageSquare, Save, Send } from "lucide-react"
+import {
+  BellIcon,
+  ChatTextIcon,
+  CheckIcon,
+  FloppyDiskIcon,
+  PaperPlaneTiltIcon,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { AlertRulesSection } from "@/components/settings/alert-rules-section"
@@ -157,7 +163,7 @@ export function NotificationsPanel() {
     <div className="space-y-6">
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
-          icon={Bell}
+          icon={BellIcon}
           title="Notification Channels"
           description="Send deployment results and alerts to Discord, Slack or Telegram."
           action={
@@ -173,12 +179,12 @@ export function NotificationsPanel() {
                 <span>Sending Alert...</span>
               ) : testStatus === "success" ? (
                 <>
-                  <Check className="size-3 text-emerald-500" />
+                  <CheckIcon className="size-3 text-emerald-500" />
                   <span>Test alert sent</span>
                 </>
               ) : (
                 <>
-                  <Send className="size-3" />
+                  <PaperPlaneTiltIcon className="size-3" />
                   <span>Send Test Alert</span>
                 </>
               )}
@@ -220,7 +226,7 @@ export function NotificationsPanel() {
               {/* Discord Webhook */}
               <Field data-invalid={Boolean(errors.discordWebhook)}>
                 <FieldLabel className="flex items-center gap-1.5 text-xs">
-                  <MessageSquare className="size-3.5 text-primary" />
+                  <ChatTextIcon className="size-3.5 text-primary" />
                   <span>Discord Webhook URL</span>
                 </FieldLabel>
                 <Input
@@ -245,7 +251,7 @@ export function NotificationsPanel() {
               {/* Slack Webhook */}
               <Field data-invalid={Boolean(errors.slackWebhook)}>
                 <FieldLabel className="flex items-center gap-1.5 text-xs">
-                  <MessageSquare className="size-3.5 text-primary" />
+                  <ChatTextIcon className="size-3.5 text-primary" />
                   <span>Slack Incoming Webhook URL</span>
                 </FieldLabel>
                 <Input
@@ -272,7 +278,7 @@ export function NotificationsPanel() {
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                      <Send className="size-3 text-primary" />
+                      <PaperPlaneTiltIcon className="size-3 text-primary" />
                       <span>Telegram Bot</span>
                     </span>
                     <p className="mt-0.5 text-xs text-muted-foreground">
@@ -360,12 +366,12 @@ export function NotificationsPanel() {
               >
                 {saved ? (
                   <>
-                    <Check className="size-3 text-emerald-500" />
+                    <CheckIcon className="size-3 text-emerald-500" />
                     <span>Notification Settings Saved</span>
                   </>
                 ) : (
                   <>
-                    <Save className="size-3" />
+                    <FloppyDiskIcon className="size-3" />
                     <span>Save Notification Settings</span>
                   </>
                 )}

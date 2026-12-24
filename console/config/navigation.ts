@@ -1,21 +1,21 @@
-import type { ComponentType } from "react"
 import type { Route } from "next"
 import {
-  Activity,
-  FolderGit2,
-  LayoutDashboard,
-  Radio,
-  Rocket,
-  ScrollText,
-  Server,
-  Settings,
-  User,
-} from "lucide-react"
+  type Icon,
+  BroadcastIcon,
+  FolderIcon,
+  GearIcon,
+  HardDrivesIcon,
+  PulseIcon,
+  RocketLaunchIcon,
+  ScrollIcon,
+  SquaresFourIcon,
+  UserIcon,
+} from "@phosphor-icons/react"
 
 export interface NavigationItem {
   name: string
   href: Route
-  icon: ComponentType<{ className?: string }>
+  icon: Icon
   commandLabel?: string
   inSidebar?: boolean
 }
@@ -32,25 +32,25 @@ export const navigationGroups: NavigationGroup[] = [
       {
         name: "Dashboard",
         href: "/dashboard",
-        icon: LayoutDashboard,
+        icon: SquaresFourIcon,
         commandLabel: "Dashboard Overview",
       },
       {
         name: "Projects",
         href: "/projects",
-        icon: FolderGit2,
+        icon: FolderIcon,
         commandLabel: "Projects & Services",
       },
       {
         name: "Deployments",
         href: "/deployments",
-        icon: Rocket,
+        icon: RocketLaunchIcon,
         commandLabel: "Deployment Queue & History",
       },
       {
         name: "Live Traffic",
         href: "/live",
-        icon: Radio,
+        icon: BroadcastIcon,
         commandLabel: "Live Telemetry Traffic",
         inSidebar: false,
       },
@@ -62,13 +62,13 @@ export const navigationGroups: NavigationGroup[] = [
       {
         name: "Nodes",
         href: "/nodes",
-        icon: Server,
+        icon: HardDrivesIcon,
         commandLabel: "Cluster Nodes",
       },
       {
         name: "Monitoring",
         href: "/monitor",
-        icon: Activity,
+        icon: PulseIcon,
         commandLabel: "Cluster Monitoring",
       },
     ],
@@ -79,19 +79,19 @@ export const navigationGroups: NavigationGroup[] = [
       {
         name: "Logs",
         href: "/audit-logs",
-        icon: ScrollText,
+        icon: ScrollIcon,
         commandLabel: "Audit Logs",
       },
       {
         name: "Settings",
         href: "/settings",
-        icon: Settings,
+        icon: GearIcon,
         commandLabel: "Cluster Settings",
       },
       {
         name: "Profile",
         href: "/profile",
-        icon: User,
+        icon: UserIcon,
         commandLabel: "User Profile & Security",
         inSidebar: false,
       },

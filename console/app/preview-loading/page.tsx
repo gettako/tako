@@ -1,7 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { Eye, EyeOff, SlidersHorizontal } from "lucide-react"
+import {
+  EyeIcon,
+  EyeSlashIcon,
+  SlidersHorizontalIcon,
+} from "@phosphor-icons/react"
 
 import { ControlPlaneLoading } from "@/components/layout/control-plane-loading"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -24,7 +28,7 @@ export default function PreviewLoadingPage() {
         {showToolbar ? (
           <div className="flex items-center gap-2 border border-border/80 bg-card/90 px-3.5 py-1.5">
             <div className="flex items-center gap-1.5 border-r border-border/80 pr-2 font-mono text-xs font-semibold text-foreground">
-              <SlidersHorizontal className="size-3 text-primary" />
+              <SlidersHorizontalIcon className="size-3 text-primary" />
               <span>Preview</span>
             </div>
 
@@ -93,7 +97,7 @@ export default function PreviewLoadingPage() {
                 title="Hide preview toolbar"
                 aria-label="Hide preview toolbar"
               >
-                <EyeOff className="size-3.5" />
+                <EyeSlashIcon className="size-3.5" />
               </button>
             </div>
           </div>
@@ -103,7 +107,7 @@ export default function PreviewLoadingPage() {
             onClick={() => setShowToolbar(true)}
             className="flex items-center gap-1.5 border border-border/80 bg-card/90 px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
           >
-            <Eye className="size-3 text-primary" />
+            <EyeIcon className="size-3 text-primary" />
             <span>Show controls</span>
           </button>
         )}

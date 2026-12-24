@@ -4,15 +4,15 @@ import * as React from "react"
 import Link from "next/link"
 import type { Route } from "next"
 import {
-  AlertTriangle,
-  Ban,
-  Clock,
-  GitBranch,
-  GitCommit,
-  Loader2,
-  RefreshCw,
-  Server,
-} from "lucide-react"
+  ArrowsClockwiseIcon,
+  CircleNotchIcon,
+  ClockIcon,
+  GitBranchIcon,
+  GitCommitIcon,
+  HardDrivesIcon,
+  ProhibitIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import {
   DeploymentDot,
@@ -111,7 +111,7 @@ export function DeploymentsQueueView() {
         description="Monitor active builds, manage the cluster deployment queue, and inspect recent deployments across all services."
         primary={{
           label: "Refresh",
-          icon: RefreshCw,
+          icon: ArrowsClockwiseIcon,
           iconClassName:
             isLoadingQueue || isLoadingRecent
               ? "animate-spin text-primary"
@@ -167,7 +167,7 @@ export function DeploymentsQueueView() {
           className="flex items-center justify-between gap-3 border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-500"
         >
           <div className="flex items-center gap-2">
-            <AlertTriangle className="size-4 shrink-0" />
+            <WarningIcon className="size-4 shrink-0" />
             <span>{actionError}</span>
           </div>
           <Button
@@ -204,9 +204,9 @@ export function DeploymentsQueueView() {
               className="gap-1.5 border-rose-500/40 font-mono text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
             >
               {isCancellingAllQueued ? (
-                <Loader2 className="size-3 animate-spin" />
+                <CircleNotchIcon className="size-3 animate-spin" />
               ) : (
-                <Ban className="size-3" />
+                <ProhibitIcon className="size-3" />
               )}
               <span>Cancel All Queued ({queuedItems.length})</span>
             </Button>
@@ -257,17 +257,17 @@ export function DeploymentsQueueView() {
                       </td>
                       <td className="px-4 py-3 font-mono text-muted-foreground">
                         <span className="inline-flex items-center gap-1.5">
-                          <Server className="size-3" />
+                          <HardDrivesIcon className="size-3" />
                           {dep.nodeName || dep.nodeId || "-"}
                         </span>
                       </td>
                       <td className="px-4 py-3 font-mono">
                         <div className="flex items-center gap-1.5 text-foreground">
-                          <GitCommit className="size-3 text-muted-foreground" />
+                          <GitCommitIcon className="size-3 text-muted-foreground" />
                           <span>{formatCommitHash(dep.commitHash)}</span>
                         </div>
                         <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                          <GitBranch className="size-3" />
+                          <GitBranchIcon className="size-3" />
                           <span>{dep.branch || "main"}</span>
                         </div>
                       </td>
@@ -281,9 +281,9 @@ export function DeploymentsQueueView() {
                           )}
                         >
                           {isQueued ? (
-                            <Clock className="size-3" />
+                            <ClockIcon className="size-3" />
                           ) : (
-                            <Loader2 className="size-3 animate-spin" />
+                            <CircleNotchIcon className="size-3 animate-spin" />
                           )}
                           <span>
                             {isQueued
@@ -307,9 +307,9 @@ export function DeploymentsQueueView() {
                           className="gap-1 border-rose-500/40 font-mono text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                         >
                           {cancellingId === dep.id ? (
-                            <Loader2 className="size-3 animate-spin" />
+                            <CircleNotchIcon className="size-3 animate-spin" />
                           ) : (
-                            <Ban className="size-3" />
+                            <ProhibitIcon className="size-3" />
                           )}
                           <span>
                             {isQueued ? "Cancel Queue" : "Kill Build"}
@@ -401,9 +401,9 @@ export function DeploymentsQueueView() {
                         className="relative z-10 gap-1 border-rose-500/40 text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                       >
                         {cancellingId === dep.id ? (
-                          <Loader2 className="size-3 animate-spin" />
+                          <CircleNotchIcon className="size-3 animate-spin" />
                         ) : (
-                          <Ban className="size-3" />
+                          <ProhibitIcon className="size-3" />
                         )}
                         Cancel
                       </Button>

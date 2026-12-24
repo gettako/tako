@@ -5,13 +5,13 @@ import { TabBar } from "@/components/ui/tab-bar"
 import { useUrlParam } from "@/hooks/use-url-param"
 import Link from "next/link"
 import {
-  AlertTriangle,
-  ArrowLeft,
-  Check,
-  Copy,
-  Layers,
-  Loader2,
-} from "lucide-react"
+  ArrowLeftIcon,
+  CheckIcon,
+  CircleNotchIcon,
+  CopyIcon,
+  StackIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import { ServiceIcon } from "@/components/ui/service-icon"
 import { Button } from "@/components/ui/button"
@@ -115,12 +115,12 @@ export function ServiceDetailView({
             href={`/projects/${projectId}`}
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="size-3.5" />
+            <ArrowLeftIcon className="size-3.5" />
             <span>Back to Project Services</span>
           </Link>
         </div>
         <EmptyState
-          icon={Layers}
+          icon={StackIcon}
           title="Service Not Found"
           description="The requested service could not be located or may have been removed."
           actionLabel="Return to Projects"
@@ -242,7 +242,7 @@ export function ServiceDetailView({
             </h1>
             <span className="inline-flex items-center gap-2 text-sm text-foreground">
               {isDeploying ? (
-                <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
+                <CircleNotchIcon className="size-3.5 animate-spin text-muted-foreground" />
               ) : (
                 <span
                   className={cn("size-2", statusDotClass(service.status))}
@@ -299,9 +299,9 @@ export function ServiceDetailView({
                 >
                   <span>{nodeIp}</span>
                   {copiedNodeIp ? (
-                    <Check className="size-3 text-emerald-500" />
+                    <CheckIcon className="size-3 text-emerald-500" />
                   ) : (
-                    <Copy className="size-3" />
+                    <CopyIcon className="size-3" />
                   )}
                 </button>
               )}
@@ -442,7 +442,7 @@ export function ServiceDetailView({
                   role="alert"
                   className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
                 >
-                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
                   <span>{configError}</span>
                 </div>
               )}

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AlertTriangle, Check, Loader2 } from "lucide-react"
+import { CheckIcon, CircleNotchIcon, WarningIcon } from "@phosphor-icons/react"
 
 import {
   Tooltip,
@@ -51,17 +51,17 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
       case DEPLOYMENT_STEP_STATUS.SUCCESS:
         return (
           <div className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white dark:text-background">
-            <Check className="tk-draw size-2.5 stroke-[3]" />
+            <CheckIcon weight="bold" className="tk-draw size-2.5" />
           </div>
         )
       case DEPLOYMENT_STEP_STATUS.RUNNING:
         return (
-          <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
+          <CircleNotchIcon className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
         )
       case DEPLOYMENT_STEP_STATUS.FAILED:
         return (
           <div className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white dark:text-background">
-            <AlertTriangle className="size-2.5 stroke-[2.5]" />
+            <WarningIcon weight="bold" className="size-2.5" />
           </div>
         )
       default:

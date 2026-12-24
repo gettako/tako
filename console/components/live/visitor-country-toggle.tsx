@@ -1,6 +1,6 @@
 "use client"
 
-import { Globe } from "lucide-react"
+import { GlobeIcon } from "@phosphor-icons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
@@ -60,7 +60,7 @@ export function VisitorCountryToggle() {
             : "Show the country each request came from. Looked up on the server from a local database; addresses are not stored."
         }
       >
-        <Globe className="size-3.5" />
+        <GlobeIcon className="size-3.5" />
         <span className="hidden xl:inline">Visitor countries</span>
       </Button>
       {mutation.isError && (

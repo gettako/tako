@@ -4,7 +4,7 @@ import * as React from "react"
 import type { Route } from "next"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
-import { BookOpen, Moon, Sun } from "lucide-react"
+import { BookOpenIcon, MoonIcon, SunIcon } from "@phosphor-icons/react"
 
 import { CommandResourceGroups } from "@/components/command-palette/command-resource-groups"
 import {
@@ -70,9 +70,9 @@ export function GlobalCommandPalette() {
             >
               <div className="flex size-7 shrink-0 items-center justify-center text-foreground">
                 {isDark ? (
-                  <Sun className="size-4" />
+                  <SunIcon className="size-4" />
                 ) : (
-                  <Moon className="size-4" />
+                  <MoonIcon className="size-4" />
                 )}
               </div>
               <div className="flex min-w-0 flex-col">
@@ -98,7 +98,7 @@ export function GlobalCommandPalette() {
               className="cursor-pointer gap-2.5 py-2"
             >
               <div className="flex size-7 shrink-0 items-center justify-center text-foreground">
-                <BookOpen className="size-4" />
+                <BookOpenIcon className="size-4" />
               </div>
               <div className="flex min-w-0 flex-col">
                 <span className="text-foreground">Open documentation</span>

@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Download, KeyRound, Loader2, Trash2 } from "lucide-react"
+import {
+  CircleNotchIcon,
+  DownloadSimpleIcon,
+  KeyIcon,
+  TrashIcon,
+} from "@phosphor-icons/react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
@@ -39,7 +44,7 @@ export function DeleteSnapshotDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
-            <Trash2 className="size-4 shrink-0" />
+            <TrashIcon className="size-4 shrink-0" />
             <span className="min-w-0 break-words">Delete this snapshot?</span>
           </DialogTitle>
           <DialogDescription>
@@ -77,9 +82,9 @@ export function DeleteSnapshotDialog({
             }
           >
             {deleteSnapshot.isPending ? (
-              <Loader2 className="animate-spin" />
+              <CircleNotchIcon className="animate-spin" />
             ) : (
-              <Trash2 />
+              <TrashIcon />
             )}
             Delete snapshot
           </Button>
@@ -101,7 +106,7 @@ export function DownloadSnapshotDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <KeyRound className="size-4 shrink-0 text-primary" />
+            <KeyIcon className="size-4 shrink-0 text-primary" />
             <span className="min-w-0 break-words">
               Store this file like a password
             </span>
@@ -123,7 +128,7 @@ export function DownloadSnapshotDialog({
               onClick={onClose}
               className={buttonVariants({ size: "sm" })}
             >
-              <Download />
+              <DownloadSimpleIcon />
               Download {formatBytes(snapshot.sizeBytes)}
             </a>
           )}

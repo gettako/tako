@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { Toast } from "@base-ui/react/toast"
-import { CircleCheck, X } from "lucide-react"
+import { CheckCircleIcon, XIcon } from "@phosphor-icons/react"
 
 import { CUSTOM_EVENTS } from "@/lib/api"
 
@@ -41,7 +41,7 @@ function Toasts() {
       className="rounded-xl border border-border bg-popover text-popover-foreground shadow-lg transition-[opacity,translate] duration-180 data-ending-style:opacity-0 data-limited:hidden data-starting-style:translate-y-2 data-starting-style:opacity-0"
     >
       <Toast.Content className="flex items-center gap-2.5 py-1.5 pr-1.5 pl-3.5">
-        <CircleCheck
+        <CheckCircleIcon
           className="size-4 shrink-0 text-emerald-500"
           aria-hidden="true"
         />
@@ -50,7 +50,7 @@ function Toasts() {
           aria-label="Dismiss"
           className="flex size-8 shrink-0 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground max-lg:size-11"
         >
-          <X className="size-4" />
+          <XIcon className="size-4" />
         </Toast.Close>
       </Toast.Content>
     </Toast.Root>

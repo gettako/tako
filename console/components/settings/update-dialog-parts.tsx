@@ -1,5 +1,5 @@
 import type * as React from "react"
-import { ChevronRight } from "lucide-react"
+import { CaretRightIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 
@@ -56,7 +56,7 @@ export function Disclosure({
   return (
     <details className="group border-t border-border">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-foreground [&::-webkit-details-marker]:hidden">
-        <ChevronRight
+        <CaretRightIcon
           aria-hidden="true"
           className="size-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
         />

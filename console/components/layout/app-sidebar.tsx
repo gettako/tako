@@ -2,7 +2,11 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BookOpen, ExternalLink, Star } from "lucide-react"
+import {
+  ArrowSquareOutIcon,
+  BookOpenIcon,
+  StarIcon,
+} from "@phosphor-icons/react"
 import { motion } from "motion/react"
 
 import { NavVersion } from "@/components/layout/nav-version"
@@ -96,7 +100,10 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
                       isCollapsed && "justify-center"
                     )}
                   >
-                    <Icon className="size-4 shrink-0" />
+                    <Icon
+                      className="size-4 shrink-0"
+                      weight={active ? "duotone" : "regular"}
+                    />
                     {!isCollapsed && <span>{item.name}</span>}
                   </div>
                   {!isCollapsed && badge && (
@@ -127,11 +134,11 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
           )}
         >
           <div className="flex items-center gap-2.5">
-            <BookOpen className="size-4 shrink-0" />
+            <BookOpenIcon className="size-4 shrink-0" />
             {!isCollapsed && <span>Documentation</span>}
           </div>
           {!isCollapsed && (
-            <ExternalLink className="size-3 text-muted-foreground/60" />
+            <ArrowSquareOutIcon className="size-3 text-muted-foreground/60" />
           )}
         </a>
         <a
@@ -145,11 +152,11 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
           )}
         >
           <div className="flex items-center gap-2.5">
-            <Star className="size-4 shrink-0" />
+            <StarIcon className="size-4 shrink-0" />
             {!isCollapsed && <span>Star on GitHub</span>}
           </div>
           {!isCollapsed && (
-            <ExternalLink className="size-3 text-muted-foreground/60" />
+            <ArrowSquareOutIcon className="size-3 text-muted-foreground/60" />
           )}
         </a>
         <NavVersion isCollapsed={isCollapsed} className="text-xs" />

@@ -2,21 +2,21 @@
 
 import * as React from "react"
 import {
-  AlertCircle,
-  Check,
-  Copy,
-  Eye,
-  EyeOff,
-  Fingerprint,
-  Key,
-  Lock,
-  Plus,
-  QrCode,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
-  Trash2,
-} from "lucide-react"
+  CheckIcon,
+  CopyIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  FingerprintIcon,
+  KeyIcon,
+  LockIcon,
+  PlusIcon,
+  QrCodeIcon,
+  ShieldCheckIcon,
+  ShieldIcon,
+  ShieldWarningIcon,
+  TrashIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react"
 import QRCode from "qrcode"
 import { z } from "zod"
 
@@ -318,7 +318,7 @@ export function ProfileSecurityTab() {
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <Lock className="size-4 text-primary" />
+              <LockIcon className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
                 Password
               </h2>
@@ -338,14 +338,14 @@ export function ProfileSecurityTab() {
           >
             {passwordError && (
               <div className="flex items-center gap-2 border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
-                <AlertCircle className="size-4 shrink-0" />
+                <WarningCircleIcon className="size-4 shrink-0" />
                 <span>{passwordError}</span>
               </div>
             )}
 
             {passwordStatus === "success" && (
               <div className="flex items-center gap-2 border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-500">
-                <Check className="size-4 shrink-0" />
+                <CheckIcon className="size-4 shrink-0" />
                 <span>Password updated.</span>
               </div>
             )}
@@ -382,9 +382,9 @@ export function ProfileSecurityTab() {
                   }
                 >
                   {showCurrentPassword ? (
-                    <EyeOff className="size-3.5" />
+                    <EyeSlashIcon className="size-3.5" />
                   ) : (
-                    <Eye className="size-3.5" />
+                    <EyeIcon className="size-3.5" />
                   )}
                 </button>
               </div>
@@ -425,9 +425,9 @@ export function ProfileSecurityTab() {
                   }
                 >
                   {showNewPassword ? (
-                    <EyeOff className="size-3.5" />
+                    <EyeSlashIcon className="size-3.5" />
                   ) : (
-                    <Eye className="size-3.5" />
+                    <EyeIcon className="size-3.5" />
                   )}
                 </button>
               </div>
@@ -516,7 +516,7 @@ export function ProfileSecurityTab() {
                 disabled={passwordStatus === "saving"}
                 className="gap-2 text-xs"
               >
-                <Lock className="size-3.5" />
+                <LockIcon className="size-3.5" />
                 <span>
                   {passwordStatus === "saving"
                     ? "Updating..."
@@ -531,7 +531,7 @@ export function ProfileSecurityTab() {
             <div className="space-y-3">
               <div>
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                  <ShieldCheck className="size-3.5 text-primary" />
+                  <ShieldCheckIcon className="size-3.5 text-primary" />
                   <span>Password Requirements</span>
                 </span>
                 <p className="mt-0.5 text-xs text-muted-foreground">
@@ -542,7 +542,7 @@ export function ProfileSecurityTab() {
               <ul className="space-y-2 pt-1 font-mono text-xs">
                 <li className="flex items-center gap-2">
                   {hasMinLength ? (
-                    <Check className="size-3.5 shrink-0 text-emerald-500" />
+                    <CheckIcon className="size-3.5 shrink-0 text-emerald-500" />
                   ) : (
                     <span className="mx-1 size-1.5 shrink-0 bg-muted-foreground/40" />
                   )}
@@ -559,7 +559,7 @@ export function ProfileSecurityTab() {
 
                 <li className="flex items-center gap-2">
                   {hasUppercase ? (
-                    <Check className="size-3.5 shrink-0 text-emerald-500" />
+                    <CheckIcon className="size-3.5 shrink-0 text-emerald-500" />
                   ) : (
                     <span className="mx-1 size-1.5 shrink-0 bg-muted-foreground/40" />
                   )}
@@ -576,7 +576,7 @@ export function ProfileSecurityTab() {
 
                 <li className="flex items-center gap-2">
                   {hasNumber ? (
-                    <Check className="size-3.5 shrink-0 text-emerald-500" />
+                    <CheckIcon className="size-3.5 shrink-0 text-emerald-500" />
                   ) : (
                     <span className="mx-1 size-1.5 shrink-0 bg-muted-foreground/40" />
                   )}
@@ -593,7 +593,7 @@ export function ProfileSecurityTab() {
 
                 <li className="flex items-center gap-2">
                   {hasSpecial ? (
-                    <Check className="size-3.5 shrink-0 text-emerald-500" />
+                    <CheckIcon className="size-3.5 shrink-0 text-emerald-500" />
                   ) : (
                     <span className="mx-1 size-1.5 shrink-0 bg-muted-foreground/40" />
                   )}
@@ -611,7 +611,7 @@ export function ProfileSecurityTab() {
                 {confirmPassword.length > 0 && (
                   <li className="flex items-center gap-2">
                     {newPassword === confirmPassword ? (
-                      <Check className="size-3.5 shrink-0 text-emerald-500" />
+                      <CheckIcon className="size-3.5 shrink-0 text-emerald-500" />
                     ) : (
                       <span className="mx-1 size-1.5 shrink-0 bg-destructive" />
                     )}
@@ -646,18 +646,18 @@ export function ProfileSecurityTab() {
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <Shield className="size-4 text-primary" />
+              <ShieldIcon className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
                 Two-Factor Authentication (TOTP)
               </h2>
               {currentUser.twoFactorEnabled ? (
                 <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
-                  <ShieldCheck className="size-3" />
+                  <ShieldCheckIcon className="size-3" />
                   <span>Active</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-medium text-amber-500">
-                  <ShieldAlert className="size-3" />
+                  <ShieldWarningIcon className="size-3" />
                   <span>Disabled</span>
                 </span>
               )}
@@ -678,7 +678,7 @@ export function ProfileSecurityTab() {
                   onClick={() => setTwoFactorModalOpen(true)}
                   className="gap-1.5 text-xs"
                 >
-                  <QrCode className="size-3" />
+                  <QrCodeIcon className="size-3" />
                   <span>View QR / Secret</span>
                 </Button>
                 <Button
@@ -698,7 +698,7 @@ export function ProfileSecurityTab() {
                 onClick={() => setTwoFactorModalOpen(true)}
                 className="gap-1.5 text-xs"
               >
-                <ShieldCheck className="size-3" />
+                <ShieldCheckIcon className="size-3" />
                 <span>Configure 2FA</span>
               </Button>
             )}
@@ -707,7 +707,10 @@ export function ProfileSecurityTab() {
 
         {!currentUser.twoFactorEnabled && (
           <div className="p-8 text-center">
-            <Shield className="mx-auto mb-2 size-8 text-muted-foreground opacity-50" />
+            <ShieldIcon
+              weight="duotone"
+              className="mx-auto mb-2 size-8 text-muted-foreground opacity-50"
+            />
             <p className="text-xs font-medium text-foreground">
               Two-Factor Authentication is Not Enabled
             </p>
@@ -723,7 +726,7 @@ export function ProfileSecurityTab() {
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <Fingerprint className="size-4 text-primary" />
+              <FingerprintIcon className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
                 Passkeys (WebAuthn)
               </h2>
@@ -750,7 +753,7 @@ export function ProfileSecurityTab() {
             }}
             className="gap-1.5 text-xs"
           >
-            <Plus className="size-3" />
+            <PlusIcon className="size-3" />
             <span>Register Passkey</span>
           </Button>
         </div>
@@ -760,7 +763,10 @@ export function ProfileSecurityTab() {
         {/* Passkeys List */}
         {passkeysQuery.isSuccess && passkeys.length === 0 ? (
           <div className="p-8 text-center">
-            <Fingerprint className="mx-auto mb-2 size-8 text-muted-foreground opacity-50" />
+            <FingerprintIcon
+              weight="duotone"
+              className="mx-auto mb-2 size-8 text-muted-foreground opacity-50"
+            />
             <p className="text-xs font-medium text-foreground">
               No Passkeys Registered
             </p>
@@ -778,7 +784,7 @@ export function ProfileSecurityTab() {
               >
                 <div className="flex items-start gap-3">
                   <div className="border border-border bg-card p-2 text-primary">
-                    <Fingerprint className="size-4" />
+                    <FingerprintIcon className="size-4" />
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -803,7 +809,7 @@ export function ProfileSecurityTab() {
                   className="size-7 p-0 text-muted-foreground hover:text-destructive"
                   aria-label={`Remove passkey ${passkey.name}`}
                 >
-                  <Trash2 className="size-3.5" />
+                  <TrashIcon className="size-3.5" />
                 </Button>
               </div>
             ))}
@@ -812,7 +818,7 @@ export function ProfileSecurityTab() {
 
         {/* Informational Security Callout */}
         <div className="flex items-start gap-3 border-t border-border pt-3">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+          <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-emerald-500" />
           <div className="text-xs leading-relaxed text-muted-foreground">
             The private key stays with your authenticator, whether that is a
             password manager, this device, a phone, or a security key. Tako only
@@ -826,7 +832,7 @@ export function ProfileSecurityTab() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <QrCode className="size-4 shrink-0 text-primary" />
+              <QrCodeIcon className="size-4 shrink-0 text-primary" />
               <span>Two-Factor Authentication Setup</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -876,9 +882,9 @@ export function ProfileSecurityTab() {
                   aria-label={copiedSecret ? "Copied secret" : "Copy secret"}
                 >
                   {copiedSecret ? (
-                    <Check className="size-3.5 text-emerald-500" />
+                    <CheckIcon className="size-3.5 text-emerald-500" />
                   ) : (
-                    <Copy className="size-3.5" />
+                    <CopyIcon className="size-3.5" />
                   )}
                 </Button>
               </div>
@@ -921,14 +927,14 @@ export function ProfileSecurityTab() {
                   role="alert"
                   className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
                 >
-                  <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+                  <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
                   <span>{twoFactorError}</span>
                 </div>
               )}
 
               {verifyStatus === "success" && (
                 <p className="flex items-center gap-1 text-xs font-medium text-emerald-500">
-                  <Check className="size-3" />
+                  <CheckIcon className="size-3" />
                   <span>2FA is on</span>
                 </p>
               )}
@@ -977,7 +983,7 @@ export function ProfileSecurityTab() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
-              <ShieldAlert className="size-4 shrink-0" />
+              <ShieldWarningIcon className="size-4 shrink-0" />
               <span>Disable Two-Factor Authentication?</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -1027,7 +1033,7 @@ export function ProfileSecurityTab() {
                 role="alert"
                 className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
               >
-                <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+                <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
                 <span>{disableError}</span>
               </div>
             )}
@@ -1061,7 +1067,7 @@ export function ProfileSecurityTab() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Fingerprint className="size-4 shrink-0 text-primary" />
+              <FingerprintIcon className="size-4 shrink-0 text-primary" />
               <span>Register Passkey</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -1096,7 +1102,7 @@ export function ProfileSecurityTab() {
                 role="alert"
                 className="flex items-center gap-2 border border-destructive/20 bg-destructive/10 p-2.5 text-xs font-medium text-destructive"
               >
-                <AlertCircle className="size-3.5 shrink-0" />
+                <WarningCircleIcon className="size-3.5 shrink-0" />
                 <span>{registerError}</span>
               </div>
             )}
@@ -1133,7 +1139,7 @@ export function ProfileSecurityTab() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
-              <Trash2 className="size-4 shrink-0" />
+              <TrashIcon className="size-4 shrink-0" />
               <span>Remove Passkey</span>
             </DialogTitle>
             <DialogDescription className="text-xs">

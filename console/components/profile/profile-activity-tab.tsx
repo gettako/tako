@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { Activity, ArrowUpRight } from "lucide-react"
+import { ArrowUpRightIcon, PulseIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Timeline, TimelineItem } from "@/components/ui/timeline"
@@ -25,7 +25,7 @@ export function ProfileActivityTab() {
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <Activity className="size-4 text-primary" />
+              <PulseIcon className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
                 Your activity
               </h2>
@@ -43,7 +43,7 @@ export function ProfileActivityTab() {
               className="gap-1.5 text-xs"
             >
               <span>View All Audit Logs</span>
-              <ArrowUpRight className="size-3" />
+              <ArrowUpRightIcon className="size-3" />
             </Button>
           </Link>
         </div>

@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Check, ChevronDown, Search, X } from "lucide-react"
+import {
+  CaretDownIcon,
+  CheckIcon,
+  MagnifyingGlassIcon,
+  XIcon,
+} from "@phosphor-icons/react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 
 import { Button } from "@/components/ui/button"
@@ -119,7 +124,7 @@ export function SearchableSelect({
                   </span>
                 )}
               </span>
-              <ChevronDown
+              <CaretDownIcon
                 className={cn(
                   "size-3.5 shrink-0 text-muted-foreground transition-transform duration-180",
                   open && "rotate-180"
@@ -147,7 +152,7 @@ export function SearchableSelect({
             >
               {/* Search Input Bar */}
               <div className="flex items-center border-b border-border bg-muted/20 px-2.5 py-1.5">
-                <Search className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                <MagnifyingGlassIcon className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
                 <Input
                   ref={inputRef}
                   type="text"
@@ -183,7 +188,7 @@ export function SearchableSelect({
                     className="size-5 text-muted-foreground hover:text-foreground"
                     aria-label="Clear search"
                   >
-                    <X className="size-3" />
+                    <XIcon className="size-3" />
                   </Button>
                 )}
               </div>
@@ -255,7 +260,7 @@ export function SearchableSelect({
                         </div>
                         {/* The check comes first, so that the badges keep one right edge. */}
                         {isSelected && (
-                          <Check className="ml-2 size-3.5 shrink-0 text-primary-foreground" />
+                          <CheckIcon className="ml-2 size-3.5 shrink-0 text-primary-foreground" />
                         )}
                         {opt.badge && (
                           <span

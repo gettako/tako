@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { MapPin } from "lucide-react"
+import { MapPinIcon } from "@phosphor-icons/react"
 
 import { LocationPinPicker } from "@/components/nodes/location-pin-picker"
 import { Button } from "@/components/ui/button"
@@ -139,7 +139,7 @@ export function NodeLocationDialog({
         <form onSubmit={save} noValidate className="space-y-4">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <MapPin className="size-4 shrink-0 text-primary" />
+              <MapPinIcon className="size-4 shrink-0 text-primary" />
               <span className="min-w-0 break-words">
                 Map label and location
               </span>

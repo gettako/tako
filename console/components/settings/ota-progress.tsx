@@ -1,22 +1,22 @@
 import {
-  CheckCircle2,
-  CircleDashed,
-  Loader2,
-  RotateCcw,
-  XCircle,
-} from "lucide-react"
+  ArrowCounterClockwiseIcon,
+  CheckCircleIcon,
+  CircleDashedIcon,
+  CircleNotchIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react"
 
 import type { ApiOtaNode, ApiOtaRun } from "@/lib/api"
 import { OTA_NODE_LABEL, otaNodesToShow, otaSummary } from "@/lib/ota"
 import { cn } from "@/lib/utils"
 
 const ICON = {
-  pending: CircleDashed,
-  updating: Loader2,
-  succeeded: CheckCircle2,
-  failed: XCircle,
-  rolled_back: RotateCcw,
-  skipped: CircleDashed,
+  pending: CircleDashedIcon,
+  updating: CircleNotchIcon,
+  succeeded: CheckCircleIcon,
+  failed: XCircleIcon,
+  rolled_back: ArrowCounterClockwiseIcon,
+  skipped: CircleDashedIcon,
 } as const
 
 const TONE = {

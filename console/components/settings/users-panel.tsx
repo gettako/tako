@@ -2,17 +2,17 @@
 
 import * as React from "react"
 import {
-  Check,
-  CheckCircle2,
-  Copy,
-  Mail,
-  Shield,
-  ShieldAlert,
-  Trash2,
-  UserCheck,
-  UserPlus,
-  Users,
-} from "lucide-react"
+  CheckCircleIcon,
+  CheckIcon,
+  CopyIcon,
+  EnvelopeIcon,
+  ShieldIcon,
+  ShieldWarningIcon,
+  TrashIcon,
+  UserCheckIcon,
+  UserPlusIcon,
+  UsersIcon,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
@@ -199,7 +199,7 @@ export function UsersPanel() {
       {/* 1. Team Members List Card */}
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
-          icon={Users}
+          icon={UsersIcon}
           title="Team Members & Permissions"
           description="People who can sign in to this cluster."
           action={
@@ -209,7 +209,7 @@ export function UsersPanel() {
               onClick={handleOpenInvite}
               className="gap-1.5 text-xs"
             >
-              <UserPlus className="size-3.5" />
+              <UserPlusIcon className="size-3.5" />
               <span>Invite Member</span>
             </Button>
           }
@@ -283,7 +283,7 @@ export function UsersPanel() {
                         <td className="px-4 py-3">
                           {isOwner ? (
                             <span className="inline-flex items-center gap-1 border border-border bg-muted px-2 py-0.5 tk-label text-primary">
-                              <Shield className="size-3" />
+                              <ShieldIcon className="size-3" />
                               Owner
                             </span>
                           ) : (
@@ -331,7 +331,7 @@ export function UsersPanel() {
                               className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                               title="Deactivate user"
                             >
-                              <Trash2 className="size-3.5" />
+                              <TrashIcon className="size-3.5" />
                             </Button>
                           )}
                         </td>
@@ -350,7 +350,7 @@ export function UsersPanel() {
       {invites.length > 0 && (
         <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
           <SettingsSectionHeader
-            icon={Mail}
+            icon={EnvelopeIcon}
             title="Pending Invite Links"
             description="Single-use links that have not been accepted yet."
           />
@@ -413,12 +413,12 @@ export function UsersPanel() {
                           >
                             {copiedTokenId === inv.id ? (
                               <>
-                                <Check className="size-3 text-emerald-500" />
+                                <CheckIcon className="size-3 text-emerald-500" />
                                 <span>Copied</span>
                               </>
                             ) : (
                               <>
-                                <Copy className="size-3" />
+                                <CopyIcon className="size-3" />
                                 <span>Copy Link</span>
                               </>
                             )}
@@ -448,7 +448,7 @@ export function UsersPanel() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <UserPlus className="size-4 shrink-0 text-primary" />
+              <UserPlusIcon className="size-4 shrink-0 text-primary" />
               <span>Invite Team Member</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -459,7 +459,7 @@ export function UsersPanel() {
           {generatedInvite ? (
             <div className="space-y-4 py-2 text-xs">
               <div className="flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 p-3 font-medium text-emerald-500">
-                <CheckCircle2 className="size-4 shrink-0" />
+                <CheckCircleIcon className="size-4 shrink-0" />
                 <span>
                   Invitation link generated for {generatedInvite.email}!
                 </span>
@@ -494,12 +494,12 @@ export function UsersPanel() {
                   >
                     {copiedTokenId === "gen" ? (
                       <>
-                        <Check className="size-3.5 text-emerald-500" />
+                        <CheckIcon className="size-3.5 text-emerald-500" />
                         <span>Copied</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="size-3.5" />
+                        <CopyIcon className="size-3.5" />
                         <span>Copy</span>
                       </>
                     )}
@@ -601,7 +601,7 @@ export function UsersPanel() {
                   disabled={addUserInviteMutation.isPending}
                   className="gap-1.5 text-xs"
                 >
-                  <UserCheck className="size-3.5" />
+                  <UserCheckIcon className="size-3.5" />
                   <span>Generate Invite Link</span>
                 </Button>
               </DialogFooter>
@@ -618,7 +618,7 @@ export function UsersPanel() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
-              <ShieldAlert className="size-4 shrink-0" />
+              <ShieldWarningIcon className="size-4 shrink-0" />
               <span>Deactivate Team Member</span>
             </DialogTitle>
             <DialogDescription className="pt-1 text-xs leading-relaxed">
@@ -657,7 +657,7 @@ export function UsersPanel() {
               }
               className="gap-1.5 text-xs"
             >
-              <Trash2 className="size-3.5" />
+              <TrashIcon className="size-3.5" />
               <span>Confirm Deactivation</span>
             </Button>
           </DialogFooter>

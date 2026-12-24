@@ -3,7 +3,12 @@
 import type { NodeRemovalOptions } from "@/lib/node-removal"
 import * as React from "react"
 import { PageHeader } from "@/components/layout/page-header"
-import { Plus, Radio, Search, Server } from "lucide-react"
+import {
+  BroadcastIcon,
+  HardDrivesIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+} from "@phosphor-icons/react"
 
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
@@ -64,7 +69,7 @@ export function NodesView() {
           isAdmin
             ? {
                 label: "Connect Node",
-                icon: Plus,
+                icon: PlusIcon,
                 onClick: () => setAddNodeOpen(true),
               }
             : undefined
@@ -72,7 +77,7 @@ export function NodesView() {
         secondary={[
           {
             label: "Live Traffic",
-            icon: Radio,
+            icon: BroadcastIcon,
             iconClassName: "animate-pulse text-emerald-500",
             href: "/live",
           },
@@ -82,7 +87,7 @@ export function NodesView() {
       {/* Toolbar: Search + View Toggle */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative max-w-sm flex-1">
-          <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+          <MagnifyingGlassIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
           <Input
             placeholder="Search..."
             aria-label="Search nodes"
@@ -137,13 +142,13 @@ export function NodesView() {
         </div>
       ) : isError ? (
         <EmptyState
-          icon={Server}
+          icon={HardDrivesIcon}
           title="Failed to Load Nodes"
           description="Could not connect to the cluster to retrieve node status."
         />
       ) : nodes.length === 0 ? (
         <EmptyState
-          icon={Server}
+          icon={HardDrivesIcon}
           title="No nodes connected"
           description="No agent is connected yet. Run the installation script on a server to add one."
           actionLabel={isAdmin ? "Connect node" : undefined}
@@ -151,7 +156,7 @@ export function NodesView() {
         />
       ) : filteredNodes.length === 0 ? (
         <EmptyState
-          icon={Search}
+          icon={MagnifyingGlassIcon}
           title="No Matching Nodes Found"
           description={`No nodes matched "${searchQuery}". Check the spelling or clear the filter.`}
           actionLabel="Clear Filter"

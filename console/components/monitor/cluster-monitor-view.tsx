@@ -1,7 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { Activity, Maximize2, Pause, Play, RefreshCw } from "lucide-react"
+import {
+  ArrowsClockwiseIcon,
+  ArrowsOutIcon,
+  PauseIcon,
+  PlayIcon,
+  PulseIcon,
+} from "@phosphor-icons/react"
 
 import { Meter } from "@/components/nodes/node-load"
 import { PageHeader } from "@/components/layout/page-header"
@@ -53,7 +59,7 @@ export function ClusterMonitorView() {
         />
 
         <EmptyState
-          icon={Activity}
+          icon={PulseIcon}
           title="No Connected Nodes"
           description="No node has connected to the master yet."
           actionLabel="Connect Node"
@@ -71,26 +77,26 @@ export function ClusterMonitorView() {
         secondary={[
           {
             label: "Fullscreen",
-            icon: Maximize2,
+            icon: ArrowsOutIcon,
             iconClassName: "text-emerald-500",
             href: "/live?from=monitor",
           },
           isStreaming
             ? {
                 label: "Pause Updates",
-                icon: Pause,
+                icon: PauseIcon,
                 iconClassName: "text-amber-500",
                 onClick: () => setIsStreaming(false),
               }
             : {
                 label: "Resume Updates",
-                icon: Play,
+                icon: PlayIcon,
                 iconClassName: "text-emerald-500",
                 onClick: () => setIsStreaming(true),
               },
           {
             label: "Refresh",
-            icon: RefreshCw,
+            icon: ArrowsClockwiseIcon,
             iconClassName: isRefreshing ? "animate-spin" : undefined,
             onClick: handleRefresh,
             disabled: isRefreshing,

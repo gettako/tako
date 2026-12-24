@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react"
+import { CircleNotchIcon } from "@phosphor-icons/react"
 
 import { StatusDot } from "@/components/ui/timeline"
 import { formatCommitHash } from "@/lib/adapters"
@@ -13,7 +13,7 @@ import {
 /** The dot of a deployment, or a spinner while it runs. */
 export function DeploymentDot({ status }: { status: DeploymentStatus }) {
   return status === DEPLOYMENT_STATUS.BUILDING ? (
-    <Loader2
+    <CircleNotchIcon
       aria-hidden="true"
       className="size-[18px] shrink-0 animate-spin text-muted-foreground"
     />

@@ -2,7 +2,12 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BookOpen, ExternalLink, Star, X } from "lucide-react"
+import {
+  ArrowSquareOutIcon,
+  BookOpenIcon,
+  StarIcon,
+  XIcon,
+} from "@phosphor-icons/react"
 
 import { NavVersion } from "@/components/layout/nav-version"
 import { Button } from "@/components/ui/button"
@@ -50,7 +55,7 @@ export function MobileNavigation({
             onClick={onClose}
             aria-label="Close navigation"
           >
-            <X className="size-4" />
+            <XIcon className="size-4" />
           </Button>
         </div>
 
@@ -77,7 +82,10 @@ export function MobileNavigation({
                     )}
                   >
                     <div className="flex items-center gap-2.5">
-                      <Icon className="size-4 shrink-0" />
+                      <Icon
+                        className="size-4 shrink-0"
+                        weight={active ? "duotone" : "regular"}
+                      />
                       <span>{item.name}</span>
                     </div>
                     {badge && (
@@ -100,10 +108,10 @@ export function MobileNavigation({
               className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <div className="flex items-center gap-2.5">
-                <BookOpen className="size-4 shrink-0" />
+                <BookOpenIcon className="size-4 shrink-0" />
                 <span>Documentation</span>
               </div>
-              <ExternalLink className="size-3.5 text-muted-foreground/60" />
+              <ArrowSquareOutIcon className="size-3.5 text-muted-foreground/60" />
             </a>
             <a
               href="https://github.com/gettako/tako"
@@ -113,10 +121,10 @@ export function MobileNavigation({
               className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <div className="flex items-center gap-2.5">
-                <Star className="size-4 shrink-0" />
+                <StarIcon className="size-4 shrink-0" />
                 <span>Star on GitHub</span>
               </div>
-              <ExternalLink className="size-3.5 text-muted-foreground/60" />
+              <ArrowSquareOutIcon className="size-3.5 text-muted-foreground/60" />
             </a>
             <NavVersion onClick={onClose} className="text-sm" />
           </div>

@@ -2,14 +2,14 @@
 
 import * as React from "react"
 import {
-  ArrowUpCircle,
-  CheckCircle2,
-  CircleAlert,
-  Loader2,
-  RefreshCw,
-  ShieldCheck,
-  Sliders,
-} from "lucide-react"
+  ArrowCircleUpIcon,
+  ArrowsClockwiseIcon,
+  CheckCircleIcon,
+  CircleNotchIcon,
+  ShieldCheckIcon,
+  SlidersIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react"
 
 import {
   ApiError,
@@ -283,7 +283,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       {/* 1. Control plane */}
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
-          icon={Sliders}
+          icon={SlidersIcon}
           title="Tako master"
           description="State lives on one master; agents run its commands."
           action={
@@ -295,7 +295,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   : "border-amber-500/30 bg-amber-500/10 text-amber-500"
               )}
             >
-              <CheckCircle2 className="size-3" />
+              <CheckCircleIcon className="size-3" />
               <span>
                 {isClusterHealthy ? "All nodes online" : "Nodes offline"}
               </span>
@@ -323,7 +323,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               Port {DEFAULT_PORTS.GRPC}
             </span>
             <span className="flex items-center gap-1 text-xs text-emerald-500">
-              <ShieldCheck className="size-3" />
+              <ShieldCheckIcon className="size-3" />
               <span>HTTP/2 mTLS</span>
             </span>
           </div>
@@ -374,7 +374,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   )}
                 >
                   {warning === "note" && (
-                    <CircleAlert className="size-3 shrink-0" />
+                    <WarningCircleIcon className="size-3 shrink-0" />
                   )}
                   {note}
                 </span>
@@ -429,7 +429,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               disabled={isCheckingUpdate}
               className="gap-1.5 text-xs"
             >
-              <RefreshCw
+              <ArrowsClockwiseIcon
                 className={cn("size-3.5", isCheckingUpdate && "animate-spin")}
               />
               <span>{isCheckingUpdate ? "Checking..." : "Check Updates"}</span>
@@ -441,9 +441,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               className="gap-1.5 text-xs"
             >
               {ota.running ? (
-                <Loader2 className="size-3.5 animate-spin" />
+                <CircleNotchIcon className="size-3.5 animate-spin" />
               ) : (
-                <ArrowUpCircle className="size-3.5" />
+                <ArrowCircleUpIcon className="size-3.5" />
               )}
               <span>{ota.running ? "Updating..." : "Update Tako"}</span>
             </Button>
@@ -455,7 +455,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ArrowUpCircle className="size-4 shrink-0 text-primary" />
+              <ArrowCircleUpIcon className="size-4 shrink-0 text-primary" />
               <span className="min-w-0 break-words">Update Tako</span>
             </DialogTitle>
             <DialogDescription>
@@ -613,7 +613,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
             {updateDone && (
               <div className="flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-500">
-                <CheckCircle2 className="size-4 shrink-0" />
+                <CheckCircleIcon className="size-4 shrink-0" />
                 <span>
                   Update started. The master and nodes are restarting.
                 </span>
@@ -647,17 +647,17 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             >
               {isUpdating ? (
                 <>
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <CircleNotchIcon className="size-3.5 animate-spin" />
                   <span>Starting...</span>
                 </>
               ) : ota.running ? (
                 <>
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <CircleNotchIcon className="size-3.5 animate-spin" />
                   <span>Updating...</span>
                 </>
               ) : (
                 <>
-                  <ArrowUpCircle className="size-3.5" />
+                  <ArrowCircleUpIcon className="size-3.5" />
                   <span>
                     {switchOption
                       ? `Move to ${switchOption.channel}`

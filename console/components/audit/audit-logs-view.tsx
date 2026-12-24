@@ -2,15 +2,15 @@
 
 import * as React from "react"
 import {
-  Check,
-  Download,
-  Eye,
-  ScrollText,
-  Search,
-  Server,
-  Shield,
-  User,
-} from "lucide-react"
+  CheckIcon,
+  DownloadSimpleIcon,
+  EyeIcon,
+  HardDrivesIcon,
+  MagnifyingGlassIcon,
+  ScrollIcon,
+  ShieldIcon,
+  UserIcon,
+} from "@phosphor-icons/react"
 
 import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
@@ -184,7 +184,7 @@ export function AuditLogsView() {
           description="Deployments, agent connections and security events."
         />
         <EmptyState
-          icon={ScrollText}
+          icon={ScrollIcon}
           title="Failed to Load Audit Logs"
           description="Could not connect to the cluster to retrieve audit logs."
         />
@@ -201,7 +201,7 @@ export function AuditLogsView() {
         />
 
         <EmptyState
-          icon={ScrollText}
+          icon={ScrollIcon}
           title="No Audit Logs Recorded"
           description="Deployments, node connections and security changes appear here."
         />
@@ -216,7 +216,7 @@ export function AuditLogsView() {
         description="Deployments, node registrations and security changes."
         primary={{
           label: exportNotice ? "CSV Exported" : "Export CSV",
-          icon: exportNotice ? Check : Download,
+          icon: exportNotice ? CheckIcon : DownloadSimpleIcon,
           iconClassName: exportNotice ? "text-emerald-500" : undefined,
           variant: "outline",
           onClick: handleExportCsv,
@@ -228,7 +228,7 @@ export function AuditLogsView() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {/* Search */}
         <div className="relative">
-          <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+          <MagnifyingGlassIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
           <Input
             placeholder="Search..."
             aria-label="Search the audit log"
@@ -292,7 +292,7 @@ export function AuditLogsView() {
       {/* Audit Log Table */}
       {filteredLogs.length === 0 ? (
         <EmptyState
-          icon={Search}
+          icon={MagnifyingGlassIcon}
           title="No Matching Audit Records"
           description="No audit records matched your current query and filter criteria."
           actionLabel="Clear Filters"
@@ -359,11 +359,11 @@ export function AuditLogsView() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5 text-muted-foreground">
                         {entry.actor.type === "user" ? (
-                          <User className="size-3.5 shrink-0" />
+                          <UserIcon className="size-3.5 shrink-0" />
                         ) : entry.actor.type === "agent" ? (
-                          <Server className="size-3.5 shrink-0" />
+                          <HardDrivesIcon className="size-3.5 shrink-0" />
                         ) : (
-                          <Shield className="size-3.5 shrink-0" />
+                          <ShieldIcon className="size-3.5 shrink-0" />
                         )}
                         <span
                           className="max-w-[160px] truncate text-foreground"
@@ -404,7 +404,7 @@ export function AuditLogsView() {
                           title="Inspect audit record"
                           aria-label={`Inspect audit record: ${entry.action}`}
                         >
-                          <Eye className="size-3.5" />
+                          <EyeIcon className="size-3.5" />
                         </Button>
                       </div>
                     </td>
@@ -424,7 +424,7 @@ export function AuditLogsView() {
         <DialogContent className="flex max-h-[85vh] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
           <DialogHeader className="shrink-0 border-b border-border p-5 pr-12 pb-4">
             <DialogTitle className="flex items-center gap-2">
-              <ScrollText className="size-4 shrink-0 text-primary" />
+              <ScrollIcon className="size-4 shrink-0 text-primary" />
               <span className="truncate">
                 Audit Record: {selectedEntry?.action}
               </span>

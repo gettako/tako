@@ -2,19 +2,19 @@
 
 import * as React from "react"
 import {
-  AlertTriangle,
-  ArrowRight,
-  Check,
-  Copy,
-  Download,
-  GitBranch,
-  History,
-  Loader2,
-  Rocket,
-  RotateCcw,
-  Search,
-  Terminal,
-} from "lucide-react"
+  ArrowCounterClockwiseIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  CircleNotchIcon,
+  ClockCounterClockwiseIcon,
+  CopyIcon,
+  DownloadSimpleIcon,
+  GitBranchIcon,
+  MagnifyingGlassIcon,
+  RocketLaunchIcon,
+  TerminalIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -354,11 +354,11 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 )}
               >
                 {isSelectedDeploying ? (
-                  <Loader2 className="size-3 animate-spin text-primary" />
+                  <CircleNotchIcon className="size-3 animate-spin text-primary" />
                 ) : isSelectedFailed ? (
-                  <AlertTriangle className="size-3 text-rose-500" />
+                  <WarningIcon className="size-3 text-rose-500" />
                 ) : isSelectedSuperseded ? (
-                  <History className="size-3" />
+                  <ClockCounterClockwiseIcon className="size-3" />
                 ) : (
                   <span className={cn("size-2", selectedStatusMeta.dotClass)} />
                 )}
@@ -387,7 +387,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
 
               {/* Git Branch badge */}
               <div className="flex items-center gap-1 font-mono text-xs text-muted-foreground">
-                <GitBranch className="size-3" />
+                <GitBranchIcon className="size-3" />
                 <span>{selectedDeployment.branch || service.gitBranch}</span>
               </div>
 
@@ -426,7 +426,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 }}
                 className="gap-1.5 font-mono text-xs font-semibold text-primary-foreground"
               >
-                <Rocket className="size-3.5" />
+                <RocketLaunchIcon className="size-3.5" />
                 <span>Deploy</span>
               </Button>
             )}
@@ -441,7 +441,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 title="Back to the active deployment"
               >
                 <span>Jump to Active</span>
-                <ArrowRight className="size-3" />
+                <ArrowRightIcon className="size-3" />
               </Button>
             )}
 
@@ -457,7 +457,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Terminal className="size-3.5" />
+              <TerminalIcon className="size-3.5" />
               <span>{showLogs ? "Hide Output" : "View Output"}</span>
             </Button>
           </div>
@@ -524,7 +524,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
             {/* Terminal Toolbar */}
             <div className="flex flex-col gap-2.5 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">
-                <Terminal className="size-4 text-primary" />
+                <TerminalIcon className="size-4 text-primary" />
                 <span
                   className="font-mono text-xs font-semibold text-foreground"
                   title={selectedDeployment.commitHash}
@@ -549,14 +549,14 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                     onClick={handleJumpToError}
                     className="h-7 gap-1 px-2 font-mono text-xs"
                   >
-                    <AlertTriangle className="size-3" />
+                    <WarningIcon className="size-3" />
                     <span>Jump to Error</span>
                   </Button>
                 )}
 
                 {/* Search Input */}
                 <div className="relative w-32 sm:w-40">
-                  <Search className="pointer-events-none absolute top-1/2 left-2 size-3 -translate-y-1/2 text-muted-foreground" />
+                  <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2 size-3 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     value={logSearch}
                     onChange={(e) => setLogSearch(e.target.value)}
@@ -610,9 +610,9 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   aria-label={copiedLog ? "Copied logs" : "Copy logs"}
                 >
                   {copiedLog ? (
-                    <Check className="size-3 text-emerald-500" />
+                    <CheckIcon className="size-3 text-emerald-500" />
                   ) : (
-                    <Copy className="size-3" />
+                    <CopyIcon className="size-3" />
                   )}
                 </Button>
 
@@ -625,7 +625,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   className="h-7 px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                   title="Download log file"
                 >
-                  <Download className="size-3" />
+                  <DownloadSimpleIcon className="size-3" />
                 </Button>
               </div>
             </div>
@@ -713,7 +713,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           className="flex items-center justify-between gap-3 border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-500"
         >
           <div className="flex items-center gap-2">
-            <AlertTriangle className="size-4 shrink-0" />
+            <WarningIcon className="size-4 shrink-0" />
             <span>{cancelError}</span>
           </div>
           <Button
@@ -756,7 +756,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <RotateCcw className="size-4 text-primary" />
+              <ArrowCounterClockwiseIcon className="size-4 text-primary" />
               <span>Confirm Rollback</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -790,7 +790,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
 
               <div className="border border-amber-500/30 bg-amber-500/10 p-3 text-amber-500">
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                  <WarningIcon className="mt-0.5 size-4 shrink-0" />
                   <div className="text-xs leading-relaxed text-amber-500 dark:text-amber-400">
                     Rollback tells the agent on{" "}
                     <strong>{service.targetNodeId}</strong> to run container
@@ -809,7 +809,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   className="border border-rose-500/40 bg-rose-500/10 p-3 text-rose-500"
                 >
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                    <WarningIcon className="mt-0.5 size-4 shrink-0" />
                     <span className="text-xs leading-relaxed">
                       {rollbackError}
                     </span>
@@ -842,12 +842,12 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
             >
               {isRollingBack ? (
                 <>
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <CircleNotchIcon className="size-3.5 animate-spin" />
                   <span>Rolling back...</span>
                 </>
               ) : (
                 <>
-                  <RotateCcw className="size-3.5" />
+                  <ArrowCounterClockwiseIcon className="size-3.5" />
                   <span>Execute Rollback</span>
                 </>
               )}

@@ -7,16 +7,16 @@ import Link from "next/link"
 import DottedMap from "dotted-map"
 import { motion, useReducedMotion } from "motion/react"
 import {
-  AlertTriangle,
-  Cpu,
-  ExternalLink,
-  Layers,
-  LocateFixed,
-  Maximize2,
-  Minus,
-  Plus,
-  X,
-} from "lucide-react"
+  ArrowsOutIcon,
+  ArrowSquareOutIcon,
+  CpuIcon,
+  CrosshairIcon,
+  MinusIcon,
+  PlusIcon,
+  StackIcon,
+  WarningIcon,
+  XIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/ui/flag"
@@ -603,7 +603,7 @@ export function LiveTopologyMap({
               variant="outline"
               className="h-7 gap-1.5 border-border/80 bg-background/90 px-2.5 font-mono text-xs hover:border-emerald-500/50 hover:bg-background"
             >
-              <Maximize2 className="size-3 text-emerald-500" />
+              <ArrowsOutIcon className="size-3 text-emerald-500" />
               <span className="hidden sm:inline">Fullscreen</span>
             </Button>
           </Link>
@@ -1031,7 +1031,7 @@ export function LiveTopologyMap({
                           title="Close details (Esc)"
                           aria-label="Close card"
                         >
-                          <X className="size-3" />
+                          <XIcon className="size-3" />
                         </Button>
                       </div>
                     </div>
@@ -1039,7 +1039,7 @@ export function LiveTopologyMap({
                     {/* Offline Warning Banner */}
                     {isDead && (
                       <div className="mt-2 flex items-center gap-1.5 border border-red-500/30 bg-red-500/10 px-2 py-1 font-mono text-xs text-red-600 dark:text-red-300">
-                        <AlertTriangle className="size-3 shrink-0 text-red-500" />
+                        <WarningIcon className="size-3 shrink-0 text-red-500" />
                         <span>Connection dropped</span>
                       </div>
                     )}
@@ -1064,7 +1064,7 @@ export function LiveTopologyMap({
 
                       <div>
                         <span className="flex items-center gap-1 text-[9.5px] text-muted-foreground">
-                          <Cpu className="size-2.5" /> CPU Load
+                          <CpuIcon className="size-2.5" /> CPU Load
                         </span>
                         <div className="font-bold text-foreground">
                           {isDead ? "N/A" : `${node.cpuPercent}%`}
@@ -1073,7 +1073,7 @@ export function LiveTopologyMap({
 
                       <div>
                         <span className="flex items-center gap-1 text-[9.5px] text-muted-foreground">
-                          <Layers className="size-2.5" /> Services
+                          <StackIcon className="size-2.5" /> Services
                         </span>
                         <div className="font-bold text-foreground">
                           {node.servicesCount}
@@ -1098,7 +1098,7 @@ export function LiveTopologyMap({
                           variant="outline"
                           className="h-8 w-full gap-1.5 text-xs font-medium text-foreground hover:bg-muted"
                         >
-                          <ExternalLink className="size-3.5 text-muted-foreground" />
+                          <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
                           <span>View Node Details</span>
                         </Button>
                       </Link>
@@ -1123,7 +1123,7 @@ export function LiveTopologyMap({
           title="Zoom In (+)"
           aria-label="Zoom In"
         >
-          <Plus className="size-3.5" />
+          <PlusIcon className="size-3.5" />
         </button>
 
         {/* Zoom Out */}
@@ -1136,7 +1136,7 @@ export function LiveTopologyMap({
           title="Zoom Out (-)"
           aria-label="Zoom Out"
         >
-          <Minus className="size-3.5" />
+          <MinusIcon className="size-3.5" />
         </button>
 
         <div className="h-4 w-px bg-border/80" />
@@ -1155,7 +1155,7 @@ export function LiveTopologyMap({
           title="Focus & Center on cluster nodes"
           aria-label="Center on cluster nodes"
         >
-          <LocateFixed className="size-3.5 text-primary" />
+          <CrosshairIcon className="size-3.5 text-primary" />
         </button>
 
         {/* Reset Zoom & Pan */}
@@ -1345,7 +1345,7 @@ export function LiveTopologyMap({
                   className="size-8 text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label="Close modal"
                 >
-                  <X className="size-4" />
+                  <XIcon className="size-4" />
                 </Button>
               </div>
             </div>
@@ -1353,7 +1353,7 @@ export function LiveTopologyMap({
             {/* Offline Alert Banner */}
             {selectedNode.status === NODE_STATUS.OFFLINE && (
               <div className="mt-2.5 flex items-center gap-2 border border-red-500/30 bg-red-500/10 p-2 font-mono text-xs text-red-600 dark:text-red-300">
-                <AlertTriangle className="size-4 shrink-0 text-red-500" />
+                <WarningIcon className="size-4 shrink-0 text-red-500" />
                 <span>Connection dropped.</span>
               </div>
             )}
@@ -1370,7 +1370,7 @@ export function LiveTopologyMap({
               </div>
               <div>
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Cpu className="size-3" /> CPU Load
+                  <CpuIcon className="size-3" /> CPU Load
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
                   {selectedNode.status === NODE_STATUS.OFFLINE
@@ -1380,7 +1380,7 @@ export function LiveTopologyMap({
               </div>
               <div>
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Layers className="size-3" /> Services
+                  <StackIcon className="size-3" /> Services
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
                   {selectedNode.servicesCount}
@@ -1402,7 +1402,7 @@ export function LiveTopologyMap({
             <div className="mt-4 flex gap-2">
               <Link href={`/nodes/${selectedNode.id}`} className="flex-1">
                 <Button className="h-10 w-full gap-2 text-xs font-semibold">
-                  <ExternalLink className="size-4" />
+                  <ArrowSquareOutIcon className="size-4" />
                   <span>Manage Node & Details</span>
                 </Button>
               </Link>

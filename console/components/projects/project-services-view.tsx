@@ -4,13 +4,13 @@ import * as React from "react"
 import Link from "next/link"
 import { PageHeader } from "@/components/layout/page-header"
 import {
-  ArrowLeft,
-  FolderGit2,
-  Layers,
-  Pencil,
-  Search,
-  Trash2,
-} from "lucide-react"
+  ArrowLeftIcon,
+  FolderIcon,
+  MagnifyingGlassIcon,
+  PencilSimpleIcon,
+  StackIcon,
+  TrashIcon,
+} from "@phosphor-icons/react"
 
 import { DeleteServiceDialog } from "@/components/services/delete-service-dialog"
 import { EditProjectDialog } from "@/components/projects/edit-project-dialog"
@@ -138,11 +138,11 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
           href="/projects"
           className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="size-3.5" />
+          <ArrowLeftIcon className="size-3.5" />
           <span>Back to Projects</span>
         </Link>
         <EmptyState
-          icon={FolderGit2}
+          icon={FolderIcon}
           title="Project Not Found"
           description="The requested project was not found. It may have been deleted."
           actionLabel="View All Projects"
@@ -175,12 +175,12 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
         secondary={[
           {
             label: "Edit project",
-            icon: Pencil,
+            icon: PencilSimpleIcon,
             onClick: () => setEditDialogOpen(true),
           },
           {
             label: "Delete project",
-            icon: Trash2,
+            icon: TrashIcon,
             onClick: () => setDeleteDialogOpen(true),
             destructive: true,
           },
@@ -331,7 +331,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
       {/* Toolbar: Search + View Toggle */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative max-w-sm flex-1">
-          <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+          <MagnifyingGlassIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
           <Input
             placeholder="Search..."
             aria-label="Search services"
@@ -356,7 +356,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
       {/* Empty State when no services exist */}
       {projectServices.length === 0 ? (
         <EmptyState
-          icon={Layers}
+          icon={StackIcon}
           title="No Services in this Project"
           description="Deploy a Dockerfile, a container image or a Compose file."
           actionLabel="Create Service"
@@ -364,7 +364,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
         />
       ) : filteredServices.length === 0 ? (
         <EmptyState
-          icon={Search}
+          icon={MagnifyingGlassIcon}
           title="No Matching Services"
           description={
             statusFilter !== "all" || searchQuery

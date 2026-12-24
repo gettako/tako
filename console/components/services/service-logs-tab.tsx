@@ -2,17 +2,17 @@
 
 import * as React from "react"
 import {
-  ArrowDown,
-  Check,
-  Copy,
-  Download,
-  Pause,
-  Play,
-  Search,
-  ScrollText,
-  Trash2,
-  X,
-} from "lucide-react"
+  ArrowDownIcon,
+  CheckIcon,
+  CopyIcon,
+  DownloadSimpleIcon,
+  MagnifyingGlassIcon,
+  PauseIcon,
+  PlayIcon,
+  ScrollIcon,
+  TrashIcon,
+  XIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -123,7 +123,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
     <div className="tk-enter flex h-[560px] w-full flex-col overflow-hidden border border-border bg-card">
       <div className="flex flex-col gap-2 border-b border-border/80 px-3 py-2 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex items-center gap-2">
-          <ScrollText className="size-4 text-primary" />
+          <ScrollIcon className="size-4 text-primary" />
           <span className="font-mono text-xs font-bold tracking-tight text-foreground">
             Logs
           </span>
@@ -187,7 +187,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
           </div>
 
           <div className="relative flex min-w-24 flex-1 items-center sm:flex-none">
-            <Search className="pointer-events-none absolute left-2 size-3 text-muted-foreground" />
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-2 size-3 text-muted-foreground" />
             <Input
               type="text"
               placeholder="Search..."
@@ -203,7 +203,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
                 className="absolute right-1.5 flex size-4 items-center justify-center text-muted-foreground hover:text-foreground"
                 aria-label="Clear search"
               >
-                <X className="size-3" />
+                <XIcon className="size-3" />
               </button>
             )}
           </div>
@@ -215,7 +215,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             className="h-7 gap-1 px-2 text-xs"
             title={autoScroll ? "Auto-scroll active" : "Auto-scroll paused"}
           >
-            <ArrowDown className="size-3" />
+            <ArrowDownIcon className="size-3" />
             <span className="hidden sm:inline">Scroll</span>
           </Button>
 
@@ -235,12 +235,12 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
           >
             {isStreaming && canStream ? (
               <>
-                <Pause className="size-3 text-amber-500" />
+                <PauseIcon className="size-3 text-amber-500" />
                 <span className="hidden sm:inline">Pause</span>
               </>
             ) : (
               <>
-                <Play className="size-3 text-emerald-500" />
+                <PlayIcon className="size-3 text-emerald-500" />
                 <span className="hidden sm:inline">Resume</span>
               </>
             )}
@@ -257,9 +257,9 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             aria-label={copied ? "Copied visible logs" : "Copy visible logs"}
           >
             {copied ? (
-              <Check className="size-3 text-emerald-500" />
+              <CheckIcon className="size-3 text-emerald-500" />
             ) : (
-              <Copy className="size-3" />
+              <CopyIcon className="size-3" />
             )}
           </Button>
 
@@ -272,7 +272,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             title="Download visible logs"
             aria-label="Download visible logs"
           >
-            <Download className="size-3" />
+            <DownloadSimpleIcon className="size-3" />
           </Button>
 
           <Button
@@ -283,7 +283,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             title="Clear log buffer"
             aria-label="Clear log buffer"
           >
-            <Trash2 className="size-3" />
+            <TrashIcon className="size-3" />
           </Button>
         </div>
       </div>

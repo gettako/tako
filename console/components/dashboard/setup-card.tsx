@@ -4,24 +4,23 @@ import * as React from "react"
 import type { Route } from "next"
 import Link from "next/link"
 import {
-  Archive,
-  Box,
-  Boxes,
-  Check,
-  Container,
-  Database,
-  FileKey,
-  FolderGit2,
-  Globe,
-  HardDrive,
-  KeyRound,
-  type LucideIcon,
-  MousePointer2,
-  Network,
-  Play,
-  Server,
-  Smartphone,
-} from "lucide-react"
+  ArchiveIcon,
+  CheckIcon,
+  CubeIcon,
+  CursorIcon,
+  DatabaseIcon,
+  DeviceMobileIcon,
+  FileLockIcon,
+  GitBranchIcon,
+  GlobeIcon,
+  HardDriveIcon,
+  HardDrivesIcon,
+  KeyIcon,
+  NetworkIcon,
+  PlayIcon,
+  ShippingContainerIcon,
+  type Icon,
+} from "@phosphor-icons/react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 
@@ -34,7 +33,7 @@ import { cn } from "@/lib/utils"
 
 interface Sketch {
   title: string
-  rows: [icon: LucideIcon, label: string, on: boolean][]
+  rows: [icon: Icon, label: string, on: boolean][]
 }
 
 /** Why a step matters, and the drawing that goes with it. The last row is what the step turns on. */
@@ -48,9 +47,9 @@ const STEPS: Record<
     sketch: {
       title: "Node",
       rows: [
-        [Container, "Docker", false],
-        [Network, "Traefik", false],
-        [Server, "Tako agent", false],
+        [ShippingContainerIcon, "Docker", false],
+        [NetworkIcon, "Traefik", false],
+        [HardDrivesIcon, "Tako agent", false],
       ],
     },
   },
@@ -60,9 +59,9 @@ const STEPS: Record<
     sketch: {
       title: "Project",
       rows: [
-        [Box, "Application", false],
-        [Database, "Database", false],
-        [Boxes, "One project", false],
+        [CubeIcon, "Application", false],
+        [DatabaseIcon, "Database", false],
+        [CubeIcon, "One project", false],
       ],
     },
   },
@@ -72,9 +71,9 @@ const STEPS: Record<
     sketch: {
       title: "Service source",
       rows: [
-        [Container, "Container image", false],
-        [Database, "Database", false],
-        [FolderGit2, "Git repository", false],
+        [ShippingContainerIcon, "Container image", false],
+        [DatabaseIcon, "Database", false],
+        [GitBranchIcon, "Git repository", false],
       ],
     },
   },
@@ -84,9 +83,9 @@ const STEPS: Record<
     sketch: {
       title: "First deploy",
       rows: [
-        [Box, "Build", false],
-        [Container, "Container", false],
-        [Play, "Route", false],
+        [CubeIcon, "Build", false],
+        [ShippingContainerIcon, "Container", false],
+        [PlayIcon, "Route", false],
       ],
     },
   },
@@ -96,9 +95,9 @@ const STEPS: Record<
     sketch: {
       title: "Service domain",
       rows: [
-        [Container, "Container", true],
-        [FileKey, "Certificate", false],
-        [Globe, "Domain", false],
+        [ShippingContainerIcon, "Container", true],
+        [FileLockIcon, "Certificate", false],
+        [GlobeIcon, "Domain", false],
       ],
     },
   },
@@ -108,9 +107,9 @@ const STEPS: Record<
     sketch: {
       title: "Console",
       rows: [
-        [Server, "IP address", true],
-        [FileKey, "Certificate", false],
-        [Globe, "Console domain", false],
+        [HardDrivesIcon, "IP address", true],
+        [FileLockIcon, "Certificate", false],
+        [GlobeIcon, "Console domain", false],
       ],
     },
   },
@@ -120,9 +119,9 @@ const STEPS: Record<
     sketch: {
       title: "Backups",
       rows: [
-        [HardDrive, "Settings", true],
-        [Boxes, "Projects", true],
-        [Archive, "Schedule", false],
+        [HardDriveIcon, "Settings", true],
+        [CubeIcon, "Projects", true],
+        [ArchiveIcon, "Schedule", false],
       ],
     },
   },
@@ -132,8 +131,8 @@ const STEPS: Record<
     sketch: {
       title: "Sign-in",
       rows: [
-        [KeyRound, "Password", true],
-        [Smartphone, "Authenticator app", false],
+        [KeyIcon, "Password", true],
+        [DeviceMobileIcon, "Authenticator app", false],
       ],
     },
   },
@@ -185,7 +184,10 @@ function StepSketch({ title, rows }: Sketch) {
                   )}
                 />
                 {index === rows.length - 1 && (
-                  <MousePointer2 className="absolute top-2 left-4 size-3.5 fill-current" />
+                  <CursorIcon
+                    weight="fill"
+                    className="absolute top-2 left-4 size-3.5"
+                  />
                 )}
               </span>
             </div>
@@ -318,7 +320,11 @@ export function SetupCard({
               {step.done ? (
                 <span className="flex min-h-9 items-center gap-2.5 px-2 text-sm text-muted-foreground">
                   <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <Check className="size-3 stroke-[2.5]" aria-hidden="true" />
+                    <CheckIcon
+                      weight="bold"
+                      className="size-3"
+                      aria-hidden="true"
+                    />
                   </span>
                   <s>{step.label}</s>
                   <span className="sr-only">, done</span>

@@ -2,12 +2,12 @@
 
 import * as React from "react"
 import {
-  AlertTriangle,
-  Loader2,
-  RefreshCw,
-  Server,
-  Terminal,
-} from "lucide-react"
+  ArrowsClockwiseIcon,
+  CircleNotchIcon,
+  HardDrivesIcon,
+  TerminalIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { CodeHighlighter } from "@/components/ui/code-highlighter"
@@ -96,7 +96,7 @@ export function AddNodeDialog({
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Server className="size-4 shrink-0 text-primary" />
+            <HardDrivesIcon className="size-4 shrink-0 text-primary" />
             <span>Connect node</span>
           </DialogTitle>
           <DialogDescription>
@@ -108,7 +108,7 @@ export function AddNodeDialog({
           <div>
             <div className="flex items-center justify-between pb-1.5 font-mono text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5 font-medium text-foreground">
-                <Terminal className="size-3.5" />
+                <TerminalIcon className="size-3.5" />
                 Run on your Linux host with Docker installed:
               </span>
               <Button
@@ -120,9 +120,9 @@ export function AddNodeDialog({
                 className="h-6 gap-1 px-2 text-xs"
               >
                 {isLoading ? (
-                  <Loader2 className="size-3 animate-spin" />
+                  <CircleNotchIcon className="size-3 animate-spin" />
                 ) : (
-                  <RefreshCw className="size-3" />
+                  <ArrowsClockwiseIcon className="size-3" />
                 )}
                 <span>New token</span>
               </Button>
@@ -140,7 +140,7 @@ export function AddNodeDialog({
 
           {error && (
             <div className="flex items-start gap-2 border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+              <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}

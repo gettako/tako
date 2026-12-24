@@ -1,13 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { LucideIcon } from "lucide-react"
+import { type Icon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 interface EmptyStateProps {
-  icon: LucideIcon
+  icon: Icon
   title: string
   description: string
   actionLabel?: string
@@ -35,7 +35,11 @@ export function EmptyState({
       )}
     >
       <div className="flex size-12 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground">
-        <Icon className="size-6 text-foreground/80" aria-hidden="true" />
+        <Icon
+          weight="duotone"
+          className="size-6 text-foreground/80"
+          aria-hidden="true"
+        />
       </div>
 
       <h3 className="mt-4 text-sm font-semibold text-foreground">{title}</h3>

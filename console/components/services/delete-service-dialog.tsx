@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Trash2 } from "lucide-react"
+import { TrashIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -61,7 +61,7 @@ export function DeleteServiceDialog({
         <form className="contents" onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
-              <Trash2 className="size-4 shrink-0" />
+              <TrashIcon className="size-4 shrink-0" />
               <span className="min-w-0 break-words">
                 Delete {service?.name}?
               </span>

@@ -249,7 +249,8 @@ Animation explains a change of state. Only opacity and transform move, and `pref
 - **Tabs:** a tinted tray with the open section as a raised pill. No underlines.
 - **Metrics:** one panel with dashed lines between the figures.
 - **Meters:** round at both ends. The load of a node turns yellow above 60% and red above 80%. Progress and steps stay slate.
-- **Dialogs:** every title starts with a 16px icon, red when the action destroys something. what is always needed is visible; the rest is folded under Options, with its current values beside it. A run lists only the nodes that need a look.
+- **Icons:** Phosphor. Regular for small icons in buttons, tables and menus; duotone for the current item in a navigation and for icons of 20px and up, such as empty views; bold for a check inside a small shape. One library, never a mix.
+- **Dialogs:** every title starts with a 16px icon, red when the action destroys something. What is always needed is visible; the rest is folded under Options, with its current values beside it. A run lists only the nodes that need a look.
 - **Dashboard row:** up to four node cards, the ones of the nodes page without their actions, set the height. Recent activity is exactly as tall and scrolls. Backups are one line above it.
 - **Lists of deployments:** a status dot, a title, and a line below that starts with the status in words. The audit log has no dot: nearly every entry succeeded, so only a failure is named. Filters are one search field and one dropdown.
 - **Charts:** metrics that explain each other show side by side with one time range, and the pointer marks the same moment in all of them.

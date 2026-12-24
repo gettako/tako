@@ -3,7 +3,7 @@
 import * as React from "react"
 import type { Route } from "next"
 import Link from "next/link"
-import { Server } from "lucide-react"
+import { HardDrivesIcon } from "@phosphor-icons/react"
 
 import { BackupsBar } from "@/components/dashboard/backups-bar"
 import { Timeline, TimelineItem } from "@/components/ui/timeline"
@@ -443,7 +443,7 @@ export function DashboardView() {
 
       {!hasData && !isAdmin && (
         <EmptyState
-          icon={Server}
+          icon={HardDrivesIcon}
           title="No nodes yet"
           description="Connect a node, then create a project to deploy services onto it."
         />

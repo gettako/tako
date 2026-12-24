@@ -1,7 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { Activity, ArrowDownRight, ArrowUpRight } from "lucide-react"
+import {
+  ArrowDownRightIcon,
+  ArrowUpRightIcon,
+  PulseIcon,
+} from "@phosphor-icons/react"
 
 import { TelemetryChart } from "@/components/monitor/telemetry-chart"
 import { Button } from "@/components/ui/button"
@@ -215,7 +219,10 @@ export function ClusterCharts({
 
       {sanitizedData.length === 0 ? (
         <div className="flex h-64 flex-col items-center justify-center gap-2 border border-border bg-card text-center">
-          <Activity className="size-5 text-muted-foreground" />
+          <PulseIcon
+            weight="duotone"
+            className="size-5 text-muted-foreground"
+          />
           <p className="text-xs font-medium text-foreground">
             {isMetricsPending
               ? "Loading cluster metrics…"
@@ -346,11 +353,11 @@ export function ClusterCharts({
                 </div>
                 <div className="mt-2 flex items-baseline gap-3 font-mono">
                   <span className="flex items-center gap-1 text-sm font-bold text-sky-400">
-                    <ArrowDownRight className="size-3.5" />
+                    <ArrowDownRightIcon className="size-3.5" />
                     {activePoint?.rxMb ?? 0} MB/s
                   </span>
                   <span className="flex items-center gap-1 text-sm font-bold text-purple-400">
-                    <ArrowUpRight className="size-3.5" />
+                    <ArrowUpRightIcon className="size-3.5" />
                     {activePoint?.txMb ?? 0} MB/s
                   </span>
                 </div>

@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Ban, Loader2, RotateCcw, Search } from "lucide-react"
+import {
+  ArrowCounterClockwiseIcon,
+  CircleNotchIcon,
+  MagnifyingGlassIcon,
+  ProhibitIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -95,7 +100,7 @@ export function DeploymentHistoryTable({
 
         <div className="flex items-center gap-2">
           <div className="relative flex min-w-0 flex-1 items-center sm:w-56 sm:flex-none">
-            <Search className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
             <Input
               type="search"
               placeholder="Search..."
@@ -125,7 +130,7 @@ export function DeploymentHistoryTable({
               title="Refresh deployments"
               aria-label="Refresh deployments"
             >
-              <RotateCcw
+              <ArrowCounterClockwiseIcon
                 className={cn("size-3.5", isLoading && "animate-spin")}
               />
             </Button>
@@ -251,9 +256,9 @@ export function DeploymentHistoryTable({
                             className="h-7 gap-1 border-rose-500/40 text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                           >
                             {cancellingId === dep.id ? (
-                              <Loader2 className="size-3 animate-spin" />
+                              <CircleNotchIcon className="size-3 animate-spin" />
                             ) : (
-                              <Ban className="size-3" />
+                              <ProhibitIcon className="size-3" />
                             )}
                             <span>
                               {dep.rawStatus === "queued"
@@ -277,7 +282,7 @@ export function DeploymentHistoryTable({
                             onClick={() => onRequestRollback(dep)}
                             className="h-7 gap-1 text-xs"
                           >
-                            <RotateCcw className="size-3 text-muted-foreground" />
+                            <ArrowCounterClockwiseIcon className="size-3 text-muted-foreground" />
                             <span className="hidden sm:inline">Rollback</span>
                           </Button>
                         )}

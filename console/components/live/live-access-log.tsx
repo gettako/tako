@@ -3,13 +3,13 @@
 import * as React from "react"
 import { Popover } from "@base-ui/react/popover"
 import {
-  Download,
-  ListFilter,
-  MoreHorizontal,
-  Search,
-  Trash2,
-  X,
-} from "lucide-react"
+  DotsThreeIcon,
+  DownloadSimpleIcon,
+  FunnelSimpleIcon,
+  MagnifyingGlassIcon,
+  TrashIcon,
+  XIcon,
+} from "@phosphor-icons/react"
 
 import { Segmented } from "@/components/settings/update-dialog-parts"
 import { Button } from "@/components/ui/button"
@@ -260,7 +260,7 @@ export function LiveAccessLog({
 
         <div className="flex min-w-0 items-center gap-2 max-md:order-last max-md:basis-full md:ml-2 md:flex-1">
           <div className="relative min-w-0 flex-1 md:max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search..."
               aria-label="Search requests"
@@ -279,7 +279,7 @@ export function LiveAccessLog({
               className="min-w-0 shrink text-xs max-md:h-11"
             >
               <span className="truncate">{selectedNode.name}</span>
-              <X className="size-3.5" />
+              <XIcon className="size-3.5" />
             </Button>
           )}
 
@@ -293,7 +293,7 @@ export function LiveAccessLog({
                 />
               }
             >
-              <ListFilter className="size-3.5" />
+              <FunnelSimpleIcon className="size-3.5" />
               Filter
               {filterCount > 0 && (
                 <span className="text-muted-foreground tabular-nums">
@@ -358,21 +358,21 @@ export function LiveAccessLog({
               />
             }
           >
-            <MoreHorizontal className="size-4" />
+            <DotsThreeIcon weight="bold" className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem
               onClick={handleExportLogs}
               disabled={filteredHttpLogs.length === 0}
             >
-              <Download className="size-3.5" />
+              <DownloadSimpleIcon className="size-3.5" />
               Export CSV
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={clearLogs}
               disabled={httpLogs.length === 0}
             >
-              <Trash2 className="size-3.5" />
+              <TrashIcon className="size-3.5" />
               Clear log
             </DropdownMenuItem>
           </DropdownMenuContent>

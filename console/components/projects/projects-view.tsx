@@ -2,7 +2,11 @@
 
 import * as React from "react"
 import { PageHeader } from "@/components/layout/page-header"
-import { FolderGit2, Plus, Search } from "lucide-react"
+import {
+  FolderIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+} from "@phosphor-icons/react"
 
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
 import { EditProjectDialog } from "@/components/projects/edit-project-dialog"
@@ -46,7 +50,7 @@ export function ProjectsView() {
         description="Projects group services, environments and deployments."
         primary={{
           label: "Create Project",
-          icon: Plus,
+          icon: PlusIcon,
           onClick: () => setCreateProjectOpen(true),
         }}
       />
@@ -54,7 +58,7 @@ export function ProjectsView() {
       {/* Toolbar: Search + View Toggle */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative max-w-sm flex-1">
-          <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+          <MagnifyingGlassIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
           <Input
             placeholder="Search..."
             aria-label="Search projects"
@@ -85,13 +89,13 @@ export function ProjectsView() {
         </div>
       ) : isError ? (
         <EmptyState
-          icon={FolderGit2}
+          icon={FolderIcon}
           title="Failed to Load Projects"
           description="Could not connect to the cluster to retrieve projects."
         />
       ) : projects.length === 0 ? (
         <EmptyState
-          icon={FolderGit2}
+          icon={FolderIcon}
           title="No Projects Configured"
           description="Projects group services and their environment variables, and deploy them to your nodes."
           actionLabel="Create First Project"
@@ -99,7 +103,7 @@ export function ProjectsView() {
         />
       ) : filteredProjects.length === 0 ? (
         <EmptyState
-          icon={Search}
+          icon={MagnifyingGlassIcon}
           title="No Matching Projects Found"
           description={`No projects matched "${searchQuery}". Try a different keyword.`}
           actionLabel="Clear Filter"

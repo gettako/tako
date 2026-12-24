@@ -3,15 +3,15 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import {
-  AlertCircleIcon,
   CheckIcon,
+  CircleNotchIcon,
   CopyIcon,
   EyeIcon,
-  EyeOffIcon,
+  EyeSlashIcon,
   FingerprintIcon,
-  Loader2Icon,
   TerminalIcon,
-} from "lucide-react"
+  WarningCircleIcon,
+} from "@phosphor-icons/react"
 import { cn } from "cn"
 import { z } from "zod"
 
@@ -175,7 +175,7 @@ export function LoginForm({
               role="alert"
               className="flex items-center gap-2 border border-destructive/20 bg-destructive/10 p-3 text-xs font-medium text-destructive"
             >
-              <AlertCircleIcon className="size-4 shrink-0" />
+              <WarningCircleIcon className="size-4 shrink-0" />
               <span>{formError}</span>
             </div>
           )}
@@ -211,7 +211,7 @@ export function LoginForm({
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2Icon className="mr-2 size-4 animate-spin" />
+                      <CircleNotchIcon className="mr-2 size-4 animate-spin" />
                       Verifying...
                     </>
                   ) : (
@@ -298,7 +298,7 @@ export function LoginForm({
                     className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? (
-                      <EyeOffIcon className="size-4" />
+                      <EyeSlashIcon className="size-4" />
                     ) : (
                       <EyeIcon className="size-4" />
                     )}
@@ -316,7 +316,7 @@ export function LoginForm({
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2Icon className="mr-2 size-4 animate-spin" />
+                      <CircleNotchIcon className="mr-2 size-4 animate-spin" />
                       Signing in...
                     </>
                   ) : (
@@ -336,7 +336,7 @@ export function LoginForm({
                   className={cn(CONTROL, "w-full")}
                 >
                   {isPasskeyLoading ? (
-                    <Loader2Icon className="mr-2 size-4 animate-spin" />
+                    <CircleNotchIcon className="mr-2 size-4 animate-spin" />
                   ) : (
                     <FingerprintIcon className="mr-2 size-4" />
                   )}

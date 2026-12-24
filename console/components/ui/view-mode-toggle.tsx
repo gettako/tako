@@ -1,16 +1,16 @@
 "use client"
 
 import * as React from "react"
-import { LayoutGrid, Network, Table } from "lucide-react"
+import { GridFourIcon, NetworkIcon, TableIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import type { ViewMode } from "@/context/platform-data-context"
 import { cn } from "@/lib/utils"
 
 const MODES = {
-  grid: { label: "Grid", icon: LayoutGrid },
-  table: { label: "Table", icon: Table },
-  topology: { label: "Topology", icon: Network },
+  grid: { label: "Grid", icon: GridFourIcon },
+  table: { label: "Table", icon: TableIcon },
+  topology: { label: "Topology", icon: NetworkIcon },
 } as const
 
 interface ViewModeToggleProps {

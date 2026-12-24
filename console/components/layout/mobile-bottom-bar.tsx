@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Ellipsis } from "lucide-react"
+import { DotsThreeIcon } from "@phosphor-icons/react"
 
 import { sidebarNavigationGroups } from "@/config/navigation"
 import { isNavigationItemActive } from "@/lib/navigation"
@@ -45,7 +45,10 @@ export function MobileBottomBar({ onOpenMore }: { onOpenMore: () => void }) {
                 active && "bg-[var(--tk-primary-tint)]"
               )}
             >
-              <Icon className="size-5 shrink-0" />
+              <Icon
+                className="size-5 shrink-0"
+                weight={active ? "duotone" : "regular"}
+              />
             </span>
             <span className="truncate">{item.name}</span>
           </Link>
@@ -56,7 +59,7 @@ export function MobileBottomBar({ onOpenMore }: { onOpenMore: () => void }) {
         onClick={onOpenMore}
         className={cn(tabClass, "text-muted-foreground")}
       >
-        <Ellipsis className="my-0.5 size-5 shrink-0" />
+        <DotsThreeIcon weight="bold" className="my-0.5 size-5 shrink-0" />
         <span>More</span>
       </button>
     </nav>

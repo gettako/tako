@@ -1,4 +1,4 @@
-import { Boxes, FileCode2, Package } from "lucide-react"
+import { CubeIcon, FileCodeIcon, PackageIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 import { SERVICE_TYPE, type ServiceType } from "@/types/platform"
@@ -8,19 +8,19 @@ const TABS = [
     type: SERVICE_TYPE.DOCKERFILE,
     label: "Application",
     short: "Application",
-    icon: FileCode2,
+    icon: FileCodeIcon,
   },
   {
     type: SERVICE_TYPE.IMAGE,
     label: "Container Image",
     short: "Image",
-    icon: Package,
+    icon: PackageIcon,
   },
   {
     type: SERVICE_TYPE.COMPOSE,
     label: "Compose",
     short: "Compose",
-    icon: Boxes,
+    icon: CubeIcon,
   },
 ] as const
 

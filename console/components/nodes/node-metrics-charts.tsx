@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Activity } from "lucide-react"
+import { PulseIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { ClusterNode } from "@/types/platform"
@@ -199,7 +199,7 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
   if (points.length === 0) {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2 border border-border bg-card text-center">
-        <Activity className="size-5 text-muted-foreground" />
+        <PulseIcon weight="duotone" className="size-5 text-muted-foreground" />
         <p className="text-xs font-medium text-foreground">
           {isMetricsPending ? "Loading node metrics…" : "No metric samples yet"}
         </p>

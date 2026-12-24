@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Pencil } from "lucide-react"
+import { PencilSimpleIcon } from "@phosphor-icons/react"
 
 import {
   ENVIRONMENT_OPTIONS,
@@ -79,7 +79,7 @@ export function EditProjectDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Pencil className="size-4 shrink-0 text-primary" />
+            <PencilSimpleIcon className="size-4 shrink-0 text-primary" />
             <span className="min-w-0 break-words">Edit Project</span>
           </DialogTitle>
         </DialogHeader>

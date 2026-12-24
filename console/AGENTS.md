@@ -20,7 +20,7 @@ Tako is a specialized self-hosted edge infrastructure and real-time agent teleme
 - **Framework:** Next.js 16 (App Router), React 19 (Server and Client Components)
 - **Language:** TypeScript 5+ (strict mode)
 - **Styling:** Tailwind CSS v4 (`@theme inline`), CSS Variables with OKLCH color space
-- **Component Primitives:** shadcn `base-vega` style, Base UI (`@base-ui/react`), Lucide React icons
+- **Component Primitives:** shadcn `base-vega` style, Base UI (`@base-ui/react`), Phosphor React icons
 - **Animations:** Motion (`motion/react`), `tw-animate-css`
 - **Tooling:** Oxlint (linter), Oxfmt (formatter), TypeScript (`tsc --noEmit`)
 

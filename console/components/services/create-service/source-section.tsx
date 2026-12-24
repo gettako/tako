@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { GitBranch, Globe, Package } from "lucide-react"
+import { GitBranchIcon, GlobeIcon, PackageIcon } from "@phosphor-icons/react"
 
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -34,7 +34,7 @@ const SOURCE_MODE_UI: Record<
   },
   public_url: {
     label: "Public URL",
-    icon: <Globe className="size-3.5 shrink-0" />,
+    icon: <GlobeIcon className="size-3.5 shrink-0" />,
   },
 }
 
@@ -63,7 +63,7 @@ function BranchField({
     <Field data-invalid={Boolean(error)}>
       <FieldLabel className="text-xs">{label}</FieldLabel>
       <div className="relative">
-        <GitBranch className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
+        <GitBranchIcon className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
         <Input
           placeholder="main"
           value={value}
@@ -160,7 +160,7 @@ export function SourceSection({
         <Field data-invalid={Boolean(errors.dockerImage)}>
           <FieldLabel className="text-xs">Container Image Reference</FieldLabel>
           <div className="relative">
-            <Package className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
+            <PackageIcon className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
             <Input
               required
               placeholder="vaultwarden/server:latest"
@@ -234,7 +234,7 @@ export function SourceSection({
           <Field data-invalid={Boolean(errors.publicGitUrl)}>
             <FieldLabel className="text-xs">Public Git URL</FieldLabel>
             <div className="relative">
-              <Globe className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
+              <GlobeIcon className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
               <Input
                 required
                 placeholder="https://github.com/owner/repository"

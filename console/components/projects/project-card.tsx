@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { FolderGit2, Layers } from "lucide-react"
+import { FolderIcon, StackIcon } from "@phosphor-icons/react"
 
 import { ProjectHealthIcon } from "@/components/projects/project-health-icon"
 import { ProjectActionsMenu } from "@/components/projects/project-actions-menu"
@@ -32,7 +32,7 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex size-8 shrink-0 items-center justify-center text-foreground">
-              <FolderGit2 className="size-4 text-primary" />
+              <FolderIcon className="size-4 text-primary" />
             </div>
             <div className="min-w-0 flex-1">
               <Link
@@ -76,7 +76,7 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
         {/* Metadata Metrics */}
         <div className="mt-3.5 flex items-center gap-2.5 font-mono text-xs">
           <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Layers className="size-3.5" />
+            <StackIcon className="size-3.5" />
             <span>Services:</span>
             <span className="font-semibold text-foreground">
               {project.servicesCount}

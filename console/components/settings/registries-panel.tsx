@@ -2,15 +2,15 @@
 
 import * as React from "react"
 import {
-  Boxes,
-  ExternalLink,
-  Lock,
-  Plus,
-  Server,
-  ShieldAlert,
-  Trash2,
-  User,
-} from "lucide-react"
+  ArrowSquareOutIcon,
+  CubeIcon,
+  HardDrivesIcon,
+  LockIcon,
+  PlusIcon,
+  ShieldWarningIcon,
+  TrashIcon,
+  UserIcon,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
@@ -120,7 +120,7 @@ export function RegistriesPanel() {
     <div className="space-y-6">
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
-          icon={Boxes}
+          icon={CubeIcon}
           title="Private Container Registries"
           description="Credentials agents use when pulling private images."
           action={
@@ -130,7 +130,7 @@ export function RegistriesPanel() {
               onClick={handleOpenAdd}
               className="gap-1.5 text-xs"
             >
-              <Plus className="size-3.5" />
+              <PlusIcon className="size-3.5" />
               <span>Connect Registry</span>
             </Button>
           }
@@ -144,7 +144,10 @@ export function RegistriesPanel() {
           </div>
         ) : registriesQuery.isSuccess && registries.length === 0 ? (
           <div className="space-y-3 px-4 py-12 text-center">
-            <Boxes className="mx-auto size-10 text-muted-foreground/60" />
+            <CubeIcon
+              weight="duotone"
+              className="mx-auto size-10 text-muted-foreground/60"
+            />
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
                 No private registries configured
@@ -160,7 +163,7 @@ export function RegistriesPanel() {
               onClick={handleOpenAdd}
               className="mt-2 gap-1.5 text-xs"
             >
-              <Plus className="size-3.5" />
+              <PlusIcon className="size-3.5" />
               <span>Connect your first registry</span>
             </Button>
           </div>
@@ -174,7 +177,7 @@ export function RegistriesPanel() {
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                      <Server className="size-3.5 shrink-0 text-primary" />
+                      <HardDrivesIcon className="size-3.5 shrink-0 text-primary" />
                       <span>{reg.name}</span>
                     </span>
                     <Button
@@ -185,21 +188,21 @@ export function RegistriesPanel() {
                       className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                       title="Delete Registry"
                     >
-                      <Trash2 className="size-3.5" />
+                      <TrashIcon className="size-3.5" />
                     </Button>
                   </div>
 
                   <div className="space-y-1 font-mono text-xs text-muted-foreground">
                     <div className="flex items-center gap-1.5 truncate">
-                      <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
+                      <ArrowSquareOutIcon className="size-3 shrink-0 text-muted-foreground" />
                       <span className="text-foreground">{reg.serverUrl}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <User className="size-3 shrink-0 text-muted-foreground" />
+                      <UserIcon className="size-3 shrink-0 text-muted-foreground" />
                       <span>{reg.username}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Lock className="size-3 shrink-0 text-muted-foreground" />
+                      <LockIcon className="size-3 shrink-0 text-muted-foreground" />
                       <span className="tracking-widest text-muted-foreground">
                         ••••••••••••
                       </span>
@@ -222,7 +225,7 @@ export function RegistriesPanel() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Boxes className="size-4 shrink-0 text-primary" />
+              <CubeIcon className="size-4 shrink-0 text-primary" />
               <span>Connect Private Container Registry</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -377,7 +380,7 @@ export function RegistriesPanel() {
                 disabled={addRegistryMutation.isPending}
                 className="gap-1.5 text-xs"
               >
-                <Boxes className="size-3.5" />
+                <CubeIcon className="size-3.5" />
                 <span>Connect Registry</span>
               </Button>
             </DialogFooter>
@@ -393,7 +396,7 @@ export function RegistriesPanel() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
-              <ShieldAlert className="size-4 shrink-0" />
+              <ShieldWarningIcon className="size-4 shrink-0" />
               <span>Delete Container Registry</span>
             </DialogTitle>
             <DialogDescription className="pt-1 text-xs leading-relaxed">
@@ -431,7 +434,7 @@ export function RegistriesPanel() {
               }
               className="gap-1.5 text-xs"
             >
-              <Trash2 className="size-3.5" />
+              <TrashIcon className="size-3.5" />
               <span>Confirm Delete</span>
             </Button>
           </DialogFooter>

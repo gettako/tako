@@ -251,9 +251,6 @@ a[class*="underline-offset"]:not([class*="text-destructive"]) {
   span:is(.size-1\.5, .size-2, .size-2\.5):empty {
     border-radius: 9999px;
   }
-  svg.lucide:not([class*="stroke-"]) {
-    stroke-width: 1.5;
-  }
   html {
     @apply font-sans;
   }
@@ -461,15 +458,13 @@ table .text-sm {
 }
 
 @keyframes tk-draw {
-  to {
-    stroke-dashoffset: 0;
+  from {
+    clip-path: inset(0 100% 0 0);
   }
 }
 
-.tk-draw path {
-  stroke-dasharray: 24;
-  stroke-dashoffset: 24;
-  animation: tk-draw 200ms var(--tk-ease) forwards;
+.tk-draw {
+  animation: tk-draw 200ms var(--tk-ease) backwards;
 }
 
 /* A heartbeat on its way from the agent, at the end of the line, to the master. */

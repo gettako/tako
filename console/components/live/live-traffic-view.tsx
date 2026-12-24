@@ -5,14 +5,13 @@ import type { Route } from "next"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import {
-  ArrowLeft,
-  Maximize2,
-  Minimize2,
-  Pause,
-  PanelBottomClose,
-  PanelBottomOpen,
-  Play,
-} from "lucide-react"
+  ArrowLeftIcon,
+  ArrowsInIcon,
+  ArrowsOutIcon,
+  PauseIcon,
+  PlayIcon,
+  SquareHalfBottomIcon,
+} from "@phosphor-icons/react"
 
 import { LiveAccessLog } from "@/components/live/live-access-log"
 import { LiveTopologyMap } from "@/components/live/live-topology-map"
@@ -177,7 +176,7 @@ export function LiveTrafficView() {
               title={`Back to ${backLabel}`}
               aria-label={`Back to ${backLabel}`}
             >
-              <ArrowLeft className="size-3.5" />
+              <ArrowLeftIcon className="size-3.5" />
               <span className="hidden sm:inline">{backLabel}</span>
             </Button>
           </Link>
@@ -225,9 +224,9 @@ export function LiveTrafficView() {
             className="hidden h-8 gap-1 px-2 text-xs font-medium md:inline-flex"
           >
             {logOpen ? (
-              <PanelBottomClose className="size-3.5" />
+              <SquareHalfBottomIcon className="size-3.5" />
             ) : (
-              <PanelBottomOpen className="size-3.5" />
+              <SquareHalfBottomIcon className="size-3.5" />
             )}
             <span>Log</span>
           </Button>
@@ -242,12 +241,12 @@ export function LiveTrafficView() {
           >
             {isStreaming ? (
               <>
-                <Pause className="size-3.5 text-amber-500" />
+                <PauseIcon className="size-3.5 text-amber-500" />
                 <span className="hidden sm:inline">Pause</span>
               </>
             ) : (
               <>
-                <Play className="size-3.5 text-emerald-500" />
+                <PlayIcon className="size-3.5 text-emerald-500" />
                 <span className="hidden sm:inline">Resume</span>
               </>
             )}
@@ -263,9 +262,9 @@ export function LiveTrafficView() {
             aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
           >
             {isFullscreen ? (
-              <Minimize2 className="size-4" />
+              <ArrowsInIcon className="size-4" />
             ) : (
-              <Maximize2 className="size-4" />
+              <ArrowsOutIcon className="size-4" />
             )}
           </Button>
 
