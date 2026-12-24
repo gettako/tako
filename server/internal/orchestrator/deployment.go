@@ -1831,7 +1831,9 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 
 					go func(targetID string) {
 						time.Sleep(500 * time.Millisecond)
-						_, _ = o.rollbackDeployment(context.Background(), targetID, "auto_rollback")
+						if _, err := o.rollbackDeployment(context.Background(), targetID, "auto_rollback"); err != nil {
+							log.Printf("[orchestrator] auto-rollback of %s to %s did not start: %v", srv.Slug, targetID, err)
+						}
 					}(lastHealthy.ID)
 				}
 			}
@@ -2198,9 +2200,12 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 			if snap.HealthCheckPath != "" {
 				srv.HealthCheckPath = snap.HealthCheckPath
 			}
-			srv.HealthCheckPort = snap.HealthCheckPort
+			// The JSON leaves out a port or delay of 0. The interval (10 by default) comes with them: without
+			// it the snapshot does not have the health check at all.
 			if snap.HealthCheckInterval > 0 {
 				srv.HealthCheckInterval = snap.HealthCheckInterval
+				srv.HealthCheckPort = snap.HealthCheckPort
+				srv.HealthCheckInitialDelay = snap.HealthCheckInitialDelay
 			}
 			if snap.HealthCheckTimeout > 0 {
 				srv.HealthCheckTimeout = snap.HealthCheckTimeout
@@ -2208,7 +2213,6 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 			if snap.HealthCheckRetries > 0 {
 				srv.HealthCheckRetries = snap.HealthCheckRetries
 			}
-			srv.HealthCheckInitialDelay = snap.HealthCheckInitialDelay
 			for field, was := range map[*string]*string{
 				&srv.ComposeFile: snap.ComposeFile, &srv.Dockerfile: snap.Dockerfile, &srv.BuildCommand: snap.BuildCommand,
 				&srv.Volumes: snap.Volumes, &srv.PortMappings: snap.PortMappings,
@@ -2218,7 +2222,9 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 				}
 			}
 			if snap.Env != nil {
-				o.restoreServiceEnv(ctx, srv.ID, snap.Env)
+				if err := o.restoreServiceEnv(ctx, srv.ID, snap.Env); err != nil {
+					return nil, fmt.Errorf("restore the environment variables: %w", err)
+				}
 			}
 		}
 	}
@@ -2313,17 +2319,28 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 
 // restoreServiceEnv replaces the service's env vars with a rollback target's snapshot so the
 // rollback deployment runs with the env that was healthy, not the one that just failed.
-func (o *Orchestrator) restoreServiceEnv(ctx context.Context, serviceID string, env []SnapshotEnvVar) {
-	_ = o.queries.DeleteServiceEnvVars(ctx, serviceID)
+func (o *Orchestrator) restoreServiceEnv(ctx context.Context, serviceID string, env []SnapshotEnvVar) error {
+	tx, err := o.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	q := o.queries.WithTx(tx)
+	if err := q.DeleteServiceEnvVars(ctx, serviceID); err != nil {
+		return err
+	}
 	for _, ev := range env {
-		_, _ = o.queries.CreateServiceEnvVar(ctx, db.CreateServiceEnvVarParams{
+		if _, err := q.CreateServiceEnvVar(ctx, db.CreateServiceEnvVarParams{
 			ID:        "env-" + randomHex(8),
 			ServiceID: serviceID,
 			Key:       ev.Key,
 			Value:     ev.Value,
 			IsSecret:  ev.IsSecret,
-		})
+		}); err != nil {
+			return err
+		}
 	}
+	return tx.Commit()
 }
 
 func randomHex(n int) string {
