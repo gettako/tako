@@ -354,7 +354,7 @@ export function LiveAccessLog({
               placeholder="Filter path, IP, host..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-6.5 w-full border-border/70 bg-background/80 pr-5 pl-6 font-mono text-[10.5px] text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:h-7 sm:pr-6 sm:pl-6.5 sm:text-xs"
+              className="h-6.5 w-full border-border/70 bg-background/80 pr-5 pl-6 font-mono text-[10.5px] text-foreground placeholder:text-muted-foreground sm:h-7 sm:pr-6 sm:pl-6.5 sm:text-xs"
             />
             {searchQuery && (
               <button

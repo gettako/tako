@@ -504,14 +504,10 @@ export function S3StorageSection({
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <div className="flex items-center gap-2">
-              <div className="flex size-7 items-center justify-center bg-destructive/10 text-destructive">
-                <AlertTriangle className="size-4" />
-              </div>
-              <DialogTitle className="text-base font-semibold text-destructive">
-                Remove S3 Storage Bucket
-              </DialogTitle>
-            </div>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="size-4 shrink-0" />
+              <span>Remove S3 Storage Bucket</span>
+            </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Are you sure you want to remove this storage bucket destination?
             </DialogDescription>

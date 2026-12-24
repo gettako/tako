@@ -754,7 +754,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-foreground">
+            <DialogTitle className="flex items-center gap-2">
               <RotateCcw className="size-4 text-primary" />
               <span>Confirm Rollback</span>
             </DialogTitle>

@@ -63,8 +63,8 @@ export function UserMenu() {
         aria-haspopup="menu"
         title="Account profile & options"
         className={cn(
-          "relative flex size-8 items-center justify-center border border-border bg-muted/50 text-xs font-semibold text-foreground transition-all hover:border-primary/50 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
-          open && "border-primary ring-2 ring-primary/20"
+          "relative flex size-8 items-center justify-center border border-border bg-muted/50 text-xs font-semibold text-foreground transition-all hover:border-primary/50 hover:bg-muted focus-visible:border-ring focus-visible:outline-hidden",
+          open && "border-primary"
         )}
       >
         <UserAvatar

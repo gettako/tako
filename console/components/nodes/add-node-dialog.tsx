@@ -92,10 +92,10 @@ export function AddNodeDialog({
       {children && <DialogTrigger render={children as React.ReactElement} />}
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <Server className="size-5 text-primary" />
-            <DialogTitle>Connect node</DialogTitle>
-          </div>
+          <DialogTitle className="flex items-center gap-2">
+            <Server className="size-4 shrink-0 text-primary" />
+            <span>Connect node</span>
+          </DialogTitle>
           <DialogDescription>
             This token lets one new agent join the master. Treat it as a secret.
           </DialogDescription>

@@ -15,7 +15,7 @@ export function Checkbox({
     <span className={cn("relative inline-flex size-4 shrink-0", className)}>
       <input
         type={type}
-        className="peer size-full cursor-pointer appearance-none border border-muted-foreground bg-background transition-colors outline-none checked:border-primary checked:bg-primary focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="peer size-full cursor-pointer appearance-none border border-muted-foreground bg-background transition-colors outline-none checked:border-primary checked:bg-primary focus-visible:border-ring checked:focus-visible:border-foreground disabled:cursor-not-allowed disabled:opacity-50"
         {...props}
       />
       {type === "radio" ? (

@@ -2549,7 +2549,7 @@ export function ServiceSettingsView({
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-sm font-bold">
+            <DialogTitle className="flex items-center gap-2">
               <Globe className="size-4 text-primary" />
               <span>Add Domain Route</span>
             </DialogTitle>
@@ -2880,7 +2880,7 @@ export function ServiceSettingsView({
       <Dialog open={backupModalOpen} onOpenChange={setBackupModalOpen}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-sm font-bold">
+            <DialogTitle className="flex items-center gap-2">
               <Archive className="size-4 text-primary" />
               <span>
                 {editingPlan &&
