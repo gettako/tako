@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Download, Loader2, Trash2 } from "lucide-react"
+import {
+  CircleNotchIcon,
+  DownloadSimpleIcon,
+  KeyIcon,
+  TrashIcon,
+} from "@phosphor-icons/react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
@@ -38,7 +43,10 @@ export function DeleteSnapshotDialog({
     <Dialog open={snapshot !== null} onOpenChange={(open) => !open && close()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Delete this snapshot?</DialogTitle>
+          <DialogTitle className="flex items-center gap-2 text-destructive">
+            <TrashIcon className="size-4 shrink-0" />
+            <span className="min-w-0 break-words">Delete this snapshot?</span>
+          </DialogTitle>
           <DialogDescription>
             Every copy is deleted and cannot be brought back.
           </DialogDescription>
@@ -74,9 +82,9 @@ export function DeleteSnapshotDialog({
             }
           >
             {deleteSnapshot.isPending ? (
-              <Loader2 className="animate-spin" />
+              <CircleNotchIcon className="animate-spin" />
             ) : (
-              <Trash2 />
+              <TrashIcon />
             )}
             Delete snapshot
           </Button>
@@ -97,7 +105,12 @@ export function DownloadSnapshotDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Store this file like a password</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <KeyIcon className="size-4 shrink-0 text-primary" />
+            <span className="min-w-0 break-words">
+              Store this file like a password
+            </span>
+          </DialogTitle>
           <DialogDescription>
             It holds the state of the whole cluster and is not encrypted. Secret
             variables inside it stay encrypted, but service settings, user
@@ -115,7 +128,7 @@ export function DownloadSnapshotDialog({
               onClick={onClose}
               className={buttonVariants({ size: "sm" })}
             >
-              <Download />
+              <DownloadSimpleIcon />
               Download {formatBytes(snapshot.sizeBytes)}
             </a>
           )}

@@ -112,11 +112,6 @@ test.describe("Watch paths, tag triggers, and skipped deployments (#30)", () => 
     await expect(
       page.getByText("docs: update README only").first()
     ).toBeVisible()
-    await expect(
-      page.getByRole("button", { name: "Deployment status: Skipped" })
-    ).toBeVisible()
-    await expect(
-      page.getByRole("button", { name: "Skipped", exact: true })
-    ).toBeVisible()
+    await expect(page.getByRole("row", { name: /Skipped/ })).toBeVisible()
   })
 })

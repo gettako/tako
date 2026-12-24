@@ -1,38 +1,49 @@
 "use client"
 
 import * as React from "react"
+import { Popover } from "@base-ui/react/popover"
 import {
-  ArrowDown,
-  Download,
-  Globe,
-  Search,
-  Shield,
-  Trash2,
-  X,
-} from "lucide-react"
+  DotsThreeIcon,
+  DownloadSimpleIcon,
+  FunnelSimpleIcon,
+  MagnifyingGlassIcon,
+  TrashIcon,
+  XIcon,
+} from "@phosphor-icons/react"
 
+import { Segmented } from "@/components/settings/update-dialog-parts"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
-  SearchableSelect,
-  SelectOption,
-} from "@/components/ui/searchable-select"
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
 import { takeNewEvents } from "@/lib/access-log-stream"
 import { failureMessage } from "@/lib/failure"
 import { isInternalTraffic } from "@/lib/node-geo"
-import { buildNodeSelectOptions } from "@/lib/node-select-options"
 import { cn } from "@/lib/utils"
 import { getAccessLogs } from "@/services/monitoring.service"
 import { ClusterNode, type HttpTrafficEvent } from "@/types/platform"
 
 const POLL_INTERVAL_MS = 3000
 const BUFFER_SIZE = 250
+const STATUSES = ["all", "2xx", "3xx", "4xx", "5xx"].map((id) => ({
+  id,
+  label: id === "all" ? "All" : id,
+}))
+const METHODS = ["all", "GET", "POST", "PUT", "DELETE"].map((id) => ({
+  id,
+  label: id === "all" ? "All" : id,
+}))
 
 export interface LiveAccessLogProps {
   nodes: ClusterNode[]
   isStreaming: boolean
-  selectedNodeId?: string | null
-  onSelectNode?: (id: string | null) => void
+  selectedNodeId: string | null
+  onSelectNode: (id: string | null) => void
   mobileView?: "split" | "map" | "log"
   onMobileViewChange?: (view: "split" | "map" | "log") => void
   /** Called for requests that arrive after the first load, never for history. */
@@ -46,6 +57,13 @@ function formatClock(timestamp: string) {
   if (Number.isNaN(d.getTime())) return timestamp
   const pad = (n: number) => n.toString().padStart(2, "0")
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
+
+function statusClass(code: number) {
+  if (code >= 500) return "font-medium text-destructive"
+  if (code >= 400) return "font-medium text-amber-600"
+  if (code >= 300) return "text-muted-foreground"
+  return "text-emerald-600"
 }
 
 export function LiveAccessLog({
@@ -64,10 +82,10 @@ export function LiveAccessLog({
   const [httpStatusFilter, setHttpStatusFilter] = React.useState("all")
   const [httpMethodFilter, setHttpMethodFilter] = React.useState("all")
   const [hideInternal, setHideInternal] = React.useState(true)
-  const [internalFilterNode, setInternalFilterNode] = React.useState("all")
   const [searchQuery, setSearchQuery] = React.useState("")
-  const [autoScroll, setAutoScroll] = React.useState(true)
   const logContainerRef = React.useRef<HTMLDivElement>(null)
+  // Follows new requests until someone scrolls up, and again from the last row on.
+  const following = React.useRef(true)
 
   const seen = React.useRef<Set<string>>(new Set())
   const buffer = React.useRef<HttpTrafficEvent[]>([])
@@ -79,22 +97,11 @@ export function LiveAccessLog({
     onEventsChangeRef.current = onEventsChange
   })
 
-  const activeFilterNode =
-    selectedNodeId !== undefined ? selectedNodeId || "all" : internalFilterNode
-
-  const handleSelectNode = (val: string) => {
-    setInternalFilterNode(val)
-    onSelectNode?.(val === "all" ? null : val)
-  }
-
-  const nodeOptions: SelectOption[] = React.useMemo(
-    () =>
-      buildNodeSelectOptions(nodes, {
-        label: "All Nodes (Entire Cluster)",
-        description: `${nodes.length} nodes connected`,
-      }),
-    [nodes]
-  )
+  const selectedNode = nodes.find((n) => n.id === selectedNodeId)
+  const filterCount =
+    Number(httpStatusFilter !== "all") +
+    Number(httpMethodFilter !== "all") +
+    Number(hideInternal)
 
   // Poll the real Traefik access logs. Each line is shown once, with the
   // timestamp the server recorded.
@@ -137,18 +144,12 @@ export function LiveAccessLog({
     }
   }, [isStreaming, nodes.length])
 
-  React.useEffect(() => {
-    if (autoScroll && logContainerRef.current) {
-      logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight
-    }
-  }, [httpLogs, autoScroll])
-
   const filteredHttpLogs = React.useMemo(() => {
     return httpLogs.filter((log) => {
       if (hideInternal && isInternalTraffic(log.clientIp, log.path)) {
         return false
       }
-      if (activeFilterNode !== "all" && log.nodeId !== activeFilterNode) {
+      if (selectedNodeId && log.nodeId !== selectedNodeId) {
         return false
       }
       if (httpStatusFilter !== "all") {
@@ -168,12 +169,25 @@ export function LiveAccessLog({
     })
   }, [
     httpLogs,
-    activeFilterNode,
+    selectedNodeId,
     httpStatusFilter,
     httpMethodFilter,
     searchQuery,
     hideInternal,
   ])
+
+  React.useEffect(() => {
+    const list = logContainerRef.current
+    if (!list) return
+    const follow = () => {
+      if (following.current) list.scrollTop = list.scrollHeight
+    }
+    follow()
+    // The panel changes its height, and is hidden and shown again.
+    const observer = new ResizeObserver(follow)
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [filteredHttpLogs])
 
   const clearLogs = () => {
     buffer.current = []
@@ -211,180 +225,164 @@ export function LiveAccessLog({
   }
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden border border-border/80 bg-card/80">
-      <div className="flex flex-col gap-1.5 border-b border-border/80 p-2 sm:gap-2 sm:px-3 sm:py-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <Globe className="size-3.5 text-muted-foreground" />
-            <span className="font-mono text-[10.5px] font-semibold whitespace-nowrap sm:text-xs">
-              Traefik access log
-            </span>
-            <span className="bg-muted px-1 font-mono text-xs text-muted-foreground">
-              {filteredHttpLogs.length}
-            </span>
-            <span
-              className={cn(
-                "size-1.5 shrink-0",
-                isStreaming ? "bg-emerald-500" : "bg-amber-500"
-              )}
-              title={isStreaming ? "Updating" : "Paused"}
-            />
-          </div>
+    <section
+      data-live-log
+      aria-label="Access log"
+      className="flex h-full w-full flex-col overflow-hidden border border-border/80 bg-card"
+    >
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-1.5">
+        <h2 className="text-sm font-medium whitespace-nowrap text-foreground">
+          Traefik access log{" "}
+          <span className="font-normal text-muted-foreground tabular-nums">
+            {filteredHttpLogs.length}
+          </span>
+        </h2>
 
-          <div className="flex items-center gap-1">
-            {onMobileViewChange && mobileView === "log" && (
-              <div className="mr-1 flex items-center border border-border/70 bg-background/90 p-0.5 font-mono text-xs md:hidden">
-                {(["map", "split", "log"] as const).map((view) => (
-                  <button
-                    key={view}
-                    type="button"
-                    onClick={() => onMobileViewChange(view)}
-                    className={cn(
-                      "px-1.5 py-0.5 capitalize transition-colors",
-                      mobileView === view
-                        ? "bg-muted font-semibold text-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {view}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <Button
-              size="sm"
-              variant={autoScroll ? "default" : "outline"}
-              onClick={() => setAutoScroll((prev) => !prev)}
-              className="h-6.5 gap-1 px-1.5 text-[10.5px] sm:h-7 sm:px-2 sm:text-xs"
-              title={autoScroll ? "Auto-scroll active" : "Auto-scroll paused"}
-            >
-              <ArrowDown className="size-3" />
-              <span className="hidden sm:inline xl:hidden">Scroll</span>
-            </Button>
-
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              onClick={clearLogs}
-              className="size-6.5 text-muted-foreground hover:text-foreground sm:size-7"
-              title="Clear buffer"
-              aria-label="Clear log buffer"
-            >
-              <Trash2 className="size-3" />
-            </Button>
-
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={handleExportLogs}
-              className="h-6.5 gap-1 px-1.5 text-[10.5px] text-muted-foreground hover:text-foreground sm:h-7 sm:px-2 sm:text-xs"
-              title="Export filtered access logs"
-            >
-              <Download className="size-3" />
-              <span className="hidden sm:inline xl:hidden">Export</span>
-            </Button>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
-          <div className="flex shrink-0 items-center border border-border/70 bg-background/80 p-0.5">
-            {["all", "2xx", "3xx", "4xx", "5xx"].map((status) => (
+        {onMobileViewChange && mobileView === "log" && (
+          <div className="ml-auto flex items-center border border-border bg-background p-0.5 font-mono text-xs md:hidden">
+            {(["map", "split", "log"] as const).map((view) => (
               <button
-                key={status}
+                key={view}
                 type="button"
-                onClick={() => setHttpStatusFilter(status)}
+                onClick={() => onMobileViewChange(view)}
                 className={cn(
-                  "px-1.5 py-0.5 tk-label transition-colors sm:px-2",
-                  httpStatusFilter === status
-                    ? status === "5xx"
-                      ? "bg-red-500 font-bold text-white"
-                      : status === "4xx"
-                        ? "bg-amber-500 font-bold text-white"
-                        : "bg-muted font-semibold text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {status}
-              </button>
-            ))}
-          </div>
-
-          <div className="hidden shrink-0 items-center border border-border/70 bg-background/80 p-0.5 md:flex">
-            {["all", "GET", "POST", "PUT", "DELETE"].map((method) => (
-              <button
-                key={method}
-                type="button"
-                onClick={() => setHttpMethodFilter(method)}
-                className={cn(
-                  "px-1.5 py-0.5 tk-label transition-colors sm:px-2",
-                  httpMethodFilter === method
+                  "px-1.5 py-0.5 capitalize transition-colors",
+                  mobileView === view
                     ? "bg-muted font-semibold text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {method}
+                {view}
               </button>
             ))}
           </div>
+        )}
 
-          <button
-            type="button"
-            onClick={() => setHideInternal((prev) => !prev)}
-            className={cn(
-              "hidden shrink-0 items-center gap-1 border px-2 py-0.5 text-xs font-medium transition-colors sm:inline-flex sm:text-xs",
-              hideInternal
-                ? "border-border bg-muted font-semibold text-primary"
-                : "border-border/70 bg-background/80 text-muted-foreground hover:text-foreground"
-            )}
-            title={
-              hideInternal
-                ? "Hiding internal traffic (health checks, loopback). Click to show all."
-                : "Showing all traffic including internal. Click to hide."
-            }
-          >
-            <Shield className="size-3" />
-            <span>{hideInternal ? "Hide Internal" : "Show Internal"}</span>
-          </button>
-
-          <div className="relative flex min-w-32 flex-1 items-center sm:max-w-48 xl:max-w-none">
-            <Search className="pointer-events-none absolute left-2 size-3 text-muted-foreground" />
+        <div className="flex min-w-0 items-center gap-2 max-md:order-last max-md:basis-full md:ml-2 md:flex-1">
+          <div className="relative min-w-0 flex-1 md:max-w-xs">
+            <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
-              type="text"
-              placeholder="Filter path, IP, host..."
+              placeholder="Search..."
+              aria-label="Search requests"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-6.5 w-full border-border/70 bg-background/80 pr-5 pl-6 font-mono text-[10.5px] text-foreground placeholder:text-muted-foreground sm:h-7 sm:pr-6 sm:pl-6.5 sm:text-xs"
+              className="h-8 pl-8 text-xs max-md:h-11"
             />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-1.5 flex size-3.5 items-center justify-center text-muted-foreground hover:text-foreground sm:size-4"
-                aria-label="Clear filter"
-              >
-                <X className="size-2.5 sm:size-3" />
-              </button>
-            )}
           </div>
 
-          <div className="hidden w-40 sm:block sm:w-48 lg:w-56 xl:w-full">
-            <SearchableSelect
-              options={nodeOptions}
-              value={activeFilterNode}
-              onChange={handleSelectNode}
-              placeholder="Filter by node..."
-              searchPlaceholder="Search cluster node..."
+          {selectedNode && (
+            <Button
+              variant="outline"
               size="sm"
-            />
-          </div>
+              onClick={() => onSelectNode(null)}
+              aria-label={`Show all nodes, not only ${selectedNode.name}`}
+              className="min-w-0 shrink text-xs max-md:h-11"
+            >
+              <span className="truncate">{selectedNode.name}</span>
+              <XIcon className="size-3.5" />
+            </Button>
+          )}
+
+          <Popover.Root>
+            <Popover.Trigger
+              render={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs max-md:h-11 md:ml-auto"
+                />
+              }
+            >
+              <FunnelSimpleIcon className="size-3.5" />
+              Filter
+              {filterCount > 0 && (
+                <span className="text-muted-foreground tabular-nums">
+                  {filterCount}
+                </span>
+              )}
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Positioner
+                side="top"
+                align="end"
+                sideOffset={4}
+                collisionPadding={12}
+                className="z-50"
+              >
+                <Popover.Popup
+                  data-live-log
+                  aria-label="Filter requests"
+                  className="w-90 max-w-[calc(100vw-1.5rem)] space-y-3 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-lg outline-none"
+                >
+                  <Segmented
+                    label="Status"
+                    options={STATUSES}
+                    value={httpStatusFilter}
+                    onChange={setHttpStatusFilter}
+                  />
+                  <Segmented
+                    label="Method"
+                    options={METHODS}
+                    value={httpMethodFilter}
+                    onChange={setHttpMethodFilter}
+                  />
+                  <label
+                    htmlFor="log-hide-internal"
+                    className="flex min-h-8 cursor-pointer items-center gap-2 text-sm max-md:min-h-11"
+                  >
+                    <Checkbox
+                      id="log-hide-internal"
+                      checked={hideInternal}
+                      onChange={(e) => setHideInternal(e.target.checked)}
+                    />
+                    Hide health checks and internal requests
+                  </label>
+                </Popover.Popup>
+              </Popover.Positioner>
+            </Popover.Portal>
+          </Popover.Root>
         </div>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                title="More actions"
+                aria-label="More actions for the log"
+                className={cn(
+                  "text-muted-foreground max-md:size-11",
+                  mobileView !== "log" && "max-md:ml-auto"
+                )}
+              />
+            }
+          >
+            <DotsThreeIcon weight="bold" className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem
+              onClick={handleExportLogs}
+              disabled={filteredHttpLogs.length === 0}
+            >
+              <DownloadSimpleIcon className="size-3.5" />
+              Export CSV
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={clearLogs}
+              disabled={httpLogs.length === 0}
+            >
+              <TrashIcon className="size-3.5" />
+              Clear log
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {loadError && (
         <p
           role="alert"
-          className="border-b border-border/80 px-3 py-2 text-xs text-destructive"
+          className="border-b border-border px-3 py-2 text-xs text-destructive"
         >
           {loadError}
         </p>
@@ -392,127 +390,75 @@ export function LiveAccessLog({
 
       <div
         ref={logContainerRef}
-        className="flex-1 [scrollbar-gutter:stable] overflow-y-auto p-2 font-mono text-[10.5px] leading-relaxed select-text sm:p-3 sm:text-[11.5px]"
+        onScroll={(e) => {
+          const { scrollHeight, scrollTop, clientHeight } = e.currentTarget
+          if (clientHeight === 0) return
+          following.current = scrollHeight - scrollTop - clientHeight < 24
+        }}
+        className="min-h-0 flex-1 overflow-y-auto py-1 font-mono text-xs select-text"
       >
         {loadError && httpLogs.length === 0 ? null : filteredHttpLogs.length ===
           0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-            <Globe className="size-5 opacity-40" />
-            <span>
-              {!loaded && isStreaming
-                ? "Loading access log..."
-                : httpLogs.length === 0
-                  ? "No traffic yet. Requests appear here as Traefik logs them."
-                  : "No requests match the current filter."}
-            </span>
-          </div>
+          <p className="flex h-full items-center justify-center px-3 text-center font-sans text-muted-foreground">
+            {!loaded && isStreaming
+              ? "Loading access log..."
+              : httpLogs.length === 0
+                ? "No traffic yet. Requests appear here as Traefik logs them."
+                : "No requests match the current filter."}
+          </p>
         ) : (
-          <div className="space-y-1">
-            {filteredHttpLogs.map((entry) => {
-              const is2xx = entry.statusCode >= 200 && entry.statusCode < 300
-              const is3xx = entry.statusCode >= 300 && entry.statusCode < 400
-              const is4xx = entry.statusCode >= 400 && entry.statusCode < 500
-              const is5xx = entry.statusCode >= 500
-
-              return (
-                <div
-                  key={entry.id}
+          <ul>
+            {filteredHttpLogs.map((entry) => (
+              <li
+                key={entry.id}
+                className="grid grid-cols-[3.75rem_1.75rem_3.25rem_minmax(0,1fr)_auto] items-center gap-x-2 px-3 py-0.5 hover:bg-muted md:grid-cols-[3.75rem_1.75rem_3.75rem_minmax(0,1fr)_minmax(0,9rem)_5.5rem] md:gap-x-4 lg:grid-cols-[3.75rem_1.75rem_3.75rem_minmax(0,1fr)_minmax(0,9rem)_minmax(0,11rem)_5.5rem]"
+              >
+                <span className="text-muted-foreground">
+                  {formatClock(entry.timestamp)}
+                </span>
+                <span className={statusClass(entry.statusCode)}>
+                  {entry.statusCode}
+                </span>
+                <span className="text-muted-foreground">{entry.method}</span>
+                <span
+                  className="truncate text-foreground"
+                  title={`${entry.host ?? ""}${entry.path}`}
+                >
+                  {entry.host && (
+                    <span className="hidden text-muted-foreground lg:inline">
+                      {entry.host}
+                    </span>
+                  )}
+                  {entry.path}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSelectNode(entry.nodeId)}
+                  title={`Show only ${entry.nodeName || entry.nodeId}`}
+                  className="truncate text-left text-muted-foreground hover:text-foreground hover:underline max-md:col-start-4 max-md:row-start-2"
+                >
+                  {entry.nodeName || entry.nodeId}
+                </button>
+                <span className="hidden truncate text-muted-foreground lg:block">
+                  {entry.clientIp}
+                </span>
+                <span
                   className={cn(
-                    "flex flex-wrap items-center gap-x-2 px-1.5 py-0.5 transition-colors",
-                    is5xx
-                      ? "border-l-2 border-red-500 bg-red-500/10 font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300"
-                      : is4xx
-                        ? "border-l-2 border-amber-500 bg-amber-500/10 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
-                        : "text-foreground/90 hover:bg-muted/30"
+                    "text-right tabular-nums max-md:col-start-5 max-md:row-start-1",
+                    entry.durationMs >= 1000
+                      ? "text-destructive"
+                      : entry.durationMs >= 350
+                        ? "text-amber-600"
+                        : "text-muted-foreground"
                   )}
                 >
-                  {/* Timestamp */}
-                  <span className="shrink-0 text-xs text-muted-foreground/70 sm:text-xs">
-                    [{formatClock(entry.timestamp)}]
-                  </span>
-
-                  {/* Status Code */}
-                  <span
-                    className={cn(
-                      "py-0.2 shrink-0 px-1 text-xs font-bold sm:text-[9.5px]",
-                      is2xx
-                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                        : is3xx
-                          ? "bg-sky-500/15 text-sky-700 dark:text-sky-400"
-                          : is4xx
-                            ? "bg-amber-500/15 text-amber-800 dark:text-amber-400"
-                            : "bg-red-500/20 text-red-700 dark:text-red-400"
-                    )}
-                  >
-                    {entry.statusCode}
-                  </span>
-
-                  {/* Method */}
-                  <span
-                    className={cn(
-                      "py-0.2 shrink-0 px-1 tk-label",
-                      entry.method === "GET"
-                        ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                        : entry.method === "POST"
-                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                          : entry.method === "PUT"
-                            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                            : "bg-red-500/10 text-red-600 dark:text-red-400"
-                    )}
-                  >
-                    {entry.method}
-                  </span>
-
-                  {/* Duration / Latency with Slow Request Highlighting */}
-                  <span
-                    className={cn(
-                      "py-0.2 shrink-0 px-1 text-xs transition-colors sm:text-[10.5px]",
-                      entry.durationMs >= 1000
-                        ? "border border-red-500/40 bg-red-950/40 font-bold text-red-300"
-                        : entry.durationMs >= 350
-                          ? "border border-amber-500/40 bg-amber-950/40 font-medium text-amber-300"
-                          : "text-muted-foreground"
-                    )}
-                    title={
-                      entry.durationMs >= 1000
-                        ? "Critical slow request: >=1000ms"
-                        : entry.durationMs >= 350
-                          ? "Moderate latency: >=350ms"
-                          : undefined
-                    }
-                  >
-                    {entry.durationMs.toFixed(1)}ms
-                  </span>
-
-                  {/* Path */}
-                  <span
-                    className="max-w-56 min-w-0 truncate font-semibold text-foreground sm:max-w-xs md:max-w-sm"
-                    title={entry.path}
-                  >
-                    {entry.path}
-                  </span>
-
-                  {/* Node Tag (Click to filter by node) */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectNode(entry.nodeId)}
-                    className="py-0.2 shrink-0 cursor-pointer bg-muted/60 px-1 text-[9.5px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                    title={`Filter to node ${entry.nodeName || entry.nodeId}`}
-                  >
-                    [{entry.nodeName || entry.nodeId}]
-                  </button>
-
-                  {/* Client IP & Host */}
-                  <span className="hidden text-xs text-muted-foreground/75 lg:inline">
-                    from {entry.clientIp}
-                    {entry.host ? ` -> ${entry.host}` : ""}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
+                  {entry.durationMs.toFixed(1)} ms
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
-    </div>
+    </section>
   )
 }

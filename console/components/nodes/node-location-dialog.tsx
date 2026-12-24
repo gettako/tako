@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { MapPinIcon } from "@phosphor-icons/react"
 
 import { LocationPinPicker } from "@/components/nodes/location-pin-picker"
 import { Button } from "@/components/ui/button"
@@ -137,7 +138,12 @@ export function NodeLocationDialog({
       <DialogContent className="max-w-lg">
         <form onSubmit={save} noValidate className="space-y-4">
           <DialogHeader>
-            <DialogTitle>Map label and location</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <MapPinIcon className="size-4 shrink-0 text-primary" />
+              <span className="min-w-0 break-words">
+                Map label and location
+              </span>
+            </DialogTitle>
             <DialogDescription className="text-xs">
               The label is the name shown for {node.name} on the Live map. Until
               you place it, the pin sits at the country of the node's public IP,

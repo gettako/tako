@@ -2,18 +2,18 @@
 
 import type { ComponentType } from "react"
 import {
-  AlertTriangle,
-  Archive,
-  Cpu,
-  Globe,
-  HardDrive,
-  HeartPulse,
-  Key,
-  Network,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Settings,
-} from "lucide-react"
+  type Icon,
+  ArchiveIcon,
+  CpuIcon,
+  GearIcon,
+  GlobeIcon,
+  HardDriveIcon,
+  HeartbeatIcon,
+  KeyIcon,
+  NetworkIcon,
+  SidebarSimpleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import { useScrollActiveTab } from "@/hooks/use-scroll-active-tab"
 import { cn } from "@/lib/utils"
@@ -35,7 +35,7 @@ interface ServiceSettingTabItem {
   id: SettingsSection
   label: string
   description: string
-  icon: ComponentType<{ className?: string }>
+  icon: Icon
 }
 
 const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
@@ -43,55 +43,55 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
     id: "general",
     label: "General",
     description: "Name, registry & deploy triggers",
-    icon: Settings,
+    icon: GearIcon,
   },
   {
     id: "domains",
     label: "Domains & Routing",
     description: "Domains, paths and HTTPS",
-    icon: Globe,
+    icon: GlobeIcon,
   },
   {
     id: "specs",
     label: "CPU & Memory",
     description: "Limits per container and replicas",
-    icon: Cpu,
+    icon: CpuIcon,
   },
   {
     id: "env",
     label: "Environment Variables",
     description: "Key-value & runtime .env secrets",
-    icon: Key,
+    icon: KeyIcon,
   },
   {
     id: "volumes",
     label: "Storage & Volumes",
     description: "Persistent volumes & host bind mounts",
-    icon: HardDrive,
+    icon: HardDriveIcon,
   },
   {
     id: "networking",
     label: "Networking & Ports",
     description: "Published ports",
-    icon: Network,
+    icon: NetworkIcon,
   },
   {
     id: "health",
     label: "Health Checks",
     description: "How Tako checks the service is up",
-    icon: HeartPulse,
+    icon: HeartbeatIcon,
   },
   {
     id: "backups",
     label: "Backups & S3 Storage",
     description: "Automated snapshot schedule & S3 destination",
-    icon: Archive,
+    icon: ArchiveIcon,
   },
   {
     id: "danger",
     label: "Danger Zone",
     description: "Move or delete this service",
-    icon: AlertTriangle,
+    icon: WarningIcon,
   },
 ]
 
@@ -157,7 +157,7 @@ export function ServiceSettingsTabs({
                     "absolute inset-0",
                     isDanger
                       ? "bg-destructive"
-                      : "border-l-2 border-primary bg-[var(--tk-tako-tint)]"
+                      : "rounded-lg bg-[var(--tk-primary-tint)]"
                   )}
                   transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />
@@ -195,9 +195,9 @@ export function ServiceSettingsTabs({
               aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
               {isCollapsed ? (
-                <PanelLeftOpen className="size-3.5" />
+                <SidebarSimpleIcon className="size-3.5" />
               ) : (
-                <PanelLeftClose className="size-3.5" />
+                <SidebarSimpleIcon className="size-3.5" />
               )}
             </button>
           )}
@@ -237,7 +237,7 @@ export function ServiceSettingsTabs({
                     "absolute inset-0",
                     isDanger
                       ? "bg-destructive"
-                      : "border-l-2 border-primary bg-[var(--tk-tako-tint)]"
+                      : "rounded-lg bg-[var(--tk-primary-tint)]"
                   )}
                   transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />
@@ -249,6 +249,7 @@ export function ServiceSettingsTabs({
                 )}
               >
                 <Icon
+                  weight={isActive ? "duotone" : "regular"}
                   className={cn("shrink-0", isCollapsed ? "size-4" : "size-4")}
                 />
                 {!isCollapsed && (

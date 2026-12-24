@@ -1,4 +1,10 @@
-import { Boxes, FileCode2, FolderGit2, Package, Server } from "lucide-react"
+import {
+  CubeIcon,
+  FileCodeIcon,
+  FolderIcon,
+  HardDrivesIcon,
+  PackageIcon,
+} from "@phosphor-icons/react"
 
 import { ServiceIcon } from "@/components/ui/service-icon"
 import {
@@ -40,10 +46,8 @@ export function CommandResourceGroups({
                 onSelect={() => onNavigate(`/projects/${project.id}`)}
                 className="cursor-pointer gap-2.5 py-2"
               >
-                <FolderGit2 className="size-4 shrink-0 text-primary" />
-                <span className="truncate font-medium text-foreground">
-                  {project.name}
-                </span>
+                <FolderIcon className="size-4 shrink-0 text-primary" />
+                <span className="truncate text-foreground">{project.name}</span>
                 <span className="truncate font-mono text-xs text-muted-foreground">
                   {project.slug}
                 </span>
@@ -76,7 +80,7 @@ export function CommandResourceGroups({
                   className="cursor-pointer gap-2.5 py-2"
                 >
                   <ServiceIcon service={service} className="size-4" />
-                  <span className="truncate font-medium text-foreground">
+                  <span className="truncate text-foreground">
                     {service.name}
                   </span>
                   <span className="shrink-0 bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
@@ -111,10 +115,8 @@ export function CommandResourceGroups({
                 onSelect={() => onNavigate(`/nodes/${node.id}`)}
                 className="cursor-pointer gap-2.5 py-2"
               >
-                <Server className="size-4 shrink-0 text-muted-foreground" />
-                <span className="truncate font-medium text-foreground">
-                  {node.name}
-                </span>
+                <HardDrivesIcon className="size-4 shrink-0 text-muted-foreground" />
+                <span className="truncate text-foreground">{node.name}</span>
                 <span className="shrink-0 bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
                   {node.role}
                 </span>

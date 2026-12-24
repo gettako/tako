@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { ArrowsLeftRightIcon } from "@phosphor-icons/react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 
 import { DomainDnsWarning } from "@/components/nodes/domain-dns-warning"
@@ -91,10 +92,13 @@ export function DrainNodeDialog({
     >
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>
-            {node.draining
-              ? `Move services off ${node.name}`
-              : `Drain ${node.name}`}
+          <DialogTitle className="flex items-center gap-2">
+            <ArrowsLeftRightIcon className="size-4 shrink-0 text-primary" />
+            <span className="min-w-0 break-words">
+              {node.draining
+                ? `Move services off ${node.name}`
+                : `Drain ${node.name}`}
+            </span>
           </DialogTitle>
           <DialogDescription className="text-xs">
             {!node.draining &&
@@ -126,7 +130,6 @@ export function DrainNodeDialog({
                       ? "No other node to move services to"
                       : "Choose where the services go"
                   }
-                  searchPlaceholder="Search nodes"
                   disabled={options.length === 0 || drain.isPending}
                   aria-label="Target node"
                 />

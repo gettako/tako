@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { FolderPlus } from "lucide-react"
+import { FolderPlusIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
@@ -149,7 +149,7 @@ export function CreateProjectDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FolderPlus className="size-4 shrink-0 text-primary" />
+            <FolderPlusIcon className="size-4 shrink-0 text-primary" />
             <span>Create Project</span>
           </DialogTitle>
           <DialogDescription>
@@ -239,7 +239,6 @@ export function CreateProjectDialog({
                 }}
                 options={ENVIRONMENT_OPTIONS}
                 placeholder="Select environment..."
-                searchPlaceholder="Filter environment..."
               />
               <FieldError
                 id="create-project-environment-error"

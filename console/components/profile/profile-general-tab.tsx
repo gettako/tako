@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Check, Globe, Save, User } from "lucide-react"
+import {
+  CheckIcon,
+  FloppyDiskIcon,
+  GlobeIcon,
+  UserIcon,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
@@ -163,13 +168,13 @@ export function ProfileGeneralTab() {
         <div className="flex items-center justify-between border-b border-border pb-3">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <User className="size-4 text-primary" />
+              <UserIcon className="size-4 text-primary" />
               <span>Profile</span>
             </h2>
           </div>
           {saved && (
             <span className="flex animate-in items-center gap-1.5 font-mono text-xs text-emerald-500 fade-in">
-              <Check className="size-3.5" />
+              <CheckIcon className="size-3.5" />
               <span>Changes Saved</span>
             </span>
           )}
@@ -267,7 +272,7 @@ export function ProfileGeneralTab() {
                   htmlFor="operator-timezone"
                   className="flex items-center gap-1.5 text-xs"
                 >
-                  <Globe className="size-3 text-primary" />
+                  <GlobeIcon className="size-3 text-primary" />
                   <span>Timezone</span>
                 </FieldLabel>
                 <SearchableSelect
@@ -279,7 +284,6 @@ export function ProfileGeneralTab() {
                   }}
                   options={TIMEZONE_OPTIONS}
                   placeholder="Select timezone..."
-                  searchPlaceholder="Search timezone..."
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
                   Used for timestamps in the console.
@@ -305,12 +309,12 @@ export function ProfileGeneralTab() {
               >
                 {saved ? (
                   <>
-                    <Check className="size-3.5" />
+                    <CheckIcon className="size-3.5" />
                     <span>Profile Saved</span>
                   </>
                 ) : (
                   <>
-                    <Save className="size-3.5" />
+                    <FloppyDiskIcon className="size-3.5" />
                     <span>Save Profile Changes</span>
                   </>
                 )}
@@ -321,7 +325,7 @@ export function ProfileGeneralTab() {
           {/* Right Column: Account & Access Overview */}
           <div className="flex flex-col justify-between space-y-4 border-t border-border pt-3 lg:col-span-5 lg:border-t-0 lg:pt-0">
             <div className="space-y-3.5">
-              <div className="flex items-center justify-between border-b border-border/60 pb-3">
+              <div className="flex items-center justify-between">
                 <div>
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                     <span>Role</span>
@@ -341,7 +345,7 @@ export function ProfileGeneralTab() {
                   <ul className="space-y-1.5 text-xs text-muted-foreground">
                     {ADMIN_CAPABILITIES.map((capability) => (
                       <li key={capability} className="flex items-center gap-2">
-                        <Check className="size-3 shrink-0 text-emerald-500" />
+                        <CheckIcon className="size-3 shrink-0 text-emerald-500" />
                         <span className="text-foreground">{capability}</span>
                       </li>
                     ))}

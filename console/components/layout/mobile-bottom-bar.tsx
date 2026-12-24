@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Ellipsis } from "lucide-react"
+import { DotsThreeIcon } from "@phosphor-icons/react"
 
 import { sidebarNavigationGroups } from "@/config/navigation"
 import { isNavigationItemActive } from "@/lib/navigation"
@@ -15,7 +15,7 @@ const primaryItems = sidebarNavigationGroups
   .filter((item) => PRIMARY_HREFS.includes(item.href))
 
 const tabClass =
-  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition-colors"
+  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1 text-xs font-medium tracking-normal transition-colors"
 
 /** Phone-only tab bar. Everything outside the primary four lives behind "More". */
 export function MobileBottomBar({ onOpenMore }: { onOpenMore: () => void }) {
@@ -39,7 +39,17 @@ export function MobileBottomBar({ onOpenMore }: { onOpenMore: () => void }) {
               active ? "text-primary" : "text-muted-foreground"
             )}
           >
-            <Icon className="size-5 shrink-0" />
+            <span
+              className={cn(
+                "rounded-full px-3 py-0.5",
+                active && "bg-[var(--tk-primary-tint)]"
+              )}
+            >
+              <Icon
+                className="size-5 shrink-0"
+                weight={active ? "duotone" : "regular"}
+              />
+            </span>
             <span className="truncate">{item.name}</span>
           </Link>
         )
@@ -49,7 +59,7 @@ export function MobileBottomBar({ onOpenMore }: { onOpenMore: () => void }) {
         onClick={onOpenMore}
         className={cn(tabClass, "text-muted-foreground")}
       >
-        <Ellipsis className="size-5 shrink-0" />
+        <DotsThreeIcon weight="bold" className="my-0.5 size-5 shrink-0" />
         <span>More</span>
       </button>
     </nav>

@@ -2,7 +2,11 @@
 
 import * as React from "react"
 import { useMutation } from "@tanstack/react-query"
-import { Loader2, RefreshCw, Upload } from "lucide-react"
+import {
+  ArrowsClockwiseIcon,
+  CircleNotchIcon,
+  UploadSimpleIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { ServiceIcon } from "@/components/ui/service-icon"
@@ -76,7 +80,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
       />
       <div className="flex flex-wrap items-center gap-2">
         {change.isPending && (
-          <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
+          <CircleNotchIcon className="size-3.5 animate-spin text-muted-foreground" />
         )}
         {uploaded ? (
           <Button
@@ -101,7 +105,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
                 change.mutate(() => refreshServiceIcon(service.id))
               }
             >
-              <RefreshCw className="size-3" />
+              <ArrowsClockwiseIcon className="size-3" />
               Refresh Favicon
             </Button>
           )
@@ -114,7 +118,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
           disabled={change.isPending}
           onClick={() => fileRef.current?.click()}
         >
-          <Upload className="size-3" />
+          <UploadSimpleIcon className="size-3" />
           Upload Logo
         </Button>
       </div>

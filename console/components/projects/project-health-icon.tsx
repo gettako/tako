@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleAlert } from "lucide-react"
+import { CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
 import type { Project } from "@/types/platform"
 
@@ -6,8 +6,8 @@ import type { Project } from "@/types/platform"
 export function ProjectHealthIcon({ project }: { project: Project }) {
   if (project.servicesCount === 0) return null
   return project.healthyServicesCount >= project.servicesCount ? (
-    <CheckCircle2 className="size-3.5 text-emerald-500" />
+    <CheckCircleIcon className="size-3.5 text-emerald-500" />
   ) : (
-    <CircleAlert className="size-3.5 text-amber-500" />
+    <WarningCircleIcon className="size-3.5 text-amber-500" />
   )
 }

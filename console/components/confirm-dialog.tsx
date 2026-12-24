@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { QuestionIcon, WarningIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -12,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { setConfirmHandler, type ConfirmOptions } from "@/lib/confirm"
+import { cn } from "@/lib/utils"
 
 export function ConfirmDialog() {
   const [open, setOpen] = React.useState(false)
@@ -40,7 +42,19 @@ export function ConfirmDialog() {
     <Dialog open={open} onOpenChange={(next) => !next && answer(false)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="break-words">{options?.title}</DialogTitle>
+          <DialogTitle
+            className={cn(
+              "flex items-center gap-2",
+              options?.destructive && "text-destructive"
+            )}
+          >
+            {options?.destructive ? (
+              <WarningIcon className="size-4 shrink-0" />
+            ) : (
+              <QuestionIcon className="size-4 shrink-0 text-primary" />
+            )}
+            <span className="min-w-0 break-words">{options?.title}</span>
+          </DialogTitle>
           <DialogDescription>{options?.description}</DialogDescription>
         </DialogHeader>
         <DialogFooter>

@@ -1,4 +1,9 @@
-import { ArrowUpCircle, MapPin, MoreHorizontal, Trash2 } from "lucide-react"
+import {
+  ArrowCircleUpIcon,
+  DotsThreeIcon,
+  MapPinIcon,
+  TrashIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -41,7 +46,7 @@ export function NodeActionButtons({
         disabled={busy || !node.agentConnected}
         onClick={onUpdate}
       >
-        <ArrowUpCircle />
+        <ArrowCircleUpIcon />
       </Button>
       <Button
         size="icon-xs"
@@ -50,7 +55,7 @@ export function NodeActionButtons({
         aria-label={`Edit location of ${node.name}`}
         onClick={() => onEditLocation(node)}
       >
-        <MapPin />
+        <MapPinIcon />
       </Button>
       {node.role !== NODE_ROLE.MASTER && (
         <Button
@@ -61,7 +66,7 @@ export function NodeActionButtons({
           onClick={() => onDelete(node)}
           className="hover:bg-destructive/10 hover:text-destructive"
         >
-          <Trash2 />
+          <TrashIcon />
         </Button>
       )}
     </div>
@@ -85,7 +90,7 @@ export function NodeActionsMenu({
             className="relative z-10 text-muted-foreground"
             aria-label={`Actions for ${node.name}`}
           >
-            <MoreHorizontal />
+            <DotsThreeIcon weight="bold" />
           </Button>
         }
       />
@@ -94,11 +99,11 @@ export function NodeActionsMenu({
           disabled={busy || !node.agentConnected}
           onClick={onUpdate}
         >
-          <ArrowUpCircle className="size-3.5 text-muted-foreground" />
+          <ArrowCircleUpIcon className="size-3.5 text-muted-foreground" />
           <span>Update node</span>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onEditLocation(node)}>
-          <MapPin className="size-3.5 text-muted-foreground" />
+          <MapPinIcon className="size-3.5 text-muted-foreground" />
           <span>Edit location</span>
         </DropdownMenuItem>
         {node.role !== NODE_ROLE.MASTER && (
@@ -108,7 +113,7 @@ export function NodeActionsMenu({
               onClick={() => onDelete(node)}
               className="text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
             >
-              <Trash2 className="size-3.5" />
+              <TrashIcon className="size-3.5" />
               <span>Remove node</span>
             </DropdownMenuItem>
           </>

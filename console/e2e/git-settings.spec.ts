@@ -82,9 +82,13 @@ async function mockGitHub(page: Page) {
 
 const convert = "POST /api/v1/github/manifest/convert"
 
+const account = (page: Page, login: string) =>
+  page.getByRole("list", { name: "Accounts" }).getByText(login, { exact: true })
+
 async function openDisconnect(page: Page) {
   await page.goto("/settings#git")
-  await page.getByRole("button", { name: "Disconnect" }).first().click()
+  await page.getByRole("button", { name: "More actions for Git" }).click()
+  await page.getByRole("menuitem", { name: "Disconnect GitHub App" }).click()
   return page.getByRole("dialog")
 }
 
@@ -98,8 +102,8 @@ test("disconnecting removes the GitHub App and every account on it", async ({
   await dialog.getByRole("button", { name: "Disconnect" }).click()
 
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByText("GitHub (acme)")).toHaveCount(0)
-  await expect(page.getByText("GitHub (example)")).toHaveCount(0)
+  await expect(account(page, "acme")).toHaveCount(0)
+  await expect(account(page, "example")).toHaveCount(0)
   expect(github.calls).toContain("DELETE /api/v1/github/app")
 })
 
@@ -114,7 +118,7 @@ test("a refused disconnect stays open with the reason", async ({ page }) => {
     "administrator privileges required"
   )
   await dialog.getByRole("button", { name: "Cancel" }).click()
-  await expect(page.getByText("GitHub (acme)")).toBeVisible()
+  await expect(account(page, "acme")).toBeVisible()
 })
 
 // #306
@@ -187,7 +191,8 @@ test("accepts the state it sent to GitHub, once", async ({ page }) => {
     return route.fulfill({ contentType: "text/html", body: "GitHub" })
   })
   await page.goto("/settings#git")
-  await page.getByRole("button", { name: "Connect Provider" }).click()
+  await page.getByRole("button", { name: "More actions for Git" }).click()
+  await page.getByRole("menuitem", { name: "Connect Provider" }).click()
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Personal Account" })
@@ -223,7 +228,7 @@ test("a new organization shows up on the return from GitHub", async ({
   await expect(page.getByText("Repositories are synced")).toBeVisible()
   for (const login of ["acme", "example"]) {
     await expect(
-      page.getByTitle(`Configure repositories for ${login} on GitHub`)
+      page.getByRole("link", { name: `Configure ${login} on GitHub` })
     ).toBeVisible()
   }
 })
@@ -284,7 +289,7 @@ test("a new GitHub App is created, installed and changed without a manual step",
   })
   const backInTako = async () => {
     await expect(page.getByText("Repositories are synced")).toBeVisible()
-    await expect(page.getByText("GitHub (acme)")).toBeVisible()
+    await expect(account(page, "acme")).toBeVisible()
     await expect(page.getByText("Redirect on update")).toHaveCount(0)
     expect(page.url()).toContain("/settings?tab=git")
   }
@@ -326,7 +331,7 @@ test("an app that may strand the operator on GitHub says what to change, once", 
   await page.getByRole("button", { name: "Dismiss" }).click()
   await expect(page.getByText("select Redirect on update")).toHaveCount(0)
   await page.reload()
-  await expect(page.getByText("GitHub (acme)")).toBeVisible()
+  await expect(account(page, "acme")).toBeVisible()
   await expect(page.getByText("select Redirect on update")).toHaveCount(0)
 
   // Coming back from an update proves the setting is on.
@@ -354,4 +359,25 @@ test("the note shows up right after an upgrade, without a click", async ({
   await expect(
     page.getByRole("link", { name: "Open app settings" })
   ).toBeVisible()
+})
+
+test("each account is one line that opens its own settings on GitHub", async ({
+  page,
+}) => {
+  const github = await mockGitHub(page)
+  github.settings.git_providers = PROVIDERS.map((provider, index) => ({
+    ...provider,
+    accountType: index === 0 ? "Organization" : "User",
+  }))
+  await page.goto("/settings#git")
+  await expect(
+    page.getByRole("link", { name: "Configure acme on GitHub" })
+  ).toHaveAttribute(
+    "href",
+    "https://github.com/organizations/acme/settings/installations/1"
+  )
+  await expect(
+    page.getByRole("link", { name: "Configure example on GitHub" })
+  ).toHaveAttribute("href", "https://github.com/settings/installations/2")
+  await expect(page.getByRole("button", { name: "Disconnect" })).toHaveCount(0)
 })

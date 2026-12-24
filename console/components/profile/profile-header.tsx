@@ -1,7 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { Clock, Globe, Loader2, Mail, Pencil, ShieldCheck } from "lucide-react"
+import {
+  CircleNotchIcon,
+  ClockIcon,
+  EnvelopeIcon,
+  GlobeIcon,
+  PencilSimpleIcon,
+  ShieldCheckIcon,
+} from "@phosphor-icons/react"
 
 import { usePlatformData } from "@/context/platform-data-context"
 import { confirmAction } from "@/lib/confirm"
@@ -62,7 +69,7 @@ export function ProfileHeader() {
             disabled={avatarBusy}
             onClick={() => fileRef.current?.click()}
             aria-label="Change profile image"
-            className="group relative size-16 border border-border outline-none focus-visible:border-ring"
+            className="group relative size-16 rounded-full border border-border outline-none focus-visible:border-ring"
           >
             <UserAvatar
               id={currentUser.id}
@@ -73,14 +80,14 @@ export function ProfileHeader() {
             />
             <span
               className={cn(
-                "absolute inset-0 flex items-center justify-center bg-background/90 text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:inset-auto pointer-coarse:right-0 pointer-coarse:bottom-0 pointer-coarse:size-5 pointer-coarse:opacity-100",
+                "absolute inset-0 flex items-center justify-center rounded-full bg-background/90 text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:inset-auto pointer-coarse:right-0 pointer-coarse:bottom-0 pointer-coarse:size-5 pointer-coarse:opacity-100",
                 avatarBusy && "opacity-100"
               )}
             >
               {avatarBusy ? (
-                <Loader2 className="size-4 animate-spin pointer-coarse:size-3" />
+                <CircleNotchIcon className="size-4 animate-spin pointer-coarse:size-3" />
               ) : (
-                <Pencil className="size-4 pointer-coarse:size-3" />
+                <PencilSimpleIcon className="size-4 pointer-coarse:size-3" />
               )}
             </span>
           </button>
@@ -120,7 +127,7 @@ export function ProfileHeader() {
             </span>
             {currentUser.twoFactorEnabled && (
               <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
-                <ShieldCheck className="size-3" />
+                <ShieldCheckIcon className="size-3" />
                 <span>2FA on</span>
               </span>
             )}
@@ -132,15 +139,15 @@ export function ProfileHeader() {
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 font-mono text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <Mail className="size-3 text-primary" />
+              <EnvelopeIcon className="size-3 text-primary" />
               <span>{currentUser.email}</span>
             </span>
             <span className="flex items-center gap-1.5">
-              <Globe className="size-3 text-muted-foreground" />
+              <GlobeIcon className="size-3 text-muted-foreground" />
               <span>{currentUser.timezone}</span>
             </span>
             <span className="flex items-center gap-1.5">
-              <Clock className="size-3 text-muted-foreground" />
+              <ClockIcon className="size-3 text-muted-foreground" />
               <span>Joined {currentUser.createdAt}</span>
             </span>
           </div>

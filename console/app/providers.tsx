@@ -9,6 +9,8 @@ import {
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
 
 import { ConfirmDialog } from "@/components/confirm-dialog"
+import { TitleTooltip } from "@/components/ui/title-tooltip"
+import { Toaster } from "@/components/ui/toaster"
 
 function makeQueryClient() {
   return new QueryClient({
@@ -40,6 +42,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       {children}
       <ConfirmDialog />
+      <Toaster />
+      <TitleTooltip />
       {process.env.NODE_ENV === "development" && (
         <ReactQueryDevtools initialIsOpen={false} />
       )}

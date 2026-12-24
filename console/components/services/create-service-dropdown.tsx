@@ -1,7 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { ChevronDown, FileCode2, Boxes, Package, Plus } from "lucide-react"
+import {
+  CaretDownIcon,
+  CubeIcon,
+  FileCodeIcon,
+  PackageIcon,
+  PlusIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { SERVICE_TYPE, type ServiceType } from "@/types/platform"
@@ -58,7 +64,7 @@ export function CreateServiceDropdown({
         onClick={() => handleSelect(SERVICE_TYPE.DOCKERFILE)}
         className="gap-1.5 text-xs font-medium"
       >
-        <Plus className="size-3.5" />
+        <PlusIcon className="size-3.5" />
         <span>New Service</span>
       </Button>
 
@@ -72,7 +78,7 @@ export function CreateServiceDropdown({
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
-        <ChevronDown
+        <CaretDownIcon
           className={cn(
             "size-3.5 transition-transform duration-120",
             isOpen && "rotate-180"
@@ -85,7 +91,7 @@ export function CreateServiceDropdown({
         <div
           role="menu"
           aria-orientation="vertical"
-          className="absolute top-full right-0 z-50 mt-1 w-80 animate-in border border-border bg-popover p-1 text-popover-foreground fade-in-50 slide-in-from-bottom-1"
+          className="absolute top-full right-0 z-50 mt-1 w-80 animate-in rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg fade-in-50 slide-in-from-bottom-1"
         >
           <div className="px-2 py-1 tk-label text-muted-foreground">
             Service Type
@@ -99,7 +105,7 @@ export function CreateServiceDropdown({
             className="flex w-full items-start gap-3 p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
           >
             <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-primary/20 bg-primary/10 text-primary">
-              <FileCode2 className="size-4" />
+              <FileCodeIcon className="size-4" />
             </div>
             <div className="flex-1">
               <div className="flex items-center justify-between">
@@ -125,7 +131,7 @@ export function CreateServiceDropdown({
             className="mt-0.5 flex w-full items-start gap-3 p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
           >
             <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-sky-500/20 bg-sky-500/10 text-sky-500">
-              <Package className="size-4" />
+              <PackageIcon className="size-4" />
             </div>
             <div className="flex-1">
               <div className="flex items-center justify-between">
@@ -151,7 +157,7 @@ export function CreateServiceDropdown({
             className="mt-0.5 flex w-full items-start gap-3 p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
           >
             <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
-              <Boxes className="size-4" />
+              <CubeIcon className="size-4" />
             </div>
             <div className="flex-1">
               <div className="flex items-center justify-between">

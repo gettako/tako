@@ -2,19 +2,19 @@
 
 import * as React from "react"
 import {
-  AlertTriangle,
-  Archive,
-  Check,
-  Copy,
-  Download,
-  FileArchive,
-  Loader2,
-  Pin,
-  RotateCcw,
-  RotateCw,
-  Save,
-  Trash2,
-} from "lucide-react"
+  ArchiveIcon,
+  ArrowClockwiseIcon,
+  ArrowCounterClockwiseIcon,
+  CheckIcon,
+  CircleNotchIcon,
+  CopyIcon,
+  DownloadSimpleIcon,
+  FileArchiveIcon,
+  FloppyDiskIcon,
+  PushPinIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
@@ -234,7 +234,7 @@ export function BackupsPanel() {
       {/* 1. Automated Schedule Configuration */}
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
-          icon={Archive}
+          icon={ArchiveIcon}
           title="Cluster State Backups & Snapshots"
           description={`Snapshots of the master database: nodes, projects, services and metric history.${localOnlyNote}`}
           action={
@@ -248,17 +248,17 @@ export function BackupsPanel() {
             >
               {isCreatingSnapshot ? (
                 <>
-                  <Loader2 className="size-3 animate-spin" />
+                  <CircleNotchIcon className="size-3 animate-spin" />
                   <span>Snapshotting...</span>
                 </>
               ) : snapshotSuccess ? (
                 <>
-                  <Check className="size-3 text-emerald-500" />
+                  <CheckIcon className="size-3 text-emerald-500" />
                   <span>Snapshot created</span>
                 </>
               ) : (
                 <>
-                  <RotateCw className="size-3" />
+                  <ArrowClockwiseIcon className="size-3" />
                   <span>Create Snapshot Now</span>
                 </>
               )}
@@ -303,7 +303,6 @@ export function BackupsPanel() {
                   options={FREQUENCY_OPTIONS}
                   disabled={!enabled}
                   placeholder="Select frequency..."
-                  searchPlaceholder="Search frequency..."
                 />
                 <FieldError id="backup-frequency-error" className="text-xs">
                   {errors.frequency}
@@ -384,12 +383,12 @@ export function BackupsPanel() {
               >
                 {scheduleSaved ? (
                   <>
-                    <Check className="size-3 text-emerald-500" />
+                    <CheckIcon className="size-3 text-emerald-500" />
                     <span>Schedule Saved</span>
                   </>
                 ) : (
                   <>
-                    <Save className="size-3" />
+                    <FloppyDiskIcon className="size-3" />
                     <span>Save Snapshot Schedule</span>
                   </>
                 )}
@@ -402,7 +401,7 @@ export function BackupsPanel() {
       {/* 2. Cluster Snapshots History & State Restore */}
       <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
-          icon={FileArchive}
+          icon={FileArchiveIcon}
           title="Cluster Snapshots History"
           description={
             snapshots.length === 0
@@ -427,7 +426,7 @@ export function BackupsPanel() {
           </p>
         )}
 
-        <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
+        <div className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6">
           <div className="overflow-x-auto">
             <table className="table-bleed w-full min-w-[560px] text-left font-mono text-xs">
               <thead className="border-b border-border tk-label text-muted-foreground">
@@ -511,9 +510,9 @@ export function BackupsPanel() {
                               className="text-muted-foreground"
                             >
                               {copiedChecksum === snap.id ? (
-                                <Check />
+                                <CheckIcon />
                               ) : (
-                                <Copy />
+                                <CopyIcon />
                               )}
                             </Button>
                             <Button
@@ -540,8 +539,8 @@ export function BackupsPanel() {
                                   : "text-muted-foreground"
                               }
                             >
-                              <Pin
-                                className={snap.pinned ? "fill-current" : ""}
+                              <PushPinIcon
+                                weight={snap.pinned ? "fill" : "regular"}
                               />
                             </Button>
                             <Button
@@ -554,7 +553,7 @@ export function BackupsPanel() {
                               onClick={() => setDownloading(snap)}
                               className="text-muted-foreground"
                             >
-                              <Download />
+                              <DownloadSimpleIcon />
                             </Button>
                             <span title={snap.locked || "Delete"}>
                               <Button
@@ -566,7 +565,7 @@ export function BackupsPanel() {
                                 onClick={() => setDeleting(snap)}
                                 className="text-muted-foreground hover:text-destructive"
                               >
-                                <Trash2 />
+                                <TrashIcon />
                               </Button>
                             </span>
                             <Button
@@ -576,7 +575,7 @@ export function BackupsPanel() {
                               onClick={() => handleOpenRestore(snap)}
                               className="ml-1 gap-1 border-amber-500/30 text-xs text-amber-700 hover:bg-amber-500/10 dark:text-amber-500"
                             >
-                              <RotateCcw className="size-3" />
+                              <ArrowCounterClockwiseIcon className="size-3" />
                               <span>Restore</span>
                             </Button>
                           </div>
@@ -605,7 +604,7 @@ export function BackupsPanel() {
         <DialogContent className="border-amber-500/40 sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-amber-500">
-              <AlertTriangle className="size-4 shrink-0" />
+              <WarningIcon className="size-4 shrink-0" />
               <span>Confirm Cluster Snapshot Restore</span>
             </DialogTitle>
             <DialogDescription className="space-y-2 pt-1 text-xs leading-relaxed">
@@ -666,12 +665,12 @@ export function BackupsPanel() {
             >
               {isRestoring ? (
                 <>
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <CircleNotchIcon className="size-3.5 animate-spin" />
                   <span>Restoring State...</span>
                 </>
               ) : (
                 <>
-                  <RotateCcw className="size-3.5" />
+                  <ArrowCounterClockwiseIcon className="size-3.5" />
                   <span>Confirm Restore</span>
                 </>
               )}

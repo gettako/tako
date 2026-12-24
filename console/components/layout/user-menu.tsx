@@ -3,7 +3,13 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { BookOpen, ExternalLink, LogOut, Settings, User } from "lucide-react"
+import {
+  ArrowSquareOutIcon,
+  BookOpenIcon,
+  GearIcon,
+  SignOutIcon,
+  UserIcon,
+} from "@phosphor-icons/react"
 
 import { usePlatformData } from "@/context/platform-data-context"
 import { UserAvatar } from "@/components/ui/user-avatar"
@@ -63,7 +69,7 @@ export function UserMenu() {
         aria-haspopup="menu"
         title="Account profile & options"
         className={cn(
-          "relative flex size-8 items-center justify-center border border-border bg-muted/50 text-xs font-semibold text-foreground transition-all hover:border-primary/50 hover:bg-muted focus-visible:border-ring focus-visible:outline-hidden",
+          "relative flex size-8 items-center justify-center rounded-full border border-border bg-card text-xs font-semibold text-foreground transition-all hover:border-primary/50 hover:bg-muted focus-visible:border-ring focus-visible:outline-hidden",
           open && "border-primary"
         )}
       >
@@ -79,7 +85,7 @@ export function UserMenu() {
         <div
           role="menu"
           aria-orientation="vertical"
-          className="absolute top-full right-0 z-50 mt-2 w-64 animate-in border border-border bg-card p-1.5 fade-in-0 slide-in-from-bottom-1"
+          className="absolute top-full right-0 z-50 mt-2 w-64 animate-in rounded-xl border border-border bg-card p-1.5 shadow-lg fade-in-0 slide-in-from-bottom-1"
         >
           {/* User Profile Header */}
           <div className="border-b border-border px-3 py-2.5">
@@ -111,7 +117,7 @@ export function UserMenu() {
               onClick={() => setOpen(false)}
               className="flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
-              <User className="size-3.5 text-muted-foreground" />
+              <UserIcon className="size-3.5 text-muted-foreground" />
               <span>Profile & Account</span>
             </Link>
             <Link
@@ -120,7 +126,7 @@ export function UserMenu() {
               onClick={() => setOpen(false)}
               className="flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
-              <Settings className="size-3.5 text-muted-foreground" />
+              <GearIcon className="size-3.5 text-muted-foreground" />
               <span>Cluster Settings</span>
             </Link>
             <a
@@ -132,10 +138,10 @@ export function UserMenu() {
               className="flex items-center justify-between px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               <div className="flex items-center gap-2.5">
-                <BookOpen className="size-3.5 text-muted-foreground" />
+                <BookOpenIcon className="size-3.5 text-muted-foreground" />
                 <span>Documentation</span>
               </div>
-              <ExternalLink className="size-3 text-muted-foreground/60" />
+              <ArrowSquareOutIcon className="size-3 text-muted-foreground/60" />
             </a>
           </div>
 
@@ -148,7 +154,7 @@ export function UserMenu() {
               disabled={isLoggingOut}
               className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
             >
-              <LogOut className="size-3.5" />
+              <SignOutIcon className="size-3.5" />
               <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>
             </button>
           </div>

@@ -171,6 +171,13 @@ test.describe("Authenticated dashboard", () => {
               locations: ["s3"],
               failedAt: ago(1),
             },
+            {
+              serviceId: "c",
+              serviceName: "redis",
+              projectId: "p",
+              state: "none",
+              scheduled: false,
+            },
           ],
         },
       })
@@ -178,14 +185,46 @@ test.describe("Authenticated dashboard", () => {
     await page.goto("/")
     const card = page.getByRole("region", { name: "Backups" })
     await expect(card.getByRole("listitem")).toHaveText([
-      /Cluster snapshot.*5h ago.*S3 upload failed.*This server/,
-      /postgres.*3d ago.*Failed 1h ago.*S3/,
-      /analytics.*2h ago.*S3/,
+      /Cluster snapshot.*5h ago.*S3 upload failed/,
+      /postgres.*3d ago.*Failed 1h ago/,
+      "1 service up to date",
+      "1 service never backed up",
     ])
     await expect(page.getByText("Backups need attention")).toBeVisible()
     await expect(card.getByText("No backup schedule")).toBeHidden()
     await card.getByRole("link", { name: "Settings" }).click()
     await expect(page).toHaveURL(/\/settings#backups$/)
+  })
+
+  test("activity is exactly as tall as the nodes, however long it is", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.route("**/api/v1/audit-logs**", (route) =>
+      route.fulfill({
+        json: Array.from({ length: 30 }, (_, i) => ({
+          id: `aud-${i}`,
+          actor: { id: "u", name: "operator", email: "" },
+          action: "deploy_service",
+          targetType: "service",
+          targetId: "s",
+          targetName: "storefront-api",
+          ipAddress: "",
+          timestamp: new Date(Date.now() - i * 3_600_000).toISOString(),
+        })),
+      })
+    )
+    await page.goto("/")
+    const activity = page.getByRole("region", { name: "Recent activity" })
+    await expect(activity.getByRole("listitem")).toHaveCount(20)
+    const panel = await activity.locator("> div").last().boundingBox()
+    const nodes = await page
+      .getByRole("region", { name: /^Nodes/ })
+      .locator("> div")
+      .last()
+      .boundingBox()
+    expect(panel!.y).toBeCloseTo(nodes!.y, 0)
+    expect(panel!.height).toBeCloseTo(nodes!.height, 0)
   })
 
   test("says so when no backup schedule is set", async ({ page }) => {

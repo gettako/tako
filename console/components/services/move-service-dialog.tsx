@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { ArrowsLeftRightIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
@@ -103,7 +104,12 @@ export function MoveServiceDialog({
     >
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Move {service.name} to another project</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <ArrowsLeftRightIcon className="size-4 shrink-0 text-primary" />
+            <span className="min-w-0 break-words">
+              Move {service.name} to another project
+            </span>
+          </DialogTitle>
           <DialogDescription className="text-xs">
             Only the grouping changes. The container keeps running and serving,
             and its domains, volumes and deployment history stay as they are.
@@ -118,7 +124,6 @@ export function MoveServiceDialog({
             placeholder={
               options.length === 0 ? "No other project" : "Choose a project"
             }
-            searchPlaceholder="Search projects"
             disabled={options.length === 0}
             aria-label="Target project"
           />

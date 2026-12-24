@@ -3,13 +3,15 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import {
-  AlertCircleIcon,
   CheckIcon,
+  CircleNotchIcon,
   CopyIcon,
+  EyeIcon,
+  EyeSlashIcon,
   FingerprintIcon,
-  Loader2Icon,
   TerminalIcon,
-} from "lucide-react"
+  WarningCircleIcon,
+} from "@phosphor-icons/react"
 import { cn } from "cn"
 import { z } from "zod"
 
@@ -47,6 +49,8 @@ const loginSchema = z.object({
     .min(8, "Password must be at least 8 characters."),
 })
 
+const CONTROL = "h-12 rounded-xl text-[15px] md:text-[15px]"
+
 export function LoginForm({
   className,
   ...props
@@ -63,6 +67,7 @@ export function LoginForm({
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [formError, setFormError] = React.useState<string | null>(null)
   const [isPasskeyLoading, setIsPasskeyLoading] = React.useState(false)
+  const [showPassword, setShowPassword] = React.useState(false)
   const [passkeyError, setPasskeyError] = React.useState<string | null>(null)
 
   const resetCommand = `tako user reset-password ${email.trim() || "<email>"}`
@@ -155,7 +160,7 @@ export function LoginForm({
       >
         <FieldGroup className="gap-4">
           <div className="flex flex-col items-center gap-1 text-center">
-            <h1 className="text-xl leading-7 font-bold">
+            <h1 className="text-2xl leading-8 font-medium">
               {requiresTwoFactor ? "Two-Factor Authentication" : "Sign in"}
             </h1>
             <p className="text-sm text-balance text-muted-foreground">
@@ -170,7 +175,7 @@ export function LoginForm({
               role="alert"
               className="flex items-center gap-2 border border-destructive/20 bg-destructive/10 p-3 text-xs font-medium text-destructive"
             >
-              <AlertCircleIcon className="size-4 shrink-0" />
+              <WarningCircleIcon className="size-4 shrink-0" />
               <span>{formError}</span>
             </div>
           )}
@@ -191,7 +196,10 @@ export function LoginForm({
                     setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                     setFormError(null)
                   }}
-                  className="text-center font-mono text-base font-bold tracking-widest"
+                  className={cn(
+                    CONTROL,
+                    "text-center font-mono text-base tracking-widest"
+                  )}
                   required
                 />
               </Field>
@@ -199,11 +207,11 @@ export function LoginForm({
                 <Button
                   type="submit"
                   disabled={isSubmitting || totpCode.length !== 6}
-                  className="w-full"
+                  className={cn(CONTROL, "w-full")}
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2Icon className="mr-2 size-4 animate-spin" />
+                      <CircleNotchIcon className="mr-2 size-4 animate-spin" />
                       Verifying...
                     </>
                   ) : (
@@ -233,6 +241,8 @@ export function LoginForm({
                 <Input
                   id="email"
                   type="email"
+                  autoComplete="email"
+                  className={cn(CONTROL, "px-4")}
                   placeholder="foo@example.com"
                   value={email}
                   onChange={(e) => {
@@ -256,26 +266,44 @@ export function LoginForm({
                   <button
                     type="button"
                     onClick={() => setIsResetDialogOpen(true)}
-                    className="ml-auto text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                    className="ml-auto text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none"
                   >
                     Forgot your password?
                   </button>
                 </div>
-                <Input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value)
-                    clearError("password")
-                    setFormError(null)
-                  }}
-                  aria-invalid={Boolean(errors.password)}
-                  aria-describedby={
-                    errors.password ? "login-password-error" : undefined
-                  }
-                  required
-                />
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    className={cn(CONTROL, "pr-12 pl-4")}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value)
+                      clearError("password")
+                      setFormError(null)
+                    }}
+                    aria-invalid={Boolean(errors.password)}
+                    aria-describedby={
+                      errors.password ? "login-password-error" : undefined
+                    }
+                    required
+                  />
+                  <button
+                    type="button"
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    onClick={() => setShowPassword((shown) => !shown)}
+                    className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? (
+                      <EyeSlashIcon className="size-4" />
+                    ) : (
+                      <EyeIcon className="size-4" />
+                    )}
+                  </button>
+                </div>
                 <FieldError id="login-password-error" className="text-xs">
                   {errors.password}
                 </FieldError>
@@ -284,11 +312,11 @@ export function LoginForm({
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full"
+                  className={cn(CONTROL, "w-full")}
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2Icon className="mr-2 size-4 animate-spin" />
+                      <CircleNotchIcon className="mr-2 size-4 animate-spin" />
                       Signing in...
                     </>
                   ) : (
@@ -296,17 +324,19 @@ export function LoginForm({
                   )}
                 </Button>
               </Field>
-              <FieldSeparator>Or continue with</FieldSeparator>
+              <FieldSeparator className="*:data-[slot=field-separator-content]:bg-[var(--tk-panel-frame)]">
+                Or continue with
+              </FieldSeparator>
               <Field>
                 <Button
                   variant="outline"
                   type="button"
                   onClick={handlePasskeyLogin}
                   disabled={isSubmitting || isPasskeyLoading}
-                  className="w-full"
+                  className={cn(CONTROL, "w-full")}
                 >
                   {isPasskeyLoading ? (
-                    <Loader2Icon className="mr-2 size-4 animate-spin" />
+                    <CircleNotchIcon className="mr-2 size-4 animate-spin" />
                   ) : (
                     <FingerprintIcon className="mr-2 size-4" />
                   )}

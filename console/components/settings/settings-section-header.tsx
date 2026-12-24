@@ -1,11 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { LucideIcon } from "lucide-react"
+import { type Icon } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
 
 export interface SettingsSectionHeaderProps {
-  icon?: LucideIcon
+  icon?: Icon
   title: string
   description?: string
   badge?: React.ReactNode

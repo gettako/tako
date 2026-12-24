@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { ArrowsLeftRightIcon } from "@phosphor-icons/react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 
 import { DomainDnsWarning } from "@/components/nodes/domain-dns-warning"
@@ -66,7 +67,12 @@ export function MoveNodeDialog({
     >
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Move {service.name} to another node</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <ArrowsLeftRightIcon className="size-4 shrink-0 text-primary" />
+            <span className="min-w-0 break-words">
+              Move {service.name} to another node
+            </span>
+          </DialogTitle>
           <DialogDescription className="text-xs">
             Tako deploys it on the new node and waits until it is healthy, then
             removes it from {currentName}. If that deploy fails, it keeps
@@ -87,7 +93,6 @@ export function MoveNodeDialog({
               placeholder={
                 options.length === 0 ? "No other node" : "Choose a node"
               }
-              searchPlaceholder="Search nodes"
               disabled={options.length === 0 || move.isPending}
               aria-label="Target node"
             />

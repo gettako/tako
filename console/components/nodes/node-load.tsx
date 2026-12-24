@@ -15,9 +15,9 @@ function barTone(percent: number): string {
 
 export function Meter({ percent }: { percent: number }) {
   return (
-    <div className="h-1 w-full overflow-hidden bg-border">
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
       <div
-        className={cn("h-full", barTone(percent))}
+        className={cn("h-full rounded-full", barTone(percent))}
         style={{ width: `${Math.min(percent, 100)}%` }}
       />
     </div>

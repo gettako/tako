@@ -317,11 +317,14 @@ test("a metrics range without points is shown empty", async ({ page }) => {
   await mockApi(page)
   await answerOn(page, "GET", "**/api/v1/services/*/metrics?*range=6h*", [])
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  const current = page.getByText("Current", { exact: true }).locator("..")
-  await expect(current).toContainText("14.5")
+  const metrics = page.getByRole("region", {
+    name: "Resource Utilization Trend",
+  })
+  await expect(metrics).toContainText("14.5%")
   await page.getByRole("button", { name: "6h", exact: true }).click()
   await expect(page.getByText("No metrics in this range.")).toBeVisible()
-  await expect(current).not.toContainText(/\d/)
+  await expect(metrics).not.toContainText("14.5%")
+  await expect(metrics.locator("svg")).toHaveCount(0)
 })
 
 // #337: a Compose file sets its own policy, and the server does not send it.
@@ -447,9 +450,13 @@ test("a service without a memory limit states none", async ({ page }) => {
     }))
   )
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  await page.getByRole("button", { name: "Memory", exact: true }).click()
-  await page.locator("svg rect.cursor-crosshair").last().hover()
-  await expect(page.getByText("Memory: 300 MB", { exact: true })).toBeVisible()
+  const metrics = page.getByRole("region", {
+    name: "Resource Utilization Trend",
+  })
+  await expect(metrics.getByText("300 MB", { exact: true })).toBeVisible()
+  // The scale ends at what was used, not at a limit nobody set.
+  await expect(metrics.locator("svg").nth(1)).toContainText("300")
+  await expect(metrics).not.toContainText("1024")
 
   await page.getByRole("button", { name: "Service Settings" }).click()
   await page.getByRole("button", { name: /CPU & Memory/ }).click()

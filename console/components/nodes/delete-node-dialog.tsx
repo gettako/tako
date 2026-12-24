@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AlertTriangle, Trash2 } from "lucide-react"
+import { TrashIcon, WarningIcon } from "@phosphor-icons/react"
 
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
@@ -78,7 +78,7 @@ export function DeleteNodeDialog({
           <>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-amber-500">
-                <AlertTriangle className="size-4 shrink-0" />
+                <WarningIcon className="size-4 shrink-0" />
                 <span>Cannot Delete Master Node</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
@@ -129,7 +129,7 @@ export function DeleteNodeDialog({
           <>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-destructive">
-                <Trash2 className="size-4 shrink-0" />
+                <TrashIcon className="size-4 shrink-0" />
                 <span>Confirm Node Removal</span>
               </DialogTitle>
               <DialogDescription className="text-xs">

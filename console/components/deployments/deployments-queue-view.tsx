@@ -4,44 +4,34 @@ import * as React from "react"
 import Link from "next/link"
 import type { Route } from "next"
 import {
-  AlertTriangle,
-  Ban,
-  Clock,
-  GitBranch,
-  GitCommit,
-  Loader2,
-  RefreshCw,
-  Search,
-  Server,
-} from "lucide-react"
+  ArrowsClockwiseIcon,
+  CircleNotchIcon,
+  ClockIcon,
+  GitBranchIcon,
+  GitCommitIcon,
+  HardDrivesIcon,
+  ProhibitIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
+import {
+  DeploymentDot,
+  DeploymentSource,
+  DeploymentStatusText,
+} from "@/components/deployments/deployment-status"
 import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
   useCancelDeploy,
   useDeploymentQueue,
   useRecentDeployments,
 } from "@/hooks/use-deployments"
 import { formatCommitHash } from "@/lib/adapters"
-import {
-  canCancelDeployment,
-  DEPLOYMENT_STATUS_FILTER_OPTIONS,
-  formatCancelDeploymentError,
-  getDeploymentStatusMeta,
-} from "@/lib/status"
+import { canCancelDeployment, formatCancelDeploymentError } from "@/lib/status"
 import { cn } from "@/lib/utils"
-import {
-  DEPLOYMENT_STATUS,
-  type DeploymentRecord,
-  type DeploymentStatus,
-} from "@/types/platform"
+import type { DeploymentRecord } from "@/types/platform"
 
 export function DeploymentsQueueView() {
-  const [statusFilter, setStatusFilter] = React.useState<
-    "all" | DeploymentStatus
-  >("all")
-  const [searchQuery, setSearchQuery] = React.useState("")
   const [cancellingId, setCancellingId] = React.useState<string | null>(null)
   const [isCancellingAllQueued, setIsCancellingAllQueued] =
     React.useState(false)
@@ -68,28 +58,6 @@ export function DeploymentsQueueView() {
     () => queue.filter((d) => d.rawStatus === "queued"),
     [queue]
   )
-
-  const filteredRecent = React.useMemo(() => {
-    const q = searchQuery.trim().toLowerCase()
-    return recent.filter((dep) => {
-      if (statusFilter !== "all" && dep.status !== statusFilter) return false
-      if (!q) return true
-      const statusMeta = getDeploymentStatusMeta(dep.status)
-      return [
-        dep.serviceName,
-        dep.serviceSlug,
-        dep.projectName,
-        dep.nodeName,
-        dep.commitHash,
-        dep.message,
-        dep.branch,
-        dep.triggerBy,
-        statusMeta.label,
-      ]
-        .filter(Boolean)
-        .some((field) => String(field).toLowerCase().includes(q))
-    })
-  }, [recent, searchQuery, statusFilter])
 
   const handleRefresh = async () => {
     await Promise.all([refetchQueue(), refetchRecent()])
@@ -143,7 +111,7 @@ export function DeploymentsQueueView() {
         description="Monitor active builds, manage the cluster deployment queue, and inspect recent deployments across all services."
         primary={{
           label: "Refresh",
-          icon: RefreshCw,
+          icon: ArrowsClockwiseIcon,
           iconClassName:
             isLoadingQueue || isLoadingRecent
               ? "animate-spin text-primary"
@@ -155,7 +123,7 @@ export function DeploymentsQueueView() {
       />
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-3 gap-px overflow-hidden border border-border bg-border">
+      <div className="tk-metrics grid grid-cols-3 border border-border bg-card">
         <div className="bg-card p-3 sm:p-4">
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Active Builds</span>
@@ -199,7 +167,7 @@ export function DeploymentsQueueView() {
           className="flex items-center justify-between gap-3 border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-500"
         >
           <div className="flex items-center gap-2">
-            <AlertTriangle className="size-4 shrink-0" />
+            <WarningIcon className="size-4 shrink-0" />
             <span>{actionError}</span>
           </div>
           <Button
@@ -236,39 +204,38 @@ export function DeploymentsQueueView() {
               className="gap-1.5 border-rose-500/40 font-mono text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
             >
               {isCancellingAllQueued ? (
-                <Loader2 className="size-3 animate-spin" />
+                <CircleNotchIcon className="size-3 animate-spin" />
               ) : (
-                <Ban className="size-3" />
+                <ProhibitIcon className="size-3" />
               )}
               <span>Cancel All Queued ({queuedItems.length})</span>
             </Button>
           )}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-left text-xs">
-            <thead className="border-b border-border tk-label text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2.5 font-semibold">Service / Project</th>
-                <th className="px-4 py-2.5 font-semibold">Node</th>
-                <th className="px-4 py-2.5 font-semibold">Branch / Commit</th>
-                <th className="px-4 py-2.5 font-semibold">Status</th>
-                <th className="px-4 py-2.5 font-semibold">Started</th>
-                <th className="px-4 py-2.5 text-right font-semibold">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {queue.length === 0 ? (
+        {queue.length === 0 ? (
+          <p className="px-4 py-6 text-sm text-muted-foreground">
+            No active or queued deployments right now.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-xs">
+              <thead className="border-b border-border tk-label text-muted-foreground">
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-8 text-center text-xs text-muted-foreground"
-                  >
-                    No active or queued deployments right now.
-                  </td>
+                  <th className="px-4 py-2.5 font-semibold">
+                    Service / Project
+                  </th>
+                  <th className="px-4 py-2.5 font-semibold">Node</th>
+                  <th className="px-4 py-2.5 font-semibold">Branch / Commit</th>
+                  <th className="px-4 py-2.5 font-semibold">Status</th>
+                  <th className="px-4 py-2.5 font-semibold">Started</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">
+                    Action
+                  </th>
                 </tr>
-              ) : (
-                queue.map((dep) => {
+              </thead>
+              <tbody className="divide-y divide-border">
+                {queue.map((dep) => {
                   const isQueued = dep.rawStatus === "queued"
                   return (
                     <tr
@@ -290,17 +257,17 @@ export function DeploymentsQueueView() {
                       </td>
                       <td className="px-4 py-3 font-mono text-muted-foreground">
                         <span className="inline-flex items-center gap-1.5">
-                          <Server className="size-3" />
+                          <HardDrivesIcon className="size-3" />
                           {dep.nodeName || dep.nodeId || "-"}
                         </span>
                       </td>
                       <td className="px-4 py-3 font-mono">
                         <div className="flex items-center gap-1.5 text-foreground">
-                          <GitCommit className="size-3 text-muted-foreground" />
+                          <GitCommitIcon className="size-3 text-muted-foreground" />
                           <span>{formatCommitHash(dep.commitHash)}</span>
                         </div>
                         <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                          <GitBranch className="size-3" />
+                          <GitBranchIcon className="size-3" />
                           <span>{dep.branch || "main"}</span>
                         </div>
                       </td>
@@ -314,9 +281,9 @@ export function DeploymentsQueueView() {
                           )}
                         >
                           {isQueued ? (
-                            <Clock className="size-3" />
+                            <ClockIcon className="size-3" />
                           ) : (
-                            <Loader2 className="size-3 animate-spin" />
+                            <CircleNotchIcon className="size-3 animate-spin" />
                           )}
                           <span>
                             {isQueued
@@ -340,9 +307,9 @@ export function DeploymentsQueueView() {
                           className="gap-1 border-rose-500/40 font-mono text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                         >
                           {cancellingId === dep.id ? (
-                            <Loader2 className="size-3 animate-spin" />
+                            <CircleNotchIcon className="size-3 animate-spin" />
                           ) : (
-                            <Ban className="size-3" />
+                            <ProhibitIcon className="size-3" />
                           )}
                           <span>
                             {isQueued ? "Cancel Queue" : "Kill Build"}
@@ -351,173 +318,102 @@ export function DeploymentsQueueView() {
                       </td>
                     </tr>
                   )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      {/* Recent Deployments Across Cluster */}
       <div className="tk-enter overflow-hidden border border-border bg-card">
-        <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-foreground">
-              Recent Deployments
-            </h2>
-            <span className="border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
-              {filteredRecent.length}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <fieldset
-              aria-label="Filter recent deployments by status"
-              className="order-2 flex max-w-full min-w-0 basis-full [scrollbar-width:none] items-center overflow-x-auto border border-border bg-background p-0.5 font-mono text-xs sm:order-first sm:basis-auto [&::-webkit-scrollbar]:hidden"
-            >
-              {DEPLOYMENT_STATUS_FILTER_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setStatusFilter(opt.value)}
-                  aria-pressed={statusFilter === opt.value}
-                  className={cn(
-                    "shrink-0 px-2 py-1 whitespace-nowrap transition-colors",
-                    statusFilter === opt.value
-                      ? "bg-muted font-semibold text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </fieldset>
-
-            <div className="relative order-1 flex min-w-0 flex-1 items-center sm:flex-none">
-              <Search className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search service, commit..."
-                className="h-8 w-full pl-8 text-xs sm:w-48"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-xs">
-            <thead className="border-b border-border tk-label text-muted-foreground">
+        <h2 className="border-b border-border px-4 py-3 text-sm font-medium text-foreground">
+          Recent Deployments
+        </h2>
+        <table className="w-full text-left text-xs">
+          <thead className="border-b border-border tk-label text-muted-foreground">
+            <tr>
+              <th className="w-full px-4 py-2.5 md:w-1/3">Service</th>
+              <th className="hidden px-4 py-2.5 md:table-cell">Deployment</th>
+              <th className="hidden px-4 py-2.5 sm:table-cell">Started</th>
+              <th className="hidden px-4 py-2.5 sm:table-cell">Duration</th>
+              <th className="px-4 py-2.5">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {recent.length === 0 ? (
               <tr>
-                <th className="px-4 py-2.5 font-semibold">Service</th>
-                <th className="px-4 py-2.5 font-semibold">Commit / Message</th>
-                <th className="px-4 py-2.5 font-semibold">Status</th>
-                <th className="px-4 py-2.5 font-semibold">Started</th>
-                <th className="px-4 py-2.5 font-semibold">Duration</th>
-                <th className="px-4 py-2.5 text-right font-semibold">Action</th>
+                <td
+                  colSpan={5}
+                  className="px-4 py-8 text-center text-muted-foreground"
+                >
+                  {isLoadingRecent ? "Loading..." : "No deployments yet."}
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filteredRecent.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-8 text-center text-xs text-muted-foreground"
-                  >
-                    No deployments match the current filter.
-                  </td>
-                </tr>
-              ) : (
-                filteredRecent.map((dep) => {
-                  const statusMeta = getDeploymentStatusMeta(dep.status)
-                  const cancellable = canCancelDeployment(dep)
-                  return (
-                    <tr
-                      key={dep.id}
-                      className="transition-colors hover:bg-muted/20"
-                    >
-                      <td className="px-4 py-3">
+            ) : (
+              recent.map((dep) => (
+                <tr
+                  key={dep.id}
+                  className="relative transition-colors hover:bg-muted/20"
+                >
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <DeploymentDot status={dep.status} />
+                      <div className="min-w-0">
+                        {/* The link covers the row. */}
                         <Link
                           href={serviceHref(dep)}
-                          className="font-semibold text-foreground hover:text-primary hover:underline"
+                          className="text-sm font-medium break-words text-foreground after:absolute after:inset-0"
                         >
                           {dep.serviceName || dep.serviceSlug || dep.serviceId}
                         </Link>
-                        {dep.projectName && (
-                          <div className="font-mono text-xs text-muted-foreground">
-                            {dep.projectName}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2 font-mono">
-                          <span className="border border-border bg-muted/40 px-1.5 py-0.5 text-xs font-semibold">
-                            {formatCommitHash(dep.commitHash)}
-                          </span>
-                          <span className="max-w-xs truncate text-foreground">
-                            {dep.message}
-                          </span>
+                        <div className="mt-0.5 flex flex-wrap gap-x-3 text-muted-foreground">
+                          <DeploymentStatusText status={dep.status} />
+                          {dep.projectName && <span>{dep.projectName}</span>}
+                          <span className="sm:hidden">{dep.startedAt}</span>
                         </div>
-                        <div className="mt-0.5 font-mono text-xs text-muted-foreground">
-                          {dep.branch || "main"} • by {dep.triggerBy}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1.5 border px-2.5 py-0.5 font-mono text-xs font-medium",
-                            statusMeta.badgeClass
-                          )}
-                        >
-                          {dep.status === DEPLOYMENT_STATUS.BUILDING ? (
-                            <Loader2 className="size-3 animate-spin" />
-                          ) : (
-                            <span
-                              className={cn("size-1.5", statusMeta.dotClass)}
-                            />
-                          )}
-                          <span>{statusMeta.label}</span>
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-muted-foreground">
-                        {dep.startedAt}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-muted-foreground">
-                        {dep.duration}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {cancellable ? (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            disabled={cancellingId === dep.id}
-                            onClick={() => handleCancelOne(dep)}
-                            className="gap-1 border-rose-500/40 font-mono text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
-                          >
-                            {cancellingId === dep.id ? (
-                              <Loader2 className="size-3 animate-spin" />
-                            ) : (
-                              <Ban className="size-3" />
-                            )}
-                            <span>Cancel</span>
-                          </Button>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="hidden w-1/2 max-w-0 px-4 py-3 md:table-cell">
+                    <p className="truncate text-foreground" title={dep.message}>
+                      {dep.message}
+                    </p>
+                    <div className="mt-0.5 flex flex-wrap gap-x-3 text-muted-foreground">
+                      <DeploymentSource dep={dep} />
+                    </div>
+                  </td>
+                  <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground sm:table-cell">
+                    {dep.startedAt}
+                  </td>
+                  <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">
+                    {dep.duration}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {canCancelDeployment(dep) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={cancellingId === dep.id}
+                        onClick={() => handleCancelOne(dep)}
+                        className="relative z-10 gap-1 border-rose-500/40 text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+                      >
+                        {cancellingId === dep.id ? (
+                          <CircleNotchIcon className="size-3 animate-spin" />
                         ) : (
-                          <Link
-                            href={serviceHref(dep)}
-                            className="font-mono text-xs text-primary hover:underline"
-                          >
-                            Inspect
-                          </Link>
+                          <ProhibitIcon className="size-3" />
                         )}
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                        Cancel
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   )

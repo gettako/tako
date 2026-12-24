@@ -130,7 +130,7 @@ function deriveStepsFromLogs(
     return {
       name: step.name,
       status: "running",
-      duration: "in progress...",
+      duration: "running",
       startedAt,
       description,
     }
@@ -184,7 +184,7 @@ export function generateStepsForDeployment(
         idx === 0
           ? DEPLOYMENT_STEP_STATUS.RUNNING
           : DEPLOYMENT_STEP_STATUS.PENDING,
-      duration: idx === 0 ? "in progress..." : "pending",
+      duration: idx === 0 ? "running" : "pending",
       description:
         step.name === "Deploy"
           ? `Container instantiation on node ${targetNodeId}`

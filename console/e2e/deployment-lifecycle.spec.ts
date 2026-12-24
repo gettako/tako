@@ -282,15 +282,13 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
     await page.getByRole("button", { name: /Refresh/i }).click()
 
     await expect(page.getByText("Release v1.1.0").first()).toBeVisible()
-    await expect(
-      page.getByRole("button", { name: "Deployment status: Superseded" })
-    ).toBeVisible()
+    await expect(page.getByRole("row", { name: /Superseded/ })).toBeVisible()
 
     // Filter by Superseded and inspect logs
     await page
-      .getByRole("group", { name: "Filter deployments by status" })
-      .getByRole("button", { name: "Superseded" })
+      .getByRole("combobox", { name: "Filter deployments by status" })
       .click()
+    await page.getByRole("option", { name: "Superseded" }).click()
     await expect(page.getByText("Initial release v1.0.0").first()).toBeVisible()
 
     await page
@@ -310,9 +308,9 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
 
     await expect.poll(() => rollbackCalledId).toBe("dep-e2e-1")
     await page
-      .getByRole("group", { name: "Filter deployments by status" })
-      .getByRole("button", { name: "All" })
+      .getByRole("combobox", { name: "Filter deployments by status" })
       .click()
+    await page.getByRole("option", { name: "All statuses" }).click()
     await expect(page.getByText("Rollback to 9c7028d").first()).toBeVisible()
   })
 

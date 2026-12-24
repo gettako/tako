@@ -16,7 +16,7 @@ test.describe("Login", () => {
     await expect(page.getByText("Email is required.")).toBeVisible()
 
     await page.getByLabel("Email").fill("not-an-email")
-    await page.getByLabel("Password").fill("short")
+    await page.getByLabel("Password", { exact: true }).fill("short")
     await page
       .getByRole("button", { name: /sign in|login/i })
       .first()
@@ -29,7 +29,7 @@ test.describe("Login", () => {
     await page.goto("/login")
 
     await page.getByLabel("Email").fill(MOCK_USER.email)
-    await page.getByLabel("Password").fill("wrong-password")
+    await page.getByLabel("Password", { exact: true }).fill("wrong-password")
     await page
       .getByRole("button", { name: /sign in|login/i })
       .first()
@@ -44,7 +44,9 @@ test.describe("Login", () => {
     await page.goto("/login")
 
     await page.getByLabel("Email").fill(MOCK_USER.email)
-    await page.getByLabel("Password").fill("correct-horse-battery")
+    await page
+      .getByLabel("Password", { exact: true })
+      .fill("correct-horse-battery")
     await page
       .getByRole("button", { name: /sign in|login/i })
       .first()

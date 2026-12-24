@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Check } from "lucide-react"
+import { CheckIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 
@@ -15,14 +15,14 @@ export function Checkbox({
     <span className={cn("relative inline-flex size-4 shrink-0", className)}>
       <input
         type={type}
-        className="peer size-full cursor-pointer appearance-none border border-muted-foreground bg-background transition-colors outline-none checked:border-primary checked:bg-primary focus-visible:border-ring checked:focus-visible:border-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="peer size-full cursor-pointer appearance-none rounded-[5px] border border-muted-foreground bg-background transition-colors outline-none checked:border-primary checked:bg-primary focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring checked:focus-visible:border-foreground disabled:cursor-not-allowed disabled:opacity-50"
         {...props}
       />
       {type === "radio" ? (
-        <span className="pointer-events-none absolute inset-[5px] hidden bg-primary-foreground peer-checked:block" />
+        <span className="pointer-events-none absolute inset-[5px] hidden rounded-full bg-primary-foreground peer-checked:block" />
       ) : (
-        <Check
-          strokeWidth={3}
+        <CheckIcon
+          weight="bold"
           className="pointer-events-none absolute inset-0.5 hidden size-3 text-primary-foreground peer-checked:block"
         />
       )}

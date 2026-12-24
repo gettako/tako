@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Tag } from "lucide-react"
+import { TagIcon } from "@phosphor-icons/react"
 
 import { useSystemVersion } from "@/hooks/use-settings"
 import { cn } from "@/lib/utils"
@@ -37,7 +37,7 @@ export function NavVersion({
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <span className="relative shrink-0">
-          <Tag className="size-4" />
+          <TagIcon className="size-4" />
           {isCollapsed && data.updateAvailable && (
             <span className="absolute -top-0.5 -right-0.5 size-1.5 bg-primary" />
           )}
