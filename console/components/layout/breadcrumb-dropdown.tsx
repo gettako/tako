@@ -113,7 +113,7 @@ export function BreadcrumbDropdown({
         <div
           role="menu"
           aria-orientation="vertical"
-          className="absolute top-full left-0 z-50 mt-1 max-w-[320px] min-w-[220px] animate-in border border-border bg-popover p-1 ring-1 ring-black/5 fade-in-0 slide-in-from-bottom-1"
+          className="absolute top-full left-0 z-50 mt-1 max-w-[320px] min-w-[220px] animate-in rounded-xl border border-border bg-popover p-1 shadow-lg ring-1 ring-black/5 fade-in-0 slide-in-from-bottom-1"
         >
           <div className="max-h-60 overflow-y-auto py-0.5">
             {items.map((item) => {

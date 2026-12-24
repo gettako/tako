@@ -6,6 +6,7 @@ import Link from "next/link"
 import { Check, Copy, Server } from "lucide-react"
 
 import { BackupsCard } from "@/components/dashboard/backups-card"
+import { SetupCard } from "@/components/dashboard/setup-card"
 import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
 import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
@@ -87,7 +88,7 @@ function Metric({
     <Link
       href={href}
       className={cn(
-        "flex min-w-0 flex-col gap-1.5 px-4 py-4 transition-colors outline-none hover:bg-muted focus-visible:bg-muted sm:px-5",
+        "flex min-w-0 flex-col gap-1.5 rounded-none px-4 py-4 transition-colors outline-none hover:bg-muted focus-visible:bg-muted sm:px-5",
         className
       )}
     >
@@ -442,6 +443,18 @@ export function DashboardView() {
           ? `${deployingServices.length} deploying`
           : plural(projects.length, "project")
 
+  // Something broken comes before something unfinished.
+  const hasTrouble =
+    failedServices.length > 0 ||
+    unstableServices.length > 0 ||
+    certificateProblems.length > 0
+  const setupCard = isAdmin && (
+    <SetupCard
+      onAddNode={() => setAddNodeOpen(true)}
+      onCreateProject={() => setCreateProjectOpen(true)}
+    />
+  )
+
   return (
     <div className="space-y-6 pb-4">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -474,6 +487,8 @@ export function DashboardView() {
           </Button>
         </div>
       </header>
+
+      {!hasTrouble && setupCard}
 
       <section
         aria-label="Cluster summary"
@@ -524,13 +539,11 @@ export function DashboardView() {
         />
       </section>
 
-      {!hasData && (
+      {!hasData && !isAdmin && (
         <EmptyState
           icon={Server}
           title="No nodes yet"
           description="Connect a node, then create a project to deploy services onto it."
-          actionLabel={isAdmin ? "Connect node" : undefined}
-          onAction={() => setAddNodeOpen(true)}
         />
       )}
 
@@ -580,6 +593,8 @@ export function DashboardView() {
           </ul>
         </section>
       )}
+
+      {hasTrouble && setupCard}
 
       {hasData && (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">

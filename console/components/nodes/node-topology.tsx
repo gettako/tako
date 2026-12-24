@@ -427,7 +427,7 @@ function TopologyCanvas({
       <div
         ref={canvasRef}
         data-testid="topology-canvas"
-        className="relative h-[65dvh] min-h-96 cursor-grab touch-none overflow-clip bg-background select-none active:cursor-grabbing"
+        className="relative h-[58dvh] min-h-96 cursor-grab touch-none overflow-clip bg-background select-none active:cursor-grabbing"
         style={{
           backgroundImage:
             "radial-gradient(var(--border) 1px, transparent 1px)",

@@ -31,7 +31,7 @@ export function ViewModeToggle({
       role="group"
       aria-label="View mode toggle"
       className={cn(
-        "inline-flex items-center border border-border bg-muted/40 p-0.5",
+        "inline-flex items-center rounded-lg border border-border bg-muted p-0.5",
         className
       )}
     >

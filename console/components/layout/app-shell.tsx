@@ -13,6 +13,7 @@ import { MobileNavigation } from "@/components/layout/mobile-navigation"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useDeploymentQueue } from "@/hooks/use-deployments"
 import { buildBreadcrumbs } from "@/lib/breadcrumbs"
+import { cn } from "@/lib/utils"
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -66,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
+    <div className="tk-frame-bg flex h-dvh w-full overflow-hidden text-foreground">
       <AppSidebar isCollapsed={isCollapsed} navBadges={navBadges} />
 
       <MobileNavigation
@@ -76,7 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
 
       {/* Main Content Area */}
-      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--tk-line)] lg:my-2 lg:mr-2 lg:rounded-2xl">
         <AppHeader
           breadcrumbs={breadcrumbs}
           isCollapsed={isCollapsed}
@@ -84,13 +85,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
 
         {/* Page Content: Scrollable independent area with stable scrollbar gutter and smooth page transition */}
-        <main className="flex-1 [scrollbar-gutter:stable] overflow-y-auto p-4 pb-28 sm:p-6 lg:px-8 lg:py-6">
+        <main className="flex-1 [scrollbar-gutter:stable] overflow-y-auto rounded-t-2xl bg-[var(--tk-page)] p-5 pb-28 sm:p-6 lg:p-8">
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-            className="w-full"
+            className={cn(
+              "mx-auto w-full",
+              pathname !== "/live" && "max-w-[1440px]"
+            )}
           >
             {children}
           </motion.div>

@@ -151,7 +151,7 @@ export function PageHeader({
       <div className="min-w-0 space-y-1">
         <div className="flex items-center justify-between gap-3 sm:justify-start">
           <div className="flex min-w-0 items-center gap-2.5">
-            <h1 className="text-xl leading-7 font-bold text-foreground">
+            <h1 className="text-xl leading-7 font-medium text-foreground">
               {title}
             </h1>
             {status && (

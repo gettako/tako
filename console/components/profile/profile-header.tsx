@@ -62,7 +62,7 @@ export function ProfileHeader() {
             disabled={avatarBusy}
             onClick={() => fileRef.current?.click()}
             aria-label="Change profile image"
-            className="group relative size-16 border border-border outline-none focus-visible:border-ring"
+            className="group relative size-16 rounded-full border border-border outline-none focus-visible:border-ring"
           >
             <UserAvatar
               id={currentUser.id}
@@ -73,7 +73,7 @@ export function ProfileHeader() {
             />
             <span
               className={cn(
-                "absolute inset-0 flex items-center justify-center bg-background/90 text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:inset-auto pointer-coarse:right-0 pointer-coarse:bottom-0 pointer-coarse:size-5 pointer-coarse:opacity-100",
+                "absolute inset-0 flex items-center justify-center rounded-full bg-background/90 text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:inset-auto pointer-coarse:right-0 pointer-coarse:bottom-0 pointer-coarse:size-5 pointer-coarse:opacity-100",
                 avatarBusy && "opacity-100"
               )}
             >

@@ -1,224 +1,218 @@
 ---
 version: alpha
 name: Tako
-description: High-performance edge infrastructure, agent telemetry, and self-hosted control plane design system.
+description: Console for a self-hosted deploy platform. A navy frame holds one light, rounded sheet with framed white panels.
 colors:
-  primary: "#c7512f"
+  primary: "#1c398e"
   on-primary: "#ffffff"
-  primary-container: "#a93f22"
-  primary-tint: "#fbeee9"
-  primary-dark: "#e07856"
-  secondary: "#171412"
-  on-secondary: "#faf7f5"
-  tertiary: "#2f7050"
-  on-tertiary: "#ffffff"
-  neutral: "#020617"
-  neutral-light: "#ffffff"
-  surface: "#faf7f5"
-  surface-muted: "#0f172a"
-  border: "#e7dfda"
-  muted: "#6b625c"
-  destructive: "#b42318"
-  on-destructive: "#ffffff"
+  primary-tint: "#e9ecf5"
+  frame: "#172e73"
+  on-frame: "#d5ddf2"
+  page: "#edf0f3"
+  panel: "#ffffff"
+  panel-frame: "#f8fafc"
+  line: "#dfe3e8"
+  text: "#314158"
+  text-muted: "#566379"
+  ok: "#2f7050"
+  warn: "#8f6200"
+  danger: "#b42318"
+  on-danger: "#ffffff"
+  brand: "#ff552e"
+  dark:
+    primary: "#8ba4e0"
+    on-primary: "#0b0b0c"
+    primary-tint: "#262c3b"
+    frame: "#0b1226"
+    on-frame: "#b9c4e0"
+    page: "#121316"
+    panel: "#1c1d1f"
+    panel-frame: "#17181a"
+    line: "#343537"
+    text: "#f5f6f6"
+    text-muted: "#a6a7a9"
+    ok: "#6fb592"
+    warn: "#d7a550"
+    danger: "#f97066"
 typography:
-  headline-display:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 48px
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: -0.03em
-  headline-lg:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 32px
-    fontWeight: 600
-    lineHeight: 1.2
-    letterSpacing: -0.02em
-  headline-md:
-    fontFamily: Plus Jakarta Sans
+  heading-md:
+    fontFamily: Inter
     fontSize: 24px
-    fontWeight: 600
-    lineHeight: 1.25
-    letterSpacing: -0.01em
-  body-lg:
+    fontWeight: 500
+    lineHeight: 1.33
+    letterSpacing: -0.6px
+  heading-sm:
     fontFamily: Inter
     fontSize: 18px
-    fontWeight: 400
-    lineHeight: 1.6
+    fontWeight: 500
+    lineHeight: 1.56
+    letterSpacing: 0.2px
   body-md:
-    fontFamily: Inter
-    fontSize: 16px
-    fontWeight: 400
-    lineHeight: 1.5
-  body-sm:
     fontFamily: Inter
     fontSize: 14px
     fontWeight: 400
-    lineHeight: 1.4
-  label-caps:
-    fontFamily: Iosevka
+    lineHeight: 1.43
+    letterSpacing: 0.2px
+  label:
+    fontFamily: Inter
     fontSize: 12px
     fontWeight: 500
-    lineHeight: 1
-    letterSpacing: 0.08em
-  telemetry-code:
+    lineHeight: 1.33
+    letterSpacing: 0.2px
+  code:
     fontFamily: Iosevka
-    fontSize: 13px
+    fontSize: 12.5px
     fontWeight: 400
-    lineHeight: 1.4
+    lineHeight: 1.44
+    letterSpacing: 0px
 rounded:
-  none: 0px
+  sm: 7px
+  md: 9px
+  lg: 11px
+  xl: 15px
+  full: 9999px
 spacing:
-  xs: 4px
-  sm: 8px
+  xxs: 4px
+  xs: 8px
+  sm: 12px
   md: 16px
-  lg: 24px
-  xl: 32px
-  2xl: 48px
-  3xl: 64px
+  lg: 20px
+  xl: 24px
+motion:
+  fast:
+    duration: 120ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  base:
+    duration: 180ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  slow:
+    duration: 240ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
 components:
   button-primary:
+    typography: "{typography.body-md}"
+    textColor: "{colors.on-primary}"
     backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    rounded: "{rounded.none}"
-    padding: 12px
-    height: 40px
-  button-primary-hover:
-    backgroundColor: "{colors.primary-container}"
-    textColor: "{colors.on-primary}"
-  button-secondary:
-    backgroundColor: "{colors.secondary}"
-    textColor: "{colors.on-secondary}"
-    rounded: "{rounded.none}"
-    padding: 12px
-    height: 40px
-  button-destructive:
-    backgroundColor: "{colors.destructive}"
-    textColor: "{colors.on-destructive}"
-    rounded: "{rounded.none}"
-    padding: 12px
-    height: 40px
-  input-field:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.on-secondary}"
-    rounded: "{rounded.none}"
-    padding: 10px
-    height: 40px
-  telemetry-badge:
-    backgroundColor: "{colors.surface-muted}"
-    textColor: "{colors.tertiary}"
-    rounded: "{rounded.none}"
-    padding: 4px
-  card-panel:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.on-secondary}"
-    rounded: "{rounded.none}"
-    padding: 24px
-  card-ground-dark:
-    backgroundColor: "{colors.neutral}"
-    textColor: "{colors.on-secondary}"
-    rounded: "{rounded.none}"
-    padding: 24px
-  card-ground-light:
-    backgroundColor: "{colors.neutral-light}"
-    textColor: "{colors.secondary}"
-    rounded: "{rounded.none}"
-    padding: 24px
+    rounded: "{rounded.md}"
+    height: 36px
+  button-primary-dark:
+    textColor: "{colors.dark.on-primary}"
+    backgroundColor: "{colors.dark.primary}"
+  button-outline:
+    textColor: "{colors.text}"
+    backgroundColor: "{colors.panel}"
+    rounded: "{rounded.md}"
+    height: 36px
+  sidebar:
+    textColor: "{colors.on-frame}"
+    backgroundColor: "{colors.frame}"
+    width: 240px
+  sidebar-dark:
+    textColor: "{colors.dark.on-frame}"
+    backgroundColor: "{colors.dark.frame}"
+  page:
+    textColor: "{colors.text-muted}"
+    backgroundColor: "{colors.page}"
+    rounded: "{rounded.xl}"
+  page-dark:
+    textColor: "{colors.dark.text-muted}"
+    backgroundColor: "{colors.dark.page}"
+  panel:
+    textColor: "{colors.text}"
+    backgroundColor: "{colors.panel}"
+    rounded: "{rounded.lg}"
+  panel-dark:
+    textColor: "{colors.dark.text}"
+    backgroundColor: "{colors.dark.panel}"
+  panel-frame:
+    textColor: "{colors.text}"
+    backgroundColor: "{colors.panel-frame}"
+    rounded: "{rounded.xl}"
+  panel-frame-dark:
+    textColor: "{colors.dark.text}"
+    backgroundColor: "{colors.dark.panel-frame}"
+  selected:
+    textColor: "{colors.primary}"
+    backgroundColor: "{colors.primary-tint}"
+  selected-dark:
+    textColor: "{colors.dark.primary}"
+    backgroundColor: "{colors.dark.primary-tint}"
   divider:
-    backgroundColor: "{colors.border}"
+    backgroundColor: "{colors.line}"
     height: 1px
+  divider-dark:
+    backgroundColor: "{colors.dark.line}"
+    height: 1px
+  status-ok:
+    textColor: "{colors.ok}"
+    backgroundColor: "{colors.panel}"
+  status-ok-dark:
+    textColor: "{colors.dark.ok}"
+    backgroundColor: "{colors.dark.panel}"
+  status-warn:
+    textColor: "{colors.warn}"
+    backgroundColor: "{colors.panel}"
+  status-warn-dark:
+    textColor: "{colors.dark.warn}"
+    backgroundColor: "{colors.dark.panel}"
+  status-danger:
+    textColor: "{colors.danger}"
+    backgroundColor: "{colors.panel}"
+  status-danger-dark:
+    textColor: "{colors.dark.danger}"
+    backgroundColor: "{colors.dark.panel}"
+  button-destructive:
+    textColor: "{colors.on-danger}"
+    backgroundColor: "{colors.danger}"
+  logo:
+    backgroundColor: "{colors.brand}"
 ---
 
 # Tako Design System
 
 ## Overview
 
-Tako is a specialized self-hosted edge infrastructure and real-time agent telemetry platform. Designed for systems engineers, site reliability teams, and backend developers, the visual identity conveys high-precision engineering, calm operational focus, and uncompromised technical clarity.
+The look follows Midone (demo.midone-ui.com/billing), chosen by the owner. A navy frame carries the navigation. The work happens on one light sheet with rounded corners, and panels on that sheet are white with a thin tinted frame around them.
 
-The visual direction draws from the iconic Japanese Tako (octopus) vermilion coral signature, creating a distinctive, energetic identity that contrasts purposefully against dark carbon consoles and emerald telemetry streams. Both dark mode and light mode are first-class, fully supported environments built upon a unified OKLCH and semantic token foundation.
-
-### Visual Dials (antislop calibration)
-
-- **ENERGY (2/3):** Focused and intentional. The interface is clean, utilitarian, and composed without distracting glow effects, saturated full-page gradients, or trend-stacking decorations.
-- **RHYTHM (2/3):** Structured geometric rhythm. Spatial relationships follow explicit 8px and 4px baseline increments, grouping telemetry maps, data grids, and control consoles into cohesive visual containers.
-- **MOTION (1/3):** Restrained and purposeful. Animations are strictly reserved for state transitions, live telemetry pulse lines, and interactive modals. Floating background blobs and template bounce loops are omitted.
+Dials: ENERGY 2, RHYTHM 2, MOTION 1.
 
 ## Colors
 
-Light is pure white with warm neutrals; dark is slate. Tako terracotta is used sparingly: the primary button, the active menu marker, links and the border of a focused control. It never fills large areas.
+Navy is for the frame, the primary button, links and the selected state. The orange of the logo stays in the logo and in the setup drawing.
 
-- **Light:** background and cards `#ffffff`, text `#171412`, muted text `#6b625c`, border `#e7dfda`, hover and table header surface `#faf7f5`.
-- **Dark:** background `#020617` (slate-950), cards and panels `#0f172a` (slate-900), border `#1e293b` (slate-800), text `#f1f5f9`, muted text `#94a3b8`.
-- **Tako:** `#c7512f`, hover `#a93f22`, in dark `#e07856`. The tint `#fbeee9` is only for active or selected states.
-- **Status:** green (ok), yellow (warn) and red `#b42318` (danger) stay separate from Tako and are never swapped with it.
+Green, yellow and red mean ok, warning and danger, and nothing else. An operator has to see a failed service at a glance.
 
-Text pairs meet WCAG AA (4.5:1, 3:1 for large text). The primary button uses dark text in dark mode because white on `#e07856` does not reach 4.5:1.
+Text pairs meet WCAG AA in both themes.
 
 ## Typography
 
-Typography prioritizes legibility, tabular data alignment, and clear visual hierarchy across dense dashboards and configuration panels.
-
-- **Interface Sans (Inter):** Configured via Next.js Font Optimization as `--font-sans`. Used for body copy, table content, form labels, small labels, and interactive button text. Font weights are Regular (400), Medium (500), Semi-Bold (600), and Bold (700).
-- **Headings (Plus Jakarta Sans):** Configured as `--font-heading`, weights 600 and 700, letter-spacing -0.02em. Used for page titles, panel and card titles, and large dashboard numbers, which also use tabular figures.
-- **Telemetry Mono (Iosevka):** Configured as `--font-mono`, self-hosted Iosevka Regular (latin subset, `app/fonts`), never below 12px. Used for agent node IDs, latency readouts, timestamps, IP addresses, terminal logs, and system metrics. Tabular figures and fixed-pitch metrics ensure data tables remain aligned under dynamic updates.
-
-Scale: page title Plus Jakarta Sans 20/28 700; card and panel title 14/20 600; large metric 28px tabular; body Inter 14/20; tables and sidebar Inter 13; meta Inter 12.5 muted; small uppercase label Iosevka 11, tracking 0.08em; log, hash and host Iosevka 12.5/18; buttons Inter 13.5 500. Icons are Lucide, stroke 1.5 up to 16px and 1.75 from 20px.
+Inter for the interface, Iosevka for hosts, hashes and logs. The heaviest weight is 500; size and color carry the hierarchy. Labels are written in sentence case, never in spaced capitals.
 
 ## Layout
 
-Layout architecture combines fluid-responsive containment with structured modular grids.
-
-- **Breakpoint Grid:** Fluid container adaptation spanning mobile (320px+), tablet (768px+), desktop (1024px+), and wide console monitors (1440px+).
-- **Spacing Scale:** Built on an 8px base rhythm with a 4px micro-step (`xs: 4px`, `sm: 8px`, `md: 16px`, `lg: 24px`, `xl: 32px`, `2xl: 48px`, `3xl: 64px`).
-- **Touch & Click Ergonomics:** All interactive buttons, inputs, and triggers satisfy the minimum 44px tap target on mobile and 40px standard target on desktop consoles.
-- **Containment:** Telemetry nodes, topology graphs, and interactive forms reside in contained cards with consistent padding (16px to 24px) and subtle structural borders.
+The sidebar is 240px on the navy frame, 68px collapsed. From 1024px the sheet floats 8px inside the frame. Below that it fills the screen, with a tab bar at the bottom.
 
 ## Elevation & Depth
 
-Everything is flat: no shadows, no gradients, no glow, no blur. Layers are told apart by tone and a 1px border.
+A panel has a hairline border, a 5px tinted frame and a soft shadow. A panel inside a panel has the border only. Menus and dialogs use a larger shadow.
 
 ## Shapes
 
-No radius anywhere (`--tk-radius: 0`): cards, buttons, inputs, badges, dialogs, avatars and status dots are square. Spinners are the only circles.
-
-- **No corner marks or other panel decoration.** Panels are a 1px border on a flat fill.
+Controls 9px, panels 11px inside a 15px frame, chips 7px. Status dots, switches and avatars are round.
 
 ## Motion
 
-Animation explains a change of state and nothing else. One easing, `cubic-bezier(0.2, 0, 0, 1)`; durations 120ms (hover, focus, color), 180ms (dropdown, dialog, tab, panel entrance) and at most 240ms (page and chart transitions). Exit is faster than enter. Only opacity and transform animate. No bounce, spring, parallax or moving backgrounds.
-
-- Panels enter with fade and 4px rise; stagger is 30ms and stops at the sixth.
-- The active menu marker and tab underline slide to the selection.
-- Running deploys pulse their status dot slowly; finished or failed stop and change color. Completed steps draw their check once, 200ms.
-- Chart lines and bars ease over 240ms. Metric numbers show the real value with no count-up.
-- `prefers-reduced-motion` disables all of it.
+Animation explains a change of state. Only opacity and transform move, and `prefers-reduced-motion` turns it off.
 
 ## Components
 
-The system provides consistent token definitions for atomic UI primitives integrated with Tailwind CSS v4 and shadcn UI:
-
-- **Button Primary (`button-primary`):** Tako terracotta background with high-contrast text, 40px height, 12px horizontal padding, and square corners.
-- **Button Secondary (`button-secondary`):** Muted slate/surface background with neutral foreground, ideal for cancellation, secondary navigation, and filter toggles.
-- **Button Destructive (`button-destructive`):** Deep crimson action surface for deleting nodes, dropping tokens, or terminating agent tunnels.
-- **Input Field (`input-field`):** Dark/light adaptable surface with visible 1px borders, a focus state that changes the border color to `ring` without making it thicker, and consistent 40px height for keyboard navigation.
-- **Telemetry Badge (`telemetry-badge`):** Compact status chip with emerald text for live heartbeat verification, latency reporting, and operational readiness.
-- **Card Panel (`card-panel`):** Primary elevated container for metrics, geographic maps, and telemetry lists.
-- **Divider (`divider`):** 1px structural boundary marker separating headers, rows, and navigation sections.
+- **Setup card:** the first panel of the dashboard until the cluster is set up. Finished steps are crossed out, the next one is highlighted and has the only button. The drawing on the right shows what the next step switches on. Every step is read from the cluster; none is ticked by hand.
+- **Focus:** a 2px outline outside the control.
 
 ## Do's and Don'ts
 
-### Do's
-
-- Do use the Tako electric tangerine coral (`#ff552e`) for primary interactive controls and key action triggers.
-- Do reserve emerald strictly for live telemetry health, active packet streams, and low-latency status.
-- Do display real telemetry figures or explicit honest placeholders (`[LIVE METRIC]`, `[REAL DATA]`) rather than fabricated marketing statistics.
-- Do ensure both light mode and dark mode are tested, fully readable, and verified for WCAG AA compliance.
-- Do provide distinct empty, loading, and error states for all telemetry and data-driven views.
-- Do keep copy concise, technical, and direct.
-
-### Don'ts
-
-- Don't use em dashes in UI text, headings, or error messages (use commas, colons, hyphens, or parentheses).
-- Don't stack multiple decorative trends (avoid simultaneous glassmorphism, mesh gradients, glowing borders, and floating blur orbs).
-- Don't create non-functional buttons or navigation links to unbuilt sections.
-- Don't fabricate fake user testimonials, invented security badges, or unverified claims.
-- Don't mix mismatched corner radiuses on adjacent components within the same card.
+- Do show real figures, or say that there are none.
+- Do give every view an empty, a loading and an error state.
+- Don't use em dashes in interface text.
+- Don't add a second line that repeats the first.
+- Don't put a panel frame around a panel that is already inside one.

@@ -91,7 +91,7 @@ export function NodesView() {
           />
         </div>
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="font-mono text-xs text-muted-foreground">
             Showing {filteredNodes.length} of {nodes.length} nodes
           </span>

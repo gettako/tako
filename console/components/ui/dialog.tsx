@@ -31,7 +31,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/10 duration-120 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:duration-120 data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-black/40 duration-120 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:duration-120 data-closed:fade-out-0",
         className
       )}
       {...props}
@@ -54,7 +54,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed inset-0 z-50 m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto border border-border bg-popover p-6 text-sm text-popover-foreground duration-[160ms] outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-1 data-closed:animate-out data-closed:duration-120 data-closed:fade-out-0",
+          "fixed inset-0 z-50 m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto rounded-2xl border border-border bg-popover p-6 text-sm text-popover-foreground shadow-lg duration-[160ms] outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-1 data-closed:animate-out data-closed:duration-120 data-closed:fade-out-0",
           className
         )}
         {...props}
@@ -121,7 +121,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("font-heading text-sm leading-5 font-semibold", className)}
+      className={cn("text-lg leading-7 font-semibold", className)}
       {...props}
     />
   )

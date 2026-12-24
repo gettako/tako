@@ -890,9 +890,7 @@ export function LiveTopologyMap({
                   <span
                     className={cn(
                       "relative size-2.5 border border-background transition-transform duration-120 group-hover:scale-125",
-                      isDead
-                        ? "bg-red-500 shadow-[0_0_8px_#ef4444]"
-                        : "bg-emerald-500 shadow-[0_0_8px_#10b981]"
+                      isDead ? "bg-red-500" : "bg-emerald-500"
                     )}
                   />
                 </button>

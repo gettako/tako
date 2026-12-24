@@ -35,7 +35,7 @@ export function MobileNavigation({
         onClick={onClose}
       />
 
-      <div className="relative z-10 h-full w-72 border-r border-border bg-card p-4">
+      <div className="dark tk-frame tk-frame-bg relative z-10 h-full w-72 overflow-y-auto p-4">
         <div className="flex items-center justify-between border-b border-border pb-4">
           <Link
             href="/dashboard"
@@ -70,9 +70,9 @@ export function MobileNavigation({
                     href={item.href}
                     onClick={onClose}
                     className={cn(
-                      "flex items-center justify-between px-3 py-2 text-sm font-medium",
+                      "flex min-h-11 items-center justify-between rounded-xl px-3 text-sm",
                       active
-                        ? "bg-muted font-semibold text-foreground"
+                        ? "bg-white/15 font-medium text-foreground"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     )}
                   >
@@ -81,14 +81,7 @@ export function MobileNavigation({
                       <span>{item.name}</span>
                     </div>
                     {badge && (
-                      <span
-                        className={cn(
-                          "px-1.5 py-0.5 font-mono text-xs",
-                          active
-                            ? "bg-background text-foreground"
-                            : "bg-muted text-muted-foreground"
-                        )}
-                      >
+                      <span className="bg-white/10 px-1.5 py-0.5 font-mono text-xs text-foreground">
                         {badge}
                       </span>
                     )}
@@ -104,7 +97,7 @@ export function MobileNavigation({
               target="_blank"
               rel="noopener noreferrer"
               onClick={onClose}
-              className="flex items-center justify-between px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <div className="flex items-center gap-2.5">
                 <BookOpen className="size-4 shrink-0" />
@@ -117,7 +110,7 @@ export function MobileNavigation({
               target="_blank"
               rel="noopener noreferrer"
               onClick={onClose}
-              className="flex items-center justify-between px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <div className="flex items-center gap-2.5">
                 <Star className="size-4 shrink-0" />

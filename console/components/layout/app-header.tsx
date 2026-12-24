@@ -24,7 +24,7 @@ export function AppHeader({
   onToggleSidebar,
 }: AppHeaderProps) {
   return (
-    <header className="z-20 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4 sm:px-6">
+    <header className="z-20 flex h-14 shrink-0 items-center justify-between px-4 sm:px-5">
       <div className="flex min-w-0 items-center gap-2.5">
         {/* Desktop sidebar expand / collapse trigger */}
         <Button
@@ -45,7 +45,7 @@ export function AppHeader({
 
         <nav
           aria-label="Breadcrumbs"
-          className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-muted-foreground"
+          className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground"
         >
           <Link
             href="/dashboard"
@@ -97,7 +97,7 @@ export function AppHeader({
           title="Search console (⌘K)"
           aria-label="Search console"
           aria-keyshortcuts="Meta+K Control+K"
-          className="h-11 min-w-11 gap-2 px-0 text-xs font-normal text-muted-foreground hover:text-foreground max-sm:border-transparent max-sm:bg-transparent max-sm:hover:bg-muted sm:h-8 sm:min-w-0 sm:px-2.5 max-sm:dark:border-transparent max-sm:dark:bg-transparent max-sm:dark:hover:bg-muted/50"
+          className="h-11 min-w-11 gap-2 rounded-full px-0 text-xs font-normal text-muted-foreground hover:text-foreground max-sm:border-transparent max-sm:bg-transparent max-sm:shadow-none max-sm:hover:bg-muted sm:h-8 sm:min-w-0 sm:px-3 max-sm:dark:border-transparent max-sm:dark:bg-transparent max-sm:dark:hover:bg-muted/50"
         >
           <Search className="size-3.5" />
           <span className="hidden md:inline">Search console...</span>

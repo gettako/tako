@@ -143,7 +143,7 @@ export function SettingsNav({
               {isActive && (
                 <motion.div
                   layoutId="settings-nav-mobile-active"
-                  className="absolute inset-0 border-l-2 border-primary bg-[var(--tk-tako-tint)]"
+                  className="absolute inset-0 rounded-lg bg-[var(--tk-primary-tint)]"
                   transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />
               )}
@@ -231,7 +231,7 @@ export function SettingsNav({
               {isActive && (
                 <motion.div
                   layoutId="settings-nav-desktop-active"
-                  className="absolute inset-0 border-l-2 border-primary bg-[var(--tk-tako-tint)]"
+                  className="absolute inset-0 rounded-lg bg-[var(--tk-primary-tint)]"
                   transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />
               )}
