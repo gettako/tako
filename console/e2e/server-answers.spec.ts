@@ -282,10 +282,15 @@ test("the settings overview claims only what the server knows", async ({
     ],
   })
   await page.goto("/settings")
-  await expect(page.getByText("1 Registries Configured")).toBeVisible()
-  await expect(page.getByText("1 Configured Buckets")).toBeVisible()
-  await expect(page.getByText("Configured", { exact: true })).toHaveCount(2)
-  await expect(page.getByText("Disconnected", { exact: true })).toBeVisible()
+  for (const [section, detail] of [
+    ["Docker Registries", "Team registry"],
+    ["S3 Object Storage", storedBucket.name],
+    ["Git Providers", "Not connected"],
+  ]) {
+    await expect(
+      page.getByRole("button", { name: `Configure ${section}` })
+    ).toHaveText(`${section}${detail}`)
+  }
   for (const claim of ["Authenticated", "Storage Ready", "Connected"]) {
     await expect(page.getByText(claim, { exact: true })).toHaveCount(0)
   }
