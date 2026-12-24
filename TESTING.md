@@ -17,7 +17,36 @@ confirmations, limits on the service page, Live header with the log
 hidden and in full screen, version in the navigation, terminal prompt).
 So far only browser tests with a mocked API, and the prompt in local
 Alpine, BusyBox, PostgreSQL and MariaDB containers.
-Latest partial pass: 2026-12-24 (PR #398, `082584e`, on the cluster),
+Latest partial pass: 2026-12-24 (PR #403, `50a2bb3`, on the cluster;
+all five nodes online on `nightly+50a2bb3`, CI green), disposable
+`lt-pr403` project, repository Compose stack, domains and repository
+removed after with the production count unchanged at 21 (19 healthy,
+2 not deployed) and the checked production domains answering 200
+before and after. Pass (#401): a Compose stack whose compose file
+exists only in its repository (no stored `composeFile`), with an
+`app` service listening on 8000 declared through compose `expose`
+(the image exposes no such port) and a sidecar, no manual network
+alias, deployed healthy on the leader; the API reported
+`composeServices` as app:[8000], sidecar:[]. A domain with no chosen
+target and a domain with target service `app` port 8000, both added
+before the deploy, answered HTTP 200 with the app container's marker;
+two more domains added after the deploy, with and without a chosen
+target, also answered 200 with the same marker, and only the app
+container was attached to `tako-network`. Container logs and exec
+accepted the stack service names `app` and `sidecar`. Pass (#402,
+API side; the console card is checked separately in a browser): the
+queue worker that recycles itself hourly was watched through a full
+recycle at 12:58:52 WITA (04:58:52 UTC); before it the service was
+healthy with health `running` and restart count 161, exit code 0, and
+at the first poll after, and again over three minutes later, it was
+still healthy/`running` with count 162 and exit code 0, never
+`restarting` or failing. Health history recorded the brief restart
+with its real times (restarting 04:58:52.913Z, running
+04:58:52.984Z) and 24h uptime stayed 99.99%; jobs ran normally after
+the recycle. No regression (#399): the GitHub App still showed five
+connected installations and 134 synced repositories in the picker
+data; installing on a new organization was not retested, as that
+needs a fresh org. Before that, 2026-12-24 (PR #398, `082584e`, on the cluster),
 whole cluster updated by OTA from `9f7574d` after a manual snapshot
 (`snap-1798051688809`), disposable `lt-pr398` project, services,
 volumes, DNS record and repository removed after with the production
