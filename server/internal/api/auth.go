@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -848,6 +849,25 @@ type UpdateRolePayload struct {
 
 const unknownRoleMessage = "unknown role: use admin or member"
 
+const lastAdminMessage = "this is the only admin: make someone else an admin first"
+
+// anotherAdmin is a condition for changes that take an admin away, so that the check and the change
+// are one statement. Its argument is the id of the user who changes.
+const anotherAdmin = `(role <> 'admin' OR EXISTS (SELECT 1 FROM users WHERE role = 'admin' AND id <> ?))`
+
+// respondUserNotChanged answers for a change that matched no row: the user does not exist or is the last admin.
+func respondUserNotChanged(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, userID string) {
+	_, err := orch.Queries().GetUserByID(r.Context(), userID)
+	switch {
+	case err == nil:
+		RespondError(w, http.StatusConflict, lastAdminMessage)
+	case errors.Is(err, sql.ErrNoRows):
+		RespondError(w, http.StatusNotFound, "user not found")
+	default:
+		RespondError(w, http.StatusInternalServerError, "failed to read the user: "+err.Error())
+	}
+}
+
 func knownRole(role string) bool { return role == "admin" || role == "member" }
 
 func handleListUsers(orch *orchestrator.Orchestrator) http.HandlerFunc {
@@ -967,14 +987,14 @@ func handleUpdateUserRole(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		query := `UPDATE users SET role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING id, name, email, role, avatar_url, created_at, updated_at`
-		row := orch.DB().QueryRowContext(r.Context(), query, req.Role, userID)
+		query := `UPDATE users SET role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND (? = 'admin' OR ` + anotherAdmin + `) RETURNING id, name, email, role, avatar_url, created_at, updated_at`
+		row := orch.DB().QueryRowContext(r.Context(), query, req.Role, userID, req.Role, userID)
 		var id, name, email, role string
 		var avatar sql.NullString
 		var createdAt, updatedAt time.Time
 		if err := row.Scan(&id, &name, &email, &role, &avatar, &createdAt, &updatedAt); err != nil {
 			if err == sql.ErrNoRows {
-				http.Error(w, `{"error":"User not found"}`, http.StatusNotFound)
+				respondUserNotChanged(w, r, orch, userID)
 			} else {
 				http.Error(w, fmt.Sprintf(`{"error":"Failed to update role: %s"}`, err.Error()), http.StatusInternalServerError)
 			}
@@ -1002,13 +1022,13 @@ func handleUpdateUserRole(orch *orchestrator.Orchestrator) http.HandlerFunc {
 func handleDeleteUser(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		userID := chi.URLParam(r, "id")
-		res, err := orch.DB().ExecContext(r.Context(), `DELETE FROM users WHERE id = ?`, userID)
+		res, err := orch.DB().ExecContext(r.Context(), `DELETE FROM users WHERE id = ? AND `+anotherAdmin, userID, userID)
 		if err != nil {
 			http.Error(w, fmt.Sprintf(`{"error":"Failed to delete user: %s"}`, err.Error()), http.StatusInternalServerError)
 			return
 		}
 		if rows, _ := res.RowsAffected(); rows == 0 {
-			RespondError(w, http.StatusNotFound, "user not found")
+			respondUserNotChanged(w, r, orch, userID)
 			return
 		}
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{

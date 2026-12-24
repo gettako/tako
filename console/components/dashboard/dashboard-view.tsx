@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils"
 import {
   NODE_STATUS,
   SERVICE_STATUS,
+  USER_ROLE,
   type ClusterNode,
   type ProjectService,
 } from "@/types/platform"
@@ -263,7 +264,9 @@ function ServiceProblems({
 }
 
 export function DashboardView() {
-  const { nodes, projects, services } = usePlatformData()
+  const { currentUser, nodes, projects, services } = usePlatformData()
+  const isAdmin =
+    currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
   const { data: auditLogs = [] } = useAuditLogs()
   const { data: backupStatus } = useBackupStatus()
   const backupProblem = hasBackupProblem(backupStatus)
@@ -452,18 +455,20 @@ export function DashboardView() {
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:flex">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setAddNodeOpen(true)}
-            className="h-11 gap-1.5 text-sm sm:h-9"
-          >
-            <span>Connect node</span>
-          </Button>
+          {isAdmin && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAddNodeOpen(true)}
+              className="h-11 gap-1.5 text-sm sm:h-9"
+            >
+              <span>Connect node</span>
+            </Button>
+          )}
           <Button
             type="button"
             onClick={() => setCreateProjectOpen(true)}
-            className="h-11 gap-1.5 text-sm sm:h-9"
+            className="h-11 gap-1.5 text-sm only:col-span-2 sm:h-9"
           >
             <span>New project</span>
           </Button>
@@ -524,7 +529,7 @@ export function DashboardView() {
           icon={Server}
           title="No nodes yet"
           description="Connect a node, then create a project to deploy services onto it."
-          actionLabel="Connect node"
+          actionLabel={isAdmin ? "Connect node" : undefined}
           onAction={() => setAddNodeOpen(true)}
         />
       )}

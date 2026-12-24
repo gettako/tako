@@ -60,11 +60,15 @@ export function NodesView() {
       <PageHeader
         title="Nodes"
         description="Servers running the Tako agent. One master, the rest connect out to it."
-        primary={{
-          label: "Connect Node",
-          icon: Plus,
-          onClick: () => setAddNodeOpen(true),
-        }}
+        primary={
+          isAdmin
+            ? {
+                label: "Connect Node",
+                icon: Plus,
+                onClick: () => setAddNodeOpen(true),
+              }
+            : undefined
+        }
         secondary={[
           {
             label: "Live Traffic",
@@ -141,7 +145,7 @@ export function NodesView() {
           icon={Server}
           title="No nodes connected"
           description="No agent is connected yet. Run the installation script on a server to add one."
-          actionLabel="Connect node"
+          actionLabel={isAdmin ? "Connect node" : undefined}
           onAction={() => setAddNodeOpen(true)}
         />
       ) : filteredNodes.length === 0 ? (

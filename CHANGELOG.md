@@ -17,6 +17,8 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - On the profile page, a click on the picture changes it. The internal ID of the account is gone.
 
 ### Fixed
+- **The last admin stays an admin.** A cluster with one admin could change that admin to a member or remove them, and then nobody could manage it. Tako now refuses until someone else is an admin.
+- **Connect node** asks for a token once. When the token could not be made, the dialog asked again without end and flickered. Members no longer see the button, because only admins can add a node.
 - The profile page keeps its open tab after a reload, and Back and Forward follow it.
 - Borders in a dialog are sharp again. Depending on its height a dialog could stop on half a pixel, and every border in it looked thick, most often under *Container Image* when creating a service.
 - **Every delete asks first.** The trash button of a service on the project page deleted the service at once; it now asks for the name, like the service settings. Domains, ports, backup plans, invites, uploaded logos, profile images and node locations ask too. Questions and errors no longer open in a dialog of the browser.
