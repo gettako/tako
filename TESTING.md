@@ -17,7 +17,30 @@ confirmations, limits on the service page, Live header with the log
 hidden and in full screen, version in the navigation, terminal prompt).
 So far only browser tests with a mocked API, and the prompt in local
 Alpine, BusyBox, PostgreSQL and MariaDB containers.
-Latest partial pass: 2026-12-24 (PR #403, `50a2bb3`, on the cluster;
+Latest partial pass: 2026-12-24 (PR #404, `edca12a`, on the cluster;
+CI green on main, manual snapshot `snap-1798116555312` first, then the
+whole cluster updated by OTA from `50a2bb3`, run `ota-1798116567489`
+succeeded 12:52 UTC with all five nodes online on `nightly+edca12a`,
+production count unchanged at 21 (19 healthy, 2 not deployed) and
+`askabpssihss.my.id` and `mbq.octopy.dev/up` answering 200 before and
+after. Pass, API side (#399): the connected GitHub App still showed
+five installations (SIOPENHSS, supianidz, SIOPENLab, octopyid,
+STAIMuhajirin) and 133 synced repositories in the picker data. The
+data behind the older-app note in Settings → Git is correct: every
+`git_providers` entry served by `/api/v1/settings` now carries
+`appSlug`, `appSettingsUrl` pointing at the connected app's settings
+page on GitHub under its owner organization, and `setupOnUpdate:
+false` for this app that predates the manifest fix, so the note shows
+with the right link; the Setup URL the note displays is built from
+the console origin. The manifest endpoint now returns `setup_url`
+plus `setup_on_update: true` for the production HTTPS origin, for a
+public plain-HTTP origin (before this change both fields were absent
+there) and for localhost; no manifest was submitted to GitHub. Not
+tested: a real GitHub App create, install and configure/update
+returning to the console, which needs a test account or organization;
+#399 stays open until that is proven. The console note itself is
+checked separately in a browser. Before that, 2026-12-24 (PR #403,
+`50a2bb3`, on the cluster;
 all five nodes online on `nightly+50a2bb3`, CI green), disposable
 `lt-pr403` project, repository Compose stack, domains and repository
 removed after with the production count unchanged at 21 (19 healthy,
