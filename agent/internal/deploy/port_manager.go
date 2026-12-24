@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"gettako.dev/tako/agent/internal/docker"
 	"github.com/docker/docker/api/types"
@@ -15,7 +16,14 @@ import (
 	"github.com/docker/go-connections/nat"
 )
 
-// releaseServiceHostPort releases conflicting host port bindings for services that publish to host ports.
+// releasedContainer is a container as it was before releaseServiceHostPort took a host port from it.
+type releasedContainer struct {
+	id, name string
+	inspect  types.ContainerJSON // empty when it was only stopped
+}
+
+// releaseServiceHostPort releases conflicting host port bindings for services that publish to host
+// ports. It returns the containers it changed, for returnHostPorts when the deploy fails.
 func (e *Executor) releaseServiceHostPort(
 	ctx context.Context,
 	serviceID string,
@@ -23,16 +31,16 @@ func (e *Executor) releaseServiceHostPort(
 	currentContainerName string,
 	targetPort int,
 	sendLog func(step, msg string, isError bool),
-) {
+) (released []releasedContainer) {
 	if e.dockerCli == nil || targetPort <= 0 {
-		return
+		return nil
 	}
 	// The container is removed before it is recreated: a cancel in between would lose it.
 	ctx = context.WithoutCancel(ctx)
 
 	runningContainers, err := e.dockerCli.ListContainers(ctx, false)
 	if err != nil {
-		return
+		return nil
 	}
 
 	prefix := fmt.Sprintf("/tako-app-%s-", serviceName)
@@ -92,9 +100,12 @@ func (e *Executor) releaseServiceHostPort(
 		inspect, inspectErr := e.dockerCli.ContainerInspect(ctx, c.ID)
 		if inspectErr != nil {
 			_ = e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{})
+			released = append(released, releasedContainer{id: c.ID, name: cName})
 			sendLog("Deploy", fmt.Sprintf("Stopped conflicting container %s to release host port %d", cName, targetPort), false)
 			continue
 		}
+
+		released = append(released, releasedContainer{id: c.ID, name: cName, inspect: inspect})
 
 		// Stop and remove container currently holding the host port
 		_ = e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{})
@@ -127,10 +138,45 @@ func (e *Executor) releaseServiceHostPort(
 			sendLog("Deploy", fmt.Sprintf("Released host port %d by stopping preview container %s", targetPort, cName), false)
 		}
 	}
+	return released
+}
+
+// returnHostPorts puts the containers back as they were before a failed deploy took their host ports.
+func (e *Executor) returnHostPorts(released []releasedContainer, sendLog func(step, msg string, isError bool)) {
+	done := map[string]bool{}
+	for _, r := range released {
+		// Every port taken from a container adds an entry. Only the first one has all its ports.
+		if done[r.name] {
+			continue
+		}
+		done[r.name] = true
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		if err := e.returnHostPortsTo(ctx, r); err != nil {
+			sendLog("Deploy", fmt.Sprintf("Error: container %s did not get its host ports back: %v", r.name, err), true)
+		} else {
+			sendLog("Deploy", fmt.Sprintf("Container %s has its host ports back", r.name), false)
+		}
+		cancel()
+	}
+}
+
+func (e *Executor) returnHostPortsTo(ctx context.Context, r releasedContainer) error {
+	id := r.id
+	if r.inspect.ContainerJSONBase != nil {
+		_ = e.dockerCli.ContainerStop(ctx, r.name, container.StopOptions{})
+		_ = e.dockerCli.ContainerRemove(ctx, r.name, container.RemoveOptions{Force: true})
+		created, err := e.dockerCli.ContainerCreate(ctx, r.inspect.Config, hostConfigWithoutPort(r.inspect, 0),
+			&network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{"tako-network": {}}}, nil, r.name)
+		if err != nil {
+			return err
+		}
+		id = created.ID
+	}
+	return e.dockerCli.ContainerStart(ctx, id, container.StartOptions{})
 }
 
 // hostConfigWithoutPort returns the container's own host config, volumes and limits included, minus
-// its bindings to hostPort.
+// its bindings to hostPort. Port 0 keeps them all.
 func hostConfigWithoutPort(inspect types.ContainerJSON, hostPort int) *container.HostConfig {
 	if inspect.ContainerJSONBase == nil || inspect.HostConfig == nil {
 		return &container.HostConfig{RestartPolicy: container.RestartPolicy{Name: "unless-stopped"}}

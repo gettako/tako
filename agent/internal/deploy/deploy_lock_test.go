@@ -190,7 +190,8 @@ func TestCancelDuringReplacementStillStartsTheNewContainer(t *testing.T) {
 		if err := newTestExecutor(eng).ExecuteDeployWithCallback(ctx, r, nil); !errors.Is(err, context.Canceled) {
 			t.Fatalf("err = %v", err)
 		}
-		if len(eng.startedIDs) != 1 || !slices.Equal(eng.createdNames, []string{"tako-app-web-bbbbbbbb"}) {
+		// Once without the port, then again with it, as the deploy did not happen (#408).
+		if len(eng.startedIDs) != 2 || !slices.Equal(eng.createdNames, []string{"tako-app-web-bbbbbbbb", "tako-app-web-bbbbbbbb"}) {
 			t.Fatalf("created = %v, started = %v", eng.createdNames, eng.startedIDs)
 		}
 	})
