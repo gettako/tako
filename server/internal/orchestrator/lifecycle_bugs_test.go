@@ -111,6 +111,66 @@ func TestRollbackRestoresWhatWasBuiltAndMounted(t *testing.T) {
 	}
 }
 
+// #408: what a snapshot does not have comes from the service as it is now, up to the task of the agent.
+func TestRollbackToAnOldSnapshotKeepsWhatItDoesNotHave(t *testing.T) {
+	const ports, volumes = `[{"hostPort":53,"containerPort":53,"protocol":"udp"}]`, `[{"type":"bind","source":"/opt/dns","target":"/work"}]`
+	rig := newMoveRig(t)
+	tasks := make(chan *takov1.MasterTask, 1)
+	rig.orch.RegisterAgentSession("a", tasks)
+	rig.exec(`UPDATE services SET port_mappings = ?, volumes = ?, health_check_path = '/up', health_check_port = 3000,
+		health_check_interval = 7, health_check_timeout = 8, health_check_retries = 9, health_check_initial_delay = 60 WHERE id = 's'`, ports, volumes)
+	rig.exec(`INSERT INTO service_env_vars (id, service_id, key, value) VALUES ('e', 's', 'MODE', 'dns')`)
+	rig.exec(`UPDATE deployments SET config_snapshot = '{"image":"nginx:1"}' WHERE id = 'old'`)
+	if _, err := rig.orch.RollbackDeployment(context.Background(), "old"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case task := <-tasks:
+		env := task.GetDeploy().GetEnvVars()
+		for key, want := range map[string]string{
+			"_TAKO_PORT_MAPPINGS": ports, "_TAKO_VOLUMES": volumes, "MODE": "dns", "TAKO_HEALTHCHECK_PATH": "/up",
+			"TAKO_HEALTHCHECK_PORT": "3000", "TAKO_HEALTHCHECK_INTERVAL": "7", "TAKO_HEALTHCHECK_TIMEOUT": "8",
+			"TAKO_HEALTHCHECK_RETRIES": "9", "TAKO_HEALTHCHECK_INITIAL_DELAY": "60",
+		} {
+			if env[key] != want {
+				t.Errorf("%s = %q, want %q", key, env[key], want)
+			}
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("no deploy reached the agent")
+	}
+}
+
+// A port and a delay of 0 are not in the JSON, but a snapshot with an interval has recorded them.
+func TestRollbackRestoresAHealthCheckWithoutItsOwnPort(t *testing.T) {
+	rig := newMoveRig(t)
+	ctx := context.Background()
+	rig.exec("UPDATE services SET health_check_port = 0, health_check_initial_delay = 0 WHERE id = 's'")
+	srv, _ := rig.orch.queries.GetServiceByID(ctx, "s")
+	rig.exec("UPDATE deployments SET config_snapshot = ? WHERE id = 'old'", rig.orch.marshalDeploymentConfigSnapshot(ctx, srv))
+	rig.exec("UPDATE services SET health_check_port = 9999, health_check_initial_delay = 60 WHERE id = 's'")
+	if _, err := rig.orch.RollbackDeployment(ctx, "old"); err != nil {
+		t.Fatal(err)
+	}
+	if got := rig.str("SELECT health_check_port || '|' || health_check_initial_delay FROM services WHERE id = 's'"); got != "0|0" {
+		t.Errorf("port|delay = %s, want 0|0", got)
+	}
+}
+
+// #408: the variables are replaced as a whole or not at all.
+func TestRollbackThatCannotRestoreTheEnvLosesNothing(t *testing.T) {
+	rig := newMoveRig(t)
+	rig.exec(`INSERT INTO service_env_vars (id, service_id, key, value) VALUES ('e', 's', 'TOKEN', 'current')`)
+	rig.exec(`UPDATE deployments SET config_snapshot = '{"env":[{"key":"A","value":"1"},{"key":"FAILS","value":"2"}]}' WHERE id = 'old'`)
+	rig.exec(`CREATE TRIGGER fails BEFORE INSERT ON service_env_vars WHEN NEW.key = 'FAILS' BEGIN SELECT RAISE(ABORT, 'disk full'); END`)
+	if _, err := rig.orch.RollbackDeployment(context.Background(), "old"); err == nil {
+		t.Error("the rollback went on without its variables")
+	}
+	if got := rig.str("SELECT group_concat(key || '=' || value) FROM service_env_vars WHERE service_id = 's'"); got != "TOKEN=current" {
+		t.Errorf("variables = %s", got)
+	}
+}
+
 // #253: the agent would otherwise put it live after it was reported as failed.
 func TestDeployThatRunsOutOfTimeIsStoppedOnTheAgent(t *testing.T) {
 	for name, c := range map[string]struct{ answer, status string }{
