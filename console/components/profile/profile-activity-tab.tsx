@@ -66,11 +66,11 @@ export function ProfileActivityTab() {
                 : `None of the latest ${auditLogs.length} audit log entries are yours.`}
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-border">
             {operatorLogs.map((log) => (
               <div
                 key={log.id}
-                className="flex flex-col gap-2 border-t border-border pt-3 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5">
