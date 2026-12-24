@@ -81,11 +81,6 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 			}
 
-			setupURL := ""
-			if strings.HasPrefix(baseURL, "https://") || strings.Contains(baseURL, "localhost") || strings.Contains(baseURL, "127.0.0.1") {
-				setupURL = baseURL + "/settings?tab=git&setup_action=installed"
-			}
-
 			manifest := GitHubAppManifest{
 				Name:        manifestName,
 				Description: fmt.Sprintf("%s Cloud Infrastructure & Automated Deployments", appName),
@@ -98,10 +93,10 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				CallbackURLs: []string{
 					baseURL + "/api/auth/callback/github",
 				},
-				SetupURL: setupURL,
+				SetupURL: baseURL + "/settings?tab=git&setup_action=installed",
 				// GitHub only returns to the setup URL after the first install unless this is set;
 				// configuring an app that is already installed would otherwise land on a GitHub 404.
-				SetupOnUpdate: setupURL != "",
+				SetupOnUpdate: true,
 				Public:        true,
 				DefaultPermissions: map[string]string{
 					"contents":      "read",
@@ -134,7 +129,8 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
-			config.SetupOnUpdate = req.SetupOnUpdate
+			// The manifest above always asks for it.
+			config.SetupOnUpdate = true
 
 			// Store in cluster_settings
 			cfgJSON, _ := config.MarshalSealed()
