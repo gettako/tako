@@ -569,6 +569,10 @@ export interface GitProviderConfig {
   appId?: number
   installationId?: number
   accountType?: string
+  /** Where the owner changes the app on GitHub. */
+  appSettingsUrl?: string
+  /** GitHub returns to Tako after every change of an installation. False when not known. */
+  setupOnUpdate?: boolean
 }
 
 export interface SyncedGitRepo {

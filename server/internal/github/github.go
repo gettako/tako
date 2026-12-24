@@ -47,6 +47,8 @@ type HookAttributes struct {
 // ConvertManifestRequest holds the temporary code from GitHub to exchange for app credentials.
 type ConvertManifestRequest struct {
 	Code string `json:"code"`
+	// SetupOnUpdate is what the manifest of the app asked for; GitHub does not say it later.
+	SetupOnUpdate bool `json:"setupOnUpdate"`
 }
 
 // Owner represents the user or organization account owning the GitHub App.
@@ -80,8 +82,11 @@ type AppConfig struct {
 	InstallationID *int64         `json:"installationId,omitempty"`
 	Installations  []Installation `json:"installations,omitempty"`
 	Connected      bool           `json:"connected"`
-	CreatedAt      string         `json:"createdAt"`
-	UpdatedAt      string         `json:"updatedAt"`
+	// SetupOnUpdate says GitHub returns to Tako after every change of an installation. False also
+	// means unknown: apps from before this was stored.
+	SetupOnUpdate bool   `json:"setupOnUpdate,omitempty"`
+	CreatedAt     string `json:"createdAt"`
+	UpdatedAt     string `json:"updatedAt"`
 }
 
 // AppPublicResponse contains public-safe metadata of the GitHub App, omitting secrets and private keys.
@@ -98,6 +103,18 @@ type AppPublicResponse struct {
 	Connected      bool           `json:"connected"`
 	CreatedAt      string         `json:"createdAt"`
 	UpdatedAt      string         `json:"updatedAt"`
+}
+
+// SettingsURL is the page on GitHub where the owner of the app changes its settings.
+func (c *AppConfig) SettingsURL() string {
+	if c.Slug == "" {
+		return ""
+	}
+	path := "settings/apps/" + url.PathEscape(c.Slug)
+	if strings.EqualFold(c.Owner.Type, "Organization") {
+		path = "organizations/" + url.PathEscape(c.Owner.Login) + "/" + path
+	}
+	return "https://github.com/" + path
 }
 
 // ToPublicResponse converts an internal AppConfig into a public-safe response struct.

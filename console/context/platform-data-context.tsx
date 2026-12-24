@@ -709,6 +709,10 @@ export function PlatformDataProvider({
         accountType: provider.accountType
           ? String(provider.accountType)
           : undefined,
+        appSettingsUrl: provider.appSettingsUrl
+          ? String(provider.appSettingsUrl)
+          : undefined,
+        setupOnUpdate: provider.setupOnUpdate === true,
       }))
     )
 
@@ -1420,6 +1424,10 @@ export function PlatformDataProvider({
       )
       const state = generateRandomState()
       sessionStorage.setItem("tako_github_manifest_state", state)
+      sessionStorage.setItem(
+        "tako_github_setup_on_update",
+        String(manifest.setup_on_update === true)
+      )
       const form = document.createElement("form")
       form.method = "POST"
 
@@ -1454,7 +1462,11 @@ export function PlatformDataProvider({
           "GitHub App not connected: this link does not match a setup started in this tab. Use Connect Provider to start again."
         )
       }
-      const app = await apiPost<any>("/github/manifest/convert", { code })
+      const app = await apiPost<any>("/github/manifest/convert", {
+        code,
+        setupOnUpdate:
+          sessionStorage.getItem("tako_github_setup_on_update") === "true",
+      })
       await refreshSettings()
       return app
     },
