@@ -5,12 +5,12 @@ description: "Remove an agent node from the console, or uninstall Tako from a ma
 
 ## Remove an agent node from the console
 
-Open **Nodes**, choose the node and select **Remove**. You pick what happens to the machine:
+Open **Nodes**, open the menu of the node and choose **Remove node**. You pick what happens to the machine:
 
-| Option | What it does |
-| :--- | :--- |
+| Option                                   | What it does                                                                                                                                                                                       |
+| :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Remove node and clean up the machine** | The agent stops and removes the deployed service containers, then the Tako agent and Traefik. Service volumes and data stay on disk unless you tick **Also delete service volumes and Tako data**. |
-| **Detach only** | Removes the node (and its service records) from the cluster. Containers keep running on the machine but are no longer managed. |
+| **Detach only**                          | Removes the node (and its service records) from the cluster. Containers keep running on the machine but are no longer managed.                                                                     |
 
 Cleaning up needs the agent to be online. If the node is offline the console only offers **Detach**, and shows the command to run on the machine. Removing a node revokes its certificate immediately.
 
@@ -26,11 +26,11 @@ curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --uninstall
 
 By default it removes containers, images, the Docker network and generated routes, and **keeps your data**: `/opt/tako/data`, `/opt/tako/.env`, TLS certificates and service volumes. Running the installer again restores the node. The recorded channel (`/opt/tako/channel`) is kept too, so the reinstall has to use the same one: the installer refuses to put a stable node back as nightly or the reverse unless you uninstall with `--purge`.
 
-| Flag | Effect |
-| :--- | :--- |
-| `--purge` | Also deletes `/opt/tako`, `/etc/tako/traefik` (including TLS certificates) and the volumes used by deployed services. On a master this deletes the database and the CA, which cannot be recovered. Take a snapshot backup first. |
-| `--dry-run` | Shows what would be removed without changing anything. |
-| `--yes` | Skips the typed confirmation (required when there is no terminal). |
+| Flag        | Effect                                                                                                                                                                                                                           |
+| :---------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--purge`   | Also deletes `/opt/tako`, `/etc/tako/traefik` (including TLS certificates) and the volumes used by deployed services. On a master this deletes the database and the CA, which cannot be recovered. Take a snapshot backup first. |
+| `--dry-run` | Shows what would be removed without changing anything.                                                                                                                                                                           |
+| `--yes`     | Skips the typed confirmation (required when there is no terminal).                                                                                                                                                               |
 
 ### Uninstalling a master
 

@@ -31,7 +31,7 @@ The master marks a node offline after about 15 seconds without a heartbeat. Runn
 
 The agent has no certificate and no fingerprint to enroll with.
 
-- **On an agent node:** run the install command from **Nodes → Add Node** again. It includes `--ca-fingerprint`.
+- **On an agent node:** run the install command from **Nodes → Connect node** again. It includes `--ca-fingerprint`.
 - **On the master after updating from an older install:** the agent should enroll itself from the bootstrap directory. Restart the stack (`cd /opt/tako && docker compose up -d`) so the server writes the token first, and check that the server and agent share `/etc/tako/traefik/dynamic`.
 
 ## Enrollment fails
@@ -60,13 +60,13 @@ Check the service overview for an out-of-memory warning, or the audit log for `s
 
 ## Push or tag deploys do not start
 
-Open the GitHub App's **Advanced** tab on GitHub and check recent deliveries. A `404` means the webhook URL is wrong: it must end in `/api/v1/webhooks/github`. Apps created by an older version are corrected the next time repositories are synced (**Settings → Git**). `401 invalid signature` means the secret does not match; reconnect the app.
+Open the GitHub App's **Advanced** tab on GitHub and check recent deliveries. A `404` means the webhook URL is wrong: it must end in `/api/v1/webhooks/github`. Apps created by an older version are corrected the next time repositories are synced (**Settings → Git Providers**). `401 invalid signature` means the secret does not match; reconnect the app.
 
 ## GitHub shows an error page after you change an installation
 
 The change itself is saved. The GitHub App lacks the setting that returns you to Tako, which apps created before v0.2.0 do not have. GitHub does not let Tako change it, so set it once:
 
-1. Open **Settings → Git** in Tako and click **Open app settings**. Without that note, find the app on GitHub under **Settings → Developer settings → GitHub Apps** of the account that owns it.
+1. Open **Settings → Git Providers** in Tako and click **Open app settings**. Without that note, find the app on GitHub under **Settings → Developer settings → GitHub Apps** of the account that owns it.
 2. Under **Post installation**, set the **Setup URL** to `https://<your-console-domain>/settings?tab=git&setup_action=installed`.
 3. Select **Redirect on update** and save.
 

@@ -10,9 +10,9 @@ lives in one embedded SQLite database on the master. Backing up Tako
 means snapshotting that file.
 
 <Warning>
-  Cluster snapshots cover **master state only**, not container volumes.
-  Volumes have their own per-service backups in the console; anything
-  outside a backed-up volume is still yours to back up.
+  Cluster snapshots cover **master state only**, not container volumes. Volumes
+  have their own per-service backups in the console; anything outside a
+  backed-up volume is still yours to back up.
 </Warning>
 
 ---
@@ -26,6 +26,7 @@ VACUUM INTO '/data/backups/temp-<snapshot-id>.db'
 ```
 
 ### Steps
+
 1. **Online snapshot**: The server runs SQLite's `VACUUM INTO`, which produces a consistent copy while the database stays in use.
 2. **Archive Compression**: The snapshot is compressed into a timestamped `.tar.gz` archive (e.g., `tako-cluster-snapshot-2026-11-05-040000.tar.gz`).
 3. **Integrity Checksum**: A SHA-256 cryptographic hash is generated and verified.
@@ -83,6 +84,7 @@ A dump that fails or is empty counts as a failed backup and fires the **Backup f
 Any S3-compatible storage works, including **AWS S3**, **Cloudflare R2**, **MinIO**, **Backblaze B2**, and **Wasabi**.
 
 ### In the console
+
 1. Open **Settings → Backups & Snapshots** in the console.
 2. Click **Configure S3 Bucket** and enter your credentials:
    - **Endpoint**: Custom S3 endpoint URL (e.g., `https://<account_id>.r2.cloudflarestorage.com` or `https://s3.us-east-1.amazonaws.com`).
@@ -106,6 +108,7 @@ curl -X POST "https://console.yourdomain.com/api/v1/backups/snapshot" \
 ```
 
 ### Response
+
 ```json
 {
   "ok": true,
@@ -130,8 +133,10 @@ curl -X POST "https://console.yourdomain.com/api/v1/backups/snapshot" \
 If the master dies, install Tako on a fresh server and restore the latest snapshot onto it:
 
 ### From the console or API
+
 If the Tako server is running:
-1. Open **Settings > Backups**.
+
+1. Open **Settings → Backups & Snapshots**.
 2. Select the snapshot and click **Restore**.
 3. Or call the API:
    ```bash
@@ -143,7 +148,9 @@ If the Tako server is running:
 4. The server extracts the snapshot and replaces the database. Restart the stack afterwards so every component re-reads the restored state.
 
 ### By hand, when the server is down
+
 If the server is completely offline:
+
 1. Download the latest `.tar.gz` archive from your S3 bucket.
 2. Extract the archive:
    ```bash
@@ -155,4 +162,3 @@ If the server is completely offline:
    ```
 4. Start the Tako containers (`docker compose up -d`).
 5. Agents reconnect to the restored master on their own, as long as the enrollment token and master address still match.
-

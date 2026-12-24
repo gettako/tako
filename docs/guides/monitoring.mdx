@@ -20,6 +20,17 @@ every few seconds. In the console:
 Every sample is kept for 6 hours, then one average per minute for 7 days.
 Older metrics are deleted.
 
+<img
+  className="block dark:hidden"
+  src="/images/monitor-light.png"
+  alt="The Monitoring page with CPU, memory, disk and network charts of the cluster"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/monitor-dark.png"
+  alt="The Monitoring page with CPU, memory, disk and network charts of the cluster"
+/>
+
 If a node stops reporting, the master marks it **Offline** after about
 15 seconds and records an audit event. Running containers on that node
 keep serving; only management and new deployments to it pause.
@@ -32,7 +43,18 @@ If the kernel kills a service for exceeding its memory limit (OOM kill), Docker 
 
 ## Health history
 
-The overview of a service shows its last 24 hours and 7 days: the uptime, and every change between running, restarting, unhealthy, down, stopped and deploying, with its time and cause. The dashboard says since when a service has been failing.
+The overview of a service shows its last 24 hours and 7 days: the uptime, and every change between running, restarting, unhealthy, down, stopped and deploying, with its time and cause. Each box stands for one hour or one day and takes the color of the worst state in it; its tooltip says how long each state lasted. The dashboard says since when a service has been failing.
+
+<img
+  className="block dark:hidden"
+  src="/images/service-light.png"
+  alt="The overview of a service with its health per hour and per day, and its CPU, memory and network"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/service-dark.png"
+  alt="The overview of a service with its health per hour and per day, and its CPU, memory and network"
+/>
 
 - Tako checks every 10 seconds and stores changes only, for seven days. A restart that was over between two checks is still recorded, with the times Docker reports.
 - **Restarting** means a container is waiting to be restarted, or restarted three times within five minutes. It ends when the container has stayed up for five minutes. A worker that exits on purpose now and then is recorded as a short restart.
@@ -68,6 +90,19 @@ healthy — set one for anything you care about.
 and longitude on the node page) and a pulse for every request the node
 serves, taken from the real Traefik access log. Nothing on the page is
 simulated.
+
+<img
+  className="block dark:hidden"
+  src="/images/live-light.png"
+  alt="The Live page: a map with the nodes, and the access log under it"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/live-dark.png"
+  alt="The Live page: a map with the nodes, and the access log under it"
+/>
+
+The access log is under the map. Its filters, the export and **Clear log** are in the menus of its header.
 
 By default a request pulses at the node that served it. An admin can turn on
 **Visitor countries** on the Live page to draw each request from the visitor's
@@ -106,14 +141,14 @@ certificate that comes within 14 days of expiry, once, and again if it
 expires. The other alerts are rules you can change or turn off on the same
 page:
 
-| Rule | Fires when |
-| --- | --- |
-| Node disk is full | Disk use stays at 85% or more for 5 minutes |
-| Node memory is full | Memory use stays at 90% or more for 10 minutes |
-| Node is offline | The agent has not reported for 5 minutes |
-| Service is down | For 5 minutes, a service has no running container, keeps restarting or fails its health check |
-| Backup failed | A cluster snapshot, volume backup or database backup failed, or the S3 upload of a snapshot or database backup did |
-| Backup is overdue | A scheduled backup did not happen |
+| Rule                | Fires when                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Node disk is full   | Disk use stays at 85% or more for 5 minutes                                                                        |
+| Node memory is full | Memory use stays at 90% or more for 10 minutes                                                                     |
+| Node is offline     | The agent has not reported for 5 minutes                                                                           |
+| Service is down     | For 5 minutes, a service has no running container, keeps restarting or fails its health check                      |
+| Backup failed       | A cluster snapshot, volume backup or database backup failed, or the S3 upload of a snapshot or database backup did |
+| Backup is overdue   | A scheduled backup did not happen                                                                                  |
 
 Tako checks once a minute. A rule needs three readings in a row to fire and
 three to clear, so one spike sends nothing. You get one message when it

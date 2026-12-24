@@ -8,9 +8,11 @@ description: "Deploy from Git or a pre-built image, manage environment variables
 You can deploy a service from source in a Git repository, from a Compose stack, or from a pre-built image in a public or private registry.
 
 ### Create, configure, deploy
+
 Creating a service asks for its type, source, name and node, and only registers it. It shows as **Not deployed**: it has no container and no route.
 
 Set its environment variables, port, volumes, domains and limits in **Service Settings**, then click **Deploy Now**. Until that first deploy:
+
 - a push or a tag does not deploy the service, even when it matches the deploy trigger;
 - you can choose another node under **Service Settings → General**. Afterwards use **Move to node**.
 
@@ -21,22 +23,26 @@ Set its environment variables, port, volumes, domains and limits in **Service Se
 The agent clones the repository on the target node and builds the Dockerfile there.
 
 ### Setup
+
 1. Navigate to your project in the Tako Console and click **New Service**.
 2. Choose **Application**, then a source:
    - **GitHub**: pick the account and repository.
    - **Public URL**: a standard HTTPS Git URL (e.g., `https://github.com/org/repo.git`).
 3. Set the branch, the name and the node, and click **Create Service**. Tako builds the `Dockerfile` in the root of the repository.
-   - **Private repositories**: Connect the GitHub App in **Settings → Git** and install it on the account or organization that owns the repository. Tako clones with a short-lived installation token; there is no personal access token or deploy key to attach.
+   - **Private repositories**: Connect the GitHub App in **Settings → Git Providers** and install it on the account or organization that owns the repository. Tako clones with a short-lived installation token; there is no personal access token or deploy key to attach.
    - **Submodules**: Fetched with the repository, nested ones included. A private submodule needs the same owner as the repository and access for the GitHub App. A submodule that cannot be fetched fails the deployment; set `update = none` for it in `.gitmodules` if the build does not need it.
 4. Configure the service, then click **Deploy Now**.
 
 ### What happens during a build
+
 When a Git deployment is triggered:
+
 1. `tako-agent` checks out the target repository and captures the exact commit hash and author metadata.
 2. The agent executes a localized Docker build with cache optimizations.
 3. The new container is named after the service and short commit hash (`tako-app-<service>-<commit>`), so releases sit side by side until the health check passes.
 
 ### Connecting to a database
+
 The overview of a database service shows how to reach it. Services on the same node use `tako-app-<service>`, a name that stays the same across deploys. The node itself uses `127.0.0.1`, so from your computer open an SSH tunnel first. A database is reachable from other machines only if you publish it to the host. The password is in the environment variables of the service.
 
 Volumes that the image declares for itself, such as `/data/configdb` of MongoDB, stay with the service across deploys, next to the volume with its data.
@@ -46,11 +52,13 @@ A deploy stops the running database before the new container starts, as both use
 A new major version of PostgreSQL does not open the data of an older one, so the deploy fails and the old version keeps running. Without a version the service follows the latest one: set the version when you create it. To upgrade, restore a [backup](/guides/backups) into a new service.
 
 ### Several Compose files in one repository
+
 A Compose service deploys the file set as **Compose file path** in its settings. Left empty, Tako uses the first of `docker-compose.yml`, `docker-compose.yaml`, `compose.yml` and `compose.yaml` in the repository root. Set the path whenever a repository holds more than one stack.
 
 If the file found that way is a different stack than the one stored for the service, the deploy is refused and names the file that matches, so one stack cannot replace another. When a deploy drops services that were running, its log lists them before their containers are removed.
 
 ### Routing domains in a Compose stack
+
 Open **Service Settings → Domains & Routing → Add Domain** and pick the **Target Container** (a service from your compose file) and the **Target Port** for each domain. Two domains of one stack can point at different services, for example `app.example.com` to `app:3000` and `admin.example.com` to `worker:4000`. For a service with no `expose` or `ports` in the compose file, type the port it listens on. When the compose file is only in the repository, the list shows the running services, so deploy the stack first. Tako attaches the chosen service to `tako-network`.
 
 A node installed with `--no-traefik` cannot route domains, so adding one there is refused (HTTP 409, code `no_ingress`) and the add button is disabled with the reason. Domains that were already there stay listed as **Not routed**. See [Managing Nodes](/guides/nodes).
@@ -64,7 +72,9 @@ Domains created before targets existed keep their old behavior until you re-add 
 For teams with existing CI/CD pipelines (e.g., GitHub Actions building images and pushing to GHCR), deploying pre-built images provides the fastest and most reproducible workflow.
 
 ### Public registries
+
 Specify standard container image references:
+
 ```text
 nginx:alpine
 redis:7-alpine
@@ -72,8 +82,10 @@ ghcr.io/org/api:v1.2.0
 ```
 
 ### Using Private Registries (GHCR, Docker Hub, Quay, Harbor, …)
+
 To deploy from a private registry:
-1. Go to **Settings > Registries** in the Tako Console.
+
+1. Go to **Settings → Docker Registries** in the Tako Console.
 2. Click **Add Registry** and select your provider:
    - **GitHub Container Registry (`ghcr.io`)**: Provide your GitHub username and a token with `read:packages` scope.
    - **Docker Hub (`docker.io`)**: Provide your Docker ID and Access Token.
@@ -145,6 +157,7 @@ upload a logo.
 ## Health checks and rollbacks
 
 Every deployment executes an automated verification routine:
+
 1. **Isolated Preview**: The new container starts on an internal port and generates a temporary dynamic preview route.
 2. **Probing**: The container's health check runs inside the container (an HTTP probe of your configured path, e.g. `/health`). Configure the path, interval and timeout in the service settings; without a health check path, a started container is treated as healthy.
 3. **Switchover**: Once the health check passes, the agent updates the Traefik route so the domain points at the new container.
@@ -154,7 +167,7 @@ Every deployment executes an automated verification routine:
 
 ## Trigger a deployment from CI
 
-If the repository is connected through the GitHub App in **Settings → Git**, pushes to the tracked branch deploy automatically, and so do tags that match the service's tag pattern when its trigger is set to tags. A tag deploy records the tag on the deployment and leaves the service's configured branch alone. The GitHub App's webhook points at `/api/v1/webhooks/github` on your console domain; an app created by an older version that still points at `/api/webhooks/github` is corrected the next time repositories are synced. You can also trigger a deployment from any CI system with the REST API. Authenticate with the bearer token returned by `POST /api/v1/auth/login` — note this is a login session token, not a long-lived API key, so treat it like a password and expect to refresh it:
+If the repository is connected through the GitHub App in **Settings → Git Providers**, pushes to the tracked branch deploy automatically, and so do tags that match the service's tag pattern when its trigger is set to tags. A tag deploy records the tag on the deployment and leaves the service's configured branch alone. The GitHub App's webhook points at `/api/v1/webhooks/github` on your console domain; an app created by an older version that still points at `/api/webhooks/github` is corrected the next time repositories are synced. You can also trigger a deployment from any CI system with the REST API. Authenticate with the bearer token returned by `POST /api/v1/auth/login` — note this is a login session token, not a long-lived API key, so treat it like a password and expect to refresh it:
 
 ```bash
 curl -X POST "https://console.yourdomain.com/api/v1/services/<SERVICE_ID>/deploy" \
@@ -163,6 +176,7 @@ curl -X POST "https://console.yourdomain.com/api/v1/services/<SERVICE_ID>/deploy
 ```
 
 ### GitHub Actions example
+
 ```yaml
 name: Deploy to Tako
 on:
@@ -179,4 +193,3 @@ jobs:
             -H "Authorization: Bearer ${{ secrets.TAKO_SESSION_TOKEN }}" \
             -H "Content-Type: application/json"
 ```
-

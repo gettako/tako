@@ -3,17 +3,17 @@
   "theme": "maple",
   "name": "Tako Documentation",
   "colors": {
-    "primary": "#DB3E1F",
-    "light": "#FF552E",
-    "dark": "#DB3E1F"
+    "primary": "#1D293D",
+    "light": "#CAD5E2",
+    "dark": "#1D293D"
   },
   "appearance": {
     "default": "light"
   },
   "background": {
     "color": {
-      "light": "#ffffff",
-      "dark": "#0b0c14"
+      "light": "#EDF0F3",
+      "dark": "#111A2C"
     }
   },
   "fonts": {
@@ -63,11 +63,7 @@
           {
             "group": "Getting Started",
             "icon": "rocket",
-            "pages": [
-              "introduction",
-              "quickstart",
-              "architecture"
-            ]
+            "pages": ["introduction", "quickstart", "architecture"]
           },
           {
             "group": "Operations",
@@ -87,19 +83,12 @@
           {
             "group": "Deep Dive",
             "icon": "compass",
-            "pages": [
-              "faq",
-              "limitations",
-              "comparison",
-              "benchmark"
-            ]
+            "pages": ["faq", "limitations", "comparison", "benchmark"]
           },
           {
             "group": "API",
             "icon": "code",
-            "pages": [
-              "api-reference/overview"
-            ]
+            "pages": ["api-reference/overview"]
           }
         ]
       },
