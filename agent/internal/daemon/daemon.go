@@ -1388,17 +1388,8 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 	}
 
 	if len(payload.Routes) > 0 {
-		project := deploy.ComposeProjectName(serviceName)
-		resolve := func(service string) []string {
-			if service == "" {
-				return containerHosts
-			}
-			if dockerCli == nil {
-				return nil
-			}
-			return dockerCli.ResolveComposeService(ctx, project, service)
-		}
-		return traefik.WriteComposeRoutes(dynamicDir, serviceName, containerHost, payload.Routes, payload.MaintenanceMode, payload.Auth, resolve)
+		return deploy.NewExecutor(dockerCli).RouteCompose(ctx, dynamicDir, serviceName, payload.Routes, payload.MaintenanceMode, payload.Auth, containerHosts,
+			func(_, msg string, _ bool) { log.Printf("[agent] %s: %s", serviceName, msg) })
 	}
 
 	cfg := traefik.RouteConfig{

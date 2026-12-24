@@ -440,6 +440,10 @@ type ContainerTelemetry struct {
 	StableHost string `protobuf:"bytes,19,opt,name=stable_host,json=stableHost,proto3" json:"stable_host,omitempty"`
 	// Ports Docker really published, such as "127.0.0.1:5432->5432/tcp".
 	PublishedPorts []string `protobuf:"bytes,20,rep,name=published_ports,json=publishedPorts,proto3" json:"published_ports,omitempty"`
+	// The service of the compose file this container runs, and the TCP ports it exposes through the
+	// image or the compose file. Empty for a container outside Compose.
+	ComposeService string  `protobuf:"bytes,21,opt,name=compose_service,json=composeService,proto3" json:"compose_service,omitempty"`
+	ExposedPorts   []int32 `protobuf:"varint,22,rep,packed,name=exposed_ports,json=exposedPorts,proto3" json:"exposed_ports,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -610,6 +614,20 @@ func (x *ContainerTelemetry) GetStableHost() string {
 func (x *ContainerTelemetry) GetPublishedPorts() []string {
 	if x != nil {
 		return x.PublishedPorts
+	}
+	return nil
+}
+
+func (x *ContainerTelemetry) GetComposeService() string {
+	if x != nil {
+		return x.ComposeService
+	}
+	return ""
+}
+
+func (x *ContainerTelemetry) GetExposedPorts() []int32 {
+	if x != nil {
+		return x.ExposedPorts
 	}
 	return nil
 }
@@ -1328,7 +1346,7 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12#\n" +
 	"\rregistered_at\x18\x03 \x01(\tR\fregisteredAtJ\x04\b\x04\x10\x05R\n" +
-	"auth_token\"\xb7\x05\n" +
+	"auth_token\"\x85\x06\n" +
 	"\x12ContainerTelemetry\x12!\n" +
 	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -1356,7 +1374,9 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"oom_killed\x18\x12 \x01(\bR\toomKilled\x12\x1f\n" +
 	"\vstable_host\x18\x13 \x01(\tR\n" +
 	"stableHost\x12'\n" +
-	"\x0fpublished_ports\x18\x14 \x03(\tR\x0epublishedPorts\"\xc0\x06\n" +
+	"\x0fpublished_ports\x18\x14 \x03(\tR\x0epublishedPorts\x12'\n" +
+	"\x0fcompose_service\x18\x15 \x01(\tR\x0ecomposeService\x12#\n" +
+	"\rexposed_ports\x18\x16 \x03(\x05R\fexposedPorts\"\xc0\x06\n" +
 	"\x10HeartbeatRequest\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x1f\n" +
 	"\vcpu_percent\x18\x02 \x01(\x01R\n" +
