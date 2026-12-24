@@ -1,7 +1,7 @@
 "use client"
 
 import { useMutation } from "@tanstack/react-query"
-import { Loader2 } from "lucide-react"
+import { CircleNotchIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -47,7 +47,7 @@ export function ServiceImageCheck({ service }: { service: ProjectService }) {
           onClick={() => checkImage.mutate(service.id)}
         >
           {checkImage.isPending && (
-            <Loader2 className="size-3.5 animate-spin" />
+            <CircleNotchIcon className="size-3.5 animate-spin" />
           )}
           Check for update
         </Button>

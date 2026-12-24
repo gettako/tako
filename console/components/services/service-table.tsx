@@ -2,7 +2,11 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowRight, Loader2, RotateCw } from "lucide-react"
+import {
+  ArrowClockwiseIcon,
+  ArrowRightIcon,
+  CircleNotchIcon,
+} from "@phosphor-icons/react"
 
 import { ServiceActionsMenu } from "@/components/services/service-actions-menu"
 import { ServiceIcon } from "@/components/ui/service-icon"
@@ -107,7 +111,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                 >
                   <div className="inline-flex items-center gap-1.5 border border-border bg-muted/40 px-2 py-0.5 font-mono text-xs">
                     {isDeploying ? (
-                      <Loader2 className="size-3 animate-spin text-primary" />
+                      <CircleNotchIcon className="size-3 animate-spin text-primary" />
                     ) : (
                       <span
                         className={cn(
@@ -173,7 +177,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                       onClick={() => void handleDeploy(service)}
                       className="h-7 gap-1 text-xs"
                     >
-                      <RotateCw className="size-3 text-primary" />
+                      <ArrowClockwiseIcon className="size-3 text-primary" />
                       <span>Deploy</span>
                     </Button>
 
@@ -182,7 +186,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                       className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10"
                     >
                       <span>Console</span>
-                      <ArrowRight className="size-3" />
+                      <ArrowRightIcon className="size-3" />
                     </Link>
 
                     {onDelete && (

@@ -2,17 +2,17 @@
 
 import * as React from "react"
 import {
-  AlertTriangle,
-  CheckCircle2,
-  Globe,
-  Laptop,
-  Loader2,
-  LogOut,
-  Radio,
-  ShieldAlert,
-  Smartphone,
-  Terminal,
-} from "lucide-react"
+  BroadcastIcon,
+  CheckCircleIcon,
+  CircleNotchIcon,
+  DeviceMobileIcon,
+  GlobeIcon,
+  LaptopIcon,
+  ShieldWarningIcon,
+  SignOutIcon,
+  TerminalIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -60,15 +60,15 @@ export function ProfileSessionsTab() {
       device.toLowerCase().includes("iphone") ||
       device.toLowerCase().includes("mobile")
     ) {
-      return <Smartphone className="size-4" />
+      return <DeviceMobileIcon className="size-4" />
     }
     if (
       browser.toLowerCase().includes("cli") ||
       device.toLowerCase().includes("terminal")
     ) {
-      return <Terminal className="size-4" />
+      return <TerminalIcon className="size-4" />
     }
-    return <Laptop className="size-4" />
+    return <LaptopIcon className="size-4" />
   }
 
   const handleRevokeConfirm = async () => {
@@ -116,7 +116,7 @@ export function ProfileSessionsTab() {
         <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <Laptop className="size-4 text-primary" />
+              <LaptopIcon className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
                 Active sessions
               </h2>
@@ -139,7 +139,7 @@ export function ProfileSessionsTab() {
               onClick={() => setRevokeAllModalOpen(true)}
               className="gap-1.5 text-xs text-destructive hover:bg-destructive/10"
             >
-              <LogOut className="size-3" />
+              <SignOutIcon className="size-3" />
               <span>Revoke All Other Sessions</span>
             </Button>
           )}
@@ -158,9 +158,9 @@ export function ProfileSessionsTab() {
             )}
           >
             {feedback.tone === "error" ? (
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+              <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
             ) : (
-              <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
+              <CheckCircleIcon className="mt-0.5 size-3.5 shrink-0" />
             )}
             <span>{feedback.message}</span>
           </div>
@@ -192,7 +192,7 @@ export function ProfileSessionsTab() {
 
               <div className="text-right font-mono text-xs text-muted-foreground">
                 <p className="flex items-center justify-end gap-1 font-medium text-foreground">
-                  <Radio className="size-3 text-emerald-500" />
+                  <BroadcastIcon className="size-3 text-emerald-500" />
                   <span>{currentSession.lastActive}</span>
                 </p>
                 <p>
@@ -212,7 +212,7 @@ export function ProfileSessionsTab() {
           </span>
 
           {!sessionsQuery.data ? null : otherSessions.length === 0 ? (
-            <div className="border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+            <div className="p-4 text-center text-xs text-muted-foreground">
               You are not signed in anywhere else.
             </div>
           ) : (
@@ -237,7 +237,7 @@ export function ProfileSessionsTab() {
                       </div>
                       <div className="mt-0.5 flex items-center gap-3 font-mono text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
-                          <Globe className="size-3" />
+                          <GlobeIcon className="size-3" />
                           <span>{session.location}</span>
                         </span>
                         <span>IP: {session.ipAddress}</span>
@@ -253,7 +253,7 @@ export function ProfileSessionsTab() {
                     onClick={() => setRevokeTarget(session)}
                     className="gap-1 text-xs text-muted-foreground hover:text-destructive"
                   >
-                    <LogOut className="size-3" />
+                    <SignOutIcon className="size-3" />
                     <span>Revoke</span>
                   </Button>
                 </div>
@@ -271,7 +271,7 @@ export function ProfileSessionsTab() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
-              <LogOut className="size-4 shrink-0" />
+              <SignOutIcon className="size-4 shrink-0" />
               <span>Revoke Device Session</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -305,7 +305,7 @@ export function ProfileSessionsTab() {
               className="gap-1.5"
             >
               {revokeSessionMutation.isPending && (
-                <Loader2 className="size-3.5 animate-spin" />
+                <CircleNotchIcon className="size-3.5 animate-spin" />
               )}
               <span>Revoke Session</span>
             </Button>
@@ -318,7 +318,7 @@ export function ProfileSessionsTab() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
-              <ShieldAlert className="size-4 shrink-0" />
+              <ShieldWarningIcon className="size-4 shrink-0" />
               <span>Revoke All Other Sessions?</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -352,7 +352,7 @@ export function ProfileSessionsTab() {
               className="gap-1.5"
             >
               {revokeAllOtherSessionsMutation.isPending && (
-                <Loader2 className="size-3.5 animate-spin" />
+                <CircleNotchIcon className="size-3.5 animate-spin" />
               )}
               <span>Revoke All Other Sessions</span>
             </Button>

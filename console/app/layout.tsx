@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Inter, Plus_Jakarta_Sans } from "next/font/google"
+import { Inter } from "next/font/google"
 import localFont from "next/font/local"
 
 import "./globals.css"
@@ -10,12 +10,6 @@ import { siteConfig } from "@/config/site"
 import { cn } from "@/lib/utils"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
-
-const fontHeading = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-heading",
-})
 
 const fontMono = localFont({
   src: "./fonts/Iosevka-Regular-latin.woff2",
@@ -44,7 +38,6 @@ export default function RootLayout({
       className={cn(
         "antialiased",
         fontMono.variable,
-        fontHeading.variable,
         "font-sans",
         inter.variable
       )}

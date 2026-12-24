@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Check, Copy } from "lucide-react"
+import { CheckIcon, CopyIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { copyToClipboard } from "@/lib/clipboard"
@@ -71,12 +71,12 @@ export function CodeHighlighter({
           >
             {copied ? (
               <>
-                <Check className="size-3 text-emerald-500" />
+                <CheckIcon className="size-3 text-emerald-500" />
                 <span>Copied</span>
               </>
             ) : (
               <>
-                <Copy className="size-3 text-muted-foreground" />
+                <CopyIcon className="size-3 text-muted-foreground" />
                 <span>Copy</span>
               </>
             )}

@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Check, ChevronDown, Search, X } from "lucide-react"
+import {
+  CaretDownIcon,
+  CheckIcon,
+  MagnifyingGlassIcon,
+  XIcon,
+} from "@phosphor-icons/react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 
 import { Button } from "@/components/ui/button"
@@ -17,7 +22,6 @@ interface SearchableSelectProps {
   value: string
   onChange: (value: string) => void
   placeholder?: string
-  searchPlaceholder?: string
   disabled?: boolean
   className?: string
   triggerClassName?: string
@@ -35,7 +39,6 @@ export function SearchableSelect({
   value,
   onChange,
   placeholder = "Select an option...",
-  searchPlaceholder = "Search options...",
   disabled = false,
   className,
   triggerClassName,
@@ -99,7 +102,7 @@ export function SearchableSelect({
                 triggerClassName
               )}
             >
-              <span className="flex items-center gap-1.5 truncate text-left">
+              <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
                 {selectedOption?.flag && (
                   <Flag
                     src={selectedOption.flag}
@@ -116,12 +119,12 @@ export function SearchableSelect({
                   {selectedOption ? selectedOption.label : placeholder}
                 </span>
                 {selectedOption?.badge && (
-                  <span className="py-0.2 bg-muted px-1 font-mono text-xs text-muted-foreground">
+                  <span className="py-0.2 mr-1 ml-auto shrink-0 bg-muted px-1 font-mono text-xs text-muted-foreground">
                     {selectedOption.badge}
                   </span>
                 )}
               </span>
-              <ChevronDown
+              <CaretDownIcon
                 className={cn(
                   "size-3.5 shrink-0 text-muted-foreground transition-transform duration-180",
                   open && "rotate-180"
@@ -143,17 +146,17 @@ export function SearchableSelect({
               role="listbox"
               initialFocus={inputRef}
               className={cn(
-                "max-h-72 w-[var(--anchor-width)] max-w-[var(--available-width)] min-w-[220px] overflow-hidden border border-border bg-popover text-popover-foreground duration-120 outline-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-1 data-closed:animate-out data-closed:fade-out-0",
+                "max-h-72 w-[var(--anchor-width)] max-w-[var(--available-width)] min-w-[220px] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg duration-120 outline-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-1 data-closed:animate-out data-closed:fade-out-0",
                 dropdownClassName
               )}
             >
               {/* Search Input Bar */}
               <div className="flex items-center border-b border-border bg-muted/20 px-2.5 py-1.5">
-                <Search className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
+                <MagnifyingGlassIcon className="mr-2 size-3.5 shrink-0 text-muted-foreground" />
                 <Input
                   ref={inputRef}
                   type="text"
-                  placeholder={searchPlaceholder}
+                  placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -185,7 +188,7 @@ export function SearchableSelect({
                     className="size-5 text-muted-foreground hover:text-foreground"
                     aria-label="Clear search"
                   >
-                    <X className="size-3" />
+                    <XIcon className="size-3" />
                   </Button>
                 )}
               </div>
@@ -217,7 +220,7 @@ export function SearchableSelect({
                             : "text-foreground hover:bg-muted"
                         )}
                       >
-                        <div className="flex items-center gap-2 truncate">
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
                           {opt.flag && (
                             <Flag
                               src={opt.flag}
@@ -238,22 +241,8 @@ export function SearchableSelect({
                             />
                           )}
                           <div className="truncate">
-                            <div className="flex items-center gap-1.5 truncate">
-                              <span className="truncate font-medium">
-                                {opt.label}
-                              </span>
-                              {opt.badge && (
-                                <span
-                                  className={cn(
-                                    "py-0.2 px-1 font-mono text-xs",
-                                    isSelected
-                                      ? "bg-primary-foreground/20 text-primary-foreground"
-                                      : "bg-muted text-muted-foreground"
-                                  )}
-                                >
-                                  {opt.badge}
-                                </span>
-                              )}
+                            <div className="truncate font-medium">
+                              {opt.label}
                             </div>
                             {opt.description && (
                               <div
@@ -269,8 +258,21 @@ export function SearchableSelect({
                             )}
                           </div>
                         </div>
+                        {/* The check comes first, so that the badges keep one right edge. */}
                         {isSelected && (
-                          <Check className="ml-2 size-3.5 shrink-0 text-primary-foreground" />
+                          <CheckIcon className="ml-2 size-3.5 shrink-0 text-primary-foreground" />
+                        )}
+                        {opt.badge && (
+                          <span
+                            className={cn(
+                              "py-0.2 ml-2 shrink-0 px-1 font-mono text-xs",
+                              isSelected
+                                ? "bg-primary-foreground/20 text-primary-foreground"
+                                : "bg-muted text-muted-foreground"
+                            )}
+                          >
+                            {opt.badge}
+                          </span>
                         )}
                       </button>
                     )

@@ -6,29 +6,30 @@ import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import * as React from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useSystemVersion } from "@/hooks/use-settings"
-import { useScrollActiveTab } from "@/hooks/use-scroll-active-tab"
+import { TabBar } from "@/components/ui/tab-bar"
 import Link from "next/link"
 import type { Route } from "next"
 import {
-  Activity,
-  ArrowLeft,
-  ArrowUpCircle,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  Copy,
-  ExternalLink,
-  FileCode2,
-  HardDrive,
-  LogOut,
-  Layers,
-  RotateCw,
-  Server,
-  Shield,
-  Pencil,
-  Trash2,
-} from "lucide-react"
+  ArrowCircleUpIcon,
+  ArrowClockwiseIcon,
+  ArrowLeftIcon,
+  ArrowSquareOutIcon,
+  CaretDownIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  CopyIcon,
+  FileCodeIcon,
+  HardDriveIcon,
+  HardDrivesIcon,
+  PencilSimpleIcon,
+  PulseIcon,
+  ShieldIcon,
+  SignOutIcon,
+  StackIcon,
+  TrashIcon,
+} from "@phosphor-icons/react"
 
+import { Meter } from "@/components/nodes/node-load"
 import { Button } from "@/components/ui/button"
 import { motion } from "motion/react"
 import { Flag } from "@/components/ui/flag"
@@ -128,7 +129,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const node = nodeQuery || nodes.find((n) => n.id === nodeId)
 
   const [activeTab, setActiveTab] = React.useState<TabType>("metrics")
-  const tabBarRef = useScrollActiveTab<HTMLDivElement>(activeTab)
   const [copiedIp, setCopiedIp] = React.useState(false)
   const [isRestartingAgent, setIsRestartingAgent] = React.useState(false)
   const [agentRestartSuccess, setAgentRestartSuccess] = React.useState(false)
@@ -187,12 +187,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             href="/nodes"
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="size-3.5" />
+            <ArrowLeftIcon className="size-3.5" />
             <span>Back to Nodes</span>
           </Link>
         </div>
         <EmptyState
-          icon={Server}
+          icon={HardDrivesIcon}
           title="Node Not Found"
           description="That node is not in this cluster."
           actionLabel="Return to Nodes"
@@ -319,7 +319,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   aria-label={`Edit label and location: ${node.location.city || node.location.name}`}
                 >
                   <span>{node.location.city || node.location.name}</span>
-                  <Pencil className="size-3" />
+                  <PencilSimpleIcon className="size-3" />
                 </button>
               ) : (
                 <span>{node.location.city || node.location.name}</span>
@@ -339,9 +339,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   }
                 >
                   {copiedIp ? (
-                    <Check className="size-3 text-emerald-500" />
+                    <CheckIcon className="size-3 text-emerald-500" />
                   ) : (
-                    <Copy className="size-3" />
+                    <CopyIcon className="size-3" />
                   )}
                 </Button>
               </div>
@@ -358,7 +358,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {(pruneSuccess || agentRestartSuccess) && (
             <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
-              <CheckCircle2 className="size-3" />
+              <CheckCircleIcon className="size-3" />
               <span>{pruneSuccess ?? "Update started"}</span>
             </span>
           )}
@@ -379,9 +379,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               }
             >
               {isPruning ? (
-                <RotateCw className="size-3.5 animate-spin" />
+                <ArrowClockwiseIcon className="size-3.5 animate-spin" />
               ) : (
-                <HardDrive className="size-3.5" />
+                <HardDriveIcon className="size-3.5" />
               )}
               <span>{isPruning ? "Pruning..." : "Prune Docker Cache"}</span>
             </Button>
@@ -393,7 +393,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 render={
                   <Button size="md" variant="outline">
                     <span>Actions</span>
-                    <ChevronDown className="size-3 text-muted-foreground" />
+                    <CaretDownIcon className="size-3 text-muted-foreground" />
                   </Button>
                 }
               />
@@ -403,7 +403,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                     onClick={() => setDrainDialogOpen(true)}
                     className="gap-2 text-xs"
                   >
-                    <LogOut className="size-3.5 text-muted-foreground" />
+                    <SignOutIcon className="size-3.5 text-muted-foreground" />
                     <span>Drain node</span>
                   </DropdownMenuItem>
                 )}
@@ -424,7 +424,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   }
                   className="gap-2 text-xs"
                 >
-                  <ArrowUpCircle className="size-3.5 text-muted-foreground" />
+                  <ArrowCircleUpIcon className="size-3.5 text-muted-foreground" />
                   <span>Update agent</span>
                 </DropdownMenuItem>
                 {!isMaster && (
@@ -434,7 +434,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                       onClick={() => setDeleteDialogOpen(true)}
                       className="gap-2 text-xs text-destructive focus:bg-destructive/10 focus:text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
                     >
-                      <Trash2 className="size-3.5" />
+                      <TrashIcon className="size-3.5" />
                       <span>Remove Node</span>
                     </DropdownMenuItem>
                   </>
@@ -493,7 +493,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       )}
 
       {/* Metrics & Gauges Cards Grid */}
-      <div className="grid grid-cols-1 gap-px overflow-hidden border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+      <div className="tk-metrics grid grid-cols-1 border border-border bg-card sm:grid-cols-2 lg:grid-cols-4">
         {/* CPU Gauge */}
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -507,18 +507,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               {node.totalCores} vCPUs
             </span>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden bg-muted dark:bg-border">
-            <div
-              className={cn(
-                "h-full transition-all duration-240",
-                node.cpuPercent > 80
-                  ? "bg-destructive"
-                  : node.cpuPercent > 60
-                    ? "bg-amber-500"
-                    : "bg-muted-foreground"
-              )}
-              style={{ width: `${node.cpuPercent}%` }}
-            />
+          <div className="mt-3">
+            <Meter percent={node.cpuPercent} />
           </div>
         </div>
 
@@ -535,18 +525,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               {memoryUsedGb} / {node.totalMemoryGb} GB
             </span>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden bg-muted dark:bg-border">
-            <div
-              className={cn(
-                "h-full transition-all duration-240",
-                node.memoryPercent > 80
-                  ? "bg-destructive"
-                  : node.memoryPercent > 60
-                    ? "bg-amber-500"
-                    : "bg-muted-foreground"
-              )}
-              style={{ width: `${node.memoryPercent}%` }}
-            />
+          <div className="mt-3">
+            <Meter percent={node.memoryPercent} />
           </div>
           <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
             <span>Available Free</span>
@@ -560,7 +540,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Disk Allocation</span>
-            <HardDrive className="size-4 text-muted-foreground" />
+            <HardDriveIcon className="size-4 text-muted-foreground" />
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
             <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
@@ -570,11 +550,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               {node.diskTotalGb} GB
             </span>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden bg-muted dark:bg-border">
-            <div
-              className="h-full bg-muted-foreground/60 transition-all duration-240"
-              style={{ width: `${node.diskPercent}%` }}
-            />
+          <div className="mt-3">
+            <Meter percent={node.diskPercent} />
           </div>
           {node.diskPercent > 0 && (
             <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
@@ -591,7 +568,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Agent & Engine</span>
-            <Shield className="size-4 text-primary" />
+            <ShieldIcon className="size-4 text-primary" />
           </div>
           <div className="mt-2 space-y-1.5 font-mono text-xs">
             <div className="flex items-center justify-between">
@@ -638,77 +615,25 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       </div>
 
       {/* Tabs Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 border-b border-border">
-        <div
-          ref={tabBarRef}
-          className="flex [scrollbar-width:none] items-center gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
-        >
-          <button
-            type="button"
-            onClick={() => setActiveTab(NODE_DETAIL_TAB.METRICS)}
-            className={cn(
-              "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
-              activeTab === NODE_DETAIL_TAB.METRICS
-                ? "font-semibold text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {activeTab === NODE_DETAIL_TAB.METRICS && (
-              <motion.div
-                layoutId="node-detail-tab-indicator"
-                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-                transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-              />
-            )}
-            <Activity className="size-3.5" />
-            <span>System Metrics</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab(NODE_DETAIL_TAB.CONTAINERS)}
-            className={cn(
-              "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
-              activeTab === NODE_DETAIL_TAB.CONTAINERS
-                ? "font-semibold text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {activeTab === NODE_DETAIL_TAB.CONTAINERS && (
-              <motion.div
-                layoutId="node-detail-tab-indicator"
-                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-                transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-              />
-            )}
-            <Layers className="size-3.5" />
-            <span>Containers</span>
-            <span className="py-0.2 bg-muted px-1.5 font-mono text-xs">
-              {containers.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab(NODE_DETAIL_TAB.TRAEFIK)}
-            className={cn(
-              "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
-              activeTab === NODE_DETAIL_TAB.TRAEFIK
-                ? "font-semibold text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {activeTab === NODE_DETAIL_TAB.TRAEFIK && (
-              <motion.div
-                layoutId="node-detail-tab-indicator"
-                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-                transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-              />
-            )}
-            <FileCode2 className="size-3.5" />
-            <span>Traefik Config</span>
-          </button>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <TabBar
+          label="Node sections"
+          value={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            { id: NODE_DETAIL_TAB.METRICS, label: "System Metrics" },
+            {
+              id: NODE_DETAIL_TAB.CONTAINERS,
+              label: "Containers",
+              extra: (
+                <span className="bg-muted px-1.5 py-0.5 font-mono text-xs">
+                  {containers.length}
+                </span>
+              ),
+            },
+            { id: NODE_DETAIL_TAB.TRAEFIK, label: "Traefik Config" },
+          ]}
+        />
         {activeTab === NODE_DETAIL_TAB.METRICS && (
           <TimeRangePicker value={range} onChange={setRange} />
         )}
@@ -733,8 +658,11 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               </p>
             )}
             {containers.length === 0 ? (
-              <div className="border border-dashed border-border p-8 text-center">
-                <Layers className="mx-auto size-8 text-muted-foreground/60" />
+              <div className="border border-border bg-card p-8 text-center">
+                <StackIcon
+                  weight="duotone"
+                  className="mx-auto size-8 text-muted-foreground/60"
+                />
                 <h3 className="mt-2 text-sm font-semibold text-foreground">
                   No Container Runtime Reported on this Node
                 </h3>
@@ -837,7 +765,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                                   title="View service details"
                                   aria-label="View service details"
                                 >
-                                  <ExternalLink className="size-3.5" />
+                                  <ArrowSquareOutIcon className="size-3.5" />
                                 </Button>
                               )}
                               <Button
@@ -858,7 +786,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                                 title="Restart service"
                                 aria-label="Restart service"
                               >
-                                <RotateCw
+                                <ArrowClockwiseIcon
                                   className={cn(
                                     "size-3.5",
                                     isRestarting && "animate-spin text-primary"

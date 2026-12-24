@@ -1,4 +1,4 @@
-import { Boxes, FileCode2, Package } from "lucide-react"
+import { CubeIcon, FileCodeIcon, PackageIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 import { SERVICE_TYPE, type ServiceType } from "@/types/platform"
@@ -8,19 +8,19 @@ const TABS = [
     type: SERVICE_TYPE.DOCKERFILE,
     label: "Application",
     short: "Application",
-    icon: FileCode2,
+    icon: FileCodeIcon,
   },
   {
     type: SERVICE_TYPE.IMAGE,
     label: "Container Image",
     short: "Image",
-    icon: Package,
+    icon: PackageIcon,
   },
   {
     type: SERVICE_TYPE.COMPOSE,
     label: "Compose",
     short: "Compose",
-    icon: Boxes,
+    icon: CubeIcon,
   },
 ] as const
 
@@ -34,7 +34,7 @@ export function DeployTypeTabs({ type, onChange }: DeployTypeTabsProps) {
     <div
       role="tablist"
       aria-label="Service type"
-      className="grid grid-cols-3 gap-1 bg-muted p-1"
+      className="grid grid-cols-3 rounded-xl bg-muted p-0.5"
     >
       {TABS.map((tab) => {
         const active = tab.type === type
@@ -47,10 +47,10 @@ export function DeployTypeTabs({ type, onChange }: DeployTypeTabsProps) {
             aria-label={tab.label}
             onClick={() => onChange(tab.type)}
             className={cn(
-              "flex min-h-11 flex-col items-center justify-center gap-1 px-2 text-xs font-medium transition-colors sm:min-h-9 sm:flex-row sm:gap-1.5 sm:text-xs",
+              "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors sm:min-h-9 sm:flex-row sm:gap-1.5 sm:text-xs",
               active
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-background hover:text-foreground"
+                ? "border-input bg-card text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
             <tab.icon className="size-3.5 shrink-0" />

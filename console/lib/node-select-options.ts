@@ -12,9 +12,12 @@ export function buildNodeSelectOptions(
       label: node.location.city
         ? `${node.name} (${node.location.city})`
         : node.name,
-      description: `${node.ipAddress} • ${node.role.toUpperCase()}`,
+      description:
+        node.status === NODE_STATUS.OFFLINE
+          ? `${node.ipAddress}, offline`
+          : node.ipAddress,
       flag: node.location.flag,
-      badge: node.status === NODE_STATUS.OFFLINE ? "OFFLINE" : undefined,
+      badge: node.role,
     })),
   ]
 }

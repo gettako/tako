@@ -44,9 +44,12 @@ test("a project can be edited and a slug conflict shows the server message", asy
   await expect(
     dialog.getByText("project with this slug already exists")
   ).toBeVisible()
+  await expect(page.getByText("Project saved")).toHaveCount(0)
 
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
+  // One toast: the refused save before it must not claim success.
+  await expect(page.getByText("Project saved")).toHaveCount(1)
   expect(bodies).toHaveLength(2)
   expect(bodies[1]).toMatchObject({ name: "Renamed", slug: MOCK_PROJECT.slug })
 })

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AlertTriangle, Check, Loader2 } from "lucide-react"
+import { CheckIcon, CircleNotchIcon, WarningIcon } from "@phosphor-icons/react"
 
 import {
   Tooltip,
@@ -50,18 +50,18 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
     switch (status) {
       case DEPLOYMENT_STEP_STATUS.SUCCESS:
         return (
-          <div className="flex size-3.5 shrink-0 items-center justify-center bg-emerald-500 text-white">
-            <Check className="tk-draw size-2.5 stroke-[3]" />
+          <div className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white dark:text-background">
+            <CheckIcon weight="bold" className="tk-draw size-2.5" />
           </div>
         )
       case DEPLOYMENT_STEP_STATUS.RUNNING:
         return (
-          <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
+          <CircleNotchIcon className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
         )
       case DEPLOYMENT_STEP_STATUS.FAILED:
         return (
-          <div className="flex size-3.5 shrink-0 items-center justify-center bg-rose-500 text-white">
-            <AlertTriangle className="size-2.5 stroke-[2.5]" />
+          <div className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white dark:text-background">
+            <WarningIcon weight="bold" className="size-2.5" />
           </div>
         )
       default:
@@ -91,7 +91,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
                 onClick={onClick}
                 aria-label={label}
                 className={cn(
-                  "relative flex h-7 w-full items-center justify-end gap-1.5 overflow-hidden bg-muted px-2 text-right transition-all outline-none select-none focus-visible:ring-1 focus-visible:ring-primary sm:h-8 dark:bg-border",
+                  "relative flex h-7 w-full items-center justify-end gap-1.5 overflow-hidden rounded-lg bg-muted px-2 text-right transition-all outline-none select-none sm:h-8 dark:bg-border",
                   step.status === DEPLOYMENT_STEP_STATUS.PENDING ||
                     step.status === DEPLOYMENT_STEP_STATUS.SKIPPED
                     ? "cursor-default opacity-60"

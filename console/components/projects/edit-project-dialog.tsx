@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { PencilSimpleIcon } from "@phosphor-icons/react"
 
 import {
   ENVIRONMENT_OPTIONS,
@@ -77,7 +78,10 @@ export function EditProjectDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit Project</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <PencilSimpleIcon className="size-4 shrink-0 text-primary" />
+            <span className="min-w-0 break-words">Edit Project</span>
+          </DialogTitle>
         </DialogHeader>
 
         <form
@@ -139,7 +143,6 @@ export function EditProjectDialog({
                 onChange={(val) => setEnvironment(val as ProjectEnvironment)}
                 options={ENVIRONMENT_OPTIONS}
                 placeholder="Select environment..."
-                searchPlaceholder="Filter environment..."
               />
             </Field>
           </FieldGroup>

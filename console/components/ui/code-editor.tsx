@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Check, Copy, Save } from "lucide-react"
+import { CheckIcon, CopyIcon, FloppyDiskIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { copyToClipboard } from "@/lib/clipboard"
@@ -125,12 +125,12 @@ export function CodeEditor({
             >
               {copied ? (
                 <>
-                  <Check className="size-3 text-emerald-500" />
+                  <CheckIcon className="size-3 text-emerald-500" />
                   <span>Copied</span>
                 </>
               ) : (
                 <>
-                  <Copy className="size-3 text-muted-foreground" />
+                  <CopyIcon className="size-3 text-muted-foreground" />
                   <span>Copy</span>
                 </>
               )}
@@ -146,12 +146,12 @@ export function CodeEditor({
             >
               {isSaved ? (
                 <>
-                  <Check className="size-3 text-emerald-500" />
+                  <CheckIcon className="size-3 text-emerald-500" />
                   <span>Saved</span>
                 </>
               ) : (
                 <>
-                  <Save className="size-3" />
+                  <FloppyDiskIcon className="size-3" />
                   <span>Save</span>
                 </>
               )}

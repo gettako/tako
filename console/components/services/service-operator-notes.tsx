@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Check, Pin, PinOff, Save } from "lucide-react"
+import {
+  CheckIcon,
+  FloppyDiskIcon,
+  PushPinIcon,
+  PushPinSlashIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -64,9 +69,9 @@ export function ServiceOperatorNotes({ service }: { service: ProjectService }) {
           onClick={() => run({ pinned: !pinned })}
         >
           {pinned ? (
-            <PinOff className="size-3.5" />
+            <PushPinSlashIcon className="size-3.5" />
           ) : (
-            <Pin className="size-3.5" />
+            <PushPinIcon className="size-3.5" />
           )}
           {pinned ? "Unpin" : "Pin to top"}
         </Button>
@@ -108,9 +113,9 @@ export function ServiceOperatorNotes({ service }: { service: ProjectService }) {
           }
         >
           {justSaved && !dirty ? (
-            <Check className="size-3.5" />
+            <CheckIcon className="size-3.5" />
           ) : (
-            <Save className="size-3.5" />
+            <FloppyDiskIcon className="size-3.5" />
           )}
           {justSaved && !dirty ? "Saved" : "Save note"}
         </Button>

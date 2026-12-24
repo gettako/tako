@@ -2,17 +2,17 @@
 
 import * as React from "react"
 import {
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  Copy,
-  HardDrive,
-  Loader2,
-  Pencil,
-  Plus,
-  ShieldCheck,
-  Trash2,
-} from "lucide-react"
+  CheckCircleIcon,
+  CheckIcon,
+  CircleNotchIcon,
+  CopyIcon,
+  HardDriveIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -153,7 +153,7 @@ export function S3StorageSection({
       {/* Tab Header Card */}
       <div className="tk-enter border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
-          icon={HardDrive}
+          icon={HardDriveIcon}
           title="S3 & Object Storage Buckets"
           description="S3-compatible buckets for cluster snapshots and volume backups."
           action={
@@ -163,7 +163,7 @@ export function S3StorageSection({
               size="sm"
               className="gap-1.5 text-xs"
             >
-              <Plus className="size-3.5" />
+              <PlusIcon className="size-3.5" />
               <span>Add S3 Bucket</span>
             </Button>
           }
@@ -171,7 +171,7 @@ export function S3StorageSection({
 
         {/* Quick telemetry summary bar */}
         <div className="mt-5 grid grid-cols-1 gap-3 border-t border-border pt-4 sm:grid-cols-3">
-          <div className="border-t border-border pt-3">
+          <div>
             <div className="text-xs font-medium text-muted-foreground">
               Configured Buckets
             </div>
@@ -183,7 +183,7 @@ export function S3StorageSection({
             </div>
           </div>
 
-          <div className="border-t border-border pt-3">
+          <div>
             <div className="text-xs font-medium text-muted-foreground">
               Primary Target
             </div>
@@ -192,7 +192,7 @@ export function S3StorageSection({
             </div>
           </div>
 
-          <div className="border-t border-border pt-3">
+          <div>
             <div className="text-xs font-medium text-muted-foreground">
               Global Health
             </div>
@@ -229,7 +229,7 @@ export function S3StorageSection({
       {/* Buckets List or Empty State */}
       {buckets.length === 0 ? (
         <EmptyState
-          icon={HardDrive}
+          icon={HardDriveIcon}
           title="No S3 Storage Buckets Configured"
           description="Add an S3-compatible bucket to store cluster snapshots and volume backups in it."
           actionLabel="Add First S3 Bucket"
@@ -252,7 +252,7 @@ export function S3StorageSection({
             </p>
           )}
 
-          <div className="grid grid-cols-1 gap-4">
+          <div className="grid grid-cols-1 gap-6">
             {buckets.map((b) => {
               const test = tests[b.id]
               const currentTest = test?.status
@@ -260,12 +260,7 @@ export function S3StorageSection({
               return (
                 <div
                   key={b.id}
-                  className={cn(
-                    "tk-enter relative flex flex-col justify-between border bg-card p-4 transition-all sm:p-5",
-                    b.isDefault
-                      ? "border-border ring-1 ring-border"
-                      : "border-border hover:border-border/80"
-                  )}
+                  className="tk-enter relative flex flex-col justify-between border border-border bg-card p-4 sm:p-5"
                 >
                   <div>
                     {/* Top Header Row */}
@@ -279,7 +274,7 @@ export function S3StorageSection({
                               : "bg-muted text-muted-foreground"
                           )}
                         >
-                          <HardDrive className="size-4" />
+                          <HardDriveIcon className="size-4" />
                         </div>
 
                         <div>
@@ -290,7 +285,7 @@ export function S3StorageSection({
 
                             {b.isDefault && (
                               <span className="inline-flex items-center gap-1 border border-border bg-muted px-1.5 py-0.5 text-xs font-semibold text-primary">
-                                <ShieldCheck className="size-3" />
+                                <ShieldCheckIcon className="size-3" />
                                 <span>Default Target</span>
                               </span>
                             )}
@@ -308,17 +303,17 @@ export function S3StorageSection({
                       <div className="flex items-center gap-2">
                         {currentTest === "testing" ? (
                           <span className="inline-flex items-center gap-1 border border-muted bg-muted/40 px-2 py-0.5 font-mono text-xs text-muted-foreground">
-                            <Loader2 className="size-3 animate-spin text-primary" />
+                            <CircleNotchIcon className="size-3 animate-spin text-primary" />
                             <span>Testing connection...</span>
                           </span>
                         ) : currentTest === "success" ? (
                           <span className="inline-flex items-center gap-1 border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-                            <Check className="size-3 text-emerald-500" />
+                            <CheckIcon className="size-3 text-emerald-500" />
                             <span>Reachable</span>
                           </span>
                         ) : currentTest === "error" ? (
                           <span className="inline-flex items-center gap-1 border border-destructive/30 bg-destructive/10 px-2 py-0.5 font-mono text-xs text-destructive">
-                            <AlertTriangle className="size-3" />
+                            <WarningIcon className="size-3" />
                             <span>Test failed</span>
                           </span>
                         ) : (
@@ -346,7 +341,7 @@ export function S3StorageSection({
 
                     {/* Metadata Technical Specs Grid */}
                     <div className="mt-3.5 grid grid-cols-1 gap-2.5 font-mono text-xs sm:grid-cols-2 md:grid-cols-4">
-                      <div className="border-t border-border pt-3">
+                      <div>
                         <span className="block font-sans text-xs text-muted-foreground">
                           Endpoint
                         </span>
@@ -373,15 +368,15 @@ export function S3StorageSection({
                             }
                           >
                             {copiedId === b.id ? (
-                              <Check className="size-3 text-emerald-500" />
+                              <CheckIcon className="size-3 text-emerald-500" />
                             ) : (
-                              <Copy className="size-3" />
+                              <CopyIcon className="size-3" />
                             )}
                           </button>
                         </div>
                       </div>
 
-                      <div className="border-t border-border pt-3">
+                      <div>
                         <span className="block font-sans text-xs text-muted-foreground">
                           Target Bucket
                         </span>
@@ -390,7 +385,7 @@ export function S3StorageSection({
                         </div>
                       </div>
 
-                      <div className="border-t border-border pt-3">
+                      <div>
                         <span className="block font-sans text-xs text-muted-foreground">
                           Access Key
                         </span>
@@ -401,7 +396,7 @@ export function S3StorageSection({
                         </div>
                       </div>
 
-                      <div className="border-t border-border pt-3">
+                      <div>
                         <span className="block font-sans text-xs text-muted-foreground">
                           URL Addressing Style
                         </span>
@@ -431,12 +426,12 @@ export function S3StorageSection({
                       >
                         {currentTest === "testing" ? (
                           <>
-                            <Loader2 className="size-3 animate-spin" />
+                            <CircleNotchIcon className="size-3 animate-spin" />
                             <span>Testing...</span>
                           </>
                         ) : (
                           <>
-                            <CheckCircle2 className="size-3" />
+                            <CheckCircleIcon className="size-3" />
                             <span>Test Connection</span>
                           </>
                         )}
@@ -464,7 +459,7 @@ export function S3StorageSection({
                         onClick={() => handleOpenEdit(b)}
                         className="gap-1.5 text-xs"
                       >
-                        <Pencil className="size-3" />
+                        <PencilSimpleIcon className="size-3" />
                         <span>Edit</span>
                       </Button>
 
@@ -476,7 +471,7 @@ export function S3StorageSection({
                         className="text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                         title="Remove bucket"
                       >
-                        <Trash2 className="size-3" />
+                        <TrashIcon className="size-3" />
                         <span className="hidden sm:inline">Delete</span>
                       </Button>
                     </div>
@@ -505,7 +500,7 @@ export function S3StorageSection({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
-              <AlertTriangle className="size-4 shrink-0" />
+              <WarningIcon className="size-4 shrink-0" />
               <span>Remove S3 Storage Bucket</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -557,7 +552,7 @@ export function S3StorageSection({
               onClick={handleConfirmDelete}
               className="gap-1.5 text-xs"
             >
-              <Trash2 className="size-3.5" />
+              <TrashIcon className="size-3.5" />
               <span>Remove Bucket</span>
             </Button>
           </DialogFooter>

@@ -2,7 +2,11 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BookOpen, ExternalLink, Star } from "lucide-react"
+import {
+  ArrowSquareOutIcon,
+  BookOpenIcon,
+  StarIcon,
+} from "@phosphor-icons/react"
 import { motion } from "motion/react"
 
 import { NavVersion } from "@/components/layout/nav-version"
@@ -24,14 +28,14 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
   return (
     <aside
       className={cn(
-        "hidden h-full shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-180 ease-in-out select-none lg:flex",
-        isCollapsed ? "w-[68px]" : "w-64"
+        "dark tk-frame hidden h-full shrink-0 flex-col transition-[width] duration-180 ease-in-out select-none lg:flex",
+        isCollapsed ? "w-[68px]" : "w-60"
       )}
     >
-      {/* Brand Header: Exactly h-14 to seamlessly align with the top header border */}
+      {/* Brand */}
       <div
         className={cn(
-          "flex h-14 shrink-0 items-center border-b border-border px-4",
+          "flex h-16 shrink-0 items-center px-5",
           isCollapsed && "justify-center px-2"
         )}
       >
@@ -49,15 +53,15 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
       </div>
 
       {/* Navigation Links: Independent Vertical Scroll */}
-      <nav className="flex-1 space-y-4 overflow-y-auto p-2.5">
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
         {sidebarNavigationGroups.map((group, groupIdx) => (
           <div key={group.title} className="space-y-1">
             {!isCollapsed ? (
-              <div className="px-2.5 pb-1 tk-label text-muted-foreground">
+              <div className="px-3 pb-1 tk-label text-muted-foreground">
                 {group.title}
               </div>
             ) : groupIdx > 0 ? (
-              <div className="mx-1 my-2 border-t border-border/40" />
+              <div className="mx-1 my-2 border-t border-border" />
             ) : null}
 
             {group.items.map((item) => {
@@ -69,20 +73,21 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
                   key={item.href}
                   href={item.href}
                   title={isCollapsed ? item.name : undefined}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex items-center text-[13px] font-medium transition-colors duration-120",
+                    "relative flex h-10 items-center rounded-xl text-sm transition-colors duration-120",
                     isCollapsed
-                      ? "justify-center p-2.5"
-                      : "justify-between px-3 py-2",
+                      ? "justify-center px-2.5"
+                      : "justify-between px-3",
                     active
-                      ? "font-semibold text-foreground"
-                      : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+                      ? "font-medium text-foreground"
+                      : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
                   )}
                 >
                   {active && (
                     <motion.div
                       layoutId="sidebar-active-indicator"
-                      className="absolute inset-0 border-l-2 border-primary bg-[var(--tk-tako-tint)]"
+                      className="absolute inset-0 rounded-xl bg-white/15"
                       transition={{
                         duration: 0.18,
                         ease: [0.2, 0, 0, 1],
@@ -95,18 +100,14 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
                       isCollapsed && "justify-center"
                     )}
                   >
-                    <Icon className="size-4 shrink-0" />
+                    <Icon
+                      className="size-4 shrink-0"
+                      weight={active ? "duotone" : "regular"}
+                    />
                     {!isCollapsed && <span>{item.name}</span>}
                   </div>
                   {!isCollapsed && badge && (
-                    <span
-                      className={cn(
-                        "relative z-10 px-1.5 py-0.5 font-mono text-xs",
-                        active
-                          ? "bg-background text-foreground"
-                          : "bg-muted text-muted-foreground"
-                      )}
-                    >
+                    <span className="relative z-10 bg-white/10 px-1.5 py-0.5 font-mono text-xs text-foreground">
                       {badge}
                     </span>
                   )}
@@ -121,23 +122,23 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
       </nav>
 
       {/* External links */}
-      <div className="shrink-0 border-t border-border p-2">
+      <div className="mx-3 shrink-0 border-t border-border py-2">
         <a
           href="https://docs.gettako.dev"
           target="_blank"
           rel="noopener noreferrer"
           title={isCollapsed ? "Documentation (docs.gettako.dev)" : undefined}
           className={cn(
-            "flex items-center text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+            "flex h-9 items-center rounded-xl text-xs text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground",
             isCollapsed ? "justify-center p-2.5" : "justify-between px-3 py-2"
           )}
         >
           <div className="flex items-center gap-2.5">
-            <BookOpen className="size-4 shrink-0" />
+            <BookOpenIcon className="size-4 shrink-0" />
             {!isCollapsed && <span>Documentation</span>}
           </div>
           {!isCollapsed && (
-            <ExternalLink className="size-3 text-muted-foreground/60" />
+            <ArrowSquareOutIcon className="size-3 text-muted-foreground/60" />
           )}
         </a>
         <a
@@ -146,16 +147,16 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
           rel="noopener noreferrer"
           title={isCollapsed ? "Star on GitHub" : undefined}
           className={cn(
-            "flex items-center text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+            "flex h-9 items-center rounded-xl text-xs text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground",
             isCollapsed ? "justify-center p-2.5" : "justify-between px-3 py-2"
           )}
         >
           <div className="flex items-center gap-2.5">
-            <Star className="size-4 shrink-0" />
+            <StarIcon className="size-4 shrink-0" />
             {!isCollapsed && <span>Star on GitHub</span>}
           </div>
           {!isCollapsed && (
-            <ExternalLink className="size-3 text-muted-foreground/60" />
+            <ArrowSquareOutIcon className="size-3 text-muted-foreground/60" />
           )}
         </a>
         <NavVersion isCollapsed={isCollapsed} className="text-xs" />

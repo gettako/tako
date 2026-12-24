@@ -2,15 +2,15 @@
 
 import * as React from "react"
 import {
-  Check,
-  CheckCircle2,
-  Database,
-  Eye,
-  EyeOff,
-  HardDrive,
-  Loader2,
-  Sparkles,
-} from "lucide-react"
+  CheckCircleIcon,
+  CheckIcon,
+  CircleNotchIcon,
+  DatabaseIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  HardDriveIcon,
+  SparkleIcon,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { Checkbox } from "@/components/ui/checkbox"
@@ -253,7 +253,7 @@ function S3BucketFormContent({
     <>
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
-          <HardDrive className="size-4 shrink-0 text-primary" />
+          <HardDriveIcon className="size-4 shrink-0 text-primary" />
           <span>
             {isEditing ? "Edit S3 Storage Bucket" : "Add S3 Storage Bucket"}
           </span>
@@ -267,7 +267,7 @@ function S3BucketFormContent({
       <div className="border border-border bg-muted/20 p-3">
         <div className="mb-2 flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            <Sparkles className="size-3 text-primary" />
+            <SparkleIcon className="size-3 text-primary" />
             Quick Provider Presets
           </span>
           <span className="text-xs text-muted-foreground">
@@ -446,9 +446,9 @@ function S3BucketFormContent({
                   title={showSecretKey ? "Hide key" : "Show key"}
                 >
                   {showSecretKey ? (
-                    <EyeOff className="size-3.5" />
+                    <EyeSlashIcon className="size-3.5" />
                   ) : (
-                    <Eye className="size-3.5" />
+                    <EyeIcon className="size-3.5" />
                   )}
                 </button>
               </div>
@@ -506,17 +506,17 @@ function S3BucketFormContent({
               >
                 {testStatus === "testing" ? (
                   <>
-                    <Loader2 className="size-3 animate-spin" />
+                    <CircleNotchIcon className="size-3 animate-spin" />
                     <span>Testing...</span>
                   </>
                 ) : testStatus === "success" ? (
                   <>
-                    <Check className="size-3 text-emerald-500" />
+                    <CheckIcon className="size-3 text-emerald-500" />
                     <span>Verified (200 OK)</span>
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="size-3" />
+                    <CheckCircleIcon className="size-3" />
                     <span>Test connection</span>
                   </>
                 )}
@@ -563,7 +563,7 @@ function S3BucketFormContent({
             disabled={isSaving}
             className="gap-1.5 text-xs"
           >
-            <Database className="size-3.5" />
+            <DatabaseIcon className="size-3.5" />
             <span>
               {isEditing ? "Save Bucket Changes" : "Add Storage Bucket"}
             </span>

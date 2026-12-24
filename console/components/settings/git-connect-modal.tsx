@@ -1,7 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { ExternalLink, FolderGit2, RefreshCw } from "lucide-react"
+import {
+  ArrowSquareOutIcon,
+  ArrowsClockwiseIcon,
+  GitBranchIcon,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
@@ -110,7 +114,7 @@ export function GitConnectModal({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FolderGit2 className="size-4 shrink-0 text-primary" />
+            <GitBranchIcon className="size-4 shrink-0 text-primary" />
             <span>Connect Git Provider</span>
           </DialogTitle>
           <DialogDescription className="text-xs">
@@ -265,7 +269,7 @@ export function GitConnectModal({
                 }}
                 className="w-full gap-2 border-border text-xs text-primary hover:bg-muted"
               >
-                <ExternalLink className="size-3.5" />
+                <ArrowSquareOutIcon className="size-3.5" />
                 <span>Create GitHub App</span>
               </Button>
               <p className="mt-1.5 text-center text-xs text-muted-foreground">
@@ -292,7 +296,7 @@ export function GitConnectModal({
             >
               {isConnecting ? (
                 <>
-                  <RefreshCw className="size-3.5 animate-spin" />
+                  <ArrowsClockwiseIcon className="size-3.5 animate-spin" />
                   <span>Connecting...</span>
                 </>
               ) : (

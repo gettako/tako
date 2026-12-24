@@ -1,4 +1,8 @@
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react"
+import {
+  DotsThreeIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -29,13 +33,13 @@ export function ProjectActionsMenu({
             className="relative z-10 text-muted-foreground"
             aria-label={`Actions for ${project.name}`}
           >
-            <MoreHorizontal />
+            <DotsThreeIcon weight="bold" />
           </Button>
         }
       />
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuItem onClick={() => onEdit(project)}>
-          <Pencil className="size-3.5 text-muted-foreground" />
+          <PencilSimpleIcon className="size-3.5 text-muted-foreground" />
           <span>Edit project</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -43,7 +47,7 @@ export function ProjectActionsMenu({
           onClick={() => onDelete(project)}
           className="text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
         >
-          <Trash2 className="size-3.5" />
+          <TrashIcon className="size-3.5" />
           <span>Delete project</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

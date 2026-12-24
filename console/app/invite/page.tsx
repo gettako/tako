@@ -3,7 +3,12 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { AlertCircle, CheckCircle2, Loader2, UserPlus } from "lucide-react"
+import {
+  CheckCircleIcon,
+  CircleNotchIcon,
+  UserPlusIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
@@ -95,7 +100,7 @@ function InviteFormContent() {
         <div className="tk-enter border border-border bg-card p-6">
           {isSuccess ? (
             <div className="flex flex-col items-center space-y-3 py-4 text-center">
-              <CheckCircle2 className="size-10 animate-in text-emerald-500 duration-240 slide-in-from-bottom-1" />
+              <CheckCircleIcon className="size-10 animate-in text-emerald-500 duration-240 slide-in-from-bottom-1" />
               <p className="text-sm font-semibold text-foreground">
                 Invitation accepted
               </p>
@@ -107,7 +112,7 @@ function InviteFormContent() {
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {errorMsg && (
                 <div className="flex items-center gap-2 border border-destructive/20 bg-destructive/10 p-3 text-xs font-medium text-destructive">
-                  <AlertCircle className="size-4 shrink-0" />
+                  <WarningCircleIcon className="size-4 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
               )}
@@ -188,12 +193,12 @@ function InviteFormContent() {
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="size-4 animate-spin" />
+                      <CircleNotchIcon className="size-4 animate-spin" />
                       <span>Creating account...</span>
                     </>
                   ) : (
                     <>
-                      <UserPlus className="size-4" />
+                      <UserPlusIcon className="size-4" />
                       <span>Accept invitation</span>
                     </>
                   )}

@@ -3,6 +3,7 @@ import type { NextConfig } from "next"
 const nextConfig: NextConfig = {
   output: "standalone",
   typedRoutes: true,
+  experimental: { optimizePackageImports: ["@phosphor-icons/react"] },
   // Every <Image> is unoptimized already, so the optimizer and its sharp binaries stay out.
   images: { unoptimized: true },
   outputFileTracingExcludes: {

@@ -24,8 +24,8 @@ export function LoginView() {
   }, [])
 
   return (
-    <div className="grid min-h-svh lg:grid-cols-2">
-      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-muted p-10 lg:flex">
+    <div className="grid min-h-svh bg-[var(--tk-panel-frame)] lg:grid-cols-2">
+      <aside className="relative m-5 mr-0 hidden flex-col justify-between overflow-hidden rounded-[28px] bg-[var(--tk-primary-tint)] p-10 lg:flex dark:bg-card">
         <Link href="/login" className="relative flex items-center">
           <TakoLockup height={32} />
         </Link>
@@ -35,7 +35,7 @@ export function LoginView() {
           <div />
         </div>
         <div className="relative space-y-6">
-          <h2 className="font-heading text-[28px] leading-9 font-bold text-foreground">
+          <h2 className="font-heading text-[28px] leading-9 font-medium text-foreground">
             Deploy to your own servers.
           </h2>
 
@@ -58,7 +58,7 @@ export function LoginView() {
         </div>
       </aside>
 
-      <div className="flex min-h-svh flex-col bg-background">
+      <div className="flex min-h-svh flex-col">
         <header className="flex h-16 items-center justify-between px-6 lg:justify-end lg:px-10">
           <Link href="/login" className="lg:hidden">
             <TakoLockup height={32} />

@@ -2,14 +2,14 @@
 
 import * as React from "react"
 import {
-  AlertCircle,
-  Check,
-  CheckCircle2,
-  Copy,
-  Globe,
-  Loader2,
-  Save,
-} from "lucide-react"
+  CheckCircleIcon,
+  CheckIcon,
+  CircleNotchIcon,
+  CopyIcon,
+  FloppyDiskIcon,
+  GlobeIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
@@ -182,7 +182,7 @@ function DomainForm({
     <div className="space-y-6">
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
-          icon={Globe}
+          icon={GlobeIcon}
           title="Console Domain"
           description="The domain this console answers on. Traefik gets its Let's Encrypt certificate over HTTP-01."
         />
@@ -237,12 +237,12 @@ function DomainForm({
                 >
                   {isVerifying ? (
                     <>
-                      <Loader2 className="size-3 animate-spin" />
+                      <CircleNotchIcon className="size-3 animate-spin" />
                       <span>Verifying...</span>
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="size-3 text-emerald-500" />
+                      <CheckCircleIcon className="size-3 text-emerald-500" />
                       <span>Verify DNS & SSL</span>
                     </>
                   )}
@@ -283,9 +283,9 @@ function DomainForm({
                       }
                     >
                       {copiedIp ? (
-                        <Check className="size-3 text-emerald-500" />
+                        <CheckIcon className="size-3 text-emerald-500" />
                       ) : (
-                        <Copy className="size-3" />
+                        <CopyIcon className="size-3" />
                       )}
                     </button>
                   </div>
@@ -302,9 +302,9 @@ function DomainForm({
                   )}
                 >
                   {verificationResult.ok ? (
-                    <CheckCircle2 className="size-3.5 shrink-0" />
+                    <CheckCircleIcon className="size-3.5 shrink-0" />
                   ) : (
-                    <AlertCircle className="size-3.5 shrink-0" />
+                    <WarningCircleIcon className="size-3.5 shrink-0" />
                   )}
                   <span className="font-mono text-xs leading-relaxed">
                     {verificationResult.message}
@@ -367,12 +367,12 @@ function DomainForm({
               <Button type="submit" size="sm" className="gap-1.5 text-xs">
                 {saved ? (
                   <>
-                    <Check className="size-3 text-emerald-500" />
+                    <CheckIcon className="size-3 text-emerald-500" />
                     <span>Domain Settings Saved</span>
                   </>
                 ) : (
                   <>
-                    <Save className="size-3" />
+                    <FloppyDiskIcon className="size-3" />
                     <span>Save Domain Settings</span>
                   </>
                 )}

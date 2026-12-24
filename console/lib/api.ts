@@ -1,3 +1,4 @@
+import { actionMessage } from "@/lib/action-messages"
 import type { AuditCategory } from "@/types/platform"
 
 export const DEFAULT_PORTS = {
@@ -13,12 +14,14 @@ export const STORAGE_KEYS = {
   NODES_VIEW_MODE: "tako_view_mode_nodes",
   NODES_LAYOUT: "tako_nodes_layout",
   GITHUB_RETURN_NOTE: "tako_github_return_note",
+  SETUP_CARD: "tako_setup_card",
   PROJECTS_VIEW_MODE: "tako_view_mode_projects",
   SERVICES_VIEW_MODE: "tako_view_mode_services",
 } as const
 
 export const CUSTOM_EVENTS = {
   UNAUTHORIZED: "tako:unauthorized",
+  ACTION_DONE: "tako:action-done",
 } as const
 
 import type {
@@ -670,6 +673,12 @@ export async function apiRequest<T>(
   }
 
   onHeaders?.(response.headers)
+  const done = actionMessage(init.method ?? "GET", path)
+  if (done && typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(CUSTOM_EVENTS.ACTION_DONE, { detail: done })
+    )
+  }
   if (response.status === 204) {
     return undefined as T
   }

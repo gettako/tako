@@ -3,13 +3,13 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  ArrowRight,
-  GitCommit,
-  Loader2,
-  Pin,
-  RotateCw,
-  Server,
-} from "lucide-react"
+  ArrowClockwiseIcon,
+  ArrowRightIcon,
+  CircleNotchIcon,
+  GitCommitIcon,
+  HardDrivesIcon,
+  PushPinIcon,
+} from "@phosphor-icons/react"
 
 import { ServiceActionsMenu } from "@/components/services/service-actions-menu"
 import { ServiceIcon } from "@/components/ui/service-icon"
@@ -74,7 +74,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
                 title={service.name}
               >
                 {service.pinned && (
-                  <Pin
+                  <PushPinIcon
                     className="mr-1 inline size-3 -translate-y-px text-primary"
                     aria-label="Pinned"
                   />
@@ -94,7 +94,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
                   className="flex min-w-0 items-center gap-1 truncate"
                   title={service.targetNodeId}
                 >
-                  <Server className="size-3 shrink-0" />
+                  <HardDrivesIcon className="size-3 shrink-0" />
                   <span className="truncate">{service.targetNodeId}</span>
                 </span>
               </div>
@@ -113,7 +113,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
             )}
           >
             {isDeploying ? (
-              <Loader2 className="size-3 animate-spin text-primary" />
+              <CircleNotchIcon className="size-3 animate-spin text-primary" />
             ) : (
               <span
                 className={cn(
@@ -188,7 +188,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
 
         {/* Last Deployment Meta */}
         <div className="mt-2.5 flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-          <GitCommit className="size-3 shrink-0 text-muted-foreground" />
+          <GitCommitIcon className="size-3 shrink-0 text-muted-foreground" />
           <span
             className="font-semibold text-foreground"
             title={service.lastDeployment.commitHash}
@@ -218,12 +218,12 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
         >
           {isDeploying ? (
             <>
-              <Loader2 className="size-3 animate-spin text-primary" />
+              <CircleNotchIcon className="size-3 animate-spin text-primary" />
               <span>Deploying...</span>
             </>
           ) : (
             <>
-              <RotateCw className="size-3 text-primary" />
+              <ArrowClockwiseIcon className="size-3 text-primary" />
               <span>Deploy</span>
             </>
           )}
@@ -235,7 +235,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
             className="inline-flex h-7 items-center gap-1 px-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
           >
             <span>Console</span>
-            <ArrowRight className="size-3" />
+            <ArrowRightIcon className="size-3" />
           </Link>
 
           {onDelete && (

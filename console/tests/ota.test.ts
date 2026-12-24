@@ -6,6 +6,8 @@ import {
   channelMoveBlocked,
   isOtaRunning,
   otaCurrentNode,
+  otaNodesToShow,
+  otaSummary,
 } from "@/lib/ota"
 
 const run = (
@@ -77,5 +79,33 @@ describe("channel move", () => {
 
   it("does not block a plain update", () => {
     expect(channelMoveBlocked(undefined, false)).toBe(false)
+  })
+})
+
+describe("a run in one line", () => {
+  const states = [
+    ...Array(7).fill("succeeded"),
+    "failed",
+    "skipped",
+    "skipped",
+  ] as const
+  const run = {
+    id: "r",
+    target: "0123456789",
+    state: "failed" as const,
+    nodes: states.map((state, i) => ({
+      nodeId: `n${i}`,
+      name: `n${i}`,
+      master: false,
+      state,
+    })),
+  }
+
+  it("counts what went well and what did not", () => {
+    expect(otaSummary(run)).toBe("7 of 10 updated, 1 failed, 2 skipped")
+  })
+
+  it("only the node that needs a look is listed", () => {
+    expect(otaNodesToShow(run).map((n) => n.nodeId)).toEqual(["n7"])
   })
 })

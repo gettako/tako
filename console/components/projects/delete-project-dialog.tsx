@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { AlertTriangle, ArrowRight, Trash2 } from "lucide-react"
+import { ArrowRightIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -55,7 +55,7 @@ export function DeleteProjectDialog({
           <>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-amber-500">
-                <AlertTriangle className="size-4 shrink-0" />
+                <WarningIcon className="size-4 shrink-0" />
                 <span>Cannot Delete Project</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
@@ -112,7 +112,7 @@ export function DeleteProjectDialog({
                 className="inline-flex h-8 items-center gap-1.5 bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
               >
                 <span>View Services</span>
-                <ArrowRight className="size-3" />
+                <ArrowRightIcon className="size-3" />
               </Link>
             </DialogFooter>
           </>
@@ -120,7 +120,7 @@ export function DeleteProjectDialog({
           <>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-destructive">
-                <Trash2 className="size-4 shrink-0" />
+                <TrashIcon className="size-4 shrink-0" />
                 <span>Confirm Project Deletion</span>
               </DialogTitle>
               <DialogDescription className="text-xs">

@@ -44,3 +44,22 @@ export function channelMoveBlocked(
   if (!move) return false
   return !move.allowed || (!!move.requiresConfirmation && !confirmed)
 }
+
+/** How far a run is, such as "7 of 12 updated, 1 failed, 4 skipped". */
+export function otaSummary(run: ApiOtaRun): string {
+  const count = (state: ApiOtaNodeState) =>
+    run.nodes.filter((n) => n.state === state).length
+  return [
+    `${count("succeeded")} of ${run.nodes.length} updated`,
+    ...(["failed", "rolled_back", "skipped"] as const)
+      .filter((state) => count(state) > 0)
+      .map((state) => `${count(state)} ${OTA_NODE_LABEL[state].toLowerCase()}`),
+  ].join(", ")
+}
+
+/** The nodes to look at now; the rest only counts. */
+export function otaNodesToShow(run: ApiOtaRun) {
+  return run.nodes.filter((n) =>
+    ["updating", "failed", "rolled_back"].includes(n.state)
+  )
+}

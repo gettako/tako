@@ -6,6 +6,7 @@ import {
   describeIngress,
   fitView,
   groupByProject,
+  linkLength,
   linkPath,
   parseLayout,
   zoomAt,
@@ -21,6 +22,22 @@ const service = (name: string, projectId: string, domains = 0) =>
   }) as unknown as ProjectService
 
 describe("topology", () => {
+  test("measures a line, so a farther worker's heartbeat takes longer", () => {
+    expect(linkLength("M 0 0 C 50 0, 50 0, 100 0")).toBeCloseTo(100, 3)
+    expect(linkLength("M -10.5 0 C -10.5 20, -10.5 40, -10.5 60")).toBeCloseTo(
+      60,
+      3
+    )
+    const size = { width: CARD_WIDTH, height: 200 }
+    const to = (y: number) =>
+      linkLength(
+        linkPath({ x: 0, y: 0, ...size }, { x: CARD_WIDTH + 176, y, ...size })
+      )
+    expect(to(0)).toBeCloseTo(176, 3)
+    expect(to(248)).toBeGreaterThan(Math.hypot(176, 248))
+    expect(to(496)).toBeGreaterThan(to(248))
+  })
+
   test("groups by project in name order whatever order the API uses", () => {
     const projects = [
       { id: "2", name: "Shop" },

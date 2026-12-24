@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { AlertTriangle, Check, Loader2, Save } from "lucide-react"
+import {
+  CheckIcon,
+  CircleNotchIcon,
+  FloppyDiskIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -92,7 +97,7 @@ export function AlertRulesSection({
 
   return (
     <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
-      <SettingsSectionHeader icon={AlertTriangle} title="Alert Rules" />
+      <SettingsSectionHeader icon={WarningIcon} title="Alert Rules" />
 
       {!notificationsEnabled && (
         <p className="text-xs text-amber-700 dark:text-amber-500">
@@ -175,11 +180,11 @@ export function AlertRulesSection({
               className="gap-1.5 text-xs"
             >
               {save.isPending ? (
-                <Loader2 className="size-3 animate-spin" />
+                <CircleNotchIcon className="size-3 animate-spin" />
               ) : save.isSuccess ? (
-                <Check className="size-3" />
+                <CheckIcon className="size-3" />
               ) : (
-                <Save className="size-3" />
+                <FloppyDiskIcon className="size-3" />
               )}
               {save.isSuccess ? "Alert Rules Saved" : "Save Alert Rules"}
             </Button>

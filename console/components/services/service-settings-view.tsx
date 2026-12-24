@@ -2,26 +2,26 @@
 
 import * as React from "react"
 import {
-  AlertTriangle,
-  Archive,
-  Check,
-  Clock,
-  Cloud,
-  Cpu,
-  Database,
-  Edit2,
-  Globe,
-  KeyRound,
-  Loader2,
-  Play,
-  Plus,
-  RefreshCw,
-  Save,
-  Server,
-  ShieldCheck,
-  ShieldOff,
-  Trash2,
-} from "lucide-react"
+  ArchiveIcon,
+  ArrowsClockwiseIcon,
+  CheckIcon,
+  CircleNotchIcon,
+  ClockIcon,
+  CloudIcon,
+  CpuIcon,
+  DatabaseIcon,
+  FloppyDiskIcon,
+  GlobeIcon,
+  HardDrivesIcon,
+  KeyIcon,
+  PencilSimpleIcon,
+  PlayIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  ShieldSlashIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 import { z } from "zod"
 import { motion } from "motion/react"
 
@@ -932,7 +932,6 @@ export function ServiceSettingsView({
                       })),
                     ]}
                     placeholder="Select container registry..."
-                    searchPlaceholder="Search registry..."
                   />
                 </Field>
 
@@ -1095,7 +1094,6 @@ export function ServiceSettingsView({
                           label: n.name,
                           description: n.publicIp,
                         }))}
-                      searchPlaceholder="Search nodes"
                     />
                   </Field>
                 )}
@@ -1119,12 +1117,12 @@ export function ServiceSettingsView({
                 >
                   {saveSuccess === "general" ? (
                     <>
-                      <Check className="size-3.5 text-white" />
+                      <CheckIcon className="size-3.5 text-white" />
                       <span>Saved</span>
                     </>
                   ) : (
                     <>
-                      <Save className="size-3.5" />
+                      <FloppyDiskIcon className="size-3.5" />
                       <span>Save Changes</span>
                     </>
                   )}
@@ -1155,7 +1153,7 @@ export function ServiceSettingsView({
 
               {targetNode && domainsNotRouted(targetNode) && (
                 <output className="flex items-start gap-2 border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
-                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
                   <span>
                     {blocksNewDomains(targetNode)
                       ? `${targetNode.name}: ${NO_INGRESS_REASON} Domains listed here are not routed.`
@@ -1187,7 +1185,7 @@ export function ServiceSettingsView({
                     }
                     className="gap-1.5 text-xs"
                   >
-                    <Plus className="size-3.5" />
+                    <PlusIcon className="size-3.5" />
                     <span>Add Domain</span>
                   </Button>
                 </div>
@@ -1278,9 +1276,9 @@ export function ServiceSettingsView({
                                 )}
                               >
                                 {secure && certificate.tone === "ok" ? (
-                                  <ShieldCheck className="size-3 shrink-0" />
+                                  <ShieldCheckIcon className="size-3 shrink-0" />
                                 ) : (
-                                  <ShieldOff className="size-3 shrink-0" />
+                                  <ShieldSlashIcon className="size-3 shrink-0" />
                                 )}
                                 <span>
                                   {secure ? certificate.text : "TLS disabled"}
@@ -1309,7 +1307,7 @@ export function ServiceSettingsView({
                             aria-label={`Password protection for ${dom.domain}`}
                             className="gap-1.5 text-xs"
                           >
-                            <KeyRound className="size-3.5" />
+                            <KeyIcon className="size-3.5" />
                             {isProtected ? "Edit password" : "Set password"}
                           </Button>
                           <Button
@@ -1321,7 +1319,7 @@ export function ServiceSettingsView({
                             className="text-muted-foreground hover:text-destructive"
                             title="Delete domain"
                           >
-                            <Trash2 className="size-3.5" />
+                            <TrashIcon className="size-3.5" />
                           </Button>
                         </div>
                       </div>
@@ -1358,7 +1356,7 @@ export function ServiceSettingsView({
                 <div className="space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Cpu className="size-4 text-primary" />
+                      <CpuIcon className="size-4 text-primary" />
                       <span className="text-xs font-bold text-foreground">
                         CPU Allocation per Container
                       </span>
@@ -1400,7 +1398,7 @@ export function ServiceSettingsView({
                 <div className="space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Server className="size-4 text-emerald-500" />
+                      <HardDrivesIcon className="size-4 text-emerald-500" />
                       <span className="text-xs font-bold text-foreground">
                         Memory (RAM) Allocation per Container
                       </span>
@@ -1525,12 +1523,12 @@ export function ServiceSettingsView({
                 >
                   {saveSuccess === "specs" ? (
                     <>
-                      <Check className="size-3.5 text-white" />
+                      <CheckIcon className="size-3.5 text-white" />
                       <span>Specs Saved</span>
                     </>
                   ) : (
                     <>
-                      <Save className="size-3.5" />
+                      <FloppyDiskIcon className="size-3.5" />
                       <span>Save limits</span>
                     </>
                   )}
@@ -1615,7 +1613,7 @@ export function ServiceSettingsView({
                         }
                         className="text-muted-foreground hover:text-destructive"
                       >
-                        <Trash2 className="size-3.5" />
+                        <TrashIcon className="size-3.5" />
                       </Button>
                     </div>
                   ))}
@@ -1633,7 +1631,7 @@ export function ServiceSettingsView({
                       }
                       className="gap-1.5 font-mono text-xs"
                     >
-                      <Plus className="size-3.5" />
+                      <PlusIcon className="size-3.5" />
                       <span>Add Variable</span>
                     </Button>
                     <Button
@@ -1667,7 +1665,7 @@ export function ServiceSettingsView({
               )}
 
               <div className="flex items-start gap-2 border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-600 dark:text-amber-400">
-                <RefreshCw className="mt-0.5 size-3.5 shrink-0" />
+                <ArrowsClockwiseIcon className="mt-0.5 size-3.5 shrink-0" />
                 <span>
                   Saving environment variables automatically triggers a redeploy
                   on running services so containers receive the updated values.
@@ -1679,7 +1677,7 @@ export function ServiceSettingsView({
                   role="alert"
                   className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
                 >
-                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
                   <span>{envSaveError}</span>
                 </div>
               )}
@@ -1694,22 +1692,22 @@ export function ServiceSettingsView({
                 >
                   {updateEnvMutation.isPending ? (
                     <>
-                      <Loader2 className="size-3.5 animate-spin" />
+                      <CircleNotchIcon className="size-3.5 animate-spin" />
                       <span>Saving & Redeploying...</span>
                     </>
                   ) : isServiceDeploying ? (
                     <>
-                      <Loader2 className="size-3.5 animate-spin" />
+                      <CircleNotchIcon className="size-3.5 animate-spin" />
                       <span>Deployment in Progress...</span>
                     </>
                   ) : saveSuccess === "env" ? (
                     <>
-                      <Check className="size-3.5 text-white" />
+                      <CheckIcon className="size-3.5 text-white" />
                       <span>Variables Saved</span>
                     </>
                   ) : (
                     <>
-                      <Save className="size-3.5" />
+                      <FloppyDiskIcon className="size-3.5" />
                       <span>Save Variables</span>
                     </>
                   )}
@@ -1749,7 +1747,7 @@ export function ServiceSettingsView({
                   }}
                   className="gap-1.5 font-mono text-xs"
                 >
-                  <Plus className="size-3.5" />
+                  <PlusIcon className="size-3.5" />
                   <span>Add Volume</span>
                 </Button>
               </div>
@@ -1759,13 +1757,13 @@ export function ServiceSettingsView({
                   role="alert"
                   className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
                 >
-                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
                   <span>{volumesError}</span>
                 </div>
               )}
 
               {volumes.length === 0 ? (
-                <div className="border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                <div className="p-6 text-center text-xs text-muted-foreground">
                   No persistent volumes or bind mounts configured for this
                   service yet.
                 </div>
@@ -1860,7 +1858,7 @@ export function ServiceSettingsView({
                           }
                           className="text-muted-foreground hover:text-destructive"
                         >
-                          <Trash2 className="size-3.5" />
+                          <TrashIcon className="size-3.5" />
                           <span className="sr-only">Remove volume</span>
                         </Button>
                       </div>
@@ -1879,17 +1877,17 @@ export function ServiceSettingsView({
                 >
                   {isSavingVolumes ? (
                     <>
-                      <Loader2 className="size-3.5 animate-spin" />
+                      <CircleNotchIcon className="size-3.5 animate-spin" />
                       <span>Saving Volumes...</span>
                     </>
                   ) : saveSuccess === "volumes" ? (
                     <>
-                      <Check className="size-3.5 text-white" />
+                      <CheckIcon className="size-3.5 text-white" />
                       <span>Volumes Saved</span>
                     </>
                   ) : (
                     <>
-                      <Save className="size-3.5" />
+                      <FloppyDiskIcon className="size-3.5" />
                       <span>Save Volumes</span>
                     </>
                   )}
@@ -1991,7 +1989,7 @@ export function ServiceSettingsView({
                         onClick={() => handleDeletePort(idx)}
                         className="text-muted-foreground hover:text-destructive"
                       >
-                        <Trash2 className="size-3.5" />
+                        <TrashIcon className="size-3.5" />
                       </Button>
                     </div>
                   ))}
@@ -2002,7 +2000,7 @@ export function ServiceSettingsView({
                     role="alert"
                     className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500"
                   >
-                    <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                    <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
                     <span>{portError}</span>
                   </div>
                 )}
@@ -2066,7 +2064,7 @@ export function ServiceSettingsView({
                     onClick={handleAddPort}
                     className="h-9 shrink-0 gap-1 text-xs"
                   >
-                    <Plus className="size-3.5" />
+                    <PlusIcon className="size-3.5" />
                     <span>Bind Port</span>
                   </Button>
                 </div>
@@ -2086,7 +2084,7 @@ export function ServiceSettingsView({
                 </p>
               </div>
 
-              <div className="flex items-center justify-between border-t border-border pt-4 text-xs first:border-t-0 first:pt-0">
+              <div className="flex items-center justify-between text-xs">
                 <div>
                   <div className="font-semibold text-foreground">
                     Enable Periodic Health Checks
@@ -2101,13 +2099,13 @@ export function ServiceSettingsView({
                   aria-label="Toggle periodic health checks"
                   onClick={() => setHealthEnabled(!healthEnabled)}
                   className={cn(
-                    "relative inline-flex h-5 w-9 shrink-0 cursor-pointer border-2 border-transparent transition-colors",
+                    "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
                     healthEnabled ? "bg-emerald-500" : "bg-muted"
                   )}
                 >
                   <span
                     className={cn(
-                      "pointer-events-none inline-block size-4 transform bg-white transition-transform",
+                      "pointer-events-none inline-block size-4 transform rounded-full bg-white transition-transform",
                       healthEnabled ? "translate-x-4" : "translate-x-0"
                     )}
                   />
@@ -2189,7 +2187,7 @@ export function ServiceSettingsView({
                         onClick={handleTestHealth}
                         className="gap-1.5 font-mono text-xs"
                       >
-                        <RefreshCw
+                        <ArrowsClockwiseIcon
                           className={cn(
                             "size-3.5",
                             testingHealth && "animate-spin"
@@ -2227,12 +2225,12 @@ export function ServiceSettingsView({
                 >
                   {saveSuccess === "health" ? (
                     <>
-                      <Check className="size-3.5 text-white" />
+                      <CheckIcon className="size-3.5 text-white" />
                       <span>Health Settings Saved</span>
                     </>
                   ) : (
                     <>
-                      <Save className="size-3.5" />
+                      <FloppyDiskIcon className="size-3.5" />
                       <span>Save Health Settings</span>
                     </>
                   )}
@@ -2262,7 +2260,7 @@ export function ServiceSettingsView({
                   onClick={handleOpenAddBackupModal}
                   className="gap-1.5 self-start text-xs sm:self-auto"
                 >
-                  <Plus className="size-3.5" />
+                  <PlusIcon className="size-3.5" />
                   <span>Add Backup Plan</span>
                 </Button>
               </div>
@@ -2288,12 +2286,15 @@ export function ServiceSettingsView({
 
               {backupLoading ? (
                 <div className="flex items-center justify-center p-8 text-xs text-muted-foreground">
-                  <RefreshCw className="mr-2 size-4 animate-spin" />
+                  <ArrowsClockwiseIcon className="mr-2 size-4 animate-spin" />
                   <span>Loading backup configurations...</span>
                 </div>
               ) : !initialBackupConfigs ? null : backupConfigs.length === 0 ? (
-                <div className="border border-dashed border-border p-8 text-center">
-                  <Database className="mx-auto size-8 text-muted-foreground" />
+                <div className="p-8 text-center">
+                  <DatabaseIcon
+                    weight="duotone"
+                    className="mx-auto size-8 text-muted-foreground"
+                  />
                   <p className="mt-2 text-xs font-medium text-foreground">
                     No backup plans configured
                   </p>
@@ -2307,12 +2308,12 @@ export function ServiceSettingsView({
                     onClick={handleOpenAddBackupModal}
                     className="mt-4 gap-1.5 text-xs"
                   >
-                    <Plus className="size-3.5" />
+                    <PlusIcon className="size-3.5" />
                     <span>Create First Plan</span>
                   </Button>
                 </div>
               ) : (
-                <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
+                <div className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6">
                   <div className="overflow-x-auto">
                     <table className="table-bleed w-full text-left text-xs whitespace-nowrap">
                       <thead className="border-b border-border tk-label text-muted-foreground">
@@ -2383,7 +2384,7 @@ export function ServiceSettingsView({
 
                               <td className="px-3 py-3 font-mono text-xs text-muted-foreground">
                                 <div className="flex items-center gap-1">
-                                  <Cloud className="size-3 shrink-0 text-primary" />
+                                  <CloudIcon className="size-3 shrink-0 text-primary" />
                                   <span className="max-w-[96px] truncate">
                                     {targetBucket
                                       ? targetBucket.name
@@ -2406,9 +2407,12 @@ export function ServiceSettingsView({
                                     className="h-7 gap-1 px-2 font-mono text-xs"
                                   >
                                     {triggeringBackupId === plan.id ? (
-                                      <Loader2 className="size-3 animate-spin" />
+                                      <CircleNotchIcon className="size-3 animate-spin" />
                                     ) : (
-                                      <Play className="size-3 fill-current" />
+                                      <PlayIcon
+                                        weight="fill"
+                                        className="size-3"
+                                      />
                                     )}
                                     <span>
                                       {triggeringBackupId === plan.id
@@ -2427,7 +2431,7 @@ export function ServiceSettingsView({
                                     title="Edit Configuration"
                                     className="h-7 w-7 p-0"
                                   >
-                                    <Edit2 className="size-3 text-muted-foreground" />
+                                    <PencilSimpleIcon className="size-3 text-muted-foreground" />
                                   </Button>
 
                                   <Button
@@ -2441,7 +2445,7 @@ export function ServiceSettingsView({
                                     title="Delete Plan"
                                     className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                                   >
-                                    <Trash2 className="size-3" />
+                                    <TrashIcon className="size-3" />
                                   </Button>
                                 </div>
                               </td>
@@ -2550,7 +2554,7 @@ export function ServiceSettingsView({
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Globe className="size-4 text-primary" />
+              <GlobeIcon className="size-4 text-primary" />
               <span>Add Domain Route</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -2699,7 +2703,6 @@ export function ServiceSettingsView({
                       }}
                       options={domainContainerOptions}
                       placeholder="Select container..."
-                      searchPlaceholder="Search containers..."
                     />
                   </>
                 ) : (
@@ -2738,7 +2741,6 @@ export function ServiceSettingsView({
                     }}
                     options={domainPortOptions}
                     placeholder="Select port..."
-                    searchPlaceholder="Search ports..."
                   />
                 ) : (
                   <Input
@@ -2780,7 +2782,6 @@ export function ServiceSettingsView({
                   }}
                   options={EDGE_ENTRYPOINT_OPTIONS}
                   placeholder="Select entrypoint..."
-                  searchPlaceholder="Search entrypoints..."
                 />
                 <FieldError
                   id="new-domain-entry-point-error"
@@ -2794,9 +2795,9 @@ export function ServiceSettingsView({
             <div className="flex items-center justify-between gap-3 border border-border/80 bg-muted/20 p-3">
               <div className="flex items-center gap-2.5">
                 {newDomainHttps ? (
-                  <ShieldCheck className="size-4 shrink-0 text-emerald-500" />
+                  <ShieldCheckIcon className="size-4 shrink-0 text-emerald-500" />
                 ) : (
-                  <ShieldOff className="size-4 shrink-0 text-muted-foreground" />
+                  <ShieldSlashIcon className="size-4 shrink-0 text-muted-foreground" />
                 )}
                 <div>
                   <div className="text-xs font-medium text-foreground">
@@ -2842,7 +2843,7 @@ export function ServiceSettingsView({
                 Cancel
               </Button>
               <Button type="submit" size="sm" className="gap-1.5 text-xs">
-                <Plus className="size-3.5" />
+                <PlusIcon className="size-3.5" />
                 <span>Add Domain</span>
               </Button>
             </DialogFooter>
@@ -2881,7 +2882,7 @@ export function ServiceSettingsView({
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Archive className="size-4 text-primary" />
+              <ArchiveIcon className="size-4 text-primary" />
               <span>
                 {editingPlan &&
                 backupConfigs.some((c) => c.id === editingPlan.id)
@@ -2936,7 +2937,6 @@ export function ServiceSettingsView({
                           ]
                     }
                     placeholder="Select container..."
-                    searchPlaceholder="Search container..."
                   />
                 </Field>
 
@@ -3058,7 +3058,6 @@ export function ServiceSettingsView({
                       })),
                     ]}
                     placeholder="Select target bucket..."
-                    searchPlaceholder="Search S3 buckets..."
                   />
                 </Field>
 

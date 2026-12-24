@@ -4,13 +4,13 @@ import "@xterm/xterm/css/xterm.css"
 
 import * as React from "react"
 import {
-  Check,
-  Copy,
-  Maximize2,
-  Minimize2,
-  RefreshCw,
-  Terminal as TerminalIcon,
-} from "lucide-react"
+  ArrowsClockwiseIcon,
+  ArrowsInIcon,
+  ArrowsOutIcon,
+  CheckIcon,
+  CopyIcon,
+  TerminalIcon,
+} from "@phosphor-icons/react"
 import { useTheme } from "next-themes"
 import type { Terminal } from "@xterm/xterm"
 
@@ -290,9 +290,9 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
             aria-label={copyLabel}
           >
             {copied ? (
-              <Check className="size-3 text-emerald-500" />
+              <CheckIcon className="size-3 text-emerald-500" />
             ) : (
-              <Copy className="size-3" />
+              <CopyIcon className="size-3" />
             )}
           </Button>
           <Button
@@ -304,7 +304,7 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
             title="Start a new session"
             aria-label="Start a new session"
           >
-            <RefreshCw className="size-3" />
+            <ArrowsClockwiseIcon className="size-3" />
           </Button>
           <Button
             type="button"
@@ -316,9 +316,9 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
             aria-label={fullscreenLabel}
           >
             {isFullscreen ? (
-              <Minimize2 className="size-3" />
+              <ArrowsInIcon className="size-3" />
             ) : (
-              <Maximize2 className="size-3" />
+              <ArrowsOutIcon className="size-3" />
             )}
           </Button>
         </div>

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Boxes, FileCode2, Package } from "lucide-react"
+import { CubeIcon, FileCodeIcon, PackageIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -53,9 +53,9 @@ const TYPE_COPY: Record<ServiceType, { title: string; description: string }> = {
 }
 
 const TYPE_ICON = {
-  [SERVICE_TYPE.DOCKERFILE]: FileCode2,
-  [SERVICE_TYPE.IMAGE]: Package,
-  [SERVICE_TYPE.COMPOSE]: Boxes,
+  [SERVICE_TYPE.DOCKERFILE]: FileCodeIcon,
+  [SERVICE_TYPE.IMAGE]: PackageIcon,
+  [SERVICE_TYPE.COMPOSE]: CubeIcon,
 }
 
 function initialForm(

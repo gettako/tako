@@ -2,17 +2,17 @@
 
 import * as React from "react"
 import {
-  Archive,
-  Bell,
-  Boxes,
-  FolderGit2,
-  Globe,
-  HardDrive,
-  LayoutDashboard,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Users,
-} from "lucide-react"
+  type Icon,
+  ArchiveIcon,
+  BellIcon,
+  CubeIcon,
+  GitBranchIcon,
+  GlobeIcon,
+  HardDriveIcon,
+  SidebarSimpleIcon,
+  SquaresFourIcon,
+  UsersIcon,
+} from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 import { motion } from "motion/react"
@@ -35,7 +35,7 @@ interface NavItem {
   id: SettingsSection
   label: string
   description: string
-  icon: React.ComponentType<{ className?: string }>
+  icon: Icon
   badge?: string | number
 }
 
@@ -64,20 +64,20 @@ export function SettingsNav({
         id: SETTINGS_SECTION.OVERVIEW,
         label: "Overview",
         description: "Cluster health & version",
-        icon: LayoutDashboard,
+        icon: SquaresFourIcon,
       },
       {
         id: SETTINGS_SECTION.USERS,
         label: "Team",
         description: "Members and invites",
-        icon: Users,
+        icon: UsersIcon,
         badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined,
       },
       {
         id: SETTINGS_SECTION.REGISTRIES,
         label: "Docker Registries",
         description: "Private image access",
-        icon: Boxes,
+        icon: CubeIcon,
         badge:
           registriesCount && registriesCount > 0 ? registriesCount : undefined,
       },
@@ -85,32 +85,32 @@ export function SettingsNav({
         id: SETTINGS_SECTION.STORAGE,
         label: "S3 Object Storage",
         description: "Buckets for backups",
-        icon: HardDrive,
+        icon: HardDriveIcon,
         badge: bucketsCount && bucketsCount > 0 ? `${bucketsCount}` : undefined,
       },
       {
         id: SETTINGS_SECTION.GIT,
         label: "Git Providers",
         description: "GitHub App & repos",
-        icon: FolderGit2,
+        icon: GitBranchIcon,
       },
       {
         id: SETTINGS_SECTION.BACKUPS,
         label: "Backups & Snapshots",
         description: "Schedule and restore",
-        icon: Archive,
+        icon: ArchiveIcon,
       },
       {
         id: SETTINGS_SECTION.DOMAIN,
         label: "Cluster Domain",
         description: "Console domain & TLS",
-        icon: Globe,
+        icon: GlobeIcon,
       },
       {
         id: SETTINGS_SECTION.NOTIFICATIONS,
         label: "Notifications",
         description: "Discord, Slack, Telegram",
-        icon: Bell,
+        icon: BellIcon,
       },
     ],
     [pendingInvitesCount, bucketsCount, registriesCount]
@@ -143,12 +143,15 @@ export function SettingsNav({
               {isActive && (
                 <motion.div
                   layoutId="settings-nav-mobile-active"
-                  className="absolute inset-0 border-l-2 border-primary bg-[var(--tk-tako-tint)]"
+                  className="absolute inset-0 rounded-lg bg-[var(--tk-primary-tint)]"
                   transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />
               )}
               <span className="relative z-10 flex items-center gap-2">
-                <Icon className="size-3.5" />
+                <Icon
+                  className="size-3.5"
+                  weight={isActive ? "duotone" : "regular"}
+                />
                 <span>{item.label}</span>
                 {item.badge !== undefined && (
                   <span
@@ -194,9 +197,9 @@ export function SettingsNav({
               aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
               {isCollapsed ? (
-                <PanelLeftOpen className="size-3.5" />
+                <SidebarSimpleIcon className="size-3.5" />
               ) : (
-                <PanelLeftClose className="size-3.5" />
+                <SidebarSimpleIcon className="size-3.5" />
               )}
             </button>
           )}
@@ -231,7 +234,7 @@ export function SettingsNav({
               {isActive && (
                 <motion.div
                   layoutId="settings-nav-desktop-active"
-                  className="absolute inset-0 border-l-2 border-primary bg-[var(--tk-tako-tint)]"
+                  className="absolute inset-0 rounded-lg bg-[var(--tk-primary-tint)]"
                   transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />
               )}
@@ -241,7 +244,10 @@ export function SettingsNav({
                   isCollapsed ? "justify-center" : "min-w-0 gap-2.5"
                 )}
               >
-                <Icon className="size-4 shrink-0" />
+                <Icon
+                  className="size-4 shrink-0"
+                  weight={isActive ? "duotone" : "regular"}
+                />
                 {!isCollapsed && (
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate">{item.label}</span>

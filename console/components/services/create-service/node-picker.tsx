@@ -1,4 +1,4 @@
-import { Server } from "lucide-react"
+import { HardDrivesIcon } from "@phosphor-icons/react"
 
 import { FieldError, FieldLabel } from "@/components/ui/field"
 import { cn } from "@/lib/utils"
@@ -48,7 +48,7 @@ export function NodePicker({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <Server
+                  <HardDrivesIcon
                     className={cn(
                       "size-3.5 shrink-0",
                       selected ? "text-primary" : "text-muted-foreground"

@@ -4,13 +4,14 @@ import * as React from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
+import { Timeline, TimelineItem } from "@/components/ui/timeline"
 import { serviceKeys } from "@/hooks/use-services"
 import { formatDateTime } from "@/lib/adapters"
 import {
+  describeSlot,
   formatSpan,
   HEALTH_META,
-  healthSegments,
-  isTrouble,
+  healthSlots,
 } from "@/lib/health-history"
 import { cn } from "@/lib/utils"
 import { getHealthHistory } from "@/services/services.service"
@@ -22,39 +23,56 @@ const SHOWN = 5
 function Period({
   label,
   hours,
+  slots,
   changes,
   now,
   uptime,
 }: {
   label: string
   hours: number
+  slots: number
   changes: HealthChange[]
   now: number
   uptime?: number
 }) {
-  const segments = healthSegments(changes, now - hours * HOUR_MS, now)
   return (
-    <div className="flex items-center gap-3 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs">
       <span className="w-14 shrink-0 text-muted-foreground">{label}</span>
-      <div aria-hidden="true" className="relative h-5 min-w-0 flex-1 bg-muted">
-        {segments.map((s) => (
-          <span
-            key={s.left}
-            className={cn(
-              "absolute inset-y-0",
-              HEALTH_META[s.state].dotClass,
-              // A short outage must stay visible on a bar of seven days.
-              isTrouble(s.state) && "z-10 min-w-0.5"
-            )}
-            style={{ left: `${s.left}%`, width: `${s.width}%` }}
-          />
-        ))}
+      {/* The list below says the same in text. */}
+      <div
+        aria-hidden="true"
+        className="order-last flex h-6 basis-full gap-[3px] sm:order-none sm:flex-1 sm:basis-0"
+      >
+        {healthSlots(changes, now - hours * HOUR_MS, now, slots).map(
+          (slot, i) => (
+            <span
+              // The times move with each refresh; the box under the pointer has to stay.
+              key={i}
+              title={`${formatSlotTime(slot.from)} to ${formatSlotTime(slot.until)}: ${describeSlot(slot)}`}
+              className={cn(
+                "flex-1 rounded-[4px] hover:opacity-70",
+                slot.spans[0]
+                  ? HEALTH_META[slot.spans[0].state].dotClass
+                  : "bg-muted"
+              )}
+            />
+          )
+        )}
       </div>
       <span className="w-20 shrink-0 text-right font-medium text-foreground tabular-nums">
         {uptime === undefined ? "No data" : `${uptime}% up`}
       </span>
     </div>
   )
+}
+
+function formatSlotTime(ms: number): string {
+  return new Date(ms).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
 }
 
 export function ServiceHealthHistory({ serviceId }: { serviceId: string }) {
@@ -100,6 +118,7 @@ export function ServiceHealthHistory({ serviceId }: { serviceId: string }) {
             <Period
               label="24 hours"
               hours={24}
+              slots={24}
               changes={changes}
               now={dataUpdatedAt}
               uptime={data.uptime24h}
@@ -107,36 +126,24 @@ export function ServiceHealthHistory({ serviceId }: { serviceId: string }) {
             <Period
               label="7 days"
               hours={7 * 24}
+              slots={7}
               changes={changes}
               now={dataUpdatedAt}
               uptime={data.uptime7d}
             />
           </div>
-          <ul className="divide-y divide-border border-t border-border px-4 text-xs">
+          <Timeline className="border-t border-border px-4 pt-4">
             {newest.slice(0, all ? undefined : SHOWN).map((change) => (
-              <li
+              <TimelineItem
                 key={`${change.at} ${change.state}`}
-                className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2"
+                dotClass={HEALTH_META[change.state].dotClass}
+                title={HEALTH_META[change.state].label}
+                time={`${formatDateTime(change.at)}, for ${formatSpan(change.until - Date.parse(change.at))}`}
               >
-                <span
-                  className={cn(
-                    "size-2 shrink-0",
-                    HEALTH_META[change.state].dotClass
-                  )}
-                />
-                <span className="font-medium text-foreground">
-                  {HEALTH_META[change.state].label}
-                </span>
-                <span className="min-w-0 break-words text-muted-foreground">
-                  {change.detail}
-                </span>
-                <span className="ml-auto text-muted-foreground tabular-nums">
-                  {formatDateTime(change.at)}, for{" "}
-                  {formatSpan(change.until - Date.parse(change.at))}
-                </span>
-              </li>
+                {change.detail}
+              </TimelineItem>
             ))}
-          </ul>
+          </Timeline>
           {changes.length > SHOWN && (
             <div className="border-t border-border p-1.5">
               <Button

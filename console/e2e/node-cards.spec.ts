@@ -72,13 +72,15 @@ test("a node card keeps rare actions in its menu and needed ones in sight", asyn
   await expect(page).toHaveURL(/\/nodes$/)
 })
 
-test("the dashboard names the agent only when it needs attention", async ({
+test("the dashboard shows the node cards without their actions", async ({
   page,
 }) => {
   await page.goto("/")
   await expect(page.getByText("behind master")).toHaveCount(1)
   await expect(page.getByText(/^Agent offline, /)).toHaveCount(1)
-  await expect(page.getByText("1.0.0", { exact: true })).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: /^(Actions for|Update) / })
+  ).toHaveCount(0)
 })
 
 async function showTable(page: Page) {

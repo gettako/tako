@@ -124,6 +124,33 @@ export function linkPath(from: Point & Size, to: Point & Size): string {
   return curve(a, { x: a.x, y: middle }, { x: b.x, y: middle }, b)
 }
 
+/** The length of a line from linkPath, in canvas pixels. */
+export function linkLength(path: string): number {
+  const [ax, ay, bx, by, cx, cy, dx, dy] = (
+    path.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []
+  ).map(Number)
+  const at = (t: number, a: number, b: number, c: number, d: number) =>
+    (1 - t) ** 3 * a +
+    3 * (1 - t) ** 2 * t * b +
+    3 * (1 - t) * t ** 2 * c +
+    t ** 3 * d
+  const steps = 32
+  let length = 0
+  let x = ax
+  let y = ay
+  for (let i = 1; i <= steps; i++) {
+    const nextX = at(i / steps, ax, bx, cx, dx)
+    const nextY = at(i / steps, ay, by, cy, dy)
+    length += Math.hypot(nextX - x, nextY - y)
+    x = nextX
+    y = nextY
+  }
+  return length
+}
+
+/** Canvas pixels a heartbeat covers in a second, the same on every line. */
+export const HEARTBEAT_SPEED = 45
+
 /**
  * The view that shows all cards, never enlarged. Cards that would need less than minZoom start at
  * the top left instead.

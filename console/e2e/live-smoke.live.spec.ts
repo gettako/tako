@@ -29,7 +29,7 @@ test.describe("Live full-stack console verification (opt-in)", () => {
     // 1. Real sign-in
     await page.goto("/login")
     await page.getByLabel("Email").fill(LIVE_EMAIL)
-    await page.getByLabel("Password").fill(LIVE_PASSWORD)
+    await page.getByLabel("Password", { exact: true }).fill(LIVE_PASSWORD)
     await page.getByRole("button", { name: /^login$/i }).click()
 
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 })

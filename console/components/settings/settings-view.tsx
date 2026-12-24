@@ -130,12 +130,10 @@ export function SettingsView() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-border pb-5">
-        <PageHeader
-          title="Settings"
-          description="Team, storage buckets, Git, TLS domains and agent settings."
-        />
-      </div>
+      <PageHeader
+        title="Settings"
+        description="Team, storage buckets, Git, TLS domains and agent settings."
+      />
 
       {/* Main Settings Layout: Sub-Nav Sidebar + Active Panel */}
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-6">

@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Check, Copy, AlertTriangle, ExternalLink } from "lucide-react"
+import {
+  ArrowSquareOutIcon,
+  CheckIcon,
+  CopyIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { ServiceImageCheck } from "@/components/services/service-image-check"
@@ -180,17 +185,17 @@ export function ServiceOverviewTab({
 
       <section
         aria-label="Resource usage"
-        className="tk-enter grid grid-cols-2 divide-x divide-border overflow-hidden border border-border bg-card lg:grid-cols-4"
+        className="tk-metrics tk-enter grid grid-cols-2 border border-border bg-card lg:grid-cols-4"
       >
         <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
           <span className="text-xs text-muted-foreground">CPU Allocation</span>
           <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {effectiveCpuPercent}%
           </span>
-          <div className="h-1 w-full overflow-hidden bg-border">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
             <div
               className={cn(
-                "h-full",
+                "h-full rounded-full",
                 effectiveCpuPercent > 80
                   ? "bg-destructive"
                   : "bg-muted-foreground"
@@ -209,10 +214,10 @@ export function ServiceOverviewTab({
             {effectiveMemoryMb}
             <span className="text-base text-muted-foreground"> MB</span>
           </span>
-          <div className="h-1 w-full overflow-hidden bg-border">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
             <div
               className={cn(
-                "h-full",
+                "h-full rounded-full",
                 memoryPercent > 85 ? "bg-destructive" : "bg-muted-foreground"
               )}
               style={{ width: `${memoryPercent}%` }}
@@ -248,7 +253,7 @@ export function ServiceOverviewTab({
 
       {service.oomKills ? (
         <p className="flex items-start gap-2 text-sm text-destructive">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <WarningIcon className="mt-0.5 size-4 shrink-0" />
           <span>
             Killed {service.oomKills}× for exceeding its memory limit in the
             last 24 hours, last {formatRelativeTime(service.lastOomAt)}. Raise
@@ -318,8 +323,6 @@ export function ServiceOverviewTab({
 
       <ServiceMetricsChart
         serviceId={service.id}
-        serviceSlug={service.slug}
-        cpuLimit={effectiveCpuLimit}
         memoryLimitMb={effectiveMemoryLimitMb}
       />
 
@@ -414,9 +417,9 @@ export function ServiceOverviewTab({
                         }
                       >
                         {copiedDomain === dom.id ? (
-                          <Check className="size-3.5 text-emerald-500" />
+                          <CheckIcon className="size-3.5 text-emerald-500" />
                         ) : (
-                          <Copy className="size-3.5 text-muted-foreground" />
+                          <CopyIcon className="size-3.5 text-muted-foreground" />
                         )}
                       </Button>
                       {!notRouted && (
@@ -428,7 +431,7 @@ export function ServiceOverviewTab({
                           title="Open endpoint in new tab"
                           aria-label="Open endpoint in new tab"
                         >
-                          <ExternalLink className="size-3.5" />
+                          <ArrowSquareOutIcon className="size-3.5" />
                         </a>
                       )}
                     </div>
@@ -510,7 +513,7 @@ export function ServiceOverviewTab({
             </p>
           </div>
 
-          <dl className="grid grid-cols-2 divide-x divide-border border-t border-border text-xs">
+          <dl className="tk-metrics grid grid-cols-2 border-t border-border text-xs">
             {service.type === SERVICE_TYPE.IMAGE ? (
               <ServiceImageCheck service={service} />
             ) : (

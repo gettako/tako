@@ -155,7 +155,9 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
 
     await page.goto("/login")
     await page.getByLabel("Email").fill(MOCK_USER.email)
-    await page.getByLabel("Password").fill("correct-horse-battery")
+    await page
+      .getByLabel("Password", { exact: true })
+      .fill("correct-horse-battery")
     await page.getByRole("button", { name: /^sign in$/i }).click()
 
     // Challenge step appears

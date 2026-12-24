@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { ExternalLink, GitBranch, Lock, Search } from "lucide-react"
+import {
+  ArrowSquareOutIcon,
+  GitBranchIcon,
+  LockIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react"
 
 import { Input } from "@/components/ui/input"
 import {
@@ -57,7 +62,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
 
   return (
     <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
-      <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-sm font-semibold text-foreground">
             Synced Repositories ({filteredRepos.length})
@@ -71,10 +76,11 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
         <div className="flex items-center gap-2">
           {/* Search Input using shadcn Input */}
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Filter repositories..."
+              placeholder="Search..."
+              aria-label="Search repositories"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="h-8 w-44 pr-3 pl-8 text-xs sm:w-56"
@@ -90,14 +96,13 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
               onChange={(val) => setSelectedOrg(val)}
               options={orgOptions}
               placeholder="Filter org..."
-              searchPlaceholder="Search organizations..."
             />
           )}
         </div>
       </div>
 
       {/* Repositories Table */}
-      <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
+      <div className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6">
         <div className="overflow-x-auto">
           <table className="table-bleed w-full text-left text-xs">
             <thead className="border-b border-border tk-label text-muted-foreground">
@@ -115,7 +120,9 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
                     colSpan={4}
                     className="px-4 py-8 text-center font-sans text-xs text-muted-foreground"
                   >
-                    No repositories match your search filter.
+                    {repos.length === 0
+                      ? "No repositories synced yet."
+                      : "No repositories match your search."}
                   </td>
                 </tr>
               ) : (
@@ -133,14 +140,14 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
                       >
                         <GitHubIcon className="size-3.5 shrink-0 text-muted-foreground" />
                         <span>{repo.fullName}</span>
-                        <ExternalLink className="size-3 text-muted-foreground/60" />
+                        <ArrowSquareOutIcon className="size-3 text-muted-foreground/60" />
                       </a>
                     </td>
 
                     <td className="px-4 py-3">
                       {repo.isPrivate ? (
                         <span className="inline-flex items-center gap-1 border border-border/50 bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                          <Lock className="size-2.5" />
+                          <LockIcon className="size-2.5" />
                           <span>Private</span>
                         </span>
                       ) : (
@@ -152,7 +159,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
 
                     <td className="px-4 py-3 text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
-                        <GitBranch className="size-3 text-muted-foreground" />
+                        <GitBranchIcon className="size-3 text-muted-foreground" />
                         <span>{repo.defaultBranch}</span>
                       </span>
                     </td>

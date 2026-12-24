@@ -104,3 +104,41 @@ test("the nodes page shows a running update after a reload, not an old one", asy
   ).not.toHaveAttribute("aria-disabled", "true")
   await expect(page.getByText("Update to 0123456")).toBeHidden()
 })
+
+test("the update dialog stays short with many nodes, and picks some of them", async ({
+  page,
+}) => {
+  await mockApi(page)
+  const nodes = Array.from({ length: 12 }, (_, i) => ({
+    ...MOCK_NODE,
+    id: `node-${i + 1}`,
+    name: i ? `worker-${i}` : MOCK_NODE.name,
+  }))
+  await page.route("**/api/v1/nodes", (route) => route.fulfill({ json: nodes }))
+  await page.route("**/api/v1/events/nodes", (route) =>
+    route.fulfill({
+      contentType: "text/event-stream",
+      body: `event: snapshot\ndata: ${JSON.stringify(nodes)}\n\n`,
+    })
+  )
+  const started: unknown[] = []
+  await page.route("**/api/v1/system/ota", (route) => {
+    if (route.request().method() !== "POST")
+      return route.fulfill({ json: { run: null } })
+    started.push(route.request().postDataJSON())
+    return route.fulfill({ status: 500, json: { error: "stopped here" } })
+  })
+  await page.goto("/settings")
+  await page.getByRole("button", { name: "Update Tako" }).click()
+  const dialog = page.getByRole("dialog")
+  await expect(dialog.getByText("all nodes")).toBeVisible()
+  await expect(dialog.getByText("worker-3", { exact: true })).toBeHidden()
+
+  await dialog.getByText("Options").click()
+  await dialog.getByLabel("worker-3", { exact: true }).check()
+  await expect(dialog.getByText("1 of 12 nodes")).toBeVisible()
+  await dialog.getByRole("button", { name: "Update 1 node" }).click()
+  await expect(dialog.getByRole("alert")).toHaveText("stopped here")
+  expect(JSON.stringify(started)).toContain("node-4")
+  expect(JSON.stringify(started)).not.toContain("node-5")
+})

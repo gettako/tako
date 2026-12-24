@@ -2,20 +2,20 @@
 
 import * as React from "react"
 import {
-  AlertCircle,
-  ArrowUpCircle,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  FileCode2,
-  Folder,
-  FolderOpen,
-  Plus,
-  RefreshCw,
-  Save,
-  Server,
-  Trash2,
-} from "lucide-react"
+  ArrowCircleUpIcon,
+  ArrowsClockwiseIcon,
+  CaretDownIcon,
+  CaretRightIcon,
+  CheckIcon,
+  FileCodeIcon,
+  FloppyDiskIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  HardDrivesIcon,
+  PlusIcon,
+  TrashIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { CodeEditor } from "@/components/ui/code-editor"
@@ -202,12 +202,12 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
   }, [files])
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Top Banner & Overview */}
       <div className="tk-enter flex flex-col gap-3 border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Server className="size-4 text-primary" />
+            <HardDrivesIcon className="size-4 text-primary" />
             <h3 className="text-sm font-semibold text-foreground">
               Traefik configuration
             </h3>
@@ -234,7 +234,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             className="gap-1.5 text-xs"
             title="Refresh files"
           >
-            <RefreshCw
+            <ArrowsClockwiseIcon
               className={cn("size-3.5", isLoadingList && "animate-spin")}
             />
             <span>Refresh</span>
@@ -257,11 +257,11 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             }
           >
             {isUpgradingTraefik ? (
-              <RefreshCw className="size-3.5 animate-spin text-primary" />
+              <ArrowsClockwiseIcon className="size-3.5 animate-spin text-primary" />
             ) : upgradeSuccess ? (
-              <Check className="size-3.5 text-emerald-500" />
+              <CheckIcon className="size-3.5 text-emerald-500" />
             ) : (
-              <ArrowUpCircle className="size-3.5" />
+              <ArrowCircleUpIcon className="size-3.5" />
             )}
             <span>
               {upgradeSuccess
@@ -282,7 +282,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             disabled={Boolean(listError)}
             className="gap-1.5 text-xs"
           >
-            <Plus className="size-3.5" />
+            <PlusIcon className="size-3.5" />
             <span>New Dynamic File</span>
           </Button>
         </div>
@@ -293,13 +293,13 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
           role="alert"
           className="flex items-center gap-2 border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive"
         >
-          <AlertCircle className="size-4 shrink-0" />
+          <WarningCircleIcon className="size-4 shrink-0" />
           <span>{shownError}</span>
         </div>
       )}
 
       {/* Main Two-Column File Manager + Editor View */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: File Explorer (Tree) */}
         <div className="tk-enter border border-border bg-card p-3 lg:col-span-4 xl:col-span-3">
           <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
@@ -324,7 +324,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
               )}
             >
               <div className="flex items-center gap-2 truncate">
-                <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" />
+                <FileCodeIcon className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="truncate">traefik.yml</span>
               </div>
               <span className="py-0.2 shrink-0 border border-border bg-muted px-1.5 tk-label text-muted-foreground">
@@ -340,14 +340,14 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
                 className="flex w-full items-center gap-1.5 px-1 py-1 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
               >
                 {isDynamicOpen ? (
-                  <ChevronDown className="size-3 text-muted-foreground" />
+                  <CaretDownIcon className="size-3 text-muted-foreground" />
                 ) : (
-                  <ChevronRight className="size-3 text-muted-foreground" />
+                  <CaretRightIcon className="size-3 text-muted-foreground" />
                 )}
                 {isDynamicOpen ? (
-                  <FolderOpen className="size-3.5 text-amber-500" />
+                  <FolderOpenIcon className="size-3.5 text-amber-500" />
                 ) : (
-                  <Folder className="size-3.5 text-amber-500" />
+                  <FolderIcon className="size-3.5 text-amber-500" />
                 )}
                 <span className="font-semibold">dynamic/</span>
                 <span className="ml-auto text-xs text-muted-foreground">
@@ -383,7 +383,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
                             onClick={() => setSelectedFileName(file.name)}
                             className="flex min-w-0 flex-1 items-center gap-2 text-left"
                           >
-                            <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" />
+                            <FileCodeIcon className="size-3.5 shrink-0 text-muted-foreground" />
                             <span className="truncate text-xs">
                               {file.name}
                             </span>
@@ -411,7 +411,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
                                 title={`Delete ${file.name}`}
                                 aria-label={`Delete ${file.name}`}
                               >
-                                <Trash2 className="size-3" />
+                                <TrashIcon className="size-3" />
                               </button>
                             )}
                           </div>
@@ -431,7 +431,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <FileCode2 className="size-4 text-primary" />
+                <FileCodeIcon className="size-4 text-primary" />
                 <span className="font-mono text-xs font-semibold text-foreground">
                   {selectedFileMeta?.path ||
                     (selectedFileName === "traefik.yml"
@@ -470,12 +470,12 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
               >
                 {saveSuccess ? (
                   <>
-                    <Check className="size-3.5 text-emerald-300" />
+                    <CheckIcon className="size-3.5 text-emerald-300" />
                     <span>Saved</span>
                   </>
                 ) : (
                   <>
-                    <Save className="size-3.5" />
+                    <FloppyDiskIcon className="size-3.5" />
                     <span>{isSaving ? "Saving..." : "Save File"}</span>
                   </>
                 )}
@@ -487,7 +487,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
           <div className="p-3">
             {isLoadingFile ? (
               <div className="flex min-h-[350px] items-center justify-center font-mono text-xs text-muted-foreground">
-                <RefreshCw className="mr-2 size-4 animate-spin text-primary" />
+                <ArrowsClockwiseIcon className="mr-2 size-4 animate-spin text-primary" />
                 Loading {selectedFileName}...
               </div>
             ) : !fileData ? (
@@ -513,7 +513,12 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
       <Dialog open={upgradeConfirmOpen} onOpenChange={setUpgradeConfirmOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Upgrade Traefik on {node.name}?</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <ArrowCircleUpIcon className="size-4 shrink-0 text-primary" />
+              <span className="min-w-0 break-words">
+                Upgrade Traefik on {node.name}?
+              </span>
+            </DialogTitle>
             <DialogDescription>
               {runningVersion && pinnedVersion
                 ? `Running ${runningVersion}, this release pins ${pinnedVersion}. `
@@ -550,7 +555,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
           <form onSubmit={handleCreateFile}>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <FileCode2 className="size-4 shrink-0 text-primary" />
+                <FileCodeIcon className="size-4 shrink-0 text-primary" />
                 <span>New Traefik Dynamic File</span>
               </DialogTitle>
               <DialogDescription>
@@ -593,7 +598,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
 
               {createError && (
                 <div className="flex items-center gap-1.5 text-xs text-destructive">
-                  <AlertCircle className="size-3.5 shrink-0" />
+                  <WarningCircleIcon className="size-3.5 shrink-0" />
                   <span>{createError}</span>
                 </div>
               )}

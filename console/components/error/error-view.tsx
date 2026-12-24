@@ -4,27 +4,28 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
-  Activity,
-  AlertTriangle,
-  ArrowLeft,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  Code2,
-  Compass,
-  Copy,
-  FolderGit2,
-  Home,
-  KeyRound,
-  LogIn,
-  RefreshCw,
-  ScrollText,
-  Server,
-  ServerOff,
-  ShieldAlert,
-  Terminal,
-} from "lucide-react"
+  type Icon,
+  ArrowLeftIcon,
+  ArrowsClockwiseIcon,
+  CaretDownIcon,
+  CaretRightIcon,
+  CaretUpIcon,
+  CheckIcon,
+  CodeIcon,
+  CompassIcon,
+  CopyIcon,
+  FolderIcon,
+  HardDrivesIcon,
+  HouseIcon,
+  KeyIcon,
+  PlugsIcon,
+  PulseIcon,
+  ScrollIcon,
+  ShieldWarningIcon,
+  SignInIcon,
+  TerminalIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -49,7 +50,7 @@ export interface ErrorViewProps {
 interface StatusConfig {
   badgeLabel: string
   badgeClass: string
-  icon: React.ComponentType<{ className?: string }>
+  icon: Icon
   iconBoxClass: string
   statusText: string
   statusColorClass: string
@@ -63,7 +64,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
   "401": {
     badgeLabel: "HTTP 401 // UNAUTHORIZED",
     badgeClass: "border-border text-primary bg-muted",
-    icon: KeyRound,
+    icon: KeyIcon,
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "401 Unauthorized",
     statusColorClass: "text-primary",
@@ -73,7 +74,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
   "403": {
     badgeLabel: "HTTP 403 // ACCESS_DENIED",
     badgeClass: "border-destructive/30 text-destructive bg-destructive/5",
-    icon: ShieldAlert,
+    icon: ShieldWarningIcon,
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "403 Forbidden",
     statusColorClass: "text-destructive",
@@ -83,7 +84,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
   "404": {
     badgeLabel: "HTTP 404 // ROUTE_NOT_FOUND",
     badgeClass: "border-amber-500/30 text-amber-500 bg-amber-500/5",
-    icon: Compass,
+    icon: CompassIcon,
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "404 Not Found",
     statusColorClass: "text-amber-500 dark:text-amber-400",
@@ -93,7 +94,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
   "500": {
     badgeLabel: "HTTP 500 // INTERNAL_SYSTEM_FAULT",
     badgeClass: "border-destructive/30 text-destructive bg-destructive/5",
-    icon: AlertTriangle,
+    icon: WarningIcon,
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "500 Internal Server Error",
     statusColorClass: "text-destructive",
@@ -103,7 +104,7 @@ const STATUS_CONFIGS: Record<string, StatusConfig> = {
   "503": {
     badgeLabel: "HTTP 503 // SERVICE_UNAVAILABLE",
     badgeClass: "border-amber-500/30 text-amber-500 bg-amber-500/5",
-    icon: ServerOff,
+    icon: PlugsIcon,
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: "503 Service Unavailable",
     statusColorClass: "text-amber-500 dark:text-amber-400",
@@ -146,7 +147,7 @@ export function ErrorView({
   const config: StatusConfig = STATUS_CONFIGS[statusCode] || {
     badgeLabel: `HTTP ${statusCode} // EXCEPTION`,
     badgeClass: "border-border text-primary bg-muted",
-    icon: AlertTriangle,
+    icon: WarningIcon,
     iconBoxClass: "border-transparent text-muted-foreground",
     statusText: `${statusCode} Exception`,
     statusColorClass: "text-primary",
@@ -250,7 +251,7 @@ export function ErrorView({
                 config.iconBoxClass
               )}
             >
-              <StatusIcon className="size-7" />
+              <StatusIcon weight="duotone" className="size-7" />
             </div>
           </div>
 
@@ -258,7 +259,7 @@ export function ErrorView({
           <div className="mt-6 border-y border-border py-4 font-mono text-xs text-foreground">
             <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5 font-semibold text-foreground">
-                <Terminal className="size-3.5 text-primary" />
+                <TerminalIcon className="size-3.5 text-primary" />
                 DETAILS
               </span>
             </div>
@@ -310,7 +311,7 @@ export function ErrorView({
             <div className="mt-4 overflow-hidden border border-destructive/30 bg-background text-foreground dark:bg-neutral-950">
               <div className="flex items-center justify-between border-b border-border px-3 py-2">
                 <div className="flex items-center gap-2">
-                  <Code2 className="size-3.5 text-primary" />
+                  <CodeIcon className="size-3.5 text-primary" />
                   <span className="tk-label text-foreground">
                     Developer Stack Trace
                   </span>
@@ -338,14 +339,14 @@ export function ErrorView({
                   >
                     {copiedStack ? (
                       <>
-                        <Check className="size-3 text-emerald-500" />
+                        <CheckIcon className="size-3 text-emerald-500" />
                         <span className="font-medium text-emerald-500">
                           Copied
                         </span>
                       </>
                     ) : (
                       <>
-                        <Copy className="size-3" />
+                        <CopyIcon className="size-3" />
                         <span>Copy Stack</span>
                       </>
                     )}
@@ -363,12 +364,12 @@ export function ErrorView({
                   >
                     {stackExpanded ? (
                       <>
-                        <ChevronUp className="size-3" />
+                        <CaretUpIcon className="size-3" />
                         <span>Hide</span>
                       </>
                     ) : (
                       <>
-                        <ChevronDown className="size-3" />
+                        <CaretDownIcon className="size-3" />
                         <span>Show</span>
                       </>
                     )}
@@ -414,12 +415,12 @@ export function ErrorView({
                 href="/login"
                 className={cn(buttonVariants({ variant: "default" }), "gap-2")}
               >
-                <LogIn className="size-3.5" />
+                <SignInIcon className="size-3.5" />
                 Sign in
               </Link>
             ) : onReset ? (
               <Button onClick={onReset} className="gap-2">
-                <RefreshCw className="size-3.5" />
+                <ArrowsClockwiseIcon className="size-3.5" />
                 Try Again
               </Button>
             ) : is500 || is503 ? (
@@ -427,7 +428,7 @@ export function ErrorView({
                 onClick={() => window.location.reload()}
                 className="gap-2"
               >
-                <RefreshCw className="size-3.5" />
+                <ArrowsClockwiseIcon className="size-3.5" />
                 Reload Page
               </Button>
             ) : (
@@ -435,7 +436,7 @@ export function ErrorView({
                 href="/dashboard"
                 className={cn(buttonVariants({ variant: "default" }), "gap-2")}
               >
-                <Home className="size-3.5" />
+                <HouseIcon className="size-3.5" />
                 Return to Dashboard
               </Link>
             )}
@@ -446,7 +447,7 @@ export function ErrorView({
                 href="/dashboard"
                 className={cn(buttonVariants({ variant: "outline" }), "gap-2")}
               >
-                <Home className="size-3.5" />
+                <HouseIcon className="size-3.5" />
                 Dashboard
               </Link>
             )}
@@ -457,14 +458,14 @@ export function ErrorView({
                 href="/login"
                 className={cn(buttonVariants({ variant: "outline" }), "gap-2")}
               >
-                <LogIn className="size-3.5" />
+                <SignInIcon className="size-3.5" />
                 Switch Account
               </Link>
             )}
 
             {/* Previous Page Button */}
             <Button variant="outline" onClick={handleBack} className="gap-2">
-              <ArrowLeft className="size-3.5" />
+              <ArrowLeftIcon className="size-3.5" />
               Previous Page
             </Button>
 
@@ -481,14 +482,14 @@ export function ErrorView({
             >
               {copiedReport ? (
                 <>
-                  <Check className="size-3.5 text-emerald-500" />
+                  <CheckIcon className="size-3.5 text-emerald-500" />
                   <span className="font-medium text-emerald-500">
                     Report Copied
                   </span>
                 </>
               ) : (
                 <>
-                  <Copy className="size-3.5" />
+                  <CopyIcon className="size-3.5" />
                   <span>Copy Report</span>
                 </>
               )}
@@ -512,7 +513,7 @@ export function ErrorView({
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
-                    <Server className="size-4" />
+                    <HardDrivesIcon className="size-4" />
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
@@ -523,7 +524,7 @@ export function ErrorView({
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
               </Link>
 
               <Link
@@ -532,7 +533,7 @@ export function ErrorView({
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
-                    <FolderGit2 className="size-4" />
+                    <FolderIcon className="size-4" />
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
@@ -543,7 +544,7 @@ export function ErrorView({
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
               </Link>
 
               <Link
@@ -552,7 +553,7 @@ export function ErrorView({
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
-                    <Activity className="size-4" />
+                    <PulseIcon className="size-4" />
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
@@ -563,7 +564,7 @@ export function ErrorView({
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
               </Link>
 
               <Link
@@ -572,7 +573,7 @@ export function ErrorView({
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
-                    <ScrollText className="size-4" />
+                    <ScrollIcon className="size-4" />
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
@@ -583,7 +584,7 @@ export function ErrorView({
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
               </Link>
             </div>
           </div>
