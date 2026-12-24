@@ -148,10 +148,10 @@ export function CreateProjectDialog({
       {children && <DialogTrigger render={children as React.ReactElement} />}
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <FolderPlus className="size-5 text-primary" />
-            <DialogTitle>Create Project</DialogTitle>
-          </div>
+          <DialogTitle className="flex items-center gap-2">
+            <FolderPlus className="size-4 shrink-0 text-primary" />
+            <span>Create Project</span>
+          </DialogTitle>
           <DialogDescription>
             Group related services under one project. Each service picks its own
             target node when it is created.

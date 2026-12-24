@@ -92,10 +92,10 @@ export function SearchableSelect({
               variant="outline"
               className={cn(
                 size === "sm"
-                  ? "h-7 w-full justify-between border-border/80 bg-background/90 px-2 text-xs font-normal hover:bg-muted/40 focus-visible:ring-1 focus-visible:ring-ring"
-                  : "h-9 w-full justify-between border-input bg-background px-3 text-xs font-normal hover:bg-muted/30 focus-visible:ring-1 focus-visible:ring-ring",
+                  ? "h-7 w-full justify-between border-border/80 bg-background/90 px-2 text-xs font-normal hover:bg-muted/40"
+                  : "h-9 w-full justify-between border-input bg-background px-3 text-xs font-normal hover:bg-muted/30",
                 !selectedOption && "text-muted-foreground",
-                open && "border-ring ring-1 ring-ring",
+                open && "border-ring",
                 triggerClassName
               )}
             >
@@ -170,7 +170,7 @@ export function SearchableSelect({
                       handleOpenChange(false)
                     }
                   }}
-                  className="h-7 border-none bg-transparent p-0 text-xs focus-visible:ring-0 focus-visible:outline-none"
+                  className="h-7 border-none bg-transparent p-0 text-xs focus-visible:outline-none"
                 />
                 {searchQuery && (
                   <Button

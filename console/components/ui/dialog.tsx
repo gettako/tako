@@ -39,6 +39,7 @@ function DialogOverlay({
   )
 }
 
+// Centered with margins: a translate of -50% can stop on half a pixel and blur every 1px border.
 function DialogContent({
   className,
   children,
@@ -53,7 +54,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto border border-border bg-popover p-6 text-sm text-popover-foreground duration-[160ms] outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-1 data-closed:animate-out data-closed:duration-120 data-closed:fade-out-0",
+          "fixed inset-0 z-50 m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto border border-border bg-popover p-6 text-sm text-popover-foreground duration-[160ms] outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-1 data-closed:animate-out data-closed:duration-120 data-closed:fade-out-0",
           className
         )}
         {...props}

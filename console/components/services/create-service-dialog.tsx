@@ -262,19 +262,15 @@ function CreateServiceContent({
   return (
     <>
       <div className="border-b border-border px-6 py-4 pr-12">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center border border-primary/30 bg-primary/10 text-primary">
-            <TypeIcon className="size-5" />
-          </div>
-          <DialogHeader className="min-w-0 gap-1 p-0">
-            <DialogTitle className="text-base font-semibold text-foreground">
-              {copy.title}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              {copy.description}
-            </DialogDescription>
-          </DialogHeader>
-        </div>
+        <DialogHeader className="gap-1 p-0">
+          <DialogTitle className="flex items-center gap-2">
+            <TypeIcon className="size-4 shrink-0 text-primary" />
+            <span>{copy.title}</span>
+          </DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground">
+            {copy.description}
+          </DialogDescription>
+        </DialogHeader>
       </div>
 
       <div className="border-b border-border px-6 py-3">

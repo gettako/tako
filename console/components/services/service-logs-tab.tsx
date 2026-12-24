@@ -193,7 +193,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
               placeholder="Search logs..."
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="h-7 w-full border-border/70 bg-background/80 pr-6 pl-6.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring sm:w-44"
+              className="h-7 w-full border-border/70 bg-background/80 pr-6 pl-6.5 font-mono text-xs text-foreground placeholder:text-muted-foreground sm:w-44"
             />
             {searchQuery && (
               <button

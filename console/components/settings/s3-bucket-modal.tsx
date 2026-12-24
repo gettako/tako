@@ -252,14 +252,12 @@ function S3BucketFormContent({
   return (
     <>
       <DialogHeader>
-        <div className="flex items-center gap-2">
-          <div className="flex size-7 items-center justify-center text-primary">
-            <HardDrive className="size-4" />
-          </div>
-          <DialogTitle className="text-base font-semibold text-foreground">
+        <DialogTitle className="flex items-center gap-2">
+          <HardDrive className="size-4 shrink-0 text-primary" />
+          <span>
             {isEditing ? "Edit S3 Storage Bucket" : "Add S3 Storage Bucket"}
-          </DialogTitle>
-        </div>
+          </span>
+        </DialogTitle>
         <DialogDescription className="text-xs text-muted-foreground">
           An S3-compatible bucket for cluster snapshots and volume backups.
         </DialogDescription>

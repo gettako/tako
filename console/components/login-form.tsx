@@ -256,7 +256,7 @@ export function LoginForm({
                   <button
                     type="button"
                     onClick={() => setIsResetDialogOpen(true)}
-                    className="ml-auto text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                    className="ml-auto text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     Forgot your password?
                   </button>
@@ -330,14 +330,10 @@ export function LoginForm({
       <Dialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <div className="flex items-center gap-2 text-foreground">
-              <div className="flex size-8 items-center justify-center text-primary">
-                <TerminalIcon className="size-4" />
-              </div>
-              <DialogTitle className="text-lg">
-                Reset Password via Server
-              </DialogTitle>
-            </div>
+            <DialogTitle className="flex items-center gap-2">
+              <TerminalIcon className="size-4 shrink-0 text-primary" />
+              <span>Reset Password via Server</span>
+            </DialogTitle>
             <DialogDescription className="text-left text-sm text-muted-foreground">
               Passwords are reset on the master, so you need access to that
               server.
