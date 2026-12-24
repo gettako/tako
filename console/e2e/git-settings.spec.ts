@@ -227,3 +227,131 @@ test("a new organization shows up on the return from GitHub", async ({
     ).toBeVisible()
   }
 })
+
+// #399: GitHub's side of the flow, following the manifest it was sent.
+test("a new GitHub App is created, installed and changed without a manual step", async ({
+  page,
+}) => {
+  const github = await mockGitHub(page)
+  github.settings = { git_providers: [], synced_repos: [] }
+  const installUrl = "https://github.com/apps/tako-new/installations/new"
+  await page.route("**/api/v1/github/manifest?**", (route) => {
+    const base = new URL(route.request().url()).searchParams.get("baseUrl")
+    return route.fulfill({
+      json: {
+        redirect_url: `${base}/settings?tab=git&setup=github`,
+        setup_url: `${base}/settings?tab=git&setup_action=installed`,
+        setup_on_update: true,
+      },
+    })
+  })
+  let converted: unknown
+  await page.route("**/api/v1/github/manifest/convert", (route) => {
+    converted = route.request().postDataJSON()
+    return route.fulfill({ status: 201, json: { connected: true, installUrl } })
+  })
+  let manifest: Record<string, string> = {}
+  let action = "install"
+  await page.route("https://github.com/**", (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname === "/settings/apps/new") {
+      const sent = new URLSearchParams(route.request().postData() ?? "")
+      manifest = JSON.parse(sent.get("manifest") ?? "{}")
+      const state = url.searchParams.get("state")
+      return route.fulfill({
+        contentType: "text/html",
+        body: `<script>location = ${JSON.stringify(`${manifest.redirect_url}&code=good-code&state=${state}`)}</script>`,
+      })
+    }
+    if (action === "install" || manifest.setup_on_update) {
+      github.settings = {
+        git_providers: [
+          {
+            ...PROVIDERS[0],
+            installUrl,
+            appSettingsUrl: "https://github.com/settings/apps/tako-new",
+            setupOnUpdate: true,
+          },
+        ],
+        synced_repos: REPOS,
+      }
+      return route.fulfill({
+        contentType: "text/html",
+        body: `<script>location = ${JSON.stringify(`${manifest.setup_url}&installation_id=1&setup_action=${action}`)}</script>`,
+      })
+    }
+    return route.fulfill({ status: 404, body: "stranded on GitHub" })
+  })
+  const backInTako = async () => {
+    await expect(page.getByText("Repositories are synced")).toBeVisible()
+    await expect(page.getByText("GitHub (acme)")).toBeVisible()
+    await expect(page.getByText("Redirect on update")).toHaveCount(0)
+    expect(page.url()).toContain("/settings?tab=git")
+  }
+
+  await page.goto("/settings#git")
+  await page.getByRole("button", { name: "Connect Provider" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "Personal Account" }).click()
+  await dialog.locator("button[type=submit]").click()
+  await backInTako()
+  expect(converted).toEqual({ code: "good-code", setupOnUpdate: true })
+  expect(page.context().pages()).toHaveLength(1)
+
+  // The same organization again: GitHub calls this an update.
+  action = "update"
+  await page.goto(installUrl)
+  await backInTako()
+})
+
+// #399
+test("an app that may strand the operator on GitHub says what to change, once", async ({
+  page,
+}) => {
+  const github = await mockGitHub(page)
+  const appSettingsUrl =
+    "https://github.com/organizations/acme/settings/apps/tako-old"
+  github.settings.git_providers = PROVIDERS.map((p) => ({
+    ...p,
+    appSettingsUrl,
+  }))
+  await page.goto("/settings?tab=git")
+  await expect(page.getByText("select Redirect on update")).toBeVisible()
+  await expect(
+    page.getByText(/^http.*\/settings\?tab=git&setup_action=installed$/)
+  ).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "Open app settings" })
+  ).toHaveAttribute("href", appSettingsUrl)
+  await page.getByRole("button", { name: "Dismiss" }).click()
+  await expect(page.getByText("select Redirect on update")).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText("GitHub (acme)")).toBeVisible()
+  await expect(page.getByText("select Redirect on update")).toHaveCount(0)
+
+  // Coming back from an update proves the setting is on.
+  await page.evaluate(() => localStorage.removeItem("tako_github_return_note"))
+  await page.goto(
+    "/settings?tab=git&setup_action=installed&installation_id=1&setup_action=update"
+  )
+  await expect(page.getByText("Repositories are synced")).toBeVisible()
+  await expect(page.getByText("select Redirect on update")).toHaveCount(0)
+})
+
+// #399: accounts stored before the upgrade carry no link to the settings of the app.
+test("the note shows up right after an upgrade, without a click", async ({
+  page,
+}) => {
+  const github = await mockGitHub(page)
+  await page.route("**/api/v1/github/installations/sync", (route) => {
+    github.settings.git_providers = PROVIDERS.map((p) => ({
+      ...p,
+      appSettingsUrl: "https://github.com/settings/apps/tako-old",
+    }))
+    return route.fulfill({ json: REPOS })
+  })
+  await page.goto("/settings?tab=git")
+  await expect(
+    page.getByRole("link", { name: "Open app settings" })
+  ).toBeVisible()
+})

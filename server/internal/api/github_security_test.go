@@ -400,3 +400,31 @@ func TestInstallingTheAppOnAnotherOrganization(t *testing.T) {
 		t.Errorf("retry = %d %s, stored %q", code, body, accounts(r))
 	}
 }
+
+// #399: the console explains the missing setting of an older app, so it has to know which app that
+// is and where its settings are.
+func TestProvidersSayWhetherGitHubReturnsAfterAnUpdate(t *testing.T) {
+	r := newHubRig(t)
+	r.hub.repos[1] = []string{"acme/app"}
+	provider := func() map[string]any {
+		t.Helper()
+		if code, body := r.call(http.MethodPost, "/api/v1/github/installations/sync", `{}`); code != http.StatusOK {
+			t.Fatalf("sync = %d %s", code, body)
+		}
+		var providers []map[string]any
+		if err := json.Unmarshal([]byte(r.setting("git_providers")), &providers); err != nil || len(providers) != 1 {
+			t.Fatalf("providers = %v, %v", providers, err)
+		}
+		return providers[0]
+	}
+	r.connect()
+	if p := provider(); p["setupOnUpdate"] != false || p["appSettingsUrl"] != "https://github.com/settings/apps/tako-x" {
+		t.Errorf("app without the setting = %v", p)
+	}
+	if code, body := r.call(http.MethodPost, "/api/v1/github/manifest/convert", `{"code":"real-code","setupOnUpdate":true}`); code != http.StatusCreated {
+		t.Fatalf("connect = %d %s", code, body)
+	}
+	if p := provider(); p["setupOnUpdate"] != true {
+		t.Errorf("app with the setting = %v", p)
+	}
+}

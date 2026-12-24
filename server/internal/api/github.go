@@ -134,6 +134,8 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
+			config.SetupOnUpdate = req.SetupOnUpdate
+
 			// Store in cluster_settings
 			cfgJSON, _ := config.MarshalSealed()
 			_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
@@ -574,23 +576,27 @@ func updateGitProvidersWithApp(ctx context.Context, orch *orchestrator.Orchestra
 				"appId":          config.AppID,
 				"appSlug":        config.Slug,
 				"installUrl":     config.InstallURL,
+				"appSettingsUrl": config.SettingsURL(),
+				"setupOnUpdate":  config.SetupOnUpdate,
 				"installationId": inst.ID,
 				"accountType":    accountType,
 			})
 		}
 	} else if config.Owner.Login != "" {
 		filtered = append(filtered, map[string]any{
-			"id":          fmt.Sprintf("git-gh-%s", strings.ToLower(config.Owner.Login)),
-			"type":        "github",
-			"name":        fmt.Sprintf("GitHub (%s)", config.Owner.Login),
-			"username":    config.Owner.Login,
-			"connected":   true,
-			"avatarUrl":   config.Owner.AvatarURL,
-			"connectedAt": config.CreatedAt,
-			"authMethod":  "github_app",
-			"appId":       config.AppID,
-			"appSlug":     config.Slug,
-			"installUrl":  config.InstallURL,
+			"id":             fmt.Sprintf("git-gh-%s", strings.ToLower(config.Owner.Login)),
+			"type":           "github",
+			"name":           fmt.Sprintf("GitHub (%s)", config.Owner.Login),
+			"username":       config.Owner.Login,
+			"connected":      true,
+			"avatarUrl":      config.Owner.AvatarURL,
+			"connectedAt":    config.CreatedAt,
+			"authMethod":     "github_app",
+			"appId":          config.AppID,
+			"appSlug":        config.Slug,
+			"installUrl":     config.InstallURL,
+			"appSettingsUrl": config.SettingsURL(),
+			"setupOnUpdate":  config.SetupOnUpdate,
 		})
 	}
 
