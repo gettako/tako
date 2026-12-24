@@ -3956,6 +3956,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: This is the only admin. Make someone else an admin first.
   /api/v1/auth/users/{id}:
     delete:
       summary: Delete user
@@ -3978,6 +3980,8 @@ paths:
                 $ref: '#/components/schemas/SuccessResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '409':
+          description: This is the only admin. Make someone else an admin first.
         '404':
           $ref: '#/components/responses/NotFoundError'
   /api/v1/auth/invite/accept:
