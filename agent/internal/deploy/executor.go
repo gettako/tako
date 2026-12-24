@@ -366,7 +366,6 @@ func (e *Executor) ExecuteDeployWithCallback(
 		}
 
 		endpoint := &network.EndpointSettings{}
-		var stoppedDatabase []string
 		var pgData string
 		var anonymousVolumes map[string]string
 		if isDatabaseWorkload(targetImage, req.GetEnvVars()) {
@@ -382,18 +381,24 @@ func (e *Executor) ExecuteDeployWithCallback(
 				sendLog("Deploy", fmt.Sprintf("Error: %v", err), true)
 				return err
 			}
-			if stoppedDatabase, err = e.stopDatabase(ctx, req.GetServiceId(), serviceName, replicaNames, sendLog); err != nil {
+		}
+		binds := buildContainerBinds(serviceName, targetImage, req.GetEnvVars(), pgData, anonymousVolumes)
+		var stoppedPrevious []string
+		if isDatabaseWorkload(targetImage, req.GetEnvVars()) || hasWritableMount(binds) {
+			var err error
+			if stoppedPrevious, err = e.stopPrevious(ctx, req.GetServiceId(), serviceName, replicaNames, sendLog); err != nil {
 				return err
 			}
 		}
 		networkingConfig := &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{"tako-network": endpoint}}
 
 		exposedPorts, portBindings, hostPortsToRelease, portLogs := buildContainerPorts(targetImage, req.GetEnvVars(), targetPort, req.GetPublishToHost())
+		var releasedPorts []releasedContainer
 		for _, hp := range hostPortsToRelease {
 			if ctx.Err() != nil {
 				break
 			}
-			e.releaseServiceHostPort(ctx, req.GetServiceId(), serviceName, replicaNames[0], hp, sendLog)
+			releasedPorts = append(releasedPorts, e.releaseServiceHostPort(ctx, req.GetServiceId(), serviceName, replicaNames[0], hp, sendLog)...)
 		}
 		for _, pl := range portLogs {
 			sendLog("Deploy", pl, false)
@@ -408,8 +413,6 @@ func (e *Executor) ExecuteDeployWithCallback(
 			containerResources.Memory = memBytes
 			containerResources.MemorySwap = memBytes
 		}
-
-		binds := buildContainerBinds(serviceName, targetImage, req.GetEnvVars(), pgData, anonymousVolumes)
 
 		var healthDesc string
 		healthConfig, healthDesc = buildContainerHealthConfig(targetImage, req.GetEnvVars(), targetPort)
@@ -429,6 +432,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 		cleanupReplicas := func(started []string) {
 			previewRoute := filepath.Join(dynamicDir, fmt.Sprintf("%s-%s.yml", serviceName, commit8))
+			all := len(started)
 			if ctx.Err() != nil {
 				// A cancelled deploy must not take down what served before it: the replacement stays.
 				if replaced[replicaNames[0]] {
@@ -447,7 +451,10 @@ func (e *Executor) ExecuteDeployWithCallback(
 				}
 				cancel()
 			}
-			e.restartDatabase(stoppedDatabase, sendLog)
+			if len(started) == all { // a replacement that stays has the host ports
+				e.returnHostPorts(releasedPorts, sendLog)
+			}
+			e.restartPrevious(stoppedPrevious, sendLog)
 		}
 
 		var startedReplicas []string
@@ -687,12 +694,12 @@ func (e *Executor) ExecuteDeployWithCallback(
 				}
 			}
 		}
-		for _, id := range stoppedDatabase {
+		for _, id := range stoppedPrevious {
 			if len(binds) == 0 {
 				break // the only copy of its data may be in the old container
 			}
 			if err := e.dockerCli.ContainerRemove(ctx, id, container.RemoveOptions{Force: true}); err != nil {
-				sendLog("Deploy", fmt.Sprintf("Notice: the stopped old database container could not be removed: %v", err), false)
+				sendLog("Deploy", fmt.Sprintf("Notice: the stopped old container could not be removed: %v", err), false)
 			}
 		}
 	} else {
