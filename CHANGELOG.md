@@ -52,6 +52,9 @@ Creating a service no longer deploys it, and the Compose templates are gone. Dat
 - **The Compose templates**, "Web App + Redis Cache" and "REST API + PostgreSQL". A Compose stack comes from GitHub or a public Git URL. Services made from a template keep running. (#396)
 
 ### Fixed
+- **Domains of a Compose stack from a repository reach the right container.** Tako sent them to `tako-app-<service>`, which no container is called, and they answered 502 unless you added that name to the compose file. **Add Domain** now offers the running services of the stack and every port they expose. A domain without a chosen container goes to the only service that declares its port, or the App Port when none was chosen; the deploy log says when there is no such service. Update the server and the agents, then deploy the stack again. Like other Compose stacks, these ignore the path of a domain. (#401)
+- **A worker that recycles itself is no longer shown as a crash loop.** The console warned "restarted 160 times" about a container that exits cleanly every hour. It now warns about a crash loop when the health history does, and about single exits with an error or out of memory, without the lifetime count. (#402)
+- A GitHub App installation that Tako could not sync shows up as a failed delivery on GitHub, with the reason, and can be sent again. Tako used to answer that all was well. (#399)
 - **A redeploy of a database keeps every volume.** Volumes that the image declares for itself, such as `/data/configdb` of MongoDB, were replaced by empty ones. The volume with the data was never affected. (#395)
 - **The metrics of nodes no longer fill the database.** The table grew by about 10 MB a day on four nodes. The file does not get smaller by itself, but the freed space is used again. (#375)
 - **Database backup plans run on their schedule.** Old archives are deleted after the retention time, except the newest one, and failed or late backups send an alert. (#382)
