@@ -110,6 +110,40 @@ test("a domain change the node did not apply shows the warning, and a clean one 
   await expect(page.getByText(WARNING)).toHaveCount(0)
 })
 
+// #401: the compose file is only in the repository, so there is no composeFile.
+test("a domain of a Compose stack from a repository targets the chosen service", async ({
+  page,
+}) => {
+  const state = await mockServer(page)
+  Object.assign(state.service, {
+    type: "docker-compose",
+    repository: "https://github.com/acme/league",
+    ports: [80],
+    composeServices: [
+      { name: "app", ports: [80, 8000] },
+      { name: "worker", ports: [] },
+    ],
+  })
+  await openDomains(page)
+  await page.getByRole("button", { name: "Add Domain" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("textbox").first().fill("league.example.com")
+  await dialog.getByRole("combobox", { name: "Target Container" }).click()
+  await expect(page.getByRole("option")).toHaveCount(2)
+  await page.getByRole("option", { name: /^app/ }).click()
+  await dialog.getByRole("combobox", { name: "Target Port" }).click()
+  await page.getByRole("option", { name: /8000/ }).click()
+  await dialog.getByRole("combobox", { name: "Entry Point" }).click()
+  await page.getByRole("option").first().click()
+  const saved = page.waitForRequest((r) => r.method() === "PATCH")
+  await dialog.getByRole("button", { name: "Add Domain" }).click()
+  expect((await saved).postDataJSON().domains.at(-1)).toMatchObject({
+    domain: "league.example.com",
+    port: 8000,
+    targetService: "app",
+  })
+})
+
 // #257
 for (const [status, button, error] of [
   ["running", "Restart", "The agent did not restart the service: offline"],

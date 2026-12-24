@@ -80,3 +80,38 @@ func TestBuildComposeRoutes(t *testing.T) {
 		t.Fatalf("target missing from compose must error, got %v", err)
 	}
 }
+
+// #401: with the compose file only in the repository, the chosen service and port still reach the
+// agent, and a domain without one goes to the App Port instead of 80.
+func TestComposeRoutesWithTheFileInTheRepository(t *testing.T) {
+	league := db.Service{Type: "docker-compose", Repository: "https://github.com/acme/league", Ports: "[8000]"}
+	if got, err := ResolveDomainTarget(league, "app"); got != "app" || err != nil {
+		t.Errorf("target = %q, %v", got, err)
+	}
+	if got, err := ResolveDomainTarget(league, ""); got != "" || err != nil {
+		t.Errorf("no target = %q, %v", got, err)
+	}
+	if _, err := ResolveDomainTarget(league, "../app"); err == nil {
+		t.Error("a target that is no service name was accepted")
+	}
+	routes, err := BuildComposeRoutes(league, []db.ServiceDomain{
+		{Domain: "league.example.com", Port: 80, Ssl: 1, IsPrimary: 1},
+		{Domain: "web.example.com", Port: 80, Ssl: 1, TargetService: "app"},
+		{Domain: "admin.example.com", Port: 9000, TargetService: "admin"},
+	}, []string{"league-10-0-0-1.sslip.io"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []ComposeRoute{
+		{TargetPort: 8000, Domains: []string{"league.example.com", "league-10-0-0-1.sslip.io"}, EnableTLS: true},
+		{TargetService: "app", TargetPort: 80, Domains: []string{"web.example.com"}, EnableTLS: true},
+		{TargetService: "admin", TargetPort: 9000, Domains: []string{"admin.example.com"}, Hosts: map[string]HostRoute{"admin.example.com": {Plain: true}}},
+	}
+	if !reflect.DeepEqual(routes, want) {
+		t.Errorf("routes = %+v\nwant     %+v", routes, want)
+	}
+	routes, err = BuildComposeRoutes(league, nil, []string{"league-10-0-0-1.sslip.io"})
+	if err != nil || len(routes) != 1 || routes[0].TargetPort != 8000 {
+		t.Errorf("routes without a domain = %+v, %v", routes, err)
+	}
+}

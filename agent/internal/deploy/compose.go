@@ -15,7 +15,6 @@ import (
 	"syscall"
 	"time"
 
-	"gettako.dev/tako/agent/internal/docker"
 	"gettako.dev/tako/agent/internal/traefik"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
@@ -337,23 +336,8 @@ func (e *Executor) executeComposeDeploy(
 			sendLog("Routing", fmt.Sprintf("Invalid domain routes: %v", err), true)
 			return fmt.Errorf("invalid _TAKO_DOMAIN_ROUTES: %w", err)
 		}
-		resolve := func(service string) []string {
-			if service == "" || e.dockerCli == nil {
-				return nil
-			}
-			all, err := e.dockerCli.ListContainers(finishCtx, false)
-			if err != nil {
-				return nil
-			}
-			return docker.ComposeServiceContainers(all, projectName, service)
-		}
-		// Traefik only sits on tako-network. A service with networks of its own is not on it,
-		// so attach every route target before the route is written.
-		if err := e.attachRouteTargets(finishCtx, routes, projectName, sendLog); err != nil {
-			return err
-		}
 		maintenance := req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true"
-		if err := traefik.WriteComposeRoutes(dynamicDir, serviceName, projectName, routes, maintenance, domainAuth, resolve); err != nil {
+		if err := e.RouteCompose(finishCtx, dynamicDir, serviceName, routes, maintenance, domainAuth, nil, sendLog); err != nil {
 			// A target that crashed has no running container to route to: say that instead.
 			if settleErr := settle(); settleErr != nil {
 				return settleErr
@@ -394,46 +378,6 @@ func (e *Executor) executeComposeDeploy(
 	}
 
 	sendLog("Live", fmt.Sprintf("Compose stack %s is live and running!", projectName), false)
-	return nil
-}
-
-// attachRouteTargets connects each container a domain route points at to tako-network, so
-// Traefik can reach it even when the compose file defines networks of its own. Containers
-// already on the network are left alone.
-func (e *Executor) attachRouteTargets(ctx context.Context, routes []traefik.ComposeRoute, projectName string, sendLog func(step, msg string, isError bool)) error {
-	if e.dockerCli == nil {
-		return nil
-	}
-	all, err := e.dockerCli.ListContainers(ctx, false)
-	if err != nil {
-		return nil
-	}
-	seen := map[string]bool{}
-	for _, route := range routes {
-		if route.TargetService == "" || len(route.Domains) == 0 {
-			continue
-		}
-		for _, c := range all {
-			if c.Labels["com.docker.compose.project"] != projectName || c.Labels["com.docker.compose.service"] != route.TargetService || len(c.Names) == 0 {
-				continue
-			}
-			name := strings.TrimPrefix(c.Names[0], "/")
-			if seen[name] {
-				continue
-			}
-			seen[name] = true
-			if c.NetworkSettings != nil {
-				if _, ok := c.NetworkSettings.Networks[takoNetwork]; ok {
-					continue
-				}
-			}
-			if err := e.dockerCli.NetworkConnect(ctx, takoNetwork, name, nil); err != nil && !strings.Contains(err.Error(), "already exists") {
-				sendLog("Routing", fmt.Sprintf("Could not attach %s to %s: %v", name, takoNetwork, err), true)
-				return fmt.Errorf("attach %s to %s: %w", name, takoNetwork, err)
-			}
-			sendLog("Routing", fmt.Sprintf("Attached %s to %s so the ingress can reach it", name, takoNetwork), false)
-		}
-	}
 	return nil
 }
 

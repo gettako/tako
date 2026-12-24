@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -84,6 +85,12 @@ func parseComposePort(s string) int {
 // need a target (a single-service stack defaults to it); other services must not have one.
 func ResolveDomainTarget(srv db.Service, target string) (string, error) {
 	target = strings.TrimSpace(target)
+	if ComposeInRepository(srv) {
+		if target != "" && !composeServiceName.MatchString(target) {
+			return "", fmt.Errorf("invalid compose service %q", target)
+		}
+		return target, nil // the agent has the file: it checks the target, or finds it by port
+	}
 	if strings.TrimSpace(srv.ComposeFile) == "" {
 		if target != "" {
 			return "", fmt.Errorf("targetService only applies to Docker Compose services")
@@ -115,12 +122,19 @@ func ResolveDomainTarget(srv db.Service, target string) (string, error) {
 // (the sslip.io preview/canonical hostnames) follow the primary domain. It returns nil for
 // non-Compose services, which keep the single-target legacy payload.
 func BuildComposeRoutes(srv db.Service, doms []db.ServiceDomain, extra []string) ([]ComposeRoute, error) {
-	if strings.TrimSpace(srv.ComposeFile) == "" {
+	inRepository := ComposeInRepository(srv)
+	if strings.TrimSpace(srv.ComposeFile) == "" && !inRepository {
 		return nil, nil
 	}
 	svcs, err := ComposeServicePorts(srv.ComposeFile)
 	if err != nil {
 		return nil, err
+	}
+	appPort := 80
+	var declared []int64
+	_ = json.Unmarshal([]byte(srv.Ports), &declared) // no list means no declared port
+	if inRepository && len(declared) > 0 && declared[0] > 0 {
+		appPort = int(declared[0])
 	}
 	var routes []ComposeRoute
 	index := map[string]int{}
@@ -130,14 +144,15 @@ func BuildComposeRoutes(srv db.Service, doms []db.ServiceDomain, extra []string)
 		if host == "" {
 			continue
 		}
-		if d.TargetService != "" {
+		if d.TargetService != "" && !inRepository {
 			if _, ok := svcs[d.TargetService]; !ok {
 				return nil, fmt.Errorf("domain %s targets compose service %q which is not in the compose file", host, d.TargetService)
 			}
 		}
 		port := int(d.Port)
-		if port <= 0 {
-			port = 80
+		// 80 and 443 are what a domain without a target gets when nobody chose a port.
+		if port <= 0 || (inRepository && d.TargetService == "" && (port == 80 || port == 443)) {
+			port = appPort
 		}
 		key := fmt.Sprintf("%s:%d", d.TargetService, port)
 		i, ok := index[key]
@@ -162,7 +177,7 @@ func BuildComposeRoutes(srv db.Service, doms []db.ServiceDomain, extra []string)
 	}
 	if len(extra) > 0 {
 		if primary < 0 {
-			routes = append(routes, ComposeRoute{TargetPort: 80})
+			routes = append(routes, ComposeRoute{TargetPort: appPort})
 			primary = 0
 		}
 		routes[primary].Domains = append(routes[primary].Domains, extra...)
@@ -184,6 +199,15 @@ func defaultDomainPort(srv db.Service, target string) int64 {
 		return ports[0]
 	}
 	return 80
+}
+
+// composeServiceName is what Compose accepts as the name of a service.
+var composeServiceName = regexp.MustCompile(`^[a-zA-Z0-9._-]+$`)
+
+// ComposeInRepository reports a Compose stack whose file only exists in its repository, so the
+// server does not know its services.
+func ComposeInRepository(srv db.Service) bool {
+	return strings.TrimSpace(srv.ComposeFile) == "" && IsCompose(srv)
 }
 
 // IsCompose reports whether a service is a Docker Compose stack.
@@ -216,7 +240,7 @@ type PathRoute struct {
 // routesOf splits the domains of a service into whole hosts and path routes, and returns what
 // single hosts set for themselves.
 func routesOf(srv db.Service, doms []db.ServiceDomain) (hosts []string, paths []PathRoute, own map[string]HostRoute) {
-	compose := strings.TrimSpace(srv.ComposeFile) != ""
+	compose := strings.TrimSpace(srv.ComposeFile) != "" || IsCompose(srv)
 	var ports []int64
 	_ = json.Unmarshal([]byte(srv.Ports), &ports) // no list means no declared port
 	own = map[string]HostRoute{}

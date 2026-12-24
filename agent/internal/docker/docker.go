@@ -934,6 +934,7 @@ func cpuPercent(usedNanos uint64, over time.Duration) float64 {
 func applyRuntime(t *takov1.ContainerTelemetry, ins types.ContainerJSON) {
 	t.RestartCount = int32(ins.RestartCount)
 	applyAddresses(t, ins.NetworkSettings)
+	applyComposeService(t, ins.Config)
 	if ins.ContainerJSONBase == nil || ins.State == nil {
 		return
 	}
@@ -964,6 +965,20 @@ func applyAddresses(t *takov1.ContainerTelemetry, settings *types.NetworkSetting
 		}
 	}
 	slices.Sort(t.PublishedPorts)
+}
+
+// applyComposeService copies which service of a Tako Compose stack this is and where it listens.
+func applyComposeService(t *takov1.ContainerTelemetry, cfg *container.Config) {
+	if cfg == nil || composeProjectSlug(cfg.Labels) == "" {
+		return
+	}
+	t.ComposeService = cfg.Labels["com.docker.compose.service"]
+	for port := range cfg.ExposedPorts {
+		if port.Proto() == "tcp" {
+			t.ExposedPorts = append(t.ExposedPorts, int32(port.Int()))
+		}
+	}
+	slices.Sort(t.ExposedPorts)
 }
 
 // dockerTime returns Docker's timestamp as is, or empty for its "never happened" zero time.

@@ -92,6 +92,10 @@ message ContainerTelemetry {
   string stable_host = 19;
   // Ports Docker really published, such as "127.0.0.1:5432->5432/tcp".
   repeated string published_ports = 20;
+  // The service of the compose file this container runs, and the TCP ports it exposes through the
+  // image or the compose file. Empty for a container outside Compose.
+  string compose_service = 21;
+  repeated int32 exposed_ports = 22;
 }
 
 message HeartbeatRequest {

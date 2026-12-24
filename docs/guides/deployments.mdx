@@ -51,7 +51,7 @@ A Compose service deploys the file set as **Compose file path** in its settings.
 If the file found that way is a different stack than the one stored for the service, the deploy is refused and names the file that matches, so one stack cannot replace another. When a deploy drops services that were running, its log lists them before their containers are removed.
 
 ### Routing domains in a Compose stack
-Open **Service Settings → Domains & Routing → Add Domain** and pick the **Target Container** (a service from your compose file) and the **Target Port** for each domain. Two domains of one stack can point at different services, for example `app.example.com` to `app:3000` and `admin.example.com` to `worker:4000`. For a service with no `expose` or `ports` in the compose file, type the port it listens on. The service must be attached to `tako-network`.
+Open **Service Settings → Domains & Routing → Add Domain** and pick the **Target Container** (a service from your compose file) and the **Target Port** for each domain. Two domains of one stack can point at different services, for example `app.example.com` to `app:3000` and `admin.example.com` to `worker:4000`. For a service with no `expose` or `ports` in the compose file, type the port it listens on. When the compose file is only in the repository, the list shows the running services, so deploy the stack first. Tako attaches the chosen service to `tako-network`.
 
 A node installed with `--no-traefik` cannot route domains, so adding one there is refused (HTTP 409, code `no_ingress`) and the add button is disabled with the reason. Domains that were already there stay listed as **Not routed**. See [Managing Nodes](/guides/nodes).
 

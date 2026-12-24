@@ -183,6 +183,34 @@ func composeServiceResponses(composeFile string) []ComposeServiceResponse {
 	return out
 }
 
+// runningComposeServices lists the services of a stack whose compose file is only in its repository,
+// as the node reports them.
+func runningComposeServices(containers []orchestrator.ContainerRuntime) []ComposeServiceResponse {
+	ports := map[string][]int{}
+	for _, c := range containers {
+		if c.ComposeService == "" {
+			continue
+		}
+		known := ports[c.ComposeService]
+		if known == nil {
+			known = []int{}
+		}
+		for _, p := range c.ExposedPorts {
+			if !slices.Contains(known, int(p)) {
+				known = append(known, int(p))
+			}
+		}
+		ports[c.ComposeService] = known
+	}
+	out := make([]ComposeServiceResponse, 0, len(ports))
+	for name, known := range ports {
+		sort.Ints(known)
+		out = append(out, ComposeServiceResponse{Name: name, Ports: known})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
 // ServiceEnvVarResponse represents a service environment variable or secret.
 type ServiceEnvVarResponse struct {
 	ID        string `json:"id"`
@@ -838,6 +866,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				applyOOM(&sResp, oomByService[s.ID])
 				if usage != nil {
 					sResp.Containers = orch.GetServiceContainerRuntimes(s.ID, s.Slug)
+					if orchestrator.ComposeInRepository(s) {
+						sResp.ComposeServices = runningComposeServices(sResp.Containers)
+					}
 				}
 				applyConnections(&sResp, orch, s, node)
 				if nodeName != "" {
@@ -919,6 +950,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 			if usage != nil {
 				sResp.Containers = orch.GetServiceContainerRuntimes(srv.ID, srv.Slug)
+				if orchestrator.ComposeInRepository(srv) {
+					sResp.ComposeServices = runningComposeServices(sResp.Containers)
+				}
 			}
 			applyConnections(&sResp, orch, srv, node)
 			if node.Name != "" {
@@ -1907,6 +1941,12 @@ func resolveServiceContainer(srv db.Service, requested string) (string, error) {
 			if _, ok := svcs[requested]; ok {
 				return "compose:" + srv.Slug + "/" + requested, nil
 			}
+		}
+	}
+	// Only the node knows the services of a file in the repository; it looks inside this stack only.
+	if orchestrator.ComposeInRepository(srv) && !strings.HasPrefix(requested, "tako-app-") && !strings.HasPrefix(requested, "tako_") {
+		if _, err := orchestrator.ResolveDomainTarget(srv, requested); err == nil {
+			return "compose:" + srv.Slug + "/" + requested, nil
 		}
 	}
 	if isAllowedServiceContainer(srv.Slug, requested) {

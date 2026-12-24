@@ -494,7 +494,7 @@ export function ServiceSettingsView({
       https: selectedEdgeEntryPoint.tls,
       sslStatus: selectedEdgeEntryPoint.tls ? "active" : "pending",
       targetContainer: selectedDomainContainer.name,
-      targetService: service.composeContent
+      targetService: service.containers?.length
         ? selectedDomainContainer.name
         : undefined,
       targetPort: selectedDomainPort.port,

@@ -1575,21 +1575,20 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		if strings.TrimSpace(srv.PortMappings) != "" && strings.TrimSpace(srv.PortMappings) != "[]" {
 			envMap["_TAKO_PORT_MAPPINGS"] = srv.PortMappings
 		}
-		if NormalizeServiceType(srv.Type, srv.Image, srv.Repository, srv.ComposeFile) == "compose" && srv.Repository != "" && strings.TrimSpace(srv.ComposeFile) == "" {
+		if ComposeInRepository(srv) && srv.Repository != "" {
 			// Compose stack from git with no stored file: the agent checks out
 			// the repository and uses its own compose file.
 			envMap["_TAKO_COMPOSE_FROM_GIT"] = "1"
 		}
 		if strings.TrimSpace(srv.ComposeFile) != "" {
 			envMap["_TAKO_COMPOSE_FILE"] = srv.ComposeFile
-			routes, rerr := BuildComposeRoutes(srv, domainsDB, domainList[ownDomains:])
-			if rerr != nil {
-				// The agent fails the deploy with this message instead of routing to a guessed container.
-				envMap["_TAKO_DOMAIN_ROUTES_ERROR"] = rerr.Error()
-			} else if len(routes) > 0 {
-				b, _ := json.Marshal(routes)
-				envMap["_TAKO_DOMAIN_ROUTES"] = string(b)
-			}
+		}
+		if routes, rerr := BuildComposeRoutes(srv, domainsDB, domainList[ownDomains:]); rerr != nil {
+			// The agent fails the deploy with this message instead of routing to a guessed container.
+			envMap["_TAKO_DOMAIN_ROUTES_ERROR"] = rerr.Error()
+		} else if len(routes) > 0 {
+			b, _ := json.Marshal(routes)
+			envMap["_TAKO_DOMAIN_ROUTES"] = string(b)
 		}
 		if len(pathRoutes) > 0 {
 			b, _ := json.Marshal(pathRoutes)
