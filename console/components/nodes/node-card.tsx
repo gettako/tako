@@ -12,6 +12,7 @@ import {
 import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import { NodeLoad } from "@/components/nodes/node-load"
+import { NodeRoleBadge } from "@/components/nodes/node-role-badge"
 import { Flag } from "@/components/ui/flag"
 import { OsIcon } from "@/components/ui/os-icon"
 import { formatNodeLocation } from "@/lib/adapters"
@@ -83,7 +84,7 @@ export function NodeCard({ node, actions, updating }: NodeCardProps) {
               >
                 {node.name}
               </Link>
-              <span className="text-xs text-muted-foreground">{node.role}</span>
+              <NodeRoleBadge role={node.role} />
               <NodeIngressBadge status={node.ingressStatus} />
               <NodeDrainBadge node={node} />
             </div>

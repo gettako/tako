@@ -36,8 +36,11 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { DrainNodeDialog } from "@/components/nodes/drain-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
-import { NodeMetricsCharts } from "@/components/nodes/node-metrics-charts"
-import { NodeTraefikConfigView } from "@/components/nodes/node-traefik-config-view"
+import {
+  NodeMetricsCharts,
+  TimeRangePicker,
+  type TimeRange,
+} from "@/components/nodes/node-metrics-charts"
 import {
   Dialog,
   DialogContent,
@@ -46,6 +49,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { NodeTraefikConfigView } from "@/components/nodes/node-traefik-config-view"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -147,6 +151,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     setConfirmOpen(true)
   }
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
+  const [range, setRange] = React.useState<TimeRange>("1h")
   const [locationDialogOpen, setLocationDialogOpen] = React.useState(false)
   const [drainDialogOpen, setDrainDialogOpen] = React.useState(false)
   const queryClient = useQueryClient()
@@ -646,75 +651,80 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       </div>
 
       {/* Tabs Toolbar */}
-      <div
-        ref={tabBarRef}
-        className="flex [scrollbar-width:none] items-center gap-1 overflow-x-auto border-b border-border [&::-webkit-scrollbar]:hidden"
-      >
-        <button
-          type="button"
-          onClick={() => setActiveTab(NODE_DETAIL_TAB.METRICS)}
-          className={cn(
-            "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
-            activeTab === NODE_DETAIL_TAB.METRICS
-              ? "font-semibold text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          )}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 border-b border-border">
+        <div
+          ref={tabBarRef}
+          className="flex [scrollbar-width:none] items-center gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
         >
-          {activeTab === NODE_DETAIL_TAB.METRICS && (
-            <motion.div
-              layoutId="node-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-            />
-          )}
-          <Activity className="size-3.5" />
-          <span>System Metrics</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab(NODE_DETAIL_TAB.METRICS)}
+            className={cn(
+              "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
+              activeTab === NODE_DETAIL_TAB.METRICS
+                ? "font-semibold text-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {activeTab === NODE_DETAIL_TAB.METRICS && (
+              <motion.div
+                layoutId="node-detail-tab-indicator"
+                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+                transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+              />
+            )}
+            <Activity className="size-3.5" />
+            <span>System Metrics</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab(NODE_DETAIL_TAB.CONTAINERS)}
-          className={cn(
-            "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
-            activeTab === NODE_DETAIL_TAB.CONTAINERS
-              ? "font-semibold text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {activeTab === NODE_DETAIL_TAB.CONTAINERS && (
-            <motion.div
-              layoutId="node-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-            />
-          )}
-          <Layers className="size-3.5" />
-          <span>Containers</span>
-          <span className="py-0.2 bg-muted px-1.5 font-mono text-xs">
-            {containers.length}
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab(NODE_DETAIL_TAB.CONTAINERS)}
+            className={cn(
+              "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
+              activeTab === NODE_DETAIL_TAB.CONTAINERS
+                ? "font-semibold text-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {activeTab === NODE_DETAIL_TAB.CONTAINERS && (
+              <motion.div
+                layoutId="node-detail-tab-indicator"
+                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+                transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+              />
+            )}
+            <Layers className="size-3.5" />
+            <span>Containers</span>
+            <span className="py-0.2 bg-muted px-1.5 font-mono text-xs">
+              {containers.length}
+            </span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab(NODE_DETAIL_TAB.TRAEFIK)}
-          className={cn(
-            "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
-            activeTab === NODE_DETAIL_TAB.TRAEFIK
-              ? "font-semibold text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {activeTab === NODE_DETAIL_TAB.TRAEFIK && (
-            <motion.div
-              layoutId="node-detail-tab-indicator"
-              className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-            />
-          )}
-          <FileCode2 className="size-3.5" />
-          <span>Traefik Config</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab(NODE_DETAIL_TAB.TRAEFIK)}
+            className={cn(
+              "relative flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
+              activeTab === NODE_DETAIL_TAB.TRAEFIK
+                ? "font-semibold text-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {activeTab === NODE_DETAIL_TAB.TRAEFIK && (
+              <motion.div
+                layoutId="node-detail-tab-indicator"
+                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+                transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+              />
+            )}
+            <FileCode2 className="size-3.5" />
+            <span>Traefik Config</span>
+          </button>
+        </div>
+        {activeTab === NODE_DETAIL_TAB.METRICS && (
+          <TimeRangePicker value={range} onChange={setRange} />
+        )}
       </div>
 
       {/* Tab Panels */}
@@ -725,7 +735,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
       >
         {activeTab === NODE_DETAIL_TAB.METRICS && (
-          <NodeMetricsCharts node={node} />
+          <NodeMetricsCharts node={node} range={range} />
         )}
 
         {activeTab === NODE_DETAIL_TAB.CONTAINERS && (

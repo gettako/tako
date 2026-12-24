@@ -17,19 +17,64 @@ export interface NodeActions {
   onDelete: (node: ClusterNode) => void
 }
 
+interface NodeActionsProps extends Omit<NodeActions, "onUpdate"> {
+  node: ClusterNode
+  busy: boolean
+  onUpdate: () => void
+}
+
+/** The same actions as the menu, for a table row that has room for them. */
+export function NodeActionButtons({
+  node,
+  busy,
+  onUpdate,
+  onEditLocation,
+  onDelete,
+}: NodeActionsProps) {
+  return (
+    <div className="flex items-center gap-1 text-muted-foreground">
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        title="Update node"
+        aria-label={`Update ${node.name}`}
+        disabled={busy || !node.agentConnected}
+        onClick={onUpdate}
+      >
+        <ArrowUpCircle />
+      </Button>
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        title="Edit location"
+        aria-label={`Edit location of ${node.name}`}
+        onClick={() => onEditLocation(node)}
+      >
+        <MapPin />
+      </Button>
+      {node.role !== NODE_ROLE.MASTER && (
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          title="Remove node"
+          aria-label={`Remove ${node.name}`}
+          onClick={() => onDelete(node)}
+          className="hover:bg-destructive/10 hover:text-destructive"
+        >
+          <Trash2 />
+        </Button>
+      )}
+    </div>
+  )
+}
+
 export function NodeActionsMenu({
   node,
   busy,
   onUpdate,
   onEditLocation,
   onDelete,
-}: {
-  node: ClusterNode
-  busy: boolean
-  onUpdate: () => void
-  onEditLocation: NodeActions["onEditLocation"]
-  onDelete: NodeActions["onDelete"]
-}) {
+}: NodeActionsProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

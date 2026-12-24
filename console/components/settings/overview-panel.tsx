@@ -2,21 +2,13 @@
 
 import * as React from "react"
 import {
-  Archive,
   ArrowUpCircle,
-  Bell,
-  Boxes,
   CheckCircle2,
-  ChevronRight,
   CircleAlert,
-  FolderGit2,
-  Globe,
-  HardDrive,
   Loader2,
   RefreshCw,
   ShieldCheck,
   Sliders,
-  Users,
 } from "lucide-react"
 
 import {
@@ -48,13 +40,12 @@ import {
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useOtaRun,
-  useRegistries,
   useSnapshots,
   useSystemDatabase,
   useUserInvites,
   useUsers,
 } from "@/hooks/use-settings"
-import { formatBytes } from "@/lib/adapters"
+import { formatBytes, formatRelativeTime } from "@/lib/adapters"
 import { resolveClusterDnsTargetIp } from "@/lib/domain"
 import { failureMessage } from "@/lib/failure"
 import { cn } from "@/lib/utils"
@@ -63,11 +54,11 @@ interface OverviewPanelProps {
   onNavigateToTab?: (tab: SettingsSection) => void
 }
 
-function count(n: number, noun: string, plural = `${noun}s`): string {
-  return `${n} ${n === 1 ? noun : plural}`
+function count(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? "" : "s"}`
 }
 
-/** What a row says while its data is missing, so an unread list is not counted as empty. */
+/** What a fact says while its data is missing, so an unread list is not counted as empty. */
 function notLoaded(query: {
   data?: unknown
   isError?: boolean
@@ -75,8 +66,9 @@ function notLoaded(query: {
 }) {
   if (query.data) return undefined
   return {
-    detail: query.isError || query.error ? "Could not load" : "Loading...",
-    warning: false,
+    value: query.isError || query.error ? "Could not load" : "Loading...",
+    note: undefined,
+    warning: undefined,
   }
 }
 
@@ -86,8 +78,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     settings,
     settingsQuery,
     domainConfig,
-    gitProviders,
-    syncedRepos,
     systemVersion,
     checkSystemVersion,
     updateSystem,
@@ -97,8 +87,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const { data: users = [] } = usersQuery
   const invitesQuery = useUserInvites()
   const { data: invites = [] } = invitesQuery
-  const registriesQuery = useRegistries()
-  const { data: registries = [] } = registriesQuery
   const snapshotsQuery = useSnapshots()
   const { snapshots = [], warning: snapshotsWarning } =
     snapshotsQuery.data ?? {}
@@ -138,9 +126,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const masterIp = resolveClusterDnsTargetIp(nodes) || "Unavailable"
   const isClusterHealthy =
     nodes.length > 0 && onlineNodes.length === nodes.length
-
-  const isGitConnected = gitProviders.some((provider) => provider.connected)
-  const s3Buckets = settings.s3Buckets || []
 
   // Active notification channels
   const activeChannels: string[] = []
@@ -215,83 +200,62 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     }
   }
 
-  // Registries, buckets, Git, a domain and alerts are optional: unset is not a problem.
-  const sections: {
+  const lastSnapshotAt = snapshots
+    .filter((snapshot) => snapshot.status === "completed")
+    .map((snapshot) => snapshot.takenAt)
+    .sort((a, b) => Date.parse(b) - Date.parse(a))[0]
+
+  // A domain and alerts are optional: unset is not a problem.
+  const facts: {
     id: SettingsSection
-    title: string
-    icon: React.ComponentType<{ className?: string }>
-    detail: string
-    warning?: boolean
+    label: string
+    value: string
+    note?: string
+    /** Which of the two lines names a problem. */
+    warning?: "value" | "note"
   }[] = [
     {
-      id: "users",
-      title: "Team",
-      icon: Users,
-      detail: [
-        count(users.length, "user"),
-        invites.length > 0 && count(invites.length, "pending invite"),
-      ]
-        .filter(Boolean)
-        .join(", "),
-      ...notLoaded(usersQuery),
-      ...notLoaded(invitesQuery),
-    },
-    {
-      id: "registries",
-      title: "Docker Registries",
-      icon: Boxes,
-      detail: registries.map((r) => r.name).join(", ") || "None",
-      ...notLoaded(registriesQuery),
-    },
-    {
-      id: "storage",
-      title: "S3 Object Storage",
-      icon: HardDrive,
-      detail: s3Buckets.map((b) => b.name).join(", ") || "None",
-      ...notLoaded(settingsQuery),
-    },
-    {
-      id: "git",
-      title: "Git Providers",
-      icon: FolderGit2,
-      detail: isGitConnected
-        ? `GitHub, ${count(syncedRepos.length, "repository", "repositories")}`
-        : "Not connected",
+      id: "domain",
+      label: "Domain",
+      value: domainConfig?.domain || "Not set",
+      note: !domainConfig?.domain
+        ? undefined
+        : domainConfig.sslActive
+          ? "SSL active"
+          : "SSL not verified",
+      warning:
+        domainConfig?.domain && !domainConfig.sslActive ? "note" : undefined,
       ...notLoaded(settingsQuery),
     },
     {
       id: "backups",
-      title: "Backups & Snapshots",
-      icon: Archive,
-      detail: snapshotsWarning
-        ? "The S3 bucket could not be read"
-        : snapshots.length === 0
-          ? "None yet"
-          : `${count(snapshots.length, "snapshot")}, ${
-              settings.backupSchedule?.enabled
-                ? settings.backupSchedule.frequency
-                : "no schedule"
-            }`,
-      warning: Boolean(snapshotsWarning) || snapshots.length === 0,
+      label: "Last snapshot",
+      value: lastSnapshotAt ? formatRelativeTime(lastSnapshotAt) : "None yet",
+      note: snapshotsWarning
+        ? "S3 bucket could not be read"
+        : !settingsQuery.data
+          ? undefined
+          : settings.backupSchedule?.enabled
+            ? `Scheduled ${settings.backupSchedule.frequency}`
+            : "No schedule",
+      warning: snapshotsWarning ? "note" : lastSnapshotAt ? undefined : "value",
       ...notLoaded(snapshotsQuery),
     },
     {
-      id: "domain",
-      title: "Cluster Domain",
-      icon: Globe,
-      detail: !domainConfig?.domain
-        ? "Not set"
-        : domainConfig.sslActive
-          ? domainConfig.domain
-          : `${domainConfig.domain}, SSL not verified`,
-      warning: Boolean(domainConfig?.domain) && !domainConfig?.sslActive,
-      ...notLoaded(settingsQuery),
+      id: "users",
+      label: "Team",
+      value: count(users.length, "user"),
+      note:
+        invites.length > 0
+          ? count(invites.length, "pending invite")
+          : undefined,
+      ...notLoaded(usersQuery),
+      ...notLoaded(invitesQuery),
     },
     {
       id: "notifications",
-      title: "Notifications",
-      icon: Bell,
-      detail:
+      label: "Notifications",
+      value:
         settings.notificationsEnabled && activeChannels.length > 0
           ? activeChannels.join(", ")
           : "Off",
@@ -330,7 +294,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         />
 
         {/* Telemetry Metrics Grid */}
-        <div className="grid grid-cols-2 gap-4 border-y border-border py-4 font-mono text-xs sm:grid-cols-4">
+        <div className="grid grid-cols-2 items-start gap-x-4 gap-y-5 border-y border-border py-4 font-mono text-xs sm:grid-cols-4">
           <div className="space-y-1">
             <span className="block font-sans text-xs text-muted-foreground">
               Master
@@ -371,6 +335,42 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               {onlineNodes.length} / {nodes.length} Online
             </span>
           </div>
+
+          {facts.map(({ id, label, value, note, warning }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onNavigateToTab?.(id)}
+              className="group min-w-0 space-y-1 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <span className="block font-sans text-xs text-muted-foreground">
+                {label}
+              </span>
+              <span
+                className={cn(
+                  "block truncate font-semibold underline-offset-4 group-hover:underline",
+                  warning === "value" ? "text-amber-500" : "text-foreground"
+                )}
+              >
+                {value}
+              </span>
+              {note && (
+                <span
+                  className={cn(
+                    "flex items-center gap-1 text-xs",
+                    warning === "note"
+                      ? "text-amber-500"
+                      : "text-muted-foreground"
+                  )}
+                >
+                  {warning === "note" && (
+                    <CircleAlert className="size-3 shrink-0" />
+                  )}
+                  {note}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
 
         {/* Platform Version & Updates Banner */}
@@ -440,34 +440,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           </div>
         </div>
       </div>
-
-      <ul className="tk-enter divide-y divide-border border border-border bg-card">
-        {sections.map(({ id, title, icon: Icon, detail, warning }) => (
-          <li key={id}>
-            <button
-              type="button"
-              onClick={() => onNavigateToTab?.(id)}
-              aria-label={`Configure ${title}: ${detail}`}
-              className="flex w-full items-center gap-3 px-5 py-3 text-left text-xs transition-colors outline-none hover:bg-muted focus-visible:bg-muted sm:px-6"
-            >
-              <Icon className="size-4 shrink-0 text-muted-foreground" />
-              <span className="shrink-0 font-medium text-foreground">
-                {title}
-              </span>
-              <span
-                className={cn(
-                  "ml-auto inline-flex min-w-0 items-center gap-1.5",
-                  warning ? "text-amber-500" : "text-muted-foreground"
-                )}
-              >
-                {warning && <CircleAlert className="size-3.5 shrink-0" />}
-                <span className="truncate">{detail}</span>
-              </span>
-              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-            </button>
-          </li>
-        ))}
-      </ul>
 
       {/* Update dialog */}
       <Dialog open={updateModalOpen} onOpenChange={setUpdateModalOpen}>

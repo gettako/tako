@@ -1,14 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  Activity,
-  ArrowDownRight,
-  ArrowUpRight,
-  Cpu,
-  Network,
-  Server,
-} from "lucide-react"
+import { Activity } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { ClusterNode } from "@/types/platform"
@@ -24,10 +17,43 @@ import {
 } from "@/lib/chart"
 import { cn } from "@/lib/utils"
 
-type TimeRange = "15m" | "1h" | "6h" | "24h"
+const TIME_RANGES = ["15m", "1h", "6h", "24h"] as const
+export type TimeRange = (typeof TIME_RANGES)[number]
+
+export function TimeRangePicker({
+  value,
+  onChange,
+}: {
+  value: TimeRange
+  onChange: (range: TimeRange) => void
+}) {
+  return (
+    <fieldset className="flex items-center" aria-label="Time range">
+      {TIME_RANGES.map((range) => (
+        <Button
+          key={range}
+          type="button"
+          variant="ghost"
+          size="xs"
+          aria-pressed={range === value}
+          onClick={() => onChange(range)}
+          className={cn(
+            "font-mono",
+            range === value
+              ? "font-semibold text-foreground"
+              : "text-muted-foreground"
+          )}
+        >
+          {range}
+        </Button>
+      ))}
+    </fieldset>
+  )
+}
 
 interface NodeMetricsChartsProps {
   node: ClusterNode
+  range: TimeRange
 }
 
 interface NodeMetricPoint {
@@ -39,10 +65,25 @@ interface NodeMetricPoint {
   txMb: number
 }
 
-export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
-  const [range, setRange] = React.useState<TimeRange>("1h")
+function ChartHeader({
+  title,
+  children,
+}: {
+  title: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <span className="font-mono text-xs text-muted-foreground tabular-nums">
+        {children}
+      </span>
+    </div>
+  )
+}
+
+export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
   const [points, setPoints] = React.useState<NodeMetricPoint[]>([])
-  const [_isLoading, setIsLoading] = React.useState(false)
   const [hoverIndex, setHoverIndex] = React.useState<number | null>(null)
 
   const { data: rawMetrics, isPending: isMetricsPending } = useNodeMetrics(
@@ -87,6 +128,8 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
     hoverIndex !== null && hoverIndex < points.length
       ? points[hoverIndex]
       : points[points.length - 1]
+
+  const hovered = hoverIndex !== null ? activePoint : undefined
 
   // Derived CPU values
   const cpuValues = React.useMemo(() => points.map((p) => p.cpu), [points])
@@ -169,78 +212,15 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
 
   return (
     <div className="space-y-4">
-      {/* Telemetry Header & Range Selector Toolbar */}
-      <div className="tk-enter flex flex-col gap-3 border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2.5">
-          <Activity className="size-4 shrink-0 text-primary" />
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-foreground">
-                Node resources
-              </h2>
-              <span className="inline-flex items-center gap-1 bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
-                <span className="size-1.5 animate-pulse bg-emerald-500" />
-                Polled every 15s
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Time-series performance metrics for {node.name} ({node.ipAddress}
-              ), refreshed by polling
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center border-t border-border pt-3 text-xs">
-          {(["15m", "1h", "6h", "24h"] as TimeRange[]).map((r) => (
-            <Button
-              key={r}
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setRange(r)
-                setIsLoading(true)
-              }}
-              className={cn(
-                "h-6 px-2 font-mono text-xs transition-colors",
-                range === r
-                  ? "bg-card font-semibold text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {r}
-            </Button>
-          ))}
-        </div>
-      </div>
-
       {/* 2-Column Responsive Charts Grid */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* 1. CPU Utilization Chart */}
         <div className="tk-enter flex flex-col border border-border bg-card p-4">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2">
-              <Cpu className="size-4 text-primary" />
-              <span className="font-heading text-sm font-semibold text-foreground">
-                CPU Utilization
-              </span>
-            </div>
-            <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-              {node.totalCores} vCPUs
-            </span>
-          </div>
-
-          <div className="mt-2 flex items-baseline gap-3 font-mono">
-            <span className="font-heading text-2xl font-bold tracking-tight text-foreground tabular-nums">
-              {activePoint?.cpu ?? node.cpuPercent}%
-            </span>
-            <span className="text-xs text-muted-foreground">
-              Peak:{" "}
-              <span className="font-semibold text-primary">{peakCpu}%</span> •
-              Avg: {avgCpu}%
-            </span>
-          </div>
-
+          <ChartHeader title="CPU">
+            {hovered
+              ? `${hovered.time}, ${hovered.cpu}%`
+              : `peak ${Math.max(...cpuValues)}%, avg ${avgCpu}%`}
+          </ChartHeader>
           <div className="relative mt-3 w-full">
             <svg
               viewBox={`0 0 ${cardWidth} ${CHART_HEIGHT}`}
@@ -357,40 +337,11 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
 
         {/* 2. RAM Memory Allocation Chart */}
         <div className="tk-enter flex flex-col border border-border bg-card p-4">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2">
-              <Server className="size-4 text-emerald-500" />
-              <span className="font-heading text-sm font-semibold text-foreground">
-                RAM Memory Allocation
-              </span>
-            </div>
-            <span className="bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-500">
-              Total: {node.totalMemoryGb} GB
-            </span>
-          </div>
-
-          <div className="mt-2 flex items-baseline gap-3 font-mono">
-            <span className="font-heading text-2xl font-bold tracking-tight text-foreground tabular-nums">
-              {activePoint?.ramGb ??
-                ((node.totalMemoryGb * node.memoryPercent) / 100).toFixed(
-                  1
-                )}{" "}
-              GB
-            </span>
-            <span className="text-xs text-muted-foreground">
-              Used:{" "}
-              <span className="font-semibold text-emerald-500">
-                {activePoint?.ramPercent ?? node.memoryPercent}%
-              </span>{" "}
-              • Free:{" "}
-              {Math.max(
-                0,
-                node.totalMemoryGb - (activePoint?.ramGb ?? 0)
-              ).toFixed(1)}{" "}
-              GB
-            </span>
-          </div>
-
+          <ChartHeader title="Memory">
+            {hovered
+              ? `${hovered.time}, ${hovered.ramGb} GB`
+              : `peak ${Math.max(...ramValues)} GB of ${node.totalMemoryGb} GB`}
+          </ChartHeader>
           <div className="relative mt-3 w-full">
             <svg
               viewBox={`0 0 ${cardWidth} ${CHART_HEIGHT}`}
@@ -507,37 +458,11 @@ export function NodeMetricsCharts({ node }: NodeMetricsChartsProps) {
 
         {/* 3. Network Throughput (I/O) Chart */}
         <div className="tk-enter flex flex-col border border-border bg-card p-4">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2">
-              <Network className="size-4 text-sky-400" />
-              <span className="font-heading text-sm font-semibold text-foreground">
-                Network Bandwidth (I/O)
-              </span>
-            </div>
-            <div className="flex items-center gap-2 font-mono text-xs">
-              <span className="flex items-center gap-1 text-sky-400">
-                <span className="size-2 bg-sky-400" /> RX
-              </span>
-              <span className="flex items-center gap-1 text-purple-400">
-                <span className="size-2 bg-purple-400" /> TX
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-2 flex items-baseline gap-3 font-mono">
-            <span className="flex items-center gap-1 text-sm font-bold text-sky-400">
-              <ArrowDownRight className="size-3.5" />
-              {activePoint?.rxMb ?? 0} MB/s
-            </span>
-            <span className="flex items-center gap-1 text-sm font-bold text-purple-400">
-              <ArrowUpRight className="size-3.5" />
-              {activePoint?.txMb ?? 0} MB/s
-            </span>
-            <span className="ml-auto text-xs text-muted-foreground">
-              Peak: {peakNet.toFixed(1)} MB/s
-            </span>
-          </div>
-
+          <ChartHeader title="Network">
+            {hovered && `${hovered.time}, `}
+            <span className="text-foreground">in {activePoint?.rxMb ?? 0}</span>
+            , out {activePoint?.txMb ?? 0} MB/s
+          </ChartHeader>
           <div className="relative mt-3 w-full">
             <svg
               viewBox={`0 0 ${cardWidth} ${CHART_HEIGHT}`}

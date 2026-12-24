@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
 import { mockApi, MOCK_NODE, MOCK_USER } from "./fixtures/mock-api"
 
@@ -81,30 +81,56 @@ test("the dashboard names the agent only when it needs attention", async ({
   await expect(page.getByText("1.0.0", { exact: true })).toHaveCount(0)
 })
 
-for (const mode of ["grid", "table"]) {
-  test(`the ${mode} offers the same menu for every node`, async ({ page }) => {
-    await page.addInitScript(
-      (view) => localStorage.setItem("tako_view_mode_nodes", view),
-      mode
-    )
-    await page.goto("/nodes")
-    await page
-      .getByRole("button", { name: "Actions for worker-behind" })
-      .click()
-    await expect(page.getByRole("menuitem")).toHaveText([
-      "Update node",
-      "Edit location",
-      "Remove node",
-    ])
-    await page.getByRole("menuitem", { name: "Edit location" }).click()
-    const dialog = page.getByRole("dialog")
-    await expect(dialog.getByLabel("Label on the map")).toBeVisible()
-    await page.keyboard.press("Escape")
-    await expect(dialog).toHaveCount(0)
-  })
+async function showTable(page: Page) {
+  await page.addInitScript(() =>
+    localStorage.setItem("tako_view_mode_nodes", "table")
+  )
+}
 
+test("a node card offers every action in its menu", async ({ page }) => {
+  await page.goto("/nodes")
+  await page.getByRole("button", { name: "Actions for worker-behind" }).click()
+  await expect(page.getByRole("menuitem")).toHaveText([
+    "Update node",
+    "Edit location",
+    "Remove node",
+  ])
+  await page.getByRole("menuitem", { name: "Edit location" }).click()
+  await expect(
+    page.getByRole("dialog").getByLabel("Label on the map")
+  ).toBeVisible()
+})
+
+test("the node table shows the actions as buttons in the row", async ({
+  page,
+}) => {
+  await showTable(page)
+  await page.goto("/nodes")
+  await expect(
+    page.getByRole("button", { name: "Update worker-behind" })
+  ).toBeEnabled()
+  await expect(
+    page.getByRole("button", { name: "Update worker-offline" })
+  ).toBeDisabled()
+  await expect(
+    page.getByRole("button", { name: "Remove tako-master" })
+  ).toHaveCount(0)
+
+  await page
+    .getByRole("button", { name: "Edit location of worker-behind" })
+    .click()
+  const dialog = page.getByRole("dialog")
+  await expect(dialog.getByLabel("Label on the map")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(dialog).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Remove worker-offline" }).click()
+  await expect(dialog).toContainText("worker-offline")
+})
+
+for (const mode of ["grid", "table"]) {
   // The server refuses these actions to a member.
-  test(`the ${mode} has no menu for a member`, async ({ page }) => {
+  test(`the ${mode} has no actions for a member`, async ({ page }) => {
     await page.addInitScript(
       (view) => localStorage.setItem("tako_view_mode_nodes", view),
       mode
@@ -118,7 +144,9 @@ for (const mode of ["grid", "table"]) {
     await expect(page.getByText("worker-behind")).toBeVisible()
     await expect(page.getByText("behind master")).toBeVisible()
     await expect(
-      page.getByRole("button", { name: /^Actions for/ })
+      page.getByRole("button", {
+        name: /^(Actions for|Update|Edit location of|Remove) /,
+      })
     ).toHaveCount(0)
     await expect(
       page.getByRole("button", { name: "behind master, update" })

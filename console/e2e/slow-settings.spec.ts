@@ -146,6 +146,6 @@ test("a saved domain is what the overview shows", async ({ page }) => {
   await expect(page.getByText("Domain Settings Saved")).toBeVisible()
   await page.evaluate(() => (location.hash = "overview"))
   await expect(
-    page.getByRole("button", { name: "Configure Cluster Domain" })
-  ).toContainText("new.example.com")
+    page.getByRole("button", { name: "Domain new.example.com" })
+  ).toBeVisible()
 })
