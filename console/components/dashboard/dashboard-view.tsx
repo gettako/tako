@@ -533,7 +533,7 @@ export function DashboardView() {
             {nodes.length > 0 ? (
               <div
                 className={cn(
-                  "grid flex-1 gap-4",
+                  "grid flex-1 gap-6",
                   previewNodes.length > 1 &&
                     "md:grid-cols-2 md:[&>:last-child:nth-child(odd)]:col-span-2"
                 )}

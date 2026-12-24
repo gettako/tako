@@ -106,7 +106,7 @@ export function ProjectsView() {
           onAction={() => setSearchQuery("")}
         />
       ) : projectsViewMode === "grid" ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {filteredProjects.map((project) => (
             <ProjectCard
               key={project.id}

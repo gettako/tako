@@ -1763,7 +1763,7 @@ export function ServiceSettingsView({
               )}
 
               {volumes.length === 0 ? (
-                <div className="border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                <div className="p-6 text-center text-xs text-muted-foreground">
                   No persistent volumes or bind mounts configured for this
                   service yet.
                 </div>
@@ -2084,7 +2084,7 @@ export function ServiceSettingsView({
                 </p>
               </div>
 
-              <div className="flex items-center justify-between border-t border-border pt-4 text-xs first:border-t-0 first:pt-0">
+              <div className="flex items-center justify-between text-xs">
                 <div>
                   <div className="font-semibold text-foreground">
                     Enable Periodic Health Checks
@@ -2290,7 +2290,7 @@ export function ServiceSettingsView({
                   <span>Loading backup configurations...</span>
                 </div>
               ) : !initialBackupConfigs ? null : backupConfigs.length === 0 ? (
-                <div className="border border-dashed border-border p-8 text-center">
+                <div className="p-8 text-center">
                   <Database className="mx-auto size-8 text-muted-foreground" />
                   <p className="mt-2 text-xs font-medium text-foreground">
                     No backup plans configured
@@ -2310,7 +2310,7 @@ export function ServiceSettingsView({
                   </Button>
                 </div>
               ) : (
-                <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
+                <div className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6">
                   <div className="overflow-x-auto">
                     <table className="table-bleed w-full text-left text-xs whitespace-nowrap">
                       <thead className="border-b border-border tk-label text-muted-foreground">

@@ -198,7 +198,7 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
 
   if (points.length === 0) {
     return (
-      <div className="flex h-64 flex-col items-center justify-center gap-2 border border-border text-center">
+      <div className="flex h-64 flex-col items-center justify-center gap-2 border border-border bg-card text-center">
         <Activity className="size-5 text-muted-foreground" />
         <p className="text-xs font-medium text-foreground">
           {isMetricsPending ? "Loading node metrics…" : "No metric samples yet"}
@@ -211,9 +211,9 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* 2-Column Responsive Charts Grid */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* 1. CPU Utilization Chart */}
         <div className="tk-enter flex flex-col border border-border bg-card p-4">
           <ChartHeader title="CPU">

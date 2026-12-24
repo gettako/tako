@@ -9,8 +9,8 @@ import {
   Maximize2,
   Minimize2,
   Pause,
-  PanelRightClose,
-  PanelRightOpen,
+  PanelBottomClose,
+  PanelBottomOpen,
   Play,
 } from "lucide-react"
 
@@ -28,6 +28,15 @@ import { useSetNodeLocation } from "@/hooks/use-nodes"
 import { p95DurationMs, requestsPerSecond } from "@/lib/access-log-stream"
 import { cn } from "@/lib/utils"
 import { NODE_STATUS, USER_ROLE, type HttpTrafficEvent } from "@/types/platform"
+
+const DEFAULT_LOG_HEIGHT = 208
+/** Only the header of the log. */
+const MIN_LOG_HEIGHT = 52
+
+function clampLogHeight(height: number) {
+  const max = Math.max(MIN_LOG_HEIGHT + 80, window.innerHeight - 240)
+  return Math.round(Math.min(max, Math.max(MIN_LOG_HEIGHT, height)))
+}
 
 export function LiveTrafficView() {
   const searchParams = useSearchParams()
@@ -67,51 +76,41 @@ export function LiveTrafficView() {
     if (window.innerWidth < 768) setMobileView("map")
   }, [])
 
-  // Width of the side panel, draggable and remembered.
-  const DEFAULT_LOG_WIDTH = 384
-  const MIN_LOG_WIDTH = 280
-  const clampLogWidth = (w: number) =>
-    Math.round(
-      Math.min(
-        Math.max(MIN_LOG_WIDTH, w),
-        Math.max(MIN_LOG_WIDTH, window.innerWidth * 0.6)
-      )
-    )
-  const [logWidth, setLogWidth] = React.useState(DEFAULT_LOG_WIDTH)
-  const [isDraggingSide, setIsDraggingSide] = React.useState(false)
+  // Height of the log, draggable and remembered.
+  const [logHeight, setLogHeight] = React.useState(DEFAULT_LOG_HEIGHT)
+  const [isResizing, setIsResizing] = React.useState(false)
   React.useEffect(() => {
-    const saved = Number(window.localStorage.getItem("tako.live.logWidth"))
-    if (Number.isFinite(saved) && saved > 0) setLogWidth(clampLogWidth(saved))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const saved = Number(window.localStorage.getItem("tako.live.logHeight"))
+    if (saved > 0) setLogHeight(clampLogHeight(saved))
   }, [])
-  const saveLogWidth = (w: number) => {
-    setLogWidth(w)
-    window.localStorage.setItem("tako.live.logWidth", String(w))
+  const saveLogHeight = (height: number) => {
+    setLogHeight(height)
+    window.localStorage.setItem("tako.live.logHeight", String(height))
   }
-  const handleSidePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-    e.preventDefault()
-    const startX = e.clientX
-    const startWidth = logWidth
-    let latest = startWidth
-    setIsDraggingSide(true)
+  const handleResizeStart = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const handle = e.currentTarget
+    const startY = e.clientY
+    let latest = logHeight
+    handle.setPointerCapture(e.pointerId)
+    setIsResizing(true)
     const onMove = (ev: PointerEvent) => {
-      latest = clampLogWidth(startWidth + (startX - ev.clientX))
-      setLogWidth(latest)
+      latest = clampLogHeight(logHeight + startY - ev.clientY)
+      setLogHeight(latest)
     }
-    const onUp = () => {
-      setIsDraggingSide(false)
-      saveLogWidth(latest)
-      window.removeEventListener("pointermove", onMove)
-      window.removeEventListener("pointerup", onUp)
+    const onEnd = () => {
+      setIsResizing(false)
+      saveLogHeight(latest)
+      handle.removeEventListener("pointermove", onMove)
+      handle.removeEventListener("lostpointercapture", onEnd)
     }
-    window.addEventListener("pointermove", onMove)
-    window.addEventListener("pointerup", onUp)
+    handle.addEventListener("pointermove", onMove)
+    handle.addEventListener("lostpointercapture", onEnd)
   }
-  const handleSideKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+  const handleResizeKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const step = e.shiftKey ? 80 : 24
-    if (e.key === "ArrowLeft") saveLogWidth(clampLogWidth(logWidth + step))
-    else if (e.key === "ArrowRight")
-      saveLogWidth(clampLogWidth(logWidth - step))
+    if (e.key === "ArrowUp") saveLogHeight(clampLogHeight(logHeight + step))
+    else if (e.key === "ArrowDown")
+      saveLogHeight(clampLogHeight(logHeight - step))
     else return
     e.preventDefault()
   }
@@ -141,59 +140,6 @@ export function LiveTrafficView() {
     () => requestsPerSecond(recentRequests, now),
     [recentRequests, now]
   )
-
-  // Resizable log telemetry height (default 240px on mobile, adjustable via drag)
-  const [logHeight, setLogHeight] = React.useState<number>(240)
-  const [isDraggingSplitter, setIsDraggingSplitter] =
-    React.useState<boolean>(false)
-  const splitterDragRef = React.useRef<{
-    startY: number
-    initialHeight: number
-  }>({ startY: 0, initialHeight: 240 })
-
-  const handleSplitterPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    splitterDragRef.current = {
-      startY: e.clientY,
-      initialHeight: logHeight,
-    }
-    setIsDraggingSplitter(true)
-
-    const onPointerMove = (moveEvent: PointerEvent) => {
-      const deltaY = splitterDragRef.current.startY - moveEvent.clientY
-      const minHeight = 52 // Peek mode (toolbar only)
-      const maxHeight = Math.max(minHeight + 80, window.innerHeight - 140)
-      const next = Math.min(
-        maxHeight,
-        Math.max(minHeight, splitterDragRef.current.initialHeight + deltaY)
-      )
-      setLogHeight(Math.round(next))
-    }
-
-    const onPointerUp = () => {
-      setIsDraggingSplitter(false)
-      window.removeEventListener("pointermove", onPointerMove)
-      window.removeEventListener("pointerup", onPointerUp)
-    }
-
-    window.addEventListener("pointermove", onPointerMove)
-    window.addEventListener("pointerup", onPointerUp)
-  }
-
-  // Double click / tap snaps between presets
-  const handleSplitterDoubleClick = () => {
-    const minHeight = 52
-    const balancedHeight =
-      typeof window !== "undefined" && window.innerHeight < 700 ? 200 : 250
-    const expandedHeight =
-      typeof window !== "undefined" ? Math.round(window.innerHeight * 0.6) : 380
-
-    setLogHeight((current) => {
-      if (current <= minHeight + 20) return balancedHeight
-      if (current < expandedHeight - 40) return expandedHeight
-      return minHeight
-    })
-  }
 
   // Compute cluster health stats from live nodes
   const totalNodes = nodes.length
@@ -279,9 +225,9 @@ export function LiveTrafficView() {
             className="hidden h-8 gap-1 px-2 text-xs font-medium md:inline-flex"
           >
             {logOpen ? (
-              <PanelRightClose className="size-3.5" />
+              <PanelBottomClose className="size-3.5" />
             ) : (
-              <PanelRightOpen className="size-3.5" />
+              <PanelBottomOpen className="size-3.5" />
             )}
             <span>Log</span>
           </Button>
@@ -328,13 +274,12 @@ export function LiveTrafficView() {
         </div>
       </header>
 
-      {/* Main Content: Split View (Map Top, Telemetry Bottom) */}
-      <main className="flex flex-1 flex-col gap-1.5 overflow-hidden p-1.5 sm:gap-3 sm:p-3 md:gap-4 md:p-4 xl:flex-row">
-        {/* Live Topology Map */}
+      {/* The map takes the height that the log below it leaves. */}
+      <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-1.5 sm:p-3 md:gap-4 md:p-4">
         <div
           className={cn(
-            "min-h-0",
-            mobileView === "log" ? "hidden md:flex md:flex-1" : "flex flex-1"
+            "flex min-h-0 flex-1",
+            mobileView === "log" && "max-md:hidden"
           )}
         >
           <LiveTopologyMap
@@ -344,7 +289,6 @@ export function LiveTrafficView() {
             isStreaming={isStreaming}
             mobileView={mobileView}
             onMobileViewChange={setMobileView}
-
             trafficEvents={trafficEvents}
             attribution={
               visitorCountry.data?.enabled
@@ -366,72 +310,37 @@ export function LiveTrafficView() {
           />
         </div>
 
-        {/* Side panel width handle (wide screens) */}
-        {logOpen && (
-          <button
-            type="button"
-            aria-label="Resize the access log"
-            onPointerDown={handleSidePointerDown}
-            onKeyDown={handleSideKeyDown}
-            onDoubleClick={() => saveLogWidth(DEFAULT_LOG_WIDTH)}
-            title="Drag to resize the log (double click to reset)"
-            className="group -mx-2 hidden w-4 shrink-0 cursor-col-resize touch-none items-center justify-center select-none focus-visible:outline-none xl:flex"
-          >
-            <div
-              className={cn(
-                "h-10 w-1 transition-all duration-120 group-focus-visible:bg-foreground",
-                isDraggingSide
-                  ? "h-14 bg-foreground"
-                  : "bg-muted-foreground/35 group-hover:h-14 group-hover:bg-muted-foreground/70"
-              )}
-            />
-          </button>
-        )}
-
-        {/* Resizable Divider Handle (in split view) */}
-        {mobileView === "split" && (
-          <div
-            onPointerDown={handleSplitterPointerDown}
-            onDoubleClick={handleSplitterDoubleClick}
-            className={cn(
-              "group relative z-30 flex h-3.5 w-full shrink-0 cursor-row-resize touch-none items-center justify-center py-0.5 select-none xl:hidden",
-              isDraggingSplitter && "cursor-row-resize",
-              !logOpen && "md:hidden"
-            )}
-            title="Drag to resize the log (double click to snap)"
-            aria-label="Drag to resize the log"
-          >
-            {/* Tactile drag pill */}
-            <div
-              className={cn(
-                "rounded-full transition-all duration-120",
-                isDraggingSplitter
-                  ? "h-1.5 w-16 bg-foreground"
-                  : "h-1 w-10 bg-muted-foreground/35 group-hover:w-14 group-hover:bg-muted-foreground/70"
-              )}
-            />
-          </div>
-        )}
-
-        {/* Live Telemetry Stream Log */}
-        <div
-          style={
-            {
-              "--log-w": `${logWidth}px`,
-              ...(mobileView === "split"
-                ? { "--log-h": `${logHeight}px` }
-                : {}),
-            } as React.CSSProperties
-          }
+        <button
+          type="button"
+          aria-label="Resize the access log"
+          title="Drag to resize the log, double click to reset"
+          onPointerDown={handleResizeStart}
+          onKeyDown={handleResizeKey}
+          onDoubleClick={() => saveLogHeight(DEFAULT_LOG_HEIGHT)}
           className={cn(
-            logOpen
-              ? "xl:flex! xl:h-auto! xl:w-(--log-w) xl:flex-none! xl:overflow-hidden"
-              : "md:hidden!",
-            mobileView === "map"
-              ? "hidden md:block md:h-72 md:shrink-0 lg:h-80"
-              : mobileView === "log"
-                ? "flex flex-1 overflow-hidden md:h-72 md:shrink-0 lg:h-80"
-                : "h-(--log-h) shrink-0 overflow-hidden"
+            "group relative z-30 -my-3 flex h-3 shrink-0 cursor-row-resize touch-none items-center justify-center select-none after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-none md:-my-4 md:h-4",
+            mobileView !== "split" && "max-md:hidden",
+            !logOpen && "md:hidden"
+          )}
+        >
+          <span
+            className={cn(
+              "h-1 w-10 rounded-full transition-colors duration-120 group-focus-visible:bg-foreground",
+              isResizing
+                ? "bg-foreground"
+                : "bg-muted-foreground/35 group-hover:bg-muted-foreground/70"
+            )}
+          />
+        </button>
+
+        <div
+          style={{ "--log-h": `${logHeight}px` } as React.CSSProperties}
+          className={cn(
+            "h-(--log-h) shrink-0",
+            mobileView === "map" && "max-md:hidden",
+            mobileView === "log" &&
+              "max-md:h-auto max-md:min-h-0 max-md:flex-1",
+            !logOpen && "md:hidden"
           )}
         >
           <LiveAccessLog

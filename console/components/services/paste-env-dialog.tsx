@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { ClipboardPaste } from "lucide-react"
 
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
@@ -37,7 +38,10 @@ export function PasteEnvDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Paste .env</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <ClipboardPaste className="size-4 shrink-0 text-primary" />
+            <span className="min-w-0 break-words">Paste .env</span>
+          </DialogTitle>
         </DialogHeader>
         <PasteEnvForm
           current={current}

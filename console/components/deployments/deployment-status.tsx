@@ -15,7 +15,7 @@ export function DeploymentDot({ status }: { status: DeploymentStatus }) {
   return status === DEPLOYMENT_STATUS.BUILDING ? (
     <Loader2
       aria-hidden="true"
-      className="mt-px size-[18px] shrink-0 animate-spin text-muted-foreground"
+      className="size-[18px] shrink-0 animate-spin text-muted-foreground"
     />
   ) : (
     <StatusDot dotClass={getDeploymentStatusMeta(status).dotClass} />

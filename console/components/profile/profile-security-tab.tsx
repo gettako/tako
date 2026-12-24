@@ -706,7 +706,7 @@ export function ProfileSecurityTab() {
         </div>
 
         {!currentUser.twoFactorEnabled && (
-          <div className="border border-dashed border-border p-8 text-center">
+          <div className="p-8 text-center">
             <Shield className="mx-auto mb-2 size-8 text-muted-foreground opacity-50" />
             <p className="text-xs font-medium text-foreground">
               Two-Factor Authentication is Not Enabled
@@ -759,7 +759,7 @@ export function ProfileSecurityTab() {
 
         {/* Passkeys List */}
         {passkeysQuery.isSuccess && passkeys.length === 0 ? (
-          <div className="border border-dashed border-border p-8 text-center">
+          <div className="p-8 text-center">
             <Fingerprint className="mx-auto mb-2 size-8 text-muted-foreground opacity-50" />
             <p className="text-xs font-medium text-foreground">
               No Passkeys Registered

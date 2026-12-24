@@ -507,7 +507,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                 <RotateCw className="size-4 animate-spin text-primary" />
               </div>
             ) : runsQuery.isSuccess && runs.length === 0 ? (
-              <div className="border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+              <div className="p-6 text-center text-xs text-muted-foreground">
                 No runs recorded yet. Click &apos;Run Now&apos; to trigger
                 execution.
               </div>

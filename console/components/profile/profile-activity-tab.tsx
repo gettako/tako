@@ -54,7 +54,7 @@ export function ProfileActivityTab() {
             The audit log could not be read: {error.message}
           </p>
         ) : operatorLogs.length === 0 ? (
-          <div className="border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
+          <div className="p-8 text-center text-xs text-muted-foreground">
             {isPending
               ? "Loading..."
               : auditLogs.length === 0

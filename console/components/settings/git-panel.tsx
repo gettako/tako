@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ExternalLink,
   FolderGit2,
+  MoreHorizontal,
   Plus,
   RefreshCw,
   ShieldAlert,
@@ -26,13 +27,40 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { usePlatformData } from "@/context/platform-data-context"
 import { STORAGE_KEYS } from "@/lib/api"
 import { cn } from "@/lib/utils"
-import { type GitProviderConfig } from "@/types/platform"
+import { type GitProviderConfig, type SyncedGitRepo } from "@/types/platform"
 
 const messageOf = (err: unknown, fallback: string) =>
   err instanceof Error && err.message ? err.message : fallback
+
+/** Where an account chooses the repositories that the app may read. */
+function configureUrl(prov: GitProviderConfig, repos: SyncedGitRepo[]) {
+  const linkedRepo = repos.find((repo) =>
+    repo.fullName.toLowerCase().startsWith(prov.username.toLowerCase() + "/")
+  )
+  const installId = prov.installationId || linkedRepo?.installationId
+  if (!installId || installId <= 0) return installUrl(prov)
+  const accountType =
+    prov.accountType || linkedRepo?.accountType || "Organization"
+  return accountType.toLowerCase() === "organization"
+    ? `https://github.com/organizations/${prov.username}/settings/installations/${installId}`
+    : `https://github.com/settings/installations/${installId}`
+}
+
+function installUrl(prov: GitProviderConfig) {
+  return (
+    prov.installUrl ||
+    `https://github.com/apps/${prov.appSlug || "tako"}/installations/new`
+  )
+}
 
 function dropUrlParams(...names: string[]) {
   const url = new URL(window.location.href)
@@ -289,124 +317,102 @@ export function GitPanel() {
                       : "Sync Repos"}
                 </span>
               </Button>
-              {primaryAppProvider && (
+              {primaryAppProvider ? (
+                <>
+                  <a
+                    href={installUrl(primaryAppProvider)}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Install the GitHub App on another account or organization"
+                    className={cn(buttonVariants({ size: "sm" }), "text-xs")}
+                  >
+                    <Plus className="size-3.5" />
+                    Add account
+                  </a>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          title="More actions"
+                          aria-label="More actions for Git"
+                          className="text-muted-foreground"
+                        />
+                      }
+                    >
+                      <MoreHorizontal className="size-4" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                      <DropdownMenuItem
+                        onClick={() => setConnectModalOpen(true)}
+                      >
+                        <Plus className="size-3.5" />
+                        Connect Provider
+                      </DropdownMenuItem>
+                      {/* All accounts are on one app, so this is not an action of a single row. */}
+                      <DropdownMenuItem
+                        onClick={() =>
+                          setProviderToDisconnect(primaryAppProvider)
+                        }
+                        className="text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
+                      >
+                        <Trash2 className="size-3.5" />
+                        Disconnect GitHub App
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </>
+              ) : (
                 <Button
                   type="button"
-                  variant="outline"
                   size="sm"
-                  onClick={() =>
-                    window.open(
-                      primaryAppProvider.installUrl ||
-                        `https://github.com/apps/${primaryAppProvider.appSlug || "tako"}/installations/new`,
-                      "_blank"
-                    )
-                  }
+                  onClick={() => setConnectModalOpen(true)}
                   className="gap-1.5 text-xs"
-                  title="Install this GitHub App to another account or organization"
                 >
                   <Plus className="size-3.5" />
-                  <span>Add Account / Org</span>
+                  <span>Connect Provider</span>
                 </Button>
               )}
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => setConnectModalOpen(true)}
-                className="gap-1.5 text-xs"
-              >
-                <Plus className="size-3.5" />
-                <span>Connect Provider</span>
-              </Button>
             </div>
           }
         />
 
-        {/* Providers Cards */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {gitProviders.map((prov) => (
-            <div
-              key={prov.id}
-              className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center bg-card">
-                  <GitHubIcon className="size-5 text-foreground" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-foreground">
-                      {prov.name}
-                    </span>
-                    {prov.connected ? (
-                      <span className="py-0.2 inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-1.5 font-mono text-xs text-emerald-500">
-                        <CheckCircle2 className="size-2.5" />
-                        <span>Connected</span>
-                      </span>
-                    ) : (
-                      <span className="py-0.2 bg-muted px-1.5 font-mono text-xs text-muted-foreground">
-                        Disconnected
-                      </span>
+        {gitProviders.length > 0 && (
+          <ul
+            aria-label="Accounts"
+            className="divide-y divide-border border-t border-border"
+          >
+            {gitProviders.map((prov) => (
+              <li
+                key={prov.id}
+                className="flex min-h-13 items-center gap-3 last:-mb-3"
+              >
+                <GitHubIcon className="size-4.5 shrink-0 text-foreground" />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+                  {prov.username}
+                </span>
+                {prov.connected ? (
+                  <a
+                    href={configureUrl(prov, syncedRepos)}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Configure ${prov.username} on GitHub`}
+                    className={cn(
+                      buttonVariants({ variant: "ghost", size: "sm" }),
+                      "-mr-2.5 text-xs text-muted-foreground max-sm:h-11"
                     )}
-                  </div>
-                  <span className="block font-mono text-xs text-muted-foreground">
-                    Account: @{prov.username} • via{" "}
-                    {prov.connectionType.toUpperCase()}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {prov.connected &&
-                  (prov.connectionType === "app" ||
-                    prov.id.startsWith("git-gh-")) && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      onClick={() => {
-                        const linkedRepo = syncedRepos.find((r) =>
-                          r.fullName
-                            .toLowerCase()
-                            .startsWith(prov.username.toLowerCase() + "/")
-                        )
-                        const installId =
-                          prov.installationId || linkedRepo?.installationId
-                        const accType =
-                          prov.accountType ||
-                          linkedRepo?.accountType ||
-                          "Organization"
-
-                        const configUrl =
-                          installId && installId > 0
-                            ? accType.toLowerCase() === "organization"
-                              ? `https://github.com/organizations/${prov.username}/settings/installations/${installId}`
-                              : `https://github.com/settings/installations/${installId}`
-                            : prov.installUrl ||
-                              `https://github.com/apps/${prov.appSlug || "tako"}/installations/new`
-                        window.open(configUrl, "_blank")
-                      }}
-                      className="gap-1 text-xs"
-                      title={`Configure repositories for ${prov.username} on GitHub`}
-                    >
-                      <ExternalLink className="size-3" />
-                      <span>Configure on GitHub</span>
-                    </Button>
-                  )}
-                {prov.connected && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => setProviderToDisconnect(prov)}
-                    className="text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   >
-                    Disconnect
-                  </Button>
+                    Configure
+                    <ExternalLink className="size-3" />
+                  </a>
+                ) : (
+                  <span className="text-xs text-amber-600">Disconnected</span>
                 )}
-              </div>
-            </div>
-          ))}
-        </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {primaryAppProvider?.appSettingsUrl &&
@@ -468,11 +474,7 @@ export function GitPanel() {
               type="button"
               size="xs"
               onClick={() =>
-                window.open(
-                  primaryAppProvider.installUrl ||
-                    `https://github.com/apps/${primaryAppProvider.appSlug || "tako"}/installations/new`,
-                  "_blank"
-                )
+                window.open(installUrl(primaryAppProvider), "_blank")
               }
               className="shrink-0 gap-1 text-xs"
             >

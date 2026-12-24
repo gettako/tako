@@ -358,7 +358,7 @@ export function DeploymentsQueueView() {
                   className="relative transition-colors hover:bg-muted/20"
                 >
                   <td className="px-4 py-3">
-                    <div className="flex gap-3">
+                    <div className="flex items-center gap-3">
                       <DeploymentDot status={dep.status} />
                       <div className="min-w-0">
                         {/* The link covers the row. */}

@@ -171,7 +171,7 @@ export function S3StorageSection({
 
         {/* Quick telemetry summary bar */}
         <div className="mt-5 grid grid-cols-1 gap-3 border-t border-border pt-4 sm:grid-cols-3">
-          <div className="border-t border-border pt-3">
+          <div>
             <div className="text-xs font-medium text-muted-foreground">
               Configured Buckets
             </div>
@@ -183,7 +183,7 @@ export function S3StorageSection({
             </div>
           </div>
 
-          <div className="border-t border-border pt-3">
+          <div>
             <div className="text-xs font-medium text-muted-foreground">
               Primary Target
             </div>
@@ -192,7 +192,7 @@ export function S3StorageSection({
             </div>
           </div>
 
-          <div className="border-t border-border pt-3">
+          <div>
             <div className="text-xs font-medium text-muted-foreground">
               Global Health
             </div>
@@ -252,7 +252,7 @@ export function S3StorageSection({
             </p>
           )}
 
-          <div className="grid grid-cols-1 gap-4">
+          <div className="grid grid-cols-1 gap-6">
             {buckets.map((b) => {
               const test = tests[b.id]
               const currentTest = test?.status
@@ -260,12 +260,7 @@ export function S3StorageSection({
               return (
                 <div
                   key={b.id}
-                  className={cn(
-                    "tk-enter relative flex flex-col justify-between border bg-card p-4 transition-all sm:p-5",
-                    b.isDefault
-                      ? "border-border ring-1 ring-border"
-                      : "border-border hover:border-border/80"
-                  )}
+                  className="tk-enter relative flex flex-col justify-between border border-border bg-card p-4 sm:p-5"
                 >
                   <div>
                     {/* Top Header Row */}
@@ -346,7 +341,7 @@ export function S3StorageSection({
 
                     {/* Metadata Technical Specs Grid */}
                     <div className="mt-3.5 grid grid-cols-1 gap-2.5 font-mono text-xs sm:grid-cols-2 md:grid-cols-4">
-                      <div className="border-t border-border pt-3">
+                      <div>
                         <span className="block font-sans text-xs text-muted-foreground">
                           Endpoint
                         </span>
@@ -381,7 +376,7 @@ export function S3StorageSection({
                         </div>
                       </div>
 
-                      <div className="border-t border-border pt-3">
+                      <div>
                         <span className="block font-sans text-xs text-muted-foreground">
                           Target Bucket
                         </span>
@@ -390,7 +385,7 @@ export function S3StorageSection({
                         </div>
                       </div>
 
-                      <div className="border-t border-border pt-3">
+                      <div>
                         <span className="block font-sans text-xs text-muted-foreground">
                           Access Key
                         </span>
@@ -401,7 +396,7 @@ export function S3StorageSection({
                         </div>
                       </div>
 
-                      <div className="border-t border-border pt-3">
+                      <div>
                         <span className="block font-sans text-xs text-muted-foreground">
                           URL Addressing Style
                         </span>

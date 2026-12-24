@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useMutation } from "@tanstack/react-query"
-import { Loader2, Plus, Trash2 } from "lucide-react"
+import { Loader2, Lock, Plus, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -73,7 +73,10 @@ export function DomainAuthDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>Password protection</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Lock className="size-4 shrink-0 text-primary" />
+              <span className="min-w-0 break-words">Password protection</span>
+            </DialogTitle>
             <DialogDescription className="font-mono break-all">
               {domain}
             </DialogDescription>

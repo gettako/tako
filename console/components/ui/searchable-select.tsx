@@ -97,7 +97,7 @@ export function SearchableSelect({
                 triggerClassName
               )}
             >
-              <span className="flex items-center gap-1.5 truncate text-left">
+              <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
                 {selectedOption?.flag && (
                   <Flag
                     src={selectedOption.flag}
@@ -114,7 +114,7 @@ export function SearchableSelect({
                   {selectedOption ? selectedOption.label : placeholder}
                 </span>
                 {selectedOption?.badge && (
-                  <span className="py-0.2 bg-muted px-1 font-mono text-xs text-muted-foreground">
+                  <span className="py-0.2 mr-1 ml-auto shrink-0 bg-muted px-1 font-mono text-xs text-muted-foreground">
                     {selectedOption.badge}
                   </span>
                 )}
@@ -215,7 +215,7 @@ export function SearchableSelect({
                             : "text-foreground hover:bg-muted"
                         )}
                       >
-                        <div className="flex items-center gap-2 truncate">
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
                           {opt.flag && (
                             <Flag
                               src={opt.flag}
@@ -236,22 +236,8 @@ export function SearchableSelect({
                             />
                           )}
                           <div className="truncate">
-                            <div className="flex items-center gap-1.5 truncate">
-                              <span className="truncate font-medium">
-                                {opt.label}
-                              </span>
-                              {opt.badge && (
-                                <span
-                                  className={cn(
-                                    "py-0.2 px-1 font-mono text-xs",
-                                    isSelected
-                                      ? "bg-primary-foreground/20 text-primary-foreground"
-                                      : "bg-muted text-muted-foreground"
-                                  )}
-                                >
-                                  {opt.badge}
-                                </span>
-                              )}
+                            <div className="truncate font-medium">
+                              {opt.label}
                             </div>
                             {opt.description && (
                               <div
@@ -267,8 +253,21 @@ export function SearchableSelect({
                             )}
                           </div>
                         </div>
+                        {/* The check comes first, so that the badges keep one right edge. */}
                         {isSelected && (
                           <Check className="ml-2 size-3.5 shrink-0 text-primary-foreground" />
+                        )}
+                        {opt.badge && (
+                          <span
+                            className={cn(
+                              "py-0.2 ml-2 shrink-0 px-1 font-mono text-xs",
+                              isSelected
+                                ? "bg-primary-foreground/20 text-primary-foreground"
+                                : "bg-muted text-muted-foreground"
+                            )}
+                          >
+                            {opt.badge}
+                          </span>
                         )}
                       </button>
                     )

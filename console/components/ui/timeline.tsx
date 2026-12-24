@@ -11,7 +11,7 @@ export function StatusDot({ dotClass }: { dotClass: string }) {
   return (
     <span
       aria-hidden="true"
-      className="relative mt-px flex size-[18px] shrink-0 items-center justify-center"
+      className="relative flex size-[18px] shrink-0 items-center justify-center"
     >
       <span
         className={cn("absolute inset-0 rounded-full opacity-20", dotClass)}
@@ -36,7 +36,10 @@ export function TimelineItem({
 }) {
   return (
     <li className="group/item flex gap-3">
-      <span aria-hidden="true" className="flex shrink-0 flex-col items-center">
+      <span
+        aria-hidden="true"
+        className="mt-px flex shrink-0 flex-col items-center"
+      >
         <StatusDot dotClass={dotClass} />
         <span className="my-1 w-px flex-1 bg-border group-last/item:hidden" />
       </span>

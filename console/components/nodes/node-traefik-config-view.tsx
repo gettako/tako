@@ -202,7 +202,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
   }, [files])
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Top Banner & Overview */}
       <div className="tk-enter flex flex-col gap-3 border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
@@ -299,7 +299,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
       )}
 
       {/* Main Two-Column File Manager + Editor View */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: File Explorer (Tree) */}
         <div className="tk-enter border border-border bg-card p-3 lg:col-span-4 xl:col-span-3">
           <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
@@ -513,7 +513,12 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
       <Dialog open={upgradeConfirmOpen} onOpenChange={setUpgradeConfirmOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Upgrade Traefik on {node.name}?</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <ArrowUpCircle className="size-4 shrink-0 text-primary" />
+              <span className="min-w-0 break-words">
+                Upgrade Traefik on {node.name}?
+              </span>
+            </DialogTitle>
             <DialogDescription>
               {runningVersion && pinnedVersion
                 ? `Running ${runningVersion}, this release pins ${pinnedVersion}. `

@@ -660,10 +660,13 @@ export function ServiceVolumeBackupsTab({
       <Dialog open={planModalOpen} onOpenChange={setPlanModalOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>
-              {editingConfig
-                ? "Edit Volume Backup Plan"
-                : "Add Volume Backup Plan"}
+            <DialogTitle className="flex items-center gap-2">
+              <Archive className="size-4 shrink-0 text-primary" />
+              <span className="min-w-0 break-words">
+                {editingConfig
+                  ? "Edit Volume Backup Plan"
+                  : "Add Volume Backup Plan"}
+              </span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Configure scheduled and on-demand backups for a persistent volume

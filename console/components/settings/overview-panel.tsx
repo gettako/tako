@@ -454,7 +454,10 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       <Dialog open={updateModalOpen} onOpenChange={setUpdateModalOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Update Tako</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <ArrowUpCircle className="size-4 shrink-0 text-primary" />
+              <span className="min-w-0 break-words">Update Tako</span>
+            </DialogTitle>
             <DialogDescription>
               {updateTarget === "all"
                 ? "Takes a database snapshot, then restarts one node at a time, the master last. A node that does not come back is restored and the update stops."

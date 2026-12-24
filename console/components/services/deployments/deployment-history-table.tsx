@@ -210,7 +210,7 @@ export function DeploymentHistoryTable({
                           aria-hidden="true"
                         />
                       )}
-                      <div className="flex gap-3">
+                      <div className="flex items-center gap-3">
                         <DeploymentDot status={status} />
                         <div className="min-w-0">
                           {/* The button covers the row, so a click anywhere selects it. */}

@@ -11,7 +11,10 @@ colors:
   page: "#edf0f3"
   panel: "#ffffff"
   panel-frame: "#f8fafc"
+  strip: "#dfe3e8"
+  surface: "#f4f6f9"
   line: "#dfe3e8"
+  line-strong: "#cbd2db"
   text: "#314158"
   text-muted: "#566379"
   ok: "#2f7050"
@@ -28,19 +31,29 @@ colors:
     page: "#111a2c"
     panel: "#1a2438"
     panel-frame: "#151e31"
+    strip: "#1a2438"
+    surface: "#253149"
     line: "#2b3750"
+    line-strong: "#45536d"
     text: "#f1f5f9"
     text-muted: "#a3b0c4"
     ok: "#6fb592"
     warn: "#d7a550"
     danger: "#f97066"
+    on-danger: "#0f172b"
 typography:
-  heading-md:
+  figure:
     fontFamily: Inter
     fontSize: 24px
     fontWeight: 500
     lineHeight: 1.33
     letterSpacing: -0.6px
+  heading-md:
+    fontFamily: Inter
+    fontSize: 20px
+    fontWeight: 500
+    lineHeight: 1.4
+    letterSpacing: -0.4px
   heading-sm:
     fontFamily: Inter
     fontSize: 18px
@@ -55,9 +68,9 @@ typography:
     letterSpacing: 0.2px
   label:
     fontFamily: Inter
-    fontSize: 12px
+    fontSize: 12.5px
     fontWeight: 500
-    lineHeight: 1.33
+    lineHeight: 1.44
     letterSpacing: 0.2px
   code:
     fontFamily: Iosevka
@@ -161,6 +174,28 @@ components:
   status-danger-dark:
     textColor: "{colors.dark.danger}"
     backgroundColor: "{colors.dark.panel}"
+  tab-tray:
+    textColor: "{colors.text}"
+    backgroundColor: "{colors.strip}"
+    rounded: "{rounded.lg}"
+  tab-tray-dark:
+    textColor: "{colors.dark.text}"
+    backgroundColor: "{colors.dark.strip}"
+  hover:
+    textColor: "{colors.text}"
+    backgroundColor: "{colors.surface}"
+  hover-dark:
+    textColor: "{colors.dark.text}"
+    backgroundColor: "{colors.dark.surface}"
+  field-border:
+    backgroundColor: "{colors.line-strong}"
+    height: 1px
+  field-border-dark:
+    backgroundColor: "{colors.dark.line-strong}"
+    height: 1px
+  button-destructive-dark:
+    textColor: "{colors.dark.on-danger}"
+    backgroundColor: "{colors.dark.danger}"
   button-destructive:
     textColor: "{colors.on-danger}"
     backgroundColor: "{colors.danger}"
@@ -186,15 +221,17 @@ Text pairs meet WCAG AA in both themes.
 
 ## Typography
 
-Inter for the interface, Iosevka for hosts, hashes and logs. The heaviest weight is 500; size and color carry the hierarchy. Labels are written in sentence case, never in spaced capitals.
+Inter for the interface, Iosevka for hosts, hashes and logs. The heaviest weight is 500; size and color carry the hierarchy. A page title is 20px, a figure in a metric 24px, a panel title 14px. Labels are written in sentence case, never in spaced capitals.
 
 ## Layout
 
-The sidebar is 240px on the slate frame, 68px collapsed. From 1024px the sheet floats 8px inside the frame. Below that it fills the screen, with a tab bar at the bottom.
+The sidebar is 240px on the slate frame, 68px collapsed. From 1024px the sheet floats 8px inside the frame. Below that it fills the screen, with a tab bar at the bottom. There a touch target is at least 44px and columns stack.
+
+Cards are 24px apart in both directions, on every page and at every width. Their frames take 6px on each side, so 12px of the page shows between them.
 
 ## Elevation & Depth
 
-A panel has a hairline border, a 5px tinted frame and a soft shadow. A panel inside a panel has the border only. Menus and dialogs use a larger shadow.
+A panel has a hairline border, a 5px tinted frame and a soft shadow. A panel inside a panel has the border only. An empty, loading or error view that stands on the page is a panel like any other. Menus and dialogs use a larger shadow.
 
 ## Shapes
 
@@ -202,17 +239,22 @@ Controls 9px, panels 11px inside a 15px frame, chips 7px. Status dots, switches 
 
 ## Motion
 
-Animation explains a change of state. Only opacity and transform move, and `prefers-reduced-motion` turns it off. One drawing moves by itself: the one in the setup card floats by 6px.
+Animation explains a change of state. Only opacity and transform move, and `prefers-reduced-motion` turns it off. Three things move by themselves: the drawing in the setup card floats by 6px, a ripple leaves the map of the sign-in page, and a dot pulses where data is live.
 
 ## Components
 
 - **Setup card:** the first panel of the dashboard until the cluster is set up. Finished steps are crossed out, the next one is highlighted and has the only button. The drawing on the right shows what the next step switches on. Every step is read from the cluster; none is ticked by hand.
+- **Sign-in:** a dotted map on the left half, the form without a panel on the right half.
+- **Buttons:** 36px, or 32px in a toolbar. One filled button in a view, the others have a border.
 - **Tabs:** a tinted tray with the open section as a raised pill. No underlines.
 - **Metrics:** one panel with dashed lines between the figures.
+- **Meters:** round at both ends. The load of a node turns yellow above 60% and red above 80%. Progress and steps stay slate.
+- **Dialogs:** every title starts with a 16px icon, red when the action destroys something. what is always needed is visible; the rest is folded under Options, with its current values beside it. A run lists only the nodes that need a look.
 - **Dashboard row:** up to four node cards, the ones of the nodes page without their actions, set the height. Recent activity is exactly as tall and scrolls. Backups are one line above it.
 - **Lists of deployments:** a status dot, a title, and a line below that starts with the status in words. The audit log has no dot: nearly every entry succeeded, so only a failure is named. Filters are one search field and one dropdown.
 - **Charts:** metrics that explain each other show side by side with one time range, and the pointer marks the same moment in all of them.
 - **Health:** one box for each hour and each day. A box takes the color of the worst state in it, and its tooltip says how long each state lasted.
+- **Live:** the map has the full width and the log lies under it, one request a line. The header of the log is one line: search, one filter button, and a menu for the rest.
 - **Timeline:** a dot with a halo in the status color, a line down to the next event, then title, detail and time.
 - **Toast:** says what a write did, after the server has answered. Errors stay beside their form.
 - **Tooltip:** every `title` attribute is drawn as a tooltip of the console.
@@ -224,4 +266,5 @@ Animation explains a change of state. Only opacity and transform move, and `pref
 - Do give every view an empty, a loading and an error state.
 - Don't use em dashes in interface text.
 - Don't add a second line that repeats the first.
+- Don't draw two dividers with nothing between them.
 - Don't put a panel frame around a panel that is already inside one.

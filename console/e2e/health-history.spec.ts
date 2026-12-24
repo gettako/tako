@@ -6,6 +6,7 @@ const ago = (hours: number) =>
   new Date(Date.now() - hours * 3_600_000).toISOString()
 
 test("shows since when a service has been failing", async ({ page }) => {
+  await page.clock.install()
   await mockApi(page, { authenticated: true })
   const detail = "The container keeps restarting, exit code 137"
   const service = {
@@ -65,7 +66,17 @@ test("shows since when a service has been failing", async ({ page }) => {
   // One box an hour and one a day; the hour of the crash is not green.
   const boxes = health.locator("span[title]")
   await expect(boxes).toHaveCount(24 + 7)
+  // Scrolling closes a tooltip, so the page has to rest before the pointer arrives.
+  await boxes.nth(23).scrollIntoViewIfNeeded()
+  await page.clock.runFor(1_000)
   await boxes.nth(23).hover()
+  await expect(page.locator("[data-slot=tooltip-content]")).toContainText(
+    "Restarting 1h"
+  )
+  // A refresh of the data moves the times, not the box under the pointer.
+  const refreshed = page.waitForResponse("**/health-history")
+  await page.clock.runFor(30_000)
+  await refreshed
   await expect(page.locator("[data-slot=tooltip-content]")).toContainText(
     "Restarting 1h"
   )

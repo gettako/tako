@@ -212,7 +212,7 @@ export function ProfileSessionsTab() {
           </span>
 
           {!sessionsQuery.data ? null : otherSessions.length === 0 ? (
-            <div className="border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+            <div className="p-4 text-center text-xs text-muted-foreground">
               You are not signed in anywhere else.
             </div>
           ) : (

@@ -214,7 +214,7 @@ export function ClusterCharts({
       </div>
 
       {sanitizedData.length === 0 ? (
-        <div className="flex h-64 flex-col items-center justify-center gap-2 border border-border text-center">
+        <div className="flex h-64 flex-col items-center justify-center gap-2 border border-border bg-card text-center">
           <Activity className="size-5 text-muted-foreground" />
           <p className="text-xs font-medium text-foreground">
             {isMetricsPending

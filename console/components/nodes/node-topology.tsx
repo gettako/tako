@@ -16,6 +16,8 @@ import {
   describeIngress,
   fitView,
   groupByProject,
+  HEARTBEAT_SPEED,
+  linkLength,
   linkPath,
   parseLayout,
   zoomAt,
@@ -474,13 +476,19 @@ function TopologyCanvas({
             >
               {workers.map((worker) => {
                 const d = linkPath(cardOf(master.id), cardOf(worker.id))
+                const length = linkLength(d)
                 return worker.agentConnected ? (
                   <g key={worker.id}>
                     <path d={d} className="stroke-muted-foreground/50" />
                     <path
                       d={d}
-                      pathLength={100}
                       strokeWidth={4}
+                      style={
+                        {
+                          "--length": `${length}px`,
+                          animationDuration: `${length / HEARTBEAT_SPEED}s`,
+                        } as React.CSSProperties
+                      }
                       className="tk-heartbeat stroke-emerald-500 motion-reduce:hidden"
                     />
                   </g>

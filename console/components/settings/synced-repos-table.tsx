@@ -57,7 +57,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
 
   return (
     <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
-      <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-sm font-semibold text-foreground">
             Synced Repositories ({filteredRepos.length})
@@ -97,7 +97,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
       </div>
 
       {/* Repositories Table */}
-      <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
+      <div className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6">
         <div className="overflow-x-auto">
           <table className="table-bleed w-full text-left text-xs">
             <thead className="border-b border-border tk-label text-muted-foreground">
@@ -115,7 +115,9 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
                     colSpan={4}
                     className="px-4 py-8 text-center font-sans text-xs text-muted-foreground"
                   >
-                    No repositories match your search filter.
+                    {repos.length === 0
+                      ? "No repositories synced yet."
+                      : "No repositories match your search."}
                   </td>
                 </tr>
               ) : (

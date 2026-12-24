@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -59,8 +60,11 @@ export function DeleteServiceDialog({
       <DialogContent className="sm:max-w-md">
         <form className="contents" onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle className="break-words">
-              Delete {service?.name}?
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Trash2 className="size-4 shrink-0" />
+              <span className="min-w-0 break-words">
+                Delete {service?.name}?
+              </span>
             </DialogTitle>
             <DialogDescription>
               Its containers stop, and its routes, domains and metric history

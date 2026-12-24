@@ -159,3 +159,14 @@ export function isInternalTraffic(clientIp?: string, path?: string): boolean {
 
   return false
 }
+
+/**
+ * How long a pulse takes between two points of the map, which is 198 by 100. The farther node
+ * always arrives later. The fixed part keeps a node next to the master from flickering.
+ */
+export function pulseSeconds(
+  from: { x: number; y: number },
+  to: { x: number; y: number }
+): number {
+  return 5 + Math.hypot(to.x - from.x, to.y - from.y) / 6
+}

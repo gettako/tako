@@ -225,7 +225,7 @@ export function UsersPanel() {
         {/* Members Table */}
         <div
           hidden={usersQuery.isError && users.length === 0}
-          className="-mx-5 overflow-hidden border-y border-border sm:-mx-6"
+          className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6"
         >
           <div className="overflow-x-auto">
             <table className="table-bleed w-full text-left text-xs">
@@ -363,7 +363,7 @@ export function UsersPanel() {
             </p>
           )}
 
-          <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
+          <div className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6">
             <div className="overflow-x-auto">
               <table className="table-bleed w-full text-left text-xs">
                 <thead className="border-b border-border tk-label text-muted-foreground">

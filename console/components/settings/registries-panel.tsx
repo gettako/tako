@@ -143,7 +143,7 @@ export function RegistriesPanel() {
             Loading container registries...
           </div>
         ) : registriesQuery.isSuccess && registries.length === 0 ? (
-          <div className="space-y-3 border border-dashed border-border px-4 py-12 text-center">
+          <div className="space-y-3 px-4 py-12 text-center">
             <Boxes className="mx-auto size-10 text-muted-foreground/60" />
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">

@@ -3,6 +3,7 @@ import {
   calculateGeoDistanceKm,
   getNodeGeo,
   isInternalTraffic,
+  pulseSeconds,
 } from "@/lib/node-geo"
 import { ClusterNode } from "@/types/platform"
 
@@ -110,5 +111,15 @@ describe("Live topology geometry and traffic filtering", () => {
     // Real external customer traffic
     expect(isInternalTraffic("145.220.1.10", "/dashboard")).toBe(false)
     expect(isInternalTraffic("82.165.197.1", "/api/v1/deployments")).toBe(false)
+  })
+
+  it("lets the pulse of a nearer node arrive first, and never rushes", () => {
+    const master = { x: 150, y: 55 }
+    const next = pulseSeconds({ x: 152, y: 56 }, master)
+    const near = pulseSeconds({ x: 140, y: 50 }, master)
+    const far = pulseSeconds({ x: 50, y: 40 }, master)
+    expect(next).toBeGreaterThan(5)
+    expect(near).toBeGreaterThan(next)
+    expect(far).toBeGreaterThan(near)
   })
 })

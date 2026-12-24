@@ -658,7 +658,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               </p>
             )}
             {containers.length === 0 ? (
-              <div className="border border-dashed border-border p-8 text-center">
+              <div className="border border-border bg-card p-8 text-center">
                 <Layers className="mx-auto size-8 text-muted-foreground/60" />
                 <h3 className="mt-2 text-sm font-semibold text-foreground">
                   No Container Runtime Reported on this Node

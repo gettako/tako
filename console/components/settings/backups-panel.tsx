@@ -426,7 +426,7 @@ export function BackupsPanel() {
           </p>
         )}
 
-        <div className="-mx-5 overflow-hidden border-y border-border sm:-mx-6">
+        <div className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6">
           <div className="overflow-x-auto">
             <table className="table-bleed w-full min-w-[560px] text-left font-mono text-xs">
               <thead className="border-b border-border tk-label text-muted-foreground">

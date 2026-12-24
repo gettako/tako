@@ -242,7 +242,7 @@ a[class*="underline-offset"]:not([class*="text-destructive"]) {
     border-radius: var(--radius-sm);
   }
   /* Small filled labels, such as counts. */
-  span[class*="px-1"][class*="py-0"],
+  span[class*="px-"][class*="py-0"],
   a[class*="hover:bg-"],
   button:not([class*="border-b-"]) {
     border-radius: var(--radius-sm);
@@ -475,16 +475,16 @@ table .text-sm {
 /* A heartbeat on its way from the agent, at the end of the line, to the master. */
 @keyframes tk-heartbeat {
   from {
-    stroke-dashoffset: -100;
+    stroke-dashoffset: calc(-1 * var(--length));
   }
   to {
-    stroke-dashoffset: 4;
+    stroke-dashoffset: 8px;
   }
 }
 
 .tk-heartbeat {
-  stroke-dasharray: 4 200;
-  animation: tk-heartbeat 2.4s linear infinite;
+  stroke-dasharray: 8px calc(2 * var(--length));
+  animation: tk-heartbeat 4s linear infinite;
 }
 
 /* Panels fade in and rise 4px; the stagger stops at the sixth. */

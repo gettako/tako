@@ -43,18 +43,21 @@ function Period({
         aria-hidden="true"
         className="order-last flex h-6 basis-full gap-[3px] sm:order-none sm:flex-1 sm:basis-0"
       >
-        {healthSlots(changes, now - hours * HOUR_MS, now, slots).map((slot) => (
-          <span
-            key={slot.from}
-            title={`${formatSlotTime(slot.from)} to ${formatSlotTime(slot.until)}: ${describeSlot(slot)}`}
-            className={cn(
-              "flex-1 rounded-[4px] hover:opacity-70",
-              slot.spans[0]
-                ? HEALTH_META[slot.spans[0].state].dotClass
-                : "bg-muted"
-            )}
-          />
-        ))}
+        {healthSlots(changes, now - hours * HOUR_MS, now, slots).map(
+          (slot, i) => (
+            <span
+              // The times move with each refresh; the box under the pointer has to stay.
+              key={i}
+              title={`${formatSlotTime(slot.from)} to ${formatSlotTime(slot.until)}: ${describeSlot(slot)}`}
+              className={cn(
+                "flex-1 rounded-[4px] hover:opacity-70",
+                slot.spans[0]
+                  ? HEALTH_META[slot.spans[0].state].dotClass
+                  : "bg-muted"
+              )}
+            />
+          )
+        )}
       </div>
       <span className="w-20 shrink-0 text-right font-medium text-foreground tabular-nums">
         {uptime === undefined ? "No data" : `${uptime}% up`}
