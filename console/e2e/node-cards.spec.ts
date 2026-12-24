@@ -1,0 +1,127 @@
+import { expect, test } from "@playwright/test"
+
+import { mockApi, MOCK_NODE, MOCK_USER } from "./fixtures/mock-api"
+
+const NODES = [
+  { ...MOCK_NODE, location: "Jakarta, Indonesia" },
+  {
+    ...MOCK_NODE,
+    id: "node-2",
+    name: "worker-behind",
+    role: "worker",
+    ipAddress: "10.0.0.2",
+    os: "Debian 13",
+    location: "Singapore, Singapore",
+    agentVersion: "0.9.0",
+    agentBuild: "behind",
+    draining: true,
+    ingressStatus: "disabled",
+    usage: { cpuPercent: 91, memoryUsedMb: 11000, memoryLimitMb: 16384 },
+  },
+  {
+    ...MOCK_NODE,
+    id: "node-3",
+    name: "worker-offline",
+    role: "worker",
+    ipAddress: "10.0.0.3",
+    status: "offline",
+    agentConnected: false,
+  },
+]
+
+test.beforeEach(async ({ page }) => {
+  await mockApi(page, { authenticated: true })
+  await page.addInitScript(() =>
+    localStorage.setItem("tako_view_mode_nodes", "grid")
+  )
+  await page.route("**/api/v1/nodes", (route) => route.fulfill({ json: NODES }))
+  await page.route("**/api/v1/events/nodes", (route) =>
+    route.fulfill({
+      contentType: "text/event-stream",
+      body: `data: ${JSON.stringify(NODES)}\n\n`,
+    })
+  )
+})
+
+test("a node card keeps rare actions in its menu and needed ones in sight", async ({
+  page,
+}) => {
+  await page.goto("/nodes")
+  await expect(page.getByText("8 Cores")).toHaveCount(3)
+  await expect(
+    page.getByRole("button", { name: "behind master, update" })
+  ).toHaveCount(1)
+  await expect(page.getByText(/^Agent offline, /)).toHaveCount(1)
+
+  await page.getByRole("button", { name: "Actions for tako-master" }).click()
+  await expect(
+    page.getByRole("menuitem", { name: "Update node" })
+  ).not.toHaveAttribute("aria-disabled", "true")
+  await expect(page.getByRole("menuitem", { name: "Remove node" })).toHaveCount(
+    0
+  )
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("menu")).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Actions for worker-offline" }).click()
+  await expect(
+    page.getByRole("menuitem", { name: "Update node" })
+  ).toHaveAttribute("aria-disabled", "true")
+  await page.getByRole("menuitem", { name: "Remove node" }).click()
+  await expect(page.getByRole("dialog")).toContainText("worker-offline")
+  await expect(page).toHaveURL(/\/nodes$/)
+})
+
+test("the dashboard names the agent only when it needs attention", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await expect(page.getByText("behind master")).toHaveCount(1)
+  await expect(page.getByText(/^Agent offline, /)).toHaveCount(1)
+  await expect(page.getByText("1.0.0", { exact: true })).toHaveCount(0)
+})
+
+for (const mode of ["grid", "table"]) {
+  test(`the ${mode} offers the same menu for every node`, async ({ page }) => {
+    await page.addInitScript(
+      (view) => localStorage.setItem("tako_view_mode_nodes", view),
+      mode
+    )
+    await page.goto("/nodes")
+    await page
+      .getByRole("button", { name: "Actions for worker-behind" })
+      .click()
+    await expect(page.getByRole("menuitem")).toHaveText([
+      "Update node",
+      "Edit location",
+      "Remove node",
+    ])
+    await page.getByRole("menuitem", { name: "Edit location" }).click()
+    const dialog = page.getByRole("dialog")
+    await expect(dialog.getByLabel("Label on the map")).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(dialog).toHaveCount(0)
+  })
+
+  // The server refuses these actions to a member.
+  test(`the ${mode} has no menu for a member`, async ({ page }) => {
+    await page.addInitScript(
+      (view) => localStorage.setItem("tako_view_mode_nodes", view),
+      mode
+    )
+    await page.route("**/api/v1/auth/me", (route) =>
+      route.fulfill({
+        json: { authenticated: true, user: { ...MOCK_USER, role: "member" } },
+      })
+    )
+    await page.goto("/nodes")
+    await expect(page.getByText("worker-behind")).toBeVisible()
+    await expect(page.getByText("behind master")).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: /^Actions for/ })
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "behind master, update" })
+    ).toHaveCount(0)
+  })
+}

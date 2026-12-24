@@ -6,8 +6,10 @@ import Link from "next/link"
 import { Check, Copy, Server } from "lucide-react"
 
 import { BackupsCard } from "@/components/dashboard/backups-card"
+import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
 import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
+import { Meter, NodeLoad } from "@/components/nodes/node-load"
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
 import { Button } from "@/components/ui/button"
@@ -41,18 +43,6 @@ const CARD = "border border-border bg-card tk-enter"
 const CARD_HEAD =
   "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3"
 
-function loadTone(percent: number): string {
-  if (percent > 80) return "text-destructive"
-  if (percent > 60) return "text-amber-500"
-  return "text-foreground"
-}
-
-function barTone(percent: number): string {
-  if (percent > 80) return "bg-destructive"
-  if (percent > 60) return "bg-amber-500"
-  return "bg-muted-foreground"
-}
-
 function formatRelativeTime(timestamp: string): string {
   try {
     const diffMs = Date.now() - new Date(timestamp).getTime()
@@ -73,17 +63,6 @@ function formatRelativeTime(timestamp: string): string {
 
 function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`
-}
-
-function Meter({ percent }: { percent: number }) {
-  return (
-    <div className="h-1 w-full overflow-hidden bg-border">
-      <div
-        className={cn("h-full", barTone(percent))}
-        style={{ width: `${Math.min(percent, 100)}%` }}
-      />
-    </div>
-  )
 }
 
 function Metric({
@@ -184,12 +163,6 @@ function CopyIp({ node }: { node: ClusterNode }) {
   )
 }
 
-function agentText(node: ClusterNode): string {
-  return node.agentConnected
-    ? node.agentVersion || "connected"
-    : `offline, ${node.lastHeartbeat || "no heartbeat"}`
-}
-
 function FleetTiles({ nodes }: { nodes: ClusterNode[] }) {
   return (
     <ul
@@ -208,37 +181,15 @@ function FleetTiles({ nodes }: { nodes: ClusterNode[] }) {
           </div>
           <div className="flex flex-wrap items-center gap-x-3 pl-4">
             <CopyIp node={node} />
-            <span className="font-mono text-xs text-muted-foreground">
-              {agentText(node)}
-            </span>
+            {node.agentConnected ? (
+              <AgentBuildBadge build={node.agentBuild} />
+            ) : (
+              <span className="font-mono text-xs text-destructive">
+                Agent offline, {node.lastHeartbeat || "no heartbeat"}
+              </span>
+            )}
           </div>
-          <dl className="space-y-1.5 pl-4">
-            {(
-              [
-                ["CPU", node.cpuPercent],
-                ["RAM", node.memoryPercent],
-                ["Disk", node.diskPercent],
-              ] as const
-            ).map(([label, percent]) => (
-              <div
-                key={label}
-                className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-3"
-              >
-                <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="m-0">
-                  <Meter percent={percent} />
-                </dd>
-                <dd
-                  className={cn(
-                    "m-0 text-right font-mono text-xs tabular-nums",
-                    loadTone(percent)
-                  )}
-                >
-                  {percent}%
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <NodeLoad node={node} className="pl-4" />
           <p className="pl-4 font-mono text-xs text-muted-foreground">
             {plural(node.servicesCount, "service")}
           </p>
