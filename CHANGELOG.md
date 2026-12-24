@@ -10,9 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
 ### Changed
-- The cards and the table of nodes are calmer. **Update node**, **Edit location** and **Remove node** are in one menu, for admins only; an outdated or offline agent still shows without opening it. The dashboard shows the state of an agent only when it is outdated or offline.
+- The cards and the table of nodes are calmer. **Update node**, **Edit location** and **Remove node** are in one menu on a card and are buttons in a table row, for admins only; an outdated or offline agent still shows without opening it. The dashboard shows the state of an agent only when it is outdated or offline.
 - **Edit project** and **Delete project** are in one menu on the cards and in the table of projects. A click anywhere on a card opens the project.
-- **Settings → Overview** lists each section once. Only real problems are marked: a cluster without private registries, S3 buckets or notifications no longer says it needs attention.
+- **Settings → Overview** shows the state of the cluster in one box, now with the time of the last snapshot, instead of two lists of the settings sections. Only real problems are marked: a cluster without private registries, S3 buckets or notifications no longer says it needs attention.
 
 ### Fixed
 - A project shows a green check only when all its services are healthy. It was green for 1 of 4 too.

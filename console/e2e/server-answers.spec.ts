@@ -98,7 +98,9 @@ test("the notification test names each channel that failed", async ({
     ],
   })
   await page.goto("/settings")
-  await page.getByRole("button", { name: "Configure Notifications" }).click()
+  await page
+    .getByRole("button", { name: "Notifications Discord, Slack" })
+    .click()
   await page.getByRole("button", { name: "Send Test Alert" }).click()
   await expect(
     page
@@ -282,15 +284,7 @@ test("the settings overview claims only what the server knows", async ({
     ],
   })
   await page.goto("/settings")
-  for (const [section, detail] of [
-    ["Docker Registries", "Team registry"],
-    ["S3 Object Storage", storedBucket.name],
-    ["Git Providers", "Not connected"],
-  ]) {
-    await expect(
-      page.getByRole("button", { name: `Configure ${section}` })
-    ).toHaveText(`${section}${detail}`)
-  }
+  await expect(page.getByRole("button", { name: "Domain" })).toBeVisible()
   for (const claim of ["Authenticated", "Storage Ready", "Connected"]) {
     await expect(page.getByText(claim, { exact: true })).toHaveCount(0)
   }
@@ -390,7 +384,7 @@ test("a bucket test shows what the server found and stores nothing", async ({
 test("a node shows no disk throughput", async ({ page }) => {
   await mockApi(page)
   await page.goto(`/nodes/${MOCK_NODE.id}`)
-  await expect(page.getByText("Network Bandwidth (I/O)")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Network" })).toBeVisible()
   await expect(page.getByText(/Disk I\/O/)).toHaveCount(0)
 })
 
