@@ -34,6 +34,7 @@ export type SettingsSection =
 interface NavItem {
   id: SettingsSection
   label: string
+  description: string
   icon: React.ComponentType<{ className?: string }>
   badge?: string | number
 }
@@ -62,17 +63,20 @@ export function SettingsNav({
       {
         id: SETTINGS_SECTION.OVERVIEW,
         label: "Overview",
+        description: "Cluster health & version",
         icon: LayoutDashboard,
       },
       {
         id: SETTINGS_SECTION.USERS,
         label: "Team",
+        description: "Members and invites",
         icon: Users,
         badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined,
       },
       {
         id: SETTINGS_SECTION.REGISTRIES,
         label: "Docker Registries",
+        description: "Private image access",
         icon: Boxes,
         badge:
           registriesCount && registriesCount > 0 ? registriesCount : undefined,
@@ -80,27 +84,32 @@ export function SettingsNav({
       {
         id: SETTINGS_SECTION.STORAGE,
         label: "S3 Object Storage",
+        description: "Buckets for backups",
         icon: HardDrive,
         badge: bucketsCount && bucketsCount > 0 ? `${bucketsCount}` : undefined,
       },
       {
         id: SETTINGS_SECTION.GIT,
         label: "Git Providers",
+        description: "GitHub App & repos",
         icon: FolderGit2,
       },
       {
         id: SETTINGS_SECTION.BACKUPS,
         label: "Backups & Snapshots",
+        description: "Schedule and restore",
         icon: Archive,
       },
       {
         id: SETTINGS_SECTION.DOMAIN,
         label: "Cluster Domain",
+        description: "Console domain & TLS",
         icon: Globe,
       },
       {
         id: SETTINGS_SECTION.NOTIFICATIONS,
         label: "Notifications",
+        description: "Discord, Slack, Telegram",
         icon: Bell,
       },
     ],
@@ -206,7 +215,9 @@ export function SettingsNav({
                   onSectionChange(item.id)
                 }
               }}
-              title={isCollapsed ? item.label : undefined}
+              title={
+                isCollapsed ? `${item.label} — ${item.description}` : undefined
+              }
               className={cn(
                 "relative flex cursor-pointer items-center text-xs font-medium transition-colors",
                 isCollapsed
@@ -231,7 +242,14 @@ export function SettingsNav({
                 )}
               >
                 <Icon className="size-4 shrink-0" />
-                {!isCollapsed && <span className="truncate">{item.label}</span>}
+                {!isCollapsed && (
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate">{item.label}</span>
+                    <span className="truncate font-normal text-muted-foreground">
+                      {item.description}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {!isCollapsed && item.badge !== undefined && (
