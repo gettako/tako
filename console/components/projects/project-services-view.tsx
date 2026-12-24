@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react"
 
+import { DeleteServiceDialog } from "@/components/services/delete-service-dialog"
 import { EditProjectDialog } from "@/components/projects/edit-project-dialog"
 import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog"
 import { CreateServiceDialog } from "@/components/services/create-service-dialog"
@@ -43,7 +44,6 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
     services,
     servicesViewMode,
     setServicesViewMode,
-    deleteService,
     refreshServices,
   } = usePlatformData()
 
@@ -53,6 +53,10 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
 
   const project = projectQuery || projects.find((p) => p.id === projectId)
   const projectServices = services.filter((s) => s.projectId === projectId)
+
+  const [serviceToDelete, setServiceToDelete] = React.useState<string | null>(
+    null
+  )
 
   const deleteProject = async (id: string) => {
     await deleteProjectMutation.mutateAsync(id)
@@ -387,12 +391,15 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
             <ServiceCard
               key={service.id}
               service={service}
-              onDelete={deleteService}
+              onDelete={setServiceToDelete}
             />
           ))}
         </div>
       ) : (
-        <ServiceTable services={filteredServices} onDelete={deleteService} />
+        <ServiceTable
+          services={filteredServices}
+          onDelete={setServiceToDelete}
+        />
       )}
 
       <CreateServiceDialog
@@ -400,6 +407,10 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
         open={createServiceOpen}
         onOpenChange={setCreateServiceOpen}
         initialType={createServiceType}
+      />
+      <DeleteServiceDialog
+        service={services.find((s) => s.id === serviceToDelete) ?? null}
+        onClose={() => setServiceToDelete(null)}
       />
       <EditProjectDialog
         project={project}

@@ -46,6 +46,7 @@ import {
 } from "@/hooks/use-settings"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
+import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
 import { LoadError } from "@/components/ui/load-error"
 import { UserAvatar } from "@/components/ui/user-avatar"
@@ -131,6 +132,16 @@ export function UsersPanel() {
   const [userToDelete, setUserToDelete] = React.useState<PlatformUser | null>(
     null
   )
+
+  const revokeInvite = async (invite: PlatformUserInvite) => {
+    const confirmed = await confirmAction({
+      title: "Revoke this invite?",
+      description: `The link for ${invite.email} stops working.`,
+      label: "Revoke invite",
+      destructive: true,
+    })
+    if (confirmed) revokeUserInviteMutation.mutate(invite.id)
+  }
 
   const handleOpenInvite = () => {
     setInviteEmail("")
@@ -417,9 +428,7 @@ export function UsersPanel() {
                             type="button"
                             variant="ghost"
                             size="xs"
-                            onClick={() =>
-                              revokeUserInviteMutation.mutate(inv.id)
-                            }
+                            onClick={() => void revokeInvite(inv)}
                             className="text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           >
                             Revoke

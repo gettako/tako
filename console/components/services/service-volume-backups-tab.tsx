@@ -46,6 +46,7 @@ import {
 } from "@/hooks/use-volume-backups"
 import { formatDateTime } from "@/lib/adapters"
 import { copyToClipboard } from "@/lib/clipboard"
+import { confirmAction } from "@/lib/confirm"
 import { cn } from "@/lib/utils"
 import { formatBackupBytes } from "@/services/volume-backups.service"
 import type {
@@ -243,6 +244,13 @@ export function ServiceVolumeBackupsTab({
   }
 
   const handleDeleteConfig = async (cfg: VolumeBackupConfig) => {
+    const confirmed = await confirmAction({
+      title: `Delete the backup plan for ${cfg.volumeSource}?`,
+      description: "No new backups are made. Existing backups stay.",
+      label: "Delete plan",
+      destructive: true,
+    })
+    if (!confirmed) return
     setActionError(null)
     try {
       await deleteConfigMutation.mutateAsync(cfg.id)

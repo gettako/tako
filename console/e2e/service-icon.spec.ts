@@ -58,6 +58,7 @@ test("shows the favicon, takes an uploaded logo and goes back", async ({
   await expect(page.locator(`img[src="${base}?v=2"]`).first()).toBeVisible()
 
   await page.getByRole("button", { name: "Use Favicon" }).click()
+  await page.getByRole("button", { name: "Remove logo" }).click()
   await expect(page.getByText("Favicon of the primary domain")).toBeVisible()
 })
 

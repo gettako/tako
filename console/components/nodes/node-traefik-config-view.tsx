@@ -38,6 +38,7 @@ import {
   useUpgradeNodeTraefik,
 } from "@/hooks/use-domain"
 import { NEW_FILE_STARTER_TEMPLATE } from "@/services/domain.service"
+import { confirmAction } from "@/lib/confirm"
 import { cn } from "@/lib/utils"
 
 interface NodeTraefikConfigViewProps {
@@ -149,20 +150,21 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
 
   const handleDeleteFile = async (filename: string) => {
     if (filename === "traefik.yml") return
-    if (
-      !confirm(
-        `Are you sure you want to delete ${filename}? This action will immediately remove its routing rules from Traefik.`
-      )
-    ) {
-      return
-    }
+    const confirmed = await confirmAction({
+      title: `Delete ${filename}?`,
+      description: "Traefik drops its routing rules immediately.",
+      label: "Delete file",
+      destructive: true,
+    })
+    if (!confirmed) return
+    setErrorMessage(null)
 
     try {
       await deleteFileMutation.mutateAsync(filename)
       setSelectedFileName("traefik.yml")
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to delete file"
-      alert(msg)
+      setErrorMessage(msg)
     }
   }
 
@@ -407,6 +409,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
                                 }}
                                 className="hidden text-muted-foreground opacity-60 group-hover:block hover:text-destructive"
                                 title={`Delete ${file.name}`}
+                                aria-label={`Delete ${file.name}`}
                               >
                                 <Trash2 className="size-3" />
                               </button>

@@ -35,6 +35,8 @@ import {
   useTriggerServiceCron,
   useUpdateServiceCron,
 } from "@/hooks/use-services"
+import { confirmAction } from "@/lib/confirm"
+import { failureMessage } from "@/lib/failure"
 import type { ApiCronJob, ApiCronRun } from "@/lib/api"
 import type { ProjectService } from "@/types/platform"
 import { cn } from "@/lib/utils"
@@ -70,6 +72,8 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
   const [createSchedule, setCreateSchedule] = React.useState("0 * * * *")
   const [createCommand, setCreateCommand] = React.useState("")
   const isSubmitting = createCronMutation.isPending
+  const [createError, setCreateError] = React.useState("")
+  const [actionError, setActionError] = React.useState("")
 
   // Run History Modal State
   const [selectedCron, setSelectedCron] = React.useState<ApiCronJob | null>(
@@ -92,6 +96,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
     if (!createName.trim() || !createSchedule.trim() || !createCommand.trim())
       return
 
+    setCreateError("")
     try {
       await createCronMutation.mutateAsync({
         name: createName.trim(),
@@ -103,42 +108,46 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
       setCreateSchedule("0 * * * *")
       setCreateCommand("")
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Failed to create cron job")
+      setCreateError(failureMessage("create the cron job", err))
     }
   }
 
   const handleToggleStatus = async (cron: ApiCronJob) => {
     const nextStatus = cron.status === "active" ? "paused" : "active"
+    setActionError("")
     try {
       await updateCronMutation.mutateAsync({
         cronId: cron.id,
         updates: { status: nextStatus },
       })
     } catch (err: unknown) {
-      alert(
-        err instanceof Error ? err.message : "Failed to update cron job status"
-      )
+      setActionError(failureMessage("change the cron job", err))
     }
   }
 
   const handleDelete = async (cron: ApiCronJob) => {
-    if (!confirm(`Are you sure you want to delete cron job "${cron.name}"?`))
-      return
+    const confirmed = await confirmAction({
+      title: `Delete ${cron.name}?`,
+      description: "It stops running, and its run history is deleted.",
+      label: "Delete cron job",
+      destructive: true,
+    })
+    if (!confirmed) return
+    setActionError("")
     try {
       await deleteCronMutation.mutateAsync(cron.id)
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Failed to delete cron job")
+      setActionError(failureMessage("delete the cron job", err))
     }
   }
 
   const handleRunNow = async (cron: ApiCronJob) => {
     setRunningJobId(cron.id)
+    setActionError("")
     try {
       await triggerCronMutation.mutateAsync(cron.id)
     } catch (err: unknown) {
-      alert(
-        err instanceof Error ? err.message : "Failed to trigger cron job run"
-      )
+      setActionError(failureMessage("start the cron job", err))
     } finally {
       setRunningJobId(null)
     }
@@ -188,6 +197,12 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
       </div>
 
       <LoadError what="cron jobs" query={cronsQuery} />
+
+      {actionError && (
+        <p role="alert" className="text-xs text-destructive">
+          {actionError}
+        </p>
+      )}
 
       {/* Crons List */}
       {isLoading ? (
@@ -434,6 +449,12 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                 required
               />
             </div>
+
+            {createError && (
+              <p role="alert" className="text-xs text-destructive">
+                {createError}
+              </p>
+            )}
 
             <DialogFooter className="pt-2">
               <Button
