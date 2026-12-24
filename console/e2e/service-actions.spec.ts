@@ -95,6 +95,10 @@ test("a domain change the node did not apply shows the warning, and a clean one 
   const state = await mockServer(page)
   await openDomains(page)
   await page.getByTitle("Delete domain").last().click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete domain" })
+    .click()
   await expect(page.getByText(WARNING)).toBeVisible()
   expect(state.service.domainDetails).toHaveLength(1)
 

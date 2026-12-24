@@ -114,6 +114,8 @@ import {
   type ServiceVolume,
 } from "@/types/platform"
 import { failureMessage } from "@/lib/failure"
+import { DeleteServiceDialog } from "@/components/services/delete-service-dialog"
+import { confirmAction } from "@/lib/confirm"
 import { cn } from "@/lib/utils"
 
 interface ServiceSettingsViewProps {
@@ -408,9 +410,6 @@ export function ServiceSettingsView({
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
   const [moveDialogOpen, setMoveDialogOpen] = React.useState(false)
   const [moveNodeDialogOpen, setMoveNodeDialogOpen] = React.useState(false)
-  const [deleteConfirmText, setDeleteConfirmText] = React.useState("")
-  const [deleteError, setDeleteError] = React.useState<string | null>(null)
-  const [isDeleting, setIsDeleting] = React.useState(false)
 
   const triggerFeedback = (section: string) => {
     setSaveSuccess(section)
@@ -525,6 +524,14 @@ export function ServiceSettingsView({
   }
 
   const handleDeleteDomain = async (domId: string) => {
+    const domain = domains.find((d) => d.id === domId)
+    const confirmed = await confirmAction({
+      title: `Delete ${domain?.domain}?`,
+      description: "The service stops answering on this domain.",
+      label: "Delete domain",
+      destructive: true,
+    })
+    if (!confirmed) return
     const updated = domains.filter((d) => d.id !== domId)
     setDomainDeleteError(null)
     try {
@@ -694,6 +701,14 @@ export function ServiceSettingsView({
   }
 
   const handleDeletePort = async (idx: number) => {
+    const port = portMappings[idx]
+    const confirmed = await confirmAction({
+      title: `Delete port ${port.host}?`,
+      description: "The node stops publishing it on the next deploy.",
+      label: "Delete port",
+      destructive: true,
+    })
+    if (!confirmed) return
     const updated = portMappings.filter((_, i) => i !== idx)
     setPortError(null)
     try {
@@ -833,6 +848,13 @@ export function ServiceSettingsView({
 
   // Remove a backup plan
   const handleRemoveBackupPlan = async (idToRemove: string) => {
+    const confirmed = await confirmAction({
+      title: "Delete this backup plan?",
+      description: "No new backups are made. Existing backups stay.",
+      label: "Delete plan",
+      destructive: true,
+    })
+    if (!confirmed) return
     const nextList = backupConfigs.filter((c) => c.id !== idToRemove)
     setBackupMessage(null)
     try {
@@ -847,25 +869,6 @@ export function ServiceSettingsView({
   }
 
   const [isNavCollapsed, setIsNavCollapsed] = React.useState(false)
-
-  // Handle delete service
-  const handleConfirmDelete = async () => {
-    if (deleteConfirmText !== service.name || isDeleting) return
-    setDeleteError(null)
-    setIsDeleting(true)
-    try {
-      await deleteService(service.id)
-    } catch (err) {
-      setDeleteError(
-        err instanceof Error && err.message
-          ? err.message
-          : "Failed to delete the service."
-      )
-      setIsDeleting(false)
-      return
-    }
-    window.location.assign(`/projects/${service.projectId}`)
-  }
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-6">
@@ -2865,92 +2868,13 @@ export function ServiceSettingsView({
         }
       />
 
-      {/* Delete Service Confirmation Modal */}
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive">
-              <AlertTriangle className="size-4" />
-              <span>Confirm Service Deletion</span>
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              This will permanently remove the service from the cluster.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4">
-            <div className="border border-destructive/30 bg-destructive/5 px-3 py-3">
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Deleting this service stops all running containers, removes its
-                routes and domains, and deletes metric history. This action
-                cannot be undone.
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <span className="block tk-label text-muted-foreground">
-                Service name
-              </span>
-              <div className="border border-border/80 bg-muted/20 px-3 py-2.5">
-                <strong className="block font-mono text-xs leading-relaxed font-semibold break-all text-foreground">
-                  {service.name}
-                </strong>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="delete-service-confirmation"
-                className="text-xs font-medium text-foreground"
-              >
-                Type the service name to confirm
-              </label>
-              <Input
-                id="delete-service-confirmation"
-                value={deleteConfirmText}
-                onChange={(e) => setDeleteConfirmText(e.target.value)}
-                placeholder={service.name}
-                aria-label="Service name confirmation"
-                autoComplete="off"
-                className="font-mono text-xs"
-              />
-            </div>
-
-            {deleteError && (
-              <p role="alert" className="text-xs text-destructive">
-                {deleteError}
-              </p>
-            )}
-          </div>
-
-          <DialogFooter className="gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isDeleting}
-              onClick={() => {
-                setDeleteDialogOpen(false)
-                setDeleteConfirmText("")
-                setDeleteError(null)
-              }}
-              className="text-xs"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              disabled={deleteConfirmText !== service.name || isDeleting}
-              onClick={handleConfirmDelete}
-              className="text-xs"
-            >
-              {isDeleting ? "Deleting..." : "Permanently Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteServiceDialog
+        service={deleteDialogOpen ? service : null}
+        onClose={() => setDeleteDialogOpen(false)}
+        onDeleted={() =>
+          window.location.assign(`/projects/${service.projectId}`)
+        }
+      />
 
       {/* Add / Edit Backup Plan Modal */}
       <Dialog open={backupModalOpen} onOpenChange={setBackupModalOpen}>

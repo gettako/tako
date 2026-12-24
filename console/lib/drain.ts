@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api"
+import { confirmAction } from "@/lib/confirm"
 
 export const DEPLOYMENTS_IN_PROGRESS = "deployments_in_progress"
 
@@ -7,7 +8,8 @@ export const DEPLOYMENTS_IN_PROGRESS = "deployments_in_progress"
  * whether to update anyway and repeats the request with force set. Declining rethrows the refusal.
  */
 export async function withDeployDrain<T>(
-  run: (force: boolean) => Promise<T>
+  run: (force: boolean) => Promise<T>,
+  ask = confirmAction
 ): Promise<T> {
   try {
     return await run(false)
@@ -15,8 +17,11 @@ export async function withDeployDrain<T>(
     if (
       error instanceof ApiError &&
       error.code === DEPLOYMENTS_IN_PROGRESS &&
-      typeof window !== "undefined" &&
-      window.confirm(`${error.message}\n\nUpdate anyway?`)
+      (await ask({
+        title: "Update anyway?",
+        description: error.message,
+        label: "Update anyway",
+      }))
     ) {
       return run(true)
     }

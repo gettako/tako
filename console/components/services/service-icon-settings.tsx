@@ -12,6 +12,7 @@ import {
   resetServiceIcon,
   uploadServiceIcon,
 } from "@/services/services.service"
+import { confirmAction } from "@/lib/confirm"
 import type { ProjectService } from "@/types/platform"
 
 const MAX_LOGO_BYTES = 1024 * 1024
@@ -33,6 +34,16 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
         throw new Error("The logo must be at most 1 MB")
       await uploadServiceIcon(service.id, file)
     })
+  }
+
+  const removeLogo = async () => {
+    const confirmed = await confirmAction({
+      title: "Remove the uploaded logo?",
+      description: "The favicon of the primary domain is used instead.",
+      label: "Remove logo",
+      destructive: true,
+    })
+    if (confirmed) change.mutate(() => resetServiceIcon(service.id))
   }
 
   return (
@@ -74,7 +85,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
             size="sm"
             className="text-xs"
             disabled={change.isPending}
-            onClick={() => change.mutate(() => resetServiceIcon(service.id))}
+            onClick={() => void removeLogo()}
           >
             Use Favicon
           </Button>

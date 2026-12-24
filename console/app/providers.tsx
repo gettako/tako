@@ -8,6 +8,8 @@ import {
 } from "@tanstack/react-query"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
 
+import { ConfirmDialog } from "@/components/confirm-dialog"
+
 function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
@@ -37,6 +39,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
+      <ConfirmDialog />
       {process.env.NODE_ENV === "development" && (
         <ReactQueryDevtools initialIsOpen={false} />
       )}

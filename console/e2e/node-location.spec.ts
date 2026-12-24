@@ -93,7 +93,15 @@ test.describe("Node map location", () => {
 
     // Label only: the position fields are cleared, so only the label is sent.
     dialog = await open()
+    const reset = page.getByRole("dialog", { name: /^Reset the location/ })
     await dialog.getByRole("button", { name: "Reset to automatic" }).click()
+    await reset.getByRole("button", { name: "Cancel" }).click()
+    await expect(reset).toBeHidden()
+    await expect(dialog.getByLabel("Latitude")).toHaveValue("-2.2136")
+    expect(sent.deletes()).toBe(0)
+    await dialog.getByRole("button", { name: "Reset to automatic" }).click()
+    await reset.getByRole("button", { name: "Reset location" }).click()
+    await expect(reset).toBeHidden()
     await expect(dialog).toBeHidden()
     expect(sent.deletes()).toBe(1)
 
