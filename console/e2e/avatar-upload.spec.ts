@@ -45,7 +45,10 @@ test("uploading an avatar crops it to a small JPEG and shows it", async ({
     )
     return Array.from(new Uint8Array(await blob.arrayBuffer()))
   })
-  await page.getByLabel("Choose a profile picture").setInputFiles({
+  const chooser = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: "Change profile image" }).click()
+  const files = await chooser
+  await files.setFiles({
     name: "me.png",
     mimeType: "image/png",
     buffer: Buffer.from(png),
