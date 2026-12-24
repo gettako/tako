@@ -193,20 +193,14 @@ export function PageHeader({
             !primary && !primarySlot && "hidden sm:flex"
           )}
         >
-          {secondaryInMenu && secondary.length > 0 ? (
-            <ActionsMenu
-              actions={secondary}
-              className="hidden sm:inline-flex"
-            />
-          ) : (
+          {!secondaryInMenu &&
             secondary.map((action) => (
               <ActionButton
                 key={action.label}
                 action={action}
                 className="hidden sm:inline-flex"
               />
-            ))
-          )}
+            ))}
           {primary && (
             <ActionButton
               action={{ variant: "default", ...primary }}
@@ -217,6 +211,12 @@ export function PageHeader({
             <div className="w-full sm:w-auto [&>*]:w-full sm:[&>*]:w-auto">
               {primarySlot}
             </div>
+          )}
+          {secondaryInMenu && secondary.length > 0 && (
+            <ActionsMenu
+              actions={secondary}
+              className="hidden sm:inline-flex"
+            />
           )}
         </div>
       )}
