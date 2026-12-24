@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
-## [0.6.4] - 2026-12-23
+## [0.6.4] - 2026-12-24
 
 Creating a service no longer deploys it, and the Compose templates are gone. Database backups run on their schedule, databases show addresses that work, and git submodules are fetched. The images are smaller too. No new features.
 
@@ -23,11 +23,10 @@ Creating a service no longer deploys it, and the Compose templates are gone. Dat
 - Scripts that run `docker` inside the agent container stop working. Use the `docker` of the host. (#375)
 
 **Not tested yet**
-- The new way to create a service (#397), the volumes of databases (#395) and the smaller metrics table (#375) on a live cluster.
-- The three database fixes #387, #388 and #390 on a cluster. They were tested in a fresh Ubuntu 24.04 container.
-- The console changes of #394 on a live cluster. They were tested with automated browser tests.
+- Creating a GitHub App, installing it and changing an installation with a real GitHub App (#399). The manifest, the older-app note and the connected installations were checked on a live cluster; the full flow needs a test account or organization.
+- The create modal and the Not Deployed screens at phone width (#396, #397). Light and dark desktop passed on a live cluster.
+- Whether the smaller metrics table stays at its new size over 24 hours (#375). The thinning itself passed on a live cluster.
 - A reboot of the host with the smaller agent image.
-- Running on ARM64. The images are built for it, but no ARM64 node has been tested.
 - The new installer on a server with a real domain and a Let's Encrypt certificate. It was tested in a fresh Ubuntu 24.04 container.
 
 ### Changed
