@@ -47,8 +47,6 @@ type HookAttributes struct {
 // ConvertManifestRequest holds the temporary code from GitHub to exchange for app credentials.
 type ConvertManifestRequest struct {
 	Code string `json:"code"`
-	// SetupOnUpdate is what the manifest of the app asked for; GitHub does not say it later.
-	SetupOnUpdate bool `json:"setupOnUpdate"`
 }
 
 // Owner represents the user or organization account owning the GitHub App.
@@ -83,7 +81,7 @@ type AppConfig struct {
 	Installations  []Installation `json:"installations,omitempty"`
 	Connected      bool           `json:"connected"`
 	// SetupOnUpdate says GitHub returns to Tako after every change of an installation. False also
-	// means unknown: apps from before this was stored.
+	// means unknown: apps from before this was stored, and GitHub does not tell.
 	SetupOnUpdate bool   `json:"setupOnUpdate,omitempty"`
 	CreatedAt     string `json:"createdAt"`
 	UpdatedAt     string `json:"updatedAt"`
