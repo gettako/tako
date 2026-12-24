@@ -24,13 +24,32 @@ And the console redesign: the new look on every page in light and dark
 and at phone width, the setup card, `/live` with the log under the map,
 the topology, the Git accounts and the Update Tako dialog. Browser
 tests with a mocked API only.
-And the redeploy fixes of #408: a service with a writable bind mount or
-volume stops its old container before the new one starts, a failed
-deploy gives the host ports back, and a rollback keeps what an old
-snapshot does not have. Go tests and throwaway containers on a local
-Docker engine only. Start with a disposable service, not with the
-service of the issue.
-Latest partial pass: 2026-12-25, `node_metrics` retention remeasured on
+Latest partial pass: 2026-12-25, the redeploy fixes of #408 (PR #409)
+live on the whole cluster on `nightly+5e9c185`, updated by OTA from
+`nightly+cfff9c7` after a manual snapshot of the leader data; all five
+nodes online on the new build, production count unchanged at 21.
+Disposable service on the leader node (health check path, a file locked
+exclusively in the mount, high TCP and UDP host ports): with a writable
+bind mount the redeploy succeeded twice and a 0.3 s `docker ps` watcher
+never saw two containers of the service running at once (219 samples
+with one, 3 with none during the swap); a broken image failed its
+health check, auto-rollback brought the previous container back with
+its TCP and UDP host ports published and answering, mount data intact.
+The same passed with a named volume, and a service without a mount but
+with host ports also got its ports back after a broken deploy and
+rollback. The disposable high ports are not in the cloud firewall
+allowlist, so they were probed through the host loopback and the
+published bindings. Only then was the original DNS service of the
+issue redeployed, after a backup of its data: the old container
+stopped first, the new one came up healthy with 53 tcp/udp and 853 tcp
+published, DNS answered from outside over UDP and TCP, the TLS port
+answered with a valid certificate, and the console status returned to
+healthy from `error`. Disposable service, project, containers, volume,
+images and files removed after; the inventory matches the start except
+the cluster version and the recovered service. Not induced live: a
+rollback that itself fails, auto-rollback switched off, and a previous
+snapshot missing fields (the snapshot fallback is covered by the PR
+regression tests). Before that, 2026-12-25, `node_metrics` retention remeasured on
 the leader about 24 hours after PR #398 (#375), read-only. 66,789 rows
 at 19:38:50 UTC against 54,141 at the first measurement on 2026-12-24
 (and 513,292 before retention): the rise is the fifth node, which joined
@@ -730,11 +749,18 @@ compose-from-git default path retested live on `nightly+febf185` (#147).
 - ✅ One host port already in use drops only that binding and says so
   in the deployment log, keeping the other mappings live
   (retested 2026-12-19 on a clean stable install, #37)
-- ⬜ Redeploy of a service that locks a file in a bind mount or named
-  volume: the old container stops first and the redeploy succeeds (#408)
-- ⬜ Failed redeploy of a service with TCP and UDP host ports, with and
-  without a mount: the ports answer from outside again after the
-  rollback, and also when the rollback fails (#408)
+- ✅ Redeploy of a service that locks a file in a bind mount or named
+  volume: the old container stops first, the redeploy succeeds, and a
+  watcher never saw two containers of the service running at once
+  (2026-12-25, `nightly+5e9c185`, #408)
+- ✅ Failed redeploy of a service with TCP and UDP host ports, with a
+  bind mount, with a named volume, and without a mount: after the
+  auto-rollback the ports are published and answering again, data
+  intact; the original DNS service of the issue redeployed clean and
+  answered from outside on 53 tcp/udp and 853 (2026-12-25, #408)
+- ⚠️ The same when the rollback itself fails, and with auto-rollback
+  switched off: covered by the PR #409 regression tests, not induced
+  live (#408)
 - ⚠️ Database services (Postgres, MySQL, Redis, Mongo) create containers
   and volumes; early builds failed them with an HTTP health probe against
   the database port (#10). PostgreSQL 17 and Valkey 8 retested 2026-12-23 in a
