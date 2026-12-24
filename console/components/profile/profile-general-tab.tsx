@@ -319,7 +319,7 @@ export function ProfileGeneralTab() {
           </form>
 
           {/* Right Column: Account & Access Overview */}
-          <div className="flex flex-col justify-between space-y-4 border-t border-border pt-3 lg:col-span-5">
+          <div className="flex flex-col justify-between space-y-4 border-t border-border pt-3 lg:col-span-5 lg:border-t-0 lg:pt-0">
             <div className="space-y-3.5">
               <div className="flex items-center justify-between border-b border-border/60 pb-3">
                 <div>

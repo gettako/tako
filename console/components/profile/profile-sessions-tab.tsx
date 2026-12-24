@@ -168,10 +168,10 @@ export function ProfileSessionsTab() {
 
         {/* Current Active Session Card */}
         {currentSession && (
-          <div className="space-y-2 border-t border-border pt-3">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="border-t border-border pt-3 text-primary">
+                <div className="text-primary">
                   {getDeviceIcon(currentSession.device, currentSession.browser)}
                 </div>
                 <div>
@@ -196,7 +196,9 @@ export function ProfileSessionsTab() {
                   <span>{currentSession.lastActive}</span>
                 </p>
                 <p>
-                  {currentSession.ipAddress} • {currentSession.location}
+                  {currentSession.ipAddress}
+                  {currentSession.location !== currentSession.ipAddress &&
+                    ` • ${currentSession.location}`}
                 </p>
               </div>
             </div>
@@ -221,7 +223,7 @@ export function ProfileSessionsTab() {
                   className="flex items-center justify-between p-3.5 transition-colors hover:bg-muted/20"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="border-t border-border pt-3 text-muted-foreground">
+                    <div className="text-muted-foreground">
                       {getDeviceIcon(session.device, session.browser)}
                     </div>
                     <div>

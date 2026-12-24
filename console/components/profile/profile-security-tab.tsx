@@ -527,7 +527,7 @@ export function ProfileSecurityTab() {
           </form>
 
           {/* Right Column: Live Security Requirements & Checklist */}
-          <div className="flex flex-col justify-between space-y-4 border-t border-border pt-3 lg:col-span-5">
+          <div className="flex flex-col justify-between space-y-4 border-t border-border pt-3 lg:col-span-5 lg:border-t-0 lg:pt-0">
             <div className="space-y-3">
               <div>
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
@@ -774,7 +774,7 @@ export function ProfileSecurityTab() {
             {passkeys.map((passkey) => (
               <div
                 key={passkey.id}
-                className="flex items-start justify-between border-t border-border pt-3 transition-colors hover:border-primary/50 "
+                className="flex items-start justify-between"
               >
                 <div className="flex items-start gap-3">
                   <div className="border border-border bg-card p-2 text-primary">

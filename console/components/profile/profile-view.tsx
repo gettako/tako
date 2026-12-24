@@ -11,6 +11,7 @@ import { ProfileSessionsTab } from "@/components/profile/profile-sessions-tab"
 import { siteConfig } from "@/config/site"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useSessions } from "@/hooks/use-auth"
+import { useUrlParam } from "@/hooks/use-url-param"
 import { cn } from "@/lib/utils"
 import { motion } from "motion/react"
 
@@ -33,7 +34,7 @@ interface TabItem {
 export function ProfileView() {
   const { currentUser } = usePlatformData()
   const { data: sessions = [] } = useSessions()
-  const [activeTab, setActiveTab] = React.useState<ProfileTab>("general")
+  const [activeTab, setActiveTab] = useUrlParam("tab", PROFILE_TABS)
 
   React.useEffect(() => {
     const tabTitles: Record<ProfileTab, string> = {
@@ -89,6 +90,7 @@ export function ProfileView() {
               <button
                 key={tab.id}
                 type="button"
+                aria-current={isActive}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
                   "relative flex items-center gap-2 px-3 py-2.5 text-xs font-medium whitespace-nowrap transition-colors",
