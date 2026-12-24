@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
 ### Changed
+- **The console has a new look.** Slate colors, a new dark theme, calmer pages and Phosphor icons. Only tested with sample data so far, not yet on a live cluster. (#406)
+- **The dashboard lists the setup steps that are left**, read from the state of the cluster, with a button for the next one. You can hide it. Below it are up to four nodes, the recent activity and one line about backups. (#406)
+- **The access log on the Live page is under the map**, over the full width. Its height can be changed, and the filters, the export and **Clear log** are in menus. (#406)
+- Heartbeats on the Live map and in the topology of nodes all travel at one slower speed, so a nearer node arrives first. (#406)
+- The page of a service shows its health as boxes per hour and per day with details on hover, and CPU, memory and network side by side. (#406)
+- Deployments and the audit log show a title and one line of details per row, with one search field and one status filter. (#406)
+- **Update Tako** keeps the channel and the nodes under **Options**, and a running update lists only the nodes that need a look. (#406)
+- **Settings → Git** shows one line per GitHub account. **Connect Provider** and **Disconnect GitHub App** are in the menu at the top. (#406)
 - The cards and the table of nodes are calmer. **Update node**, **Edit location** and **Remove node** are in one menu on a card and are buttons in a table row, for admins only; an outdated or offline agent still shows without opening it. The dashboard shows the state of an agent only when it is outdated or offline.
 - **Edit project** and **Delete project** are in one menu on the cards, in the table of projects and on the page of a project. **Delete service** is in a menu there too. A click anywhere on a card opens the project.
 - **Settings → Overview** shows the state of the cluster in one box, now with the time of the last snapshot, instead of two lists of the settings sections. Only real problems are marked: a cluster without private registries, S3 buckets or notifications no longer says it needs attention.
