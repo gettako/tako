@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/gettako/tako/releases"><img alt="Release" src="https://img.shields.io/github/v/release/gettako/tako?style=for-the-badge" /></a>
+  <a href="https://github.com/gettako/tako/releases"><img alt="Release" src="https://img.shields.io/github/v/release/gettako/tako?include_prereleases&style=for-the-badge" /></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/gettako/tako?style=for-the-badge" /></a>
   <a href="https://github.com/gettako/tako/actions/workflows/server.yml"><img alt="Server CI" src="https://img.shields.io/github/actions/workflow/status/gettako/tako/server.yml?branch=main&style=for-the-badge&label=server" /></a>
 </p>
@@ -34,7 +34,10 @@
 > cluster for a while without a serious bug.
 
 <p align="center">
-  <img src="docs/images/dashboard-dark.png" alt="Tako console dashboard showing a four-node cluster" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png" />
+    <img src="docs/images/dashboard-light.png" alt="Dashboard of the Tako console with five nodes, their load and the recent activity" width="100%" />
+  </picture>
 </p>
 
 ## What it does
@@ -49,6 +52,45 @@
 - **Keeps your data:** managed databases, encrypted environment variables and
   backups to S3-compatible storage.
 - **Works for a team:** roles, invites, passkeys, 2FA and an audit log.
+
+## The console
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Every node and what runs on it</strong><br />
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/topology-dark.png" />
+        <img src="docs/images/topology-light.png" alt="Topology view: a master connected to its workers, with the services on each node" width="100%" />
+      </picture>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Traffic as it arrives</strong><br />
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/live-dark.png" />
+        <img src="docs/images/live-light.png" alt="Live page: a world map of the nodes above the access log" width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Health of each service</strong><br />
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/service-dark.png" />
+        <img src="docs/images/service-light.png" alt="Service page: health per hour and per day, containers and resource use" width="100%" />
+      </picture>
+    </td>
+    <td width="50%" valign="top">
+      <strong>Load across the cluster</strong><br />
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/monitor-dark.png" />
+        <img src="docs/images/monitor-light.png" alt="Monitor page: CPU, memory, network and storage charts" width="100%" />
+      </picture>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><sub>A real cluster. Addresses, domains and some names are hidden.</sub></p>
 
 ## Why Tako
 
