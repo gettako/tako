@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useScrollActiveTab } from "@/hooks/use-scroll-active-tab"
+import { TabBar } from "@/components/ui/tab-bar"
 import { useUrlParam } from "@/hooks/use-url-param"
 import Link from "next/link"
 import {
@@ -99,8 +99,6 @@ export function ServiceDetailView({
       setTimeout(() => setCopiedNodeIp(false), 2000)
     }
   }
-
-  const tabBarRef = useScrollActiveTab<HTMLDivElement>(activeTab)
 
   // Derive active tab to prevent invalid config tab state on Dockerfile services
   const currentTab =
@@ -369,34 +367,17 @@ export function ServiceDetailView({
         </div>
       </header>
 
-      <div
-        ref={tabBarRef}
-        aria-label="Service sections"
-        className="-mx-4 flex [scrollbar-width:none] overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
-      >
-        {tabs.map((tab) => {
-          const active = currentTab === tab.id
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              aria-current={active ? "true" : undefined}
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "-mb-px flex min-h-11 items-center gap-2 border-b-2 px-3.5 text-sm whitespace-nowrap transition-colors first:pl-0 sm:min-h-10",
-                active
-                  ? "border-primary font-semibold text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <span>{tab.label}</span>
-              {tab.id === SERVICE_DETAIL_TAB.DEPLOYMENTS && isDeploying && (
-                <span className="size-1.5 bg-amber-500" />
-              )}
-            </button>
-          )
-        })}
-      </div>
+      <TabBar
+        label="Service sections"
+        value={currentTab}
+        onChange={setActiveTab}
+        tabs={tabs.map((tab) => ({
+          ...tab,
+          extra: tab.id === SERVICE_DETAIL_TAB.DEPLOYMENTS && isDeploying && (
+            <span className="size-1.5 bg-amber-500" />
+          ),
+        }))}
+      />
 
       {/* Tab Content Rendering */}
       <motion.div

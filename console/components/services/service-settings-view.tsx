@@ -932,7 +932,6 @@ export function ServiceSettingsView({
                       })),
                     ]}
                     placeholder="Select container registry..."
-                    searchPlaceholder="Search registry..."
                   />
                 </Field>
 
@@ -1095,7 +1094,6 @@ export function ServiceSettingsView({
                           label: n.name,
                           description: n.publicIp,
                         }))}
-                      searchPlaceholder="Search nodes"
                     />
                   </Field>
                 )}
@@ -2699,7 +2697,6 @@ export function ServiceSettingsView({
                       }}
                       options={domainContainerOptions}
                       placeholder="Select container..."
-                      searchPlaceholder="Search containers..."
                     />
                   </>
                 ) : (
@@ -2738,7 +2735,6 @@ export function ServiceSettingsView({
                     }}
                     options={domainPortOptions}
                     placeholder="Select port..."
-                    searchPlaceholder="Search ports..."
                   />
                 ) : (
                   <Input
@@ -2780,7 +2776,6 @@ export function ServiceSettingsView({
                   }}
                   options={EDGE_ENTRYPOINT_OPTIONS}
                   placeholder="Select entrypoint..."
-                  searchPlaceholder="Search entrypoints..."
                 />
                 <FieldError
                   id="new-domain-entry-point-error"
@@ -2936,7 +2931,6 @@ export function ServiceSettingsView({
                           ]
                     }
                     placeholder="Select container..."
-                    searchPlaceholder="Search container..."
                   />
                 </Field>
 
@@ -3058,7 +3052,6 @@ export function ServiceSettingsView({
                       })),
                     ]}
                     placeholder="Select target bucket..."
-                    searchPlaceholder="Search S3 buckets..."
                   />
                 </Field>
 

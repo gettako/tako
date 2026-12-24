@@ -2,16 +2,12 @@
 
 import * as React from "react"
 import Link from "next/link"
-import {
-  Activity,
-  ArrowUpRight,
-  CheckCircle2,
-  Clock,
-  ShieldAlert,
-} from "lucide-react"
+import { Activity, ArrowUpRight } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { Timeline, TimelineItem } from "@/components/ui/timeline"
 import { usePlatformData } from "@/context/platform-data-context"
+import { formatDateTime } from "@/lib/adapters"
 import { useAuditLogs } from "@/hooks/use-audit"
 
 export function ProfileActivityTab() {
@@ -66,46 +62,28 @@ export function ProfileActivityTab() {
                 : `None of the latest ${auditLogs.length} audit log entries are yours.`}
           </div>
         ) : (
-          <div className="divide-y divide-border">
+          <Timeline>
             {operatorLogs.map((log) => (
-              <div
+              <TimelineItem
                 key={log.id}
-                className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5">
-                    {log.status === "success" ? (
-                      <CheckCircle2 className="size-4 text-emerald-500" />
-                    ) : (
-                      <ShieldAlert className="size-4 text-destructive" />
+                dotClass={
+                  log.status === "success" ? "bg-emerald-500" : "bg-destructive"
+                }
+                title={
+                  <>
+                    {log.action}
+                    {log.status !== "success" && (
+                      <span className="sr-only">, {log.status}</span>
                     )}
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-foreground">
-                        {log.action}
-                      </span>
-                      <span className="py-0.2 border border-border bg-muted px-1.5 font-mono text-xs text-primary capitalize">
-                        {log.category}
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Target:{" "}
-                      <strong className="font-mono text-foreground">
-                        {log.target}
-                      </strong>{" "}
-                      — {log.details}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-1.5 font-mono text-xs text-muted-foreground sm:self-center">
-                  <Clock className="size-3" />
-                  <span>{log.timestamp}</span>
-                </div>
-              </div>
+                  </>
+                }
+                time={formatDateTime(log.timestamp)}
+              >
+                <span className="text-foreground">{log.target}</span>{" "}
+                {log.details}
+              </TimelineItem>
             ))}
-          </div>
+          </Timeline>
         )}
       </div>
     </div>

@@ -279,7 +279,6 @@ export function ProfileGeneralTab() {
                   }}
                   options={TIMEZONE_OPTIONS}
                   placeholder="Select timezone..."
-                  searchPlaceholder="Search timezone..."
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
                   Used for timestamps in the console.

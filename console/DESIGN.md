@@ -1,13 +1,13 @@
 ---
 version: alpha
 name: Tako
-description: Console for a self-hosted deploy platform. A navy frame holds one light, rounded sheet with framed white panels.
+description: Console for a self-hosted deploy platform. A slate frame holds one light, rounded sheet with framed white panels.
 colors:
-  primary: "#1c398e"
+  primary: "#1d293d"
   on-primary: "#ffffff"
-  primary-tint: "#e9ecf5"
-  frame: "#172e73"
-  on-frame: "#d5ddf2"
+  primary-tint: "#e6eaf0"
+  frame: "#1d293d"
+  on-frame: "#cad5e2"
   page: "#edf0f3"
   panel: "#ffffff"
   panel-frame: "#f8fafc"
@@ -20,17 +20,17 @@ colors:
   on-danger: "#ffffff"
   brand: "#ff552e"
   dark:
-    primary: "#8ba4e0"
-    on-primary: "#0b0b0c"
-    primary-tint: "#262c3b"
-    frame: "#0b1226"
-    on-frame: "#b9c4e0"
-    page: "#121316"
-    panel: "#1c1d1f"
-    panel-frame: "#17181a"
-    line: "#343537"
-    text: "#f5f6f6"
-    text-muted: "#a6a7a9"
+    primary: "#cad5e2"
+    on-primary: "#0f172b"
+    primary-tint: "#2a3750"
+    frame: "#0b1120"
+    on-frame: "#cad5e2"
+    page: "#111a2c"
+    panel: "#1a2438"
+    panel-frame: "#151e31"
+    line: "#2b3750"
+    text: "#f1f5f9"
+    text-muted: "#a3b0c4"
     ok: "#6fb592"
     warn: "#d7a550"
     danger: "#f97066"
@@ -172,13 +172,13 @@ components:
 
 ## Overview
 
-The look follows Midone (demo.midone-ui.com/billing), chosen by the owner. A navy frame carries the navigation. The work happens on one light sheet with rounded corners, and panels on that sheet are white with a thin tinted frame around them.
+The look follows Midone (demo.midone-ui.com/billing), chosen by the owner, in slate instead of its navy so that the orange of the logo is the one strong color. A slate frame carries the navigation. The work happens on one light sheet with rounded corners, and panels on that sheet are white with a thin tinted frame around them.
 
 Dials: ENERGY 2, RHYTHM 2, MOTION 1.
 
 ## Colors
 
-Navy is for the frame, the primary button, links and the selected state. The orange of the logo stays in the logo and in the setup drawing.
+Slate is for the frame, the primary button, links and the selected state. It is close to the text color, so a text link is always underlined. The orange of the logo stays in the logo, the setup drawing and the map of the sign-in page.
 
 Green, yellow and red mean ok, warning and danger, and nothing else. An operator has to see a failed service at a glance.
 
@@ -190,7 +190,7 @@ Inter for the interface, Iosevka for hosts, hashes and logs. The heaviest weight
 
 ## Layout
 
-The sidebar is 240px on the navy frame, 68px collapsed. From 1024px the sheet floats 8px inside the frame. Below that it fills the screen, with a tab bar at the bottom.
+The sidebar is 240px on the slate frame, 68px collapsed. From 1024px the sheet floats 8px inside the frame. Below that it fills the screen, with a tab bar at the bottom.
 
 ## Elevation & Depth
 
@@ -202,12 +202,21 @@ Controls 9px, panels 11px inside a 15px frame, chips 7px. Status dots, switches 
 
 ## Motion
 
-Animation explains a change of state. Only opacity and transform move, and `prefers-reduced-motion` turns it off.
+Animation explains a change of state. Only opacity and transform move, and `prefers-reduced-motion` turns it off. One drawing moves by itself: the one in the setup card floats by 6px.
 
 ## Components
 
 - **Setup card:** the first panel of the dashboard until the cluster is set up. Finished steps are crossed out, the next one is highlighted and has the only button. The drawing on the right shows what the next step switches on. Every step is read from the cluster; none is ticked by hand.
-- **Focus:** a 2px outline outside the control.
+- **Tabs:** a tinted tray with the open section as a raised pill. No underlines.
+- **Metrics:** one panel with dashed lines between the figures.
+- **Dashboard row:** up to four node cards, the ones of the nodes page without their actions, set the height. Recent activity is exactly as tall and scrolls. Backups are one line above it.
+- **Lists of deployments:** a status dot, a title, and a line below that starts with the status in words. The audit log has no dot: nearly every entry succeeded, so only a failure is named. Filters are one search field and one dropdown.
+- **Charts:** metrics that explain each other show side by side with one time range, and the pointer marks the same moment in all of them.
+- **Health:** one box for each hour and each day. A box takes the color of the worst state in it, and its tooltip says how long each state lasted.
+- **Timeline:** a dot with a halo in the status color, a line down to the next event, then title, detail and time.
+- **Toast:** says what a write did, after the server has answered. Errors stay beside their form.
+- **Tooltip:** every `title` attribute is drawn as a tooltip of the console.
+- **Focus:** 1px, never a thick ring. A field darkens its border, a button gets a 1px outline just outside it. The search field inside a dropdown shows only the text cursor.
 
 ## Do's and Don'ts
 

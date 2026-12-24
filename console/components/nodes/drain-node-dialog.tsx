@@ -126,7 +126,6 @@ export function DrainNodeDialog({
                       ? "No other node to move services to"
                       : "Choose where the services go"
                   }
-                  searchPlaceholder="Search nodes"
                   disabled={options.length === 0 || drain.isPending}
                   aria-label="Target node"
                 />

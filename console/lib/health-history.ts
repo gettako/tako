@@ -14,39 +14,60 @@ export const HEALTH_META: Record<
   unknown: { label: "Unknown", dotClass: "bg-border" },
 }
 
-const TROUBLE: HealthState[] = ["restarting", "unhealthy", "down"]
+// From bad to worst.
+const TROUBLE: HealthState[] = ["unhealthy", "restarting", "down"]
 
 export function isTrouble(state: HealthState): boolean {
   return TROUBLE.includes(state)
 }
 
-export interface HealthSegment {
-  state: HealthState
-  /** Percent of the period. */
-  left: number
-  width: number
+export interface HealthSlot {
+  from: number
+  until: number
+  /** How long each state lasted in the slot, trouble first and then the longest. Empty without data. */
+  spans: { state: HealthState; ms: number }[]
 }
 
-/** The part of the changes, oldest first, that falls between from and now. */
-export function healthSegments(
+/**
+ * Splits the time between from and now into equal slots. The first span of a slot gives its color,
+ * so a short outage is never hidden by the hours around it.
+ */
+export function healthSlots(
   changes: HealthChange[],
   from: number,
-  now: number
-): HealthSegment[] {
-  const percent = (ms: number) => (ms / (now - from)) * 100
-  return changes.flatMap((change, i) => {
-    const start = Math.max(from, Date.parse(change.at))
-    const next = changes[i + 1]
-    const end = next ? Date.parse(next.at) : now
-    if (end <= start) return []
-    return [
-      {
-        state: change.state,
-        left: percent(start - from),
-        width: percent(end - start),
-      },
-    ]
+  now: number,
+  count: number
+): HealthSlot[] {
+  const size = (now - from) / count
+  return Array.from({ length: count }, (_, slot) => {
+    const start = from + slot * size
+    const until = start + size
+    const lasted = new Map<HealthState, number>()
+    changes.forEach((change, i) => {
+      const next = changes[i + 1]
+      const ms =
+        Math.min(until, next ? Date.parse(next.at) : now) -
+        Math.max(start, Date.parse(change.at))
+      if (ms > 0) lasted.set(change.state, (lasted.get(change.state) ?? 0) + ms)
+    })
+    // Down is last in TROUBLE and the worst; a state that is no trouble gets -1.
+    const spans = [...lasted]
+      .map(([state, ms]) => ({ state, ms }))
+      .sort(
+        (a, b) =>
+          TROUBLE.indexOf(b.state) - TROUBLE.indexOf(a.state) || b.ms - a.ms
+      )
+    return { from: start, until, spans }
   })
+}
+
+/** "Down 4m, Running 56m", or "No data". */
+export function describeSlot({ spans }: HealthSlot): string {
+  return (
+    spans
+      .map(({ state, ms }) => `${HEALTH_META[state].label} ${formatSpan(ms)}`)
+      .join(", ") || "No data"
+  )
 }
 
 /** "42s", "5m", "3h 20m", "2d 4h". */

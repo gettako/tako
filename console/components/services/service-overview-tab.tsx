@@ -180,17 +180,17 @@ export function ServiceOverviewTab({
 
       <section
         aria-label="Resource usage"
-        className="tk-enter grid grid-cols-2 divide-x divide-border overflow-hidden border border-border bg-card lg:grid-cols-4"
+        className="tk-metrics tk-enter grid grid-cols-2 border border-border bg-card lg:grid-cols-4"
       >
         <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
           <span className="text-xs text-muted-foreground">CPU Allocation</span>
           <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {effectiveCpuPercent}%
           </span>
-          <div className="h-1 w-full overflow-hidden bg-border">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
             <div
               className={cn(
-                "h-full",
+                "h-full rounded-full",
                 effectiveCpuPercent > 80
                   ? "bg-destructive"
                   : "bg-muted-foreground"
@@ -209,10 +209,10 @@ export function ServiceOverviewTab({
             {effectiveMemoryMb}
             <span className="text-base text-muted-foreground"> MB</span>
           </span>
-          <div className="h-1 w-full overflow-hidden bg-border">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
             <div
               className={cn(
-                "h-full",
+                "h-full rounded-full",
                 memoryPercent > 85 ? "bg-destructive" : "bg-muted-foreground"
               )}
               style={{ width: `${memoryPercent}%` }}
@@ -318,8 +318,6 @@ export function ServiceOverviewTab({
 
       <ServiceMetricsChart
         serviceId={service.id}
-        serviceSlug={service.slug}
-        cpuLimit={effectiveCpuLimit}
         memoryLimitMb={effectiveMemoryLimitMb}
       />
 
@@ -510,7 +508,7 @@ export function ServiceOverviewTab({
             </p>
           </div>
 
-          <dl className="grid grid-cols-2 divide-x divide-border border-t border-border text-xs">
+          <dl className="tk-metrics grid grid-cols-2 border-t border-border text-xs">
             {service.type === SERVICE_TYPE.IMAGE ? (
               <ServiceImageCheck service={service} />
             ) : (

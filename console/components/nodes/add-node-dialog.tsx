@@ -152,7 +152,7 @@ export function AddNodeDialog({
             >
               <span className="relative flex size-2 shrink-0">
                 {!newNodeConnected && (
-                  <span className="absolute inline-flex size-full animate-pulse bg-emerald-500 opacity-50" />
+                  <span className="absolute inline-flex size-full animate-pulse rounded-full bg-emerald-500 opacity-50" />
                 )}
                 <span
                   className={

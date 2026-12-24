@@ -404,7 +404,7 @@ export function LiveTrafficView() {
             {/* Tactile drag pill */}
             <div
               className={cn(
-                "transition-all duration-120",
+                "rounded-full transition-all duration-120",
                 isDraggingSplitter
                   ? "h-1.5 w-16 bg-foreground"
                   : "h-1 w-10 bg-muted-foreground/35 group-hover:w-14 group-hover:bg-muted-foreground/70"

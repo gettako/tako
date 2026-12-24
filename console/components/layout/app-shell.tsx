@@ -77,7 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--tk-line)] lg:my-2 lg:mr-2 lg:rounded-2xl">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--tk-strip)] lg:my-2 lg:mr-2 lg:rounded-2xl">
         <AppHeader
           breadcrumbs={breadcrumbs}
           isCollapsed={isCollapsed}

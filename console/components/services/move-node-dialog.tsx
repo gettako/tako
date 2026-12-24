@@ -87,7 +87,6 @@ export function MoveNodeDialog({
               placeholder={
                 options.length === 0 ? "No other node" : "Choose a node"
               }
-              searchPlaceholder="Search nodes"
               disabled={options.length === 0 || move.isPending}
               aria-label="Target node"
             />

@@ -84,7 +84,8 @@ export function NodesView() {
         <div className="relative max-w-sm flex-1">
           <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
           <Input
-            placeholder="Filter nodes by hostname or IP..."
+            placeholder="Search..."
+            aria-label="Search nodes"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 text-xs"

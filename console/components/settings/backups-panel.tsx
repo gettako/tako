@@ -303,7 +303,6 @@ export function BackupsPanel() {
                   options={FREQUENCY_OPTIONS}
                   disabled={!enabled}
                   placeholder="Select frequency..."
-                  searchPlaceholder="Search frequency..."
                 />
                 <FieldError id="backup-frequency-error" className="text-xs">
                   {errors.frequency}

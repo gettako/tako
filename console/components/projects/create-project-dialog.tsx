@@ -239,7 +239,6 @@ export function CreateProjectDialog({
                 }}
                 options={ENVIRONMENT_OPTIONS}
                 placeholder="Select environment..."
-                searchPlaceholder="Filter environment..."
               />
               <FieldError
                 id="create-project-environment-error"

@@ -65,7 +65,7 @@ export function BreadcrumbDropdown({
           aria-expanded={isOpen}
           aria-haspopup="menu"
           className={cn(
-            "group inline-flex max-w-[200px] items-center gap-1 px-1.5 py-0.5 font-medium text-foreground transition-colors hover:bg-muted/80 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden sm:max-w-[260px]",
+            "group inline-flex max-w-[200px] items-center gap-1 px-1.5 py-0.5 font-medium text-foreground transition-colors hover:bg-muted/80 focus-visible:outline-hidden sm:max-w-[260px]",
             isOpen && "bg-muted text-foreground"
           )}
           title={`Switch service (currently ${label})`}
@@ -93,7 +93,7 @@ export function BreadcrumbDropdown({
             aria-expanded={isOpen}
             aria-haspopup="menu"
             className={cn(
-              "p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden",
+              "p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden",
               isOpen && "bg-muted text-foreground"
             )}
             title={`Switch project (currently ${label})`}

@@ -151,44 +151,46 @@ function StepSketch({ title, rows }: Sketch) {
       aria-hidden="true"
       className="tk-sketch hidden w-[36%] shrink-0 flex-col justify-center border-l border-border px-7 py-6 lg:flex"
     >
-      <span className="relative mb-2.5 ml-1.5 w-fit rounded-sm bg-[var(--tk-sketch-ink)] px-2 py-1 text-xs font-medium text-[var(--tk-sketch-paper)] after:absolute after:top-full after:left-3 after:border-4 after:border-transparent after:border-t-[var(--tk-sketch-ink)]">
-        {title}
-      </span>
-      <div className="space-y-2.5">
-        {rows.map(([Icon, label, on], index) => (
-          <div
-            key={label}
-            className="flex items-center gap-3 rounded-none border border-[var(--tk-sketch-ink)] bg-[var(--tk-sketch-paper)] p-2.5 text-[var(--tk-sketch-ink)]"
-          >
-            <span
-              className={cn(
-                "flex size-8 shrink-0 items-center justify-center rounded-none border border-[var(--tk-sketch-ink)] text-[#14224d]",
-                TILES[index]
-              )}
-            >
-              <Icon className="size-4" />
-            </span>
-            <span className="min-w-0 flex-1 truncate text-xs font-medium">
-              {label}
-            </span>
-            <span
-              className={cn(
-                "relative flex h-3.5 w-6 shrink-0 items-center rounded-full border border-[var(--tk-sketch-ink)] px-0.5",
-                on && "justify-end bg-[var(--tk-sketch-ink)]"
-              )}
+      <div className="tk-float">
+        <span className="relative mb-2.5 ml-1.5 block w-fit rounded-sm bg-[var(--tk-sketch-ink)] px-2 py-1 text-xs font-medium text-[var(--tk-sketch-paper)] after:absolute after:top-full after:left-3 after:border-4 after:border-transparent after:border-t-[var(--tk-sketch-ink)]">
+          {title}
+        </span>
+        <div className="space-y-2.5">
+          {rows.map(([Icon, label, on], index) => (
+            <div
+              key={label}
+              className="flex items-center gap-3 rounded-none border border-[var(--tk-sketch-ink)] bg-[var(--tk-sketch-paper)] p-2.5 text-[var(--tk-sketch-ink)]"
             >
               <span
                 className={cn(
-                  "size-2 rounded-full border border-[var(--tk-sketch-ink)]",
-                  on && "bg-[var(--tk-sketch-paper)]"
+                  "flex size-8 shrink-0 items-center justify-center rounded-none border border-[var(--tk-sketch-ink)] text-[#1d293d]",
+                  TILES[index]
                 )}
-              />
-              {index === rows.length - 1 && (
-                <MousePointer2 className="absolute top-2 left-4 size-3.5 fill-current" />
-              )}
-            </span>
-          </div>
-        ))}
+              >
+                <Icon className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                {label}
+              </span>
+              <span
+                className={cn(
+                  "relative flex h-3.5 w-6 shrink-0 items-center rounded-full border border-[var(--tk-sketch-ink)] px-0.5",
+                  on && "justify-end bg-[var(--tk-sketch-ink)]"
+                )}
+              >
+                <span
+                  className={cn(
+                    "size-2 rounded-full border border-[var(--tk-sketch-ink)]",
+                    on && "bg-[var(--tk-sketch-paper)]"
+                  )}
+                />
+                {index === rows.length - 1 && (
+                  <MousePointer2 className="absolute top-2 left-4 size-3.5 fill-current" />
+                )}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   )

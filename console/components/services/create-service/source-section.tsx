@@ -207,7 +207,6 @@ export function SourceSection({
                 onChange={onAccountChange}
                 options={accountOptions}
                 placeholder="Select GitHub account..."
-                searchPlaceholder="Search accounts..."
               />
               <FieldError id="service-account-error" className="text-xs">
                 {errors.selectedAccount}
@@ -220,7 +219,6 @@ export function SourceSection({
                 onChange={onRepoChange}
                 options={repoOptions}
                 placeholder="Select repository..."
-                searchPlaceholder="Search repository..."
               />
               <FieldError id="service-repo-error" className="text-xs">
                 {errors.selectedRepo}

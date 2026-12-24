@@ -17,7 +17,6 @@ interface SearchableSelectProps {
   value: string
   onChange: (value: string) => void
   placeholder?: string
-  searchPlaceholder?: string
   disabled?: boolean
   className?: string
   triggerClassName?: string
@@ -35,7 +34,6 @@ export function SearchableSelect({
   value,
   onChange,
   placeholder = "Select an option...",
-  searchPlaceholder = "Search options...",
   disabled = false,
   className,
   triggerClassName,
@@ -153,7 +151,7 @@ export function SearchableSelect({
                 <Input
                   ref={inputRef}
                   type="text"
-                  placeholder={searchPlaceholder}
+                  placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => {

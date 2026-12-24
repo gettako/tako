@@ -118,7 +118,6 @@ export function MoveServiceDialog({
             placeholder={
               options.length === 0 ? "No other project" : "Choose a project"
             }
-            searchPlaceholder="Search projects"
             disabled={options.length === 0}
             aria-label="Target project"
           />

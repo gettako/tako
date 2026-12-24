@@ -18,6 +18,10 @@ import {
   type ApiChannelInfo,
 } from "@/lib/api"
 import { OtaProgress } from "@/components/settings/ota-progress"
+import {
+  Disclosure,
+  Segmented,
+} from "@/components/settings/update-dialog-parts"
 import { channelMove, channelMoveBlocked } from "@/lib/ota"
 import {
   getChannelInfo,
@@ -264,6 +268,12 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   ]
 
   const commitsBehind = systemVersion?.commitsBehind
+  const incoming = systemVersion?.incoming ?? []
+  const currentVersion = systemVersion?.currentVersion || "unknown"
+  const targetVersion =
+    switchOption?.target?.label ||
+    systemVersion?.latestVersion ||
+    currentVersion
   // The badge says it all when the build is current or a number of commits behind.
   const showsNote =
     systemVersion?.updateStatus !== "up_to_date" && !commitsBehind
@@ -341,7 +351,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               key={id}
               type="button"
               onClick={() => onNavigateToTab?.(id)}
-              className="group min-w-0 space-y-1 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="group min-w-0 space-y-1 text-left outline-none"
             >
               <span className="block font-sans text-xs text-muted-foreground">
                 {label}
@@ -441,122 +451,56 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         </div>
       </div>
 
-      {/* Update dialog */}
       <Dialog open={updateModalOpen} onOpenChange={setUpdateModalOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ArrowUpCircle className="size-4 shrink-0 text-primary" />
-              <span>Update Tako</span>
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Update the master and the agents on the nodes.
+            <DialogTitle>Update Tako</DialogTitle>
+            <DialogDescription>
+              {updateTarget === "all"
+                ? "Takes a database snapshot, then restarts one node at a time, the master last. A node that does not come back is restored and the update stops."
+                : "Restarts Traefik on every node, without checking them one at a time."}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 py-2 text-xs">
-            <div className="flex items-center justify-between border-t border-border pt-3">
-              <div>
-                <span className="block font-mono text-xs text-muted-foreground">
-                  CURRENT VERSION
-                </span>
-                <span className="font-mono font-semibold text-foreground">
-                  {systemVersion?.currentVersion || "unknown"}
-                </span>
-              </div>
-              <span className="font-mono text-xs text-muted-foreground">→</span>
-              <div className="text-right">
-                <span className="block font-mono text-xs text-muted-foreground">
-                  TARGET VERSION
-                </span>
-                <span className="font-mono font-semibold text-primary">
-                  {switchOption?.target?.label ||
-                    systemVersion?.latestVersion ||
-                    systemVersion?.currentVersion ||
-                    "unknown"}
-                </span>
-              </div>
-            </div>
+          <div className="space-y-4">
+            {!ota.running && (
+              <Segmented
+                label="What to update"
+                options={[
+                  { id: "all", label: "Whole cluster" },
+                  { id: "traefik", label: "Traefik" },
+                ]}
+                value={updateTarget}
+                onChange={setUpdateTarget}
+                disabled={isUpdating}
+              />
+            )}
 
-            {/* Target Component Selection */}
-            <div className="space-y-1.5 pb-2">
-              <label className="text-xs font-medium text-foreground">
-                Update Scope
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  {
-                    id: "all" as const,
-                    label: "Whole cluster",
-                    desc: "One node at a time, checked",
-                  },
-                  {
-                    id: "traefik" as const,
-                    label: "Traefik",
-                    desc: "Cluster reverse proxies",
-                  },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={isUpdating}
-                    onClick={() => setUpdateTarget(item.id)}
-                    className={cn(
-                      "flex flex-col items-start border p-2 text-left transition-colors",
-                      updateTarget === item.id
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border bg-muted/20 text-muted-foreground hover:bg-muted/40"
-                    )}
-                  >
-                    <span className="text-xs font-semibold text-foreground">
-                      {item.label}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {item.desc}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {updateTarget === "all" && channelInfo && (
-              <div className="space-y-1.5 pb-2">
-                <span className="block text-xs font-medium text-foreground">
-                  Channel
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  {channelInfo.options.map((option) => {
-                    const selected =
-                      (pickedChannel ?? channelInfo.channel) === option.channel
-                    return (
-                      <button
-                        key={option.channel}
-                        type="button"
-                        aria-pressed={selected}
-                        disabled={isUpdating || ota.running}
-                        onClick={() => {
-                          setPickedChannel(option.channel)
-                          setConfirmSwitch(false)
-                        }}
-                        className={cn(
-                          "border p-2 text-left text-xs font-semibold capitalize transition-colors",
-                          selected
-                            ? "border-primary bg-primary/10 text-primary"
-                            : "border-border bg-muted/20 text-foreground hover:bg-muted/40"
-                        )}
+            {updateTarget === "all" && !ota.running && (
+              <>
+                <p className="font-mono text-sm text-foreground">
+                  {currentVersion}
+                  {targetVersion !== currentVersion && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="text-muted-foreground"
                       >
-                        {option.channel}
-                      </button>
-                    )
-                  })}
-                </div>
+                        {" → "}
+                      </span>
+                      <span className="sr-only"> to </span>
+                      {targetVersion}
+                    </>
+                  )}
+                </p>
+
                 {switchOption && !switchOption.allowed && (
                   <p className="text-xs leading-relaxed text-destructive">
                     {switchOption.reason}
                   </p>
                 )}
                 {switchOption?.allowed && switchOption.requiresConfirmation && (
-                  <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+                  <label className="flex items-start gap-2 text-xs leading-relaxed text-foreground">
                     <Checkbox
                       className="mt-0.5"
                       checked={confirmSwitch}
@@ -565,91 +509,97 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                     <span>{switchOption.reason}</span>
                   </label>
                 )}
-              </div>
-            )}
 
-            <div className="space-y-1.5 border-t border-border pt-3 text-xs">
-              <div className="flex items-center gap-1.5 font-semibold text-primary">
-                <ShieldCheck className="size-3.5 shrink-0" />
-                <span>Snapshot first, checked per node</span>
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                A database snapshot is taken before anything restarts. The
-                whole-cluster update builds the new version while everything
-                keeps running, then restarts agents one at a time and the master
-                last. A node that does not come back on the new build is
-                restored to its previous containers and the update stops there.
-                Traefik is restarted without these checks.
-              </p>
-            </div>
-
-            {updateTarget === "all" &&
-            !switchOption &&
-            systemVersion?.incoming?.length ? (
-              <div className="space-y-1.5">
-                <span className="text-xs font-medium text-foreground">
-                  Coming in (
-                  {systemVersion.commitsBehind ?? systemVersion.incoming.length}
-                  )
-                </span>
-                <ul className="max-h-32 space-y-1 overflow-y-auto border-t border-border pt-3">
-                  {systemVersion.incoming.map((c) => (
-                    <li key={c.sha} className="flex gap-2 text-xs">
-                      <span className="shrink-0 font-mono text-muted-foreground">
-                        {c.sha.slice(0, 7)}
-                      </span>
-                      <span className="min-w-0 break-words text-foreground">
-                        {c.title}
-                      </span>
-                    </li>
-                  ))}
-                  {(systemVersion.commitsBehind ?? 0) >
-                    systemVersion.incoming.length && (
-                    <li className="text-xs text-muted-foreground">
-                      and{" "}
-                      {(systemVersion.commitsBehind ?? 0) -
-                        systemVersion.incoming.length}{" "}
-                      more
-                    </li>
-                  )}
-                </ul>
-              </div>
-            ) : null}
-
-            {updateTarget === "all" && !switchOption && nodes.length > 1 && (
-              <div className="space-y-1.5">
-                <span className="text-xs font-medium text-foreground">
-                  Only these nodes
-                  <span className="font-normal text-muted-foreground">
-                    {" "}
-                    (none selected means every node)
-                  </span>
-                </span>
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  {nodes.map((node) => (
-                    <label
-                      key={node.id}
-                      className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                <div className="border-b border-border">
+                  {!switchOption && incoming.length > 0 && (
+                    <Disclosure
+                      title="What changes"
+                      value={count(commitsBehind ?? incoming.length, "commit")}
                     >
-                      <Checkbox
-                        disabled={isUpdating || ota.running}
-                        checked={otaNodeIds.includes(node.id)}
-                        onChange={(e) =>
-                          setOtaNodeIds((ids) =>
-                            e.target.checked
-                              ? [...ids, node.id]
-                              : ids.filter((id) => id !== node.id)
-                          )
-                        }
-                      />
-                      {node.name}
-                    </label>
-                  ))}
+                      <ul className="max-h-48 space-y-1.5 overflow-y-auto text-xs">
+                        {incoming.map((c) => (
+                          <li key={c.sha} className="flex gap-2">
+                            <span className="shrink-0 font-mono text-muted-foreground">
+                              {c.sha.slice(0, 7)}
+                            </span>
+                            <span className="min-w-0 break-words text-foreground">
+                              {c.title}
+                            </span>
+                          </li>
+                        ))}
+                        {(commitsBehind ?? 0) > incoming.length && (
+                          <li className="text-muted-foreground">
+                            and {(commitsBehind ?? 0) - incoming.length} more
+                          </li>
+                        )}
+                      </ul>
+                    </Disclosure>
+                  )}
+                  {(Boolean(channelInfo?.options.length) ||
+                    nodes.length > 1) && (
+                    <Disclosure
+                      title="Options"
+                      value={[
+                        pickedChannel ?? channelInfo?.channel,
+                        otaNodeIds.length > 0 && !switchOption
+                          ? `${otaNodeIds.length} of ${count(nodes.length, "node")}`
+                          : "all nodes",
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    >
+                      {channelInfo && channelInfo.options.length > 0 && (
+                        <Segmented
+                          label="Channel"
+                          options={channelInfo.options.map(({ channel }) => ({
+                            id: channel,
+                            label: channel === "stable" ? "Stable" : "Nightly",
+                          }))}
+                          value={pickedChannel ?? channelInfo.channel}
+                          onChange={(channel) => {
+                            setPickedChannel(channel)
+                            setConfirmSwitch(false)
+                          }}
+                          disabled={isUpdating}
+                        />
+                      )}
+                      {!switchOption && nodes.length > 1 && (
+                        <fieldset>
+                          <legend className="mb-1 text-xs text-muted-foreground">
+                            Only these nodes
+                          </legend>
+                          <div className="grid max-h-44 grid-cols-1 gap-x-4 overflow-y-auto sm:grid-cols-2">
+                            {nodes.map((node) => (
+                              <label
+                                key={node.id}
+                                className="flex min-h-11 min-w-0 items-center gap-2 text-sm text-foreground sm:min-h-8"
+                              >
+                                <Checkbox
+                                  disabled={isUpdating}
+                                  checked={otaNodeIds.includes(node.id)}
+                                  onChange={(e) =>
+                                    setOtaNodeIds((ids) =>
+                                      e.target.checked
+                                        ? [...ids, node.id]
+                                        : ids.filter((id) => id !== node.id)
+                                    )
+                                  }
+                                />
+                                <span className="truncate" title={node.name}>
+                                  {node.name}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
+                      )}
+                    </Disclosure>
+                  )}
                 </div>
-              </div>
+              </>
             )}
 
-            {ota.run && updateTarget === "all" && (
+            {ota.run && (ota.running || updateTarget === "all") && (
               <OtaProgress run={ota.run} reconnecting={ota.reconnecting} />
             )}
             {otaError && (
@@ -668,7 +618,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             )}
           </div>
 
-          <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
+          <DialogFooter className="gap-2">
             <Button
               type="button"
               variant="outline"
@@ -677,7 +627,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               onClick={() => setUpdateModalOpen(false)}
               className="text-xs"
             >
-              Cancel
+              {ota.running ? "Close" : "Cancel"}
             </Button>
             <Button
               type="button"
@@ -686,7 +636,8 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 isUpdating ||
                 updateDone ||
                 switchBlocked ||
-                (updateTarget === "all" && (ota.running || ota.unknown))
+                ota.running ||
+                (updateTarget === "all" && ota.unknown)
               }
               onClick={handleStartUpdate}
               className="gap-1.5 text-xs"
@@ -694,9 +645,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               {isUpdating ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin" />
-                  <span>Applying Rolling Update...</span>
+                  <span>Starting...</span>
                 </>
-              ) : updateTarget === "all" && ota.running ? (
+              ) : ota.running ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin" />
                   <span>Updating...</span>
@@ -707,7 +658,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   <span>
                     {switchOption
                       ? `Move to ${switchOption.channel}`
-                      : "Start Update"}
+                      : updateTarget === "all" && otaNodeIds.length > 0
+                        ? `Update ${count(otaNodeIds.length, "node")}`
+                        : "Start Update"}
                   </span>
                 </>
               )}

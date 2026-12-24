@@ -50,7 +50,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
     switch (status) {
       case DEPLOYMENT_STEP_STATUS.SUCCESS:
         return (
-          <div className="flex size-3.5 shrink-0 items-center justify-center bg-emerald-500 text-white">
+          <div className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white dark:text-background">
             <Check className="tk-draw size-2.5 stroke-[3]" />
           </div>
         )
@@ -60,7 +60,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
         )
       case DEPLOYMENT_STEP_STATUS.FAILED:
         return (
-          <div className="flex size-3.5 shrink-0 items-center justify-center bg-rose-500 text-white">
+          <div className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white dark:text-background">
             <AlertTriangle className="size-2.5 stroke-[2.5]" />
           </div>
         )
@@ -91,7 +91,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
                 onClick={onClick}
                 aria-label={label}
                 className={cn(
-                  "relative flex h-7 w-full items-center justify-end gap-1.5 overflow-hidden bg-muted px-2 text-right transition-all outline-none select-none focus-visible:ring-1 focus-visible:ring-primary sm:h-8 dark:bg-border",
+                  "relative flex h-7 w-full items-center justify-end gap-1.5 overflow-hidden rounded-lg bg-muted px-2 text-right transition-all outline-none select-none sm:h-8 dark:bg-border",
                   step.status === DEPLOYMENT_STEP_STATUS.PENDING ||
                     step.status === DEPLOYMENT_STEP_STATUS.SKIPPED
                     ? "cursor-default opacity-60"

@@ -190,7 +190,8 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             <Search className="pointer-events-none absolute left-2 size-3 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search logs..."
+              placeholder="Search..."
+              aria-label="Search logs"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               className="h-7 w-full border-border/70 bg-background/80 pr-6 pl-6.5 font-mono text-xs text-foreground placeholder:text-muted-foreground sm:w-44"

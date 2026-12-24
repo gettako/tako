@@ -50,9 +50,10 @@
     0 4px 8px -4px rgb(0 0 0 / 6%), 0 16px 32px -8px rgb(0 0 0 / 16%);
 }
 
-/* Colors from DESIGN.md. Navy is the frame and the primary action; status colors stay apart. */
+/* Colors from DESIGN.md. Slate is the frame and the primary action; status colors stay apart. */
 :root {
   --tk-page: #edf0f3;
+  --tk-strip: #dfe3e8;
   --tk-panel: #ffffff;
   --tk-panel-frame: #f8fafc;
   --tk-surface: #f4f6f9;
@@ -60,39 +61,40 @@
   --tk-line-strong: #cbd2db;
   --tk-fg: #314158;
   --tk-fg-muted: #566379;
-  --tk-primary: #1c398e;
-  --tk-primary-tint: #e9ecf5;
+  --tk-primary: #1d293d;
+  --tk-primary-tint: #e6eaf0;
   --tk-on-primary: #ffffff;
-  --tk-ring: #2563eb;
+  --tk-ring: #1d293d;
   --tk-ok: #2f7050;
   --tk-warn: #8f6200;
   --tk-danger: #b42318;
   --tk-on-danger: #ffffff;
-  --tk-frame: #172e73;
-  --tk-frame-glow: #3f63bd;
+  --tk-frame: #1d293d;
+  --tk-frame-glow: #45556c;
   --tk-ease: cubic-bezier(0.2, 0, 0, 1);
   --tk-dur-base: 180ms;
 }
 
 .dark {
-  --tk-page: #121316;
-  --tk-panel: #1c1d1f;
-  --tk-panel-frame: #17181a;
-  --tk-surface: #28292b;
-  --tk-line: #343537;
-  --tk-line-strong: #4a4b4e;
-  --tk-fg: #f5f6f6;
-  --tk-fg-muted: #a6a7a9;
-  --tk-primary: #8ba4e0;
-  --tk-primary-tint: #262c3b;
-  --tk-on-primary: #0b0b0c;
-  --tk-ring: #8ba4e0;
+  --tk-page: #111a2c;
+  --tk-strip: #1a2438;
+  --tk-panel: #1a2438;
+  --tk-panel-frame: #151e31;
+  --tk-surface: #253149;
+  --tk-line: #2b3750;
+  --tk-line-strong: #45536d;
+  --tk-fg: #f1f5f9;
+  --tk-fg-muted: #a3b0c4;
+  --tk-primary: #cad5e2;
+  --tk-primary-tint: #2a3750;
+  --tk-on-primary: #0f172b;
+  --tk-ring: #cad5e2;
   --tk-ok: #6fb592;
   --tk-warn: #d7a550;
   --tk-danger: #f97066;
-  --tk-on-danger: #0b0b0c;
-  --tk-frame: #0b1226;
-  --tk-frame-glow: #1b2c5e;
+  --tk-on-danger: #0f172b;
+  --tk-frame: #0b1120;
+  --tk-frame-glow: #1d293d;
 }
 
 :root,
@@ -165,14 +167,14 @@
   color: var(--tk-fg);
 }
 
-/* The navy frame around the sheet. It carries .dark for the light logo, and its own colors. */
+/* The slate frame around the sheet. It carries .dark for the light logo, and its own colors. */
 .tk-frame {
   --foreground: #ffffff;
-  --muted-foreground: #d5ddf2;
+  --muted-foreground: #cad5e2;
   --muted: rgb(255 255 255 / 10%);
   --border: rgb(255 255 255 / 14%);
   --primary: #ffffff;
-  --primary-foreground: #172e73;
+  --primary-foreground: #1d293d;
   --ring: #ffffff;
   color: var(--foreground);
 }
@@ -188,10 +190,10 @@
     var(--tk-frame);
 }
 
-/* The mobile menu has .dark inside a light page, and stays navy there. */
+/* The mobile menu has .dark inside a light page, and keeps the light frame there. */
 :root:not(.dark) .tk-frame {
-  --tk-frame: #172e73;
-  --tk-frame-glow: #3f63bd;
+  --tk-frame: #1d293d;
+  --tk-frame-glow: #45556c;
 }
 
 /* Links carry the primary color. */
@@ -199,9 +201,14 @@ a[class*="underline-offset"]:not([class*="text-destructive"]) {
   color: var(--primary);
 }
 
+/* Slate is close to the text color, so a text link keeps its underline. */
+.text-primary[class*="hover:underline"] {
+  text-decoration-line: underline;
+}
+
 /* Outside the layers, so the outline-none of a control does not remove it. */
 :is(a, button, summary, [role="button"], [role="tab"]):focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 1px solid var(--ring);
   outline-offset: 1px;
 }
 
@@ -526,7 +533,7 @@ table .text-sm {
 }
 
 .tk-login-map > :last-child {
-  background: var(--primary);
+  background: #ff552e;
   mask: url("/images/map-dots-indonesia.svg") center / contain no-repeat;
 }
 
@@ -542,7 +549,7 @@ table .text-sm {
   background: radial-gradient(
     closest-side,
     transparent 45%,
-    var(--primary) 78%,
+    #ff552e 78%,
     transparent
   );
   animation: tk-ripple 7s linear infinite;
@@ -596,7 +603,7 @@ table .text-sm {
 
 /* The drawing beside the setup steps: square and flat, with the orange of the logo. */
 .tk-sketch {
-  --tk-sketch-ink: #1c398e;
+  --tk-sketch-ink: #1d293d;
   --tk-sketch-paper: #ffffff;
   --tk-sketch-1: #f8d47f;
   --tk-sketch-2: #f3a27a;
@@ -609,6 +616,36 @@ table .text-sm {
 }
 
 .dark .tk-sketch {
-  --tk-sketch-ink: #b3c4ee;
-  --tk-sketch-paper: #1c1d1f;
+  --tk-sketch-ink: #cad5e2;
+  --tk-sketch-paper: #1a2438;
+}
+
+/* Metrics side by side, with dashed lines between them at any number of columns. */
+.tk-metrics {
+  overflow: clip;
+}
+
+.tk-metrics > * {
+  margin: -1px 0 0 -1px;
+  border: 0 dashed var(--tk-line-strong);
+  border-width: 1px 0 0 1px;
+}
+
+.tk-float {
+  animation: tk-float 4s ease-in-out infinite alternate;
+}
+
+@keyframes tk-float {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-float {
+    animation: none;
+  }
 }

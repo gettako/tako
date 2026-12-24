@@ -456,25 +456,25 @@ export function ProfileSecurityTab() {
                           : "Very Strong"}
                     </span>
                   </div>
-                  <div className="grid h-1.5 w-full grid-cols-4 gap-1.5 overflow-hidden bg-muted/60 dark:bg-border">
+                  <div className="grid h-1.5 w-full grid-cols-4 gap-1.5">
                     <div
-                      className={`h-full transition-all ${
-                        strengthScore >= 1 ? "bg-destructive" : "bg-transparent"
+                      className={`h-full rounded-full ${
+                        strengthScore >= 1 ? "bg-destructive" : "bg-border"
                       }`}
                     />
                     <div
-                      className={`h-full transition-all ${
-                        strengthScore >= 2 ? "bg-amber-500" : "bg-transparent"
+                      className={`h-full rounded-full ${
+                        strengthScore >= 2 ? "bg-amber-500" : "bg-border"
                       }`}
                     />
                     <div
-                      className={`h-full transition-all ${
-                        strengthScore >= 3 ? "bg-emerald-500" : "bg-transparent"
+                      className={`h-full rounded-full ${
+                        strengthScore >= 3 ? "bg-emerald-500" : "bg-border"
                       }`}
                     />
                     <div
-                      className={`h-full transition-all ${
-                        strengthScore >= 4 ? "bg-emerald-500" : "bg-transparent"
+                      className={`h-full rounded-full ${
+                        strengthScore >= 4 ? "bg-emerald-500" : "bg-border"
                       }`}
                     />
                   </div>

@@ -351,7 +351,8 @@ export function LiveAccessLog({
             <Search className="pointer-events-none absolute left-2 size-3 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Filter path, IP, host..."
+              placeholder="Search..."
+              aria-label="Search requests"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="h-6.5 w-full border-border/70 bg-background/80 pr-5 pl-6 font-mono text-[10.5px] text-foreground placeholder:text-muted-foreground sm:h-7 sm:pr-6 sm:pl-6.5 sm:text-xs"
@@ -374,7 +375,6 @@ export function LiveAccessLog({
               value={activeFilterNode}
               onChange={handleSelectNode}
               placeholder="Filter by node..."
-              searchPlaceholder="Search cluster node..."
               size="sm"
             />
           </div>

@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Activity, Maximize2, Pause, Play, RefreshCw } from "lucide-react"
 
+import { Meter } from "@/components/nodes/node-load"
 import { PageHeader } from "@/components/layout/page-header"
 import { ClusterCharts } from "@/components/monitor/cluster-charts"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -99,7 +100,7 @@ export function ClusterMonitorView() {
 
       <div className="space-y-6">
         {/* Cluster Aggregate KPIs */}
-        <div className="grid grid-cols-1 gap-px overflow-hidden border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+        <div className="tk-metrics grid grid-cols-1 border border-border bg-card sm:grid-cols-2 lg:grid-cols-4">
           {/* Total Cluster CPU */}
           <div className="bg-card p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -115,18 +116,8 @@ export function ClusterMonitorView() {
                 {totalCores} Total Cores
               </span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden bg-muted dark:bg-border">
-              <div
-                className={cn(
-                  "h-full transition-all duration-240",
-                  avgCpuPercent > 80
-                    ? "bg-destructive"
-                    : avgCpuPercent > 60
-                      ? "bg-amber-500"
-                      : "bg-muted-foreground"
-                )}
-                style={{ width: `${avgCpuPercent}%` }}
-              />
+            <div className="mt-3">
+              <Meter percent={avgCpuPercent} />
             </div>
             <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
               <span>Aggregated across</span>
@@ -151,18 +142,8 @@ export function ClusterMonitorView() {
                 {totalMemoryGb} GB Capacity
               </span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden bg-muted dark:bg-border">
-              <div
-                className={cn(
-                  "h-full transition-all duration-240",
-                  avgMemoryPercent > 80
-                    ? "bg-destructive"
-                    : avgMemoryPercent > 60
-                      ? "bg-amber-500"
-                      : "bg-muted-foreground"
-                )}
-                style={{ width: `${avgMemoryPercent}%` }}
-              />
+            <div className="mt-3">
+              <Meter percent={avgMemoryPercent} />
             </div>
             <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
               <span>Total Used Approx</span>
@@ -208,9 +189,9 @@ export function ClusterMonitorView() {
                   : "all online"}
               </span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden bg-muted dark:bg-border">
+            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-border">
               <div
-                className="h-full bg-muted-foreground transition-all duration-240"
+                className="h-full rounded-full bg-muted-foreground"
                 style={{
                   width: `${(onlineNodes.length / nodes.length) * 100}%`,
                 }}

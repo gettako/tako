@@ -562,7 +562,6 @@ export function LiveTopologyMap({
             value={selectedNodeId || "all"}
             onChange={(val) => onSelectNode(val === "all" ? null : val)}
             placeholder="Focus node on map..."
-            searchPlaceholder="Search cluster node..."
             size="sm"
           />
         </div>
@@ -874,13 +873,13 @@ export function LiveTopologyMap({
                         animate={{ scale: 3.2, opacity: 0 }}
                         transition={{ duration: 0.7, ease: [0.2, 0, 0, 1] }}
                         style={{ borderColor: r.color }}
-                        className="pointer-events-none absolute size-8 border-2"
+                        className="pointer-events-none absolute size-8 rounded-full border-2"
                       />
                     ))}
                   {/* Radar pulse aura */}
                   <span
                     className={cn(
-                      "absolute size-4 transition-opacity duration-180",
+                      "absolute size-4 rounded-full transition-opacity duration-180",
                       isDead
                         ? "animate-pulse bg-red-500/35 ring-1 ring-red-500/60"
                         : "animate-pulse bg-emerald-500/25 ring-1 ring-emerald-500/50"
@@ -889,7 +888,7 @@ export function LiveTopologyMap({
                   {/* Center glowing beacon dot */}
                   <span
                     className={cn(
-                      "relative size-2.5 border border-background transition-transform duration-120 group-hover:scale-125",
+                      "relative size-2.5 rounded-full border border-background transition-transform duration-120 group-hover:scale-125",
                       isDead ? "bg-red-500" : "bg-emerald-500"
                     )}
                   />
@@ -926,7 +925,7 @@ export function LiveTopologyMap({
                     >
                       <span
                         className={cn(
-                          "size-1.5 shrink-0",
+                          "size-1.5 shrink-0 rounded-full",
                           isDead
                             ? "bg-red-500"
                             : node.status === NODE_STATUS.DEGRADED
@@ -1197,7 +1196,7 @@ export function LiveTopologyMap({
                 const dot = (
                   <span
                     className={cn(
-                      "size-1.5 shrink-0",
+                      "size-1.5 shrink-0 rounded-full",
                       node.status === NODE_STATUS.OFFLINE
                         ? "bg-red-500"
                         : "bg-emerald-500"
@@ -1288,7 +1287,7 @@ export function LiveTopologyMap({
             className="relative z-10 w-full max-w-lg border-x border-t border-border/80 bg-card/98 p-4 pb-6 select-text"
           >
             {/* Top Drag Indicator Handle */}
-            <div className="mx-auto mb-3 h-1.5 w-12 bg-muted-foreground/30" />
+            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted-foreground/30" />
 
             {/* Header */}
             <div className="flex items-start justify-between border-b border-border/70 pb-3">

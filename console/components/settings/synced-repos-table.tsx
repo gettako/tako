@@ -74,7 +74,8 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Filter repositories..."
+              placeholder="Search..."
+              aria-label="Search repositories"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="h-8 w-44 pr-3 pl-8 text-xs sm:w-56"
@@ -90,7 +91,6 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
               onChange={(val) => setSelectedOrg(val)}
               options={orgOptions}
               placeholder="Filter org..."
-              searchPlaceholder="Search organizations..."
             />
           )}
         </div>

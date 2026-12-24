@@ -299,7 +299,6 @@ export function UsersPanel() {
                                 })
                               }
                               options={TABLE_ROLE_OPTIONS}
-                              searchPlaceholder="Filter role..."
                             />
                           )}
                         </td>
@@ -557,7 +556,6 @@ export function UsersPanel() {
                         clearError("inviteRole")
                       }}
                       options={INVITE_ROLE_OPTIONS}
-                      searchPlaceholder="Search role..."
                     />
                     <FieldError id="invite-role-error" className="text-xs">
                       {errors.inviteRole}
@@ -573,7 +571,6 @@ export function UsersPanel() {
                         clearError("inviteExpiryDays")
                       }}
                       options={INVITE_EXPIRY_OPTIONS}
-                      searchPlaceholder="Search expiration..."
                     />
                     <FieldError id="invite-expiry-error" className="text-xs">
                       {errors.inviteExpiryDays}

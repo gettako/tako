@@ -417,10 +417,10 @@ test("service metrics that cannot be read are not shown as zero", async ({
   await page.goto(servicePage)
   await expect(alert(page, `Could not load metrics: ${REASON}`)).toBeVisible()
   await expect(page.getByText("No metrics recorded yet")).toHaveCount(0)
-  await expect(page.getByText("Peak", { exact: true })).toHaveCount(0)
+  await expect(page.getByText(/^peak /)).toHaveCount(0)
   recover()
   await page.getByRole("button", { name: "Retry" }).click()
-  await expect(page.getByText("Peak", { exact: true })).toBeVisible()
+  await expect(page.getByText(/^peak .*%/)).toBeVisible()
 })
 
 test("an access log that cannot be read is not shown as no traffic", async ({

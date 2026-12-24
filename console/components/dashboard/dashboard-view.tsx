@@ -3,14 +3,13 @@
 import * as React from "react"
 import type { Route } from "next"
 import Link from "next/link"
-import { Check, Copy, Server } from "lucide-react"
+import { Server } from "lucide-react"
 
-import { BackupsCard } from "@/components/dashboard/backups-card"
+import { BackupsBar } from "@/components/dashboard/backups-bar"
+import { Timeline, TimelineItem } from "@/components/ui/timeline"
 import { SetupCard } from "@/components/dashboard/setup-card"
-import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
-import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
-import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
-import { Meter, NodeLoad } from "@/components/nodes/node-load"
+import { NodeCard } from "@/components/nodes/node-card"
+import { Meter } from "@/components/nodes/node-load"
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
 import { Button } from "@/components/ui/button"
@@ -19,31 +18,26 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { useAuditLogs } from "@/hooks/use-audit"
 import { useBackupStatus } from "@/hooks/use-settings"
 import { hasBackupProblem } from "@/lib/backup-status"
-import { copyToClipboard } from "@/lib/clipboard"
-import {
-  formatDateTime,
-  formatNodeLocation,
-  sortNodes,
-  sumTotalMemoryGb,
-} from "@/lib/adapters"
+import { formatDateTime, sortNodes, sumTotalMemoryGb } from "@/lib/adapters"
 import { CERTIFICATE_TONE_CLASS, describeCertificate } from "@/lib/certificate"
 import { HEALTH_META, isTrouble } from "@/lib/health-history"
 import { hasFailingContainer } from "@/lib/service-status"
-import { statusDotClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import {
   NODE_STATUS,
   SERVICE_STATUS,
   USER_ROLE,
-  type ClusterNode,
   type ProjectService,
 } from "@/types/platform"
 
-const FLEET_PREVIEW_COUNT = 6
+const FLEET_PREVIEW_COUNT = 4
+const ACTIVITY_COUNT = 20
 
 const CARD = "border border-border bg-card tk-enter"
 const CARD_HEAD =
   "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3"
+
+const ROW_HEAD = "flex h-7 items-center justify-between gap-4"
 
 function formatRelativeTime(timestamp: string): string {
   try {
@@ -110,97 +104,6 @@ function Metric({
         </span>
       )}
     </Link>
-  )
-}
-
-function useCopy(text: string) {
-  const [copied, setCopied] = React.useState(false)
-  const copy = async () => {
-    if (await copyToClipboard(text)) {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    }
-  }
-  return { copied, copy }
-}
-
-function NodeName({ node }: { node: ClusterNode }) {
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <span
-        className={cn("size-2 shrink-0", statusDotClass(node.status))}
-        title={`Node ${node.status}`}
-      />
-      <Link
-        href={`/nodes/${node.id}`}
-        className="truncate text-sm font-medium text-foreground hover:underline"
-      >
-        {node.name}
-      </Link>
-      <span className="text-xs text-muted-foreground">{node.role}</span>
-      <NodeIngressBadge status={node.ingressStatus} />
-      <NodeDrainBadge node={node} />
-    </div>
-  )
-}
-
-function CopyIp({ node }: { node: ClusterNode }) {
-  const { copied, copy } = useCopy(node.ipAddress)
-  return (
-    <button
-      type="button"
-      onClick={() => void copy()}
-      className="inline-flex items-center gap-1 py-1 font-mono text-xs text-muted-foreground hover:text-foreground"
-      aria-label={
-        copied ? "Copied IP address" : `Copy IP address (${node.ipAddress})`
-      }
-    >
-      <span>{node.ipAddress}</span>
-      {copied ? (
-        <Check className="size-3 text-emerald-500" />
-      ) : (
-        <Copy className="size-3" />
-      )}
-    </button>
-  )
-}
-
-function FleetTiles({ nodes }: { nodes: ClusterNode[] }) {
-  return (
-    <ul
-      className={cn(
-        "grid gap-px bg-border",
-        nodes.length > 1 && "md:grid-cols-2"
-      )}
-    >
-      {nodes.map((node) => (
-        <li key={node.id} className="space-y-3 bg-card p-4">
-          <div>
-            <NodeName node={node} />
-            <p className="mt-0.5 truncate pl-4 text-xs text-muted-foreground">
-              {formatNodeLocation(node.location).display}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 pl-4">
-            <CopyIp node={node} />
-            {node.agentConnected ? (
-              <AgentBuildBadge build={node.agentBuild} />
-            ) : (
-              <span className="font-mono text-xs text-destructive">
-                Agent offline, {node.lastHeartbeat || "no heartbeat"}
-              </span>
-            )}
-          </div>
-          <NodeLoad node={node} className="pl-4" />
-          <p className="pl-4 font-mono text-xs text-muted-foreground">
-            {plural(node.servicesCount, "service")}
-          </p>
-        </li>
-      ))}
-      {nodes.length > 1 && nodes.length % 2 === 1 && (
-        <li aria-hidden="true" className="hidden bg-card md:block" />
-      )}
-    </ul>
   )
 }
 
@@ -363,7 +266,7 @@ export function DashboardView() {
   const sortedNodes = React.useMemo(() => sortNodes(nodes), [nodes])
   const previewNodes = sortedNodes.slice(0, FLEET_PREVIEW_COUNT)
 
-  // Recent 7 audit events (newest first, deterministic tie-breaker)
+  // Newest first, with a deterministic tie-breaker
   const recentLogs = React.useMemo(() => {
     return [...auditLogs]
       .sort((a, b) => {
@@ -372,7 +275,7 @@ export function DashboardView() {
         if (diff !== 0 && !Number.isNaN(diff)) return diff
         return b.id.localeCompare(a.id)
       })
-      .slice(0, 7)
+      .slice(0, ACTIVITY_COUNT)
   }, [auditLogs])
 
   const hasData = nodes.length > 0 || projects.length > 0
@@ -492,10 +395,7 @@ export function DashboardView() {
 
       <section
         aria-label="Cluster summary"
-        className={cn(
-          CARD,
-          "grid grid-cols-2 divide-x divide-border overflow-hidden *:even:border-r-0 lg:grid-cols-5 lg:*:even:border-r"
-        )}
+        className={cn(CARD, "tk-metrics grid grid-cols-2 lg:grid-cols-5")}
       >
         <Metric
           href="/nodes"
@@ -538,6 +438,8 @@ export function DashboardView() {
           className="col-span-2 lg:col-span-1"
         />
       </section>
+
+      {hasData && <BackupsBar />}
 
       {!hasData && !isAdmin && (
         <EmptyState
@@ -596,19 +498,20 @@ export function DashboardView() {
 
       {hasTrouble && setupCard}
 
+      {/* The nodes set the height of this row. The activity list fills it and scrolls. */}
       {hasData && (
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <section
             aria-labelledby="fleet-heading"
-            className={cn(CARD, "min-w-0 overflow-hidden lg:col-span-8")}
+            className="flex min-w-0 flex-col gap-3 lg:col-span-8"
           >
-            <div className={CARD_HEAD}>
+            <div className={ROW_HEAD}>
               <h2
                 id="fleet-heading"
-                className="text-sm font-semibold text-foreground"
+                className="text-sm font-medium text-foreground"
               >
                 Nodes{" "}
-                <span className="font-mono text-muted-foreground tabular-nums">
+                <span className="font-normal text-muted-foreground tabular-nums">
                   {nodes.length}
                 </span>
               </h2>
@@ -627,110 +530,89 @@ export function DashboardView() {
                 </Link>
               </div>
             </div>
-
-            {nodes.length > 0 && (
-              <p className="border-b border-border px-4 py-2 font-mono text-xs text-muted-foreground">
-                {[
-                  `${onlineNodes.length} online`,
-                  degradedNodes.length > 0 &&
-                    `${degradedNodes.length} degraded`,
-                  offlineNodes.length > 0 && `${offlineNodes.length} offline`,
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-              </p>
-            )}
-
             {nodes.length > 0 ? (
-              <>
-                <FleetTiles nodes={previewNodes} />
-                {nodes.length > FLEET_PREVIEW_COUNT && (
-                  <div className="border-t border-border px-4 py-2.5">
-                    <Link
-                      href="/nodes"
-                      className="text-sm text-muted-foreground hover:text-foreground"
-                    >
-                      {nodes.length - FLEET_PREVIEW_COUNT} more nodes
-                    </Link>
-                  </div>
+              <div
+                className={cn(
+                  "grid flex-1 gap-4",
+                  previewNodes.length > 1 &&
+                    "md:grid-cols-2 md:[&>:last-child:nth-child(odd)]:col-span-2"
                 )}
-              </>
+              >
+                {previewNodes.map((node) => (
+                  <NodeCard key={node.id} node={node} />
+                ))}
+              </div>
             ) : (
-              <p className="px-4 py-8 text-sm text-muted-foreground">
+              <p
+                className={cn(
+                  CARD,
+                  "flex-1 px-4 py-8 text-sm text-muted-foreground"
+                )}
+              >
                 No nodes connected. Use Connect node to add the first one.
               </p>
             )}
           </section>
 
-          <div className="min-w-0 space-y-6 lg:col-span-4">
-            <BackupsCard />
-            <section aria-labelledby="activity-heading" className={CARD}>
-              <div className={CARD_HEAD}>
-                <h2
-                  id="activity-heading"
-                  className="text-sm font-semibold text-foreground"
-                >
-                  Recent activity
-                </h2>
-                <Link
-                  href="/audit-logs"
-                  className="py-1 text-sm font-medium text-foreground underline underline-offset-4"
-                >
-                  Audit log
-                </Link>
-              </div>
-
-              {recentLogs.length > 0 ? (
-                <ol className="px-4 py-3">
-                  {recentLogs.map((entry, index) => {
-                    const isLast = index === recentLogs.length - 1
-                    return (
-                      <li
+          <section
+            aria-labelledby="activity-heading"
+            className="flex min-w-0 flex-col gap-3 lg:col-span-4"
+          >
+            <div className={ROW_HEAD}>
+              <h2
+                id="activity-heading"
+                className="text-sm font-medium text-foreground"
+              >
+                Recent activity
+              </h2>
+              <Link
+                href="/audit-logs"
+                className="py-1 text-sm font-medium text-foreground underline underline-offset-4"
+              >
+                Audit log
+              </Link>
+            </div>
+            <div className="relative flex-1">
+              <div
+                className={cn(
+                  CARD,
+                  "max-h-96 overflow-y-auto lg:absolute lg:inset-0 lg:max-h-none"
+                )}
+              >
+                {recentLogs.length > 0 ? (
+                  <Timeline className="px-4 pt-4">
+                    {recentLogs.map((entry) => (
+                      <TimelineItem
                         key={entry.id}
-                        className="grid grid-cols-[14px_1fr] gap-3"
-                      >
-                        <div className="flex flex-col items-center">
-                          <span
-                            className={cn(
-                              "mt-1.5 size-1.5 shrink-0",
-                              entry.status === "success"
-                                ? "bg-emerald-500"
-                                : "bg-destructive"
+                        dotClass={
+                          entry.status === "success"
+                            ? "bg-emerald-500"
+                            : "bg-destructive"
+                        }
+                        title={
+                          <>
+                            {entry.action}
+                            {entry.status !== "success" && (
+                              <span className="sr-only">, {entry.status}</span>
                             )}
-                            title={entry.status}
-                          />
-                          {!isLast && (
-                            <span className="mt-1 w-px flex-1 bg-border" />
-                          )}
-                        </div>
-                        <div
-                          className={cn("min-w-0", isLast ? "pb-1" : "pb-4")}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate font-mono text-xs font-medium text-foreground">
-                              {entry.action}
-                            </span>
-                            <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                              {formatRelativeTime(entry.timestamp)}
-                            </span>
-                          </div>
-                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                            {entry.details ||
-                              `${entry.actor.name} on ${entry.target}`}
-                          </p>
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ol>
-              ) : (
-                <p className="px-4 py-8 text-sm text-muted-foreground">
-                  No events recorded yet. Deploys, restarts and setting changes
-                  appear here.
-                </p>
-              )}
-            </section>
-          </div>
+                          </>
+                        }
+                        time={formatRelativeTime(entry.timestamp)}
+                      >
+                        {entry.details ||
+                          `${entry.actor.name} on ${entry.target}`}
+                      </TimelineItem>
+                    ))}
+                  </Timeline>
+                ) : (
+                  <p className="px-4 py-8 text-sm text-muted-foreground">
+                    No events recorded yet. Deploys, restarts and setting
+                    changes appear here.
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
         </div>
       )}
 

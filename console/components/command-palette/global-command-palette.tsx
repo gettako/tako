@@ -49,7 +49,7 @@ export function GlobalCommandPalette() {
       onOpenChange={setOpen}
       title="Search"
       description="Search across projects, services, and nodes, or navigate the console"
-      className="max-w-[calc(100%-2rem)] p-0 sm:max-w-xl"
+      className="max-w-[calc(100%-2rem)] p-0 sm:max-w-2xl"
     >
       <Command>
         <CommandInput
@@ -76,7 +76,7 @@ export function GlobalCommandPalette() {
                 )}
               </div>
               <div className="flex min-w-0 flex-col">
-                <span className="font-medium text-foreground">
+                <span className="text-foreground">
                   Switch to {isDark ? "light" : "dark"} theme
                 </span>
                 <span className="text-xs text-muted-foreground">
@@ -101,9 +101,7 @@ export function GlobalCommandPalette() {
                 <BookOpen className="size-4" />
               </div>
               <div className="flex min-w-0 flex-col">
-                <span className="font-medium text-foreground">
-                  Open documentation
-                </span>
+                <span className="text-foreground">Open documentation</span>
                 <span className="text-xs text-muted-foreground">
                   docs.gettako.dev in a new tab
                 </span>
@@ -122,9 +120,7 @@ export function GlobalCommandPalette() {
                     className="cursor-pointer gap-2.5 py-2"
                   >
                     <item.icon className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="font-medium">
-                      {item.commandLabel ?? item.name}
-                    </span>
+                    <span>{item.commandLabel ?? item.name}</span>
                     <span className="ml-auto font-mono text-xs text-muted-foreground/60">
                       {item.href}
                     </span>

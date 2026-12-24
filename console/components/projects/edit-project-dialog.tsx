@@ -139,7 +139,6 @@ export function EditProjectDialog({
                 onChange={(val) => setEnvironment(val as ProjectEnvironment)}
                 options={ENVIRONMENT_OPTIONS}
                 placeholder="Select environment..."
-                searchPlaceholder="Filter environment..."
               />
             </Field>
           </FieldGroup>

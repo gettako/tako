@@ -560,7 +560,8 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   <Input
                     value={logSearch}
                     onChange={(e) => setLogSearch(e.target.value)}
-                    placeholder="Search logs..."
+                    placeholder="Search..."
+                    aria-label="Search logs"
                     className="h-7 bg-background pl-7 font-mono text-xs placeholder:text-muted-foreground"
                   />
                 </div>

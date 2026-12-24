@@ -788,7 +788,6 @@ export function ServiceVolumeBackupsTab({
                   onChange={setDestinationBucketId}
                   options={bucketOptions}
                   placeholder="Select S3 bucket or local fallback..."
-                  searchPlaceholder="Search buckets..."
                 />
               </Field>
 

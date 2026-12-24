@@ -3,7 +3,6 @@
 import * as React from "react"
 import {
   Check,
-  CheckCircle2,
   Download,
   Eye,
   ScrollText,
@@ -11,7 +10,6 @@ import {
   Server,
   Shield,
   User,
-  XCircle,
 } from "lucide-react"
 
 import { PageHeader } from "@/components/layout/page-header"
@@ -32,6 +30,7 @@ import {
   SearchableSelect,
   type SelectOption,
 } from "@/components/ui/searchable-select"
+import { formatDateTime } from "@/lib/adapters"
 import { useAuditLogs } from "@/hooks/use-audit"
 import { cn } from "@/lib/utils"
 import { AuditLogEntry } from "@/types/platform"
@@ -231,7 +230,8 @@ export function AuditLogsView() {
         <div className="relative">
           <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
           <Input
-            placeholder="Search action, target, actor..."
+            placeholder="Search..."
+            aria-label="Search the audit log"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 text-xs"
@@ -244,7 +244,6 @@ export function AuditLogsView() {
           onChange={(val) => setSelectedCategory(val)}
           options={categoryOptions}
           placeholder="Filter category..."
-          searchPlaceholder="Search categories..."
         />
 
         {/* Actor Type */}
@@ -253,7 +252,6 @@ export function AuditLogsView() {
           onChange={(val) => setSelectedActorType(val)}
           options={actorTypeOptions}
           placeholder="Filter actor..."
-          searchPlaceholder="Search actor types..."
         />
 
         {/* Status */}
@@ -262,7 +260,6 @@ export function AuditLogsView() {
           onChange={(val) => setSelectedStatus(val)}
           options={statusOptions}
           placeholder="Filter status..."
-          searchPlaceholder="Search statuses..."
         />
       </div>
 
@@ -311,13 +308,11 @@ export function AuditLogsView() {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-border tk-label text-muted-foreground">
               <tr>
-                <th className="px-4 py-3">Event & Status</th>
-                <th className="px-4 py-3">Target Resource</th>
+                <th className="px-4 py-3">Event</th>
+                <th className="px-4 py-3">Target</th>
                 <th className="px-4 py-3">Actor</th>
-                <th className="hidden px-4 py-3 md:table-cell">
-                  Summary Details
-                </th>
-                <th className="px-4 py-3 text-right">Timestamp</th>
+                <th className="hidden px-4 py-3 md:table-cell">Details</th>
+                <th className="px-4 py-3 text-right">Time</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -333,50 +328,20 @@ export function AuditLogsView() {
                       className="px-4 py-3"
                       aria-label={`Event: ${entry.action}`}
                     >
-                      <div className="flex items-center gap-2.5">
-                        <div
-                          className={cn(
-                            "flex size-5 shrink-0 items-center justify-center",
-                            isSuccess
-                              ? "bg-emerald-500/10 text-emerald-500"
-                              : "bg-destructive/10 text-destructive"
-                          )}
-                          title={`Status: ${entry.status}`}
+                      <div className="min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedEntry(entry)}
+                          className="block text-left text-sm font-medium text-foreground hover:underline"
                         >
-                          {isSuccess ? (
-                            <CheckCircle2 className="size-3.5" />
-                          ) : (
-                            <XCircle className="size-3.5" />
-                          )}
-                        </div>
-
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedEntry(entry)}
-                              className="text-left font-semibold text-foreground transition-colors hover:text-primary hover:underline"
-                            >
-                              {entry.action}
-                            </button>
-                            <span
-                              className={cn(
-                                "shrink-0 px-1.5 py-0.5 tk-label",
-                                entry.category === "deployment"
-                                  ? "border border-border bg-muted text-primary"
-                                  : entry.category === "node"
-                                    ? "border border-purple-500/20 bg-purple-500/10 text-purple-400"
-                                    : entry.category === "project"
-                                      ? "border border-blue-500/20 bg-blue-500/10 text-blue-400"
-                                      : entry.category === "security"
-                                        ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
-                                        : "border border-amber-500/20 bg-amber-500/10 text-amber-400"
-                              )}
-                            >
-                              {entry.category}
-                            </span>
-                          </div>
-                        </div>
+                          {entry.action}
+                        </button>
+                        <span className="text-muted-foreground capitalize">
+                          {entry.category}
+                        </span>
+                        {!isSuccess && (
+                          <span className="text-destructive">, failed</span>
+                        )}
                       </div>
                     </td>
 
@@ -392,13 +357,13 @@ export function AuditLogsView() {
 
                     {/* Actor */}
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5 font-mono text-xs">
+                      <div className="flex items-center gap-1.5 text-muted-foreground">
                         {entry.actor.type === "user" ? (
-                          <User className="size-3 shrink-0 text-primary" />
+                          <User className="size-3.5 shrink-0" />
                         ) : entry.actor.type === "agent" ? (
-                          <Server className="size-3 shrink-0 text-purple-400" />
+                          <Server className="size-3.5 shrink-0" />
                         ) : (
-                          <Shield className="size-3 shrink-0 text-emerald-400" />
+                          <Shield className="size-3.5 shrink-0" />
                         )}
                         <span
                           className="max-w-[160px] truncate text-foreground"
@@ -424,9 +389,12 @@ export function AuditLogsView() {
                       className="px-4 py-3 text-right"
                       aria-label={`Timestamp: ${entry.timestamp}`}
                     >
-                      <div className="flex items-center justify-end gap-2 font-mono text-xs text-muted-foreground">
-                        <span className="whitespace-nowrap">
-                          {entry.timestamp}
+                      <div className="flex items-center justify-end gap-2 text-muted-foreground tabular-nums">
+                        <span
+                          className="whitespace-nowrap"
+                          title={entry.timestamp}
+                        >
+                          {formatDateTime(entry.timestamp)}
                         </span>
                         <Button
                           size="icon-xs"
