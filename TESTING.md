@@ -38,8 +38,15 @@ public plain-HTTP origin (before this change both fields were absent
 there) and for localhost; no manifest was submitted to GitHub. Not
 tested: a real GitHub App create, install and configure/update
 returning to the console, which needs a test account or organization;
-#399 stays open until that is proven. The console note itself is
-checked separately in a browser. Before that, 2026-12-24 (PR #403,
+#399 stays open until that is proven. The console note itself
+passed a browser check the same evening (20:53 WITA, footer
+`nightly+edca12a`): Settings → Git Providers shows the older-app
+note naming Post installation → Redirect on update with the
+production Setup URL, its "Open app settings" link points at the
+connected app's settings page under its owner organization, a
+Dismiss button is present, and all five connected accounts show as
+Connected with SIOPENHSS first; nothing was dismissed or changed.
+Before that, 2026-12-24 (PR #403,
 `50a2bb3`, on the cluster;
 all five nodes online on `nightly+50a2bb3`, CI green), disposable
 `lt-pr403` project, repository Compose stack, domains and repository
