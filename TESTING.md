@@ -21,6 +21,10 @@ And the console changes after that: the confirmation before every
 delete, the Settings overview, the profile page, the menus on the
 project page, and the rule that the last admin stays an admin. Browser
 tests with a mocked API and server tests only.
+And the console redesign: the new look on every page in light and dark
+and at phone width, the setup card, `/live` with the log under the map,
+the topology, the Git accounts and the Update Tako dialog. Browser
+tests with a mocked API only.
 Latest partial pass: 2026-12-24 (PR #404, `edca12a`, on the cluster;
 CI green on main, manual snapshot `snap-1798116555312` first, then the
 whole cluster updated by OTA from `50a2bb3`, run `ota-1798116567489`
