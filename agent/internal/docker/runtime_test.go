@@ -64,3 +64,22 @@ func TestApplyRuntimeReportsWhereTheContainerIsReached(t *testing.T) {
 		t.Fatalf("stable host %q", got.StableHost)
 	}
 }
+
+// #401: the console offers these as the target of a domain.
+func TestApplyRuntimeReportsTheComposeServiceAndItsPorts(t *testing.T) {
+	ins := inspectOf(0, container.State{})
+	ins.Config = &container.Config{
+		Labels:       map[string]string{"com.docker.compose.project": "tako-app-league", "com.docker.compose.service": "app"},
+		ExposedPorts: nat.PortSet{"8000/tcp": {}, "80/tcp": {}, "443/udp": {}},
+	}
+	got := &takov1.ContainerTelemetry{}
+	applyRuntime(got, ins)
+	if got.ComposeService != "app" || !slices.Equal(got.ExposedPorts, []int32{80, 8000}) {
+		t.Fatalf("unexpected telemetry: %+v", got)
+	}
+	ins.Config.Labels["com.docker.compose.project"] = "someone-else"
+	got = &takov1.ContainerTelemetry{}
+	if applyRuntime(got, ins); got.ComposeService != "" || got.ExposedPorts != nil {
+		t.Fatalf("a container outside Tako was reported: %+v", got)
+	}
+}

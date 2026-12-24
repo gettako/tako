@@ -92,8 +92,12 @@ type ContainerRuntime struct {
 	FinishedAt   string `json:"finishedAt,omitempty"`
 	OOMKilled    bool   `json:"oomKilled"`
 	// StableHost and PublishedPorts are where the container can be reached, as the agent found it.
-	StableHost     string    `json:"-"`
-	PublishedPorts []string  `json:"-"`
+	StableHost     string   `json:"-"`
+	PublishedPorts []string `json:"-"`
+	// ComposeService is the service of the compose file this container runs, ExposedPorts where it
+	// listens.
+	ComposeService string    `json:"-"`
+	ExposedPorts   []int32   `json:"-"`
 	seen           time.Time `json:"-"`
 }
 
@@ -174,6 +178,8 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 			OOMKilled:      c.GetOomKilled(),
 			StableHost:     c.GetStableHost(),
 			PublishedPorts: c.GetPublishedPorts(),
+			ComposeService: c.GetComposeService(),
+			ExposedPorts:   c.GetExposedPorts(),
 			seen:           now,
 		}
 
