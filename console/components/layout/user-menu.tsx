@@ -101,13 +101,6 @@ export function UserMenu() {
                 )}
               </div>
             </div>
-            {currentUser?.role && (
-              <div className="mt-2">
-                <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-primary capitalize">
-                  {currentUser.role}
-                </span>
-              </div>
-            )}
           </div>
 
           {/* Navigation Links */}
