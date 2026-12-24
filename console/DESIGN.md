@@ -144,7 +144,7 @@ The visual direction draws from the iconic Japanese Tako (octopus) vermilion cor
 
 ## Colors
 
-Light is pure white with warm neutrals; dark is slate. Tako terracotta is used sparingly: the primary button, the active menu marker, links and the focus ring. It never fills large areas.
+Light is pure white with warm neutrals; dark is slate. Tako terracotta is used sparingly: the primary button, the active menu marker, links and the border of a focused control. It never fills large areas.
 
 - **Light:** background and cards `#ffffff`, text `#171412`, muted text `#6b625c`, border `#e7dfda`, hover and table header surface `#faf7f5`.
 - **Dark:** background `#020617` (slate-950), cards and panels `#0f172a` (slate-900), border `#1e293b` (slate-800), text `#f1f5f9`, muted text `#94a3b8`.
@@ -199,7 +199,7 @@ The system provides consistent token definitions for atomic UI primitives integr
 - **Button Primary (`button-primary`):** Tako terracotta background with high-contrast text, 40px height, 12px horizontal padding, and square corners.
 - **Button Secondary (`button-secondary`):** Muted slate/surface background with neutral foreground, ideal for cancellation, secondary navigation, and filter toggles.
 - **Button Destructive (`button-destructive`):** Deep crimson action surface for deleting nodes, dropping tokens, or terminating agent tunnels.
-- **Input Field (`input-field`):** Dark/light adaptable surface with visible 1px borders, explicit focus rings (`outline-ring/50`), and consistent 40px height for keyboard navigation.
+- **Input Field (`input-field`):** Dark/light adaptable surface with visible 1px borders, a focus state that changes the border color to `ring` without making it thicker, and consistent 40px height for keyboard navigation.
 - **Telemetry Badge (`telemetry-badge`):** Compact status chip with emerald text for live heartbeat verification, latency reporting, and operational readiness.
 - **Card Panel (`card-panel`):** Primary elevated container for metrics, geographic maps, and telemetry lists.
 - **Divider (`divider`):** 1px structural boundary marker separating headers, rows, and navigation sections.
