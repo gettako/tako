@@ -69,6 +69,28 @@ func TestGitHubAppAPI(t *testing.T) {
 		}
 	})
 
+	// #399: whatever the origin, an app that has a setup URL also returns after an update.
+	t.Run("Manifest Return Per Origin", func(t *testing.T) {
+		for base, want := range map[string]string{
+			"https://tako.example.com/": "https://tako.example.com/settings?tab=git&setup_action=installed",
+			"http://localhost:3000":     "http://localhost:3000/settings?tab=git&setup_action=installed",
+			"http://203.0.113.7:3000":   "",
+		} {
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/github/manifest?baseUrl="+base, nil))
+			var m struct {
+				SetupURL      string `json:"setup_url"`
+				SetupOnUpdate bool   `json:"setup_on_update"`
+			}
+			if err := json.NewDecoder(rec.Body).Decode(&m); err != nil {
+				t.Fatal(err)
+			}
+			if m.SetupURL != want || m.SetupOnUpdate != (want != "") {
+				t.Errorf("%s: setup_url %q, setup_on_update %v", base, m.SetupURL, m.SetupOnUpdate)
+			}
+		}
+	})
+
 	// 2. GET /api/v1/github/app (Initially disconnected)
 	t.Run("Initially Disconnected", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/github/app", nil)

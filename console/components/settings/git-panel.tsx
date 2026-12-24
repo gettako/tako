@@ -17,7 +17,7 @@ import {
 } from "@/components/settings/git-connect-modal"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { SyncedReposTable } from "@/components/settings/synced-repos-table"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { usePlatformData } from "@/context/platform-data-context"
+import { STORAGE_KEYS } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { type GitProviderConfig } from "@/types/platform"
 
@@ -87,6 +88,16 @@ export function GitPanel() {
       (prov.connectionType === "app" || prov.id.startsWith("git-gh-"))
   )
 
+  const [returnNoteHidden, setReturnNoteHidden] = React.useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.localStorage.getItem(STORAGE_KEYS.GITHUB_RETURN_NOTE) === "hidden"
+  )
+  const hideReturnNote = React.useCallback(() => {
+    window.localStorage.setItem(STORAGE_KEYS.GITHUB_RETURN_NOTE, "hidden")
+    setReturnNoteHidden(true)
+  }, [])
+
   // Handle GitHub App redirect with code parameter or setup_action/installation_id
   React.useEffect(() => {
     if (typeof window === "undefined") return
@@ -97,6 +108,8 @@ export function GitPanel() {
     const installationId = params.get("installation_id")
 
     if (setupAction === "installed" || installationId) {
+      // Only an app with Redirect on update returns here after a change.
+      if (params.getAll("setup_action").includes("update")) hideReturnNote()
       void runSync().then((synced) => {
         if (!synced) return
         setSetupSuccessMessage("GitHub App installed. Repositories are synced.")
@@ -115,13 +128,11 @@ export function GitPanel() {
         dropUrlParams("code", "setup", "state")
         completeGitHubAppSetup(code, params.get("state"))
           .then((app: any) => {
-            const installUrl = app?.installUrl
             setSetupSuccessMessage(
               "GitHub App created. Next, install it on your account or organization."
             )
-            if (installUrl) {
-              window.open(installUrl, "_blank")
-            }
+            // Browsers block a new tab that no click asked for, so go there in this one.
+            if (app?.installUrl) window.location.assign(app.installUrl)
           })
           .catch((err: unknown) => {
             setSetupErrorMessage(
@@ -137,7 +148,17 @@ export function GitPanel() {
       }, 0)
       return () => clearTimeout(timer)
     }
-  }, [completeGitHubAppSetup, runSync])
+  }, [completeGitHubAppSetup, runSync, hideReturnNote])
+
+  // Accounts stored by an older server have no settings link until the next sync.
+  const lacksSettingsLink = Boolean(
+    primaryAppProvider && !primaryAppProvider.appSettingsUrl
+  )
+  React.useEffect(() => {
+    if (!lacksSettingsLink) return
+    const timer = setTimeout(() => void runSync(), 0)
+    return () => clearTimeout(timer)
+  }, [lacksSettingsLink, runSync])
 
   // Auto-sync when window regains focus (e.g., returning from GitHub App installation in another tab)
   React.useEffect(() => {
@@ -387,6 +408,49 @@ export function GitPanel() {
           ))}
         </div>
       </div>
+
+      {primaryAppProvider?.appSettingsUrl &&
+        !primaryAppProvider.setupOnUpdate &&
+        !returnNoteHidden && (
+          <div className="flex flex-col items-start justify-between gap-3 border border-border p-3.5 text-xs text-muted-foreground sm:flex-row">
+            <div className="min-w-0 space-y-1.5">
+              <p className="font-medium text-foreground">
+                GitHub shows an error page after you change an installation?
+              </p>
+              <p>
+                This GitHub App may be missing the setting that brings you back
+                to Tako. Open its settings on GitHub, go to Post installation,
+                select Redirect on update, and save. The Setup URL there must
+                be:
+              </p>
+              <code className="block break-all text-foreground">
+                {`${window.location.origin}/settings?tab=git&setup_action=installed`}
+              </code>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <a
+                href={primaryAppProvider.appSettingsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "xs" })
+                )}
+              >
+                <ExternalLink className="size-3" />
+                <span>Open app settings</span>
+              </a>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="text-xs"
+                onClick={hideReturnNote}
+              >
+                Dismiss
+              </Button>
+            </div>
+          </div>
+        )}
 
       {/* Reminder banner if app is connected but 0 repos synced */}
       {hasConnectedProviders && syncedRepos.length === 0 && !syncError && (
