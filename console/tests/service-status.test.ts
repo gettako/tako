@@ -30,6 +30,26 @@ const svc = (over: Record<string, unknown>) =>
     ...over,
   }) as Parameters<typeof serviceStatusReason>[0]
 
+const ago = (minutes: number) =>
+  new Date(Date.now() - minutes * 60_000).toISOString()
+
+const runtime = (over: object) => ({
+  name: "web",
+  state: "running",
+  restartCount: 0,
+  exitCode: 0,
+  oomKilled: false,
+  ...over,
+})
+
+/** Up for an hour, exited with 0 two minutes ago, and back at once. */
+const recycled = runtime({
+  name: "worker",
+  restartCount: 160,
+  finishedAt: ago(2),
+  startedAt: ago(2),
+})
+
 describe("serviceStatusReason", () => {
   it("reports a restarting container and a failing health check", () => {
     expect(
@@ -44,28 +64,58 @@ describe("serviceStatusReason", () => {
     expect(serviceStatusReason(svc({}), nodes)).toBeNull()
   })
 
-  it("flags a recent or repeated restart and names the worst container", () => {
-    const ago = (minutes: number) =>
-      new Date(Date.now() - minutes * 60_000).toISOString()
-    const container = (name: string, restartCount: number, exited: number) => ({
-      name,
-      restartCount,
-      exitCode: 1,
-      oomKilled: false,
-      finishedAt: ago(exited),
-    })
-    const reason = (...containerRuntime: ReturnType<typeof container>[]) =>
+  // #402
+  it("flags a recent or repeated crash without Docker's lifetime count", () => {
+    const reason = (...containerRuntime: ReturnType<typeof runtime>[]) =>
       serviceStatusReason(svc({ containerRuntime }), nodes)
+    const crash = (name: string, restartCount: number, exited: number) =>
+      runtime({ name, restartCount, exitCode: 1, finishedAt: ago(exited) })
 
-    expect(reason(container("web", 1, 5))).toBe(
-      "Restarted once, last exit 5m ago"
+    expect(reason(crash("web", 1, 5))).toBe("Restarted, exit code 1, 5m ago")
+    expect(reason(runtime({}), crash("worker", 9, 120))).toBe(
+      "worker restarted, exit code 1, 2h ago"
     )
-    expect(reason(container("web", 1, 5), container("worker", 9, 120))).toBe(
-      "worker restarted 9 times, last exit 2h ago"
+    expect(reason(crash("web", 90, 120), crash("worker", 1, 5))).toBe(
+      "worker restarted, exit code 1, 5m ago"
     )
-    expect(reason(container("web", 1, 120))).toBeNull()
-    expect(reason(container("web", 9, 60 * 48))).toBeNull()
-    expect(reason(container("web", 0, 5))).toBeNull()
+    expect(
+      reason(
+        runtime({
+          restartCount: 1,
+          exitCode: 137,
+          oomKilled: true,
+          finishedAt: ago(5),
+        })
+      )
+    ).toBe("Restarted, out of memory, 5m ago")
+    expect(reason(crash("web", 1, 120))).toBeNull()
+    expect(reason(crash("web", 9, 60 * 48))).toBeNull()
+    expect(reason(crash("web", 0, 5))).toBeNull()
+  })
+
+  // #402
+  it("says nothing about a worker that recycles itself every hour", () => {
+    for (const health of [undefined, { state: "running", at: ago(2) }]) {
+      const service = svc({ health, containerRuntime: [runtime({}), recycled] })
+      expect(serviceStatusReason(service, nodes)).toBeNull()
+      expect(hasFailingContainer(service)).toBe(false)
+    }
+  })
+
+  // #402
+  it("repeats the crash loop the health history reports", () => {
+    const service = svc({
+      health: {
+        state: "restarting",
+        detail: "worker keeps restarting, exit code 0",
+        at: ago(1),
+      },
+      containerRuntime: [runtime({}), recycled],
+    })
+    expect(serviceStatusReason(service, nodes)).toBe(
+      "worker keeps restarting, exit code 0"
+    )
+    expect(hasFailingContainer(service)).toBe(true)
   })
 
   it("names an offline node first", () => {
@@ -122,33 +172,21 @@ describe("serviceStatusReason", () => {
 })
 
 describe("hasFailingContainer", () => {
-  const container = (over: object) => ({
-    name: "web",
-    restartCount: 0,
-    exitCode: 0,
-    oomKilled: false,
-    ...over,
-  })
-  const ago = (minutes: number) =>
-    new Date(Date.now() - minutes * 60_000).toISOString()
-
   it("notices one failing container among healthy ones", () => {
-    const among = (over: object) =>
+    const among = (over: object, health?: object) =>
       hasFailingContainer(
-        svc({ containerRuntime: [container({}), container(over)] })
+        svc({ health, containerRuntime: [runtime({}), runtime(over)] })
       )
     expect(among({ state: "restarting" })).toBe(true)
     expect(among({ health: "unhealthy" })).toBe(true)
-    // Up for a moment between two crashes.
-    expect(
-      among({ state: "running", restartCount: 100, finishedAt: ago(1) })
-    ).toBe(true)
-    expect(
-      among({ state: "running", restartCount: 100, finishedAt: ago(30) })
-    ).toBe(false)
-    expect(
-      among({ state: "running", restartCount: 1, finishedAt: ago(1) })
-    ).toBe(false)
+    // Up for a moment between two crashes, before the server has an opinion.
+    const crash = { restartCount: 100, exitCode: 1, finishedAt: ago(1) }
+    expect(among(crash)).toBe(true)
+    expect(among({ ...crash, finishedAt: ago(30) })).toBe(false)
+    expect(among({ ...crash, restartCount: 1 })).toBe(false)
+    // #402: once it has one, the server decides.
+    expect(among(crash, { state: "restarting", at: ago(1) })).toBe(true)
+    expect(among(crash, { state: "running", at: ago(90) })).toBe(false)
   })
 
   it("leaves out services that are not meant to run or already count as failed", () => {

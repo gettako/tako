@@ -10,39 +10,53 @@ import {
 
 const HOUR_MS = 60 * 60 * 1000
 
+type Runtime = NonNullable<ProjectService["containerRuntime"]>[number]
+
+/** Whether the last run ended in an error. A worker that recycles itself exits with 0. */
+const crashed = (c: Runtime) => c.exitCode !== 0 || c.oomKilled
+
 /**
- * Names the container that restarted most, if a restart is recent (last hour) or one of several in
- * the last day. Docker's count never resets, so an old restart alone is not worth a flag.
+ * Says which container keeps restarting, or crashed in the last hour, or did so repeatedly in the
+ * last day. Docker's count covers the whole life of a container, so it is not shown.
  */
 function restartReason(
-  containers: ProjectService["containerRuntime"]
+  service: Pick<ProjectService, "containerRuntime" | "health">
 ): string | null {
-  const flagged = (containers ?? [])
+  if (service.health?.state === "restarting") {
+    return service.health.detail || "Container keeps restarting"
+  }
+  const containers = service.containerRuntime ?? []
+  const exitedAt = (c: Runtime) => new Date(c.finishedAt ?? 0).getTime()
+  const latest = containers
     .filter((c) => {
-      if (c.restartCount < 1 || !c.finishedAt) return false
-      const age = Date.now() - new Date(c.finishedAt).getTime()
+      if (c.restartCount < 1 || !c.finishedAt || !crashed(c)) return false
+      const age = Date.now() - exitedAt(c)
       return age < HOUR_MS || (c.restartCount >= 3 && age < 24 * HOUR_MS)
     })
-    .sort((a, b) => b.restartCount - a.restartCount)
-  if (flagged.length === 0) return null
+    .sort((a, b) => exitedAt(b) - exitedAt(a))[0]
+  if (!latest) return null
 
-  const worst = flagged[0]
   const subject =
-    (containers?.length ?? 0) > 1 ? `${worst.name} restarted` : "Restarted"
-  const times =
-    worst.restartCount === 1 ? "once" : `${worst.restartCount} times`
-  return `${subject} ${times}, last exit ${formatRelativeTime(worst.finishedAt)}`
+    containers.length > 1 ? `${latest.name} restarted` : "Restarted"
+  const cause = latest.oomKilled
+    ? "out of memory"
+    : `exit code ${latest.exitCode}`
+  return `${subject}, ${cause}, ${formatRelativeTime(latest.finishedAt)}`
 }
 
 /**
  * Whether a service that should run has a container that does not: it is restarting or fails its
- * health check. Between two restarts a crashing container reads as running, so one that keeps
- * restarting still counts for a while after its last exit.
+ * health check. Between two restarts a crashing container reads as running, so the server's
+ * health decides on a crash loop. It has none in its first minutes; the last exit stands in then.
  */
 export function hasFailingContainer(
   service: Pick<
     ProjectService,
-    "status" | "containerState" | "containerHealth" | "containerRuntime"
+    | "status"
+    | "containerState"
+    | "containerHealth"
+    | "containerRuntime"
+    | "health"
   >
 ): boolean {
   if (service.status !== SERVICE_STATUS.RUNNING) return false
@@ -50,10 +64,13 @@ export function hasFailingContainer(
     state === "restarting" || health === "unhealthy"
   return (
     failing(service.containerState, service.containerHealth) ||
+    service.health?.state === "restarting" ||
     (service.containerRuntime ?? []).some(
       (c) =>
         failing(c.state, c.health) ||
-        (c.restartCount >= 3 &&
+        (!service.health &&
+          crashed(c) &&
+          c.restartCount >= 3 &&
           !!c.finishedAt &&
           Date.now() - new Date(c.finishedAt).getTime() < 5 * 60 * 1000)
     )
@@ -74,6 +91,7 @@ export function serviceStatusReason(
     | "containerState"
     | "containerHealth"
     | "containerRuntime"
+    | "health"
   >,
   nodes: Pick<ClusterNode, "id" | "name" | "status">[]
 ): string | null {
@@ -105,5 +123,5 @@ export function serviceStatusReason(
   if (service.oomKills) {
     return `Out of memory ${service.oomKills} ${service.oomKills === 1 ? "time" : "times"} in the last 24 hours`
   }
-  return restartReason(service.containerRuntime)
+  return restartReason(service)
 }
