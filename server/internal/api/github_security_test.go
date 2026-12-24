@@ -418,13 +418,21 @@ func TestProvidersSayWhetherGitHubReturnsAfterAnUpdate(t *testing.T) {
 		return providers[0]
 	}
 	r.connect()
-	if p := provider(); p["setupOnUpdate"] != false || p["appSettingsUrl"] != "https://github.com/settings/apps/tako-x" {
-		t.Errorf("app without the setting = %v", p)
-	}
-	if code, body := r.call(http.MethodPost, "/api/v1/github/manifest/convert", `{"code":"real-code","setupOnUpdate":true}`); code != http.StatusCreated {
-		t.Fatalf("connect = %d %s", code, body)
-	}
 	if p := provider(); p["setupOnUpdate"] != true {
-		t.Errorf("app with the setting = %v", p)
+		t.Errorf("app from the current manifest = %v", p)
+	}
+
+	// An app that was connected before Tako stored this.
+	var stored map[string]any
+	if err := json.Unmarshal([]byte(r.setting("github_app_config")), &stored); err != nil {
+		t.Fatal(err)
+	}
+	delete(stored, "setupOnUpdate")
+	old, _ := json.Marshal(stored)
+	if _, err := r.orch.Queries().SetSetting(context.Background(), db.SetSettingParams{Key: "github_app_config", Value: string(old)}); err != nil {
+		t.Fatal(err)
+	}
+	if p := provider(); p["setupOnUpdate"] != false || p["appSettingsUrl"] != "https://github.com/settings/apps/tako-x" {
+		t.Errorf("older app = %v", p)
 	}
 }

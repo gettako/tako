@@ -4732,9 +4732,6 @@ paths:
               properties:
                 code:
                   type: string
-                setupOnUpdate:
-                  type: boolean
-                  description: The setup_on_update of the manifest the app was created with
       responses:
         '201':
           description: GitHub App configured, without its secrets

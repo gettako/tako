@@ -295,7 +295,7 @@ test("a new GitHub App is created, installed and changed without a manual step",
   await dialog.getByRole("button", { name: "Personal Account" }).click()
   await dialog.locator("button[type=submit]").click()
   await backInTako()
-  expect(converted).toEqual({ code: "good-code", setupOnUpdate: true })
+  expect(converted).toEqual({ code: "good-code" })
   expect(page.context().pages()).toHaveLength(1)
 
   // The same organization again: GitHub calls this an update.
