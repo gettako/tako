@@ -3,9 +3,22 @@ title: "Nodes"
 description: "Add, re-enroll, rename and remove agent nodes."
 ---
 
+The **Topology** view of the **Nodes** page shows the master, its workers and the services on each of them:
+
+<img
+  className="block dark:hidden"
+  src="/images/topology-light.png"
+  alt="The topology of a cluster: the master on the left, the workers on the right, with the services of each node"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/topology-dark.png"
+  alt="The topology of a cluster: the master on the left, the workers on the right, with the services of each node"
+/>
+
 ## Add an agent node
 
-Open **Nodes → Add Node** and run the command on the new server:
+Open **Nodes → Connect node** and run the command on the new server:
 
 ```bash
 curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent \
@@ -43,7 +56,7 @@ Uninstalling works the same as for any agent node.
 
 ## Re-enroll a node
 
-A node that lost its state (`/tmp/tako-agent.json` by default) or whose certificate is no longer accepted needs a fresh token. Generate one in **Nodes → Add Node** and run the install command again on that machine. The agent enrolls with the new token and keeps working.
+A node that lost its state (`/tmp/tako-agent.json` by default) or whose certificate is no longer accepted needs a fresh token. Generate one in **Nodes → Connect node** and run the install command again on that machine. The agent enrolls with the new token and keeps working.
 
 Certificates renew automatically at two thirds of their 90 days, as long as the node is online. A node that stayed offline past expiry must be re-enrolled.
 

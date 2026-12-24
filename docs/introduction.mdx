@@ -12,6 +12,19 @@ Tako is early and actively developed (pre-1.0). Expect breaking changes
 between updates, and take a [snapshot](/guides/backups) before
 upgrading.
 
+<img
+  className="block dark:hidden"
+  src="/images/dashboard-light.png"
+  alt="The dashboard of the console with the state of the cluster, its nodes and the recent activity"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/dashboard-dark.png"
+  alt="The dashboard of the console with the state of the cluster, its nodes and the recent activity"
+/>
+
+The picture shows a real cluster. Addresses, domains and some names are hidden.
+
 ## How it differs
 
 Most self-hosted PaaS tools manage servers over SSH: every agent node needs
@@ -36,11 +49,11 @@ other way around.
 
 ## Components
 
-| Component | What it does |
-| :--- | :--- |
-| `tako-server` | Go master: REST API (`:8080`), gRPC server for agents (`:50051`), SQLite state, scheduler |
-| `tako-agent` | Go agent on every node: talks to the local Docker engine, writes Traefik routes, streams logs and metrics |
-| `tako-console` | Next.js operator interface (`:3000`), proxies `/api/v1` to the server |
+| Component      | What it does                                                                                              |
+| :------------- | :-------------------------------------------------------------------------------------------------------- |
+| `tako-server`  | Go master: REST API (`:8080`), gRPC server for agents (`:50051`), SQLite state, scheduler                 |
+| `tako-agent`   | Go agent on every node: talks to the local Docker engine, writes Traefik routes, streams logs and metrics |
+| `tako-console` | Next.js operator interface (`:3000`), proxies `/api/v1` to the server                                     |
 
 ## What you can do with it
 
