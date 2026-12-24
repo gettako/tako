@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/ui/flag"
 import { OsIcon } from "@/components/ui/os-icon"
 import {
-  NodeActionsMenu,
+  NodeActionButtons,
   type NodeActions,
 } from "@/components/nodes/node-actions-menu"
 import { Meter } from "@/components/nodes/node-load"
@@ -75,7 +75,7 @@ export function NodeTable({
             <th className="px-2.5 py-3">Memory</th>
             <th className="px-2.5 py-3">Disk</th>
             <th className="px-2.5 py-3">Containers</th>
-            {actions && <th className="px-2.5 py-3 text-right">Actions</th>}
+            {actions && <th className="px-2.5 py-3">Actions</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -256,8 +256,8 @@ export function NodeTable({
                 </td>
 
                 {actions && (
-                  <td className="px-2.5 py-3 text-right">
-                    <NodeActionsMenu
+                  <td className="px-2.5 py-3">
+                    <NodeActionButtons
                       {...actions}
                       node={node}
                       busy={isBusy(node.id)}

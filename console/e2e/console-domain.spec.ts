@@ -85,7 +85,7 @@ test("verifying another domain does not save it", async ({ page }) => {
 
   await page.goto("/settings")
   await expect(
-    page.getByRole("button", { name: "Configure Cluster Domain" })
+    page.getByRole("button", { name: "Domain old.example.com" })
   ).toContainText("old.example.com")
 })
 

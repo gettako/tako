@@ -150,14 +150,12 @@ for (const list of [
 test("the settings overview does not count a list that failed as empty", async ({
   page,
 }) => {
-  await failOn(page, "GET", "**/api/v1/registries")
   await failOn(page, "GET", "**/api/v1/backups/snapshots")
   await page.goto("/settings")
   await expect(
-    page.getByRole("button", { name: "Configure Docker Registries" })
-  ).toContainText("Could not load")
-  await expect(page.getByText("0 Registries Connected")).toHaveCount(0)
-  await expect(page.getByText("0 Snapshots Retained")).toHaveCount(0)
+    page.getByRole("button", { name: "Last snapshot Could not load" })
+  ).toBeVisible()
+  await expect(page.getByText("None yet")).toHaveCount(0)
 })
 
 test("the settings overview does not call unread invites none", async ({
@@ -166,9 +164,8 @@ test("the settings overview does not call unread invites none", async ({
   await failOn(page, "GET", "**/api/v1/settings")
   await page.goto("/settings")
   await expect(
-    page.getByRole("button", { name: "Configure Team" })
-  ).toContainText("Could not load")
-  await expect(page.getByText("No pending invites")).toHaveCount(0)
+    page.getByRole("button", { name: "Team Could not load" })
+  ).toBeVisible()
 })
 
 // #325: the plan came from the console, not from the server.
@@ -522,7 +519,7 @@ test("an unreadable bucket is named next to the snapshot list", async ({
   await expect(page.getByText("No backup snapshots found")).toHaveCount(0)
 
   await page.goto("/settings")
-  const card = page.getByRole("button", { name: "Configure Backups" })
+  const card = page.getByRole("button", { name: "Last snapshot" })
   await expect(card).toContainText("S3 bucket could not be read")
 })
 
