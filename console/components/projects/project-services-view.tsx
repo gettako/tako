@@ -171,27 +171,18 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
             {project.environment}
           </span>
         }
+        secondaryInMenu
         secondary={[
           {
-            label: "Edit Project",
+            label: "Edit project",
             icon: Pencil,
             onClick: () => setEditDialogOpen(true),
-            title: "Edit project",
           },
           {
-            label: "Delete Project",
+            label: "Delete project",
             icon: Trash2,
             onClick: () => setDeleteDialogOpen(true),
-            title:
-              projectServices.length > 0
-                ? "Cannot delete project with active services"
-                : "Delete project",
-            className: cn(
-              "transition-colors",
-              projectServices.length > 0
-                ? "text-muted-foreground/70 hover:text-amber-500"
-                : "text-destructive hover:bg-destructive/10 hover:text-destructive"
-            ),
+            destructive: true,
           },
         ]}
         primarySlot={

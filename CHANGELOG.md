@@ -11,7 +11,7 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 
 ### Changed
 - The cards and the table of nodes are calmer. **Update node**, **Edit location** and **Remove node** are in one menu on a card and are buttons in a table row, for admins only; an outdated or offline agent still shows without opening it. The dashboard shows the state of an agent only when it is outdated or offline.
-- **Edit project** and **Delete project** are in one menu on the cards and in the table of projects. A click anywhere on a card opens the project.
+- **Edit project** and **Delete project** are in one menu on the cards, in the table of projects and on the page of a project. **Delete service** is in a menu there too. A click anywhere on a card opens the project.
 - **Settings → Overview** shows the state of the cluster in one box, now with the time of the last snapshot, instead of two lists of the settings sections. Only real problems are marked: a cluster without private registries, S3 buckets or notifications no longer says it needs attention.
 - Focus and errors change the color of a border instead of adding a thick ring, and the headers of all dialogs look the same.
 - On the profile page, a click on the picture changes it. The internal ID of the account is gone.
