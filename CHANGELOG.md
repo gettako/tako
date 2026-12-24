@@ -14,6 +14,7 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - **Edit project** and **Delete project** are in one menu on the cards, in the table of projects and on the page of a project. **Delete service** is in a menu there too. A click anywhere on a card opens the project.
 - **Settings → Overview** shows the state of the cluster in one box, now with the time of the last snapshot, instead of two lists of the settings sections. Only real problems are marked: a cluster without private registries, S3 buckets or notifications no longer says it needs attention.
 - Focus and errors change the color of a border instead of adding a thick ring, and the headers of all dialogs look the same.
+- The sign-in page shows a dotted map beside the form, with Indonesia lit and a slow ripple around it. It is a drawing and shows nothing about the cluster.
 - On the profile page, a click on the picture changes it. The internal ID of the account is gone.
 
 ### Fixed

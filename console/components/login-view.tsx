@@ -25,32 +25,36 @@ export function LoginView() {
 
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
-      <aside className="hidden flex-col justify-between border-r border-border bg-muted p-10 lg:flex">
-        <Link href="/login" className="flex items-center">
+      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-muted p-10 lg:flex">
+        <Link href="/login" className="relative flex items-center">
           <TakoLockup height={32} />
         </Link>
 
-        <div className="max-w-md">
+        <div aria-hidden="true" className="tk-login-map">
+          <div />
+          <div />
+        </div>
+        <div className="relative space-y-6">
           <h2 className="font-heading text-[28px] leading-9 font-bold text-foreground">
             Deploy to your own servers.
           </h2>
-        </div>
 
-        <div className="flex items-end justify-between gap-6 text-xs text-muted-foreground">
-          <div className="min-w-0">
-            <p>Signing in to</p>
-            <p className="mt-1 truncate font-mono text-foreground">
-              {host || "\u00a0"}
-            </p>
+          <div className="flex items-end justify-between gap-6 text-xs text-muted-foreground">
+            <div className="min-w-0">
+              <p>Signing in to</p>
+              <p className="mt-1 truncate font-mono text-foreground">
+                {host || "\u00a0"}
+              </p>
+            </div>
+            <a
+              href="https://docs.gettako.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 underline underline-offset-4"
+            >
+              Documentation
+            </a>
           </div>
-          <a
-            href="https://docs.gettako.dev"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="shrink-0 underline underline-offset-4"
-          >
-            Documentation
-          </a>
         </div>
       </aside>
 

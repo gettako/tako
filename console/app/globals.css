@@ -564,6 +564,63 @@ table .text-sm {
   }
 }
 
+/* The dotted map of the sign-in page. Indonesia is lit; a ripple leaves from it, and stays hidden without motion. */
+.tk-login-map {
+  position: absolute;
+  inset: 0;
+  mask: radial-gradient(80% 37% at 50% 44%, #000 45%, transparent);
+}
+
+.tk-login-map > div {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  width: 150%;
+  aspect-ratio: 134.5 / 124.84;
+  /* The center of Indonesia in the drawing. */
+  translate: -50.2% -55.2%;
+}
+
+.tk-login-map > :first-child {
+  overflow: hidden;
+  background: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
+  mask: url("/images/map-dots.svg") center / contain no-repeat;
+}
+
+.tk-login-map > :last-child {
+  background: var(--primary);
+  mask: url("/images/map-dots-indonesia.svg") center / contain no-repeat;
+}
+
+.tk-login-map > :first-child::after {
+  content: "";
+  position: absolute;
+  top: 55.2%;
+  left: 50.2%;
+  width: 110%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  background: radial-gradient(
+    closest-side,
+    transparent 45%,
+    var(--primary) 78%,
+    transparent
+  );
+  animation: tk-ripple 7s linear infinite;
+}
+
+@keyframes tk-ripple {
+  from {
+    opacity: 1;
+    transform: scale(0.1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
