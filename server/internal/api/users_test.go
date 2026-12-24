@@ -43,3 +43,35 @@ func TestAnInviteMakesAMemberWhateverItsRoleSays(t *testing.T) {
 		t.Errorf("role = %q (%v), want member", role, err)
 	}
 }
+
+// A cluster without an admin cannot be managed, and nobody can make a new one.
+func TestTheLastAdminStays(t *testing.T) {
+	rig := newAlertRig(t)
+	var me string
+	if err := rig.orch.DB().QueryRow(`SELECT user_id FROM user_sessions`).Scan(&me); err != nil {
+		t.Fatal(err)
+	}
+	rig.exec(`DELETE FROM users WHERE id <> ?`, me)
+	want := func(code int, method, path, body string) {
+		t.Helper()
+		if rec := rig.request(method, "/auth/users/"+path, body); rec.Code != code {
+			t.Errorf("%s %s %s = %d %s, want %d", method, path, body, rec.Code, rec.Body, code)
+		}
+	}
+	const admin, member = `{"role":"admin"}`, `{"role":"member"}`
+	want(http.StatusConflict, "PUT", me+"/role", member)
+	want(http.StatusConflict, "DELETE", me, "")
+	want(http.StatusOK, "PUT", me+"/role", admin)
+
+	rig.exec(`INSERT INTO users (id, name, email, password_hash, role) VALUES ('b', 'B', 'b@example.com', 'x', 'member')`)
+	want(http.StatusConflict, "PUT", me+"/role", member)
+	want(http.StatusOK, "PUT", "b/role", admin)
+	want(http.StatusOK, "PUT", "b/role", member)
+	want(http.StatusOK, "PUT", "b/role", admin)
+	want(http.StatusOK, "PUT", me+"/role", member)
+
+	var admins string
+	if err := rig.orch.DB().QueryRow(`SELECT group_concat(id) FROM users WHERE role = 'admin'`).Scan(&admins); err != nil || admins != "b" {
+		t.Errorf("admins = %q (%v), want b", admins, err)
+	}
+}

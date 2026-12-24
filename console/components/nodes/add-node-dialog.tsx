@@ -35,7 +35,9 @@ export function AddNodeDialog({
   onOpenChange?: (open: boolean) => void
 }) {
   const { settings, nodes, systemVersion } = usePlatformData()
-  const generateTokenMutation = useGenerateEnrollToken()
+  // mutateAsync keeps its identity between renders; the mutation object does not.
+  const { mutateAsync: generateToken, isPending: isLoading } =
+    useGenerateEnrollToken()
   const [internalOpen, setInternalOpen] = React.useState(false)
   const isControlled = open !== undefined
   const isOpen = isControlled ? open : internalOpen
@@ -45,7 +47,6 @@ export function AddNodeDialog({
   const [caFingerprint, setCaFingerprint] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
   const [initialCount, setInitialCount] = React.useState(nodes.length)
-  const isLoading = generateTokenMutation.isPending
 
   const grpcHost =
     settings.masterGrpcHost ||
@@ -55,23 +56,25 @@ export function AddNodeDialog({
   const requestToken = React.useCallback(async () => {
     setError(null)
     try {
-      const generated = await generateTokenMutation.mutateAsync()
+      const generated = await generateToken()
       setToken(generated.token)
       setCaFingerprint(generated.caFingerprint)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to issue token")
     }
-  }, [generateTokenMutation])
+  }, [generateToken])
 
+  const onOpened = React.useEffectEvent(() => {
+    setInitialCount(nodes.length)
+    if (!token) void requestToken()
+  })
+
+  // Once per opening: a request that failed waits for New token.
   React.useEffect(() => {
-    if (isOpen && !token && !isLoading) {
-      const timer = setTimeout(() => {
-        setInitialCount(nodes.length)
-        void requestToken()
-      }, 0)
-      return () => clearTimeout(timer)
-    }
-  }, [isOpen, token, isLoading, requestToken, nodes.length])
+    if (!isOpen) return
+    const timer = setTimeout(onOpened, 0)
+    return () => clearTimeout(timer)
+  }, [isOpen])
 
   // A worker runs the channel of its master: stable is the installer default, a source build is not.
   const channelFlag =
@@ -124,13 +127,15 @@ export function AddNodeDialog({
                 <span>New token</span>
               </Button>
             </div>
-            <CodeHighlighter
-              language="bash"
-              code={joinCommand}
-              showLineNumbers={false}
-              showCopy={Boolean(token)}
-              maxHeight="max-h-40"
-            />
+            {(token || !error) && (
+              <CodeHighlighter
+                language="bash"
+                code={joinCommand}
+                showLineNumbers={false}
+                showCopy={Boolean(token)}
+                maxHeight="max-h-40"
+              />
+            )}
           </div>
 
           {error && (
@@ -140,28 +145,30 @@ export function AddNodeDialog({
             </div>
           )}
 
-          <output
-            aria-live="polite"
-            className="flex items-center gap-2 border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground"
-          >
-            <span className="relative flex size-2 shrink-0">
-              {!newNodeConnected && (
-                <span className="absolute inline-flex size-full animate-pulse bg-emerald-500 opacity-50" />
-              )}
-              <span
-                className={
-                  newNodeConnected
-                    ? "relative inline-flex size-2 bg-emerald-500"
-                    : "relative inline-flex size-2 bg-emerald-500"
-                }
-              />
-            </span>
-            <span>
-              {newNodeConnected
-                ? "A new node was registered. It should appear in the node list."
-                : "Waiting for the agent to register. Keep this dialog open to verify the connection."}
-            </span>
-          </output>
+          {(token || !error) && (
+            <output
+              aria-live="polite"
+              className="flex items-center gap-2 border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground"
+            >
+              <span className="relative flex size-2 shrink-0">
+                {!newNodeConnected && (
+                  <span className="absolute inline-flex size-full animate-pulse bg-emerald-500 opacity-50" />
+                )}
+                <span
+                  className={
+                    newNodeConnected
+                      ? "relative inline-flex size-2 bg-emerald-500"
+                      : "relative inline-flex size-2 bg-emerald-500"
+                  }
+                />
+              </span>
+              <span>
+                {newNodeConnected
+                  ? "A new node was registered. It should appear in the node list."
+                  : "Waiting for the agent to register. Keep this dialog open to verify the connection."}
+              </span>
+            </output>
+          )}
         </div>
 
         <DialogFooter>
