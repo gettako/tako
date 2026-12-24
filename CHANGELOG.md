@@ -11,6 +11,10 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 
 ### Changed
 - The cards and the table of nodes are calmer. **Update node**, **Edit location** and **Remove node** are in one menu, for admins only; an outdated or offline agent still shows without opening it. The dashboard shows the state of an agent only when it is outdated or offline.
+- **Edit project** and **Delete project** are in one menu on the cards and in the table of projects. A click anywhere on a card opens the project.
+
+### Fixed
+- A project shows a green check only when all its services are healthy. It was green for 1 of 4 too.
 
 ## [0.6.4] - 2026-12-24
 
