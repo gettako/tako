@@ -41,7 +41,11 @@ for (const mode of ["grid", "table"]) {
       MOCK_SERVICE
     )
     await page.goto(`/projects/${MOCK_PROJECT.id}`)
-    await page.getByTitle("Delete service").click()
+    const actions = page.getByRole("button", {
+      name: `Actions for ${MOCK_SERVICE.name}`,
+    })
+    await actions.click()
+    await page.getByRole("menuitem", { name: "Delete service" }).click()
     const dialog = page.getByRole("dialog")
     const confirm = dialog.getByRole("button", { name: "Delete service" })
     await expect(confirm).toBeDisabled()
@@ -49,7 +53,8 @@ for (const mode of ["grid", "table"]) {
     await expect(dialog).toHaveCount(0)
     expect(seen.deletes).toBe(0)
 
-    await page.getByTitle("Delete service").click()
+    await actions.click()
+    await page.getByRole("menuitem", { name: "Delete service" }).click()
     await dialog.getByRole("textbox").fill(MOCK_SERVICE.name)
     await confirm.click()
     await expect(dialog).toHaveCount(0)

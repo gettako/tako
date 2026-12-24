@@ -9,9 +9,9 @@ import {
   Pin,
   RotateCw,
   Server,
-  Trash2,
 } from "lucide-react"
 
+import { ServiceActionsMenu } from "@/components/services/service-actions-menu"
 import { ServiceIcon } from "@/components/ui/service-icon"
 import { Button } from "@/components/ui/button"
 import { serviceStatusReason } from "@/lib/service-status"
@@ -230,18 +230,6 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
         </Button>
 
         <div className="flex items-center gap-1">
-          {onDelete && (
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              onClick={() => onDelete(service.id)}
-              className="size-7 text-muted-foreground hover:text-destructive"
-              title="Delete service"
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          )}
-
           <Link
             href={`/projects/${service.projectId}/services/${service.id}`}
             className="inline-flex h-7 items-center gap-1 px-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
@@ -249,6 +237,10 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
             <span>Console</span>
             <ArrowRight className="size-3" />
           </Link>
+
+          {onDelete && (
+            <ServiceActionsMenu service={service} onDelete={onDelete} />
+          )}
         </div>
       </div>
     </div>

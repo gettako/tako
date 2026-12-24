@@ -2,8 +2,9 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowRight, Loader2, RotateCw, Trash2 } from "lucide-react"
+import { ArrowRight, Loader2, RotateCw } from "lucide-react"
 
+import { ServiceActionsMenu } from "@/components/services/service-actions-menu"
 import { ServiceIcon } from "@/components/ui/service-icon"
 import { Button } from "@/components/ui/button"
 import { formatRelativeTime } from "@/lib/adapters"
@@ -185,15 +186,10 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                     </Link>
 
                     {onDelete && (
-                      <Button
-                        size="icon-xs"
-                        variant="ghost"
-                        onClick={() => onDelete(service.id)}
-                        className="size-7 text-muted-foreground hover:text-destructive"
-                        title="Delete service"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
+                      <ServiceActionsMenu
+                        service={service}
+                        onDelete={onDelete}
+                      />
                     )}
                   </div>
                 </td>

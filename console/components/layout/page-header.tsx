@@ -24,6 +24,8 @@ export interface PageHeaderAction {
   variant?: "default" | "outline"
   className?: string
   title?: string
+  /** Red in the "..." menu. */
+  destructive?: boolean
 }
 
 export interface PageHeaderStatus {
@@ -46,6 +48,8 @@ interface PageHeaderProps {
   primarySlot?: ReactNode
   /** Everything else: buttons from `sm` up, a "..." menu on phones. */
   secondary?: PageHeaderAction[]
+  /** Keep the secondary actions in the "..." menu on every screen size. */
+  secondaryInMenu?: boolean
 }
 
 function ActionButton({
@@ -83,6 +87,55 @@ function ActionButton({
   )
 }
 
+function ActionsMenu({
+  actions,
+  className,
+}: {
+  actions: PageHeaderAction[]
+  className?: string
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="outline"
+            className={cn("shrink-0", className)}
+            aria-label="More actions"
+          >
+            <MoreHorizontal className="size-4" />
+          </Button>
+        }
+      />
+      <DropdownMenuContent align="end" className="w-48">
+        {actions.map((action) => {
+          const Icon = action.icon
+          return (
+            <DropdownMenuItem
+              key={action.label}
+              disabled={action.disabled}
+              onClick={action.onClick}
+              render={action.href ? <Link href={action.href} /> : undefined}
+              className={cn(
+                "gap-2 text-xs",
+                action.destructive &&
+                  "text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
+              )}
+            >
+              {Icon && (
+                <Icon className={cn("size-3.5", action.iconClassName)} />
+              )}
+              <span>{action.label}</span>
+            </DropdownMenuItem>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 export function PageHeader({
   title,
   description,
@@ -91,6 +144,7 @@ export function PageHeader({
   primary,
   primarySlot,
   secondary = [],
+  secondaryInMenu = false,
 }: PageHeaderProps) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -121,44 +175,7 @@ export function PageHeader({
           </div>
 
           {secondary.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    variant="outline"
-                    className="shrink-0 sm:hidden"
-                    aria-label="More actions"
-                  >
-                    <MoreHorizontal className="size-4" />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end" className="w-48">
-                {secondary.map((action) => {
-                  const Icon = action.icon
-                  return (
-                    <DropdownMenuItem
-                      key={action.label}
-                      disabled={action.disabled}
-                      onClick={action.onClick}
-                      render={
-                        action.href ? <Link href={action.href} /> : undefined
-                      }
-                      className="gap-2 text-xs"
-                    >
-                      {Icon && (
-                        <Icon
-                          className={cn("size-3.5", action.iconClassName)}
-                        />
-                      )}
-                      <span>{action.label}</span>
-                    </DropdownMenuItem>
-                  )
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <ActionsMenu actions={secondary} className="sm:hidden" />
           )}
         </div>
 
@@ -176,13 +193,20 @@ export function PageHeader({
             !primary && !primarySlot && "hidden sm:flex"
           )}
         >
-          {secondary.map((action) => (
-            <ActionButton
-              key={action.label}
-              action={action}
+          {secondaryInMenu && secondary.length > 0 ? (
+            <ActionsMenu
+              actions={secondary}
               className="hidden sm:inline-flex"
             />
-          ))}
+          ) : (
+            secondary.map((action) => (
+              <ActionButton
+                key={action.label}
+                action={action}
+                className="hidden sm:inline-flex"
+              />
+            ))
+          )}
           {primary && (
             <ActionButton
               action={{ variant: "default", ...primary }}

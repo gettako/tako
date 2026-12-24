@@ -117,3 +117,28 @@ for (const mode of ["grid", "table"]) {
     await expect(main.locator("svg.text-amber-500")).toHaveCount(1)
   })
 }
+
+for (const width of [1440, 375]) {
+  test(`the project page keeps edit and delete in one menu at ${width}px`, async ({
+    page,
+  }) => {
+    await mockApi(page, { authenticated: true })
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(`/projects/${MOCK_PROJECT.id}`)
+    const menu = page.getByRole("button", { name: "More actions" })
+    await menu.click()
+    await expect(page.getByRole("menuitem")).toHaveText([
+      "Edit project",
+      "Delete project",
+    ])
+    await page.getByRole("menuitem", { name: "Edit project" }).click()
+    await expect(page.getByRole("dialog")).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    await menu.click()
+    await page.getByRole("menuitem", { name: "Delete project" }).click()
+    await expect(page.getByRole("dialog")).toContainText(
+      "Cannot Delete Project"
+    )
+  })
+}
