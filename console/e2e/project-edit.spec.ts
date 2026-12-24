@@ -30,7 +30,10 @@ test("a project can be edited and a slug conflict shows the server message", asy
   })
 
   await page.goto("/projects")
-  await page.getByRole("button", { name: "Edit project" }).first().click()
+  await page
+    .getByRole("button", { name: `Actions for ${MOCK_PROJECT.name}` })
+    .click()
+  await page.getByRole("menuitem", { name: "Edit project" }).click()
 
   const dialog = page.getByRole("dialog")
   const nameInput = dialog.locator("input").first()
@@ -47,3 +50,70 @@ test("a project can be edited and a slug conflict shows the server message", asy
   expect(bodies).toHaveLength(2)
   expect(bodies[1]).toMatchObject({ name: "Renamed", slug: MOCK_PROJECT.slug })
 })
+
+for (const mode of ["grid", "table"]) {
+  test(`the ${mode} of projects has one menu to edit and delete`, async ({
+    page,
+  }) => {
+    await mockApi(page, { authenticated: true })
+    await page.addInitScript(
+      (view) => localStorage.setItem("tako_view_mode_projects", view),
+      mode
+    )
+    await page.goto("/projects")
+    await page
+      .getByRole("button", { name: `Actions for ${MOCK_PROJECT.name}` })
+      .click()
+    await expect(page.getByRole("menuitem")).toHaveText([
+      "Edit project",
+      "Delete project",
+    ])
+    await page.getByRole("menuitem", { name: "Delete project" }).click()
+    await expect(page.getByRole("dialog")).toContainText(
+      "Cannot Delete Project"
+    )
+    await expect(page).toHaveURL(/\/projects$/)
+  })
+}
+
+test("a click anywhere on a project card opens the project", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  await page.goto("/projects")
+  const box = (await page.getByText("Healthy:").boundingBox())!
+  await page.mouse.click(box.x + 5, box.y + 5)
+  await expect(page).toHaveURL(new RegExp(`/projects/${MOCK_PROJECT.id}$`))
+})
+
+for (const mode of ["grid", "table"]) {
+  test(`the ${mode} shows green only when every service is healthy`, async ({
+    page,
+  }) => {
+    await mockApi(page, { authenticated: true })
+    await page.addInitScript(
+      (view) => localStorage.setItem("tako_view_mode_projects", view),
+      mode
+    )
+    await page.route("**/api/v1/projects", (route) =>
+      route.fulfill({
+        json: [
+          [4, 4],
+          [4, 1],
+          [0, 0],
+        ].map(([servicesCount, healthyServicesCount], index) => ({
+          ...MOCK_PROJECT,
+          id: `project-${index}`,
+          name: `Project ${index}`,
+          servicesCount,
+          healthyServicesCount,
+        })),
+      })
+    )
+    await page.goto("/projects")
+    await expect(page.getByText("Project 2")).toBeVisible()
+    const main = page.locator("main")
+    await expect(main.locator("svg.text-emerald-500")).toHaveCount(1)
+    await expect(main.locator("svg.text-amber-500")).toHaveCount(1)
+  })
+}

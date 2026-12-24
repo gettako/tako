@@ -2,22 +2,17 @@
 
 import * as React from "react"
 import Link from "next/link"
-import {
-  ArrowRight,
-  CheckCircle2,
-  FolderGit2,
-  Pencil,
-  Trash2,
-} from "lucide-react"
+import { FolderGit2 } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { ProjectHealthIcon } from "@/components/projects/project-health-icon"
+import { ProjectActionsMenu } from "@/components/projects/project-actions-menu"
 import { Project } from "@/types/platform"
 import { cn } from "@/lib/utils"
 
 interface ProjectTableProps {
   projects: Project[]
-  onEdit?: (project: Project) => void
-  onDelete?: (project: Project) => void
+  onEdit: (project: Project) => void
+  onDelete: (project: Project) => void
 }
 
 export function ProjectTable({
@@ -92,7 +87,7 @@ export function ProjectTable({
 
               <td className="px-4 py-3">
                 <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-                  <CheckCircle2 className="size-3.5 text-emerald-500" />
+                  <ProjectHealthIcon project={project} />
                   <span className="text-foreground">
                     {project.healthyServicesCount}/{project.servicesCount}{" "}
                     healthy
@@ -105,49 +100,11 @@ export function ProjectTable({
               </td>
 
               <td className="px-4 py-3 text-right">
-                <div className="flex items-center justify-end gap-1">
-                  <Link
-                    href={`/projects/${project.id}`}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-primary hover:bg-muted"
-                  >
-                    <span>View</span>
-                    <ArrowRight className="size-3" />
-                  </Link>
-
-                  {onEdit && (
-                    <Button
-                      size="icon-xs"
-                      variant="ghost"
-                      onClick={() => onEdit(project)}
-                      className="size-7 text-muted-foreground transition-colors hover:text-foreground"
-                      title="Edit project"
-                      aria-label="Edit project"
-                    >
-                      <Pencil className="size-3.5" />
-                    </Button>
-                  )}
-
-                  {onDelete && (
-                    <Button
-                      size="icon-xs"
-                      variant="ghost"
-                      onClick={() => onDelete(project)}
-                      className={cn(
-                        "size-7 transition-colors",
-                        project.servicesCount > 0
-                          ? "text-muted-foreground/60 hover:text-amber-500"
-                          : "text-muted-foreground hover:text-destructive"
-                      )}
-                      title={
-                        project.servicesCount > 0
-                          ? "Cannot delete project with active services"
-                          : "Delete project"
-                      }
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  )}
-                </div>
+                <ProjectActionsMenu
+                  project={project}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                />
               </td>
             </tr>
           ))}

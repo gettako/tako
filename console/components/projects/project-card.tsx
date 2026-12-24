@@ -2,23 +2,17 @@
 
 import * as React from "react"
 import Link from "next/link"
-import {
-  ArrowRight,
-  CheckCircle2,
-  FolderGit2,
-  Layers,
-  Pencil,
-  Trash2,
-} from "lucide-react"
+import { FolderGit2, Layers } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { ProjectHealthIcon } from "@/components/projects/project-health-icon"
+import { ProjectActionsMenu } from "@/components/projects/project-actions-menu"
 import { Project } from "@/types/platform"
 import { cn } from "@/lib/utils"
 
 interface ProjectCardProps {
   project: Project
-  onEdit?: (project: Project) => void
-  onDelete?: (project: Project) => void
+  onEdit: (project: Project) => void
+  onDelete: (project: Project) => void
 }
 
 export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
@@ -32,7 +26,7 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
   }[project.environment]
 
   return (
-    <div className="group tk-enter relative flex flex-col justify-between border border-border bg-card p-4.5 transition-colors hover:border-primary/50">
+    <div className="tk-enter relative flex flex-col justify-between border border-border bg-card p-4.5 transition-colors hover:border-primary/50">
       <div className="min-w-0">
         {/* Header */}
         <div className="flex items-start justify-between gap-2.5">
@@ -43,7 +37,7 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
             <div className="min-w-0 flex-1">
               <Link
                 href={`/projects/${project.id}`}
-                className="block truncate text-sm font-semibold text-foreground transition-colors hover:text-primary hover:underline"
+                className="block truncate text-sm font-semibold text-foreground after:absolute after:inset-0 hover:underline"
                 title={project.name}
               >
                 {project.name}
@@ -57,11 +51,18 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
             </div>
           </div>
 
-          <span
-            className={cn("shrink-0 border px-2 py-0.5 tk-label", envStyles)}
-          >
-            {project.environment}
-          </span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span
+              className={cn("shrink-0 border px-2 py-0.5 tk-label", envStyles)}
+            >
+              {project.environment}
+            </span>
+            <ProjectActionsMenu
+              project={project}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
+          </div>
         </div>
 
         {/* Description */}
@@ -85,7 +86,7 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
           <span className="text-muted-foreground/60">•</span>
 
           <div className="flex items-center gap-1.5 text-muted-foreground">
-            <CheckCircle2 className="size-3.5 text-emerald-500" />
+            <ProjectHealthIcon project={project} />
             <span>Healthy:</span>
             <span className="font-semibold text-foreground">
               {project.healthyServicesCount}/{project.servicesCount}
@@ -95,59 +96,8 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
       </div>
 
       {/* Footer */}
-      <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
-        <span className="font-mono text-xs text-muted-foreground">
-          Updated {project.updatedAt}
-        </span>
-
-        <div className="flex items-center gap-1">
-          {onEdit && (
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              onClick={(e) => {
-                e.stopPropagation()
-                onEdit(project)
-              }}
-              className="size-7 text-muted-foreground transition-colors hover:text-foreground"
-              title="Edit project"
-              aria-label="Edit project"
-            >
-              <Pencil className="size-3.5" />
-            </Button>
-          )}
-          {onDelete && (
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              onClick={(e) => {
-                e.stopPropagation()
-                onDelete(project)
-              }}
-              className={cn(
-                "size-7 transition-colors",
-                project.servicesCount > 0
-                  ? "text-muted-foreground/60 hover:text-amber-500"
-                  : "text-muted-foreground hover:text-destructive"
-              )}
-              title={
-                project.servicesCount > 0
-                  ? "Cannot delete project with active services"
-                  : "Delete project"
-              }
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          )}
-
-          <Link
-            href={`/projects/${project.id}`}
-            className="inline-flex h-7 items-center gap-1 px-2 text-xs font-medium text-primary transition-colors hover:bg-muted"
-          >
-            <span>View Services</span>
-            <ArrowRight className="size-3" />
-          </Link>
-        </div>
+      <div className="mt-4 border-t border-border pt-3 font-mono text-xs text-muted-foreground">
+        Updated {project.updatedAt}
       </div>
     </div>
   )
