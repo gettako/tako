@@ -1,8 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import {
-  profileSchema,
-  TIMEZONE_OPTIONS,
-} from "../components/profile/profile-general-tab"
+import { profileSchema } from "../components/profile/profile-general-tab"
 import {
   passwordSchema,
   twoFactorSchema,
@@ -32,7 +29,6 @@ describe("Profile General Form Validation (profileSchema)", () => {
     name: "Supian M",
     handle: "supian",
     email: "operator@gettako.dev",
-    timezone: "Asia/Makassar (UTC+08:00)",
   }
 
   it("accepts valid operator profile data", () => {
@@ -42,7 +38,6 @@ describe("Profile General Form Validation (profileSchema)", () => {
       expect(result.data.name).toBe("Supian M")
       expect(result.data.handle).toBe("supian")
       expect(result.data.email).toBe("operator@gettako.dev")
-      expect(result.data.timezone).toBe("Asia/Makassar (UTC+08:00)")
     }
   })
 
@@ -117,34 +112,6 @@ describe("Profile General Form Validation (profileSchema)", () => {
       profileSchema.safeParse({ ...validData, email: "test@domain.com" })
         .success
     ).toBe(true)
-  })
-
-  it("validates operational timezone selection", () => {
-    expect(
-      profileSchema.safeParse({ ...validData, timezone: "" }).success
-    ).toBe(false)
-    expect(
-      profileSchema.safeParse({
-        ...validData,
-        timezone: "UTC (Coordinated Universal Time)",
-      }).success
-    ).toBe(true)
-  })
-
-  it("verifies TIMEZONE_OPTIONS catalogue contains standard regions", () => {
-    expect(TIMEZONE_OPTIONS.length).toBeGreaterThanOrEqual(8)
-    const values = TIMEZONE_OPTIONS.map((opt) => opt.value)
-    expect(values).toContain("Asia/Makassar (UTC+08:00)")
-    expect(values).toContain("Asia/Jakarta (UTC+07:00)")
-    expect(values).toContain("UTC (Coordinated Universal Time)")
-    expect(values).toContain("Europe/London (UTC+00:00)")
-    expect(values).toContain("America/New_York (UTC-05:00)")
-
-    // Ensure labels and descriptions exist
-    for (const opt of TIMEZONE_OPTIONS) {
-      expect(opt.label).toBeTruthy()
-      expect(opt.description).toBeTruthy()
-    }
   })
 })
 

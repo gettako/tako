@@ -37,20 +37,17 @@ describe("mapCurrentUser", () => {
   })
 
   // #308
-  it("keeps the handle and timezone the user saved", () => {
+  it("keeps the handle the user saved", () => {
     const result = mapCurrentUser({
       ...BASE_USER,
       handle: "sam",
-      timezone: "Asia/Makassar",
     })
     expect(result.handle).toBe("sam")
-    expect(result.timezone).toBe("Asia/Makassar")
   })
 
   it("shows defaults for a user who never saved them", () => {
-    const result = mapCurrentUser({ ...BASE_USER, handle: "", timezone: "" })
+    const result = mapCurrentUser({ ...BASE_USER, handle: "" })
     expect(result.handle).toBe("operator")
-    expect(result.timezone).toBe("UTC")
   })
 
   it("falls back to 'member' for an unrecognized role", () => {

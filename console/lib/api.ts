@@ -305,7 +305,6 @@ export interface ApiCurrentUser {
   email: string
   role: string
   handle?: string
-  timezone?: string
   avatarUrl?: string
   twoFactorEnabled: boolean
   createdAt?: string
