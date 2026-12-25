@@ -108,6 +108,16 @@ cd server
 go test -v -run TestAllServerEndpointsDocumentedInOpenAPI ./internal/api/...
 ```
 
+### 7. Audit Dependencies
+
+Libraries, tools and base images track the latest stable release and are pinned to an exact version (Bun packages in `bun.lock`). Keeping an older version needs a reason, written next to the pin.
+
+```bash
+./scripts/audit-deps.sh
+```
+
+It scans the Go modules with `govulncheck` and the console with `bun audit`, then lists every pin that is behind. It exits 1 when there is something to do. The **Dependency Audit** workflow runs it on the first day of each month; run it before a release too.
+
 ---
 
 ## Coding Standards

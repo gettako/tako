@@ -1,0 +1,40 @@
+name: Dependency Audit
+
+# Fails when a dependency has a known vulnerability or is behind its latest stable release.
+on:
+  schedule:
+    - cron: '0 3 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit dependencies
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: 'go.work'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: Install console dependencies
+        working-directory: console
+        run: bun install --frozen-lockfile
+
+      - name: Audit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          ./scripts/audit-deps.sh 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

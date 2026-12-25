@@ -1,7 +1,7 @@
 # Multi-stage Dockerfile for Tako Agent Daemon
-FROM golang:1.27-alpine AS builder
+FROM golang:1.27.5-alpine3.25 AS builder
 
-ENV GOTOOLCHAIN=auto
+ENV GOTOOLCHAIN=local
 
 WORKDIR /src
 
@@ -26,10 +26,10 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X gettako.dev/tako/agent/internal/buildinfo.Commit=${TAKO_COMMIT} -X gettako.dev/tako/agent/internal/buildinfo.Channel=${TAKO_CHANNEL} -X gettako.dev/tako/agent/internal/buildinfo.BuildTime=${TAKO_BUILD_TIME}" -o /bin/tako-agent ./cmd/agent
 
-FROM alpine:3.20 AS compose
+FROM alpine:3.25.1 AS compose
 RUN apk add --no-cache docker-cli-compose
 
-FROM alpine:3.20 AS runner
+FROM alpine:3.25.1 AS runner
 
 RUN apk add --no-cache ca-certificates tzdata curl git
 
