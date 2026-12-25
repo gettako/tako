@@ -594,7 +594,7 @@ func (c *Client) runHostHelper(ctx context.Context, helperNamePrefix string, she
 		}
 	}
 
-	candidates := []string{imageToUse, "ghcr.io/gettako/tako-agent:latest", "alpine:3.20", "alpine:latest", "alpine"}
+	candidates := []string{imageToUse, "ghcr.io/gettako/tako-agent:latest", defaultVolumeBackupHelperImage, "alpine:latest", "alpine"}
 	var lastErr error
 	var createdID string
 

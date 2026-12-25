@@ -1,6 +1,6 @@
 module gettako.dev/tako/proto
 
-go 1.27.1
+go 1.27.5
 
 require (
 	google.golang.org/grpc v1.86.0
