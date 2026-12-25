@@ -251,7 +251,12 @@ func (d *Daemon) saveState() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(d.cfg.StateFile, data, 0o600)
+	// Written beside it first: a cut in the middle would lose the only certificate of the node.
+	tmp := d.cfg.StateFile + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, d.cfg.StateFile)
 }
 
 // EnsureRegistered performs handshake with Master and refreshes node specs.
