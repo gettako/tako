@@ -636,7 +636,7 @@ func TestSpecNamesTheSignInsTheServerAccepts(t *testing.T) {
 	}
 	router := NewRouter(rig.orch.DB(), rig.orch)
 	rig.orch.RegisterUserSession("spec-token", account)
-	if len(spec.Security) != 3 {
+	if len(spec.Security) != 2 {
 		t.Errorf("security = %v", spec.Security)
 	}
 	for _, alternative := range spec.Security {
@@ -648,8 +648,6 @@ func TestSpecNamesTheSignInsTheServerAccepts(t *testing.T) {
 				req.Header.Set("Authorization", "Bearer spec-token")
 			case scheme["in"] == "cookie":
 				req.AddCookie(&http.Cookie{Name: scheme["name"].(string), Value: "spec-token"})
-			case scheme["in"] == "query":
-				req.URL.RawQuery = scheme["name"].(string) + "=spec-token"
 			default:
 				t.Fatalf("%s = %v", name, scheme)
 			}

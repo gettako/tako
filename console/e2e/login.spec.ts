@@ -53,6 +53,10 @@ test.describe("Login", () => {
       .click()
 
     await expect(page).toHaveURL(/\/dashboard$/)
+    // #417: a script on the page must not be able to read the session.
+    expect(
+      await page.evaluate(() => JSON.stringify({ ...localStorage }))
+    ).not.toContain("mock-token")
   })
 
   test("an already authenticated session is redirected away from /login", async ({

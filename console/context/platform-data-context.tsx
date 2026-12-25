@@ -12,7 +12,6 @@ import {
   apiPatch,
   apiPost,
   apiPut,
-  setAuthToken,
   subscribeSse,
   type ApiAuditLog,
   type ApiDeployment,

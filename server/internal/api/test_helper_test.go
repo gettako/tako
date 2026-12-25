@@ -19,7 +19,7 @@ type internalTestRouterWrapper struct {
 }
 
 func (tr *internalTestRouterWrapper) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Header.Get("Authorization") == "" && r.Header.Get("Cookie") == "" && r.URL.Query().Get("token") == "" && r.Header.Get("X-No-Auth") != "true" {
+	if r.Header.Get("Authorization") == "" && r.Header.Get("Cookie") == "" && r.Header.Get("X-No-Auth") != "true" {
 		r.Header.Set("Authorization", "Bearer "+tr.token)
 	}
 	CheckAnswers(tr.t, tr.Router).ServeHTTP(w, r)

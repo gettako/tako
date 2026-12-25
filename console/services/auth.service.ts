@@ -5,7 +5,6 @@ import {
   apiPost,
   apiPut,
   apiRequest,
-  setAuthToken,
   type ApiCurrentUser,
   type ApiLoginResponse,
   type ApiPasskey,
@@ -120,11 +119,7 @@ export async function login(
   if (totpCode?.trim()) {
     payload.totpCode = totpCode.trim()
   }
-  const res = await apiPost<ApiLoginResponse>("/auth/login", payload)
-  if (res?.token && !res?.requiresTwoFactor) {
-    setAuthToken(res.token)
-  }
-  return res
+  return apiPost<ApiLoginResponse>("/auth/login", payload)
 }
 
 export async function logout(): Promise<void> {
@@ -133,7 +128,6 @@ export async function logout(): Promise<void> {
   } catch {
     // Ignore network failures during sign-out
   }
-  setAuthToken(null)
 }
 
 export async function getSessions(): Promise<UserSession[]> {
@@ -217,20 +211,16 @@ function getPasskeyLoginOptions() {
 }
 
 /** Asks the browser for a passkey, then trades the signed answer for a session. */
-export async function loginWithPasskey(): Promise<{ token: string }> {
+export async function loginWithPasskey(): Promise<void> {
   const { sessionId, options } = await getPasskeyLoginOptions()
   const credential = (await navigator.credentials.get({
     publicKey: requestOptionsFromJson(options.publicKey),
   })) as PublicKeyCredential | null
   if (!credential) throw new Error("No passkey was selected.")
-  const res = await apiPost<{ token: string }>("/auth/passkey/login", {
+  await apiPost("/auth/passkey/login", {
     sessionId,
     credential: credentialToJson(credential),
   })
-  if (res?.token) {
-    setAuthToken(res.token)
-  }
-  return res
 }
 
 export async function removePasskey(id: string): Promise<void> {
