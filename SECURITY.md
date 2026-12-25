@@ -75,6 +75,25 @@ Tako is designed with defense-in-depth principles:
 - Traefik v3 acts as the edge entrypoint, terminating HTTPS with automated Let's Encrypt certificates (`acme.json` permissions restricted to `600`).
 - The API only answers cross-origin requests from the origins in `TAKO_CORS_ORIGINS`; the console reaches it through its own proxy.
 
+### 5. Accepted Advisories
+Scanners report advisories for `github.com/docker/docker v28.5.2`, the last release of that module. All of them are in the Docker daemon. The agent uses only the client of the module, and `govulncheck` confirms that it calls none of the affected code (checked on 2026-12-26).
+
+| Advisory | Affected part |
+| :--- | :--- |
+| CVE-2026-33997 (GO-2026-4883) | Plugin privileges in the daemon |
+| CVE-2026-34040 (GO-2026-4887) | Authorization plugins in the daemon |
+| CVE-2026-42306, CVE-2026-41568, CVE-2026-41567 (GO-2026-5617, 5668, 5746) | `docker cp` in the daemon |
+| CVE-2026-92542 (GO-2026-7067) | Encrypted Swarm networks; Tako does not use Swarm |
+| CVE-2026-92543 | Registry connections of the daemon |
+
+Its successor for clients, `github.com/moby/moby/client`, is still at v0. Move to it when it reaches v1, or sooner if `govulncheck` reports that the agent calls affected code.
+
+**The Docker Engine of each node still needs these fixes.** CVE-2026-92543 can send registry credentials to an attacker who controls the DNS answers of a node, and Tako pulls private images through that engine. Run Docker Engine 29.8.2 or later on every node:
+
+```bash
+docker version --format '{{.Server.Version}}'
+```
+
 ---
 
 ## Safe Harbor

@@ -25,7 +25,7 @@ const (
 	// VolumeRestoreActionPrefix identifies a JSON-encoded volume restore ContainerAction from master.
 	VolumeRestoreActionPrefix = "volume-restore:"
 
-	defaultVolumeBackupHelperImage = "alpine:3.20"
+	defaultVolumeBackupHelperImage = "alpine:3.25.1"
 	defaultLocalVolumeBackupDir    = "/var/lib/tako/volume-backups"
 )
 
@@ -146,7 +146,7 @@ func resolveLocalVolumeBackupDir(explicitDir string) string {
 }
 
 // ExecuteVolumeBackup creates a compressed tar.gz archive of a Docker volume or bind mount
-// using an ephemeral alpine:3.20 helper container, computes its SHA-256 checksum, and uploads
+// using an ephemeral Alpine helper container, computes its SHA-256 checksum, and uploads
 // it via presigned HTTP PUT (or persists it locally when no presigned URL is provided).
 func ExecuteVolumeBackup(ctx context.Context, dockerCli *Client, payload VolumeBackupPayload) (VolumeBackupResult, error) {
 	cleanSource, err := ValidateVolumeBackupSource(payload.VolumeType, payload.VolumeSource)

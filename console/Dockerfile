@@ -1,12 +1,12 @@
 # Multi-stage Dockerfile for the Tako console (Next.js)
-FROM oven/bun:1-alpine AS deps
+FROM oven/bun:1.5.0-alpine AS deps
 
 WORKDIR /app
 
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
-FROM oven/bun:1-alpine AS builder
+FROM oven/bun:1.5.0-alpine AS builder
 
 WORKDIR /app
 
@@ -16,13 +16,13 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN bun run build
 
-FROM node:22-alpine3.25 AS node
+FROM node:26.15.1-alpine3.25 AS node
 
 # Only the Node binary: npm, yarn and the headers of the node image are not used at runtime.
-# Keep this Alpine version the same as the one above, the binary links its libstdc++.
-FROM alpine:3.25 AS runner
+# Keep this Alpine version the same as the one above, the binary links its libstdc++ and libatomic.
+FROM alpine:3.25.1 AS runner
 
-RUN apk add --no-cache libstdc++
+RUN apk add --no-cache libatomic libstdc++
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 
 WORKDIR /app

@@ -1,14 +1,14 @@
 module gettako.dev/tako
 
-go 1.27.1
+go 1.27.5
 
 require (
 	gettako.dev/tako/proto v0.0.0-00010101000000-000000000000
-	github.com/fxamacker/cbor/v2 v2.9.4
+	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/maxmind/mmdbwriter v1.2.0
-	github.com/oschwald/maxminddb-golang/v2 v2.10.0
+	github.com/oschwald/maxminddb-golang/v2 v2.10.1
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/crypto v0.62.0

@@ -1,7 +1,7 @@
 # Multi-stage Dockerfile for Tako Server Control Plane
-FROM golang:1.27-alpine AS builder
+FROM golang:1.27.5-alpine3.25 AS builder
 
-ENV GOTOOLCHAIN=auto
+ENV GOTOOLCHAIN=local
 
 WORKDIR /src
 
@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # image is built, never at runtime. The newest published month is used; if none
 # can be fetched the image still builds and the feature reports itself as
 # unavailable. Pass --build-arg GEOIP_MONTH=$(date +%Y-%m) to refresh the layer.
-FROM alpine:3.20 AS geoip
+FROM alpine:3.25.1 AS geoip
 ARG GEOIP_MONTH=""
 RUN apk add --no-cache curl && mkdir -p /geoip && \
     now=$(date -u +%s) && \
@@ -40,7 +40,7 @@ RUN apk add --no-cache curl && mkdir -p /geoip && \
       rm -f /geoip/country.mmdb; \
     done; true
 
-FROM alpine:3.20 AS runner
+FROM alpine:3.25.1 AS runner
 
 RUN apk add --no-cache ca-certificates tzdata curl
 
