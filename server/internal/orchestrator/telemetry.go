@@ -106,6 +106,9 @@ func (p ServiceTelemetryPoint) Troubled() bool {
 	return p.State == "restarting" || p.Health == "unhealthy"
 }
 
+// TelemetryWindow is how far back the metrics of a service go. They are only kept in memory.
+const TelemetryWindow = 15 * time.Minute
+
 // TelemetryStore caches real-time container metrics and a rolling window of history for dashboard charts.
 type TelemetryStore struct {
 	mu      sync.RWMutex
@@ -207,8 +210,8 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 			continue
 		}
 		hist := append(t.history[k], total)
-		if len(hist) > 300 {
-			hist = hist[len(hist)-300:]
+		for now.Sub(hist[0].Timestamp) > TelemetryWindow {
+			hist = hist[1:]
 		}
 		t.history[k] = hist
 	}
@@ -292,7 +295,7 @@ func (t *TelemetryStore) GetContainerRuntimes(serviceID, serviceSlug string) []C
 	return nil
 }
 
-// GetHistory returns up to 300 historic metric points for a service.
+// GetHistory returns the samples of a service within TelemetryWindow, or since the server started.
 func (t *TelemetryStore) GetHistory(serviceID, serviceSlug string) []ServiceTelemetryPoint {
 	t.mu.RLock()
 	defer t.mu.RUnlock()

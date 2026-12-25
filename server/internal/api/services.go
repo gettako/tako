@@ -1745,12 +1745,10 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
-			timeRange := r.URL.Query().Get("range")
-			if timeRange == "" {
-				timeRange = "1h"
+			if timeRange := r.URL.Query().Get("range"); timeRange != "" && timeRange != TimeRange15m {
+				RespondError(w, http.StatusBadRequest, "the metrics of a service cover the last 15 minutes: use range=15m")
+				return
 			}
-
-			count, step := RangeToStepConfig(timeRange)
 			now := time.Now().UTC()
 			// The limit is per replica and the samples are per service. It does not apply to the
 			// containers of a Compose stack.
@@ -1771,43 +1769,24 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			hist := orch.GetServiceTelemetryHistory(srv.ID, srv.Slug)
-			_, hasLatest := orch.GetLatestServiceTelemetry(srv.ID, srv.Slug)
-
-			points := make([]ServiceMetricItem, 0, count+1)
-
-			if (srv.Status == "stopped" || srv.Status == orchestrator.StatusNotDeployed) && !hasLatest {
-				for i := count; i >= 0; i-- {
-					t := now.Add(-time.Duration(i) * step)
-					points = append(points, ServiceMetricItem{
-						Timestamp:     t.Format(time.RFC3339),
-						CPU:           0.0,
-						Memory:        0,
-						MemoryPercent: 0,
-						NetworkRx:     0.0,
-						NetworkTx:     0.0,
-						DiskRead:      0,
-						DiskWrite:     0,
-					})
+			points := []ServiceMetricItem{}
+			// Real samples at their real times. A grid padded with the last sample made old times show
+			// current numbers and a dead container look alive.
+			for _, pt := range bucketTelemetry(hist, now, orchestrator.TelemetryWindow, serviceMetricsStep) {
+				memPct := int64(0)
+				if memLimit > 0 {
+					memPct = (pt.MemoryUsedMB * 100) / memLimit
 				}
-			} else {
-				// Real samples at their real times. A grid padded with the last sample made
-				// old times show current numbers and a dead container look alive.
-				for _, pt := range bucketTelemetry(hist, now, count, step) {
-					memPct := int64(0)
-					if memLimit > 0 {
-						memPct = (pt.MemoryUsedMB * 100) / memLimit
-					}
-					points = append(points, ServiceMetricItem{
-						Timestamp:     pt.Timestamp.UTC().Format(time.RFC3339),
-						CPU:           math.Round(pt.CPUPercent*100) / 100,
-						Memory:        pt.MemoryUsedMB,
-						MemoryPercent: memPct,
-						NetworkRx:     math.Round(pt.NetworkRxKBps*100) / 100,
-						NetworkTx:     math.Round(pt.NetworkTxKBps*100) / 100,
-						DiskRead:      pt.DiskReadBytes,
-						DiskWrite:     pt.DiskWriteBytes,
-					})
-				}
+				points = append(points, ServiceMetricItem{
+					Timestamp:     pt.Timestamp.UTC().Format(time.RFC3339),
+					CPU:           math.Round(pt.CPUPercent*100) / 100,
+					Memory:        pt.MemoryUsedMB,
+					MemoryPercent: memPct,
+					NetworkRx:     math.Round(pt.NetworkRxKBps*100) / 100,
+					NetworkTx:     math.Round(pt.NetworkTxKBps*100) / 100,
+					DiskRead:      pt.DiskReadBytes,
+					DiskWrite:     pt.DiskWriteBytes,
+				})
 			}
 
 			RespondJSON(w, http.StatusOK, points)

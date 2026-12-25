@@ -634,7 +634,7 @@ func TestIssue29_HeartbeatPublishesContainersInNodeMetricsAndMatchesServiceEndpo
 	}
 
 	wMetrics := httptest.NewRecorder()
-	router.ServeHTTP(wMetrics, httptest.NewRequest(http.MethodGet, "/api/v1/services/"+srv.ID+"/metrics?range=1h", nil))
+	router.ServeHTTP(wMetrics, httptest.NewRequest(http.MethodGet, "/api/v1/services/"+srv.ID+"/metrics?range=15m", nil))
 	var metricPts []struct {
 		Memory int64 `json:"memory"`
 	}

@@ -202,6 +202,26 @@ func TestStartAndStopKeepMaintenance(t *testing.T) {
 	}
 }
 
+// #422: ranges up to a week were drawn from samples of a few minutes, and an unknown one became 1h.
+func TestServiceMetricsOnlyOfferWhatIsKept(t *testing.T) {
+	rig, id, _, _ := liveService(t)
+	path := "/api/v1/services/" + id + "/metrics"
+	for _, q := range []string{"?range=1h", "?range=6h", "?range=24h", "?range=7d", "?range=2h"} {
+		if code, body := rig.request(http.MethodGet, path+q, ""); code != http.StatusBadRequest {
+			t.Errorf("%s = %d %s", q, code, body)
+		}
+	}
+	// A stopped service has no samples, and none are made up.
+	if err := rig.orch.Queries().UpdateServiceStatus(context.Background(), db.UpdateServiceStatusParams{ID: id, Status: "stopped"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{"", "?range=15m"} {
+		if code, body := rig.request(http.MethodGet, path+q, ""); code != http.StatusOK || strings.TrimSpace(body) != "[]" {
+			t.Errorf("%q = %d %s", q, code, body)
+		}
+	}
+}
+
 // #274
 func TestReplacingDomainsIsAllOrNothing(t *testing.T) {
 	rig, id, _, _ := liveService(t)
