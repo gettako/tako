@@ -31,7 +31,6 @@ export const DEFAULT_USER: CurrentUserProfile = {
   handle: "",
   email: "",
   role: "member",
-  timezone: "UTC",
   twoFactorEnabled: false,
   createdAt: "",
   lastLoginAt: "",
@@ -43,7 +42,6 @@ export function mapCurrentUser(user: ApiCurrentUser): CurrentUserProfile {
     id: user.id,
     name: user.name,
     handle: user.handle || user.email.split("@")[0] || "",
-    timezone: user.timezone || DEFAULT_USER.timezone,
     email: user.email,
     role:
       user.role === USER_ROLE.OWNER ||
@@ -75,7 +73,6 @@ export async function updateCurrentUser(
     email: updates.email ?? current?.email ?? "",
     avatarUrl: updates.avatarUrl ?? current?.avatarUrl ?? "",
     handle: updates.handle,
-    timezone: updates.timezone,
   })
   return mapCurrentUser(user)
 }

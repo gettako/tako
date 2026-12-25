@@ -5,7 +5,6 @@ import {
   CircleNotchIcon,
   ClockIcon,
   EnvelopeIcon,
-  GlobeIcon,
   PencilSimpleIcon,
   ShieldCheckIcon,
 } from "@phosphor-icons/react"
@@ -141,10 +140,6 @@ export function ProfileHeader() {
             <span className="flex items-center gap-1.5">
               <EnvelopeIcon className="size-3 text-primary" />
               <span>{currentUser.email}</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <GlobeIcon className="size-3 text-muted-foreground" />
-              <span>{currentUser.timezone}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <ClockIcon className="size-3 text-muted-foreground" />
