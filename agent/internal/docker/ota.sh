@@ -27,6 +27,8 @@ TAG=${TAG:-}
 COMPOSE=$DIR/docker-compose.yml
 
 mkdir -p "$DIR/update" "$(dirname "$STATUS")"
+# Installers up to v0.6 wrote the secrets of the master into this file for everybody to read (#439).
+chmod 600 "$COMPOSE" "$COMPOSE.rollback" 2>/dev/null
 
 status() { # state message
 	msg=$(printf '%s' "$2" | tr -d '"\\' | tr '\n' ' ' | cut -c1-300)
@@ -168,7 +170,7 @@ fi
 
 # set_tag points the Tako image lines of the compose file at release $1.
 set_tag() {
-	sed -E "s#(image: ghcr\.io/gettako/tako-(server|console|agent):)[^[:space:]]+#\1$1#" "$COMPOSE.rollback" >"$COMPOSE.new" && mv "$COMPOSE.new" "$COMPOSE"
+	sed -E "s#(image: ghcr\.io/gettako/tako-(server|console|agent):)[^[:space:]]+#\1$1#" "$COMPOSE.rollback" >"$COMPOSE.new" && mv "$COMPOSE.new" "$COMPOSE" && chmod 600 "$COMPOSE"
 }
 
 # The two compose forms. A stable file names release images; a nightly one builds from $SRC,
@@ -181,7 +183,7 @@ to_nightly_compose() {
 		if (name == "console") { ctx = src "/console"; df = "Dockerfile" }
 		print "    build:"; print "      context: " ctx; print "      dockerfile: " df
 		print "    image: tako-" name ":local"; next }
-	{ print }' "$COMPOSE.rollback" >"$COMPOSE.new" && mv "$COMPOSE.new" "$COMPOSE"
+	{ print }' "$COMPOSE.rollback" >"$COMPOSE.new" && mv "$COMPOSE.new" "$COMPOSE" && chmod 600 "$COMPOSE"
 }
 
 to_stable_compose() { # tag
@@ -190,7 +192,7 @@ to_stable_compose() { # tag
 	/^    image: tako-(server|console|agent):local$/ {
 		name = $0; sub(/^    image: tako-/, "", name); sub(/:local$/, "", name)
 		print "    image: ghcr.io/gettako/tako-" name ":" tag; next }
-	{ print }' "$COMPOSE.rollback" >"$COMPOSE.new" && mv "$COMPOSE.new" "$COMPOSE"
+	{ print }' "$COMPOSE.rollback" >"$COMPOSE.new" && mv "$COMPOSE.new" "$COMPOSE" && chmod 600 "$COMPOSE"
 }
 
 rollback_stable() { # reason
