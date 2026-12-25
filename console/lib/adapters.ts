@@ -432,6 +432,8 @@ function normalizeServiceStatus(
       return SERVICE_STATUS.FAILED
     case "not_deployed":
       return SERVICE_STATUS.NOT_DEPLOYED
+    case SERVICE_STATUS.MAINTENANCE:
+      return SERVICE_STATUS.MAINTENANCE
     default:
       return SERVICE_STATUS.STOPPED
   }

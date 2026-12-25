@@ -21,6 +21,8 @@ export function statusDotClass(status: NodeStatus | ServiceStatus) {
     case NODE_STATUS.DEGRADED:
     case SERVICE_STATUS.DEPLOYING:
       return "bg-amber-500"
+    case SERVICE_STATUS.MAINTENANCE:
+      return "bg-sky-500"
     case SERVICE_STATUS.STOPPED:
       return "bg-muted-foreground"
     case NODE_STATUS.OFFLINE:

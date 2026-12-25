@@ -30,6 +30,7 @@ import { serviceStatusReason } from "@/lib/service-status"
 import { usePlatformData } from "@/context/platform-data-context"
 import { statusDotClass } from "@/lib/status"
 import { copyToClipboard } from "@/lib/clipboard"
+import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
 import { cn } from "@/lib/utils"
 import { SERVICE_STATUS, SERVICE_TYPE } from "@/types/platform"
@@ -86,6 +87,8 @@ export function ServiceDetailView({
   const [isSavingConfig, setIsSavingConfig] = React.useState(false)
   const [isRestarting, setIsRestarting] = React.useState(false)
   const [restartSuccess, setRestartSuccess] = React.useState(false)
+  const [isSwitchingMaintenance, setIsSwitchingMaintenance] =
+    React.useState(false)
   const [actionError, setActionError] = React.useState<string | null>(null)
   const [isStartingDeploy, setIsStartingDeploy] = React.useState(false)
   const [copiedNodeIp, setCopiedNodeIp] = React.useState(false)
@@ -133,7 +136,9 @@ export function ServiceDetailView({
   const isDeploying =
     activeDeployingId === service.id ||
     service.status === SERVICE_STATUS.DEPLOYING
-  const isRunning = service.status === SERVICE_STATUS.RUNNING
+  const isRunning =
+    service.status === SERVICE_STATUS.RUNNING ||
+    service.status === SERVICE_STATUS.MAINTENANCE
   // Before the first deploy there is nothing to start, stop or restart.
   const hasContainers = service.status !== SERVICE_STATUS.NOT_DEPLOYED
 
@@ -175,6 +180,34 @@ export function ServiceDetailView({
   const handleToggleState = async () => {
     const nextAction = isRunning ? "stop" : "start"
     if (!(await runAction(nextAction))) return
+  }
+
+  const handleToggleMaintenance = async () => {
+    const enabled = !service.maintenanceMode
+    if (
+      enabled &&
+      !(await confirmAction({
+        title: `Put ${service.name} into maintenance?`,
+        description:
+          "Visitors get a 503 error until you end maintenance. The containers keep running.",
+        label: "Start maintenance",
+      }))
+    )
+      return
+    setActionError(null)
+    setIsSwitchingMaintenance(true)
+    try {
+      await updateService(service.id, { maintenanceMode: enabled })
+    } catch (err) {
+      setActionError(
+        failureMessage(
+          `${enabled ? "start" : "end"} maintenance of ${service.name}`,
+          err
+        )
+      )
+    } finally {
+      setIsSwitchingMaintenance(false)
+    }
   }
 
   const specs = service.resourceSpecs
@@ -347,6 +380,21 @@ export function ServiceDetailView({
               >
                 <span>{isRunning ? "Stop Service" : "Start Service"}</span>
               </Button>
+
+              {/* A database has no web route to close. */}
+              {(!service.databaseType || service.maintenanceMode) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isSwitchingMaintenance}
+                  onClick={() => void handleToggleMaintenance()}
+                  className="col-span-2 h-11 gap-1.5 text-sm sm:h-9"
+                >
+                  {service.maintenanceMode
+                    ? "End Maintenance"
+                    : "Start Maintenance"}
+                </Button>
+              )}
             </>
           )}
 

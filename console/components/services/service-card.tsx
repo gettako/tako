@@ -118,7 +118,8 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
               <span
                 className={cn(
                   "size-1.5",
-                  service.status === SERVICE_STATUS.NOT_DEPLOYED
+                  service.status === SERVICE_STATUS.NOT_DEPLOYED ||
+                    service.status === SERVICE_STATUS.MAINTENANCE
                     ? statusDotClass(service.status)
                     : activeStatusDotClass(isRunning)
                 )}

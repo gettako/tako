@@ -56,8 +56,21 @@ async function mockServer(page: Page, status = "running") {
           json: { error: state.failure.error },
         })
       }
-      const next = body.action === "stop" ? "stopped" : "running"
+      const next =
+        body.action === "stop"
+          ? "stopped"
+          : state.service.maintenanceMode
+            ? "maintenance"
+            : "running"
       state.service = { ...state.service, status: next }
+      return route.fulfill({ json: state.service })
+    }
+    if (request.method() === "PATCH" && keys === "maintenanceMode") {
+      state.service = {
+        ...state.service,
+        maintenanceMode: body.maintenanceMode,
+        status: body.maintenanceMode ? "maintenance" : "healthy",
+      }
       return route.fulfill({ json: state.service })
     }
     if (request.method() === "PATCH" && keys === "domains") {
@@ -201,4 +214,32 @@ test("a refused restart from the node page shows the reason", async ({
   await expect(
     page.getByRole("alert").getByText("The agent did not restart it")
   ).toBeVisible()
+})
+
+// #420: maintenance showed as stopped, and nothing in the console could end it.
+test("maintenance has its own state and can be ended", async ({ page }) => {
+  await mockServer(page, "healthy")
+  await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
+  const header = page.locator("header").filter({ hasText: MOCK_SERVICE.name })
+  const button = (name: string) =>
+    header.getByRole("button", { name, exact: true })
+
+  await button("Start Maintenance").click()
+  await page
+    .getByRole("alertdialog")
+    .or(page.getByRole("dialog"))
+    .getByRole("button", { name: "Start maintenance" })
+    .click()
+  await expect(header.getByText("maintenance", { exact: true })).toBeVisible()
+
+  // The containers still run, so they can be restarted and stopped.
+  await button("Restart").click()
+  await expect(header.getByText("maintenance", { exact: true })).toBeVisible()
+  await button("Stop Service").click()
+  await expect(header.getByText("stopped", { exact: true })).toBeVisible()
+  await button("Start Service").click()
+  await expect(header.getByText("maintenance", { exact: true })).toBeVisible()
+
+  await button("End Maintenance").click()
+  await expect(header.getByText("running", { exact: true })).toBeVisible()
 })
