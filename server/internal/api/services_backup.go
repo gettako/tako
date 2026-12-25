@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -247,17 +249,23 @@ func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFun
 			DatabaseUser        string `json:"databaseUser"`
 			DestinationBucketID string `json:"destinationBucketId"`
 		}
-		_ = DecodeJSON(r, &triggerReq)
-
-		plan := defaultServiceBackupConfig(srv)
-		if len(storedConfigs) > 0 {
-			plan = storedConfigs[0]
+		if err := DecodeJSON(r, &triggerReq); err != nil && !errors.Is(err, io.EOF) {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
 		}
-		for _, c := range storedConfigs {
-			if triggerReq.BackupID != "" && c.ID == triggerReq.BackupID {
-				plan = c
-				break
+
+		plans := storedConfigs
+		if len(plans) == 0 {
+			plans = []ServiceBackupConfig{defaultServiceBackupConfig(srv)}
+		}
+		plan := plans[0]
+		if triggerReq.BackupID != "" {
+			at := slices.IndexFunc(plans, func(c ServiceBackupConfig) bool { return c.ID == triggerReq.BackupID })
+			if at < 0 {
+				RespondError(w, http.StatusNotFound, "backup plan not found")
+				return
 			}
+			plan = plans[at]
 		}
 
 		run := plan

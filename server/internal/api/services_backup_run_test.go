@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -385,6 +386,37 @@ func readArchiveEntry(t *testing.T, path, name string) string {
 				t.Fatal(err)
 			}
 			return string(b)
+		}
+	}
+}
+
+// #423: a mistyped or deleted plan backed up the first one, and changed its last backup and retention.
+func TestAnUnknownBackupPlanRunsNothing(t *testing.T) {
+	rig, id, _, done := liveService(t)
+	rig.set("service_backup_"+id, []ServiceBackupConfig{databasePlan("nightly", "0 3 * * *"), databasePlan("weekly", "0 3 * * 0")})
+	before := rig.plans(id)
+	path := "/api/v1/services/" + id + "/backup"
+	for body, want := range map[string]int{`{"backupId":"nightly-old"}`: http.StatusNotFound, `{"backupId":`: http.StatusBadRequest} {
+		if code, answer := rig.request(http.MethodPost, path, body); code != want {
+			t.Errorf("%s = %d %s, want %d", body, code, answer, want)
+		}
+	}
+	time.Sleep(50 * time.Millisecond)
+	var rows int
+	if err := rig.orch.DB().QueryRow("SELECT COUNT(*) FROM service_backups").Scan(&rows); err != nil {
+		t.Fatal(err)
+	}
+	if rows != 0 || done() != "" || !reflect.DeepEqual(rig.plans(id), before) {
+		t.Errorf("something ran: %d backups, agent got %q, plans %+v", rows, done(), rig.plans(id))
+	}
+	// Without an ID the first plan runs, and a known ID runs its own. This agent has no database, so
+	// both reach it and fail there.
+	for body, plan := range map[string]int{"": 0, `{"backupId":"weekly"}`: 1} {
+		if code, answer := rig.request(http.MethodPost, path, body); code != http.StatusBadGateway {
+			t.Errorf("%q = %d %s", body, code, answer)
+		}
+		if got := rig.plans(id)[plan].LastBackupStatus; got != "failed" {
+			t.Errorf("%q: plan %d has status %q", body, plan, got)
 		}
 	}
 }
