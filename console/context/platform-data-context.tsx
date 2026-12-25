@@ -671,6 +671,7 @@ export function PlatformDataProvider({
       sslExpiresAt: domain.sslExpiresAt
         ? String(domain.sslExpiresAt)
         : undefined,
+      sslProblem: domain.sslProblem ? String(domain.sslProblem) : undefined,
       dnsVerified: Boolean(domain.dnsVerified),
       lastCheckedAt: domain.lastCheckedAt
         ? String(domain.lastCheckedAt)
