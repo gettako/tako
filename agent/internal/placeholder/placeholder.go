@@ -117,14 +117,14 @@ func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// The mark is the current Tako logo (the hexagon in docs/logo) drawn inline as a pale watermark.
-// What the logo is missing says why the domain is empty: no centre square while nothing is
-// deployed, a grey corner dot once the site has been stopped.
-const markPath = `<path d="M183 22 345 108v172L183 375 23 285V108Zm0 0v168m0 10L23 288m160-88 162 85" fill="none" stroke="#ffe9e1" stroke-width="22" stroke-linejoin="round"/><circle cx="183" cy="22" r="24" fill="#ffe9e1"/><circle cx="23" cy="288" r="24" fill="#ffe9e1"/>`
+// The mark is the Tako logo (an arm that holds a server) drawn inline as a pale watermark.
+// What it holds says why the domain is empty: the arm reaches out with nothing in it while
+// nothing is deployed, and holds a grey server once the site has been stopped.
+const markArm = `<path d="M26 26V12a6 6 0 0 0-6-6H10a4 4 0 0 0-4 4" fill="none" stroke="#ffe9e1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`
 
 const (
-	markUndeployed = `<svg viewBox="0 0 370 400" aria-hidden="true">` + markPath + `<circle cx="343" cy="287" r="24" fill="#d1fae5"/></svg>`
-	markStopped    = `<svg viewBox="0 0 370 400" aria-hidden="true">` + markPath + `<rect x="150" y="165" width="68" height="70" rx="10" fill="#ffe9e1"/><circle cx="343" cy="287" r="24" fill="#e7e5e4"/></svg>`
+	markUndeployed = `<svg viewBox="4 4 24 24" aria-hidden="true">` + markArm + `</svg>`
+	markStopped    = `<svg viewBox="4 4 24 24" aria-hidden="true"><rect x="4" y="12" width="16" height="16" rx="3.5" fill="#e7e5e4"/>` + markArm + `</svg>`
 )
 
 // pageTemplate is white on purpose: one look, no theme switching, no scripts, nothing to click.
@@ -151,7 +151,7 @@ h1{margin:0;font:500 clamp(1.25rem,5vw,1.75rem)/1.25 ui-monospace,SFMono-Regular
 .chip{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:5px 14px 5px 11px;border:1px solid #e7e5e4;border-radius:999px;background:#fff;font-size:.875rem;color:#44403c}
 .chip i{flex:none;width:7px;height:7px;border-radius:50%;background:{{dot}}}
 footer{margin-top:3rem;font-size:.75rem;color:#78716c}
-svg{position:fixed;right:max(24px,3vw);bottom:-6vw;width:clamp(300px,38vw,760px);aspect-ratio:370/400;height:auto}
+svg{position:fixed;right:max(24px,3vw);bottom:-6vw;width:clamp(300px,38vw,760px);aspect-ratio:1;height:auto}
 @media(max-width:560px){svg{display:none}}
 </style></head><body>
 {{mark}}

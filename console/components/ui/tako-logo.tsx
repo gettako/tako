@@ -6,34 +6,37 @@ export interface TakoLogoProps extends React.SVGProps<SVGSVGElement> {
   title?: string
 }
 
+/** Slate on light surfaces, light on dark ones; the frame carries .dark. */
+export const TAKO_INK = "text-[#1d293d] dark:text-[#f1f5f9]"
+
+export const TAKO_SQUARE =
+  "M7.5 12h9a3.5 3.5 0 0 1 3.5 3.5v9a3.5 3.5 0 0 1-3.5 3.5h-9a3.5 3.5 0 0 1-3.5-3.5v-9a3.5 3.5 0 0 1 3.5-3.5z"
+export const TAKO_ARM = "M26 26V12a6 6 0 0 0-6-6H10a4 4 0 0 0-4 4"
+
 /**
- * The Tako mark: a hexagon (container) wrapping a node graph, with one
- * node fixed to the emerald telemetry-healthy color used by
- * `telemetry-badge` elsewhere in the design system. See DESIGN.md.
+ * The Tako mark: an orange arm that takes hold of a server you own. Drawn on
+ * a 32 unit grid with even edges so it stays sharp at 16px; the viewBox is
+ * cropped to the visible mark.
  */
 export function TakoLogo({ className, title, ...props }: TakoLogoProps) {
   return (
     <svg
       role="img"
-      viewBox="0 0 100 100"
+      aria-hidden={title ? undefined : true}
+      viewBox="4 4 24 24"
       fill="none"
-      className={cn("shrink-0", className)}
+      className={cn("shrink-0", TAKO_INK, className)}
       {...props}
     >
       {title ? <title>{title}</title> : null}
-      <polygon
-        points="50,6 90,28 90,72 50,94 10,72 10,28"
+      <path d={TAKO_SQUARE} fill="currentColor" />
+      <path
+        d={TAKO_ARM}
         stroke="#ff552e"
-        strokeWidth="6"
-        strokeLinejoin="miter"
+        strokeWidth={4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <line x1="50" y1="50" x2="50" y2="6" stroke="#ff552e" strokeWidth="5" />
-      <line x1="50" y1="50" x2="90" y2="72" stroke="#ff552e" strokeWidth="5" />
-      <line x1="50" y1="50" x2="10" y2="72" stroke="#ff552e" strokeWidth="5" />
-      <circle cx="50" cy="6" r="6" fill="#ff552e" />
-      <circle cx="90" cy="72" r="6" fill="#10b981" />
-      <circle cx="10" cy="72" r="6" fill="#ff552e" />
-      <rect x="41" y="41" width="18" height="18" rx="3" fill="#ff552e" />
     </svg>
   )
 }
