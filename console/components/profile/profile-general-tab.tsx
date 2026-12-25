@@ -1,12 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  CheckIcon,
-  FloppyDiskIcon,
-  GlobeIcon,
-  UserIcon,
-} from "@phosphor-icons/react"
+import { CheckIcon, FloppyDiskIcon, UserIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
@@ -17,10 +12,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  SearchableSelect,
-  SelectOption,
-} from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { failureMessage } from "@/lib/failure"
@@ -45,51 +36,7 @@ export const profileSchema = z.object({
     .trim()
     .min(1, "Email is required.")
     .email("Enter a valid email address."),
-  timezone: z.string().min(1, "Select a timezone."),
 })
-
-export const TIMEZONE_OPTIONS: SelectOption[] = [
-  {
-    value: "Asia/Makassar (UTC+08:00)",
-    label: "Asia/Makassar (UTC+08:00)",
-    description: "Central Indonesia Time (WITA)",
-  },
-  {
-    value: "Asia/Jakarta (UTC+07:00)",
-    label: "Asia/Jakarta (UTC+07:00)",
-    description: "Western Indonesia Time (WIB)",
-  },
-  {
-    value: "Asia/Singapore (UTC+08:00)",
-    label: "Asia/Singapore (UTC+08:00)",
-    description: "Singapore Standard Time (SGT)",
-  },
-  {
-    value: "Asia/Tokyo (UTC+09:00)",
-    label: "Asia/Tokyo (UTC+09:00)",
-    description: "Japan Standard Time (JST)",
-  },
-  {
-    value: "Europe/London (UTC+00:00)",
-    label: "Europe/London (UTC+00:00)",
-    description: "Greenwich Mean Time (GMT/BST)",
-  },
-  {
-    value: "America/New_York (UTC-05:00)",
-    label: "America/New_York (UTC-05:00)",
-    description: "Eastern Time (ET)",
-  },
-  {
-    value: "America/Los_Angeles (UTC-08:00)",
-    label: "America/Los_Angeles (UTC-08:00)",
-    description: "Pacific Time (PT)",
-  },
-  {
-    value: "UTC (Coordinated Universal Time)",
-    label: "UTC (Coordinated Universal Time)",
-    description: "Global UTC Reference",
-  },
-]
 
 // Mirrors the routes the server gates with RequireAdmin.
 const ADMIN_CAPABILITIES = [
@@ -99,34 +46,12 @@ const ADMIN_CAPABILITIES = [
   "Open a shell in service containers",
 ]
 
-export function resolveTimezoneOption(timezone?: string | null): string {
-  const raw = (timezone || "").trim()
-  if (!raw) return "UTC (Coordinated Universal Time)"
-
-  const exact = TIMEZONE_OPTIONS.find((opt) => opt.value === raw)
-  if (exact) return exact.value
-
-  const normalized = raw.toLowerCase()
-  const prefixMatch = TIMEZONE_OPTIONS.find((opt) =>
-    opt.value.toLowerCase().startsWith(`${normalized} `)
-  )
-  if (prefixMatch) return prefixMatch.value
-
-  return "UTC (Coordinated Universal Time)"
-}
-
 export function ProfileGeneralTab() {
   const { currentUser, updateCurrentUser, sessions } = usePlatformData()
 
   const [name, setName] = React.useState(currentUser.name)
   const [handle, setHandle] = React.useState(currentUser.handle)
   const [email, setEmail] = React.useState(currentUser.email)
-  const [timezone, setTimezone] = React.useState(() =>
-    resolveTimezoneOption(currentUser.timezone)
-  )
-  React.useEffect(() => {
-    setTimezone(resolveTimezoneOption(currentUser.timezone))
-  }, [currentUser.timezone])
   const { errors, validate, clearError } = useZodForm(profileSchema)
 
   const [saved, setSaved] = React.useState(false)
@@ -139,7 +64,6 @@ export function ProfileGeneralTab() {
       name,
       handle: handle.trim().replace(/^@/, ""),
       email,
-      timezone,
     })
     if (!valid) return
 
@@ -150,7 +74,6 @@ export function ProfileGeneralTab() {
         name: name.trim(),
         handle: handle.trim().replace(/^@/, ""),
         email: email.trim(),
-        timezone,
       })
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
@@ -264,32 +187,6 @@ export function ProfileGeneralTab() {
                 />
                 <FieldError id="operator-email-error" className="text-xs">
                   {errors.email}
-                </FieldError>
-              </Field>
-
-              <Field data-invalid={Boolean(errors.timezone)}>
-                <FieldLabel
-                  htmlFor="operator-timezone"
-                  className="flex items-center gap-1.5 text-xs"
-                >
-                  <GlobeIcon className="size-3 text-primary" />
-                  <span>Timezone</span>
-                </FieldLabel>
-                <SearchableSelect
-                  id="operator-timezone"
-                  value={timezone}
-                  onChange={(val) => {
-                    setTimezone(val)
-                    clearError("timezone")
-                  }}
-                  options={TIMEZONE_OPTIONS}
-                  placeholder="Select timezone..."
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Used for timestamps in the console.
-                </p>
-                <FieldError id="operator-timezone-error" className="text-xs">
-                  {errors.timezone}
                 </FieldError>
               </Field>
             </FieldGroup>

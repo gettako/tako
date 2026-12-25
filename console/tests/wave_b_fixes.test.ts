@@ -7,7 +7,6 @@ import {
 } from "@/lib/adapters"
 import { resolveClusterDnsTargetIp } from "@/lib/domain"
 import { formatPortMappingDisplay } from "@/lib/ports"
-import { resolveTimezoneOption } from "@/components/profile/profile-general-tab"
 import { NODE_ROLE, NODE_STATUS, SERVICE_TYPE } from "@/types/platform"
 
 describe("Issue #29 Wave B fixes", () => {
@@ -68,16 +67,6 @@ describe("Issue #29 Wave B fixes", () => {
       },
     ])
     expect(loopbackOnly).toBe("")
-  })
-
-  test("resolveTimezoneOption matches short timezone IDs like UTC to dropdown values", () => {
-    expect(resolveTimezoneOption("UTC")).toBe(
-      "UTC (Coordinated Universal Time)"
-    )
-    expect(resolveTimezoneOption("Asia/Singapore")).toBe(
-      "Asia/Singapore (UTC+08:00)"
-    )
-    expect(resolveTimezoneOption("")).toBe("UTC (Coordinated Universal Time)")
   })
 
   test("adaptService maps image-only docker services to SERVICE_TYPE.IMAGE", () => {

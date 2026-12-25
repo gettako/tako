@@ -503,7 +503,6 @@ export interface CurrentUserProfile {
   handle: string
   email: string
   role: UserRole
-  timezone: string
   avatarUrl?: string
   twoFactorEnabled: boolean
   twoFactorMethod?: "totp" | "sms"

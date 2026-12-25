@@ -23,15 +23,18 @@ async function answerOn(page: Page, method: string, url: string, json: object) {
   )
 }
 
-// #308: handle and timezone were one setting for everybody, which only admins may write.
-test("a member saves a handle and timezone of their own", async ({ page }) => {
+// #308: the handle was one setting for everybody, which only admins may write.
+// #429: saving also replaced a time zone that the console never used.
+test("a member saves a handle of their own and nothing else changes", async ({
+  page,
+}) => {
   await mockApi(page)
   await answerOn(page, "GET", "**/api/v1/auth/me", {
     authenticated: true,
     user: profile,
   })
   await answerOn(page, "GET", "**/api/v1/settings", {
-    user_profile_extra: { handle: "somebody-else", timezone: "UTC" },
+    user_profile_extra: { handle: "somebody-else" },
   })
   const saved: unknown[] = []
   await page.route("**/api/v1/auth/profile", (route) => {
@@ -42,15 +45,14 @@ test("a member saves a handle and timezone of their own", async ({ page }) => {
   await page.goto("/profile")
   const handle = page.getByLabel("Username")
   await expect(handle).toHaveValue("sam")
-  await expect(page.getByText("Asia/Tokyo").first()).toBeVisible()
+  await expect(page.getByText(/time ?zone/i)).toHaveCount(0)
 
   await handle.fill("robin")
   await page.getByRole("button", { name: "Save Profile Changes" }).click()
   await expect(page.getByText("Changes Saved")).toBeVisible()
   await expect(page.getByText("@robin")).toBeVisible()
-  expect(saved).toEqual([
-    expect.objectContaining({ handle: "robin", timezone: profile.timezone }),
-  ])
+  expect(saved).toEqual([expect.objectContaining({ handle: "robin" })])
+  expect(saved[0]).not.toHaveProperty("timezone")
 })
 
 // #327: the answer names the nodes that refused.
