@@ -52,9 +52,11 @@ func otaDataDir() string {
 func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	coord := newOTACoordinator(otaCluster{orch}, otaDataDir())
 	coord.Resume(context.Background())
-
 	registerChannelRoutes(r, orch, coord)
+	registerUpdateRoutes(r, orch, coord)
+}
 
+func registerUpdateRoutes(r chi.Router, orch *orchestrator.Orchestrator, coord *otaCoordinator) {
 	// GET /api/v1/system/ota: the latest run, or null.
 	r.Get("/ota", func(w http.ResponseWriter, r *http.Request) {
 		RespondJSON(w, http.StatusOK, map[string]any{"run": coord.Current()})
@@ -110,20 +112,18 @@ func registerOTARoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			return
 		}
 
-		snapshotID := ""
-		if snap, err := ExecuteLabeledSnapshot(r.Context(), orch, "before updating to "+short(target)); err == nil && snap != nil {
-			snapshotID = snap.ID
-		}
-		if dbConn := orch.DB(); dbConn != nil {
-			_, _ = dbConn.ExecContext(r.Context(), "PRAGMA wal_checkpoint(TRUNCATE);")
+		snap, err := snapshotBeforeUpdate(r.Context(), orch, "before updating to "+short(target))
+		if err != nil {
+			channelRefusal(w, http.StatusBadGateway, "snapshot_failed", "Could not take the snapshot that comes before an update, so nothing was changed: "+err.Error())
+			return
 		}
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action: "system_update", TargetType: "cluster", TargetID: "all", TargetName: "Tako cluster",
 			IPAddress: extractRequestIP(r),
-			Metadata:  map[string]any{"mode": "ota", "target": target, "tag": tag, "snapshotId": snapshotID},
+			Metadata:  map[string]any{"mode": "ota", "target": target, "tag": tag, "snapshotId": snap.ID},
 		})
 
-		run, err := coord.StartRelease(r.Context(), tag, target, snapshotID, buildinfo.Commit, req.NodeIDs)
+		run, err := coord.StartRelease(r.Context(), tag, target, snap.ID, buildinfo.Commit, req.NodeIDs)
 		if errors.Is(err, errOTARunning) {
 			RespondError(w, http.StatusConflict, err.Error())
 			return

@@ -392,3 +392,38 @@ func TestSwitchWaitsForEveryNodeToBeOnline(t *testing.T) {
 		t.Fatal("a cluster with a node away must not start moving")
 	}
 }
+
+// #445: the update went on without the snapshot it promises.
+func TestAnUpdateStopsWithoutItsSnapshot(t *testing.T) {
+	rig := newSwitchRig(t, "nightly", &githubSource{main: "newcommit"})
+	r := chi.NewRouter()
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			next.ServeHTTP(w, req.WithContext(context.WithValue(req.Context(), authUserContextKey, db.User{ID: "u", Role: "admin"})))
+		})
+	})
+	r.Route("/api/v1/system", func(r chi.Router) { registerUpdateRoutes(r, rig.orch, rig.coord) })
+	update := func() *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		CheckAnswers(t, r).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/system/ota", strings.NewReader("{}")))
+		return rec
+	}
+
+	broken := filepath.Join(t.TempDir(), "it's a quote")
+	t.Setenv("TAKO_BACKUP_DIR", broken)
+	if rec := update(); rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), "snapshot_failed") {
+		t.Fatalf("update = %d %s", rec.Code, rec.Body)
+	}
+	if run := rig.coord.Current(); run != nil || len(rig.host.targets) != 0 {
+		t.Fatalf("a node was updated: %+v %v", run, rig.host.targets)
+	}
+
+	t.Setenv("TAKO_BACKUP_DIR", t.TempDir())
+	rig.nodesFollow("nightly")
+	if rec := update(); rec.Code != http.StatusAccepted {
+		t.Fatalf("update = %d %s", rec.Code, rec.Body)
+	}
+	if run := rig.waitRun(); run.SnapshotID == "" || len(rig.snapshots()) != 1 {
+		t.Fatalf("run %+v, snapshots %v", run, rig.snapshots())
+	}
+}
