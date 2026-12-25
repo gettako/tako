@@ -436,3 +436,45 @@ func TestProvidersSayWhetherGitHubReturnsAfterAnUpdate(t *testing.T) {
 		t.Errorf("older app = %v", p)
 	}
 }
+
+// #447: uninstalling the app from one account wiped the repositories of every other one, and with
+// them the auto deploys that were turned off.
+func TestUninstallingFromOneAccountLeavesTheOthersAlone(t *testing.T) {
+	r := newHubRig(t)
+	r.hub.repos = map[int64][]string{1: {"acme/app", "acme/quiet"}, 2: {"newco/site"}}
+	r.hub.login = map[int64]string{2: "NewCo"}
+	r.connect()
+	off := strings.Replace(r.setting("synced_repos"), `"autoDeploy":true`, `"autoDeploy":false`, -1)
+	if _, err := r.orch.Queries().SetSetting(context.Background(), db.SetSettingParams{Key: "synced_repos", Value: off}); err != nil {
+		t.Fatal(err)
+	}
+	r.hub.broken = "/" // the event says it all, GitHub is not asked
+	uninstall := func(id int) (repos, config, providers string) {
+		t.Helper()
+		if code, body := r.event("installation", fmt.Sprintf(`{"action":"deleted","installation":{"id":%d}}`, id)); code != http.StatusOK {
+			t.Fatalf("event = %d %s", code, body)
+		}
+		return r.setting("synced_repos"), r.setting("github_app_config"), r.setting("git_providers")
+	}
+
+	for _, id := range []int{99, 2} { // 99 is not one of ours
+		repos, config, providers := uninstall(id)
+		if !strings.Contains(repos, `"acme/app"`) || !strings.Contains(repos, `"acme/quiet"`) || strings.Contains(repos, "newco/site") != (id == 99) {
+			t.Errorf("after %d: repositories %s", id, repos)
+		}
+		if strings.Contains(config, "NewCo") != (id == 99) || !strings.Contains(config, `"acme"`) || strings.Contains(providers, "NewCo") != (id == 99) {
+			t.Errorf("after %d: config %s, providers %s", id, config, providers)
+		}
+	}
+	if repos := r.setting("synced_repos"); strings.Count(repos, `"autoDeploy":false`) != 2 {
+		t.Errorf("auto deploy is on again: %s", repos)
+	}
+	r.hub.broken = ""
+	if url := r.orch.AuthenticatedCloneURL(context.Background(), "https://github.com/acme/app"); !strings.Contains(url, "token-1") {
+		t.Errorf("a private repository of the other account is cloned from %s", url)
+	}
+	r.hub.broken = "/"
+	if repos, config, _ := uninstall(1); repos != "[]" || strings.Contains(config, `"acme"`) {
+		t.Errorf("after the last one: repositories %s, config %s", repos, config)
+	}
+}
