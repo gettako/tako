@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -159,8 +160,9 @@ func (e *passkeyEnv) do(method, path, token string, body any, origin string) *ht
 	}
 	req := httptest.NewRequest(method, path, bytes.NewReader(raw))
 	req.Header.Set("Content-Type", "application/json")
-	if origin != "" {
+	if u, err := url.Parse(origin); err == nil && origin != "" {
 		req.Header.Set("Origin", origin)
+		req.Host = u.Host
 	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)

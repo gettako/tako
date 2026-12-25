@@ -10,6 +10,7 @@ import (
 
 // #324: snapshots that are only in the bucket are not silently missing when it cannot be read.
 func TestAnUnreadableBucketIsReported(t *testing.T) {
+	t.Setenv("TAKO_CORS_ORIGINS", "http://localhost:3000")
 	rig := newSnapshotRig(t)
 	rig.withS3()
 	local := rig.add(1, nil)

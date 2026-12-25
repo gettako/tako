@@ -58,7 +58,8 @@ cd tako
 
 ```bash
 cd server
-cp .env.example .env
+cp .env.example .env   # then set TAKO_AUTH_SECRET
+set -a; . ./.env; set +a
 go run ./cmd/server
 ```
 

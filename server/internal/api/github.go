@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -637,7 +638,16 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 		event = "ping"
 	}
 
+	sig := r.Header.Get("X-Hub-Signature-256")
+	if sig == "" {
+		http.Error(w, "invalid or missing signature", http.StatusUnauthorized)
+		return
+	}
 	body, err := io.ReadAll(r.Body)
+	if tooLarge := (*http.MaxBytesError)(nil); errors.As(err, &tooLarge) {
+		http.Error(w, "the payload is too large", http.StatusRequestEntityTooLarge)
+		return
+	}
 	if err != nil {
 		http.Error(w, "cannot read body", http.StatusBadRequest)
 		return
@@ -662,8 +672,7 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 		}
 	}
 	// Without a secret nothing proves the sender is GitHub, so nothing is accepted.
-	sig := r.Header.Get("X-Hub-Signature-256")
-	if webhookSecret == "" || sig == "" || !verifySignature(webhookSecret, body, sig) {
+	if webhookSecret == "" || !verifySignature(webhookSecret, body, sig) {
 		http.Error(w, "invalid or missing signature", http.StatusUnauthorized)
 		return
 	}

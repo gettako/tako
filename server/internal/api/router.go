@@ -43,6 +43,8 @@ func NewRouter(db *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 	r.Use(clientIPMiddleware)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
+	r.Use(limitBody)
+	r.Use(refuseOtherSites)
 
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		status := "ok"

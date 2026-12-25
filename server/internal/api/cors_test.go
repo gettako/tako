@@ -6,8 +6,27 @@ import (
 	"testing"
 )
 
-func TestCORSPreflightFromLocalhost(t *testing.T) {
+// #418: without a list, any page on localhost or the local network could read answers with the cookie.
+func TestCORSIsClosedByDefault(t *testing.T) {
 	t.Setenv("TAKO_CORS_ORIGINS", "")
+
+	handler := corsMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	for _, origin := range []string{"http://localhost:3000", "http://127.0.0.1:3000", "http://192.168.1.20", "http://10.0.0.5:8080", "https://app.example.com"} {
+		for _, method := range []string{http.MethodOptions, http.MethodGet} {
+			req := httptest.NewRequest(method, "/api/v1/nodes", nil)
+			req.Header.Set("Origin", origin)
+			req.Header.Set("Access-Control-Request-Method", "GET")
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "" {
+				t.Errorf("%s from %s allowed %q", method, origin, got)
+			}
+		}
+	}
+}
+
+func TestCORSPreflightFromConfiguredOrigin(t *testing.T) {
+	t.Setenv("TAKO_CORS_ORIGINS", "http://localhost:3000")
 
 	nextCalled := false
 	handler := corsMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
