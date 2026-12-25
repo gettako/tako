@@ -68,7 +68,7 @@ func peerIP(ctx context.Context) string {
 }
 
 // authenticate derives the caller's node identity from its verified client certificate and
-// confirms with the database that this exact certificate is still the node's current one.
+// confirms with the database that this exact certificate is still accepted for the node.
 func authenticate(ctx context.Context, orch *orchestrator.Orchestrator, fullMethod string) (context.Context, error) {
 	// Agents only speak AgentService; other services are master-internal and have no node-facing callers.
 	if !strings.HasPrefix(fullMethod, agentServicePrefix) {
