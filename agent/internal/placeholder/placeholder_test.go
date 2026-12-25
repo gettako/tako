@@ -149,11 +149,11 @@ func TestPageIsPlainAndWhite(t *testing.T) {
 func TestWatermarkShowsTheState(t *testing.T) {
 	undeployed := getState(New(), "a.example.com", "text/html", http.MethodGet, "").Body.String()
 	stopped := getState(New(), "a.example.com", "text/html", http.MethodGet, "stopped").Body.String()
-	if strings.Contains(undeployed, "<rect") || !strings.Contains(undeployed, "#d1fae5") {
-		t.Error("undeployed: no centre square, pale green corner dot")
+	if strings.Contains(undeployed, "<rect") {
+		t.Error("undeployed: the arm holds no server")
 	}
-	if !strings.Contains(stopped, "<rect") || strings.Contains(stopped, "#d1fae5") {
-		t.Error("stopped: centre square, grey corner dot")
+	if !strings.Contains(stopped, "<rect") || !strings.Contains(stopped, "#e7e5e4") {
+		t.Error("stopped: the arm holds a grey server")
 	}
 	if !strings.Contains(undeployed, "#ff552e") || !strings.Contains(stopped, "#a8a29e") {
 		t.Error("the status dot is orange when undeployed and grey when stopped")
