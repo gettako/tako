@@ -426,16 +426,14 @@ test("service metrics that cannot be read are not shown as zero", async ({
 test("an access log that cannot be read is not shown as no traffic", async ({
   page,
 }) => {
-  const recover = await failOn(page, "GET", "**/api/v1/ingress/access-logs*")
+  const recover = await failOn(page, "GET", "**/api/v1/events/access-logs*")
   await page.goto("/live")
-  await expect(
-    alert(page, `Could not load the access log: ${REASON}`)
-  ).toBeVisible()
+  await expect(alert(page, "Could not load the access log.")).toBeVisible()
   await expect(page.getByText("No traffic yet")).toHaveCount(0)
   await expect(page.getByText("Loading access log")).toHaveCount(0)
   recover()
   await expect(page.getByText("No traffic yet")).toBeVisible()
-  await expect(page.getByText(REASON)).toHaveCount(0)
+  await expect(page.getByText("Could not load the access log")).toHaveCount(0)
 })
 
 // The console made up plans before #325, so a saved one could never be removed.

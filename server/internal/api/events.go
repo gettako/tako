@@ -45,6 +45,8 @@ func registerEventsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			})
 		})
 
+		r.Get("/access-logs", handleStreamAccessLogs(orch))
+
 		// GET /api/v1/events/services streams service status changes so the
 		// console can refresh affected workloads without polling.
 		r.Get("/services", func(w http.ResponseWriter, r *http.Request) {
@@ -55,24 +57,20 @@ func registerEventsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	})
 }
 
-// streamEvents sends the first event and then every bus event that names has a stream name for. When
-// it ends, the browser reconnects and starts over from the first event.
-func streamEvents(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, first func() (string, any, error), names map[events.EventType]string) {
+// openEventStream answers with a stream of events and returns what sends one. That is nil when the
+// connection cannot stream.
+func openEventStream(w http.ResponseWriter, r *http.Request) func(name string, payload any) bool {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		RespondError(w, http.StatusInternalServerError, "streaming is not supported")
-		return
+		return nil
 	}
-	// Before the first event is read, so that no change falls between the two.
-	sub := orch.Bus().Subscribe()
-	defer orch.Bus().Unsubscribe(sub)
-
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 
-	send := func(name string, payload any) bool {
+	return func(name string, payload any) bool {
 		data, err := json.Marshal(payload)
 		if err == nil {
 			_, err = fmt.Fprintf(w, "event: %s\ndata: %s\n\n", name, data)
@@ -85,6 +83,19 @@ func streamEvents(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orc
 		}
 		flusher.Flush()
 		return true
+	}
+}
+
+// streamEvents sends the first event and then every bus event that names has a stream name for. When
+// it ends, the browser reconnects and starts over from the first event.
+func streamEvents(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, first func() (string, any, error), names map[events.EventType]string) {
+	// Before the first event is read, so that no change falls between the two.
+	sub := orch.Bus().Subscribe()
+	defer orch.Bus().Unsubscribe(sub)
+
+	send := openEventStream(w, r)
+	if send == nil {
+		return
 	}
 
 	name, payload, err := first()

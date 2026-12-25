@@ -1,4 +1,4 @@
-import { apiGet, apiPut, type ApiAccessLog } from "@/lib/api"
+import { apiGet, apiPut } from "@/lib/api"
 import type { RawNodeMetric } from "@/services/nodes.service"
 
 export interface ClusterTelemetryPoint {
@@ -28,35 +28,6 @@ export async function getClusterMetrics(
     disk: p.disk ?? 0,
     diskPercent: p.diskPercent,
   }))
-}
-
-export interface GetAccessLogsParams {
-  limit?: number
-  nodeId?: string
-  serviceId?: string
-  status?: string
-  method?: string
-  search?: string
-}
-
-export async function getAccessLogs(
-  params: number | GetAccessLogsParams = 100
-): Promise<ApiAccessLog[]> {
-  const opts: GetAccessLogsParams =
-    typeof params === "number" ? { limit: params } : params
-
-  const query = new URLSearchParams()
-  if (opts.limit) query.set("limit", String(opts.limit))
-  if (opts.nodeId && opts.nodeId !== "all") query.set("nodeId", opts.nodeId)
-  if (opts.serviceId && opts.serviceId !== "all")
-    query.set("serviceId", opts.serviceId)
-  if (opts.status && opts.status !== "all") query.set("status", opts.status)
-  if (opts.method && opts.method !== "all") query.set("method", opts.method)
-  if (opts.search) query.set("search", opts.search)
-
-  const queryString = query.toString() ? `?${query.toString()}` : ""
-
-  return apiGet<ApiAccessLog[]>(`/ingress/access-logs${queryString}`)
 }
 
 export interface VisitorCountryStatus {
