@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -432,7 +433,7 @@ func loadNodeTraefikFiles(ctx context.Context, orch *orchestrator.Orchestrator, 
 	}
 
 	// 2. Ensure static traefik.yml is loaded as root static configuration
-	staticPath := "/etc/tako/traefik/traefik.yml"
+	staticPath := filepath.Join(consoleTraefikDir, "traefik.yml")
 	var staticContent string
 	var staticSize int64
 	staticModTime := time.Now().UTC().Format(time.RFC3339)
@@ -473,8 +474,14 @@ func loadNodeTraefikFiles(ctx context.Context, orch *orchestrator.Orchestrator, 
 	}
 
 	// 3. Scan physical dynamic files on disk if directory exists (/etc/tako/traefik/dynamic)
-	dynamicDir := "/etc/tako/traefik/dynamic"
+	// The disk is what Traefik reads, so it wins over the stored copy, also when a file is gone (#426).
+	dynamicDir := filepath.Join(consoleTraefikDir, "dynamic")
 	if entries, err := os.ReadDir(dynamicDir); err == nil {
+		for name := range files {
+			if name != "traefik.yml" && !slices.ContainsFunc(entries, func(e os.DirEntry) bool { return e.Name() == name }) {
+				delete(files, name)
+			}
+		}
 		for _, entry := range entries {
 			if entry.IsDir() {
 				continue
@@ -492,19 +499,16 @@ func loadNodeTraefikFiles(ctx context.Context, orch *orchestrator.Orchestrator, 
 			if err != nil {
 				continue
 			}
-			// Only include if not already present or refresh content from disk
-			if existing, exists := files[filename]; !exists || !existing.IsCustom {
-				files[filename] = TraefikConfigFileContent{
-					TraefikConfigFile: TraefikConfigFile{
-						Name:      filename,
-						Path:      fullPath,
-						Size:      fi.Size(),
-						UpdatedAt: fi.ModTime().UTC().Format(time.RFC3339),
-						IsCustom:  true,
-						Type:      getTraefikFileType(filename),
-					},
-					Content: string(contentBytes),
-				}
+			files[filename] = TraefikConfigFileContent{
+				TraefikConfigFile: TraefikConfigFile{
+					Name:      filename,
+					Path:      fullPath,
+					Size:      fi.Size(),
+					UpdatedAt: fi.ModTime().UTC().Format(time.RFC3339),
+					IsCustom:  true,
+					Type:      getTraefikFileType(filename),
+				},
+				Content: string(contentBytes),
 			}
 		}
 	}
@@ -802,30 +806,28 @@ func handleSaveNodeTraefikFile(orch *orchestrator.Orchestrator) http.HandlerFunc
 			Content: req.Content,
 		}
 
+		dynamicDir := filepath.Join(consoleTraefikDir, "dynamic")
+		dirs := []string{dynamicDir}
+		switch filename {
+		case "traefik.yml":
+			dirs = []string{consoleTraefikDir}
+		case "tako.yml":
+			dirs = []string{consoleTraefikDir, dynamicDir}
+		}
+		for _, dir := range dirs {
+			if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
+				continue
+			}
+			if err := os.WriteFile(filepath.Join(dir, filename), []byte(req.Content), 0644); err != nil {
+				RespondError(w, http.StatusInternalServerError, "could not write the file: "+err.Error())
+				return
+			}
+		}
+
 		filesMap[filename] = fileItem
 		if err := saveNodeTraefikFiles(r.Context(), orch, id, filesMap); err != nil {
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return
-		}
-
-		// Also persist physically to disk if directories exist
-		if filename == "traefik.yml" {
-			traefikDir := "/etc/tako/traefik"
-			if fi, err := os.Stat(traefikDir); err == nil && fi.IsDir() {
-				_ = os.WriteFile(filepath.Join(traefikDir, "traefik.yml"), []byte(req.Content), 0644)
-			}
-		} else {
-			if filename == "tako.yml" {
-				traefikDir := "/etc/tako/traefik"
-				if fi, err := os.Stat(traefikDir); err == nil && fi.IsDir() {
-					_ = os.WriteFile(filepath.Join(traefikDir, "tako.yml"), []byte(req.Content), 0644)
-				}
-			}
-			dynamicDir := "/etc/tako/traefik/dynamic"
-			if fi, err := os.Stat(dynamicDir); err == nil && fi.IsDir() {
-				targetFilePath := filepath.Join(dynamicDir, filename)
-				_ = os.WriteFile(targetFilePath, []byte(req.Content), 0644)
-			}
 		}
 
 		auditTraefikFile(r.Context(), orch, node, "save_node_traefik_file", map[string]interface{}{"filename": filename, "size": len(req.Content)})
@@ -886,11 +888,9 @@ func handleDeleteNodeTraefikFile(orch *orchestrator.Orchestrator) http.HandlerFu
 		}
 
 		// Also remove physically from disk if exists
-		dynamicDir := "/etc/tako/traefik/dynamic"
-		filePath := filepath.Join(dynamicDir, filename)
-		_ = os.Remove(filePath)
+		_ = os.Remove(filepath.Join(consoleTraefikDir, "dynamic", filename))
 		if filename == "tako.yml" {
-			_ = os.Remove("/etc/tako/traefik/tako.yml")
+			_ = os.Remove(filepath.Join(consoleTraefikDir, "tako.yml"))
 			// Reset to default configuration according to current domain assignment
 			_ = SyncConsoleTraefikConfig(r.Context(), orch)
 		}
