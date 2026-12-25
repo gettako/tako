@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"golang.org/x/net/websocket"
@@ -51,7 +52,45 @@ const (
 	maxTerminalInput = 1 << 20
 )
 
-func handleServiceTerminal(orch *orchestrator.Orchestrator) http.Handler {
+// terminalTicket lets one admin open one terminal socket.
+type terminalTicket struct{ userID, serviceID string }
+
+var terminalTickets = newOneTime[terminalTicket](30 * time.Second)
+
+func handleTerminalTicket(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		srv, err := orch.Queries().GetServiceByID(r.Context(), chi.URLParam(r, "id"))
+		if err != nil {
+			RespondError(w, http.StatusNotFound, "service not found")
+			return
+		}
+		user, _ := GetUserFromContext(r.Context())
+		RespondJSON(w, http.StatusCreated, map[string]string{
+			"ticket": terminalTickets.put(terminalTicket{userID: user.ID, serviceID: srv.ID}),
+		})
+	}
+}
+
+// handleServiceTerminal takes a ticket and nothing else. A browser cannot set headers on a socket,
+// its URL is logged, and the session cookie also comes along from pages of neighbouring subdomains.
+func handleServiceTerminal(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	terminal := serveTerminal(orch)
+	return func(w http.ResponseWriter, r *http.Request) {
+		ticket, ok := terminalTickets.take(r.URL.Query().Get("ticket"))
+		if !ok || ticket.serviceID != chi.URLParam(r, "id") {
+			RespondError(w, http.StatusUnauthorized, "the terminal ticket is missing, used or expired")
+			return
+		}
+		user, err := orch.Queries().GetUserByID(r.Context(), ticket.userID)
+		if err != nil || user.Role != "admin" {
+			RespondError(w, http.StatusForbidden, "only an admin can open a terminal")
+			return
+		}
+		terminal.ServeHTTP(w, r)
+	}
+}
+
+func serveTerminal(orch *orchestrator.Orchestrator) http.Handler {
 	return websocket.Server{
 		Handshake: func(*websocket.Config, *http.Request) error { return nil },
 		Handler: func(ws *websocket.Conn) {
@@ -64,10 +103,6 @@ func handleServiceTerminal(orch *orchestrator.Orchestrator) http.Handler {
 			fail := func(message string) { control(terminalControl{Type: "error", Message: message}) }
 
 			r := ws.Request()
-			if user, ok := GetUserFromContext(r.Context()); !ok || user.Role != "admin" {
-				fail("only an admin can open a terminal")
-				return
-			}
 			srv, err := orch.Queries().GetServiceByID(r.Context(), chi.URLParam(r, "id"))
 			if err != nil {
 				fail("service not found")

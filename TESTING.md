@@ -28,6 +28,10 @@ And the member role without host access (#416): as a member, a bind
 mount and a Compose stack must be refused, an ordinary service must
 deploy, and a service with a bind mount that an admin made must still
 deploy, stop and start. Server and browser tests only.
+And sessions out of the URL (#417): sign in with a password, a passkey
+and an invite, then reload; open the terminal over HTTPS through
+Traefik and on port 3000; check that the access log has a `ticket` and
+no session token. Server and browser tests only.
 Latest partial pass: 2026-12-25, the redeploy fixes of #408 (PR #409)
 live on the whole cluster on `nightly+5e9c185`, updated by OTA from
 `nightly+cfff9c7` after a manual snapshot of the leader data; all five

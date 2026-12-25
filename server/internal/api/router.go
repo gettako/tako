@@ -75,6 +75,8 @@ func NewRouter(db *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 		if orch != nil {
 			registerPublicGitHubRoutes(r, orch)
 			registerAuthRoutes(r, orch)
+			// Outside the session check: the ticket in the request says who opens it.
+			r.Method(http.MethodGet, "/services/{id}/terminal", handleServiceTerminal(orch))
 
 			r.Group(func(r chi.Router) {
 				r.Use(Authenticate(orch))

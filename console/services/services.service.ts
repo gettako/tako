@@ -232,6 +232,14 @@ export async function updateService(
   return adaptService(updated)
 }
 
+/** Asks for a ticket that opens one terminal socket, within seconds. */
+export async function getTerminalTicket(id: string): Promise<string> {
+  const { ticket } = await apiPost<{ ticket: string }>(
+    `/services/${encodeURIComponent(id)}/terminal/ticket`
+  )
+  return ticket
+}
+
 export async function deleteService(id: string): Promise<void> {
   await apiDelete(`/services/${id}`)
 }

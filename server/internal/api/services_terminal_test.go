@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -14,6 +15,8 @@ import (
 
 // dialTerminal opens a terminal on a service whose node is played by agent, which gets every
 // message for the shell and answers through reply.
+//
+// The socket carries no session: only a ticket opens it.
 func dialTerminal(t *testing.T, query string, agent func(in *takov1.TerminalInput, reply func(*takov1.TerminalOutput))) (*websocket.Conn, *alertRig) {
 	rig := newAlertRig(t)
 	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
@@ -40,13 +43,30 @@ func dialTerminal(t *testing.T, query string, agent func(in *takov1.TerminalInpu
 	}
 	srv := httptest.NewServer(rig.router)
 	t.Cleanup(srv.Close)
-	ws, err := websocket.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"/api/v1/services/s/terminal?"+query, "", srv.URL)
+	ws, err := openTerminalSocket(srv.URL, "s", rig.ticket("s")+"&"+query)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { ws.Close() })
 	_ = ws.SetDeadline(time.Now().Add(10 * time.Second))
 	return ws, rig
+}
+
+func openTerminalSocket(server, service, query string) (*websocket.Conn, error) {
+	return websocket.Dial("ws"+strings.TrimPrefix(server, "http")+"/api/v1/services/"+service+"/terminal?ticket="+query, "", server)
+}
+
+// ticket asks for a terminal ticket as an admin.
+func (r *alertRig) ticket(service string) string {
+	r.t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/services/"+service+"/terminal/ticket", nil)
+	w := httptest.NewRecorder()
+	r.router.ServeHTTP(w, req)
+	var res struct{ Ticket string }
+	if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil || w.Code != http.StatusCreated || res.Ticket == "" {
+		r.t.Fatalf("ticket = %d %s", w.Code, w.Body)
+	}
+	return res.Ticket
 }
 
 func readFrame(t *testing.T, ws *websocket.Conn) (string, terminalControl) {

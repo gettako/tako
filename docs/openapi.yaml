@@ -12,7 +12,6 @@ servers:
 security:
 - cookieAuth: []
 - bearerAuth: []
-- tokenQuery: []
 paths:
   /health:
     get:
@@ -1745,22 +1744,61 @@ paths:
                   $ref: '#/components/schemas/ServiceMetricPoint'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
-  /api/v1/services/{id}/terminal:
-    get:
-      summary: Interactive Web Terminal WebSocket
-      description: |
-        Opens an interactive shell (bash, else sh) with a PTY in the service's container. Requires the admin role.
-        Binary frames carry raw bytes, keystrokes one way and output the other. Text frames are JSON.
-        The client sends `{"type":"resize","cols":80,"rows":24}` and, for output it has shown,
-        `{"type":"ack","bytes":512}`; output pauses at 256 KB without an ack. The server sends `{"type":"ready"}`,
-        `{"type":"exit","code":0}` or `{"type":"error","message":"..."}`. Closing the socket ends the shell.
-      operationId: connectServiceTerminal
+  /api/v1/services/{id}/terminal/ticket:
+    post:
+      summary: Create a terminal ticket
+      description: Answers a ticket that opens one terminal WebSocket of this service, once and within 30 seconds. Requires the admin role.
+      operationId: createServiceTerminalTicket
       tags:
       - Services
       parameters:
       - name: id
         in: path
         required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: The ticket
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ticket
+                properties:
+                  ticket:
+                    type: string
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Requires an admin
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/terminal:
+    get:
+      summary: Interactive Web Terminal WebSocket
+      description: |
+        Opens an interactive shell (bash, else sh) with a PTY in the service's container. The `ticket` is the only
+        authentication: a session cookie or bearer token does not open the socket.
+        Binary frames carry raw bytes, keystrokes one way and output the other. Text frames are JSON.
+        The client sends `{"type":"resize","cols":80,"rows":24}` and, for output it has shown,
+        `{"type":"ack","bytes":512}`; output pauses at 256 KB without an ack. The server sends `{"type":"ready"}`,
+        `{"type":"exit","code":0}` or `{"type":"error","message":"..."}`. Closing the socket ends the shell.
+      operationId: connectServiceTerminal
+      security: []
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: ticket
+        in: query
+        required: true
+        description: From `POST /api/v1/services/{id}/terminal/ticket`.
         schema:
           type: string
       - name: container
@@ -1782,7 +1820,9 @@ paths:
         '101':
           description: Switching protocols to WebSocket
         '401':
-          $ref: '#/components/responses/UnauthorizedError'
+          description: The ticket is missing, used, expired or for another service
+        '403':
+          description: The user is no longer an admin
   /api/v1/services/{id}/access-logs:
     get:
       summary: Service Traefik ingress access logs
@@ -5228,11 +5268,6 @@ components:
       type: http
       scheme: bearer
       description: The `token` of the login answer.
-    tokenQuery:
-      type: apiKey
-      in: query
-      name: token
-      description: The same token, for clients that cannot set headers such as EventSource and WebSocket.
   parameters:
     ServerId:
       name: id

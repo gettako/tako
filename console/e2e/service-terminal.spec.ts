@@ -32,6 +32,8 @@ test("passes every key to the shell and draws what it answers", async ({
 }) => {
   let socket: WebSocketRoute | undefined
   let size: URLSearchParams | undefined
+  // Left over from an earlier version.
+  await page.addInitScript(() => localStorage.setItem("tako_token", "session"))
   const received = await openTerminal(page, (ws, _, url) => {
     socket = ws
     size = url.searchParams
@@ -42,6 +44,12 @@ test("passes every key to the shell and draws what it answers", async ({
   await expect(screen).toContainText("/app #")
   await expect(page.getByText("Connected", { exact: true })).toBeVisible()
   expect(Number(size?.get("cols"))).toBeGreaterThan(40)
+  // #417: the URL is logged, so it carries a ticket and never the session.
+  expect(size?.get("ticket")).toBe("one-time")
+  expect(size?.has("token")).toBe(false)
+  expect(await page.evaluate(() => localStorage.getItem("tako_token"))).toBe(
+    null
+  )
 
   // Focus is already in the terminal, and Tab stays there for completion.
   await page.keyboard.type("ls /et")
@@ -69,6 +77,21 @@ test("passes every key to the shell and draws what it answers", async ({
     page.getByRole("button", { name: "Exit full screen" })
   ).toBeVisible()
   await expect.poll(() => received.bytes.endsWith("\x1b")).toBe(true)
+})
+
+test("says why the terminal could not be opened", async ({ page }) => {
+  await mockApi(page, { authenticated: true })
+  await page.route("**/terminal/ticket", (route) =>
+    route.fulfill({
+      status: 403,
+      json: { error: "Forbidden: administrator privileges required" },
+    })
+  )
+  await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
+  await page.getByRole("button", { name: "Terminal", exact: true }).click()
+  await expect(
+    page.getByText(/administrator privileges required/)
+  ).toBeVisible()
 })
 
 test("says how a session ended and starts a new one", async ({ page }) => {

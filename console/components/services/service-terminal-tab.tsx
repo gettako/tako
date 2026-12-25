@@ -22,7 +22,9 @@ import {
 import { DEFAULT_PORTS } from "@/lib/api"
 import { copyToClipboard } from "@/lib/clipboard"
 import { getServiceContainers } from "@/lib/container"
+import { failureMessage } from "@/lib/failure"
 import { cn } from "@/lib/utils"
+import { getTerminalTicket } from "@/services/services.service"
 import type { ProjectService } from "@/types/platform"
 
 type Session =
@@ -110,9 +112,10 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
 
     const start = async () => {
       // xterm needs a window, so it cannot be part of the server render.
-      const [{ Terminal }, { FitAddon }] = await Promise.all([
+      const [{ Terminal }, { FitAddon }, ticket] = await Promise.all([
         import("@xterm/xterm"),
         import("@xterm/addon-fit"),
+        getTerminalTicket(service.id),
       ])
       if (disposed) return
 
@@ -132,7 +135,7 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
 
       const ws = new WebSocket(
         terminalUrl(service.id, {
-          token: localStorage.getItem("tako_token") ?? "",
+          ticket,
           container,
           cols: String(term.cols),
           rows: String(term.rows),
@@ -191,11 +194,11 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
         termRef.current = null
       }
     }
-    start().catch(() => {
+    start().catch((err) => {
       if (!disposed)
         setSession({
           state: "closed",
-          message: "The terminal could not be loaded.",
+          message: failureMessage("open the terminal", err),
           failed: true,
         })
     })

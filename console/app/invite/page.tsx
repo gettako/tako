@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { TakoLogo } from "@/components/ui/tako-logo"
-import { apiPost, setAuthToken } from "@/lib/api"
+import { apiPost } from "@/lib/api"
 import { useZodForm } from "@/hooks/use-zod-form"
 
 const acceptInviteSchema = z.object({
@@ -58,16 +58,12 @@ function InviteFormContent() {
 
     setIsSubmitting(true)
     try {
-      const response = await apiPost<{ token: string }>("/auth/invite/accept", {
+      await apiPost("/auth/invite/accept", {
         token: token.trim(),
         name: name.trim(),
         email: email.trim(),
         password,
       })
-
-      if (response?.token) {
-        setAuthToken(response.token)
-      }
 
       setIsSuccess(true)
       setTimeout(() => {

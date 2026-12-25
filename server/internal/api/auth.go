@@ -205,6 +205,7 @@ func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// extractAuthToken reads the session from a header or the cookie. Never from the URL, which is logged.
 func extractAuthToken(r *http.Request) string {
 	if auth := r.Header.Get("Authorization"); auth != "" {
 		if strings.HasPrefix(strings.ToLower(auth), "bearer ") {
@@ -214,9 +215,6 @@ func extractAuthToken(r *http.Request) string {
 	}
 	if c, err := r.Cookie("tako_session"); err == nil && c.Value != "" {
 		return strings.TrimSpace(c.Value)
-	}
-	if q := r.URL.Query().Get("token"); q != "" {
-		return strings.TrimSpace(q)
 	}
 	return ""
 }

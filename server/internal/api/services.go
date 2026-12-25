@@ -1636,7 +1636,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			})
 		})
 
-		r.Method(http.MethodGet, "/{id}/terminal", handleServiceTerminal(orch))
+		r.With(RequireAdmin).Post("/{id}/terminal/ticket", handleTerminalTicket(orch))
 
 		// POST /api/v1/services/{id}/exec (Terminal)
 		r.With(RequireAdmin).Post("/{id}/exec", func(w http.ResponseWriter, r *http.Request) {

@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -43,43 +42,10 @@ type passkeyChallenge struct {
 	userID  string // set for registration, empty for login
 	rpID    string
 	origin  string
-	expires time.Time
 }
 
-// passkeyChallenges holds ceremonies in flight. A restart drops them, which only costs a retry.
-type passkeyChallenges struct {
-	mu    sync.Mutex
-	items map[string]passkeyChallenge
-}
-
-var globalPasskeyChallenges = &passkeyChallenges{items: map[string]passkeyChallenge{}}
-
-func (c *passkeyChallenges) put(ch passkeyChallenge) string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	now := time.Now()
-	for id, old := range c.items {
-		if now.After(old.expires) {
-			delete(c.items, id)
-		}
-	}
-	id := randomHexID(24)
-	ch.expires = now.Add(passkeyChallengeTTL)
-	c.items[id] = ch
-	return id
-}
-
-// take removes and returns the challenge, so each can be used once.
-func (c *passkeyChallenges) take(id string) (passkeyChallenge, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	ch, ok := c.items[id]
-	delete(c.items, id)
-	if !ok || time.Now().After(ch.expires) {
-		return passkeyChallenge{}, false
-	}
-	return ch, true
-}
+// globalPasskeyChallenges holds ceremonies in flight.
+var globalPasskeyChallenges = newOneTime[passkeyChallenge](passkeyChallengeTTL)
 
 // passkeyRelyingParty reads the site the browser is on from its Origin header. The authenticator
 // signs for that site only, so a request claiming another origin cannot use these credentials.

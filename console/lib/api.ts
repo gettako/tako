@@ -10,7 +10,6 @@ export const DEFAULT_PORTS = {
 } as const
 
 export const STORAGE_KEYS = {
-  AUTH_TOKEN: "tako_token",
   NODES_VIEW_MODE: "tako_view_mode_nodes",
   NODES_LAYOUT: "tako_nodes_layout",
   GITHUB_RETURN_NOTE: "tako_github_return_note",
@@ -604,22 +603,8 @@ function errorMessage(status: number, body: unknown): string {
   return `Request failed with status ${status}`
 }
 
-export function setAuthToken(token: string | null) {
-  if (typeof window !== "undefined") {
-    if (token) {
-      localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token)
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN)
-    }
-  }
-}
-
-export function getAuthToken(): string | null {
-  if (typeof window !== "undefined") {
-    return localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)
-  }
-  return null
-}
+// The HTTP-only cookie is the session. Earlier versions also kept a copy where any script could read it.
+if (typeof window !== "undefined") localStorage.removeItem("tako_token")
 
 export async function apiRequest<T>(
   path: string,
@@ -629,12 +614,6 @@ export async function apiRequest<T>(
   const headers = new Headers(init.headers)
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json")
-  }
-  if (!headers.has("Authorization")) {
-    const token = getAuthToken()
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`)
-    }
   }
 
   let response: Response
@@ -651,7 +630,6 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     if (response.status === 401 && typeof window !== "undefined") {
-      setAuthToken(null)
       window.dispatchEvent(new Event(CUSTOM_EVENTS.UNAUTHORIZED))
     }
     let body: unknown = null

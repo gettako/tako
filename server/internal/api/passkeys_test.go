@@ -369,11 +369,7 @@ func TestPasskeyChallengeExpires(t *testing.T) {
 	e := newPasskeyEnv(t)
 	_, token := e.user("usr-bob", "bob@gettako.dev", "member")
 	o := e.options("/api/v1/auth/passkeys/options", token)
-	globalPasskeyChallenges.mu.Lock()
-	ch := globalPasskeyChallenges.items[o.SessionID]
-	ch.expires = ch.expires.Add(-2 * passkeyChallengeTTL)
-	globalPasskeyChallenges.items[o.SessionID] = ch
-	globalPasskeyChallenges.mu.Unlock()
+	globalPasskeyChallenges.expire(o.SessionID)
 
 	bw := newSoftKey(t)
 	w := e.do(http.MethodPost, "/api/v1/auth/passkeys", token,
