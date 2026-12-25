@@ -1,8 +1,12 @@
 package api
 
 import (
+	"context"
+	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -95,6 +99,81 @@ func mapAuditLogToResponse(log db.AuditLog, avatars map[string]int64) AuditLogRe
 	}
 }
 
+// userActor is true for entries of a signed-in user. The others are ids the server gives to its own
+// work.
+const userActor = "actor_id NOT IN ('', 'system', 'github', 'cli', 'anonymous')"
+
+const agentActor = "instr(lower(COALESCE(NULLIF(actor_name, ''), actor_email)), 'agent') > 0"
+
+// auditFilters are the conditions behind each filter. The categories and outcomes match
+// auditCategory and auditStatus.
+var auditFilters = map[string]map[string]string{
+	"category": {
+		"deployment": "target_type IN ('service', 'deployment')",
+		"node":       "target_type = 'node'",
+		"project":    "target_type = 'project'",
+		"security":   "target_type IN ('security', 'user', 'user_security', 'user_session')",
+		"config": "target_type NOT IN ('service', 'deployment', 'node', 'project', " +
+			"'security', 'user', 'user_security', 'user_session')",
+	},
+	"actorType": {
+		"user":   userActor,
+		"agent":  "NOT (" + userActor + ") AND " + agentActor,
+		"system": "NOT (" + userActor + ") AND NOT (" + agentActor + ")",
+	},
+	"status": {
+		"failure": auditFailed,
+		"success": "NOT (" + auditFailed + ")",
+	},
+}
+
+const auditFailed = `CASE WHEN json_valid(metadata)
+	THEN json_type(metadata, '$.error') IS NOT NULL OR json_extract(metadata, '$.status') IS 'failure'
+	ELSE 0 END`
+
+// auditWhere turns the filters of a request into a WHERE clause.
+func auditWhere(query url.Values) (string, []any, error) {
+	where := []string{"1"}
+	var args []any
+	for _, name := range []string{"category", "actorType", "status"} {
+		value := query.Get(name)
+		if value == "" {
+			continue
+		}
+		condition, ok := auditFilters[name][value]
+		if !ok {
+			return "", nil, fmt.Errorf("unknown %s %q", name, value)
+		}
+		where = append(where, "("+condition+")")
+	}
+	if search := strings.TrimSpace(query.Get("search")); search != "" {
+		where = append(where, `instr(lower(action || char(10) || target_name || char(10) || target_id || char(10) ||
+			target_type || char(10) || actor_name || char(10) || actor_email || char(10) || metadata), lower(?)) > 0`)
+		args = append(args, search)
+	}
+	return strings.Join(where, " AND "), args, nil
+}
+
+func listAuditLogs(ctx context.Context, conn *sql.DB, where string, args []any, limit, offset int64) ([]db.AuditLog, error) {
+	rows, err := conn.QueryContext(ctx, `SELECT id, actor_id, actor_name, actor_email, action, target_type,
+		target_id, target_name, metadata, ip_address, timestamp FROM audit_logs WHERE `+where+`
+		ORDER BY timestamp DESC, rowid DESC, id DESC LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var logs []db.AuditLog
+	for rows.Next() {
+		var l db.AuditLog
+		if err := rows.Scan(&l.ID, &l.ActorID, &l.ActorName, &l.ActorEmail, &l.Action, &l.TargetType,
+			&l.TargetID, &l.TargetName, &l.Metadata, &l.IpAddress, &l.Timestamp); err != nil {
+			return nil, err
+		}
+		logs = append(logs, l)
+	}
+	return logs, rows.Err()
+}
+
 func registerAuditLogRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	r.Route("/audit-logs", func(r chi.Router) {
 		r.Get("/", func(w http.ResponseWriter, r *http.Request) {
@@ -116,10 +195,12 @@ func registerAuditLogRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 			}
 
-			logs, err := orch.Queries().ListAuditLogs(r.Context(), db.ListAuditLogsParams{
-				Limit:  limit,
-				Offset: offset,
-			})
+			where, args, err := auditWhere(r.URL.Query())
+			if err != nil {
+				RespondError(w, http.StatusBadRequest, err.Error())
+				return
+			}
+			logs, err := listAuditLogs(r.Context(), orch.DB(), where, args, limit, offset)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
