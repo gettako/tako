@@ -33,6 +33,17 @@ signing in once and a server refusing to start on a public secret
 Docker Engine version of every node (#419), the audit export and the
 Traefik editor dialogs in the console (#424, #426). The editor itself
 failed live on the master, see below.
+And everything from the 2026-12-26 audit after #426: the second fix of
+the Traefik editor on the master (#426), the deployments page and the
+console without polling (#427, #428), the access log stream and the
+hidden console traffic (#414), a new cluster without an admin password
+(#440), passkeys, two-factor sign-in, invites and the closing terminal
+(#441, #443, #444, #449), a lost certificate renewal (#438), the role
+of a node token (#448), the installer with its secrets in `.env`
+(#439), restoring a cluster snapshot (#436, #437), a volume restore
+beside a deployment (#442), an update whose snapshot fails (#445), a
+removed S3 bucket (#446) and the GitHub App on two accounts (#447,
+#399). Server and agent tests and browser tests with a mocked API only.
 Latest partial pass: 2026-12-26, the audit fixes of #416 to #426
 (PRs #430, #431, #433, #434, #432, #450) live on the whole cluster,
 first on `nightly+e2e7d62`, then updated by OTA to `nightly+1f39e13`
