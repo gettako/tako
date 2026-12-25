@@ -3,12 +3,19 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"os"
 
 	"golang.org/x/crypto/bcrypt"
 )
+
+// publicPassword was the default of the first admin, and is in the source for everybody to read.
+const publicPassword = "admin123456"
+
+// ErrNoAdminPassword is returned when the first admin would have no password, or a public one.
+var ErrNoAdminPassword = errors.New("the first admin has no password of its own: set TAKO_INITIAL_ADMIN_PASSWORD")
 
 // SeedDefaultAdmin checks if the users table is empty and inserts a default admin user if so.
 func SeedDefaultAdmin(ctx context.Context, db *sql.DB, email, password string) error {
@@ -24,8 +31,8 @@ func SeedDefaultAdmin(ctx context.Context, db *sql.DB, email, password string) e
 	if email == "" {
 		email = "admin@gettako.dev"
 	}
-	if password == "" {
-		password = "admin123456"
+	if password == "" || password == publicPassword {
+		return ErrNoAdminPassword
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)

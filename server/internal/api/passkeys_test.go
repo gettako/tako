@@ -15,11 +15,14 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fxamacker/cbor/v2"
+	"golang.org/x/crypto/bcrypt"
 
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
 )
@@ -115,6 +118,12 @@ func (s *softKey) assert(t *testing.T, challenge string) json.RawMessage {
 	return out
 }
 
+// passkeyTestHash is that of "secret123", which every user of these tests has.
+var passkeyTestHash = func() string {
+	hash, _ := bcrypt.GenerateFromPassword([]byte("secret123"), bcrypt.MinCost)
+	return string(hash)
+}()
+
 type passkeyEnv struct {
 	t      *testing.T
 	orch   *orchestrator.Orchestrator
@@ -142,7 +151,7 @@ func (e *passkeyEnv) user(id, email, role string) (db.User, string) {
 	e.t.Helper()
 	u, err := e.orch.Queries().GetUserByID(context.Background(), id)
 	if err != nil {
-		u, err = e.orch.Queries().CreateUser(context.Background(), db.CreateUserParams{ID: id, Name: email, Email: email, PasswordHash: "x", Role: role})
+		u, err = e.orch.Queries().CreateUser(context.Background(), db.CreateUserParams{ID: id, Name: email, Email: email, PasswordHash: passkeyTestHash, Role: role})
 		if err != nil {
 			e.t.Fatal(err)
 		}
@@ -185,7 +194,7 @@ type optionsResp struct {
 
 func (e *passkeyEnv) options(path, token string) optionsResp {
 	e.t.Helper()
-	w := e.do(http.MethodPost, path, token, map[string]any{}, passkeyTestOrigin)
+	w := e.do(http.MethodPost, path, token, map[string]any{"password": "secret123"}, passkeyTestOrigin)
 	if w.Code != http.StatusOK {
 		e.t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
 	}
@@ -466,4 +475,49 @@ func mustAdminID(t *testing.T, e *passkeyEnv) string {
 		t.Fatal(err)
 	}
 	return u.ID
+}
+
+// #441: a stolen session could add a passkey, which no password change takes away again, or put
+// another authenticator in place of the one of the owner.
+func TestAWayToSignInIsOnlyAddedWithThePassword(t *testing.T) {
+	e := newPasskeyEnv(t)
+	_, token := e.user("usr-bob", "bob@gettako.dev", "member")
+	t.Cleanup(func() { globalLoginTracker.reset("confirm:usr-bob") })
+	const passkey, setup = "/api/v1/auth/passkeys/options", "/api/v1/auth/2fa/setup"
+	want := func(status int, path string, body map[string]any) string {
+		t.Helper()
+		w := e.do(http.MethodPost, path, token, body, passkeyTestOrigin)
+		if w.Code != status {
+			t.Fatalf("%s %v = %d %s, want %d", path, body, w.Code, w.Body, status)
+		}
+		return w.Body.String()
+	}
+	for _, path := range []string{passkey, setup} {
+		want(http.StatusBadRequest, path, map[string]any{})
+		want(http.StatusForbidden, path, map[string]any{"password": "guess"})
+		want(http.StatusOK, path, map[string]any{"password": "secret123"})
+	}
+
+	var answer struct{ Secret string }
+	_ = json.Unmarshal([]byte(want(http.StatusOK, setup, map[string]any{"password": "secret123"})), &answer)
+	code := func(step int) string {
+		c, err := security.GenerateTOTPCode(answer.Secret, time.Now().Add(time.Duration(step)*30*time.Second))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	if w := e.do(http.MethodPut, "/api/v1/auth/2fa", token, map[string]any{"enabled": true, "code": code(0)}, ""); w.Code != http.StatusOK {
+		t.Fatalf("enable = %d %s", w.Code, w.Body)
+	}
+	for _, path := range []string{passkey, setup} {
+		want(http.StatusBadRequest, path, map[string]any{"password": "secret123"})
+		want(http.StatusForbidden, path, map[string]any{"password": "secret123", "code": "000000"})
+	}
+	want(http.StatusOK, passkey, map[string]any{"password": "secret123", "code": code(1)})
+
+	for range 10 {
+		want(http.StatusForbidden, passkey, map[string]any{"password": "guess"})
+	}
+	want(http.StatusTooManyRequests, passkey, map[string]any{"password": "secret123"})
 }

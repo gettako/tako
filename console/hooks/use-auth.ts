@@ -8,6 +8,7 @@ import {
   login,
   logout,
   registerPasskey,
+  type IdentityProof,
   removePasskey,
   revokeAllOtherSessions,
   revokeSession,
@@ -114,7 +115,8 @@ export function useAddPasskey() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (name: string) => registerPasskey(name),
+    mutationFn: ({ name, ...proof }: IdentityProof & { name: string }) =>
+      registerPasskey(name, proof),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: authKeys.passkeys() })
     },

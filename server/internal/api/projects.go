@@ -365,6 +365,11 @@ func registerProjectRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					RespondError(w, http.StatusBadRequest, "cannot delete project: project contains services. Please delete all services first.")
 					return
 				}
+				for _, srv := range services {
+					if refuseUnprotecting(w, r, orch, srv.ID, allDomains) {
+						return
+					}
+				}
 				// Cascade delete all child services
 				for _, srv := range services {
 					if srv.NodeID != "" && srv.Slug != "" {

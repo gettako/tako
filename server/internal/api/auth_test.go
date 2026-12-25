@@ -148,7 +148,7 @@ func TestAuthLogin(t *testing.T) {
 	}
 
 	// Case 8: 2FA setup and verified enable
-	reqSetup2FA := httptest.NewRequest(http.MethodPost, "/api/v1/auth/2fa/setup", nil)
+	reqSetup2FA := httptest.NewRequest(http.MethodPost, "/api/v1/auth/2fa/setup", strings.NewReader(`{"password":"newsecret123456"}`))
 	reqSetup2FA.Header.Set("Authorization", "Bearer "+resp.Token)
 	wSetup2FA := httptest.NewRecorder()
 	router.ServeHTTP(wSetup2FA, reqSetup2FA)
@@ -259,9 +259,10 @@ func TestUserManagementAndPermissions(t *testing.T) {
 
 	// 2. Test POST /api/v1/auth/users (create new user)
 	createBody, _ := json.Marshal(map[string]string{
-		"name":  "Budi Santoso",
-		"email": "budi@gettako.dev",
-		"role":  "member",
+		"name":     "Budi Santoso",
+		"email":    "budi@gettako.dev",
+		"role":     "member",
+		"password": "long enough",
 	})
 	createReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/users", bytes.NewReader(createBody))
 	createReq.Header.Set("Content-Type", "application/json")
@@ -717,7 +718,7 @@ func TestTOTP2FALifecycle(t *testing.T) {
 	}
 
 	// 3. Call POST /api/v1/auth/2fa/setup
-	wSetup := doReq(http.MethodPost, "/api/v1/auth/2fa/setup", token, nil)
+	wSetup := doReq(http.MethodPost, "/api/v1/auth/2fa/setup", token, map[string]any{"password": "totp-secret-pass"})
 	if wSetup.Code != http.StatusOK {
 		t.Fatalf("expected 200 for 2fa setup, got %d: %s", wSetup.Code, wSetup.Body.String())
 	}

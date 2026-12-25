@@ -184,7 +184,7 @@ describe("TOTP two-factor authentication service (#23)", () => {
       }
     ) as unknown as typeof fetch
 
-    const res = await setupTwoFactor()
+    const res = await setupTwoFactor({ password: "secret123" })
     expect(seenMethod).toBe("POST")
     expect(seenUrl).toBe("/api/v1/auth/2fa/setup")
     expect(res.secret).toBe("JBSWY3DPEHPK3PXP")

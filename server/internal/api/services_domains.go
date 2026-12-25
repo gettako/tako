@@ -177,6 +177,29 @@ func handleCreateServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 	}
 }
 
+// refuseUnprotecting stops a member from removing a domain that an admin put a password on. Without
+// this, removing it and adding it again would take the password off. lost says which of the domains
+// of the service go.
+func refuseUnprotecting(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, serviceID string, lost func(db.ServiceDomain) bool) bool {
+	if user, ok := GetUserFromContext(r.Context()); ok && user.Role == "admin" {
+		return false
+	}
+	domains, err := orch.Queries().ListServiceDomains(r.Context(), serviceID)
+	if err != nil {
+		RespondError(w, http.StatusInternalServerError, "failed to read the domains")
+		return true
+	}
+	for _, d := range domains {
+		if d.BasicAuth != "" && lost(d) {
+			RespondError(w, http.StatusForbidden, d.Domain+" is protected by a password that an admin set. Only an admin can remove it.")
+			return true
+		}
+	}
+	return false
+}
+
+func allDomains(db.ServiceDomain) bool { return true }
+
 // handleDeleteServiceDomain unbinds a domain and removes corresponding Traefik dynamic routing rules.
 func handleDeleteServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -185,6 +208,10 @@ func handleDeleteServiceDomain(orch *orchestrator.Orchestrator) http.HandlerFunc
 		srv, err := orch.Queries().GetServiceByID(r.Context(), id)
 		if err != nil {
 			RespondError(w, http.StatusNotFound, "service not found")
+			return
+		}
+
+		if refuseUnprotecting(w, r, orch, id, func(d db.ServiceDomain) bool { return d.ID == domID }) {
 			return
 		}
 

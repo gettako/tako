@@ -121,6 +121,9 @@ func handlePasskeyRegisterOptions(orch *orchestrator.Orchestrator) http.HandlerF
 			respondPasskeyError(w, http.StatusBadRequest, err.Error())
 			return
 		}
+		if !confirmIdentity(w, r, orch, user) {
+			return
+		}
 		wa, err := newPasskeyWebAuthn(rpID, origin)
 		if err != nil {
 			respondPasskeyError(w, http.StatusInternalServerError, "passkeys are not available")

@@ -56,7 +56,7 @@ func main() {
 
 	// Seed default admin and nodes if not already present
 	if err := store.SeedDefaultAdmin(context.Background(), db, cfg.AdminEmail, cfg.AdminPassword); err != nil {
-		log.Printf("[tako-server] warning: failed to seed default admin: %v", err)
+		log.Fatalf("[tako-server] failed to create the first admin: %v", err)
 	}
 
 	if err := store.SeedDefaultNodes(context.Background(), db); err != nil {

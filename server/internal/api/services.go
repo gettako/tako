@@ -983,6 +983,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			if srv.Name != "" {
 				targetName = srv.Name
 			}
+			if refuseUnprotecting(w, r, orch, id, allDomains) {
+				return
+			}
 
 			// Clean up running container and Traefik routing on the agent node
 			if srv.ID != "" && srv.NodeID != "" && srv.Slug != "" {
@@ -1169,6 +1172,13 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					for _, e := range existing {
 						current[e.Domain] = true
 					}
+				}
+				kept := map[string]bool{}
+				for _, d := range *req.Domains {
+					kept[strings.TrimSpace(strings.ToLower(d.Domain))] = true
+				}
+				if refuseUnprotecting(w, r, orch, id, func(d db.ServiceDomain) bool { return !kept[d.Domain] }) {
+					return
 				}
 				for _, d := range *req.Domains {
 					dom := strings.TrimSpace(strings.ToLower(d.Domain))
@@ -1664,6 +1674,12 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				RespondError(w, http.StatusForbidden, err.Error())
 				return
 			}
+
+			// Not the command: it may hold a secret.
+			_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+				Action: "run_command", TargetType: "service", TargetID: srv.ID, TargetName: srv.Name,
+				Metadata: map[string]any{"container": containerName, "nodeId": srv.NodeID},
+			})
 
 			execCmd := req.Command
 			if execCmd == "top" {

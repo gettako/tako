@@ -580,11 +580,52 @@ func handleChangePassword(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
+// confirmIdentity asks for the password, and for a two-factor code when that is on, before a way to
+// sign in is added. A session alone may be stolen, and what it adds would outlive it.
+func confirmIdentity(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, user db.User) bool {
+	var req struct {
+		Password string `json:"password"`
+		Code     string `json:"code"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Password == "" {
+		RespondError(w, http.StatusBadRequest, "enter your current password")
+		return false
+	}
+	key := "confirm:" + user.ID
+	if globalLoginTracker.isBlocked(key) {
+		RespondError(w, http.StatusTooManyRequests, "too many failed attempts: try again later")
+		return false
+	}
+	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)) != nil {
+		globalLoginTracker.recordFailure(key)
+		RespondError(w, http.StatusForbidden, "the current password is wrong")
+		return false
+	}
+	if st, enabled := loadUser2FA(r.Context(), orch, user.ID); enabled {
+		code := strings.TrimSpace(req.Code)
+		if code == "" {
+			RespondError(w, http.StatusBadRequest, "enter a code from your authenticator app")
+			return false
+		}
+		secret, err := security.Decrypt(st.SecretEnc)
+		if err != nil || !security.UseTOTPCode(secret, code, time.Now()) {
+			globalLoginTracker.recordFailure(key)
+			RespondError(w, http.StatusForbidden, "the two-factor code is wrong or was used already")
+			return false
+		}
+	}
+	globalLoginTracker.reset(key)
+	return true
+}
+
 func handleSetup2FA(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user, err := resolveAuthUser(r, orch)
 		if err != nil {
 			RespondError(w, http.StatusUnauthorized, "unauthenticated")
+			return
+		}
+		if !confirmIdentity(w, r, orch, user) {
 			return
 		}
 
@@ -910,8 +951,8 @@ func handleCreateUser(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			http.Error(w, `{"error":"Invalid request body"}`, http.StatusBadRequest)
 			return
 		}
-		if req.Email == "" || req.Name == "" {
-			http.Error(w, `{"error":"Name and email are required"}`, http.StatusBadRequest)
+		if req.Email == "" || req.Name == "" || req.Password == "" {
+			RespondError(w, http.StatusBadRequest, "name, email and password are required")
 			return
 		}
 		if req.Role == "" {
@@ -921,11 +962,7 @@ func handleCreateUser(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusBadRequest, unknownRoleMessage)
 			return
 		}
-		pwd := req.Password
-		if pwd == "" {
-			pwd = "password123"
-		}
-		hash, err := bcrypt.GenerateFromPassword([]byte(pwd), bcrypt.DefaultCost)
+		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 		if err != nil {
 			http.Error(w, `{"error":"Failed to hash password"}`, http.StatusInternalServerError)
 			return
@@ -1069,14 +1106,6 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		// Prevent taking over existing administrator accounts under any circumstances
-		if existingUser, err := orch.Queries().GetUserByEmail(r.Context(), req.Email); err == nil {
-			if existingUser.Role == "admin" {
-				http.Error(w, `{"error":"Forbidden: cannot overwrite existing administrator account"}`, http.StatusForbidden)
-				return
-			}
-		}
-
 		// Strictly verify invitation token from user_invites setting
 		s, err := orch.Queries().GetSetting(r.Context(), "user_invites")
 		if err != nil || s.Value == "" {
@@ -1121,12 +1150,16 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			}
 		}
 
-		// Consume invite
-		newJSON, _ := json.Marshal(remaining)
-		_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-			Key:   "user_invites",
-			Value: string(newJSON),
-		})
+		// An invite makes an account. It must not reset the password of one, or go around its 2FA.
+		var taken int
+		if err := orch.DB().QueryRowContext(r.Context(), `SELECT COUNT(*) FROM users WHERE LOWER(email) = LOWER(?)`, req.Email).Scan(&taken); err != nil {
+			RespondError(w, http.StatusInternalServerError, "failed to look up the account")
+			return
+		}
+		if taken > 0 {
+			RespondError(w, http.StatusConflict, "this email already has an account: sign in with it instead")
+			return
+		}
 
 		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 		if err != nil {
@@ -1134,36 +1167,29 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		user, err := orch.Queries().GetUserByEmail(r.Context(), req.Email)
-		if err == nil {
-			updatedUser, err := orch.Queries().UpdateUserPassword(r.Context(), db.UpdateUserPasswordParams{
-				ID:           user.ID,
-				PasswordHash: string(hash),
-			})
-			if err != nil {
-				http.Error(w, fmt.Sprintf(`{"error":"Failed to update password: %s"}`, err.Error()), http.StatusInternalServerError)
-				return
-			}
-			user = updatedUser
-			if req.Name != "" && req.Name != user.Name {
-				_ = orch.DB().QueryRowContext(r.Context(), `UPDATE users SET name = ? WHERE id = ? RETURNING id`, req.Name, user.ID).Scan(&user.ID)
-				user.Name = req.Name
-			}
-		} else {
-			id := fmt.Sprintf("usr-%d", time.Now().UnixMilli())
-			newUser, err := orch.Queries().CreateUser(r.Context(), db.CreateUserParams{
-				ID:           id,
-				Name:         req.Name,
-				Email:        req.Email,
-				PasswordHash: string(hash),
-				Role:         "member", // an invite never makes an administrator
-				AvatarUrl:    sql.NullString{String: "", Valid: false},
-			})
-			if err != nil {
-				http.Error(w, fmt.Sprintf(`{"error":"Failed to create user: %s"}`, err.Error()), http.StatusBadRequest)
-				return
-			}
-			user = newUser
+		// Only one request can still find the list as it was read.
+		newJSON, _ := json.Marshal(remaining)
+		res, err := orch.DB().ExecContext(r.Context(), `UPDATE cluster_settings SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = 'user_invites' AND value = ?`, string(newJSON), s.Value)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, "failed to redeem the invitation")
+			return
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			RespondError(w, http.StatusConflict, "the invitations just changed: try again")
+			return
+		}
+
+		user, err := orch.Queries().CreateUser(r.Context(), db.CreateUserParams{
+			ID:           fmt.Sprintf("usr-%d", time.Now().UnixMilli()),
+			Name:         req.Name,
+			Email:        req.Email,
+			PasswordHash: string(hash),
+			Role:         "member", // an invite never makes an administrator
+			AvatarUrl:    sql.NullString{String: "", Valid: false},
+		})
+		if err != nil {
+			RespondError(w, http.StatusBadRequest, "failed to create user")
+			return
 		}
 
 		token := "tako_tk_" + randomHexID(24)
