@@ -633,8 +633,11 @@ func executeServiceVolumeBackup(
 	storageSource := "local"
 	usedBucketID := destBucketID
 	var bucket *S3BucketConfig
+	var bucketErr error
 	if destBucketID != "" {
-		bucket = selectTargetS3Bucket(ctx, orch, destBucketID)
+		if bucket = selectTargetS3Bucket(ctx, orch, destBucketID); bucket == nil {
+			bucketErr = errS3BucketGone
+		}
 	}
 	if bucket != nil {
 		usedBucketID = bucket.ID
@@ -680,7 +683,10 @@ func executeServiceVolumeBackup(
 		"localDir":        strings.TrimSpace(os.Getenv("TAKO_VOLUME_BACKUP_DIR")),
 	})
 
-	msg, dispatchErr := orch.DispatchContainerActionWithResult(ctx, srv.NodeID, "tako-app-"+srv.Slug, volumeBackupActionPrefix+string(payloadBytes), volumeBackupTimeout)
+	msg, dispatchErr := "", bucketErr
+	if bucketErr == nil {
+		msg, dispatchErr = orch.DispatchContainerActionWithResult(ctx, srv.NodeID, "tako-app-"+srv.Slug, volumeBackupActionPrefix+string(payloadBytes), volumeBackupTimeout)
+	}
 	// Whatever ended the wait, the outcome has to be recorded.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 	defer cancel()
@@ -779,27 +785,39 @@ func pruneVolumeBackups(ctx context.Context, orch *orchestrator.Orchestrator, se
 		return
 	}
 	for _, old := range all[keep:] {
-		deleteVolumeBackupArtifact(ctx, orch, old)
+		if err := deleteVolumeBackupArtifact(ctx, orch, old); err != nil {
+			log.Printf("[tako-volume-backups] retention: %s: %v", old.Filename, err)
+			continue
+		}
 		_, _ = orch.DB().ExecContext(ctx, "DELETE FROM service_volume_backups WHERE id = ?", old.ID)
 	}
 }
 
-func deleteVolumeBackupArtifact(ctx context.Context, orch *orchestrator.Orchestrator, b VolumeBackupResponse) {
+func deleteVolumeBackupArtifact(ctx context.Context, orch *orchestrator.Orchestrator, b VolumeBackupResponse) error {
 	if b.StorageSource == "s3" && b.S3Key != "" {
-		if bucket := selectTargetS3Bucket(ctx, orch, b.DestinationBucketID); bucket != nil {
-			_ = deleteS3Object(ctx, bucket, b.S3Key)
-		}
-		return
+		return deleteS3Object(ctx, selectTargetS3Bucket(ctx, orch, b.DestinationBucketID), b.S3Key)
 	}
 	if b.Filename != "" && !strings.Contains(b.Filename, "..") && !strings.Contains(b.Filename, "/") {
 		_ = os.Remove(filepath.Join(localVolumeBackupDir, b.Filename))
 	}
+	return nil
 }
+
+// volumeRestoreStopWait leaves room for a container that takes its time to stop.
+const volumeRestoreStopWait = 2 * time.Minute
 
 func handleRestoreVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		serviceID := chi.URLParam(r, "id")
 		backupID := chi.URLParam(r, "backupId")
+
+		// A deploy or a move that starts from here on waits for the end of the restore.
+		release, held := orch.HoldDeploys(serviceID)
+		if !held {
+			RespondError(w, http.StatusConflict, "a deployment or another restore of this service is running, wait for it to end")
+			return
+		}
+		defer release()
 
 		srv, err := orch.Queries().GetServiceByID(r.Context(), serviceID)
 		if err != nil {
@@ -844,7 +862,27 @@ func handleRestoreVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 		// From here on the restore runs to its end: a closed browser must not start the container
 		// while its volume is being written.
 		ctx := context.WithoutCancel(r.Context())
-		_ = orch.DispatchContainerAction(ctx, srv.NodeID, containerTarget, "stop")
+		_, stopErr := orch.DispatchContainerActionWithResult(ctx, srv.NodeID, containerTarget, "stop", volumeRestoreStopWait)
+		noContainer := stopErr != nil && strings.Contains(stopErr.Error(), "No such container")
+		wasRunning := srv.Status != "stopped" && !noContainer
+		start := func() error {
+			if !wasRunning {
+				return nil
+			}
+			return orch.DispatchContainerAction(ctx, srv.NodeID, containerTarget, "start")
+		}
+		if stopErr != nil && !noContainer {
+			message := "the service did not stop, so its volume was not touched: " + stopErr.Error()
+			if err := start(); err != nil { // the stop may still have happened
+				message += "; it could not be started again: " + err.Error()
+			}
+			_, _ = orch.RecordAudit(ctx, orchestrator.AuditLogInput{
+				Action: "restore_volume_backup", TargetType: "service", TargetID: srv.ID, TargetName: srv.Name,
+				Metadata: map[string]any{"backupId": backup.ID, "volumeSource": backup.VolumeSource, "restored": false, "error": message},
+			})
+			RespondError(w, http.StatusBadGateway, message)
+			return
+		}
 
 		// 2. Dispatch volume-restore with SHA-256 verification
 		restorePayload, _ := json.Marshal(map[string]any{
@@ -859,10 +897,8 @@ func handleRestoreVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 		})
 		_, restoreErr := orch.DispatchContainerActionWithResult(ctx, srv.NodeID, containerTarget, volumeRestoreActionPrefix+string(restorePayload), volumeBackupTimeout)
 
-		// 3. Always attempt to restart service container even if restore returned an error
-		startCtx, startCancel := context.WithTimeout(context.Background(), 30*time.Second)
-		startErr := orch.DispatchContainerAction(startCtx, srv.NodeID, containerTarget, "start")
-		startCancel()
+		// 3. A service that ran before starts again, also when the restore returned an error
+		startErr := start()
 
 		auditMeta := map[string]any{
 			"backupId":     backup.ID,
@@ -885,7 +921,15 @@ func handleRestoreVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 		})
 
 		if restoreErr != nil {
-			RespondError(w, http.StatusBadGateway, "volume restore failed: "+restoreErr.Error())
+			message := "volume restore failed: " + restoreErr.Error()
+			if startErr != nil {
+				message += "; the service could not be started again: " + startErr.Error()
+			}
+			RespondError(w, http.StatusBadGateway, message)
+			return
+		}
+		if startErr != nil {
+			RespondError(w, http.StatusBadGateway, "the volume was restored, but the service could not be started again: "+startErr.Error())
 			return
 		}
 
@@ -912,7 +956,10 @@ func handleDeleteVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc 
 			return
 		}
 
-		deleteVolumeBackupArtifact(r.Context(), orch, backup)
+		if err := deleteVolumeBackupArtifact(r.Context(), orch, backup); err != nil {
+			RespondError(w, http.StatusBadGateway, "the S3 copy could not be deleted, so the backup stays in the list: "+err.Error())
+			return
+		}
 		if _, err := orch.DB().ExecContext(r.Context(), "DELETE FROM service_volume_backups WHERE id = ? AND service_id = ?", backupID, serviceID); err != nil {
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return

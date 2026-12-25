@@ -82,20 +82,34 @@ func (q *deployQueue) clearPendingEnv(serviceID, depID string) {
 // service and release when the pipeline ends.
 func (q *deployQueue) enqueue(serviceID string) (wait func(), release func()) {
 	q.mu.Lock()
-	if q.tail == nil {
-		q.tail = make(map[string]chan struct{})
-	}
+	defer q.mu.Unlock()
 	prev := q.tail[serviceID]
-	done := make(chan struct{})
-	q.tail[serviceID] = done
-	q.mu.Unlock()
-
 	wait = func() {
 		if prev != nil {
 			<-prev
 		}
 	}
-	release = func() {
+	return wait, q.takeSlot(serviceID)
+}
+
+// tryEnqueue takes the slot of serviceID only when nothing is in it.
+func (q *deployQueue) tryEnqueue(serviceID string) (release func(), ok bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.tail[serviceID] != nil {
+		return nil, false
+	}
+	return q.takeSlot(serviceID), true
+}
+
+// takeSlot puts a slot at the end of the queue. The caller holds q.mu.
+func (q *deployQueue) takeSlot(serviceID string) (release func()) {
+	if q.tail == nil {
+		q.tail = make(map[string]chan struct{})
+	}
+	done := make(chan struct{})
+	q.tail[serviceID] = done
+	return func() {
 		q.mu.Lock()
 		if q.tail[serviceID] == done {
 			delete(q.tail, serviceID)
@@ -103,7 +117,12 @@ func (q *deployQueue) enqueue(serviceID string) (wait func(), release func()) {
 		q.mu.Unlock()
 		close(done)
 	}
-	return wait, release
+}
+
+// HoldDeploys keeps the deployments and moves of a service waiting until release is called. It
+// reports false, and holds nothing, while one of them is running or waiting already.
+func (o *Orchestrator) HoldDeploys(serviceID string) (release func(), ok bool) {
+	return o.deployQ.tryEnqueue(serviceID)
 }
 
 // startPipeline queues the pipeline behind any deploy already active for the

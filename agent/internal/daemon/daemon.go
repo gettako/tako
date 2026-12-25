@@ -105,8 +105,8 @@ const defaultShutdownGrace = 5 * time.Minute
 // deployTimeout is when the master gives up on a deployment, too. A variable for tests.
 var deployTimeout = 15 * time.Minute
 
-// removeWait is how long removing a service waits for its running deploy to end, so that the deploy
-// does not bring containers back afterwards. The master waits 15 seconds for some removals.
+// removeWait is how long removing a service, or restoring its volume, waits for its running deploy to
+// end, so that the deploy does not bring containers back afterwards. The master waits 15 seconds for some removals.
 const removeWait = 10 * time.Second
 
 func shutdownGrace() time.Duration {
@@ -958,7 +958,7 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			var actResp *takov1.ContainerActionResponse
 			if err := json.Unmarshal([]byte(rawPayload), &payload); err != nil {
 				actResp = &takov1.ContainerActionResponse{Success: false, Message: "invalid volume restore payload: " + err.Error()}
-			} else if err := docker.ExecuteVolumeRestore(ctx, d.dockerCli, payload); err != nil {
+			} else if err := d.restoreVolume(ctx, containerID, payload); err != nil {
 				actResp = &takov1.ContainerActionResponse{Success: false, Message: err.Error()}
 			} else {
 				actResp = &takov1.ContainerActionResponse{Success: true, Message: "volume restored successfully"}
@@ -1148,6 +1148,19 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			},
 		})
 	}
+}
+
+// restoreVolume keeps deploys of the service out while its volume is wiped and written. The master
+// does so too, but forgets it when it restarts.
+func (d *Daemon) restoreVolume(ctx context.Context, containerID string, payload docker.VolumeRestorePayload) error {
+	waitCtx, cancel := context.WithTimeout(ctx, removeWait)
+	defer cancel()
+	unlock, err := d.executor.LockService(waitCtx, containerID)
+	if err != nil {
+		return errors.New("a deploy of the service is still running, the volume was not touched")
+	}
+	defer unlock()
+	return docker.ExecuteVolumeRestore(ctx, d.dockerCli, payload)
 }
 
 // executeHostReboot schedules an orderly reboot of the host machine by trying
