@@ -78,16 +78,18 @@ const TABLE_ROLE_OPTIONS: SelectOption[] = [
     value: "member",
     label: "Member",
     badge: "DEV",
-    description: "Read metrics & trigger service deployments",
+    description:
+      "Creates and deploys services, without access to the files of a node",
   },
 ]
 
 const INVITE_ROLE_OPTIONS: SelectOption[] = [
   {
     value: "member",
-    label: "Member (Read & Deploy)",
+    label: "Member",
     badge: "DEV",
-    description: "Can deploy services and view metrics",
+    description:
+      "Creates and deploys services, without access to the files of a node",
   },
 ]
 

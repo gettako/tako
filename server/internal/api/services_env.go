@@ -79,6 +79,10 @@ func handleUpdateServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 			return
 		}
 
+		if hasHostAccess(srv) && refuseHostAccess(w, r) {
+			return
+		}
+
 		var reqVars []envVarInput
 		if err := DecodeJSON(r, &reqVars); err != nil {
 			RespondError(w, http.StatusBadRequest, "invalid request body")
