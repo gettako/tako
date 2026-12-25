@@ -106,7 +106,7 @@ func registerChannelRoutes(r chi.Router, orch *orchestrator.Orchestrator, coord 
 		}
 
 		label := fmt.Sprintf("before moving from %s to %s", buildinfo.Label(buildinfo.Channel, buildinfo.Commit), req.Channel)
-		snap, err := takeSwitchSnapshot(r.Context(), orch, label)
+		snap, err := snapshotBeforeUpdate(r.Context(), orch, label)
 		if err != nil {
 			channelRefusal(w, http.StatusBadGateway, "snapshot_failed", "Could not take the snapshot that comes before a channel switch, so nothing was changed: "+err.Error())
 			return
@@ -134,9 +134,9 @@ func registerChannelRoutes(r chi.Router, orch *orchestrator.Orchestrator, coord 
 	})
 }
 
-// takeSwitchSnapshot takes the labelled snapshot that precedes a channel switch and flushes the
-// write-ahead log so it holds everything. A switch never goes ahead without it.
-func takeSwitchSnapshot(ctx context.Context, orch *orchestrator.Orchestrator, label string) (*ClusterBackupSnapshot, error) {
+// snapshotBeforeUpdate takes the labelled snapshot that precedes an update or a channel switch and
+// flushes the write-ahead log. Neither goes ahead without it.
+func snapshotBeforeUpdate(ctx context.Context, orch *orchestrator.Orchestrator, label string) (*ClusterBackupSnapshot, error) {
 	snap, err := ExecuteLabeledSnapshot(ctx, orch, label)
 	if err != nil {
 		return nil, err
