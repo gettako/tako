@@ -1079,7 +1079,7 @@ func (o *Orchestrator) RecordSkippedDeployment(ctx context.Context, serviceID, b
 	if err != nil {
 		return nil, err
 	}
-	_ = o.queries.UpdateDeploymentStatus(ctx, db.UpdateDeploymentStatusParams{
+	_ = o.endDeployment(ctx, serviceID, db.UpdateDeploymentStatusParams{
 		ID:         depID,
 		Status:     "skipped",
 		DurationMs: 0,
@@ -1341,6 +1341,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		}
 
 		var stepsMu sync.Mutex
+		shownStatus := "queued"
 		stepsState := []DeploymentStepJSON{
 			{
 				Name:       "Queued",
@@ -1495,6 +1496,8 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			stepsCopy := make([]DeploymentStepJSON, len(stepsState))
 			copy(stepsCopy, stepsState)
 			stepsBytes, _ := json.Marshal(stepsCopy)
+			statusChanged := status != shownStatus
+			shownStatus = status
 			stepsMu.Unlock()
 
 			_ = o.queries.AppendDeploymentLog(bgCtx, db.AppendDeploymentLogParams{
@@ -1503,6 +1506,9 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				Status: status,
 				Steps:  string(stepsBytes),
 			})
+			if statusChanged {
+				o.serviceChanged(srv.ID)
+			}
 
 			o.bus.Publish(events.Event{
 				Type: events.EventDeploymentLog,
@@ -1707,7 +1713,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			curDep, err := o.queries.GetDeploymentByID(bgCtx, depID)
 			if err == nil {
 				durationMs := now.Sub(curDep.CreatedAt).Milliseconds()
-				_ = o.queries.UpdateDeploymentStatus(bgCtx, db.UpdateDeploymentStatusParams{
+				_ = o.endDeployment(bgCtx, srv.ID, db.UpdateDeploymentStatusParams{
 					ID:         depID,
 					Status:     finalStatus,
 					DurationMs: durationMs,
@@ -1738,6 +1744,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 					}
 					// Refresh config snapshot upon reaching live so commit/branch resolved during clone are recorded.
 					_, _ = o.db.ExecContext(bgCtx, "UPDATE deployments SET config_snapshot = ? WHERE id = ?", o.marshalDeploymentConfigSnapshot(bgCtx, srv), depID)
+					o.serviceChanged(srv.ID)
 				}
 
 				o.DispatchDeploymentNotification(bgCtx, DeploymentNotificationData{
@@ -1888,7 +1895,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 	if err == nil {
 		durationMs = now.Sub(curDep.CreatedAt).Milliseconds()
 	}
-	_ = o.queries.UpdateDeploymentStatus(bgCtx, db.UpdateDeploymentStatusParams{
+	_ = o.endDeployment(bgCtx, srv.ID, db.UpdateDeploymentStatusParams{
 		ID:         depID,
 		Status:     "failed",
 		DurationMs: durationMs,
@@ -1998,7 +2005,7 @@ func (o *Orchestrator) failDeployment(ctx context.Context, depID, reason string,
 		steps = append(steps, DeploymentStepJSON{Name: "Deploy", Status: "failed", StartedAt: at, FinishedAt: at, Logs: []string{reason}})
 	}
 	stepsJSON, _ := json.Marshal(steps)
-	if err := o.queries.UpdateDeploymentStatus(ctx, db.UpdateDeploymentStatusParams{
+	if err := o.endDeployment(ctx, dep.ServiceID, db.UpdateDeploymentStatusParams{
 		ID:         depID,
 		Status:     "failed",
 		DurationMs: now.Sub(dep.CreatedAt).Milliseconds(),
@@ -2100,7 +2107,7 @@ func (o *Orchestrator) CancelDeployment(ctx context.Context, depID string) (db.D
 		durationMs = 0
 	}
 
-	if err := o.queries.UpdateDeploymentStatus(ctx, db.UpdateDeploymentStatusParams{
+	if err := o.endDeployment(ctx, dep.ServiceID, db.UpdateDeploymentStatusParams{
 		ID:         depID,
 		Status:     "cancelled",
 		DurationMs: durationMs,

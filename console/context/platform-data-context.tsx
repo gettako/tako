@@ -2,6 +2,7 @@
 
 import type { NodeRemovalOptions } from "@/lib/node-removal"
 import * as React from "react"
+import { useQueryClient } from "@tanstack/react-query"
 
 import {
   ApiError,
@@ -13,7 +14,6 @@ import {
   apiPost,
   apiPut,
   subscribeSse,
-  type ApiAuditLog,
   type ApiDeployment,
   type ApiNode,
   type ApiPasskey,
@@ -27,7 +27,6 @@ import {
 } from "@/lib/api"
 import { keepGitHubAppConnections, normalizeRepositoryUrl } from "@/lib/git"
 import { toApiPortMappings } from "@/lib/ports"
-import { getAuditLogs } from "@/services/audit.service"
 import {
   getProjects,
   createProject,
@@ -53,6 +52,7 @@ import {
   getDeploymentLogs,
   triggerRollback as serviceTriggerRollback,
 } from "@/services/deployments.service"
+import { deploymentKeys } from "@/hooks/use-deployments"
 import {
   getSnapshots,
   createSnapshot as serviceCreateSnapshot,
@@ -92,7 +92,6 @@ import {
   removePasskey as serviceRemovePasskey,
 } from "@/services/auth.service"
 import {
-  adaptAuditLog,
   adaptDeployment,
   adaptDeploymentLog,
   adaptNode,
@@ -108,7 +107,6 @@ import {
   DEPLOYMENT_STATUS,
   NODE_ROLE,
   NODE_STATUS,
-  type AuditLogEntry,
   type ClusterDomainConfig,
   type ClusterNode,
   type ClusterSnapshot,
@@ -213,7 +211,6 @@ interface PlatformDataContextType {
   nodes: ClusterNode[]
   projects: Project[]
   services: ProjectService[]
-  auditLogs: AuditLogEntry[]
   platformEvents: PlatformEvent[]
   settings: PlatformSettings
   /** Until `data` is true, `settings` holds defaults that must not be saved. */
@@ -514,6 +511,7 @@ export function PlatformDataProvider({
 }: {
   children: React.ReactNode
 }) {
+  const queryClient = useQueryClient()
   const [status, setStatus] = React.useState<PlatformStatus>("loading")
   const [error, setError] = React.useState<string | null>(null)
 
@@ -534,7 +532,6 @@ export function PlatformDataProvider({
   const [platformEvents] = React.useState<PlatformEvent[]>([])
   const [projects, setProjects] = React.useState<Project[]>([])
   const [services, setServices] = React.useState<ProjectService[]>([])
-  const [auditLogs, setAuditLogs] = React.useState<AuditLogEntry[]>([])
   const [settings, setSettings] =
     React.useState<PlatformSettings>(DEFAULT_SETTINGS)
   const [settingsLoad, setSettingsLoad] = React.useState({
@@ -591,6 +588,7 @@ export function PlatformDataProvider({
     servicesRef.current = services
   }, [services])
   const deployCloseRef = React.useRef<(() => void) | null>(null)
+  const missedChange = React.useRef(false)
   const serviceRefreshTimer = React.useRef<ReturnType<
     typeof setTimeout
   > | null>(null)
@@ -632,11 +630,6 @@ export function PlatformDataProvider({
         return adapted
       })
     })
-  }, [])
-
-  const refreshAuditLogs = React.useCallback(async () => {
-    const data = await getAuditLogs(200)
-    setAuditLogs(data)
   }, [])
 
   const refreshSettings = React.useCallback(async () => {
@@ -812,7 +805,6 @@ export function PlatformDataProvider({
 
     // 2. Fetch secondary entities gracefully without blocking the dashboard
     const secondaryResults = await Promise.allSettled([
-      refreshAuditLogs(),
       refreshSettings(),
       refreshUsers(),
       refreshRegistries(),
@@ -830,7 +822,6 @@ export function PlatformDataProvider({
     refreshNodes,
     refreshProjects,
     refreshServices,
-    refreshAuditLogs,
     refreshSettings,
     refreshUsers,
     refreshRegistries,
@@ -889,7 +880,6 @@ export function PlatformDataProvider({
       setNodes([])
       setProjects([])
       setServices([])
-      setAuditLogs([])
       setCurrentUser(DEFAULT_USER)
     }
     window.addEventListener("tako:unauthorized", handleUnauthorized)
@@ -897,13 +887,30 @@ export function PlatformDataProvider({
       window.removeEventListener("tako:unauthorized", handleUnauthorized)
   }, [])
 
+  // The server says when something changed. A tab in the background only notes it.
   const scheduleServiceRefresh = React.useCallback(() => {
+    if (document.visibilityState === "hidden") {
+      missedChange.current = true
+      return
+    }
     if (serviceRefreshTimer.current) return
     serviceRefreshTimer.current = setTimeout(() => {
       serviceRefreshTimer.current = null
       void refreshServices().catch(() => {})
+      void queryClient.invalidateQueries({ queryKey: deploymentKeys.queue() })
+      void queryClient.invalidateQueries({ queryKey: deploymentKeys.recent() })
     }, 500)
-  }, [refreshServices])
+  }, [refreshServices, queryClient])
+
+  React.useEffect(() => {
+    const catchUp = () => {
+      if (document.visibilityState === "hidden" || !missedChange.current) return
+      missedChange.current = false
+      scheduleServiceRefresh()
+    }
+    document.addEventListener("visibilitychange", catchUp)
+    return () => document.removeEventListener("visibilitychange", catchUp)
+  }, [scheduleServiceRefresh])
 
   const scheduleNodeRefresh = React.useCallback(() => {
     if (nodeRefreshTimer.current) return
@@ -927,7 +934,7 @@ export function PlatformDataProvider({
           scheduleServiceRefresh()
           return
         }
-        if (event === "services") {
+        if (event === "services" || event === "changed") {
           scheduleServiceRefresh()
           return
         }
@@ -977,20 +984,10 @@ export function PlatformDataProvider({
       },
     })
 
-    const telemetrySafetyTimer = setInterval(() => {
-      if (
-        typeof document === "undefined" ||
-        document.visibilityState === "visible"
-      ) {
-        void refreshServices().catch(() => {})
-      }
-    }, 15_000)
-
     return () => {
       closeEvents()
-      clearInterval(telemetrySafetyTimer)
     }
-  }, [status, scheduleNodeRefresh, scheduleServiceRefresh, refreshServices])
+  }, [status, scheduleNodeRefresh, scheduleServiceRefresh])
 
   React.useEffect(() => {
     return () => {
@@ -1055,7 +1052,6 @@ export function PlatformDataProvider({
     setNodes([])
     setProjects([])
     setServices([])
-    setAuditLogs([])
     setUsers([])
     setInvites([])
     setRegistries([])
@@ -1259,11 +1255,7 @@ export function PlatformDataProvider({
         source.close()
         deployCloseRef.current = null
         setActiveDeployingId(null)
-        await Promise.allSettled([
-          refreshServices(),
-          refreshProjects(),
-          refreshAuditLogs(),
-        ])
+        await Promise.allSettled([refreshServices(), refreshProjects()])
       }
 
       source.addEventListener("log", (event) => {
@@ -1297,7 +1289,7 @@ export function PlatformDataProvider({
         setActiveDeployingId(null)
       }
     },
-    [refreshServices, refreshProjects, refreshAuditLogs]
+    [refreshServices, refreshProjects]
   )
 
   const triggerRollback = React.useCallback(
@@ -1306,13 +1298,9 @@ export function PlatformDataProvider({
         throw new Error("Select a deployment with a recorded revision")
       }
       await serviceTriggerRollback(targetDeployment.id)
-      await Promise.allSettled([
-        refreshServices(),
-        refreshProjects(),
-        refreshAuditLogs(),
-      ])
+      await Promise.allSettled([refreshServices(), refreshProjects()])
     },
-    [refreshServices, refreshProjects, refreshAuditLogs]
+    [refreshServices, refreshProjects]
   )
 
   const fetchServiceDeployments = React.useCallback(
@@ -1504,17 +1492,10 @@ export function PlatformDataProvider({
         refreshNodes(),
         refreshProjects(),
         refreshServices(),
-        refreshAuditLogs(),
         refreshSettings(),
       ])
     },
-    [
-      refreshNodes,
-      refreshProjects,
-      refreshServices,
-      refreshAuditLogs,
-      refreshSettings,
-    ]
+    [refreshNodes, refreshProjects, refreshServices, refreshSettings]
   )
 
   const updateBackupSchedule = React.useCallback(
@@ -1596,9 +1577,8 @@ export function PlatformDataProvider({
         ...current,
         twoFactorEnabled: input.enabled,
       }))
-      await refreshAuditLogs()
     },
-    [refreshAuditLogs]
+    []
   )
 
   const revokeSession = React.useCallback(
@@ -1618,18 +1598,16 @@ export function PlatformDataProvider({
     async (name: string) => {
       await serviceRegisterPasskey(name)
       await refreshPasskeys()
-      await refreshAuditLogs()
     },
-    [refreshPasskeys, refreshAuditLogs]
+    [refreshPasskeys]
   )
 
   const removePasskey = React.useCallback(
     async (id: string) => {
       await serviceRemovePasskey(id)
       await refreshPasskeys()
-      await refreshAuditLogs()
     },
-    [refreshPasskeys, refreshAuditLogs]
+    [refreshPasskeys]
   )
 
   const updateUserRole = React.useCallback(
@@ -1713,14 +1691,6 @@ export function PlatformDataProvider({
     [refreshSnapshots, refreshSystemVersion, refreshNodes]
   )
 
-  React.useEffect(() => {
-    if (status !== "authenticated") return
-    const timer = setInterval(() => {
-      void refreshAuditLogs().catch(() => {})
-    }, 30_000)
-    return () => clearInterval(timer)
-  }, [status, refreshAuditLogs])
-
   const value = React.useMemo<PlatformDataContextType>(
     () => ({
       status,
@@ -1739,7 +1709,6 @@ export function PlatformDataProvider({
       nodes,
       projects,
       services,
-      auditLogs,
       platformEvents,
       settings,
       settingsQuery,
@@ -1815,7 +1784,6 @@ export function PlatformDataProvider({
       nodes,
       projects,
       services,
-      auditLogs,
       platformEvents,
       settings,
       settingsQuery,

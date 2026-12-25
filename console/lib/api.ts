@@ -723,7 +723,13 @@ export function subscribeSse(path: string, handlers: SseHandlers = {}) {
     handlers.onEvent?.(event.type || "message", parsed)
   }
 
-  const events = ["snapshot", "services", "node.status_changed", "node.metrics"]
+  const events = [
+    "snapshot",
+    "services",
+    "changed",
+    "node.status_changed",
+    "node.metrics",
+  ]
   let source: EventSource
   let reconnect: ReturnType<typeof setTimeout> | undefined
   const connect = () => {

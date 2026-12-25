@@ -30,6 +30,8 @@ func TestEventStreams(t *testing.T) {
 		// #367: so that a console tab needs one stream, not two.
 		{"nodes", "snapshot", events.EventServiceUpdated, "services"},
 		{"services", "ready", events.EventServiceUpdated, "services"},
+		// #428: other tabs learn of a change without polling.
+		{"nodes", "snapshot", events.EventAuditCreated, "changed"},
 	} {
 		t.Run(want.path+" "+want.name, func(t *testing.T) {
 			// Published as soon as the first event arrives, when the old handler had not subscribed yet.
