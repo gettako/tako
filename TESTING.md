@@ -24,30 +24,55 @@ And the console redesign: the new look on every page in light and dark
 and at phone width, the setup card, `/live` with the log under the map,
 the topology, the Git accounts and the Update Tako dialog. Browser
 tests with a mocked API only.
-And the member role without host access (#416): as a member, a bind
-mount and a Compose stack must be refused, an ordinary service must
-deploy, and a service with a bind mount that an admin made must still
-deploy, stop and start. Server and browser tests only.
-And sessions out of the URL (#417): sign in with a password, a passkey
-and an invite, then reload; open the terminal over HTTPS through
-Traefik and on port 3000; check that the access log has a `ticket` and
-no session token. Server and browser tests only.
-And the hardening of #418: after the update every console action still
-works through Traefik and on port 3000 (sign in, create, save, delete,
-upload an icon); a GitHub push still deploys; a form on an application
-of a neighbouring subdomain gets 403; a two-factor code signs in once.
-Checked on one machine with Chrome, not on a cluster.
-And the new base images of #419 (Alpine 3.25.1, Go 1.27.5, Node 26):
-update one node first, then deploy from Git, from a Compose file and with
-submodules, and back up and restore a volume, which now uses an
-`alpine:3.25.1` helper. Check that every node runs Docker Engine 29.8.2
-or later. The images were built and started on one machine only.
-And the service states of #420 to #423: on a disposable service with a
-domain, start maintenance (503), restart, stop and start (still
-maintenance), end it; verify the console domain and see its issuer and
-expiry; see the charts of a service fill for 15 minutes; a backup with an
-unknown plan gets 404 and adds nothing. Server and browser tests only.
-Latest partial pass: 2026-12-25, the redeploy fixes of #408 (PR #409)
+And the parts of the 2026-12-26 fixes the API could not prove: the
+maintenance button and the 15-minute chart label in the console
+(#420, #422), sign-in with a password, a passkey and an invite plus
+the terminal over HTTPS through Traefik (#417), a two-factor code
+signing in once and a server refusing to start on a public secret
+(#418), a Compose and submodule deploy on the new base images and the
+Docker Engine version of every node (#419), the audit export and the
+Traefik editor dialogs in the console (#424, #426). The editor itself
+failed live on the master, see below.
+Latest partial pass: 2026-12-26, the audit fixes of #416 to #426
+(PRs #430, #431, #433, #434, #432, #450) live on the whole cluster,
+first on `nightly+e2e7d62`, then updated by OTA to `nightly+1f39e13`
+after a manual snapshot; all five nodes online on each build,
+production count unchanged at 21, key domains answering. Disposable
+`lt-` services on the leader, removed afterwards with their project,
+the member user, the test session and the test files. As a member: a
+bind mount `/:/host` and a Compose stack refused 403, an ordinary
+image service deployed healthy, changing the image or env of an
+admin's bind-mount service refused 403 (#416); a forged
+`_TAKO_PATH_ROUTES` env was stored but the victim domain kept serving
+the victim (nginx) and the attacker only its own domain (httpd), so
+#435 stays closed. `?token=` answered 401 while header and cookie
+answered 200; a terminal ticket opened one socket, `echo` answered,
+the same ticket again answered 401, a member asking for a ticket got
+403, and the Traefik access log held no session token (#417). A Git
+deploy went healthy and a volume backup restored its marker after the
+file was deleted (#419). Maintenance on a disposable domain answered
+503 and stayed maintenance through restart, stop and start, then
+ending it served the site again (#420); verifying the console domain
+showed the real issuer and expiry, and a domain without a certificate
+was not called active (#421); service metrics answered for `15m` and
+400 for `1h`, `6h`, `24h`, `7d` and an unknown range (#422); a backup
+with an unknown plan id answered 404 (#423). A domain path with a
+line break, carriage return or backslash was refused 400 while a
+plain path was accepted; a cross-site form post with the session
+cookie got 403 and the same-site post succeeded; a 6 MB login got
+413; an unsigned GitHub webhook got 401; a CORS preflight from
+localhost got no `Access-Control-Allow-Origin` (#418, four of six
+gaps; two-factor replay and the public-secret start refusal were not
+exercised live). Audit search found entries older than the latest 200
+of 1,204, offset paging worked, an unknown category got 400 (#424).
+Deployment lists filtered by service or status returned 10 rows
+without logs, and limit/offset paging worked (#425). The Traefik
+editor failed on the master: a custom dynamic file changed on the
+node still read back with its old content through the API, because
+custom files of the master are served from the database copy, so
+Refresh cannot show the change and the save-over-newer check compares
+against the stale copy; #426 reopened with that evidence.
+Previous partial pass: 2026-12-25, the redeploy fixes of #408 (PR #409)
 live on the whole cluster on `nightly+5e9c185`, updated by OTA from
 `nightly+cfff9c7` after a manual snapshot of the leader data; all five
 nodes online on the new build, production count unchanged at 21.
