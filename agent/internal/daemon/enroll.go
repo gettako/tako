@@ -192,8 +192,11 @@ func (d *Daemon) renewIfDue(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	previous := d.state
 	d.state.CertPEM, d.state.KeyPEM = resp.GetCertPem(), keyPEM
 	if err := d.saveState(); err != nil {
+		// The master takes the previous one until it sees the new one, so the next try starts over.
+		d.state = previous
 		return err
 	}
 	d.grpcCli.SetCertificate(pair)

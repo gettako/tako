@@ -119,8 +119,8 @@ func (o *Orchestrator) EnrollNode(ctx context.Context, req *takov1.EnrollRequest
 	nodeID := bound
 	role := req.GetRole()
 	if nodeID == "" {
-		if role == "leader" {
-			return nil, status.Error(codes.PermissionDenied, "cannot register node with leader role")
+		if role != "" && role != "worker" {
+			return nil, status.Error(codes.PermissionDenied, "a new node can only be a worker")
 		}
 		nodeID = sanitizeNodeID(req.GetName())
 		if _, err := o.queries.GetNodeByID(ctx, nodeID); err == nil || nodeID == masterID {
@@ -146,7 +146,7 @@ func (o *Orchestrator) EnrollNode(ctx context.Context, req *takov1.EnrollRequest
 		return nil, status.Error(codes.Internal, "failed to issue certificate")
 	}
 	if exists {
-		_, err = o.db.ExecContext(ctx, `UPDATE nodes SET cert_serial = ?, status = 'online', last_heartbeat = CURRENT_TIMESTAMP WHERE id = ?`, serial, existing.ID)
+		_, err = o.db.ExecContext(ctx, `UPDATE nodes SET cert_serial = ?, cert_previous = '', status = 'online', last_heartbeat = CURRENT_TIMESTAMP WHERE id = ?`, serial, existing.ID)
 	} else {
 		if _, err = o.queries.CreateNode(ctx, nodeParams(nodeID, role, req)); err == nil {
 			_, err = o.db.ExecContext(ctx, `UPDATE nodes SET cert_serial = ?, last_heartbeat = CURRENT_TIMESTAMP WHERE id = ?`, serial, nodeID)
@@ -160,7 +160,8 @@ func (o *Orchestrator) EnrollNode(ctx context.Context, req *takov1.EnrollRequest
 }
 
 // RenewNodeCertificate issues a replacement certificate for an already authenticated node.
-// The previous certificate stops being accepted as soon as the new serial is recorded.
+// The previous certificate stays accepted until the new one is first seen, since the agent may never
+// get the answer or fail to store it. A previous one that is still set means the current was never seen.
 func (o *Orchestrator) RenewNodeCertificate(ctx context.Context, nodeID, csrPEM string) (*takov1.CertificateResponse, error) {
 	if o.pki == nil {
 		return nil, status.Error(codes.Unavailable, "certificate authority not ready")
@@ -169,7 +170,9 @@ func (o *Orchestrator) RenewNodeCertificate(ctx context.Context, nodeID, csrPEM 
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
-	res, err := o.db.ExecContext(ctx, `UPDATE nodes SET cert_serial = ? WHERE id = ?`, serial, nodeID)
+	res, err := o.db.ExecContext(ctx, `UPDATE nodes SET
+		cert_previous = CASE WHEN cert_previous = '' THEN cert_serial ELSE cert_previous END,
+		cert_serial = ? WHERE id = ?`, serial, nodeID)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "failed to record certificate")
 	}
@@ -179,14 +182,26 @@ func (o *Orchestrator) RenewNodeCertificate(ctx context.Context, nodeID, csrPEM 
 	return &takov1.CertificateResponse{NodeId: nodeID, CertPem: certPEM, CaPem: string(o.pki.CAPEM()), NotAfter: notAfter.Unix()}, nil
 }
 
-// VerifyNodeCert reports whether serial is the certificate currently issued to nodeID.
+// VerifyNodeCert reports whether serial is the certificate currently issued to nodeID, or the one
+// before it while the current was never seen. Seeing the current one ends the previous.
 // A deleted node has no row, so its certificate is rejected immediately.
 func (o *Orchestrator) VerifyNodeCert(ctx context.Context, nodeID, serial string) bool {
-	var current string
-	if err := o.db.QueryRowContext(ctx, `SELECT cert_serial FROM nodes WHERE id = ?`, nodeID).Scan(&current); err != nil {
+	var current, previous string
+	if err := o.db.QueryRowContext(ctx, `SELECT cert_serial, cert_previous FROM nodes WHERE id = ?`, nodeID).Scan(&current, &previous); err != nil {
 		return false
 	}
-	return current != "" && subtle.ConstantTimeCompare([]byte(current), []byte(serial)) == 1
+	matches := func(known string) bool {
+		return known != "" && subtle.ConstantTimeCompare([]byte(known), []byte(serial)) == 1
+	}
+	if !matches(current) {
+		return matches(previous)
+	}
+	if previous != "" {
+		if _, err := o.db.ExecContext(ctx, `UPDATE nodes SET cert_previous = '' WHERE id = ? AND cert_serial = ?`, nodeID, serial); err != nil {
+			return false
+		}
+	}
+	return true
 }
 
 // RevokeNode terminates the node's live stream. Its certificate is already unusable once the row is gone.

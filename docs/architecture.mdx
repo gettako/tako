@@ -79,7 +79,7 @@ Agent connections use mutual TLS (TLS 1.3) with a certificate authority that liv
 - **Internal CA.** The master creates an ECDSA CA on first start. The CA key is stored encrypted in the database and is included in backups.
 - **Enrollment.** The console install command carries a single-use token (valid for one hour) and the CA fingerprint. The agent connects, checks the server certificate against that fingerprint, sends a certificate request and receives a node certificate. The `Enroll` call is the only one that needs no client certificate, and it is rate limited.
 - **Identity.** The master assigns the node identity itself (`spiffe://tako/node/<id>`); whatever the request asks for is ignored. Agents can call only the agent service.
-- **Renewal.** Node certificates last 90 days and renew automatically after two thirds of their lifetime.
+- **Renewal.** Node certificates last 90 days and renew automatically after two thirds of their lifetime. The previous certificate stays valid until the new one is first used, so an answer that gets lost does not lock the node out.
 - **Revocation.** Removing a node in the console invalidates its certificate immediately and closes its open stream.
 - **Master agent.** The agent on the master enrolls itself from a bootstrap directory that the server fills with a master-bound token and the CA certificate. No manual step is needed, including after an upgrade.
 

@@ -172,13 +172,6 @@ func TestEnrollmentTokenBypassAttempts(t *testing.T) {
 			t.Errorf("%s token: expected PermissionDenied, got %v", name, err)
 		}
 	}
-	// A leader role can never be claimed through a plain token.
-	pair, csr := csrFor(t, "boss")
-	_ = pair
-	_, err = takov1.NewAgentServiceClient(e.dial(nil)).Enroll(context.Background(), &takov1.EnrollRequest{Token: e.token(""), CsrPem: csr, Name: "boss", Role: "leader"})
-	if status.Code(err) != codes.PermissionDenied {
-		t.Errorf("leader role: %v", err)
-	}
 	// A malformed CSR must not burn the token.
 	tok := e.token("")
 	if _, err := takov1.NewAgentServiceClient(e.dial(nil)).Enroll(context.Background(), &takov1.EnrollRequest{Token: tok, CsrPem: "junk", Name: "n"}); status.Code(err) != codes.InvalidArgument {
@@ -186,6 +179,18 @@ func TestEnrollmentTokenBypassAttempts(t *testing.T) {
 	}
 	if _, _, err := e.enroll(tok, "n"); err != nil {
 		t.Errorf("token should still be valid after bad CSR: %v", err)
+	}
+}
+
+// #448: the server knows two roles of a master, and refused only one of them.
+func TestAPlainTokenOnlyEnrollsAWorker(t *testing.T) {
+	e := newEnv(t)
+	_, csr := csrFor(t, "boss")
+	for role, want := range map[string]codes.Code{"leader": codes.PermissionDenied, "master": codes.PermissionDenied, "Leader": codes.PermissionDenied, "worker": codes.OK, "": codes.OK} {
+		_, err := takov1.NewAgentServiceClient(e.dial(nil)).Enroll(context.Background(), &takov1.EnrollRequest{Token: e.token(""), CsrPem: csr, Name: "boss", Role: role})
+		if status.Code(err) != want {
+			t.Errorf("role %q: %v, want %v", role, err, want)
+		}
 	}
 }
 
@@ -279,6 +284,61 @@ func TestRenewalSupersedesOldCertificate(t *testing.T) {
 	}
 	if _, err := takov1.NewAgentServiceClient(e.dial(old)).Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: id}); status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("superseded cert must be rejected: %v", err)
+	}
+}
+
+// #438: an answer that got lost, or a certificate the agent could not store, locked the node out.
+func TestALostRenewalDoesNotLockTheNodeOut(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	id, old := e.mustEnroll("unlucky")
+	renew := func(with *tls.Certificate) *tls.Certificate {
+		t.Helper()
+		pair, csr := csrFor(t, id)
+		resp, err := takov1.NewAgentServiceClient(e.dial(with)).RenewCertificate(ctx, &takov1.RenewCertificateRequest{CsrPem: csr})
+		if err != nil {
+			t.Fatalf("renew: %v", err)
+		}
+		return withCert(t, pair, resp.GetCertPem())
+	}
+	beat := func(with *tls.Certificate) codes.Code {
+		_, err := takov1.NewAgentServiceClient(e.dial(with)).Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: id})
+		return status.Code(err)
+	}
+	lost := renew(old)
+	if c := beat(old); c != codes.OK {
+		t.Fatalf("the old certificate after a lost answer: %v", c)
+	}
+	lostAgain := renew(old)
+	arrived := renew(old)
+	if c := beat(arrived); c != codes.OK {
+		t.Fatalf("the certificate that arrived: %v", c)
+	}
+	for name, cert := range map[string]*tls.Certificate{"old": old, "lost": lost, "lost again": lostAgain} {
+		if c := beat(cert); c != codes.Unauthenticated {
+			t.Errorf("%s certificate once the new one was seen: %v", name, c)
+		}
+	}
+
+	// The node can renew again, and enrolling it anew ends both of its certificates at once.
+	next := renew(arrived)
+	if _, _, err := e.enroll(e.token(id), "unlucky"); err != nil {
+		t.Fatal(err)
+	}
+	for name, cert := range map[string]*tls.Certificate{"previous": arrived, "unseen": next} {
+		if c := beat(cert); c != codes.Unauthenticated {
+			t.Errorf("%s certificate after enrolling anew: %v", name, c)
+		}
+	}
+
+	doomedID, doomed := e.mustEnroll("doomed")
+	id = doomedID
+	renew(doomed)
+	if err := e.orch.Queries().DeleteNode(ctx, doomedID); err != nil {
+		t.Fatal(err)
+	}
+	if c := beat(doomed); c != codes.Unauthenticated {
+		t.Errorf("a deleted node after a lost answer: %v", c)
 	}
 }
 
