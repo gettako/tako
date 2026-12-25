@@ -226,7 +226,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         ? undefined
         : domainConfig.sslActive
           ? "SSL active"
-          : "SSL not verified",
+          : domainConfig.sslProblem
+            ? `Browsers reject the certificate: ${domainConfig.sslProblem}`
+            : "SSL not verified",
       warning:
         domainConfig?.domain && !domainConfig.sslActive ? "note" : undefined,
       ...notLoaded(settingsQuery),

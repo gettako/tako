@@ -653,6 +653,8 @@ export interface ClusterDomainConfig {
   sslStatus: "active" | "pending_dns" | "pending_acme" | "error"
   sslIssuer?: string
   sslExpiresAt?: string
+  /** Why browsers reject the certificate. */
+  sslProblem?: string
   dnsVerified: boolean
   lastCheckedAt?: string
 }

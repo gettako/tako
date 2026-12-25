@@ -62,6 +62,7 @@ export async function getDomainConfig(): Promise<ClusterDomainConfig> {
       (domain.sslStatus as ClusterDomainConfig["sslStatus"]) || "pending_dns",
     sslIssuer: domain.sslIssuer ? String(domain.sslIssuer) : undefined,
     sslExpiresAt: domain.sslExpiresAt ? String(domain.sslExpiresAt) : undefined,
+    sslProblem: domain.sslProblem ? String(domain.sslProblem) : undefined,
     dnsVerified: Boolean(domain.dnsVerified),
   }
 }
@@ -81,10 +82,11 @@ export async function verifyDomain(
       ok?: boolean
       dnsVerified?: boolean
       message?: string
+      sslProblem?: string
     }>("/settings/domain/verify", { domain, expectedIp })
     const ok = res.ok ?? res.dnsVerified ?? false
     return {
-      ok,
+      ok: ok && !res.sslProblem,
       message:
         res.message ||
         (ok
