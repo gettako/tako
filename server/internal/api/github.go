@@ -9,6 +9,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -528,6 +529,34 @@ func syncGitHubInstallationRepos(ctx context.Context, orch *orchestrator.Orchest
 	return allSynced, nil
 }
 
+// removeGitHubInstallation forgets one installation and its repositories. The others keep theirs, and
+// with them their private clones and the auto deploys that were turned off.
+func removeGitHubInstallation(ctx context.Context, orch *orchestrator.Orchestrator, config *GitHubAppConfig, id int64) {
+	var repos []map[string]any
+	if setting, err := orch.Queries().GetSetting(ctx, "synced_repos"); err == nil {
+		_ = json.Unmarshal([]byte(setting.Value), &repos)
+	}
+	repos = slices.DeleteFunc(repos, func(repo map[string]any) bool {
+		of, _ := repo["installationId"].(float64)
+		return int64(of) == id
+	})
+	if repos == nil {
+		repos = []map[string]any{}
+	}
+	b, _ := json.Marshal(repos)
+	_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{Key: "synced_repos", Value: string(b)})
+
+	config.Installations = slices.DeleteFunc(config.Installations, func(inst GitHubInstallation) bool { return inst.ID == id })
+	config.InstallationID = nil
+	if len(config.Installations) > 0 {
+		config.InstallationID = &config.Installations[0].ID
+	}
+	config.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+	cfgJSON, _ := config.MarshalSealed()
+	_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{Key: "github_app_config", Value: string(cfgJSON)})
+	updateGitProvidersWithApp(ctx, orch, config)
+}
+
 func toPublicResponse(c *GitHubAppConfig) GitHubAppPublicResponse {
 	return gh.ToPublicResponse(c)
 }
@@ -697,21 +726,11 @@ func handleGitHubWebhook(w http.ResponseWriter, r *http.Request, orch *orchestra
 		}
 		if err := json.Unmarshal(body, &instPayload); err == nil {
 			if instPayload.Action == "deleted" {
-				if setting.Value != "" {
-					var cfg GitHubAppConfig
-					if err := json.Unmarshal([]byte(setting.Value), &cfg); err == nil {
-						cfg.InstallationID = nil
-						cfgJSON, _ := cfg.MarshalSealed()
-						_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-							Key:   "github_app_config",
-							Value: string(cfgJSON),
-						})
-					}
+				var cfg GitHubAppConfig
+				if err := json.Unmarshal([]byte(setting.Value), &cfg); err == nil {
+					decryptGitHubAppConfig(&cfg)
+					removeGitHubInstallation(r.Context(), orch, &cfg, instPayload.Installation.ID)
 				}
-				_, _ = orch.Queries().SetSetting(r.Context(), db.SetSettingParams{
-					Key:   "synced_repos",
-					Value: "[]",
-				})
 			} else if instPayload.Installation.ID > 0 {
 				if setting.Value != "" {
 					var cfg GitHubAppConfig
