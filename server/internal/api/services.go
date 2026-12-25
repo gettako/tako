@@ -477,7 +477,7 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		Name:                s.Name,
 		Slug:                s.Slug,
 		Type:                orchestrator.NormalizeServiceType(s.Type, s.Image, s.Repository, s.ComposeFile),
-		Status:              s.Status,
+		Status:              shownStatus(s),
 		Repository:          s.Repository,
 		Branch:              s.Branch,
 		CommitHash:          s.CommitHash,

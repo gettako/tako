@@ -88,6 +88,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
     [projectServices]
   )
   const idleFilters = [
+    { status: SERVICE_STATUS.MAINTENANCE, label: "Maintenance" },
     { status: SERVICE_STATUS.STOPPED, label: "Stopped" },
     { status: SERVICE_STATUS.NOT_DEPLOYED, label: "Not deployed" },
   ]

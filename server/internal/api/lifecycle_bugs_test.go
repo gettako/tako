@@ -157,6 +157,51 @@ func TestMaintenanceIsOnlyOnWhenTheNodeAppliedIt(t *testing.T) {
 	}
 }
 
+// #420: Start called the service healthy while visitors still got the maintenance page.
+func TestStartAndStopKeepMaintenance(t *testing.T) {
+	rig, id, _, done := liveService(t)
+	path := "/api/v1/services/" + id
+	step := func(body, status string, maintenance bool) string {
+		t.Helper()
+		before := len(done())
+		if code, answer := rig.request(http.MethodPatch, path, body); code != http.StatusOK {
+			t.Fatalf("%s = %d %s", body, code, answer)
+		}
+		_, answer := rig.request(http.MethodGet, path, "")
+		var got ServiceResponse
+		if err := json.Unmarshal([]byte(answer), &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Status != status || got.MaintenanceMode != maintenance {
+			t.Errorf("after %s: %s, maintenance %v, want %s, %v", body, got.Status, got.MaintenanceMode, status, maintenance)
+		}
+		return done()[before:]
+	}
+	step(`{"maintenanceMode":true}`, "maintenance", true)
+	step(`{"action":"start"}`, "maintenance", true)
+	step(`{"action":"restart"}`, "maintenance", true)
+	step(`{"action":"stop"}`, "stopped", true)
+	if sent := step(`{"action":"start"}`, "maintenance", true); !strings.Contains(sent, `"maintenanceMode":true`) {
+		t.Errorf("start sent %s", sent)
+	}
+	// A deploy that ends sets the status itself.
+	if err := rig.orch.Queries().UpdateServiceStatus(context.Background(), db.UpdateServiceStatusParams{ID: id, Status: "healthy"}); err != nil {
+		t.Fatal(err)
+	}
+	step(`{"name":"web"}`, "maintenance", true)
+	if sent := step(`{"maintenanceMode":false}`, "healthy", false); !strings.Contains(sent, "sync-routes") || strings.Contains(sent, `"maintenanceMode":true`) {
+		t.Errorf("the end of maintenance sent %s", sent)
+	}
+
+	// A stopped service has no route and no running container, whatever the switch says.
+	step(`{"action":"stop"}`, "stopped", false)
+	for _, on := range []string{"true", "false"} {
+		if sent := step(`{"maintenanceMode":`+on+`}`, "stopped", on == "true"); strings.Contains(sent, "sync-routes") {
+			t.Errorf("a stopped service got a route: %s", sent)
+		}
+	}
+}
+
 // #274
 func TestReplacingDomainsIsAllOrNothing(t *testing.T) {
 	rig, id, _, _ := liveService(t)

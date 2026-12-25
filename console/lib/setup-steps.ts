@@ -44,7 +44,9 @@ export function setupSteps({
 }: SetupInput): SetupStep[] {
   const deployed = services.some(
     ({ status }) =>
-      status === SERVICE_STATUS.RUNNING || status === SERVICE_STATUS.STOPPED
+      status === SERVICE_STATUS.RUNNING ||
+      status === SERVICE_STATUS.MAINTENANCE ||
+      status === SERVICE_STATUS.STOPPED
   )
   return [
     { id: "node", label: "Connect a node", done: nodes.length > 0 },

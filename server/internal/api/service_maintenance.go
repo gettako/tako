@@ -18,6 +18,15 @@ func maintenanceErrorStatus(err error) int {
 	return http.StatusBadGateway
 }
 
+// shownStatus is the state of a service as visitors meet it. A deploy, a start and a returning node
+// make the container healthy, but the maintenance page stays until someone ends maintenance.
+func shownStatus(s db.Service) string {
+	if s.MaintenanceMode != 0 && (s.Status == "healthy" || s.Status == "running") {
+		return "maintenance"
+	}
+	return s.Status
+}
+
 // setMaintenance closes or reopens a service on its node. When the node does not apply it, the
 // service keeps its old state: it must not look closed while visitors still reach it.
 func setMaintenance(ctx context.Context, orch *orchestrator.Orchestrator, srv db.Service, enabled bool) (*db.Service, error) {
@@ -27,6 +36,9 @@ func setMaintenance(ctx context.Context, orch *orchestrator.Orchestrator, srv db
 	updated, err := orch.UpdateService(ctx, srv.ID, orchestrator.UpdateServiceParams{MaintenanceMode: &enabled})
 	if err != nil {
 		return nil, err
+	}
+	if srv.Status == "stopped" {
+		return updated, nil // it keeps no route, and Start brings back the one that fits
 	}
 	hasLive := orch.HasLiveDeployment(ctx, srv.ID)
 	if !hasLive {

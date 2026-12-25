@@ -51,7 +51,9 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
     getMainContainer(service) ??
     containers[0]
   ).name
-  const canStream = service.status === SERVICE_STATUS.RUNNING
+  const canStream =
+    service.status === SERVICE_STATUS.RUNNING ||
+    service.status === SERVICE_STATUS.MAINTENANCE
   const streamActive = isStreaming && canStream
 
   const {
