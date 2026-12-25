@@ -58,7 +58,9 @@ describe("deployments.service", () => {
     }) as unknown as typeof fetch
 
     const list = await getServiceDeployments("srv/1")
-    expect(seenUrl).toBe("/api/v1/deployments?serviceId=srv%2F1")
+    expect(seenUrl).toBe(
+      "/api/v1/deployments?serviceId=srv%2F1&limit=20&offset=0"
+    )
     expect(list.map((d) => d.status)).toEqual([
       DEPLOYMENT_STATUS.SUCCESS,
       DEPLOYMENT_STATUS.SUPERSEDED,

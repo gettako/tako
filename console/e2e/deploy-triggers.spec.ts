@@ -83,27 +83,24 @@ test.describe("Watch paths, tag triggers, and skipped deployments (#30)", () => 
   }) => {
     await mockApi(page, { authenticated: true })
 
+    const skipped = {
+      id: "dep-skipped-1",
+      serviceId: MOCK_SERVICE.id,
+      status: "skipped",
+      commitHash: "abc1234",
+      commitMessage: "docs: update README only",
+      branch: "main",
+      author: "dev@gettako.dev",
+      durationMs: 0,
+      startedAt: new Date().toISOString(),
+      steps: [],
+    }
     await page.route(
       `**/api/v1/deployments?serviceId=${MOCK_SERVICE.id}**`,
-      (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify([
-            {
-              id: "dep-skipped-1",
-              serviceId: MOCK_SERVICE.id,
-              status: "skipped",
-              commitHash: "abc1234",
-              commitMessage: "docs: update README only",
-              branch: "main",
-              author: "dev@gettako.dev",
-              durationMs: 0,
-              startedAt: new Date().toISOString(),
-              steps: [],
-            },
-          ]),
-        })
+      (route) => route.fulfill({ json: [skipped] })
+    )
+    await page.route("**/api/v1/deployments/dep-skipped-1", (route) =>
+      route.fulfill({ json: skipped })
     )
 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)

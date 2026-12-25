@@ -69,6 +69,37 @@ func mapDeploymentToResponse(d db.Deployment) DeploymentResponse {
 	}
 }
 
+// lastStepLogs keeps only the last line of each step. The steps repeat the whole log, and a list needs
+// just what each step did last.
+func lastStepLogs(steps string) string {
+	var parsed []orchestrator.DeploymentStepJSON
+	if json.Unmarshal([]byte(steps), &parsed) != nil {
+		return steps
+	}
+	for i, step := range parsed {
+		if len(step.Logs) > 1 {
+			parsed[i].Logs = step.Logs[len(step.Logs)-1:]
+		}
+	}
+	short, err := json.Marshal(parsed)
+	if err != nil {
+		return steps
+	}
+	return string(short)
+}
+
+// deploymentPage reads limit and offset: 10 by default, at most 200.
+func deploymentPage(r *http.Request) (limit, offset int) {
+	limit = 10
+	if n, err := strconv.Atoi(strings.TrimSpace(r.URL.Query().Get("limit"))); err == nil && n > 0 {
+		limit = min(n, 200)
+	}
+	if n, err := strconv.Atoi(strings.TrimSpace(r.URL.Query().Get("offset"))); err == nil && n > 0 {
+		offset = n
+	}
+	return limit, offset
+}
+
 // mapDeploymentListRow maps a queried joined deployment row to a DeploymentResponse.
 func mapDeploymentListRow(row db.ListDeploymentsWithServiceByServiceRow) DeploymentResponse {
 	resp := mapDeploymentToResponse(db.Deployment{
@@ -113,8 +144,9 @@ func mapRecentDeploymentRow(row db.ListRecentDeploymentsRow) DeploymentResponse 
 	return resp
 }
 
-// queryEnrichedDeployments returns deployments joined with service, project, and node metadata.
-func queryEnrichedDeployments(ctx context.Context, orch *orchestrator.Orchestrator, serviceID string, statuses []string, limit int, queueOrder bool) ([]DeploymentResponse, error) {
+// queryEnrichedDeployments returns deployments joined with service, project, and node metadata,
+// without their logs.
+func queryEnrichedDeployments(ctx context.Context, orch *orchestrator.Orchestrator, serviceID string, statuses []string, limit, offset int, queueOrder bool) ([]DeploymentResponse, error) {
 	var where []string
 	var args []any
 
@@ -137,7 +169,7 @@ func queryEnrichedDeployments(ctx context.Context, orch *orchestrator.Orchestrat
 			COALESCE(s.project_id, '') as project_id, COALESCE(p.name, '') as project_name,
 			COALESCE(s.node_id, '') as node_id, COALESCE(n.name, '') as node_name,
 			d.commit_hash, d.commit_message, d.branch, d.author,
-			d.status, d.url, d.steps, d.logs, d.duration_ms,
+			d.status, d.url, d.steps, d.duration_ms,
 			d.started_at, d.finished_at, d.created_at
 		FROM deployments d
 		LEFT JOIN services s ON d.service_id = s.id
@@ -151,10 +183,8 @@ func queryEnrichedDeployments(ctx context.Context, orch *orchestrator.Orchestrat
 	} else {
 		query += " ORDER BY d.created_at DESC, d.rowid DESC, d.id DESC"
 	}
-	if limit > 0 {
-		query += " LIMIT ?"
-		args = append(args, limit)
-	}
+	query += " LIMIT ? OFFSET ?"
+	args = append(args, limit, offset)
 
 	rows, err := orch.DB().QueryContext(ctx, query, args...)
 	if err != nil {
@@ -170,11 +200,12 @@ func queryEnrichedDeployments(ctx context.Context, orch *orchestrator.Orchestrat
 			&d.ID, &d.ServiceID, &serviceName, &serviceSlug,
 			&projectID, &projectName, &nodeID, &nodeName,
 			&d.CommitHash, &d.CommitMessage, &d.Branch, &d.Author,
-			&d.Status, &d.Url, &d.Steps, &d.Logs, &d.DurationMs,
+			&d.Status, &d.Url, &d.Steps, &d.DurationMs,
 			&d.StartedAt, &d.FinishedAt, &d.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
+		d.Steps = lastStepLogs(d.Steps)
 		item := mapDeploymentToResponse(d)
 		item.ServiceName = serviceName
 		item.ServiceSlug = serviceSlug
@@ -188,6 +219,28 @@ func queryEnrichedDeployments(ctx context.Context, orch *orchestrator.Orchestrat
 		return nil, err
 	}
 	return resp, nil
+}
+
+// storedDeployments returns the deployments of a service as they are stored, without their logs.
+func storedDeployments(ctx context.Context, conn *sql.DB, serviceID string, limit, offset int) ([]db.Deployment, error) {
+	rows, err := conn.QueryContext(ctx, `SELECT id, service_id, commit_hash, commit_message, branch, author, status,
+		url, steps, duration_ms, started_at, finished_at, created_at FROM deployments WHERE service_id = ?
+		ORDER BY created_at DESC, rowid DESC, id DESC LIMIT ? OFFSET ?`, serviceID, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	deps := []db.Deployment{}
+	for rows.Next() {
+		var d db.Deployment
+		if err := rows.Scan(&d.ID, &d.ServiceID, &d.CommitHash, &d.CommitMessage, &d.Branch, &d.Author, &d.Status,
+			&d.Url, &d.Steps, &d.DurationMs, &d.StartedAt, &d.FinishedAt, &d.CreatedAt); err != nil {
+			return nil, err
+		}
+		d.Steps = lastStepLogs(d.Steps)
+		deps = append(deps, d)
+	}
+	return deps, rows.Err()
 }
 
 func handleCancelDeployment(orch *orchestrator.Orchestrator, depID string, expectedServiceID string, w http.ResponseWriter, r *http.Request) {
@@ -233,11 +286,10 @@ func handleCancelServiceDeployment(orch *orchestrator.Orchestrator) http.Handler
 
 func registerDeploymentRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	r.Route("/deployments", func(r chi.Router) {
-		// GET /api/v1/deployments?serviceId=...&status=queued,building,deploying&limit=...
+		// GET /api/v1/deployments?serviceId=...&status=queued,building,deploying&limit=...&offset=...
 		r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 			serviceID := strings.TrimSpace(r.URL.Query().Get("serviceId"))
 			statusParam := strings.TrimSpace(r.URL.Query().Get("status"))
-			limitParam := strings.TrimSpace(r.URL.Query().Get("limit"))
 
 			var statuses []string
 			if statusParam != "" {
@@ -249,20 +301,9 @@ func registerDeploymentRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 			}
 
-			limit := 0
-			if limitParam != "" {
-				if parsed, err := strconv.Atoi(limitParam); err == nil && parsed > 0 {
-					limit = parsed
-					if limit > 200 {
-						limit = 200
-					}
-				}
-			}
-			if serviceID == "" && len(statuses) == 0 && limit == 0 {
-				limit = 10
-			}
+			limit, offset := deploymentPage(r)
 
-			resp, err := queryEnrichedDeployments(r.Context(), orch, serviceID, statuses, limit, false)
+			resp, err := queryEnrichedDeployments(r.Context(), orch, serviceID, statuses, limit, offset, false)
 			if err != nil {
 				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
@@ -278,6 +319,7 @@ func registerDeploymentRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				"",
 				[]string{"queued", "building", "deploying"},
 				100,
+				0,
 				true,
 			)
 			if err != nil {
