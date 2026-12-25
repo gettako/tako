@@ -21,6 +21,7 @@ import {
 } from "@/components/deployments/deployment-status"
 import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
+import { LoadError } from "@/components/ui/load-error"
 import {
   useCancelDeploy,
   useDeploymentQueue,
@@ -37,16 +38,13 @@ export function DeploymentsQueueView() {
     React.useState(false)
   const [actionError, setActionError] = React.useState<string | null>(null)
 
-  const {
-    data: queue = [],
-    isLoading: isLoadingQueue,
-    refetch: refetchQueue,
-  } = useDeploymentQueue()
-  const {
-    data: recent = [],
-    isLoading: isLoadingRecent,
-    refetch: refetchRecent,
-  } = useRecentDeployments({ limit: 50 })
+  const queueQuery = useDeploymentQueue()
+  const recentQuery = useRecentDeployments({ limit: 50 })
+  const queue = React.useMemo(() => queueQuery.data ?? [], [queueQuery.data])
+  const recent = recentQuery.data ?? []
+  const isRefreshing = queueQuery.isFetching || recentQuery.isFetching
+  const count = (query: { data?: unknown }, value: number) =>
+    query.data ? value : "-"
 
   const cancelMutation = useCancelDeploy()
 
@@ -60,7 +58,7 @@ export function DeploymentsQueueView() {
   )
 
   const handleRefresh = async () => {
-    await Promise.all([refetchQueue(), refetchRecent()])
+    await Promise.all([queueQuery.refetch(), recentQuery.refetch()])
   }
 
   const handleCancelOne = async (dep: DeploymentRecord) => {
@@ -112,13 +110,10 @@ export function DeploymentsQueueView() {
         primary={{
           label: "Refresh",
           icon: ArrowsClockwiseIcon,
-          iconClassName:
-            isLoadingQueue || isLoadingRecent
-              ? "animate-spin text-primary"
-              : undefined,
+          iconClassName: isRefreshing ? "animate-spin text-primary" : undefined,
           variant: "outline",
           onClick: handleRefresh,
-          disabled: isLoadingQueue || isLoadingRecent,
+          disabled: isRefreshing,
         }}
       />
 
@@ -129,7 +124,7 @@ export function DeploymentsQueueView() {
             <span>Active Builds</span>
           </div>
           <div className="mt-2 font-heading text-2xl font-bold text-foreground tabular-nums">
-            {activeBuilding.length}
+            {count(queueQuery, activeBuilding.length)}
           </div>
           <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
             Currently building or deploying on cluster nodes
@@ -141,7 +136,7 @@ export function DeploymentsQueueView() {
             <span>Queued</span>
           </div>
           <div className="mt-2 font-heading text-2xl font-bold text-foreground tabular-nums">
-            {queuedItems.length}
+            {count(queueQuery, queuedItems.length)}
           </div>
           <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
             Waiting for a build slot on target nodes
@@ -153,7 +148,7 @@ export function DeploymentsQueueView() {
             <span>Recent deployments</span>
           </div>
           <div className="mt-2 font-heading text-2xl font-bold text-foreground tabular-nums">
-            {recent.length}
+            {count(recentQuery, recent.length)}
           </div>
           <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
             Latest 50 deployments across all projects
@@ -190,7 +185,7 @@ export function DeploymentsQueueView() {
               Active Deployment Queue
             </h2>
             <span className="border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
-              {queue.length}
+              {count(queueQuery, queue.length)}
             </span>
           </div>
 
@@ -213,9 +208,16 @@ export function DeploymentsQueueView() {
           )}
         </div>
 
-        {queue.length === 0 ? (
+        {queueQuery.error && (
+          <div className="p-4">
+            <LoadError what="the deployment queue" query={queueQuery} />
+          </div>
+        )}
+        {!queueQuery.data && queueQuery.error ? null : queue.length === 0 ? (
           <p className="px-4 py-6 text-sm text-muted-foreground">
-            No active or queued deployments right now.
+            {queueQuery.data
+              ? "No active or queued deployments right now."
+              : "Loading..."}
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -329,6 +331,11 @@ export function DeploymentsQueueView() {
         <h2 className="border-b border-border px-4 py-3 text-sm font-medium text-foreground">
           Recent Deployments
         </h2>
+        {recentQuery.error && (
+          <div className="p-4">
+            <LoadError what="the recent deployments" query={recentQuery} />
+          </div>
+        )}
         <table className="w-full text-left text-xs">
           <thead className="border-b border-border tk-label text-muted-foreground">
             <tr>
@@ -342,13 +349,14 @@ export function DeploymentsQueueView() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {recent.length === 0 ? (
+            {!recentQuery.data && recentQuery.error ? null : recent.length ===
+              0 ? (
               <tr>
                 <td
                   colSpan={5}
                   className="px-4 py-8 text-center text-muted-foreground"
                 >
-                  {isLoadingRecent ? "Loading..." : "No deployments yet."}
+                  {recentQuery.data ? "No deployments yet." : "Loading..."}
                 </td>
               </tr>
             ) : (
