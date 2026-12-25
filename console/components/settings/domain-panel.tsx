@@ -103,12 +103,17 @@ function DomainForm({
   } | null>(null)
   const verificationResult =
     checked ??
-    (domainConfig.dnsVerified && domainConfig.domain
+    (domainConfig.sslProblem && domainConfig.domain
       ? {
-          ok: true,
-          message: `DNS A-Record verified successfully for ${domainConfig.domain}`,
+          ok: false,
+          message: `Browsers reject the certificate of ${domainConfig.domain}: ${domainConfig.sslProblem}`,
         }
-      : null)
+      : domainConfig.dnsVerified && domainConfig.domain
+        ? {
+            ok: true,
+            message: `DNS A-Record verified successfully for ${domainConfig.domain}`,
+          }
+        : null)
   const [saved, setSaved] = React.useState(false)
   const [saveError, setSaveError] = React.useState<string | null>(null)
   const [brandingError, setBrandingError] = React.useState("")

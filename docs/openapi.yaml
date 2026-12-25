@@ -4270,6 +4270,11 @@ paths:
                     - active
                     - pending_dns
                     - pending_acme
+                    - error
+                    description: Active only for a certificate that browsers accept for this domain.
+                  sslProblem:
+                    type: string
+                    description: Why browsers reject the certificate, when sslStatus is error.
                   sslIssuer:
                     type: string
                   sslExpiresAt:

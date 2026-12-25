@@ -3,7 +3,6 @@ package api
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -208,6 +207,7 @@ type VerifyDomainResponse struct {
 	SSLStatus     string   `json:"sslStatus"` // "active", "pending_dns", "pending_acme", "error"
 	SSLIssuer     string   `json:"sslIssuer,omitempty"`
 	SSLExpiresAt  string   `json:"sslExpiresAt,omitempty"`
+	SSLProblem    string   `json:"sslProblem,omitempty"` // why browsers reject the certificate
 	Message       string   `json:"message"`
 	LastCheckedAt string   `json:"lastCheckedAt"`
 }
@@ -391,7 +391,7 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 // dropVerifiedState removes what verification found out about the domain in settings.
 func dropVerifiedState(settings map[string]any) {
-	for _, key := range []string{"dnsVerified", "sslActive", "sslStatus", "sslIssuer", "sslExpiresAt", "lastCheckedAt"} {
+	for _, key := range []string{"dnsVerified", "sslActive", "sslStatus", "sslIssuer", "sslExpiresAt", "sslProblem", "lastCheckedAt"} {
 		delete(settings, key)
 	}
 }
@@ -513,29 +513,16 @@ func checkDomain(ctx context.Context, orch *orchestrator.Orchestrator, domain, w
 	sslStatus := "pending_dns"
 	sslIssuer := ""
 	sslExpiresAt := ""
+	sslProblem := ""
 
 	if dnsVerified {
 		sslStatus = "pending_acme"
-		dialer := &net.Dialer{Timeout: 2 * time.Second}
-		conn, err := tls.DialWithDialer(dialer, "tcp", net.JoinHostPort(lookupDomain, "443"), &tls.Config{
-			InsecureSkipVerify: true,
-			ServerName:         lookupDomain,
-		})
-		if err == nil {
-			defer conn.Close()
-			state := conn.ConnectionState()
-			if len(state.PeerCertificates) > 0 {
-				cert := state.PeerCertificates[0]
-				sslActive = true
-				sslStatus = "active"
-				if cert.Issuer.CommonName != "" {
-					sslIssuer = cert.Issuer.CommonName
-				} else if len(cert.Issuer.Organization) > 0 {
-					sslIssuer = cert.Issuer.Organization[0]
-				} else {
-					sslIssuer = "Let's Encrypt Authority"
-				}
-				sslExpiresAt = cert.NotAfter.Format(time.RFC3339)
+		if chain := servedCertificate(lookupDomain); len(chain) > 0 && !isTraefikDefault(chain[0]) {
+			sslIssuer, sslExpiresAt = certificateIssuer(chain[0]), chain[0].NotAfter.UTC().Format(time.RFC3339)
+			if sslProblem = certificateProblem(chain, lookupDomain, time.Now()); sslProblem == "" {
+				sslActive, sslStatus = true, "active"
+			} else {
+				sslStatus = "error"
 			}
 		}
 	}
@@ -543,7 +530,9 @@ func checkDomain(ctx context.Context, orch *orchestrator.Orchestrator, domain, w
 	nowStr := time.Now().UTC().Format(time.RFC3339)
 	var message string
 	if sslActive {
-		message = fmt.Sprintf("Domain %s is properly pointed to %s with active TLS certificate (%s).", domain, expectedIP, sslIssuer)
+		message = fmt.Sprintf("Domain %s is properly pointed to %s with an active TLS certificate, issued by %s, valid until %s.", domain, expectedIP, sslIssuer, sslExpiresAt[:len(time.DateOnly)])
+	} else if sslProblem != "" {
+		message = fmt.Sprintf("DNS points to %s, but browsers reject the certificate: %s.", expectedIP, sslProblem)
 	} else if dnsVerified {
 		message = fmt.Sprintf("DNS points to %s. Let's Encrypt TLS certificate issue/challenge is being negotiated via Traefik.", expectedIP)
 	} else {
@@ -565,6 +554,7 @@ func checkDomain(ctx context.Context, orch *orchestrator.Orchestrator, domain, w
 		SSLStatus:     sslStatus,
 		SSLIssuer:     sslIssuer,
 		SSLExpiresAt:  sslExpiresAt,
+		SSLProblem:    sslProblem,
 		Message:       message,
 		LastCheckedAt: nowStr,
 	}
@@ -617,8 +607,11 @@ func recordConsoleDomain(ctx context.Context, orch *orchestrator.Orchestrator, n
 	dropVerifiedState(settings)
 	settings["dnsVerified"], settings["sslActive"], settings["sslStatus"] = res.DnsVerified, res.SSLActive, res.SSLStatus
 	settings["lastCheckedAt"] = res.LastCheckedAt
-	if res.SSLActive {
+	if res.SSLExpiresAt != "" {
 		settings["sslIssuer"], settings["sslExpiresAt"] = res.SSLIssuer, res.SSLExpiresAt
+	}
+	if res.SSLProblem != "" {
+		settings["sslProblem"] = res.SSLProblem
 	}
 	value, err := json.Marshal(settings)
 	if err != nil {
