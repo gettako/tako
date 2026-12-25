@@ -45,6 +45,9 @@ export interface DeploymentHistoryTableProps {
   activeDeploymentId?: string
   isLoading?: boolean
   onRefresh?: () => void
+  hasOlder?: boolean
+  isLoadingOlder?: boolean
+  onShowOlder?: () => void
 }
 
 export function DeploymentHistoryTable({
@@ -59,6 +62,9 @@ export function DeploymentHistoryTable({
   activeDeploymentId,
   isLoading = false,
   onRefresh,
+  hasOlder = false,
+  isLoadingOlder = false,
+  onShowOlder,
 }: DeploymentHistoryTableProps) {
   const [searchQuery, setSearchQuery] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState<
@@ -90,7 +96,7 @@ export function DeploymentHistoryTable({
     <div className="tk-enter overflow-hidden border border-border bg-card">
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-sm font-medium text-foreground">
-          All Deployments{" "}
+          {hasOlder ? "Latest Deployments" : "All Deployments"}{" "}
           <span className="font-normal text-muted-foreground tabular-nums">
             {filteredDeployments.length === deployments.length
               ? deployments.length
@@ -295,6 +301,20 @@ export function DeploymentHistoryTable({
           </tbody>
         </table>
       </div>
+
+      {hasOlder && (
+        <div className="flex justify-center border-t border-border p-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            disabled={isLoadingOlder}
+            onClick={onShowOlder}
+          >
+            {isLoadingOlder ? "Loading..." : "Show older deployments"}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

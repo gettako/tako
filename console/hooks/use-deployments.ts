@@ -1,18 +1,24 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import {
   cancelDeploy,
   getDeployment,
   getDeploymentLogs,
   getDeploymentQueue,
   getRecentDeployments,
+  DEPLOYMENT_PAGE_SIZE,
   getServiceDeployments,
   getServiceLogs,
   triggerDeploy,
   triggerRollback,
 } from "@/services/deployments.service"
-import { DEPLOYMENT_STATUS } from "@/types/platform"
+import { DEPLOYMENT_STATUS, type DeploymentRecord } from "@/types/platform"
 
 export const deploymentKeys = {
   all: ["deployments"] as const,
@@ -29,29 +35,39 @@ export const deploymentKeys = {
     [...deploymentKeys.all, "serviceLogs", serviceId, container] as const,
 }
 
+const isActive = (d: DeploymentRecord) =>
+  d.status === DEPLOYMENT_STATUS.PENDING ||
+  d.status === DEPLOYMENT_STATUS.BUILDING
+
 export function useServiceDeployments(serviceId: string, enabled = true) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: deploymentKeys.byService(serviceId),
-    queryFn: () => getServiceDeployments(serviceId),
+    queryFn: ({ pageParam }) => getServiceDeployments(serviceId, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, pages) =>
+      lastPage.length === DEPLOYMENT_PAGE_SIZE ? pages.length : undefined,
+    // A deployment that starts between two pages moves the last one to the next page as well.
+    select: (data) => [
+      ...new Map(data.pages.flat().map((d) => [d.id, d])).values(),
+    ],
     enabled: Boolean(serviceId) && enabled,
-    refetchInterval: (query) => {
-      const records = query.state.data
-      if (!records || records.length === 0) return false
-      const hasActive = records.some(
-        (d) =>
-          d.status === DEPLOYMENT_STATUS.PENDING ||
-          d.status === DEPLOYMENT_STATUS.BUILDING
-      )
-      return hasActive ? 2000 : false
-    },
+    refetchInterval: (query) =>
+      query.state.data?.pages.flat().some(isActive) ? 2000 : false,
   })
 }
 
-export function useDeployment(id: string, enabled = true) {
+/**
+ * One deployment with its logs. They are read again when its status changes, and while it runs if
+ * nothing streams them.
+ */
+export function useDeployment(deployment: DeploymentRecord, streaming = false) {
   return useQuery({
-    queryKey: deploymentKeys.detail(id),
-    queryFn: () => getDeployment(id),
-    enabled: Boolean(id) && enabled,
+    queryKey: [...deploymentKeys.detail(deployment.id), deployment.status],
+    queryFn: () => getDeployment(deployment.id),
+    enabled: Boolean(deployment.id) && !streaming,
+    placeholderData: (previous) =>
+      previous?.id === deployment.id ? previous : undefined,
+    refetchInterval: isActive(deployment) ? 2000 : false,
   })
 }
 

@@ -178,6 +178,10 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
       })
     })
 
+    await page.route("**/api/v1/deployments/dep-*", (route) => {
+      const id = route.request().url().split("/").pop()
+      return route.fulfill({ json: deployments.find((d) => d.id === id) })
+    })
     await page.route("**/api/v1/deployments/*/logs", async (route) => {
       const sseBody =
         [
@@ -364,6 +368,12 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
       },
     ]
 
+    await page.route("**/api/v1/deployments/dep-*", (route) => {
+      const id = route.request().url().split("/").pop()
+      return route.fulfill({
+        json: seededDeployments.find((d) => d.id === id),
+      })
+    })
     await page.route("**/api/v1/deployments?serviceId=*", (route) =>
       route.fulfill({
         status: 200,

@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useCancelDeploy,
+  useDeployment,
   useServiceDeployments,
   useTriggerDeploy,
   useTriggerRollback,
@@ -68,6 +69,9 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
     data: fetchedDeployments = [],
     isLoading: isLoadingHistory,
     refetch: loadDeployments,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
   } = useServiceDeployments(service.id)
 
   const triggerDeployMutation = useTriggerDeploy(service.id)
@@ -121,10 +125,23 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
         "dep-latest"
 
   // Resolve selected deployment object
-  const selectedDeployment = React.useMemo(() => {
+  const listedDeployment = React.useMemo(() => {
     const found = history.find((d) => d.id === selectedDeploymentId)
     return found || history[0] || service.lastDeployment
   }, [history, selectedDeploymentId, service.lastDeployment])
+
+  // The list has no logs.
+  const detailQuery = useDeployment(
+    listedDeployment,
+    isDeploying &&
+      listedDeployment.id === history[0]?.id &&
+      deploymentLogs.length > 0
+  )
+  const storedLogs = detailQuery.data?.rawLogs
+  const selectedDeployment = React.useMemo(
+    () => ({ ...listedDeployment, rawLogs: storedLogs }),
+    [listedDeployment, storedLogs]
+  )
 
   const activeDeploymentId = React.useMemo(() => {
     const liveFromHistory = history.find(
@@ -639,7 +656,11 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 <div className="flex h-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
                   <p>
                     {logsForSelectedDeployment.length === 0
-                      ? "No logs were recorded for this deployment."
+                      ? detailQuery.isLoading
+                        ? "Loading..."
+                        : detailQuery.error
+                          ? failureMessage("load the logs", detailQuery.error)
+                          : "No logs were recorded for this deployment."
                       : "No log records matching current filter."}
                   </p>
                   {selectedStepName && (
@@ -741,6 +762,9 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
         activeCommitHash={service.lastDeployment?.commitHash}
         isLoading={isLoadingHistory}
         onRefresh={loadDeployments}
+        hasOlder={hasNextPage}
+        isLoadingOlder={isFetchingNextPage}
+        onShowOlder={() => void fetchNextPage()}
       />
 
       {/* Rollback Confirmation Dialog */}

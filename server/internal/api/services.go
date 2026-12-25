@@ -834,6 +834,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 						&d.Author, &d.Status, &d.Url, &d.Steps, &d.DurationMs,
 						&d.StartedAt, &d.FinishedAt, &d.CreatedAt,
 					); err == nil {
+						d.Steps = lastStepLogs(d.Steps)
 						latestDeps[d.ServiceID] = mapDeploymentToResponse(d)
 					}
 				}
@@ -964,9 +965,11 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			if node.Name != "" {
 				sResp.NodeName = node.Name
 			}
-			if deps, depErr := orch.Queries().ListDeploymentsByService(r.Context(), srv.ID); depErr == nil && len(deps) > 0 {
-				latest := mapDeploymentToResponse(deps[0])
-				sResp.LastDeployment = &latest
+			if deps, depErr := queryEnrichedDeployments(r.Context(), orch, srv.ID, nil, 1, 0, false); depErr == nil && len(deps) > 0 {
+				if dep, depErr := orch.GetDeployment(r.Context(), deps[0].ID); depErr == nil {
+					latest := mapDeploymentToResponse(dep)
+					sResp.LastDeployment = &latest
+				}
 			}
 
 			RespondJSON(w, http.StatusOK, sResp)
@@ -1728,7 +1731,8 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		// GET /api/v1/services/{id}/deployments
 		r.Get("/{id}/deployments", func(w http.ResponseWriter, r *http.Request) {
 			id := chi.URLParam(r, "id")
-			deps, err := orch.Queries().ListDeploymentsByService(r.Context(), id)
+			limit, offset := deploymentPage(r)
+			deps, err := storedDeployments(r.Context(), orch.DB(), id, limit, offset)
 			if err != nil {
 				RespondError(w, http.StatusInternalServerError, err.Error())
 				return

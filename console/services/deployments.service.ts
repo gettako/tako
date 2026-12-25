@@ -2,11 +2,15 @@ import { apiGet, apiPost, type ApiDeployment } from "@/lib/api"
 import { adaptDeployment } from "@/lib/adapters"
 import type { DeploymentLogEntry, DeploymentRecord } from "@/types/platform"
 
+export const DEPLOYMENT_PAGE_SIZE = 20
+
+/** Newest first, without logs: those come with a single deployment. */
 export async function getServiceDeployments(
-  serviceId: string
+  serviceId: string,
+  page = 0
 ): Promise<DeploymentRecord[]> {
   const data = await apiGet<ApiDeployment[]>(
-    `/deployments?serviceId=${encodeURIComponent(serviceId)}`
+    `/deployments?serviceId=${encodeURIComponent(serviceId)}&limit=${DEPLOYMENT_PAGE_SIZE}&offset=${page * DEPLOYMENT_PAGE_SIZE}`
   )
   return data.map(adaptDeployment)
 }
