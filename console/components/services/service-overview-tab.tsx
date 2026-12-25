@@ -74,7 +74,7 @@ export function ServiceOverviewTab({
 
   const domains = service.domains ?? []
 
-  const { data: metricsHistory } = useServiceMetrics(service.id, "1h")
+  const { data: metricsHistory } = useServiceMetrics(service.id)
   const latestSample = React.useMemo(() => {
     if (!Array.isArray(metricsHistory) || metricsHistory.length === 0) {
       return null

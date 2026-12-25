@@ -107,7 +107,5 @@ test("the three metrics show together and point at the same moment", async ({
   }
   await metrics.locator("svg").first().hover()
   await expect(metrics.getByText(/^at \d\d:\d\d$/)).toHaveCount(3)
-
-  await metrics.getByRole("button", { name: "24h" }).click()
-  await expect.poll(() => asked.some((url) => url.includes("24h"))).toBe(true)
+  expect(asked.every((url) => url.endsWith("?range=15m"))).toBe(true)
 })

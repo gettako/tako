@@ -2,10 +2,6 @@
 
 import * as React from "react"
 
-import {
-  TimeRangePicker,
-  type TimeRange,
-} from "@/components/nodes/node-metrics-charts"
 import { LoadError } from "@/components/ui/load-error"
 import { useServiceMetrics } from "@/hooks/use-services"
 import {
@@ -173,7 +169,6 @@ export function ServiceMetricsChart({
   serviceId: string
   memoryLimitMb?: number
 }) {
-  const [range, setRange] = React.useState<TimeRange>("1h")
   const [hoverIndex, setHoverIndex] = React.useState<number | null>(null)
   const [width, setWidth] = React.useState<number>(CHART_WIDTH)
 
@@ -188,7 +183,7 @@ export function ServiceMetricsChart({
     return () => observer.disconnect()
   }, [])
 
-  const metricsQuery = useServiceMetrics(serviceId, range, true)
+  const metricsQuery = useServiceMetrics(serviceId)
   const points = React.useMemo(
     () =>
       (metricsQuery.data ?? []).map((p) => {
@@ -230,13 +225,7 @@ export function ServiceMetricsChart({
         >
           Resource Utilization Trend
         </h2>
-        <TimeRangePicker
-          value={range}
-          onChange={(next) => {
-            setHoverIndex(null)
-            setRange(next)
-          }}
-        />
+        <span className="text-xs text-muted-foreground">Last 15 minutes</span>
       </div>
 
       {metricsQuery.isError && !metricsQuery.data ? (
@@ -247,7 +236,7 @@ export function ServiceMetricsChart({
         <p className="px-4 py-12 text-center text-xs text-muted-foreground">
           {metricsQuery.isLoading
             ? "Loading metrics..."
-            : "No metrics in this range."}
+            : "No metrics in the last 15 minutes."}
         </p>
       ) : (
         <div ref={measure} className="tk-metrics grid lg:grid-cols-3">

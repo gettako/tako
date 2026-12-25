@@ -33,8 +33,8 @@ export const serviceKeys = {
     [...serviceKeys.all, "crons", serviceId] as const,
   cronRuns: (serviceId: string, cronId: string) =>
     [...serviceKeys.all, "cronRuns", serviceId, cronId] as const,
-  metrics: (serviceId: string, range?: string) =>
-    [...serviceKeys.all, "metrics", serviceId, range] as const,
+  metrics: (serviceId: string) =>
+    [...serviceKeys.all, "metrics", serviceId] as const,
   health: (serviceId: string) =>
     [...serviceKeys.all, "health", serviceId] as const,
   backups: (serviceId: string) =>
@@ -199,16 +199,12 @@ export function useTriggerServiceCron(serviceId: string) {
   })
 }
 
-export function useServiceMetrics(
-  serviceId: string,
-  range = "1h",
-  polling = true
-) {
+export function useServiceMetrics(serviceId: string) {
   return useQuery({
-    queryKey: serviceKeys.metrics(serviceId, range),
-    queryFn: () => getServiceMetrics(serviceId, range),
+    queryKey: serviceKeys.metrics(serviceId),
+    queryFn: () => getServiceMetrics(serviceId),
     enabled: Boolean(serviceId),
-    refetchInterval: () => (polling ? 10000 : false),
+    refetchInterval: 10000,
   })
 }
 

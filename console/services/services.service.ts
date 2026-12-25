@@ -287,13 +287,13 @@ export async function getServiceCronRuns(
   return apiGet<ApiCronRun[]>(`/services/${serviceId}/crons/${cronId}/runs`)
 }
 
+/** The last 15 minutes; the server keeps no more. */
 export async function getServiceMetrics(
-  serviceId: string,
-  range = "1h"
+  serviceId: string
 ): Promise<ServiceMetricPoint[]> {
   const res = await apiGet<
     ServiceMetricPoint[] | { points?: ServiceMetricPoint[] }
-  >(`/services/${encodeURIComponent(serviceId)}/metrics?range=${range}`)
+  >(`/services/${encodeURIComponent(serviceId)}/metrics?range=15m`)
   if (Array.isArray(res)) return res
   if (res && Array.isArray(res.points)) return res.points
   return []

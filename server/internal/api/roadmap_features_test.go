@@ -99,7 +99,7 @@ func TestRealTimeContainerTelemetry(t *testing.T) {
 	}
 
 	// Verify GET /api/v1/services/{id}/metrics uses live telemetry
-	reqM := httptest.NewRequest(http.MethodGet, "/api/v1/services/"+srv.ID+"/metrics?range=1h", nil)
+	reqM := httptest.NewRequest(http.MethodGet, "/api/v1/services/"+srv.ID+"/metrics?range=15m", nil)
 	wM := httptest.NewRecorder()
 	router.ServeHTTP(wM, reqM)
 
