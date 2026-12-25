@@ -40,6 +40,8 @@ func registerEventsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				// So that a console tab needs one stream: over HTTP/1.1 a browser opens six
 				// connections to a host, for all tabs together.
 				events.EventServiceUpdated: "services",
+				// Everything that someone changes is audited.
+				events.EventAuditCreated: "changed",
 			})
 		})
 
@@ -108,7 +110,11 @@ func streamEvents(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orc
 			if !ok {
 				return
 			}
-			if name := names[ev.Type]; name != "" && !send(name, ev.Payload) {
+			payload := ev.Payload
+			if ev.Type == events.EventAuditCreated {
+				payload = struct{}{} // the entry itself is for the audit log
+			}
+			if name := names[ev.Type]; name != "" && !send(name, payload) {
 				return
 			}
 		}

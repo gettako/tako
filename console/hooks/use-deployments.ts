@@ -25,7 +25,7 @@ export const deploymentKeys = {
   list: (filters?: object) => [...deploymentKeys.all, "list", filters] as const,
   queue: () => [...deploymentKeys.all, "queue"] as const,
   recent: (filters?: object) =>
-    [...deploymentKeys.all, "recent", filters] as const,
+    [...deploymentKeys.all, "recent", ...(filters ? [filters] : [])] as const,
   detail: (id: string) => [...deploymentKeys.all, "detail", id] as const,
   byService: (serviceId: string) =>
     [...deploymentKeys.all, "byService", serviceId] as const,
@@ -121,15 +121,12 @@ export function useTriggerRollback(serviceId: string) {
   })
 }
 
+/** The queue and the recent deployments are read again when the server announces a change. */
 export function useDeploymentQueue(enabled = true) {
   return useQuery({
     queryKey: deploymentKeys.queue(),
     queryFn: () => getDeploymentQueue(),
     enabled,
-    refetchInterval: (query) => {
-      const records = query.state.data
-      return Array.isArray(records) && records.length > 0 ? 4000 : 15000
-    },
   })
 }
 

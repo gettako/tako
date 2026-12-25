@@ -269,6 +269,7 @@ func (o *Orchestrator) saveHealth(ctx context.Context, serviceID string, c Healt
 		return err
 	}
 	o.health.last[serviceID] = c
+	o.serviceChanged(serviceID)
 	return nil
 }
 
