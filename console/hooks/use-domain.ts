@@ -12,6 +12,7 @@ import {
   updateDomainConfig,
   upgradeNodeTraefik,
   verifyDomain,
+  type TraefikConfigFileFull,
 } from "@/services/domain.service"
 import type { ClusterDomainConfig } from "@/types/platform"
 
@@ -91,6 +92,10 @@ export function useSaveNodeTraefikFile(nodeId: string) {
       content: string
     }) => saveNodeTraefikFile(nodeId, fileName, content),
     onSuccess: (_, variables) => {
+      queryClient.setQueryData<TraefikConfigFileFull>(
+        domainKeys.traefikFile(nodeId, variables.fileName),
+        (file) => file && { ...file, content: variables.content }
+      )
       queryClient.invalidateQueries({
         queryKey: domainKeys.traefikFiles(nodeId),
       })
