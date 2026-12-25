@@ -19,6 +19,7 @@ import (
 	internalgrpc "gettako.dev/tako/internal/grpc"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/pki"
+	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store"
 )
 
@@ -31,6 +32,10 @@ func main() {
 		os.Exit(runCLI(os.Args[1:], os.Stdout, os.Stderr))
 	}
 	cfg := config.Load()
+
+	if err := security.CheckKey(); err != nil {
+		log.Fatalf("[tako-server] refusing to start: %v", err)
+	}
 
 	if err := api.ConfigureTrustedProxies(cfg.TrustedProxies); err != nil {
 		log.Fatalf("[tako-server] TAKO_TRUSTED_PROXIES: %v", err)

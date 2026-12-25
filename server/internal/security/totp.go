@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -71,26 +72,50 @@ func GenerateTOTPCode(secret string, t time.Time) (string, error) {
 	return fmt.Sprintf("%0*d", totpDigits, otp), nil
 }
 
-// VerifyTOTPCode validates a 6-digit TOTP code against secret within a +/-1 time step window (30s).
-func VerifyTOTPCode(secret, code string, now time.Time) bool {
+// usedTOTPSteps holds the time step of the last code accepted for each secret. A code lives 90
+// seconds at most, so it does not need to outlast a restart.
+var usedTOTPSteps = struct {
+	sync.Mutex
+	last map[string]int64
+}{last: map[string]int64{}}
+
+// UseTOTPCode reports whether code is valid for secret now, and accepts each code once (RFC 6238,
+// section 5.2).
+func UseTOTPCode(secret, code string, now time.Time) bool {
+	step, ok := matchTOTPStep(secret, code, now)
+	if !ok {
+		return false
+	}
+	usedTOTPSteps.Lock()
+	defer usedTOTPSteps.Unlock()
+	if last, used := usedTOTPSteps.last[secret]; used && step <= last {
+		return false
+	}
+	usedTOTPSteps.last[secret] = step
+	return true
+}
+
+// matchTOTPStep finds the time step a 6-digit code belongs to, within one step of now.
+func matchTOTPStep(secret, code string, now time.Time) (int64, bool) {
 	code = strings.TrimSpace(code)
 	if len(code) != totpDigits {
-		return false
+		return 0, false
 	}
 	for _, ch := range code {
 		if ch < '0' || ch > '9' {
-			return false
+			return 0, false
 		}
 	}
 
 	for _, delta := range []int64{-totpPeriod, 0, totpPeriod} {
-		candidate, err := GenerateTOTPCode(secret, now.Add(time.Duration(delta)*time.Second))
+		at := now.Add(time.Duration(delta) * time.Second)
+		candidate, err := GenerateTOTPCode(secret, at)
 		if err != nil {
-			return false
+			return 0, false
 		}
 		if subtle.ConstantTimeCompare([]byte(candidate), []byte(code)) == 1 {
-			return true
+			return at.Unix() / totpPeriod, true
 		}
 	}
-	return false
+	return 0, false
 }

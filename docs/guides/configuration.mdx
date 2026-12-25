@@ -19,6 +19,8 @@ The master reads configuration from the environment at startup.
 | `TAKO_GRPC_PORT` | `50051` | TCP port for gRPC streaming connections with agents. |
 | `TAKO_DB_PATH` | `tako.db` | Filesystem path to the embedded SQLite database file. |
 | `TAKO_ENV` | `development` | Runtime environment mode (`development` or `production`). |
+| `TAKO_AUTH_SECRET` | *(set by installer)* | Encrypts the stored secrets. Required: the server does not start without it, or with a value from an example. Generate one with `openssl rand -hex 32`. |
+| `TAKO_CORS_ORIGINS` | *empty* | Comma-separated origins, such as `https://tools.example.com`, whose pages may call the API from a browser with the session cookie. Empty allows none. The console does not need it. |
 | `TAKO_GRPC_SANS` | *empty* | Extra comma-separated DNS names/IPs added to the gRPC server certificate. The internal CA is created automatically on first start. |
 | `TAKO_INITIAL_ADMIN_EMAIL` | `admin@gettako.dev` | Email for the first admin account, created on first boot. |
 | `TAKO_INITIAL_ADMIN_PASSWORD` | *(set by installer)* | Password for the first admin account. The installer generates a random one if you do not provide it — there is no fixed default to rely on. |
@@ -33,6 +35,7 @@ TAKO_ENV=production
 TAKO_HTTP_PORT=8080
 TAKO_GRPC_PORT=50051
 TAKO_DB_PATH=/etc/tako/data/tako.db
+TAKO_AUTH_SECRET=<output of openssl rand -hex 32>
 TAKO_INITIAL_ADMIN_EMAIL=operator@example.com
 TAKO_INITIAL_ADMIN_PASSWORD=change-me-immediately-123
 ```

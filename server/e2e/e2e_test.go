@@ -81,7 +81,7 @@ func setupWithEnv(t *testing.T, extraEnv ...string) env {
 		"TAKO_HTTP_PORT="+httpPort, "TAKO_GRPC_PORT="+grpcPort,
 		"TAKO_DB_PATH="+filepath.Join(dir, "tako.db"),
 		"TAKO_INITIAL_ADMIN_EMAIL="+e.email, "TAKO_INITIAL_ADMIN_PASSWORD="+e.password,
-		"TAKO_ENV=test",
+		"TAKO_ENV=test", "TAKO_AUTH_SECRET=e2e-only-secret",
 	)
 	cmd.Env = append(cmd.Env, extraEnv...)
 	var logs bytes.Buffer
@@ -403,7 +403,7 @@ func TestE2E(t *testing.T) {
 			"totpCode": "000000",
 		})
 
-		code2, _ := security.GenerateTOTPCode(setup.Secret, time.Now())
+		code2, _ := security.GenerateTOTPCode(setup.Secret, time.Now().Add(30*time.Second)) // the first one is used up
 		var loggedIn struct {
 			Token string `json:"token"`
 		}

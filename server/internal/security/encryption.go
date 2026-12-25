@@ -3,6 +3,7 @@
 package security
 
 import (
+	"cmp"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
@@ -11,24 +12,49 @@ import (
 	"errors"
 	"io"
 	"os"
+	"slices"
 	"strings"
 )
 
-var defaultKey []byte
+// publicKeys can be read in the source, the examples or the Compose file of some version, so they
+// protect nothing. The first one was used when no secret was set.
+var publicKeys = []string{
+	"tako-default-cluster-encryption-seed-v1",
+	"tako-secret-key-change-me",
+	"change-me-to-a-secure-random-secret",
+	"dev-secret-key-change-me-in-production",
+}
+
+var (
+	keySource  string
+	defaultKey []byte
+)
 
 func init() {
-	keyStr := os.Getenv("TAKO_ENCRYPTION_KEY")
-	if keyStr == "" {
-		keyStr = os.Getenv("TAKO_AUTH_SECRET")
+	useKey(cmp.Or(os.Getenv("TAKO_ENCRYPTION_KEY"), os.Getenv("TAKO_AUTH_SECRET"), os.Getenv("TAKO_AGENT_SECRET")))
+}
+
+func useKey(source string) {
+	keySource = source
+	defaultKey = deriveKey(cmp.Or(source, publicKeys[0]))
+}
+
+func deriveKey(source string) []byte {
+	h := sha256.Sum256([]byte(source))
+	return h[:]
+}
+
+// CheckKey refuses to protect secrets with a key that anyone can know.
+func CheckKey() error {
+	problem := "still has the value of an example"
+	if keySource == "" {
+		problem = "is not set"
+	} else if !slices.Contains(publicKeys, keySource) {
+		return nil
 	}
-	if keyStr == "" {
-		keyStr = os.Getenv("TAKO_AGENT_SECRET")
-	}
-	if keyStr == "" {
-		keyStr = "tako-default-cluster-encryption-seed-v1"
-	}
-	h := sha256.Sum256([]byte(keyStr))
-	defaultKey = h[:]
+	return errors.New("the encryption secret " + problem + ", so anyone with a copy of the database could read its secrets. " +
+		"Set TAKO_AUTH_SECRET to the output of `openssl rand -hex 32` and start again. " +
+		"Secrets stored until now stay readable; replace them, because old copies of the database are not safe")
 }
 
 // Encrypt encrypts plaintext using AES-256-GCM.
@@ -62,22 +88,31 @@ func Decrypt(data string) (string, error) {
 	if err != nil {
 		return data, err
 	}
-	block, err := aes.NewCipher(defaultKey)
+	plain, err := open(defaultKey, ciphertext)
 	if err != nil {
+		// Written before the operator set a secret of their own, see CheckKey.
+		for _, public := range publicKeys {
+			if old, oldErr := open(deriveKey(public), ciphertext); oldErr == nil {
+				return old, nil
+			}
+		}
 		return data, err
+	}
+	return plain, nil
+}
+
+func open(key, ciphertext []byte) (string, error) {
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return "", err
 	}
 	gcm, err := cipher.NewGCM(block)
 	if err != nil {
-		return data, err
+		return "", err
 	}
 	if len(ciphertext) < gcm.NonceSize() {
-		return data, errors.New("malformed ciphertext")
+		return "", errors.New("malformed ciphertext")
 	}
-	nonce := ciphertext[:gcm.NonceSize()]
-	actualCipher := ciphertext[gcm.NonceSize():]
-	plain, err := gcm.Open(nil, nonce, actualCipher, nil)
-	if err != nil {
-		return data, err
-	}
-	return string(plain), nil
+	plain, err := gcm.Open(nil, ciphertext[:gcm.NonceSize()], ciphertext[gcm.NonceSize():], nil)
+	return string(plain), err
 }

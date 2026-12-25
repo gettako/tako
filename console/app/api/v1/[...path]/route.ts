@@ -37,6 +37,12 @@ async function proxy(request: NextRequest) {
     }
   })
 
+  // The server compares the site a request came from with this host.
+  const host = request.headers.get("host")
+  if (host && !headers.has("x-forwarded-host")) {
+    headers.set("x-forwarded-host", host)
+  }
+
   const init: RequestInit & { duplex?: "half" } = {
     method: request.method,
     headers,
