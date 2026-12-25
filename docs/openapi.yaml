@@ -3537,7 +3537,7 @@ paths:
                         additionalProperties: true
                     additionalProperties: true
         '400':
-          description: Missing or insecure Origin
+          description: Missing or insecure Origin, or the password or the code is missing
   /api/v1/auth/passkey/login:
     post:
       summary: Finish a passkey login
@@ -3665,6 +3665,21 @@ paths:
       operationId: setup2FA
       tags:
       - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - password
+              properties:
+                password:
+                  type: string
+                  description: The current password.
+                code:
+                  type: string
+                  description: A code from the authenticator app. Required while two-factor authentication is on.
       responses:
         '200':
           description: Pending TOTP secret generated
@@ -3683,6 +3698,12 @@ paths:
                     example: otpauth://totp/Tako:admin@gettako.dev?secret=JBSWY3DPEHPK3PXP&issuer=Tako
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '400':
+          description: The password or the code is missing
+        '403':
+          description: The password or the code is wrong
+        '429':
+          description: Too many failed attempts
   /api/v1/auth/2fa:
     put:
       summary: Enable or disable Two-Factor Authentication
@@ -3787,6 +3808,21 @@ paths:
       operationId: passkeyRegisterOptions
       tags:
       - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - password
+              properties:
+                password:
+                  type: string
+                  description: The current password.
+                code:
+                  type: string
+                  description: A code from the authenticator app. Required while two-factor authentication is on.
       responses:
         '200':
           description: Challenge and options
@@ -3814,6 +3850,10 @@ paths:
           description: Missing or insecure Origin
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: The password or the code is wrong
+        '429':
+          description: Too many failed attempts
   /api/v1/auth/passkeys/{id}:
     delete:
       summary: Delete passkey

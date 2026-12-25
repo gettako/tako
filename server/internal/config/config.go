@@ -50,12 +50,11 @@ func getEnvAny(keys []string, defaultVal string) string {
 
 // Configuration default values.
 const (
-	DefaultHTTPPort      = "8080"
-	DefaultGRPCPort      = "50051"
-	DefaultDBPath        = "tako.db"
-	DefaultEnv           = "development"
-	DefaultAdminEmail    = "admin@gettako.dev"
-	DefaultAdminPassword = "admin123456"
+	DefaultHTTPPort   = "8080"
+	DefaultGRPCPort   = "50051"
+	DefaultDBPath     = "tako.db"
+	DefaultEnv        = "development"
+	DefaultAdminEmail = "admin@gettako.dev"
 )
 
 // DefaultTraefikDynamicDir is mounted into both the server and the master's agent in every install
@@ -79,7 +78,7 @@ func Load() *Config {
 		DBPath:         getEnv("TAKO_DB_PATH", DefaultDBPath),
 		Env:            getEnv("TAKO_ENV", DefaultEnv),
 		AdminEmail:     getEnvAny([]string{"TAKO_INITIAL_ADMIN_EMAIL", "TAKO_ADMIN_EMAIL"}, DefaultAdminEmail),
-		AdminPassword:  getEnvAny([]string{"TAKO_INITIAL_ADMIN_PASSWORD", "TAKO_ADMIN_PASSWORD"}, DefaultAdminPassword),
+		AdminPassword:  getEnvAny([]string{"TAKO_INITIAL_ADMIN_PASSWORD", "TAKO_ADMIN_PASSWORD"}, ""),
 		NodeName:       getEnvAny([]string{"TAKO_NODE_NAME", "TAKO_NODE_ID"}, "tako-master-01"),
 		GRPCSANs:       os.Getenv("TAKO_GRPC_SANS"),
 		GeoIPDBPath:    getEnv("TAKO_GEOIP_DB", "/app/geoip/country.mmdb"),

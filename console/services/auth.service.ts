@@ -90,8 +90,16 @@ export interface UpdateTwoFactorInput {
   password?: string
 }
 
-export async function setupTwoFactor(): Promise<ApiTwoFactorSetupResponse> {
-  return apiPost<ApiTwoFactorSetupResponse>("/auth/2fa/setup", {})
+/** What the server asks for before it adds a way to sign in. The code only while 2FA is on. */
+export interface IdentityProof {
+  password: string
+  code?: string
+}
+
+export async function setupTwoFactor(
+  proof: IdentityProof
+): Promise<ApiTwoFactorSetupResponse> {
+  return apiPost<ApiTwoFactorSetupResponse>("/auth/2fa/setup", proof)
 }
 
 export async function updateTwoFactor(
@@ -185,13 +193,16 @@ interface PasskeyOptions<T> {
   options: { publicKey: T }
 }
 
-function getPasskeyRegisterOptions() {
-  return apiPost<PasskeyOptions<CreationJson>>("/auth/passkeys/options", {})
+function getPasskeyRegisterOptions(proof: IdentityProof) {
+  return apiPost<PasskeyOptions<CreationJson>>("/auth/passkeys/options", proof)
 }
 
 /** Runs the browser prompt for a new passkey and stores it. Which authenticator answers is up to the browser. */
-export async function registerPasskey(name: string): Promise<void> {
-  const { sessionId, options } = await getPasskeyRegisterOptions()
+export async function registerPasskey(
+  name: string,
+  proof: IdentityProof
+): Promise<void> {
+  const { sessionId, options } = await getPasskeyRegisterOptions(proof)
   const credential = (await navigator.credentials.create({
     publicKey: creationOptionsFromJson(options.publicKey),
   })) as PublicKeyCredential | null

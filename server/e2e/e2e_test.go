@@ -371,7 +371,7 @@ func TestE2E(t *testing.T) {
 			Secret     string `json:"secret"`
 			OTPAuthURL string `json:"otpauthUrl"`
 		}
-		_ = json.Unmarshal(admin.expect(200, "POST", "/api/v1/auth/2fa/setup", nil), &setup)
+		_ = json.Unmarshal(admin.expect(200, "POST", "/api/v1/auth/2fa/setup", map[string]string{"password": e.password}), &setup)
 		if setup.Secret == "" || setup.OTPAuthURL == "" {
 			t.Fatalf("expected non-empty 2FA setup response, got %+v", setup)
 		}

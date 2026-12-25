@@ -56,3 +56,12 @@ func TestDefaultBootstrapDirUsesSharedTraefikDir(t *testing.T) {
 		t.Fatalf("bootstrap must be disabled when the shared dir is absent, got %q", got)
 	}
 }
+
+// #440: the default was in the source for everybody to read.
+func TestTheFirstAdminHasNoDefaultPassword(t *testing.T) {
+	t.Setenv("TAKO_INITIAL_ADMIN_PASSWORD", "")
+	t.Setenv("TAKO_ADMIN_PASSWORD", "")
+	if cfg := Load(); cfg.AdminPassword != "" {
+		t.Errorf("password = %q", cfg.AdminPassword)
+	}
+}

@@ -88,7 +88,6 @@ import {
   revokeSession as serviceRevokeSession,
   revokeAllOtherSessions as serviceRevokeAllOtherSessions,
   loginWithPasskey as serviceLoginWithPasskey,
-  registerPasskey as serviceRegisterPasskey,
   removePasskey as serviceRemovePasskey,
 } from "@/services/auth.service"
 import {
@@ -305,7 +304,6 @@ interface PlatformDataContextType {
   revokeSession: (id: string) => Promise<void>
   revokeAllOtherSessions: () => Promise<void>
   passkeys: UserPasskey[]
-  addPasskey: (name: string) => Promise<void>
   removePasskey: (id: string) => Promise<void>
 
   testNotifications: (
@@ -1594,14 +1592,6 @@ export function PlatformDataProvider({
     await refreshSessions()
   }, [refreshSessions])
 
-  const addPasskey = React.useCallback(
-    async (name: string) => {
-      await serviceRegisterPasskey(name)
-      await refreshPasskeys()
-    },
-    [refreshPasskeys]
-  )
-
   const removePasskey = React.useCallback(
     async (id: string) => {
       await serviceRemovePasskey(id)
@@ -1759,7 +1749,6 @@ export function PlatformDataProvider({
       revokeSession,
       revokeAllOtherSessions,
       passkeys,
-      addPasskey,
       removePasskey,
       systemVersion,
       refreshSystemVersion,
@@ -1834,7 +1823,6 @@ export function PlatformDataProvider({
       revokeSession,
       revokeAllOtherSessions,
       passkeys,
-      addPasskey,
       removePasskey,
       systemVersion,
       refreshSystemVersion,

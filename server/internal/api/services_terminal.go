@@ -52,8 +52,19 @@ const (
 	maxTerminalInput = 1 << 20
 )
 
-// terminalTicket lets one admin open one terminal socket.
-type terminalTicket struct{ userID, serviceID string }
+// terminalTicket lets one session of an admin open one terminal socket.
+type terminalTicket struct{ session, serviceID string }
+
+// terminalCheck is how often an open terminal looks whether its session still is one of an admin. It
+// is a variable so tests need not wait for it.
+var terminalCheck = 2 * time.Second
+
+// terminalSession returns the session behind token while it may use a terminal: until it is revoked
+// or expires, and as long as its user is an admin.
+func terminalSession(orch *orchestrator.Orchestrator, token string) (orchestrator.UserSession, bool) {
+	session, ok := orch.GetUserSession(token)
+	return session, ok && session.UserRole == "admin"
+}
 
 var terminalTickets = newOneTime[terminalTicket](30 * time.Second)
 
@@ -64,9 +75,8 @@ func handleTerminalTicket(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusNotFound, "service not found")
 			return
 		}
-		user, _ := GetUserFromContext(r.Context())
 		RespondJSON(w, http.StatusCreated, map[string]string{
-			"ticket": terminalTickets.put(terminalTicket{userID: user.ID, serviceID: srv.ID}),
+			"ticket": terminalTickets.put(terminalTicket{session: extractAuthToken(r), serviceID: srv.ID}),
 		})
 	}
 }
@@ -74,23 +84,28 @@ func handleTerminalTicket(orch *orchestrator.Orchestrator) http.HandlerFunc {
 // handleServiceTerminal takes a ticket and nothing else. A browser cannot set headers on a socket,
 // its URL is logged, and the session cookie also comes along from pages of neighbouring subdomains.
 func handleServiceTerminal(orch *orchestrator.Orchestrator) http.HandlerFunc {
-	terminal := serveTerminal(orch)
 	return func(w http.ResponseWriter, r *http.Request) {
 		ticket, ok := terminalTickets.take(r.URL.Query().Get("ticket"))
 		if !ok || ticket.serviceID != chi.URLParam(r, "id") {
 			RespondError(w, http.StatusUnauthorized, "the terminal ticket is missing, used or expired")
 			return
 		}
-		user, err := orch.Queries().GetUserByID(r.Context(), ticket.userID)
-		if err != nil || user.Role != "admin" {
+		session, ok := terminalSession(orch, ticket.session)
+		if !ok {
 			RespondError(w, http.StatusForbidden, "only an admin can open a terminal")
 			return
 		}
-		terminal.ServeHTTP(w, r)
+		user, err := orch.Queries().GetUserByID(r.Context(), session.UserID)
+		if err != nil {
+			RespondError(w, http.StatusForbidden, "only an admin can open a terminal")
+			return
+		}
+		ctx := orchestrator.WithAuditActor(r.Context(), orchestrator.AuditActor{ID: user.ID, Name: user.Name, Email: user.Email})
+		serveTerminal(orch, ticket.session).ServeHTTP(w, r.WithContext(ctx))
 	}
 }
 
-func serveTerminal(orch *orchestrator.Orchestrator) http.Handler {
+func serveTerminal(orch *orchestrator.Orchestrator, session string) http.Handler {
 	return websocket.Server{
 		Handshake: func(*websocket.Config, *http.Request) error { return nil },
 		Handler: func(ws *websocket.Conn) {
@@ -126,7 +141,35 @@ func serveTerminal(orch *orchestrator.Orchestrator) http.Handler {
 				return
 			}
 			defer term.Close()
+			opened := time.Now()
+			audit := func(action string, metadata map[string]any) {
+				metadata["container"], metadata["nodeId"] = container, srv.NodeID
+				_, _ = orch.RecordAudit(context.WithoutCancel(ctx), orchestrator.AuditLogInput{
+					Action: action, TargetType: "service", TargetID: srv.ID, TargetName: srv.Name, Metadata: metadata,
+				})
+			}
+			audit("open_terminal", map[string]any{})
+			defer func() {
+				audit("close_terminal", map[string]any{"seconds": int(time.Since(opened).Seconds())})
+			}()
 			control(terminalControl{Type: "ready"})
+
+			go func() {
+				every := time.NewTicker(terminalCheck)
+				defer every.Stop()
+				for {
+					select {
+					case <-ctx.Done():
+						return
+					case <-every.C:
+					}
+					if _, ok := terminalSession(orch, session); !ok {
+						fail("The terminal was closed because your session ended or you are no longer an admin.")
+						cancel()
+						return
+					}
+				}
+			}()
 
 			go func() {
 				defer cancel() // the browser is gone, so the shell goes too
