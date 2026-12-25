@@ -31,13 +31,14 @@ import {
   type SelectOption,
 } from "@/components/ui/searchable-select"
 import { formatDateTime } from "@/lib/adapters"
-import { useAuditLogs } from "@/hooks/use-audit"
+import { LoadError } from "@/components/ui/load-error"
+import { useAuditLogPages } from "@/hooks/use-audit"
+import { failureMessage } from "@/lib/failure"
+import { auditLogsToCsv, getAllAuditLogs } from "@/services/audit.service"
 import { cn } from "@/lib/utils"
 import { AuditLogEntry } from "@/types/platform"
 
 export function AuditLogsView() {
-  const { data: auditLogs = [], isPending, isError } = useAuditLogs()
-
   const [searchQuery, setSearchQuery] = React.useState("")
   const [selectedCategory, setSelectedCategory] = React.useState("all")
   const [selectedActorType, setSelectedActorType] = React.useState("all")
@@ -46,6 +47,25 @@ export function AuditLogsView() {
     React.useState<AuditLogEntry | null>(null)
   const [isExporting, setIsExporting] = React.useState(false)
   const [exportNotice, setExportNotice] = React.useState(false)
+  const [exportError, setExportError] = React.useState<string | null>(null)
+
+  // The server searches the whole log, so it is asked once the typing stops.
+  const [search, setSearch] = React.useState("")
+  React.useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchQuery.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
+  const chosen = (value: string) => (value === "all" ? "" : value)
+  const filters = {
+    search,
+    category: chosen(selectedCategory),
+    actorType: chosen(selectedActorType),
+    status: chosen(selectedStatus),
+  }
+  const isFiltered = Object.values(filters).some(Boolean)
+  const query = useAuditLogPages(filters)
+  const entries = query.data ?? []
 
   const categoryOptions: SelectOption[] = [
     { value: "all", label: "All Categories" },
@@ -109,57 +129,31 @@ export function AuditLogsView() {
     },
   ]
 
-  const filteredLogs = auditLogs.filter((entry) => {
-    if (selectedCategory !== "all" && entry.category !== selectedCategory) {
-      return false
-    }
-    if (selectedActorType !== "all" && entry.actor.type !== selectedActorType) {
-      return false
-    }
-    if (selectedStatus !== "all" && entry.status !== selectedStatus) {
-      return false
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase()
-      return (
-        entry.action.toLowerCase().includes(q) ||
-        entry.target.toLowerCase().includes(q) ||
-        entry.actor.name.toLowerCase().includes(q) ||
-        entry.details.toLowerCase().includes(q)
-      )
-    }
-    return true
-  })
-
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     setIsExporting(true)
-    const header =
-      "id,timestamp,category,action,actor_name,actor_type,target,status,details\n"
-    const rows = filteredLogs
-      .map(
-        (e) =>
-          `"${e.id}","${e.timestamp}","${e.category}","${e.action}","${e.actor.name}","${e.actor.type}","${e.target}","${e.status}","${e.details.replace(/"/g, '""')}"`
+    setExportError(null)
+    try {
+      const csv = auditLogsToCsv(await getAllAuditLogs(filters))
+      const url = URL.createObjectURL(
+        new Blob([csv], { type: "text/csv;charset=utf-8;" })
       )
-      .join("\n")
-
-    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement("a")
-    link.setAttribute("href", url)
-    link.setAttribute(
-      "download",
-      `tako-audit-trail-${new Date().toISOString().slice(0, 10)}.csv`
-    )
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-
-    setIsExporting(false)
-    setExportNotice(true)
-    setTimeout(() => setExportNotice(false), 3000)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = `tako-audit-trail-${new Date().toISOString().slice(0, 10)}.csv`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+      setExportNotice(true)
+      setTimeout(() => setExportNotice(false), 3000)
+    } catch (error) {
+      setExportError(failureMessage("export the audit log", error))
+    } finally {
+      setIsExporting(false)
+    }
   }
 
-  if (isPending) {
+  if (query.isPending && !isFiltered) {
     return (
       <div className="space-y-6">
         <PageHeader
@@ -176,23 +170,7 @@ export function AuditLogsView() {
     )
   }
 
-  if (isError) {
-    return (
-      <div className="space-y-6">
-        <PageHeader
-          title="Audit log"
-          description="Deployments, agent connections and security events."
-        />
-        <EmptyState
-          icon={ScrollIcon}
-          title="Failed to Load Audit Logs"
-          description="Could not connect to the cluster to retrieve audit logs."
-        />
-      </div>
-    )
-  }
-
-  if (auditLogs.length === 0) {
+  if (query.data?.length === 0 && !isFiltered && !query.isPlaceholderData) {
     return (
       <div className="space-y-6">
         <PageHeader
@@ -215,14 +193,24 @@ export function AuditLogsView() {
         title="Audit log"
         description="Deployments, node registrations and security changes."
         primary={{
-          label: exportNotice ? "CSV Exported" : "Export CSV",
+          label: isExporting
+            ? "Exporting..."
+            : exportNotice
+              ? "CSV Exported"
+              : "Export CSV",
           icon: exportNotice ? CheckIcon : DownloadSimpleIcon,
           iconClassName: exportNotice ? "text-emerald-500" : undefined,
           variant: "outline",
           onClick: handleExportCsv,
-          disabled: isExporting || filteredLogs.length === 0,
+          disabled: isExporting || entries.length === 0,
         }}
       />
+
+      {exportError && (
+        <p role="alert" className="text-xs text-destructive">
+          {exportError}
+        </p>
+      )}
 
       {/* Filter Toolbar */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -266,7 +254,8 @@ export function AuditLogsView() {
       {/* Filter result count */}
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span className="font-mono">
-          Showing {filteredLogs.length} of {auditLogs.length} audit entries
+          {query.hasNextPage ? "Latest" : "All"} {entries.length}{" "}
+          {isFiltered ? "matching entries" : "entries"}
         </span>
         {(selectedCategory !== "all" ||
           selectedActorType !== "all" ||
@@ -290,7 +279,9 @@ export function AuditLogsView() {
       </div>
 
       {/* Audit Log Table */}
-      {filteredLogs.length === 0 ? (
+      {query.error && !query.data ? (
+        <LoadError what="the audit log" query={query} />
+      ) : query.isPending ? null : entries.length === 0 ? (
         <EmptyState
           icon={MagnifyingGlassIcon}
           title="No Matching Audit Records"
@@ -316,7 +307,7 @@ export function AuditLogsView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {filteredLogs.map((entry) => {
+              {entries.map((entry) => {
                 const isSuccess = entry.status === "success"
                 return (
                   <tr
@@ -413,6 +404,20 @@ export function AuditLogsView() {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {query.hasNextPage && (
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={query.isFetchingNextPage}
+            onClick={() => void query.fetchNextPage()}
+          >
+            {query.isFetchingNextPage ? "Loading..." : "Show older entries"}
+          </Button>
         </div>
       )}
 
