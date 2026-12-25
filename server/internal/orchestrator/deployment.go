@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"net"
 	"path/filepath"
 	"reflect"
@@ -1302,6 +1303,8 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			decrypted, _ := security.Decrypt(ev.Value)
 			envMap[ev.Key] = decrypted
 		}
+		// The agent takes mounts and Compose files from _TAKO_ variables. Only the server sets them.
+		maps.DeleteFunc(envMap, func(key, _ string) bool { return strings.HasPrefix(key, "_TAKO_") })
 		if _, hasRetention := envMap["TAKO_PREVIEW_RETENTION"]; !hasRetention {
 			if setting, err := o.queries.GetSetting(bgCtx, "preview_retention"); err == nil && setting.Value != "" {
 				envMap["TAKO_PREVIEW_RETENTION"] = setting.Value

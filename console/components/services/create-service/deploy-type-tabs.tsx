@@ -1,5 +1,7 @@
 import { CubeIcon, FileCodeIcon, PackageIcon } from "@phosphor-icons/react"
 
+import { usePlatformData } from "@/context/platform-data-context"
+import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 import { SERVICE_TYPE, type ServiceType } from "@/types/platform"
 
@@ -30,13 +32,18 @@ interface DeployTypeTabsProps {
 }
 
 export function DeployTypeTabs({ type, onChange }: DeployTypeTabsProps) {
+  const { currentUser } = usePlatformData()
+  const tabs = isAdminRole(currentUser.role)
+    ? TABS
+    : TABS.filter((tab) => tab.type !== SERVICE_TYPE.COMPOSE)
+
   return (
     <div
       role="tablist"
       aria-label="Service type"
-      className="grid grid-cols-3 rounded-xl bg-muted p-0.5"
+      className="grid auto-cols-fr grid-flow-col rounded-xl bg-muted p-0.5"
     >
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const active = tab.type === type
         return (
           <button

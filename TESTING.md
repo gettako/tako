@@ -24,6 +24,10 @@ And the console redesign: the new look on every page in light and dark
 and at phone width, the setup card, `/live` with the log under the map,
 the topology, the Git accounts and the Update Tako dialog. Browser
 tests with a mocked API only.
+And the member role without host access (#416): as a member, a bind
+mount and a Compose stack must be refused, an ordinary service must
+deploy, and a service with a bind mount that an admin made must still
+deploy, stop and start. Server and browser tests only.
 Latest partial pass: 2026-12-25, the redeploy fixes of #408 (PR #409)
 live on the whole cluster on `nightly+5e9c185`, updated by OTA from
 `nightly+cfff9c7` after a manual snapshot of the leader data; all five

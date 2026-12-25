@@ -564,6 +564,12 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
+			if slices.ContainsFunc(normalizedVolumes, isBind) || hasHostAccess(db.Service{Type: req.Type, Image: req.Image, Repository: req.Repository, ComposeFile: req.ComposeFile}) {
+				if refuseHostAccess(w, r) {
+					return
+				}
+			}
+
 			normalizedPortMappings, pmErr := orchestrator.ValidateAndNormalizePortMappings(req.PortMappings)
 			if pmErr != nil {
 				RespondError(w, http.StatusBadRequest, pmErr.Error())
@@ -1118,6 +1124,14 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 				validatedVolumes = &nv
 			}
+			volumesChanged := validatedVolumes != nil && !slices.Equal(*validatedVolumes, storedVolumes(srv))
+			gainsHostAccess := (volumesChanged && slices.ContainsFunc(*validatedVolumes, isBind)) || changed(req.ComposeFile, srv.ComposeFile)
+			changesWhatRuns := volumesChanged || req.EnvVars != nil || changed(req.NodeID, srv.NodeID) ||
+				changed(req.Image, srv.Image) || changed(req.Repository, srv.Repository) || changed(req.Branch, srv.Branch) ||
+				changed(req.CommitHash, srv.CommitHash) || changed(req.Dockerfile, srv.Dockerfile) || changed(req.BuildCommand, srv.BuildCommand)
+			if (gainsHostAccess || (changesWhatRuns && hasHostAccess(srv))) && refuseHostAccess(w, r) {
+				return
+			}
 			var validatedPortMappings *[]orchestrator.ServicePortMapping
 			if req.PortMappings != nil {
 				npm, pmErr := orchestrator.ValidateAndNormalizePortMappings(*req.PortMappings)
@@ -1597,6 +1611,17 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				CommitHash string `json:"commitHash"`
 			}
 			_ = DecodeJSON(r, &req)
+
+			if req.Branch != "" || req.CommitHash != "" {
+				srv, err := orch.Queries().GetServiceByID(r.Context(), id)
+				if err != nil {
+					RespondError(w, http.StatusNotFound, "service not found")
+					return
+				}
+				if hasHostAccess(srv) && refuseHostAccess(w, r) {
+					return
+				}
+			}
 
 			dep, err := orch.TriggerDeployWithParams(r.Context(), id, req.Branch, req.CommitHash)
 			if err != nil {

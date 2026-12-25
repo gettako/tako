@@ -1136,6 +1136,8 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: A member asked for host access (a host bind mount or a Compose stack), or to change what a service with it runs
         '409':
           description: The node already runs a service with this slug, in this or another project, or one of the domains belongs to another service. Nothing is created.
   /api/v1/services/{id}:
@@ -1191,6 +1193,8 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: A member asked for host access (a host bind mount or a Compose stack), or to change what a service with it runs
         '404':
           $ref: '#/components/responses/NotFoundError'
         '409':
@@ -1505,6 +1509,8 @@ paths:
                     $ref: '#/components/schemas/StoredDeployment'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: A member asked for host access (a host bind mount or a Compose stack), or to change what a service with it runs
         '404':
           $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/exec:
@@ -1687,6 +1693,8 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: A member asked for host access (a host bind mount or a Compose stack), or to change what a service with it runs
         '404':
           $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/deployments:
@@ -2785,6 +2793,8 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: A member asked for host access (a host bind mount or a Compose stack), or to change what a service with it runs
   /api/v1/services/{id}/crons/{cronId}:
     get:
       summary: Get service cron job
@@ -2858,6 +2868,8 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: A member asked for host access (a host bind mount or a Compose stack), or to change what a service with it runs
         '404':
           $ref: '#/components/responses/NotFoundError'
     delete:

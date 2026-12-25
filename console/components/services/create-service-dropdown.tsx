@@ -10,6 +10,8 @@ import {
 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
+import { usePlatformData } from "@/context/platform-data-context"
+import { isAdminRole } from "@/lib/roles"
 import { SERVICE_TYPE, type ServiceType } from "@/types/platform"
 import { cn } from "@/lib/utils"
 
@@ -24,6 +26,7 @@ export function CreateServiceDropdown({
   className,
   size = "md",
 }: CreateServiceDropdownProps) {
+  const { currentUser } = usePlatformData()
   const [isOpen, setIsOpen] = React.useState(false)
   const menuRef = React.useRef<HTMLDivElement>(null)
 
@@ -150,30 +153,32 @@ export function CreateServiceDropdown({
           </button>
 
           {/* Option 3: Docker Compose */}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => handleSelect(SERVICE_TYPE.COMPOSE)}
-            className="mt-0.5 flex w-full items-start gap-3 p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
-          >
-            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
-              <CubeIcon className="size-4" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-foreground">
-                  Docker Compose
-                </span>
-                <span className="bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  Compose Stack
-                </span>
+          {isAdminRole(currentUser.role) && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => handleSelect(SERVICE_TYPE.COMPOSE)}
+              className="mt-0.5 flex w-full items-start gap-3 p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
+            >
+              <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
+                <CubeIcon className="size-4" />
               </div>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                Run several containers, networks and volumes from one Compose
-                file.
-              </p>
-            </div>
-          </button>
+              <div className="flex-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-foreground">
+                    Docker Compose
+                  </span>
+                  <span className="bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                    Compose Stack
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  Run several containers, networks and volumes from one Compose
+                  file.
+                </p>
+              </div>
+            </button>
+          )}
         </div>
       )}
     </div>
