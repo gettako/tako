@@ -42,6 +42,11 @@ update one node first, then deploy from Git, from a Compose file and with
 submodules, and back up and restore a volume, which now uses an
 `alpine:3.25.1` helper. Check that every node runs Docker Engine 29.8.2
 or later. The images were built and started on one machine only.
+And the service states of #420 to #423: on a disposable service with a
+domain, start maintenance (503), restart, stop and start (still
+maintenance), end it; verify the console domain and see its issuer and
+expiry; see the charts of a service fill for 15 minutes; a backup with an
+unknown plan gets 404 and adds nothing. Server and browser tests only.
 Latest partial pass: 2026-12-25, the redeploy fixes of #408 (PR #409)
 live on the whole cluster on `nightly+5e9c185`, updated by OTA from
 `nightly+cfff9c7` after a manual snapshot of the leader data; all five
