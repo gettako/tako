@@ -87,6 +87,7 @@ export const SERVICE_STATUS = {
   RUNNING: "running",
   DEPLOYING: "deploying",
   STOPPED: "stopped",
+  MAINTENANCE: "maintenance",
   FAILED: "failed",
   NOT_DEPLOYED: "not deployed",
 } as const
