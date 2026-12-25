@@ -26,6 +26,7 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - On the profile page, a click on the picture changes it. The internal ID of the account is gone.
 
 ### Fixed
+- **Members can no longer reach the files of a node.** A member could mount any folder of a node into a service, or use a Compose stack for it, and so act as root on that node. Compose stacks and mounts of node folders are now for admins only, also through the API, and so is changing what runs in a service that has them. Services that members made this way keep running: check the bind mounts of services you did not create yourself. Not tested on a live cluster yet. (#416)
 - **The last admin stays an admin.** A cluster with one admin could change that admin to a member or remove them, and then nobody could manage it. Tako now refuses until someone else is an admin.
 - **Connect node** asks for a token once. When the token could not be made, the dialog asked again without end and flickered. Members no longer see the button, because only admins can add a node.
 - The profile page keeps its open tab after a reload, and Back and Forward follow it.
