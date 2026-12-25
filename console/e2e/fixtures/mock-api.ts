@@ -200,6 +200,10 @@ export async function mockApi(
     })
   })
 
+  await page.route("**/api/v1/services/*/terminal/ticket", (route) =>
+    route.fulfill({ status: 201, json: { ticket: "one-time" } })
+  )
+
   await page.route("**/api/v1/settings", (route) =>
     route.fulfill({
       status: 200,
