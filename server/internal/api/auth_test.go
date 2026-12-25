@@ -775,7 +775,7 @@ func TestTOTP2FALifecycle(t *testing.T) {
 	}
 
 	// 8. Login with valid TOTP code -> 200 with token and cookie
-	validCodeNow, _ := security.GenerateTOTPCode(setupResp.Secret, time.Now())
+	validCodeNow, _ := security.GenerateTOTPCode(setupResp.Secret, time.Now().Add(30*time.Second)) // the first one is used up
 	wGoodCode := doReq(http.MethodPost, "/api/v1/auth/login", "", LoginRequest{
 		Email:    "totp-admin@gettako.dev",
 		Password: "totp-secret-pass",

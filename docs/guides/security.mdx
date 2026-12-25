@@ -22,6 +22,8 @@ Environment variable values, registry passwords, webhook secrets, the GitHub App
   If that secret changes or is lost, stored secrets and the CA key cannot be decrypted. Keep a copy of `.env` next to your [snapshots](/guides/backups). Reinstalling over kept data reuses the existing secret.
 </Warning>
 
+The server does not start when the secret is missing or is a value from an example, because anyone could then read the secrets in a copy of the database. Set a random one and start it again: what was stored before stays readable, and is encrypted with the new secret the next time it is saved. Replace those secrets, since older snapshots still hold them.
+
 ## People and sessions
 
 - Accounts have one of two roles, and the API enforces both:
@@ -29,8 +31,8 @@ Environment variable values, registry passwords, webhook secrets, the GitHub App
   - A `member` creates, configures, deploys and deletes services, and sees the logs and metrics. A member cannot get at the files of a node: only an admin can create a service with a host bind mount or a Compose stack, or change its source, image, variables, volumes, node or cron commands. Members can still deploy, stop, start and restart such a service. The terminal, and changes to nodes, settings, backups and users, need an admin too.
 - A member can attach any named Docker volume on a node, also one that another service uses. Do not give the role to someone who may not read that data.
 - Console sessions use an HTTP-only cookie that lasts 24 hours. The server keeps only a hash of each session token, so signing in again is not needed after a restart or an update. Revoke one session, or all but the current one, under **Settings**; a revoked session stops working at once. Restoring a snapshot replaces the users and signs everyone out.
-- The API takes a session from that cookie or from an `Authorization` header, never from a URL, because URLs are logged. The terminal opens with a ticket that works once, within 30 seconds, for one service.
-- Accounts can add passkeys and two-factor authentication. Turn on 2FA for every admin.
+- The API takes a session from that cookie or from an `Authorization` header, never from a URL, because URLs are logged. Requests that change something and come from a page of another site, a neighbouring subdomain included, are refused unless its origin is in `TAKO_CORS_ORIGINS`. The terminal opens with a ticket that works once, within 30 seconds, for one service.
+- Accounts can add passkeys and two-factor authentication. Each two-factor code works once. Turn on 2FA for every admin.
 - Invites fix the role at creation; the invitee cannot choose a higher one.
 - The admin password is shown once by the installer. Change it after the first sign-in. Changing a password signs the account out of every other session. If it is lost, see [Troubleshooting](/guides/troubleshooting#you-forgot-the-admin-password).
 

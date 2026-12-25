@@ -1,36 +1,35 @@
 package api
 
 import (
-	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"strings"
 )
 
-// corsMiddleware allows the Tako console to call the API from a different
-// origin during local development. In production the console proxies API
-// requests, so CORS is only needed when the API is used directly.
-//
-// TAKO_CORS_ORIGINS is a comma-separated list of exact origins. "*" allows
-// every origin (without credentials). When unset, localhost and private LAN
-// origins are allowed so local dev environments can talk to the server on :8080.
-func corsMiddleware(next http.Handler) http.Handler {
+// corsOrigins reads TAKO_CORS_ORIGINS, a comma-separated list of exact origins. "*" allows every
+// origin, without credentials. Empty allows none: the console proxies the API on its own origin.
+func corsOrigins() (allowed map[string]struct{}, allowAll bool) {
 	raw := strings.TrimSpace(os.Getenv("TAKO_CORS_ORIGINS"))
-	allowAll := raw == "*"
-
-	allowed := make(map[string]struct{})
-	for _, part := range strings.Split(raw, ",") {
-		origin := strings.TrimSpace(part)
-		if origin != "" && !allowAll {
+	if raw == "*" {
+		return nil, true
+	}
+	allowed = make(map[string]struct{})
+	for part := range strings.SplitSeq(raw, ",") {
+		if origin := strings.TrimSpace(part); origin != "" {
 			allowed[origin] = struct{}{}
 		}
 	}
+	return allowed, false
+}
+
+// corsMiddleware lets pages of the configured origins call the API directly.
+func corsMiddleware(next http.Handler) http.Handler {
+	allowed, allowAll := corsOrigins()
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
 		if origin != "" {
-			if corsOriginAllowed(origin, allowed, allowAll) {
+			if _, ok := allowed[origin]; ok || allowAll {
 				if allowAll {
 					w.Header().Set("Access-Control-Allow-Origin", "*")
 				} else {
@@ -51,32 +50,4 @@ func corsMiddleware(next http.Handler) http.Handler {
 
 		next.ServeHTTP(w, r)
 	})
-}
-
-// corsOriginAllowed tests whether an incoming origin header is permitted by the CORS policy.
-func corsOriginAllowed(origin string, allowed map[string]struct{}, allowAll bool) bool {
-	if allowAll {
-		return true
-	}
-	if _, ok := allowed[origin]; ok {
-		return true
-	}
-	if len(allowed) > 0 {
-		return false
-	}
-
-	// Default development policy: any localhost or private LAN origin.
-	u, err := url.Parse(origin)
-	if err != nil {
-		return false
-	}
-	hostname := strings.ToLower(u.Hostname())
-	switch hostname {
-	case "localhost", "127.0.0.1", "::1":
-		return true
-	}
-	if ip := net.ParseIP(hostname); ip != nil && (ip.IsPrivate() || ip.IsLoopback()) {
-		return true
-	}
-	return false
 }

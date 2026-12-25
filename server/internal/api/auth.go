@@ -327,7 +327,7 @@ func handleLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 				return
 			}
 			secret, decErr := security.Decrypt(twoFAState.SecretEnc)
-			if decErr != nil || !security.VerifyTOTPCode(secret, totpCode, time.Now()) {
+			if decErr != nil || !security.UseTOTPCode(secret, totpCode, time.Now()) {
 				globalLoginTracker.recordFailure(rateLimitKey)
 				globalIPLoginTracker.recordFailure(ipLimitKey)
 				w.Header().Set("Content-Type", "application/json")
@@ -641,7 +641,7 @@ func handleUpdate2FA(orch *orchestrator.Orchestrator) http.HandlerFunc {
 				return
 			}
 			pendingSecret, decErr := security.Decrypt(st.PendingEnc)
-			if decErr != nil || !security.VerifyTOTPCode(pendingSecret, code, time.Now()) {
+			if decErr != nil || !security.UseTOTPCode(pendingSecret, code, time.Now()) {
 				RespondError(w, http.StatusBadRequest, "invalid 2FA verification code")
 				return
 			}
@@ -676,7 +676,7 @@ func handleUpdate2FA(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 		verified := false
 		if code != "" && activeEnabled {
-			if activeSecret, decErr := security.Decrypt(st.SecretEnc); decErr == nil && security.VerifyTOTPCode(activeSecret, code, time.Now()) {
+			if activeSecret, decErr := security.Decrypt(st.SecretEnc); decErr == nil && security.UseTOTPCode(activeSecret, code, time.Now()) {
 				verified = true
 			}
 		}

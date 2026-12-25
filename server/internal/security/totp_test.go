@@ -20,18 +20,18 @@ func TestTOTP_RFC6238TestVector(t *testing.T) {
 		t.Fatalf("expected RFC 6238 6-digit code 287082, got %s", code)
 	}
 
-	if !VerifyTOTPCode(secret, "287082", time.Unix(59, 0).UTC()) {
-		t.Fatalf("expected VerifyTOTPCode to accept exact step")
+	if _, ok := matchTOTPStep(secret, "287082", time.Unix(59, 0).UTC()); !ok {
+		t.Fatalf("expected matchTOTPStep to accept exact step")
 	}
 	// +/-1 step window (30s)
-	if !VerifyTOTPCode(secret, "287082", time.Unix(89, 0).UTC()) {
-		t.Fatalf("expected VerifyTOTPCode to accept +1 step drift")
+	if _, ok := matchTOTPStep(secret, "287082", time.Unix(89, 0).UTC()); !ok {
+		t.Fatalf("expected matchTOTPStep to accept +1 step drift")
 	}
-	if VerifyTOTPCode(secret, "287082", time.Unix(150, 0).UTC()) {
-		t.Fatalf("expected VerifyTOTPCode to reject code outside +/-1 step window")
+	if _, ok := matchTOTPStep(secret, "287082", time.Unix(150, 0).UTC()); ok {
+		t.Fatalf("expected matchTOTPStep to reject code outside +/-1 step window")
 	}
-	if VerifyTOTPCode(secret, "000000", time.Unix(59, 0).UTC()) {
-		t.Fatalf("expected VerifyTOTPCode to reject wrong code")
+	if _, ok := matchTOTPStep(secret, "000000", time.Unix(59, 0).UTC()); ok {
+		t.Fatalf("expected matchTOTPStep to reject wrong code")
 	}
 }
 
@@ -47,5 +47,33 @@ func TestTOTP_GenerateAndURL(t *testing.T) {
 	wantPrefix := "otpauth://totp/Tako:admin@gettako.dev?secret=" + secret + "&issuer=Tako"
 	if !strings.EqualFold(uri, wantPrefix) {
 		t.Fatalf("unexpected otpauth URL: got %q want %q", uri, wantPrefix)
+	}
+}
+
+func TestUseTOTPCodeAcceptsEachCodeOnce(t *testing.T) {
+	secret, err := GenerateTOTPSecret()
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	code := func(steps int) string {
+		c, _ := GenerateTOTPCode(secret, now.Add(time.Duration(steps*totpPeriod)*time.Second))
+		return c
+	}
+	if !UseTOTPCode(secret, code(0), now) {
+		t.Fatal("a fresh code was refused")
+	}
+	if UseTOTPCode(secret, code(0), now) || UseTOTPCode(secret, code(0), now.Add(totpPeriod*time.Second)) {
+		t.Error("a used code was accepted again")
+	}
+	if UseTOTPCode(secret, code(-1), now) {
+		t.Error("a code older than the used one was accepted")
+	}
+	if !UseTOTPCode(secret, code(1), now) {
+		t.Error("the next code was refused")
+	}
+	other, _ := GenerateTOTPSecret()
+	if c, _ := GenerateTOTPCode(other, now); !UseTOTPCode(other, c, now) {
+		t.Error("the code of another account was refused")
 	}
 }

@@ -32,6 +32,11 @@ And sessions out of the URL (#417): sign in with a password, a passkey
 and an invite, then reload; open the terminal over HTTPS through
 Traefik and on port 3000; check that the access log has a `ticket` and
 no session token. Server and browser tests only.
+And the hardening of #418: after the update every console action still
+works through Traefik and on port 3000 (sign in, create, save, delete,
+upload an icon); a GitHub push still deploys; a form on an application
+of a neighbouring subdomain gets 403; a two-factor code signs in once.
+Checked on one machine with Chrome, not on a cluster.
 And the new base images of #419 (Alpine 3.25.1, Go 1.27.5, Node 26):
 update one node first, then deploy from Git, from a Compose file and with
 submodules, and back up and restore a volume, which now uses an

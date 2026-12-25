@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode"
 
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store/db"
@@ -273,6 +274,10 @@ func respondDomainLookupError(w http.ResponseWriter, err error) {
 	RespondError(w, http.StatusInternalServerError, err.Error())
 }
 
+// notInPath finds spaces, line breaks and other invisible characters. A path is written into the
+// node's Traefik file, where a line break would start a line of its own.
+func notInPath(r rune) bool { return unicode.IsSpace(r) || !unicode.IsPrint(r) }
+
 // normalizeDomainPaths validates a domain's routed path prefix and the path the service sees in
 // its place. Both default to "/"; trailing slashes are dropped.
 func normalizeDomainPaths(path, internalPath string) (string, string, error) {
@@ -281,8 +286,8 @@ func normalizeDomainPaths(path, internalPath string) (string, string, error) {
 		if p == "" {
 			return "/", nil
 		}
-		if !strings.HasPrefix(p, "/") || strings.ContainsAny(p, "`\"? #") {
-			return "", fmt.Errorf("invalid %s: must start with / and contain no spaces, quotes, ? or #", label)
+		if !strings.HasPrefix(p, "/") || strings.ContainsAny(p, "`\"?#\\") || strings.ContainsFunc(p, notInPath) {
+			return "", fmt.Errorf("invalid %s: must start with / and contain no spaces, line breaks, quotes, backslashes, ? or #", label)
 		}
 		if p = strings.TrimRight(p, "/"); p == "" {
 			return "/", nil

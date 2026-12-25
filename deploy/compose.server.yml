@@ -17,7 +17,7 @@ services:
       - TAKO_HTTP_PORT=8080
       - TAKO_GRPC_PORT=50051
       - TAKO_DB_PATH=/data/tako.db
-      - TAKO_AUTH_SECRET=${TAKO_AUTH_SECRET:-tako-secret-key-change-me}
+      - TAKO_AUTH_SECRET=${TAKO_AUTH_SECRET:?Set it to the output of openssl rand -hex 32}
       - TAKO_INITIAL_ADMIN_EMAIL=${TAKO_EMAIL:-admin@gettako.dev}
       - TAKO_INITIAL_ADMIN_PASSWORD=${TAKO_PASSWORD:-admin123456}
       - TAKO_BOOTSTRAP_DIR=/bootstrap
