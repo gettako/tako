@@ -142,6 +142,10 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
+			if refuseCronWithHostAccess(w, r, orch, serviceID) {
+				return
+			}
+
 			b := make([]byte, 6)
 			_, _ = rand.Read(b)
 			cronID := "cron-" + hex.EncodeToString(b)
@@ -194,6 +198,10 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			var req UpdateCronJobRequest
 			if err := DecodeJSON(r, &req); err != nil {
 				RespondError(w, http.StatusBadRequest, "invalid request body")
+				return
+			}
+
+			if changed(req.Command, job.Command) && refuseCronWithHostAccess(w, r, orch, job.ServiceID) {
 				return
 			}
 
@@ -298,4 +306,18 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			RespondJSON(w, http.StatusOK, result)
 		})
 	})
+}
+
+// refuseCronWithHostAccess refuses a member a command in the containers of a service with host access.
+func refuseCronWithHostAccess(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, serviceID string) bool {
+	srv, err := orch.Queries().GetServiceByID(r.Context(), serviceID)
+	if errors.Is(err, sql.ErrNoRows) {
+		RespondError(w, http.StatusNotFound, "service not found")
+		return true
+	}
+	if err != nil {
+		RespondError(w, http.StatusInternalServerError, err.Error())
+		return true
+	}
+	return hasHostAccess(srv) && refuseHostAccess(w, r)
 }

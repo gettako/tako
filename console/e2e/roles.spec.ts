@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
-import { MOCK_USER, mockApi } from "./fixtures/mock-api"
+import { MOCK_PROJECT, MOCK_USER, mockApi } from "./fixtures/mock-api"
 
 const signInAs = (page: Page, role: string) =>
   page.route("**/api/v1/auth/me", (route) =>
@@ -51,6 +51,26 @@ for (const { role, count } of [
         page.getByRole("button", { name: /^connect node$/i })
       ).toHaveCount(count)
     }
+  })
+}
+
+// #416
+for (const { role, count } of [
+  { role: "admin", count: 1 },
+  { role: "member", count: 0 },
+]) {
+  test(`${role}: ${count} way to create a Compose stack`, async ({ page }) => {
+    await mockApi(page, { authenticated: true })
+    await signInAs(page, role)
+    await page.goto(`/projects/${MOCK_PROJECT.id}`)
+    await page.getByRole("button", { name: "Select service type" }).click()
+    const menu = page.getByRole("menu")
+    await expect(menu.getByText("Container Image")).toBeVisible()
+    await expect(menu.getByText("Docker Compose")).toHaveCount(count)
+    await menu.getByText("Container Image").click()
+    const tabs = page.getByRole("tablist", { name: "Service type" })
+    await expect(tabs.getByRole("tab", { name: "Application" })).toBeVisible()
+    await expect(tabs.getByRole("tab", { name: "Compose" })).toHaveCount(count)
   })
 }
 

@@ -78,6 +78,7 @@ import {
   parseWatchPathsInput,
 } from "@/services/services.service"
 import { useUrlParam } from "@/hooks/use-url-param"
+import { isAdminRole } from "@/lib/roles"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { CERTIFICATE_TONE_CLASS, describeCertificate } from "@/lib/certificate"
 import { getServiceContainers, resolveDomainContainer } from "@/lib/container"
@@ -193,6 +194,7 @@ export function ServiceSettingsView({
     settings,
     registries = [],
     activeDeployingId,
+    currentUser,
     refresh,
   } = usePlatformData()
   const updateEnvMutation = useUpdateServiceEnvVars(service.id)
@@ -1778,7 +1780,10 @@ export function ServiceSettingsView({
                         aria-label={`Volume type ${idx + 1}`}
                         options={[
                           { value: "volume", label: "volume" },
-                          { value: "bind", label: "bind" },
+                          ...(isAdminRole(currentUser.role) ||
+                          vol.type === "bind"
+                            ? [{ value: "bind", label: "bind" }]
+                            : []),
                         ]}
                         value={vol.type}
                         onChange={(value) => {
