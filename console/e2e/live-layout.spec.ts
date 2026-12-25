@@ -35,16 +35,19 @@ test.describe("Live layout", () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await mockApi(page, { authenticated: true })
-    let polls = 0
-    await page.route("**/access-logs*", (route) => {
-      polls++
+    let streams = 0
+    await page.route("**/events/access-logs*", (route) => {
+      streams++
       return route.fallback()
     })
     await page.goto("/live")
     await page.getByRole("button", { name: "Hide the access log" }).click()
     await expect(page.getByText("Traefik access log")).toBeHidden()
-    const before = polls
-    await expect.poll(() => polls, { timeout: 10_000 }).toBeGreaterThan(before)
+    // The mocked stream ends at once, so one that is still read opens again.
+    const before = streams
+    await expect
+      .poll(() => streams, { timeout: 10_000 })
+      .toBeGreaterThan(before)
 
     await page.getByRole("button", { name: "Pause" }).click()
     await expect(page.getByText("Paused", { exact: true })).toBeVisible()
@@ -139,7 +142,12 @@ test.describe("Access log", () => {
         body: `event: snapshot\ndata: ${JSON.stringify(nodes)}\n\n`,
       })
     )
-    await page.route("**/access-logs*", (r) => r.fulfill({ json: rows }))
+    await page.route("**/events/access-logs*", (r) =>
+      r.fulfill({
+        contentType: "text/event-stream",
+        body: `event: snapshot\ndata: ${JSON.stringify(rows)}\n\n`,
+      })
+    )
   })
 
   test("filters by status and by node, and searching keeps the node", async ({

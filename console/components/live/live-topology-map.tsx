@@ -45,6 +45,8 @@ import { cn } from "@/lib/utils"
 
 export interface LiveTopologyMapProps {
   nodes: ClusterNode[]
+  /** The hosts of the console, whose requests are internal. */
+  consoleHosts: string[]
   selectedNodeId: string | null
   onSelectNode: (id: string | null) => void
   onToggleNode?: (id: string) => void
@@ -67,6 +69,7 @@ export interface LiveTopologyMapProps {
 
 export function LiveTopologyMap({
   nodes,
+  consoleHosts,
   selectedNodeId,
   onSelectNode,
   isStreaming = true,
@@ -296,7 +299,7 @@ export function LiveTopologyMap({
       }
 
       // Ignore internal node-to-node / healthcheck traffic
-      if (isInternalTraffic(ev.clientIp, ev.path)) continue
+      if (isInternalTraffic(ev, consoleHosts)) continue
 
       const targetItem = nodeGeoList.find((n) => n.node.id === ev.nodeId)
       if (!targetItem) continue
@@ -345,7 +348,7 @@ export function LiveTopologyMap({
         activeTimers.current.push(originTimer)
       }
     }
-  }, [trafficEvents, isStreaming, nodeGeoList])
+  }, [trafficEvents, isStreaming, nodeGeoList, consoleHosts])
 
   // Searchable select options for quick node jumping
   const mapNodeOptions: SelectOption[] = React.useMemo(

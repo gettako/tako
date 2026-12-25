@@ -979,6 +979,44 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '502':
           description: The agent could not prune; the message says why.
+  /api/v1/events/access-logs:
+    get:
+      summary: Access log SSE event stream
+      description: 'Streams the requests that Traefik logs on all nodes as Server-Sent Events, within about a second. The `id` of an event is a position in the logs: a client that sends the last one as the header `Last-Event-ID`, as browsers do when they reconnect, or as `lastEventId`, gets what it missed and nothing twice, up to the last 2000 lines of a node.'
+      operationId: streamAccessLogEvents
+      tags:
+      - Events
+      parameters:
+      - name: lastEventId
+        in: query
+        description: Go on after this event.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: SSE text/event-stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      x-events:
+        snapshot:
+          description: The last requests of the nodes that are read for the first time, newest first and 100 at most. Sent first, empty when there are none.
+          type: array
+          items:
+            $ref: '#/components/schemas/TraefikAccessLogEntry'
+        requests:
+          description: Requests logged since the event before, newest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/TraefikAccessLogEntry'
+        heartbeat:
+          type: object
+          description: Shows every 15 seconds that the stream is alive.
   /api/v1/events/nodes:
     get:
       summary: Node real-time SSE event stream

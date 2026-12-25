@@ -577,8 +577,10 @@ func TestStreamEventsMatchTheirDescription(t *testing.T) {
 	sseHeartbeat = 50 * time.Millisecond
 	defer func() { sseHeartbeat = previous }()
 	rig := newAlertRig(t)
+	t.Setenv("TAKO_TRAEFIK_ACCESS_LOG", filepath.Join(t.TempDir(), "missing.log"))
 	spec := loadSpec(t)
 	for path, publish := range map[string][]events.Event{
+		"/api/v1/events/access-logs": {},
 		"/api/v1/events/nodes": {
 			{Type: events.EventNodeStatusChanged, Payload: map[string]any{"node_id": "n1", "name": "alpha", "status": "offline"}},
 			{Type: events.EventServiceUpdated, Payload: map[string]any{"service_id": "s1", "status": "healthy"}},
@@ -599,7 +601,8 @@ func TestStreamEventsMatchTheirDescription(t *testing.T) {
 		stop()
 		seen := map[string]bool{}
 		for _, block := range strings.Split(rec.Body.String(), "\n\n") {
-			name, data, ok := strings.Cut(strings.TrimPrefix(block, "event: "), "\ndata: ")
+			_, event, _ := strings.Cut(block, "event: ") // an id may come before it
+			name, data, ok := strings.Cut(event, "\ndata: ")
 			if !ok {
 				continue
 			}

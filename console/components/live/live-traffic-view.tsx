@@ -23,6 +23,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { TakoLogo } from "@/components/ui/tako-logo"
 import { usePlatformData } from "@/context/platform-data-context"
+import { useDomainConfig } from "@/hooks/use-domain"
 import { useSetNodeLocation } from "@/hooks/use-nodes"
 import { p95DurationMs, requestsPerSecond } from "@/lib/access-log-stream"
 import { cn } from "@/lib/utils"
@@ -46,6 +47,14 @@ export function LiveTrafficView() {
   const { nodes, currentUser, refresh } = usePlatformData()
   const setNodeLocation = useSetNodeLocation()
   const visitorCountry = useVisitorCountryStatus()
+  const { data: domainConfig } = useDomainConfig()
+  const consoleHosts = React.useMemo(
+    () => [
+      typeof window === "undefined" ? "" : window.location.host,
+      domainConfig?.domain ?? "",
+    ],
+    [domainConfig?.domain]
+  )
   const canPlaceNodes =
     currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
   const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>(
@@ -283,6 +292,7 @@ export function LiveTrafficView() {
         >
           <LiveTopologyMap
             nodes={nodes}
+            consoleHosts={consoleHosts}
             selectedNodeId={selectedNodeId}
             onSelectNode={setSelectedNodeId}
             isStreaming={isStreaming}
@@ -344,6 +354,7 @@ export function LiveTrafficView() {
         >
           <LiveAccessLog
             nodes={nodes}
+            consoleHosts={consoleHosts}
             isStreaming={isStreaming}
             selectedNodeId={selectedNodeId}
             onSelectNode={setSelectedNodeId}

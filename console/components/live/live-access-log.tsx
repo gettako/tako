@@ -22,13 +22,11 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { takeNewEvents } from "@/lib/access-log-stream"
-import { failureMessage } from "@/lib/failure"
+import { subscribeSse, type ApiAccessLog } from "@/lib/api"
 import { isInternalTraffic } from "@/lib/node-geo"
 import { cn } from "@/lib/utils"
-import { getAccessLogs } from "@/services/monitoring.service"
 import { ClusterNode, type HttpTrafficEvent } from "@/types/platform"
 
-const POLL_INTERVAL_MS = 3000
 const BUFFER_SIZE = 250
 const STATUSES = ["all", "2xx", "3xx", "4xx", "5xx"].map((id) => ({
   id,
@@ -41,12 +39,14 @@ const METHODS = ["all", "GET", "POST", "PUT", "DELETE"].map((id) => ({
 
 export interface LiveAccessLogProps {
   nodes: ClusterNode[]
+  /** The hosts of the console, whose requests are internal. */
+  consoleHosts: string[]
   isStreaming: boolean
   selectedNodeId: string | null
   onSelectNode: (id: string | null) => void
   mobileView?: "split" | "map" | "log"
   onMobileViewChange?: (view: "split" | "map" | "log") => void
-  /** Called for requests that arrive after the first load, never for history. */
+  /** Called for new requests, never for history. */
   onTrafficEvent?: (event: HttpTrafficEvent) => void
   /** Called with every request in the buffer whenever it changes. */
   onEventsChange?: (events: HttpTrafficEvent[]) => void
@@ -68,6 +68,7 @@ function statusClass(code: number) {
 
 export function LiveAccessLog({
   nodes,
+  consoleHosts,
   isStreaming,
   selectedNodeId,
   onSelectNode,
@@ -89,7 +90,6 @@ export function LiveAccessLog({
 
   const seen = React.useRef<Set<string>>(new Set())
   const buffer = React.useRef<HttpTrafficEvent[]>([])
-  const isFirstLoad = React.useRef(true)
   const onTrafficEventRef = React.useRef(onTrafficEvent)
   const onEventsChangeRef = React.useRef(onEventsChange)
   React.useEffect(() => {
@@ -103,50 +103,35 @@ export function LiveAccessLog({
     Number(httpMethodFilter !== "all") +
     Number(hideInternal)
 
-  // Poll the real Traefik access logs. Each line is shown once, with the
-  // timestamp the server recorded.
+  // Each line of the real Traefik logs is shown once, with the timestamp the server recorded.
   React.useEffect(() => {
-    if (!isStreaming || nodes.length === 0) return
-
-    let cancelled = false
-
-    const poll = async () => {
-      let rows
-      try {
-        rows = await getAccessLogs({ limit: 100 })
-      } catch (err) {
-        if (!cancelled) setLoadError(failureMessage("load the access log", err))
-        return
-      }
-      if (cancelled) return
-      setLoadError("")
-      if (!Array.isArray(rows)) return
-
-      const fresh = takeNewEvents(seen.current, rows)
-      const wasFirst = isFirstLoad.current
-      isFirstLoad.current = false
-      setLoaded(true)
-      if (fresh.length === 0) return
-
-      buffer.current = [...buffer.current, ...fresh].slice(-BUFFER_SIZE)
-      setHttpLogs(buffer.current)
-      onEventsChangeRef.current?.(buffer.current)
-      if (!wasFirst) {
-        for (const ev of fresh) onTrafficEventRef.current?.(ev)
-      }
-    }
-
-    void poll()
-    const interval = setInterval(poll, POLL_INTERVAL_MS)
-    return () => {
-      cancelled = true
-      clearInterval(interval)
-    }
-  }, [isStreaming, nodes.length])
+    if (!isStreaming) return
+    // A stream that is cut goes on by itself. Only one that does not come back is an error.
+    let connected = false
+    return subscribeSse("/events/access-logs", {
+      onError: () => {
+        if (!connected) setLoadError("Could not load the access log.")
+        connected = false
+      },
+      onEvent: (name, rows) => {
+        connected = true
+        setLoadError("")
+        setLoaded(true)
+        const fresh = takeNewEvents(seen.current, rows as ApiAccessLog[])
+        if (fresh.length === 0) return
+        buffer.current = [...buffer.current, ...fresh].slice(-BUFFER_SIZE)
+        setHttpLogs(buffer.current)
+        onEventsChangeRef.current?.(buffer.current)
+        if (name === "requests") {
+          for (const ev of fresh) onTrafficEventRef.current?.(ev)
+        }
+      },
+    })
+  }, [isStreaming])
 
   const filteredHttpLogs = React.useMemo(() => {
     return httpLogs.filter((log) => {
-      if (hideInternal && isInternalTraffic(log.clientIp, log.path)) {
+      if (hideInternal && isInternalTraffic(log, consoleHosts)) {
         return false
       }
       if (selectedNodeId && log.nodeId !== selectedNodeId) {
@@ -174,6 +159,7 @@ export function LiveAccessLog({
     httpMethodFilter,
     searchQuery,
     hideInternal,
+    consoleHosts,
   ])
 
   React.useEffect(() => {

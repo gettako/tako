@@ -42,6 +42,9 @@ type TraefikAccessLogEntry struct {
 	Country string `json:"country,omitempty"`
 	// RawJSON is the whole Traefik line. It holds headers and backend addresses, so it stays here.
 	RawJSON string `json:"-"`
+	// LoggedAt is when the line was written, which is when the request ended. Timestamp is when it
+	// began, so a slow request is written after later ones.
+	LoggedAt time.Time `json:"-"`
 }
 
 func registerIngressRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
@@ -334,6 +337,13 @@ func parseTraefikLogEntry(line string, node db.Node) (TraefikAccessLogEntry, boo
 		entry.Timestamp = time.Now().UTC().Format(time.RFC3339)
 	}
 
+	stamp, _, _ := strings.Cut(strings.TrimSpace(line), " ")
+	loggedAt, err := time.Parse(time.RFC3339Nano, stamp) // from Docker
+	if err != nil {
+		loggedAt, _ = time.Parse(time.RFC3339Nano, entry.Timestamp)
+	}
+	entry.LoggedAt = loggedAt
+
 	if raw.ClientIP != "" {
 		entry.ClientIP = raw.ClientIP
 	} else if raw.ClientHost != "" {
@@ -521,16 +531,10 @@ func parseTraefikAccessLogBlob(content string, node db.Node, skipFirstLine bool)
 	return parsed
 }
 
-func fetchTraefikAccessLogs(
-	ctx context.Context,
-	orch *orchestrator.Orchestrator,
-	node db.Node,
-	_ []db.Service,
-	serviceSlugs []string,
-	serviceDomains []string,
-	statusFilter, methodFilter, searchFilter string,
-	limit int,
-) []TraefikAccessLogEntry {
+// readTraefikAccessLogs returns the last requests a node logged, newest first, and whether the node
+// could be read.
+func readTraefikAccessLogs(ctx context.Context, orch *orchestrator.Orchestrator, node db.Node, tail int) ([]TraefikAccessLogEntry, bool) {
+	read := false
 	var parsed []TraefikAccessLogEntry
 	seen := make(map[string]bool)
 	appendUnique := func(entries []TraefikAccessLogEntry) {
@@ -581,6 +585,7 @@ func fetchTraefikAccessLogs(
 
 			fileEntries := parseTraefikAccessLogBlob(string(content), node, readBytes < info.Size())
 			if len(fileEntries) > 0 {
+				read = true
 				appendUnique(fileEntries)
 				break
 			}
@@ -589,22 +594,30 @@ func fetchTraefikAccessLogs(
 
 	// 2. Fetch live JSON access logs directly from the target node's tako-traefik container stdout/stderr.
 	if agentConnected {
-		fetchTail := limit * 10
-		if fetchTail < 1000 {
-			fetchTail = 1000
-		}
-		if fetchTail > 2000 {
-			fetchTail = 2000
-		}
 		fetchCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		rawLogs, err := orch.DispatchContainerLogs(fetchCtx, node.ID, "tako-traefik", fetchTail)
+		rawLogs, err := orch.DispatchContainerLogs(fetchCtx, node.ID, "tako-traefik", tail)
 		cancel()
-		if err == nil && strings.TrimSpace(rawLogs) != "" {
+		if err == nil {
+			read = true
 			appendUnique(parseTraefikAccessLogBlob(rawLogs, node, false))
 		}
 	}
 
 	sortNewestFirst(parsed)
+	return parsed, read
+}
+
+func fetchTraefikAccessLogs(
+	ctx context.Context,
+	orch *orchestrator.Orchestrator,
+	node db.Node,
+	_ []db.Service,
+	serviceSlugs []string,
+	serviceDomains []string,
+	statusFilter, methodFilter, searchFilter string,
+	limit int,
+) []TraefikAccessLogEntry {
+	parsed, _ := readTraefikAccessLogs(ctx, orch, node, min(max(limit*10, 1000), maxAccessLogTail))
 
 	filtered := make([]TraefikAccessLogEntry, 0)
 	for _, entry := range parsed {

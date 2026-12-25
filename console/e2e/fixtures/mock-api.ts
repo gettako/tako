@@ -325,7 +325,6 @@ export async function mockApi(
     ["**/api/v1/system/database", { available: false }],
     ["**/api/v1/system/ota", { run: null }],
     ["**/api/v1/system/channel", { channel: "stable", options: [] }],
-    ["**/api/v1/ingress/access-logs?*", []],
     ["**/api/v1/ingress/visitor-country", { available: false, enabled: false }],
   ] as const) {
     await page.route(url, (route) =>
@@ -335,6 +334,13 @@ export async function mockApi(
     )
   }
 
+  await page.route("**/api/v1/events/access-logs*", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: "event: snapshot\ndata: []\n\n",
+    })
+  )
   // The nodes SSE snapshot must carry the same fleet as GET /nodes, since the
   // context replaces its node list wholesale on this event, and an empty
   // snapshot racing the REST response would wipe out the mocked node.

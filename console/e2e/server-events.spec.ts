@@ -26,9 +26,8 @@ async function openStream(page: Page) {
       readyState = 1
       constructor(url: string) {
         super()
-        if (url.includes("/events/nodes")) {
-          Object.assign(window, { stream: this })
-        }
+        const name = url.includes("/events/nodes") ? "stream" : "accessLog"
+        Object.assign(window, { [name]: this })
       }
       close() {}
     }
@@ -130,4 +129,59 @@ test("deployments that cannot be read are not shown as none", async ({
   await expect(
     page.getByText("No active or queued deployments right now.")
   ).toHaveCount(0)
+})
+
+// #414: the log filled with the requests of the console that showed it.
+test("the access log shows visitors, and the console only when asked", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await mockApi(page)
+  await openStream(page)
+  const asked: string[] = []
+  page.on("request", (request) => asked.push(request.url()))
+  await page.goto("/live")
+  await expect(page.getByText("Loading access log...")).toBeVisible()
+
+  const own = new URL(page.url()).host
+  const send = (name: string, rows: { host: string; path: string }[]) =>
+    page.evaluate(
+      ([type, data]) => {
+        const { accessLog } = window as unknown as { accessLog: EventTarget }
+        accessLog.dispatchEvent(new MessageEvent(type, { data }))
+      },
+      [
+        name,
+        JSON.stringify(
+          rows.map((row, n) => ({
+            timestamp: new Date(Date.now() - n).toISOString(),
+            clientIp: "203.0.113.7",
+            method: "GET",
+            statusCode: 200,
+            durationMs: 3,
+            nodeId: "node-1",
+            ...row,
+          }))
+        ),
+      ]
+    )
+  const items = page
+    .getByRole("region", { name: "Access log" })
+    .getByRole("listitem")
+
+  await send("snapshot", [{ host: own, path: "/api/v1/services" }])
+  await expect(items).toHaveCount(0)
+  await send("requests", [
+    { host: "shop.example.com", path: "/api/v1/orders" },
+    { host: own, path: "/api/v1/services" },
+  ])
+  await expect(items).toHaveCount(1)
+  await expect(items).toContainText("/api/v1/orders")
+
+  await page.getByRole("button", { name: /^Filter/ }).click()
+  await page.getByText("Hide health checks and internal requests").click()
+  await expect(items).toHaveCount(3)
+  expect(asked.filter((url) => url.includes("/ingress/access-logs"))).toEqual(
+    []
+  )
 })

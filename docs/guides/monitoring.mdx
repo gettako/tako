@@ -73,7 +73,8 @@ The overview of a service shows its last 24 hours and 7 days: the uptime, and ev
 - **Ingress access logs** from Traefik are parsed by the server and
   shown in the console's live traffic view, with status-code breakdowns
   and slow requests highlighted. The same data is available via
-  `GET /api/v1/ingress/access-logs`.
+  `GET /api/v1/ingress/access-logs`, and as a stream via
+  `GET /api/v1/events/access-logs`.
 
 ## Health checks
 
@@ -104,7 +105,7 @@ simulated.
   alt="The Live page: a map with the nodes, and the access log under it"
 />
 
-The access log is under the map. Its filters, the export and **Clear log** are in the menus of its header.
+The access log is under the map. Its filters, the export and **Clear log** are in the menus of its header. Health checks, requests from private addresses and requests to the console itself are hidden until you turn that filter off.
 
 By default a request pulses at the node that served it. An admin can turn on
 **Visitor countries** on the Live page to draw each request from the visitor's

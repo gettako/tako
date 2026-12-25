@@ -714,6 +714,7 @@ export function subscribeSse(path: string, handlers: SseHandlers = {}) {
   }
 
   const handleMessage = (event: MessageEvent<string>) => {
+    lastEventId = event.lastEventId
     let parsed: unknown = event.data
     try {
       parsed = JSON.parse(event.data)
@@ -729,11 +730,19 @@ export function subscribeSse(path: string, handlers: SseHandlers = {}) {
     "changed",
     "node.status_changed",
     "node.metrics",
+    "requests",
   ]
+  // The browser repeats it only when it reconnects by itself.
+  let lastEventId = ""
   let source: EventSource
   let reconnect: ReturnType<typeof setTimeout> | undefined
   const connect = () => {
-    source = new EventSource(`${API_BASE}${path}`, { withCredentials: true })
+    const query = lastEventId
+      ? `?lastEventId=${encodeURIComponent(lastEventId)}`
+      : ""
+    source = new EventSource(`${API_BASE}${path}${query}`, {
+      withCredentials: true,
+    })
     for (const name of events) {
       source.addEventListener(name, handleMessage as EventListener)
     }

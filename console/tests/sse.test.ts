@@ -10,7 +10,8 @@ class FakeEventSource {
   static all: FakeEventSource[] = []
   readyState = 0
   onerror: (() => void) | null = null
-  constructor() {
+  onmessage: ((event: object) => void) | null = null
+  constructor(public url: string) {
     FakeEventSource.all.push(this)
   }
   addEventListener() {}
@@ -50,6 +51,23 @@ describe("subscribeSse (#321)", () => {
     expect(FakeEventSource.all).toHaveLength(1)
     timers.forEach((run) => run())
     expect(FakeEventSource.all).toHaveLength(2)
+  })
+
+  // #414: what was logged while the server restarted was lost.
+  it("goes on after the last event in the new stream", () => {
+    subscribeSse("/events/access-logs")
+    const [first] = FakeEventSource.all
+    first.onmessage?.({
+      type: "requests",
+      data: "[]",
+      lastEventId: "n1=2,n2=3",
+    })
+    first.fail(FakeEventSource.CLOSED)
+    timers.forEach((run) => run())
+    expect(first.url).not.toContain("?")
+    expect(FakeEventSource.all[1].url).toEndWith(
+      "/events/access-logs?lastEventId=n1%3D2%2Cn2%3D3"
+    )
   })
 
   it("leaves a stream alone that the browser reconnects itself", () => {

@@ -95,22 +95,40 @@ describe("Live topology geometry and traffic filtering", () => {
     expect(getNodeGeo(unplaced)).toBeNull()
   })
 
+  // #414: the console filled its own access log.
+  it("tells the console from an application by its host, not by the path", () => {
+    const from = (host: string, path: string) =>
+      isInternalTraffic({ clientIp: "82.165.197.1", path, host }, [
+        "tako.example.com",
+        "",
+      ])
+    expect(from("tako.example.com", "/api/v1/services")).toBe(true)
+    expect(from("Tako.Example.com:443", "/projects")).toBe(true)
+    expect(from("shop.example.com", "/api/v1/services")).toBe(false)
+    expect(from("api.tako.example.com", "/")).toBe(false)
+    expect(from("", "/")).toBe(false)
+  })
+
   it("identifies internal / healthcheck traffic accurately", () => {
+    const internal = (clientIp: string, path: string) =>
+      isInternalTraffic({ clientIp, path, host: "shop.example.com" }, [
+        "tako.example.com",
+      ])
     // Path-based internal checks
-    expect(isInternalTraffic("8.8.8.8", "/health")).toBe(true)
-    expect(isInternalTraffic("8.8.8.8", "/ping")).toBe(true)
-    expect(isInternalTraffic("8.8.8.8", "/metrics")).toBe(true)
-    expect(isInternalTraffic("8.8.8.8", "/api/v1/health")).toBe(true)
+    expect(internal("8.8.8.8", "/health")).toBe(true)
+    expect(internal("8.8.8.8", "/ping")).toBe(true)
+    expect(internal("8.8.8.8", "/metrics")).toBe(true)
+    expect(internal("8.8.8.8", "/api/v1/health")).toBe(true)
 
     // IP-based private ranges
-    expect(isInternalTraffic("127.0.0.1", "/api/v1/services")).toBe(true)
-    expect(isInternalTraffic("10.0.0.5", "/api/v1/services")).toBe(true)
-    expect(isInternalTraffic("192.168.1.50", "/api/v1/services")).toBe(true)
-    expect(isInternalTraffic("172.18.0.2", "/api/v1/services")).toBe(true)
+    expect(internal("127.0.0.1", "/api/v1/services")).toBe(true)
+    expect(internal("10.0.0.5", "/api/v1/services")).toBe(true)
+    expect(internal("192.168.1.50", "/api/v1/services")).toBe(true)
+    expect(internal("172.18.0.2", "/api/v1/services")).toBe(true)
 
     // Real external customer traffic
-    expect(isInternalTraffic("145.220.1.10", "/dashboard")).toBe(false)
-    expect(isInternalTraffic("82.165.197.1", "/api/v1/deployments")).toBe(false)
+    expect(internal("145.220.1.10", "/dashboard")).toBe(false)
+    expect(internal("82.165.197.1", "/api/v1/deployments")).toBe(false)
   })
 
   it("lets the pulse of a nearer node arrive first, and never rushes", () => {
