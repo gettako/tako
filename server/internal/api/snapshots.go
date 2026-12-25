@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -398,4 +399,99 @@ func handleDownloadSnapshot(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			log.Printf("[tako-backups] download of %s stopped: %v", snap.Filename, err)
 		}
 	}
+}
+
+// currentSettings is what cluster_settings holds before a restore.
+type currentSettings map[string]string
+
+func currentCredentials(ctx context.Context, orch *orchestrator.Orchestrator) (currentSettings, error) {
+	rows, err := orch.DB().QueryContext(ctx, "SELECT key, value FROM cluster_settings")
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the current settings: %w", err)
+	}
+	defer rows.Close()
+	current := currentSettings{}
+	for rows.Next() {
+		var key, value string
+		if err := rows.Scan(&key, &value); err != nil {
+			return nil, fmt.Errorf("failed to read the current settings: %w", err)
+		}
+		current[key] = value
+	}
+	return current, rows.Err()
+}
+
+// putBack returns what scrubSnapshotDB leaves out of every snapshot to the restored settings: a
+// restore would delete it otherwise, and nothing could bring it back.
+func (c currentSettings) putBack(ctx context.Context, tx *sql.Tx) error {
+	for key, value := range c {
+		if isScrubbedSetting(key) {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO main.cluster_settings (key, value) VALUES (?, ?)
+				ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, value); err != nil {
+				return err
+			}
+			continue
+		}
+		var before, after any
+		if json.Unmarshal([]byte(value), &before) != nil {
+			continue
+		}
+		if _, hasSecrets := scrubSettingSecrets(key, before); !hasSecrets {
+			continue
+		}
+		var restored string
+		err := tx.QueryRowContext(ctx, "SELECT value FROM main.cluster_settings WHERE key = ?", key).Scan(&restored)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && json.Unmarshal([]byte(restored), &after) != nil) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		merged, err := json.Marshal(withSecretsOf(after, before))
+		if err == nil {
+			_, err = tx.ExecContext(ctx, "UPDATE main.cluster_settings SET value = ? WHERE key = ?", string(merged), key)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func isScrubbedSetting(key string) bool {
+	return slices.Contains(snapshotScrubbedSettingKeys, key) || strings.HasPrefix(key, "user_2fa") ||
+		strings.HasPrefix(key, "user_sessions") || isEncryptedSettingField(key)
+}
+
+// withSecretsOf adds the secret fields of current to restored, which has none. The items of a list
+// belong together when they have the same id.
+func withSecretsOf(restored, current any) any {
+	switch now := current.(type) {
+	case map[string]any:
+		then, ok := restored.(map[string]any)
+		if !ok {
+			return restored
+		}
+		for k, v := range now {
+			if _, there := then[k]; isEncryptedSettingField(k) && !there {
+				then[k] = v
+			} else if there {
+				then[k] = withSecretsOf(then[k], v)
+			}
+		}
+	case []any:
+		then, _ := restored.([]any)
+		for i := range then {
+			item, ok := then[i].(map[string]any)
+			if !ok || item["id"] == nil {
+				continue
+			}
+			for _, v := range now {
+				if other, ok := v.(map[string]any); ok && other["id"] == item["id"] {
+					then[i] = withSecretsOf(item, other)
+				}
+			}
+		}
+	}
+	return restored
 }

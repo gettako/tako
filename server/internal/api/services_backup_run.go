@@ -269,7 +269,7 @@ func deleteServiceBackup(ctx context.Context, orch *orchestrator.Orchestrator, f
 		return nil
 	}
 	bucket := selectTargetS3Bucket(ctx, orch, bucketID)
-	if bucket == nil || bucket.ID != bucketID {
+	if bucket == nil {
 		return errors.New("the S3 bucket holding the copy is not configured any more")
 	}
 	return deleteS3Object(ctx, bucket, filename)

@@ -613,8 +613,16 @@ export function BackupsPanel() {
                 {selectedSnapshot?.filename}
               </div>
               <p className="text-xs font-medium text-destructive">
-                Warning: Restoring will overwrite the master database and return
-                services to this snapshot.
+                Projects, services, nodes, users and their passwords go back to
+                this snapshot. Later changes are lost.
+              </p>
+              <p>
+                S3, DNS, Git and notification credentials, two-factor secrets
+                and passkeys are not in a snapshot. The current ones stay.
+              </p>
+              <p>
+                Everyone is signed out, and unused enrollment tokens stop
+                working.
               </p>
               <div className="pt-2">
                 <label

@@ -878,8 +878,8 @@ export function ServiceVolumeBackupsTab({
             </DialogTitle>
             <DialogDescription className="text-xs">
               This will briefly stop the service container, verify the archive
-              SHA-256 checksum, restore volume contents, and restart the
-              container.
+              SHA-256 checksum, restore volume contents, and start the container
+              again if it was running. Deployments wait until it ends.
             </DialogDescription>
           </DialogHeader>
 

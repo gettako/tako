@@ -393,6 +393,12 @@ test("a snapshot or restore that failed says so", async ({ page }) => {
 
   await page.getByRole("button", { name: "Restore", exact: true }).click()
   const dialog = page.getByRole("dialog")
+  // #436: the dialog did not say what a restore leaves out.
+  for (const text of [
+    "passkeys are not in a snapshot",
+    "Everyone is signed out",
+  ])
+    await expect(dialog.getByText(text)).toBeVisible()
   await dialog.getByRole("textbox").fill("RESTORE")
   await dialog.getByRole("button", { name: /Restore/ }).click()
   await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
