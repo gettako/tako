@@ -186,7 +186,7 @@ func (o *Orchestrator) resolveInterrupted(ctx context.Context, nodeID, depID str
 	durationMs := now.Sub(dep.CreatedAt).Milliseconds()
 
 	// Persist before stopping the pipeline so its 15 minute timeout can never overwrite the result.
-	if err := o.queries.UpdateDeploymentStatus(ctx, db.UpdateDeploymentStatusParams{
+	if err := o.endDeployment(ctx, srv.ID, db.UpdateDeploymentStatusParams{
 		ID:         depID,
 		Status:     status,
 		DurationMs: durationMs,

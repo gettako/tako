@@ -159,7 +159,7 @@ func (o *Orchestrator) skipForNewerPush(ctx context.Context, depID string) bool 
 	endRunningSteps(steps, "success", now)
 	steps = append(steps, DeploymentStepJSON{Name: "Skipped", Status: "skipped", StartedAt: at, FinishedAt: at, Logs: []string{reason}})
 	stepsJSON, _ := json.Marshal(steps)
-	if err := o.queries.UpdateDeploymentStatus(ctx, db.UpdateDeploymentStatusParams{
+	if err := o.endDeployment(ctx, dep.ServiceID, db.UpdateDeploymentStatusParams{
 		ID: depID, Status: "skipped", DurationMs: now.Sub(dep.CreatedAt).Milliseconds(),
 		FinishedAt: sql.NullTime{Time: now, Valid: true}, Steps: string(stepsJSON), Logs: dep.Logs + line, Url: "",
 	}); err != nil {

@@ -1044,6 +1044,10 @@ paths:
                 additionalProperties: true
         services:
           $ref: '#/components/schemas/ServiceChange'
+        changed:
+          type: object
+          properties: {}
+          description: Someone changed something, which is in the audit log.
         heartbeat:
           type: object
           properties: {}
@@ -1051,7 +1055,7 @@ paths:
   /api/v1/events/services:
     get:
       summary: Service real-time SSE event stream
-      description: 'Streams changes of services by deployments, autoscaling and node state as Server-Sent Events. Each event is a line `event: <name>` and a line `data: <JSON>`; `x-events` lists them with the schema of their data. A client that falls behind is disconnected and gets the first event again when it reconnects.'
+      description: 'Streams changes of services by deployments, autoscaling, their health and node state as Server-Sent Events. Each event is a line `event: <name>` and a line `data: <JSON>`; `x-events` lists them with the schema of their data. A client that falls behind is disconnected and gets the first event again when it reconnects.'
       operationId: streamServiceEvents
       tags:
       - Events
