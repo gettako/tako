@@ -429,7 +429,11 @@ test("a tab holds one event stream", async ({ page }) => {
       await page.evaluate(() =>
         (window as unknown as { openStreams: () => string[] }).openStreams()
       )
-    ).toEqual(["/api/v1/events/nodes"])
+    ).toEqual([
+      // #414: only the live page reads the access log too.
+      ...(path === "/live" ? ["/api/v1/events/access-logs"] : []),
+      "/api/v1/events/nodes",
+    ])
   }
 })
 

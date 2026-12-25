@@ -126,7 +126,20 @@ export function calculateGeoDistanceKm(
   return R * c
 }
 
-export function isInternalTraffic(clientIp?: string, path?: string): boolean {
+/** Without the port, in lower case. */
+function hostname(host: string): string {
+  return host.trim().toLowerCase().replace(/:\d+$/, "")
+}
+
+/** Health checks, private addresses, and everything sent to the console itself. */
+export function isInternalTraffic(
+  { clientIp, path, host }: { clientIp?: string; path?: string; host?: string },
+  consoleHosts: string[]
+): boolean {
+  if (host && consoleHosts.some((own) => hostname(own) === hostname(host))) {
+    return true
+  }
+
   if (path) {
     const cleanPath = path.toLowerCase().split("?")[0]
     if (
