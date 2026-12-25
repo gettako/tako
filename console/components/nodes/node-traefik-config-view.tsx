@@ -50,7 +50,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
 
   const {
     data: rawFiles = [],
-    isLoading: isLoadingList,
+    isFetching: isFetchingList,
     error: listError,
     refetch: fetchFiles,
   } = useNodeTraefikFiles(node.id)
@@ -75,15 +75,47 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
     refetch: fetchFile,
   } = useNodeTraefikFile(node.id, selectedFileName)
 
-  const [fileContent, setFileContent] = React.useState<string>("")
-  const [savedContent, setSavedContent] = React.useState<string>("")
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    if (fileData) {
-      setFileContent(fileData.content ?? "")
-      setSavedContent(fileData.content ?? "")
-    }
-  }, [fileData])
+  // The edits remember the content they started from, to notice a change on the node.
+  const [edits, setEdits] = React.useState<{
+    fileName: string
+    base: string
+    content: string
+  } | null>(null)
+  const openEdits = edits?.fileName === selectedFileName ? edits : null
+  const fileContent = openEdits?.content ?? fileData?.content ?? ""
+  const isDirty = openEdits !== null && openEdits.content !== openEdits.base
+
+  const handleEdit = (content: string) =>
+    setEdits({
+      fileName: selectedFileName,
+      base: openEdits?.base ?? fileData?.content ?? "",
+      content,
+    })
+
+  const canLeaveEdits = async () =>
+    !isDirty ||
+    (await confirmAction({
+      title: `Discard your changes to ${selectedFileName}?`,
+      description: "They have not been saved to the node.",
+      label: "Discard changes",
+      destructive: true,
+    }))
+
+  const selectFile = async (fileName: string) => {
+    if (fileName === selectedFileName || !(await canLeaveEdits())) return
+    setEdits(null)
+    setErrorMessage(null)
+    setSelectedFileName(fileName)
+  }
+
+  const handleRefresh = async () => {
+    if (!(await canLeaveEdits())) return
+    setErrorMessage(null)
+    const [, file] = await Promise.all([fetchFiles(), fetchFile()])
+    if (!file.error) setEdits(null)
+  }
 
   const saveFileMutation = useSaveNodeTraefikFile(node.id)
   const deleteFileMutation = useDeleteNodeTraefikFile(node.id)
@@ -97,7 +129,6 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
   const [saveSuccess, setSaveSuccess] = React.useState(false)
   const [upgradeSuccess, setUpgradeSuccess] = React.useState(false)
   const [upgradeConfirmOpen, setUpgradeConfirmOpen] = React.useState(false)
-  const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
 
   // Dynamic directory collapse toggle
   const [isDynamicOpen, setIsDynamicOpen] = React.useState(true)
@@ -109,8 +140,8 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
 
   const shownError =
     errorMessage ?? listError?.message ?? fileError?.message ?? null
-  const isDirty = Boolean(fileData) && fileContent !== savedContent
-  const isSaving = saveFileMutation.isPending
+  const [isChecking, setIsChecking] = React.useState(false)
+  const isSaving = isChecking || saveFileMutation.isPending
   const isUpgradingTraefik = upgradeTraefikMutation.isPending
 
   const handleUpgradeTraefik = async () => {
@@ -132,19 +163,38 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
   }, [files, selectedFileName])
 
   const handleSave = async () => {
-    if (!selectedFileName) return
+    if (!openEdits) return
+    const { fileName, base, content } = openEdits
     setErrorMessage(null)
+    setIsChecking(true)
     try {
-      await saveFileMutation.mutateAsync({
-        fileName: selectedFileName,
-        content: fileContent,
-      })
-      setSavedContent(fileContent)
+      const latest = await fetchFile()
+      if (latest.error) throw latest.error
+      if (
+        latest.data?.content !== base &&
+        !(await confirmAction({
+          title: `${fileName} changed on the node`,
+          description:
+            "Someone or a deployment changed it after you opened it. Saving replaces that version with yours. To see it first, copy your changes and refresh.",
+          label: "Replace it",
+          destructive: true,
+        }))
+      ) {
+        return
+      }
+      await saveFileMutation.mutateAsync({ fileName, content })
+      setEdits((now) =>
+        now?.fileName === fileName && now.content !== content
+          ? { ...now, base: content }
+          : null
+      )
       setSaveSuccess(true)
       setTimeout(() => setSaveSuccess(false), 3000)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save file"
       setErrorMessage(msg)
+    } finally {
+      setIsChecking(false)
     }
   }
 
@@ -161,7 +211,10 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
 
     try {
       await deleteFileMutation.mutateAsync(filename)
-      setSelectedFileName("traefik.yml")
+      if (filename === selectedFileName) {
+        setEdits(null)
+        setSelectedFileName("traefik.yml")
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to delete file"
       setErrorMessage(msg)
@@ -226,16 +279,13 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => {
-              void fetchFiles()
-              if (fileError) void fetchFile()
-            }}
-            disabled={isLoadingList}
+            onClick={() => void handleRefresh()}
+            disabled={isFetchingList}
             className="gap-1.5 text-xs"
             title="Refresh files"
           >
             <ArrowsClockwiseIcon
-              className={cn("size-3.5", isLoadingList && "animate-spin")}
+              className={cn("size-3.5", isFetchingList && "animate-spin")}
             />
             <span>Refresh</span>
           </Button>
@@ -274,7 +324,9 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
 
           <Button
             size="sm"
-            onClick={() => {
+            onClick={async () => {
+              if (!(await canLeaveEdits())) return
+              setEdits(null)
               setNewFileName("")
               setCreateError(null)
               setIsCreateOpen(true)
@@ -315,7 +367,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             {/* Root Static: traefik.yml */}
             <button
               type="button"
-              onClick={() => setSelectedFileName("traefik.yml")}
+              onClick={() => void selectFile("traefik.yml")}
               className={cn(
                 "flex w-full items-center justify-between px-2.5 py-1.5 text-left transition-colors",
                 selectedFileName === "traefik.yml"
@@ -380,7 +432,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
                         >
                           <button
                             type="button"
-                            onClick={() => setSelectedFileName(file.name)}
+                            onClick={() => void selectFile(file.name)}
                             className="flex min-w-0 flex-1 items-center gap-2 text-left"
                           >
                             <FileCodeIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -497,7 +549,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             ) : (
               <CodeEditor
                 value={fileContent}
-                onChange={setFileContent}
+                onChange={handleEdit}
                 language="yaml"
                 minHeight="min-h-[420px]"
                 maxHeight="max-h-[600px]"

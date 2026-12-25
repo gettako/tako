@@ -86,3 +86,56 @@ test("a file that cannot be read never shows another file's content", async ({
     page.getByText("the agent on this node is offline")
   ).toBeVisible()
 })
+
+// #426: another file dropped the edits, Refresh kept the old content, and saving won silently.
+test("edits are not lost or saved over a newer version without asking", async ({
+  page,
+}) => {
+  await openTraefik(page, "leader")
+  let onNode = "# version 1"
+  const saved: string[] = []
+  await page.route(
+    `**/api/v1/nodes/${MOCK_NODE.id}/traefik/files/web.yml`,
+    (route) => {
+      if (route.request().method() === "PUT") {
+        onNode = route.request().postDataJSON().content
+        saved.push(onNode)
+      }
+      return route.fulfill({ json: { ...FILES[2], content: onNode } })
+    }
+  )
+  const editor = page.getByRole("textbox")
+  const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog"))
+  const press = (name: string) =>
+    dialog.getByRole("button", { name, exact: true }).click()
+
+  await page.getByRole("button", { name: "web.yml" }).first().click()
+  await expect(editor).toHaveValue("# version 1")
+
+  // Changed on the node, nothing edited here.
+  onNode = "# version 2"
+  await page.getByRole("button", { name: "Refresh" }).click()
+  await expect(editor).toHaveValue("# version 2")
+
+  await editor.fill("# mine")
+  await page.getByRole("button", { name: "tako.yml" }).click()
+  await press("Cancel")
+  await expect(editor).toHaveValue("# mine")
+
+  onNode = "# version 3"
+  await page.getByRole("button", { name: "Save File" }).click()
+  await expect(dialog).toContainText("web.yml changed on the node")
+  await press("Cancel")
+  await expect(editor).toHaveValue("# mine")
+  expect(saved).toEqual([])
+
+  await page.getByRole("button", { name: "Save File" }).click()
+  await press("Replace it")
+  await expect(page.getByText("Unsaved", { exact: true })).toHaveCount(0)
+  expect(saved).toEqual(["# mine"])
+
+  await editor.fill("# thrown away")
+  await page.getByRole("button", { name: "tako.yml" }).click()
+  await press("Discard changes")
+  await expect(editor).toHaveValue("# tako.yml body")
+})
