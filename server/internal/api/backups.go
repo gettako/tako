@@ -160,10 +160,14 @@ func registerBackupRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
+			message := "Checksum verified. Restored from " + target.Filename
+			if !target.hasDatabaseChecksum() {
+				message = "Restored from " + target.Filename + ". Its checksum was not verified, because this server has no record of it."
+			}
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"ok":      true,
-				"message": fmt.Sprintf("Cluster state verified and restored successfully from %s", target.Filename),
+				"message": message,
 			})
 		})
 	})
@@ -223,7 +227,7 @@ func createSnapshotArchive(ctx context.Context, orch *orchestrator.Orchestrator,
 	if err := writeTarGz(archivePath, now, archiveEntry{"tako.db", fi.Size(), io.TeeReader(src, hasher)}); err != nil {
 		return now, "", "", fmt.Errorf("failed to write archive: %w", err)
 	}
-	return now, archivePath, "sha256:" + hex.EncodeToString(hasher.Sum(nil)), nil
+	return now, archivePath, databaseChecksumPrefix + hex.EncodeToString(hasher.Sum(nil)), nil
 }
 
 type archiveEntry struct {
@@ -359,7 +363,62 @@ func isSafeSnapshotFilename(name string) bool {
 	return strings.HasSuffix(name, ".tar.gz")
 }
 
-// ExecuteRestore extracts the snapshot archive and applies its state to the control plane.
+// maxSnapshotBytes bounds an archive that is downloaded and the database inside one, so that a
+// crafted snapshot cannot fill the disk of the master.
+var maxSnapshotBytes int64 = 8 << 30
+
+const databaseChecksumPrefix = "sha256:"
+
+// hasDatabaseChecksum reports whether the hash of the database was recorded when the snapshot was
+// taken. An archive that was only found in the bucket has the ETag of S3 there, or nothing.
+func (s ClusterBackupSnapshot) hasDatabaseChecksum() bool {
+	return strings.HasPrefix(s.Checksum, databaseChecksumPrefix)
+}
+
+// extractSnapshotDB writes the database of an archive to dest and returns its checksum.
+func extractSnapshotDB(archivePath, dest string) (string, error) {
+	archiveFile, err := os.Open(archivePath)
+	if err != nil {
+		return "", fmt.Errorf("snapshot archive not found on disk: %w", err)
+	}
+	defer archiveFile.Close()
+
+	gzReader, err := gzip.NewReader(archiveFile)
+	if err != nil {
+		return "", fmt.Errorf("failed to decompress gzip archive: %w", err)
+	}
+	defer gzReader.Close()
+
+	tarReader := tar.NewReader(gzReader)
+	for {
+		header, err := tarReader.Next()
+		if err == io.EOF {
+			return "", errors.New("invalid archive: tako.db missing from snapshot")
+		}
+		if err != nil {
+			return "", fmt.Errorf("tar reading error: %w", err)
+		}
+		if !strings.HasSuffix(header.Name, ".db") {
+			continue
+		}
+		if header.Size > maxSnapshotBytes {
+			return "", fmt.Errorf("the database in the archive has %d bytes, more than the limit of %d", header.Size, maxSnapshotBytes)
+		}
+		outFile, err := os.OpenFile(dest, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+		if err != nil {
+			return "", fmt.Errorf("failed to create temp restore db: %w", err)
+		}
+		hasher := sha256.New()
+		_, err = io.Copy(io.MultiWriter(outFile, hasher), tarReader)
+		if err := errors.Join(err, outFile.Close()); err != nil {
+			return "", fmt.Errorf("failed to extract db from archive: %w", err)
+		}
+		return databaseChecksumPrefix + hex.EncodeToString(hasher.Sum(nil)), nil
+	}
+}
+
+// ExecuteRestore extracts the snapshot archive and applies its state to the control plane. A
+// database that differs from the recorded checksum is refused before anything changes.
 // When the archive is missing locally and an S3/R2 bucket is configured, it downloads it from S3 first.
 func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapshotID string) (*ClusterBackupSnapshot, error) {
 	if strings.Contains(snapshotID, "..") || strings.Contains(snapshotID, "/") || strings.Contains(snapshotID, `\`) {
@@ -390,58 +449,33 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 	backupDir := getBackupDir()
 	archivePath := filepath.Join(backupDir, target.Filename)
 
+	downloaded := false
 	if _, err := os.Stat(archivePath); os.IsNotExist(err) {
 		if dlErr := downloadSnapshotFromS3(ctx, snapshotBucket(ctx, orch, *target), target.Filename, archivePath); dlErr != nil {
 			return nil, fmt.Errorf("snapshot archive not found locally and S3 download failed: %w", dlErr)
 		}
+		downloaded = true
 	}
 
-	archiveFile, err := os.Open(archivePath)
-	if err != nil {
-		return nil, fmt.Errorf("snapshot archive not found on disk: %w", err)
-	}
-	defer archiveFile.Close()
-
-	gzReader, err := gzip.NewReader(archiveFile)
-	if err != nil {
-		return nil, fmt.Errorf("failed to decompress gzip archive: %w", err)
-	}
-	defer gzReader.Close()
-
-	tarReader := tar.NewReader(gzReader)
 	tempRestoreDBPath := filepath.Join(backupDir, fmt.Sprintf("temp-restore-%d.db", time.Now().UTC().UnixNano()))
 	_ = os.Remove(tempRestoreDBPath)
 	defer os.Remove(tempRestoreDBPath)
-
-	foundDB := false
-	for {
-		header, err := tarReader.Next()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return nil, fmt.Errorf("tar reading error: %w", err)
-		}
-		if header.Name == "tako.db" || strings.HasSuffix(header.Name, ".db") {
-			outFile, err := os.OpenFile(tempRestoreDBPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-			if err != nil {
-				return nil, fmt.Errorf("failed to create temp restore db: %w", err)
-			}
-			if _, err := io.Copy(outFile, tarReader); err != nil {
-				_ = outFile.Close()
-				return nil, fmt.Errorf("failed to extract db from archive: %w", err)
-			}
-			_ = outFile.Close()
-			foundDB = true
-			break
-		}
+	checksum, err := extractSnapshotDB(archivePath, tempRestoreDBPath)
+	if err == nil && target.hasDatabaseChecksum() && checksum != target.Checksum {
+		err = errors.New("the checksum of the database in the archive is not the recorded one, so the archive was changed or is damaged; nothing was restored")
 	}
-
-	if !foundDB {
-		return nil, fmt.Errorf("invalid archive: tako.db missing from snapshot")
+	if err != nil {
+		if downloaded {
+			_ = os.Remove(archivePath)
+		}
+		return nil, err
 	}
 
 	catalog := listStoredSnapshots(ctx, orch)
+	kept, err := currentCredentials(ctx, orch)
+	if err != nil {
+		return nil, err
+	}
 	conn, err := orch.DB().Conn(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to obtain database connection: %w", err)
@@ -462,6 +496,11 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		return nil, fmt.Errorf("failed to start transaction: %w", err)
 	}
 	defer tx.Rollback()
+
+	// Clearing the users takes their passkeys along. Those are not in the way of a snapshot, so they stay.
+	if _, err := tx.ExecContext(ctx, "CREATE TEMP TABLE kept_passkeys AS SELECT * FROM main.user_passkeys"); err != nil {
+		return nil, fmt.Errorf("failed to keep the passkeys: %w", err)
+	}
 
 	// Delete in child-to-parent reverse dependency order to respect foreign key constraints
 	deleteTables := []string{
@@ -498,14 +537,14 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 	}
 
 	// Populate in parent-to-child forward dependency order using column intersection so
-	// snapshots from older/newer schemas restore cleanly with schema DEFAULT values.
+	// snapshots from older/newer schemas restore cleanly with schema DEFAULT values. Enrollment tokens
+	// stay out: one that was spent after the snapshot would work again.
 	populateTables := []string{
 		"users",
 		"projects",
 		"nodes",
 		"registries",
 		"cluster_settings",
-		"enrollment_tokens",
 		"pki_authority",
 		"node_retention_policies",
 		"project_env_vars",
@@ -552,6 +591,14 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		}
 	}
 
+	if err := kept.putBack(ctx, tx); err != nil {
+		return nil, fmt.Errorf("failed to keep the current credentials: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO main.user_passkeys SELECT * FROM kept_passkeys WHERE user_id IN (SELECT id FROM main.users);
+		DROP TABLE kept_passkeys`); err != nil {
+		return nil, fmt.Errorf("failed to keep the passkeys: %w", err)
+	}
+
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("failed to commit restore transaction: %w", err)
 	}
@@ -580,6 +627,7 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		TargetName: target.Filename,
 		Metadata: map[string]any{
 			"checksum": target.Checksum,
+			"verified": target.hasDatabaseChecksum(),
 		},
 	})
 
@@ -825,6 +873,11 @@ func scrubSnapshotDB(ctx context.Context, dbPath string) error {
 		return fmt.Errorf("delete login sessions: %w", err)
 	}
 
+	// A token that is unused here may be spent by the time the snapshot is restored.
+	if _, err := snapDB.ExecContext(ctx, "DELETE FROM enrollment_tokens"); err != nil {
+		return fmt.Errorf("delete enrollment tokens: %w", err)
+	}
+
 	// Scrub any nested secret fields inside remaining cluster_settings JSON blobs (e.g. domain_settings, platform_settings).
 	rows, err := snapDB.QueryContext(ctx, "SELECT key, value FROM cluster_settings")
 	if err != nil {
@@ -902,6 +955,11 @@ func loadS3Buckets(ctx context.Context, orch *orchestrator.Orchestrator) ([]S3Bu
 	return buckets, nil
 }
 
+// errS3BucketGone says that a backup names a bucket that is not there any more. No other one takes its place.
+var errS3BucketGone = errors.New("the S3 bucket is not configured any more")
+
+// selectTargetS3Bucket returns the named bucket, or nil when it is not configured. Only without a
+// name it picks the default one.
 func selectTargetS3Bucket(ctx context.Context, orch *orchestrator.Orchestrator, targetBucketIDs ...string) *S3BucketConfig {
 	buckets, err := loadS3Buckets(ctx, orch)
 	if err != nil || len(buckets) == 0 {
@@ -915,6 +973,9 @@ func selectTargetS3Bucket(ctx context.Context, orch *orchestrator.Orchestrator, 
 				targetBucket = &buckets[i]
 				break
 			}
+		}
+		if targetBucket == nil {
+			return nil
 		}
 	}
 	if targetBucket == nil {
@@ -1112,7 +1173,11 @@ func downloadSnapshotFromS3(ctx context.Context, bucket *S3BucketConfig, filenam
 	if err != nil {
 		return fmt.Errorf("create local archive file: %w", err)
 	}
-	if _, err := io.Copy(out, resp.Body); err != nil {
+	n, err := io.Copy(out, io.LimitReader(resp.Body, maxSnapshotBytes+1))
+	if err == nil && n > maxSnapshotBytes {
+		err = fmt.Errorf("it is larger than the limit of %d bytes", maxSnapshotBytes)
+	}
+	if err != nil {
 		_ = out.Close()
 		_ = os.Remove(tmpPath)
 		return fmt.Errorf("write downloaded archive: %w", err)
@@ -1253,8 +1318,11 @@ func generateS3PresignedURL(bucket *S3BucketConfig, method, objectKey string, ex
 
 // deleteS3Object deletes a single object from the configured S3/R2 bucket.
 func deleteS3Object(ctx context.Context, bucket *S3BucketConfig, objectKey string) error {
-	if bucket == nil || strings.TrimSpace(objectKey) == "" {
+	if strings.TrimSpace(objectKey) == "" {
 		return nil
+	}
+	if bucket == nil {
+		return errS3BucketGone
 	}
 	reqURL := bucket.objectURL(objectKey)
 

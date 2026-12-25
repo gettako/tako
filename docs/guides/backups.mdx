@@ -145,7 +145,15 @@ If the Tako server is running:
      -H "Content-Type: application/json" \
      -d '{"snapshotId": "snap-1793820942000"}'
    ```
-4. The server extracts the snapshot and replaces the database. Restart the stack afterwards so every component re-reads the restored state.
+4. The server compares the database in the archive with the checksum it recorded, and refuses one that was changed. Then it replaces the database. Restart the stack afterwards so every component re-reads the restored state.
+
+What a restore brings back, and what not:
+
+- **Comes back:** projects, services with their variables, nodes, users with their passwords, and the other settings.
+- **Stays as it is now:** S3, DNS, Git and notification credentials, two-factor secrets and passkeys. A snapshot does not hold them, so on a fresh server you enter them again.
+- **Ends:** every session is signed out, and enrollment tokens stop working.
+
+A snapshot that a fresh server found in the bucket has no recorded checksum. It is restored, and the answer says that it was not verified.
 
 ### By hand, when the server is down
 

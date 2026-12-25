@@ -2694,6 +2694,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '502':
+          description: The copy in S3 could not be deleted, or its bucket is not configured any more. The record stays
   /api/v1/services/{id}/volume-backups:
     get:
       summary: List per-service volume backup history
@@ -2763,7 +2765,7 @@ paths:
   /api/v1/services/{id}/volume-backups/{backupId}/restore:
     post:
       summary: Restore a per-service volume backup
-      description: Stops the service container, verifies SHA-256 checksum, extracts the backup archive, and restarts the service.
+      description: Stops the service, verifies the SHA-256 checksum, extracts the archive into the volume, and starts the service again if it ran before. Deployments and moves of the service wait until it ends.
       operationId: restoreServiceVolumeBackup
       tags:
       - Services
@@ -2802,10 +2804,14 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: A deployment or another restore of the service is running
+        '502':
+          description: The service did not stop and its volume was not touched, or the restore failed, or the service could not be started again. The error says which
   /api/v1/services/{id}/volume-backups/{backupId}:
     delete:
       summary: Delete a per-service volume backup
-      description: Removes a volume backup record and best-effort deletes its S3 or local archive artifact.
+      description: Deletes the archive of a volume backup and its record.
       operationId: deleteServiceVolumeBackup
       tags:
       - Services
@@ -4737,7 +4743,7 @@ paths:
         '409':
           description: Deployments running, an update already running, nothing to update, or a node failed its preflight (code preflight_failed, with failures naming each node and why)
         '502':
-          description: GitHub could not tell the latest commit on main
+          description: GitHub could not tell the latest commit on main, or the snapshot that comes first could not be taken (code snapshot_failed). Nothing was changed
   /api/v1/system/channel:
     get:
       summary: Get the cluster's channel and where it can move
@@ -5301,7 +5307,7 @@ paths:
   /api/v1/backups/restore:
     post:
       summary: Restore backup snapshot
-      description: Restores database and volume state from a specified backup snapshot.
+      description: Replaces the database with the one in the snapshot. A database that differs from the recorded checksum, or is larger than 8 GiB, is refused and nothing changes. An archive without a recorded checksum is restored, and the message says that it was not verified. Credentials, two-factor secrets and passkeys stay as they are now. Sessions end and enrollment tokens stop working.
       operationId: restoreBackupSnapshot
       tags:
       - Backups
