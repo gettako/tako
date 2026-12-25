@@ -179,9 +179,7 @@ func TestInstallerPromptsUseDefaultsWithoutATerminal(t *testing.T) {
 		t.Skip("setsid not available")
 	}
 	root := repoRootFromServerAPI(t)
-	script := `src=$(sed -n '/^have_tty()/,/^# 5\. Setup Source Code/p' "$1" | sed '$d')
-BOLD= NC=
-eval "$src"
+	script := `TAKO_INSTALLER_LIB_ONLY=1 source "$1"
 set -e
 prompt_input "Server IP" "10.0.0.5" IP
 prompt_secret "Password" "generated" PASS

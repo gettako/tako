@@ -16,7 +16,7 @@ The full flow is in [Architecture](/architecture#agent-security).
 
 ## What is encrypted at rest
 
-Environment variable values, registry passwords, webhook secrets, the GitHub App private key and secrets, and the CA key are encrypted with AES-256-GCM before they are written to the database. The key comes from `TAKO_ENCRYPTION_KEY`, or from `TAKO_AUTH_SECRET` when that is not set. The installer generates `TAKO_AUTH_SECRET` and keeps it in `/opt/tako/.env`.
+Environment variable values, registry passwords, webhook secrets, the GitHub App private key and secrets, and the CA key are encrypted with AES-256-GCM before they are written to the database. The key comes from `TAKO_ENCRYPTION_KEY`, or from `TAKO_AUTH_SECRET` when that is not set. The installer generates `TAKO_AUTH_SECRET` and keeps it in `/opt/tako/.env`, next to the first admin password. Only root can read that file, and `docker-compose.yml` refers to it. An older installation has both values in `docker-compose.yml` as well: updating closes that file to everybody but root, and running the installer again takes them out.
 
 <Warning>
   If that secret changes or is lost, stored secrets and the CA key cannot be decrypted. Keep a copy of `.env` next to your [snapshots](/guides/backups). Reinstalling over kept data reuses the existing secret.

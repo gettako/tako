@@ -181,7 +181,7 @@ write_agent_compose() {
   else
     traefik_block="$(traefik_service_block)"
   fi
-  cat << EOF > "$out"
+  write_private "$out" << EOF
 services:
 ${traefik_block}
 
@@ -199,7 +199,7 @@ $(tako_image_lines agent agent/Dockerfile "${TAKO_SRC_DIR:-}")
     environment:
       - TAKO_SERVER_ADDR=\${TAKO_SERVER_ADDR:-\${TAKO_MASTER_URL:-${MASTER_URL}}}
       - TAKO_MASTER_URL=\${TAKO_MASTER_URL:-\${TAKO_SERVER_ADDR:-${MASTER_URL}}}
-      - TAKO_ENROLL_TOKEN=\${TAKO_ENROLL_TOKEN:-\${TAKO_AGENT_TOKEN:-${AGENT_TOKEN}}}
+      - TAKO_ENROLL_TOKEN=\${TAKO_ENROLL_TOKEN:-\${TAKO_AGENT_TOKEN:-}}
       - TAKO_CA_FINGERPRINT=\${TAKO_CA_FINGERPRINT:-${CA_FINGERPRINT}}
       - TAKO_NODE_NAME=\${TAKO_NODE_NAME:-${NODE_NAME}}
       - TAKO_NODE_ROLE=\${TAKO_NODE_ROLE:-worker}
@@ -453,6 +453,189 @@ tako_uninstall() {
     echo "The node still appears offline in the console; remove it there (Nodes > Remove node)."
   fi
   [[ "$PURGE" == "1" ]] || echo "Data kept in ${TAKO_DIR}. Re-run the installer to bring this node back, or add --purge to delete it."
+}
+
+# Interactive Helpers
+# True when a terminal can really be opened. [[ -c /dev/tty ]] is true without one (curl | bash
+# from cron, CI or ssh without -t), and opening it then fails.
+have_tty() { { : </dev/tty; } 2>/dev/null; }
+
+prompt_input() {
+  local prompt_text="$1"
+  local default_val="$2"
+  local var_name="$3"
+  local input=""
+
+  if have_tty; then
+    echo -en "${BOLD}${prompt_text} [${default_val}]: ${NC}" > /dev/tty
+    read -r input < /dev/tty || true
+  fi
+
+  if [[ -z "$input" ]]; then
+    input="$default_val"
+  fi
+  printf -v "$var_name" '%s' "$input"
+}
+
+prompt_secret() {
+  local prompt_text="$1"
+  local default_val="$2"
+  local var_name="$3"
+  local input=""
+
+  if have_tty; then
+    echo -en "${BOLD}${prompt_text}: ${NC}" > /dev/tty
+    IFS= read -rs input < /dev/tty || true
+    echo "" > /dev/tty
+  fi
+
+  if [[ -z "$input" ]]; then
+    input="$default_val"
+  fi
+  printf -v "$var_name" '%s' "$input"
+}
+
+# One line of a .env file. Compose expands $ and ends a value at " or # unless they are escaped.
+env_line() {
+  local value="$2"
+  if [[ ! "$value" =~ ^[A-Za-z0-9@%+=:,./_-]*$ ]]; then
+    value="${value//\\/\\\\}"
+    value="${value//\"/\\\"}"
+    value="${value//\$/\\\$}"
+    value="\"${value}\""
+  fi
+  printf '%s=%s\n' "$1" "$value"
+}
+
+# Reads back what env_line wrote. Prints nothing when the file or the key is not there.
+env_value() {
+  local value
+  value="$(grep -m1 "^$2=" "$1" 2>/dev/null | cut -d= -f2- || true)"
+  if [[ "$value" == \"*\" ]]; then
+    value="${value:1:${#value}-2}"
+    value="$(printf '%s' "$value" | sed 's/\\\(.\)/\1/g')"
+  fi
+  printf '%s' "$value"
+}
+
+# Writes stdin to a file only root can read, also when the file is there with other permissions.
+write_private() {
+  (umask 077 && cat > "$1.new")
+  mv "$1.new" "$1"
+}
+
+write_server_env() {
+  {
+    env_line TAKO_AUTH_SECRET "$AUTH_SECRET"
+    env_line TAKO_INITIAL_ADMIN_EMAIL "$ADMIN_EMAIL"
+    env_line TAKO_INITIAL_ADMIN_PASSWORD "$ADMIN_PASSWORD"
+    env_line TAKO_PUBLIC_IP "$SERVER_IP"
+    env_line TAKO_PRIVATE_IP "$SERVER_PRIVATE_IP"
+    env_line TAKO_CONSOLE_BIND "$CONSOLE_BIND"
+    env_line TAKO_HTTP_BIND "$HTTP_BIND"
+    env_line TAKO_GRPC_BIND "$GRPC_BIND"
+  } | write_private "$1"
+}
+
+write_agent_env() {
+  {
+    env_line TAKO_MASTER_URL "$MASTER_URL"
+    env_line TAKO_AGENT_TOKEN "$AGENT_TOKEN"
+    env_line TAKO_CA_FINGERPRINT "$CA_FINGERPRINT"
+    env_line TAKO_NODE_NAME "$NODE_NAME"
+    env_line TAKO_PUBLIC_IP "$NODE_IP"
+    env_line TAKO_PRIVATE_IP "$NODE_PRIVATE_IP"
+  } | write_private "$1"
+}
+
+# Writes the docker-compose.yml of the master. Its secrets stay in .env, next to it.
+write_server_compose() {
+  write_private "$1" << EOF
+services:
+  server:
+$(tako_image_lines server server/Dockerfile "${TAKO_SRC_DIR:-}")
+    container_name: tako-server
+    restart: unless-stopped
+    ports:
+      - "${GRPC_BIND}:50051"
+      - "${HTTP_BIND}:8080"
+    volumes:
+      - ./data/sqlite:/data
+      - ./data/bootstrap:/bootstrap
+      - /etc/tako/traefik:/etc/tako/traefik
+    environment:
+      - TAKO_HTTP_PORT=8080
+      - TAKO_GRPC_PORT=50051
+      - TAKO_DB_PATH=/data/tako.db
+      - TAKO_AUTH_SECRET=\${TAKO_AUTH_SECRET:?is missing in .env}
+      - TAKO_INITIAL_ADMIN_EMAIL=\${TAKO_INITIAL_ADMIN_EMAIL:-}
+      - TAKO_INITIAL_ADMIN_PASSWORD=\${TAKO_INITIAL_ADMIN_PASSWORD:-}
+      - TAKO_NODE_NAME=tako-master-01
+      - TAKO_BOOTSTRAP_DIR=/bootstrap
+    networks:
+      - tako-network
+
+  console:
+$(tako_image_lines console Dockerfile "${TAKO_SRC_DIR:-}/console")
+    container_name: tako-console
+    restart: unless-stopped
+    ports:
+      - "${CONSOLE_BIND}:3000"
+    environment:
+      - TAKO_SERVER_URL=http://tako-server:8080
+    depends_on:
+      - server
+    networks:
+      - tako-network
+
+  traefik:
+    image: traefik:v3.8.3
+    container_name: tako-traefik
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /etc/tako/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - /etc/tako/traefik/tako.yml:/etc/traefik/dynamic/tako.yml:ro
+      - /etc/tako/traefik/dynamic:/etc/traefik/dynamic
+      - /etc/tako/traefik/acme.json:/acme.json
+    environment:
+      - TAKO_ACME_EMAIL=\${TAKO_INITIAL_ADMIN_EMAIL:-}
+    networks:
+      - tako-network
+
+  agent:
+$(tako_image_lines agent agent/Dockerfile "${TAKO_SRC_DIR:-}")
+    container_name: tako-agent
+    stop_grace_period: 6m
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /etc/os-release:/etc/os-release:ro
+      - /etc/tako/traefik/dynamic:/etc/tako/traefik/dynamic
+      - ./data/agent:/data
+      - ./data/bootstrap:/bootstrap:ro
+      - /proc/sysrq-trigger:/host-sysrq-trigger
+    environment:
+      - TAKO_SERVER_ADDR=\${TAKO_SERVER_ADDR:-\${TAKO_MASTER_URL:-tako-server:50051}}
+      - TAKO_MASTER_URL=\${TAKO_MASTER_URL:-\${TAKO_SERVER_ADDR:-tako-server:50051}}
+      - TAKO_BOOTSTRAP_DIR=/bootstrap
+      - TAKO_NODE_NAME=\${TAKO_NODE_NAME:-tako-master-01}
+      - TAKO_NODE_ROLE=\${TAKO_NODE_ROLE:-leader}
+      - TAKO_PUBLIC_IP=\${TAKO_PUBLIC_IP:-${SERVER_IP}}
+      - TAKO_IP_ADDRESS=\${TAKO_IP_ADDRESS:-\${TAKO_PRIVATE_IP:-${SERVER_PRIVATE_IP}}}
+      - TAKO_STATE_FILE=/data/agent.json
+      - TAKO_METRICS_INTERVAL=\${TAKO_METRICS_INTERVAL:-3s}
+      - TAKO_TRAEFIK_DYNAMIC_DIR=/etc/tako/traefik/dynamic
+    networks:
+      - tako-network
+
+networks:
+  tako-network:
+    external: true
+EOF
 }
 
 if [[ "${TAKO_INSTALLER_LIB_ONLY:-0}" == "1" ]]; then
@@ -808,46 +991,6 @@ generate_random_secret() {
   fi
 }
 
-# Interactive Helpers
-# True when a terminal can really be opened. [[ -c /dev/tty ]] is true without one (curl | bash
-# from cron, CI or ssh without -t), and opening it then fails.
-have_tty() { { : </dev/tty; } 2>/dev/null; }
-
-prompt_input() {
-  local prompt_text="$1"
-  local default_val="$2"
-  local var_name="$3"
-  local input=""
-
-  if have_tty; then
-    echo -en "${BOLD}${prompt_text} [${default_val}]: ${NC}" > /dev/tty
-    read -r input < /dev/tty || true
-  fi
-
-  if [[ -z "$input" ]]; then
-    input="$default_val"
-  fi
-  eval "$var_name=\"$input\""
-}
-
-prompt_secret() {
-  local prompt_text="$1"
-  local default_val="$2"
-  local var_name="$3"
-  local input=""
-
-  if have_tty; then
-    echo -en "${BOLD}${prompt_text}: ${NC}" > /dev/tty
-    read -rs input < /dev/tty || true
-    echo "" > /dev/tty
-  fi
-
-  if [[ -z "$input" ]]; then
-    input="$default_val"
-  fi
-  eval "$var_name=\"$input\""
-}
-
 # 5. Setup Source Code Directory (Clone or Reuse Existing Working Directory)
 mkdir -p "${TAKO_DIR}/data"
 mkdir -p /etc/tako/traefik/dynamic
@@ -959,16 +1102,7 @@ if [[ $IS_AGENT -eq 1 ]]; then
     prompt_input "Enter Node Private IP" "$NODE_PRIVATE_IP" NODE_PRIVATE_IP
   fi
 
-  # Save worker configuration
-  cat << EOF > "${TAKO_DIR}/.env"
-TAKO_MASTER_URL=${MASTER_URL}
-TAKO_AGENT_TOKEN=${AGENT_TOKEN}
-TAKO_CA_FINGERPRINT=${CA_FINGERPRINT}
-TAKO_NODE_NAME=${NODE_NAME}
-TAKO_PUBLIC_IP=${NODE_IP}
-TAKO_PRIVATE_IP=${NODE_PRIVATE_IP}
-EOF
-  chmod 600 "${TAKO_DIR}/.env"
+  write_agent_env "${TAKO_DIR}/.env"
 
   write_agent_compose "${TAKO_DIR}/docker-compose.yml"
 
@@ -1014,10 +1148,7 @@ echo -e "\n${BOLD}=== Configure Tako Master Server ===${NC}\n"
 
 # Security Hardening: Generate Strong Default Secrets
 # A kept data dir is encrypted with the old secret (database secrets, CA key): reuse it on reinstall.
-EXISTING_AUTH_SECRET=""
-if [[ -f "${TAKO_DIR}/.env" ]]; then
-  EXISTING_AUTH_SECRET="$(grep -m1 '^TAKO_AUTH_SECRET=' "${TAKO_DIR}/.env" | cut -d= -f2- || true)"
-fi
+EXISTING_AUTH_SECRET="$(env_value "${TAKO_DIR}/.env" TAKO_AUTH_SECRET)"
 AUTH_SECRET="${TAKO_AUTH_SECRET:-${EXISTING_AUTH_SECRET:-$(generate_random_secret 32)}}"
 DEFAULT_ADMIN_PASS="$(generate_random_secret 16)"
 
@@ -1042,109 +1173,13 @@ fi
 
 write_console_route /etc/tako/traefik/tako.yml
 
-# Save credentials & environment variables to .env with 600 permissions
-cat << EOF > "${TAKO_DIR}/.env"
-TAKO_AUTH_SECRET=${AUTH_SECRET}
-TAKO_INITIAL_ADMIN_EMAIL=${ADMIN_EMAIL}
-TAKO_INITIAL_ADMIN_PASSWORD=${ADMIN_PASSWORD}
-TAKO_PUBLIC_IP=${SERVER_IP}
-TAKO_PRIVATE_IP=${SERVER_PRIVATE_IP}
-TAKO_CONSOLE_BIND=${CONSOLE_BIND}
-TAKO_HTTP_BIND=${HTTP_BIND}
-TAKO_GRPC_BIND=${GRPC_BIND}
-EOF
-chmod 600 "${TAKO_DIR}/.env"
+write_server_env "${TAKO_DIR}/.env"
 
 if [[ $EXPOSE_GRPC -eq 1 || "${GRPC_BIND}" == 0.0.0.0:* ]]; then
   echo -e "${YELLOW}[WARN] gRPC port (${GRPC_BIND}) is exposed publicly for worker node enrollment. Restrict TCP port ${GRPC_PORT} via firewall (UFW / Security Group) to trusted worker IPs.${NC}"
 fi
 
-cat << EOF > "${TAKO_DIR}/docker-compose.yml"
-services:
-  server:
-$(tako_image_lines server server/Dockerfile "${TAKO_SRC_DIR:-}")
-    container_name: tako-server
-    restart: unless-stopped
-    ports:
-      - "${GRPC_BIND}:50051"
-      - "${HTTP_BIND}:8080"
-    volumes:
-      - ./data/sqlite:/data
-      - ./data/bootstrap:/bootstrap
-      - /etc/tako/traefik:/etc/tako/traefik
-    environment:
-      - TAKO_HTTP_PORT=8080
-      - TAKO_GRPC_PORT=50051
-      - TAKO_DB_PATH=/data/tako.db
-      - TAKO_AUTH_SECRET=${AUTH_SECRET}
-      - TAKO_INITIAL_ADMIN_EMAIL=${ADMIN_EMAIL}
-      - TAKO_INITIAL_ADMIN_PASSWORD=${ADMIN_PASSWORD}
-      - TAKO_NODE_NAME=tako-master-01
-      - TAKO_BOOTSTRAP_DIR=/bootstrap
-    networks:
-      - tako-network
-
-  console:
-$(tako_image_lines console Dockerfile "${TAKO_SRC_DIR:-}/console")
-    container_name: tako-console
-    restart: unless-stopped
-    ports:
-      - "${CONSOLE_BIND}:3000"
-    environment:
-      - TAKO_SERVER_URL=http://tako-server:8080
-    depends_on:
-      - server
-    networks:
-      - tako-network
-
-  traefik:
-    image: traefik:v3.8.3
-    container_name: tako-traefik
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - /etc/tako/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
-      - /etc/tako/traefik/tako.yml:/etc/traefik/dynamic/tako.yml:ro
-      - /etc/tako/traefik/dynamic:/etc/traefik/dynamic
-      - /etc/tako/traefik/acme.json:/acme.json
-    environment:
-      - TAKO_ACME_EMAIL=${ADMIN_EMAIL}
-    networks:
-      - tako-network
-
-  agent:
-$(tako_image_lines agent agent/Dockerfile "${TAKO_SRC_DIR:-}")
-    container_name: tako-agent
-    stop_grace_period: 6m
-    restart: unless-stopped
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - /etc/os-release:/etc/os-release:ro
-      - /etc/tako/traefik/dynamic:/etc/tako/traefik/dynamic
-      - ./data/agent:/data
-      - ./data/bootstrap:/bootstrap:ro
-      - /proc/sysrq-trigger:/host-sysrq-trigger
-    environment:
-      - TAKO_SERVER_ADDR=\${TAKO_SERVER_ADDR:-\${TAKO_MASTER_URL:-tako-server:50051}}
-      - TAKO_MASTER_URL=\${TAKO_MASTER_URL:-\${TAKO_SERVER_ADDR:-tako-server:50051}}
-      - TAKO_BOOTSTRAP_DIR=/bootstrap
-      - TAKO_NODE_NAME=\${TAKO_NODE_NAME:-tako-master-01}
-      - TAKO_NODE_ROLE=\${TAKO_NODE_ROLE:-leader}
-      - TAKO_PUBLIC_IP=\${TAKO_PUBLIC_IP:-${SERVER_IP}}
-      - TAKO_IP_ADDRESS=\${TAKO_IP_ADDRESS:-\${TAKO_PRIVATE_IP:-${SERVER_PRIVATE_IP}}}
-      - TAKO_STATE_FILE=/data/agent.json
-      - TAKO_METRICS_INTERVAL=\${TAKO_METRICS_INTERVAL:-3s}
-      - TAKO_TRAEFIK_DYNAMIC_DIR=/etc/tako/traefik/dynamic
-    networks:
-      - tako-network
-
-networks:
-  tako-network:
-    external: true
-EOF
+write_server_compose "${TAKO_DIR}/docker-compose.yml"
 
 fetch_tako_images server console agent
 
@@ -1162,7 +1197,7 @@ fi
 echo -e "=================================================="
 print_console_address "$SERVER_IP" "$CONSOLE_BIND"
 echo -e "Admin Email       : ${BOLD}${ADMIN_EMAIL}${NC}"
-echo -e "Admin Password    : ${YELLOW}${BOLD}${ADMIN_PASSWORD}${NC}  ${RED}(Save this password!)${NC}"
+printf 'Admin Password    : %b%s%b\n' "${YELLOW}${BOLD}" "$ADMIN_PASSWORD" "${NC}  ${RED}(Save this password!)${NC}"
 echo -e "Working Dir       : ${BOLD}${TAKO_DIR}${NC}"
 echo -e "Credentials File  : ${BOLD}${TAKO_DIR}/.env (chmod 600)${NC}"
 echo -e "--------------------------------------------------"
