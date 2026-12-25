@@ -15,6 +15,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/pki"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/db"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -292,12 +293,72 @@ func TestRestartedMasterKeepsCA(t *testing.T) {
 	}
 }
 
+// #415: a node certificate must not open the containers of another node, while the master's own
+// path to that node keeps working.
 func TestContainerServiceNotReachableByAgents(t *testing.T) {
 	e := newEnv(t)
-	_, cert := e.mustEnroll("snoop")
-	_, err := takov1.NewContainerServiceClient(e.dial(cert)).ExecCommand(context.Background(), &takov1.ExecCommandRequest{ContainerId: "x", Command: "id"})
-	if status.Code(err) != codes.PermissionDenied {
-		t.Fatalf("agents must not reach ContainerService: %v", err)
+	ctx := context.Background()
+	victimID, victimCert := e.mustEnroll("victim")
+	_, snoopCert := e.mustEnroll("snoop")
+
+	project, err := e.orch.Queries().CreateProject(ctx, db.CreateProjectParams{ID: "prj", Name: "p", Slug: "p"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.orch.CreateService(ctx, orchestrator.CreateServiceParams{
+		ProjectID: project.ID, NodeID: victimID, Name: "shop", Slug: "shop", Type: "app", Image: "nginx", Replicas: 1,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	stream, err := takov1.NewAgentServiceClient(e.dial(victimCert)).StreamTasks(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := stream.Send(&takov1.AgentTaskResult{NodeId: victimID}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool { return e.orch.GetAgentSession(victimID) != nil })
+	tasks := make(chan *takov1.MasterTask, 8)
+	go func() {
+		for {
+			task, err := stream.Recv()
+			if err != nil {
+				return
+			}
+			tasks <- task
+		}
+	}()
+
+	snoop := takov1.NewContainerServiceClient(e.dial(snoopCert))
+	// Without the gate the request reaches the victim and waits for its answer.
+	snoopCtx, cancelSnoop := context.WithTimeout(ctx, 3*time.Second)
+	defer cancelSnoop()
+	if _, err := snoop.ExecCommand(snoopCtx, &takov1.ExecCommandRequest{ContainerId: "tako-app-shop", Command: "env"}); status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("exec on another node: %v", err)
+	}
+	if _, err := snoop.GetContainerLogs(snoopCtx, &takov1.GetContainerLogsRequest{ContainerId: "tako-app-shop"}); status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("logs of another node: %v", err)
+	}
+
+	// The first exec the victim sees is the master's, so nothing of the snoop got through.
+	masterCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	go func() { _, _, _ = e.orch.DispatchExec(masterCtx, victimID, "tako-app-shop", "from-master") }()
+	for {
+		select {
+		case task := <-tasks:
+			exec := task.GetExec()
+			if exec == nil {
+				continue // placeholder syncs also use the stream
+			}
+			if exec.GetCommand() != "from-master" {
+				t.Fatalf("the victim was asked to run %q", exec.GetCommand())
+			}
+			return
+		case <-masterCtx.Done():
+			t.Fatal("the master's own exec did not reach the node")
+		}
 	}
 }
 
