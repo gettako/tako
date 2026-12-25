@@ -312,18 +312,22 @@ test("a service backup kept on the server is not shown as a failure", async ({
   await expect(page.getByRole("alert").getByText(message)).toHaveCount(0)
 })
 
-// #336: the points of the range before it stayed under the new range.
-test("a metrics range without points is shown empty", async ({ page }) => {
+// #422: ranges up to a day were offered over samples of a few minutes.
+test("the metrics of a service cover what the server keeps", async ({
+  page,
+}) => {
   await mockApi(page)
-  await answerOn(page, "GET", "**/api/v1/services/*/metrics?*range=6h*", [])
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
   const metrics = page.getByRole("region", {
     name: "Resource Utilization Trend",
   })
   await expect(metrics).toContainText("14.5%")
-  await page.getByRole("button", { name: "6h", exact: true }).click()
-  await expect(page.getByText("No metrics in this range.")).toBeVisible()
-  await expect(metrics).not.toContainText("14.5%")
+  await expect(metrics.getByText("Last 15 minutes")).toBeVisible()
+  await expect(metrics.getByRole("button")).toHaveCount(0)
+
+  await answerOn(page, "GET", "**/api/v1/services/*/metrics?*", [])
+  await page.reload()
+  await expect(metrics).toContainText("No metrics in the last 15 minutes.")
   await expect(metrics.locator("svg")).toHaveCount(0)
 })
 

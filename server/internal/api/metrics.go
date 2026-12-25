@@ -42,23 +42,8 @@ func RangeToSeconds(timeRange string) string {
 	}
 }
 
-// RangeToStepConfig maps time range to sample count and time interval for service telemetry buckets.
-func RangeToStepConfig(timeRange string) (count int, step time.Duration) {
-	switch timeRange {
-	case TimeRange15m:
-		return 180, time.Second * 5
-	case TimeRange6h:
-		return 120, time.Minute * 3
-	case TimeRange24h:
-		return 144, time.Minute * 10
-	case TimeRange7d:
-		return 168, time.Hour * 1
-	case TimeRange1h:
-		fallthrough
-	default:
-		return 120, time.Second * 30
-	}
-}
+// serviceMetricsStep is the distance between two points of a service.
+const serviceMetricsStep = 5 * time.Second
 
 // MetricPointResponse formats aggregated time-series telemetry for console dashboard graphs.
 type MetricPointResponse struct {
@@ -257,10 +242,10 @@ func registerMetricsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	})
 }
 
-// bucketTelemetry keeps the samples inside the last count*step, at most one per step (the latest
+// bucketTelemetry keeps the samples inside the window, at most one per step (the latest
 // in each), in time order and with their own timestamps. Nothing is invented for gaps.
-func bucketTelemetry(hist []orchestrator.ServiceTelemetryPoint, now time.Time, count int, step time.Duration) []orchestrator.ServiceTelemetryPoint {
-	from := now.Add(-time.Duration(count) * step)
+func bucketTelemetry(hist []orchestrator.ServiceTelemetryPoint, now time.Time, window, step time.Duration) []orchestrator.ServiceTelemetryPoint {
+	from := now.Add(-window)
 	var out []orchestrator.ServiceTelemetryPoint
 	lastBucket := int64(-1)
 	for _, pt := range hist {

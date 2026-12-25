@@ -20,7 +20,7 @@ func TestBucketTelemetryUsesRealSamples(t *testing.T) {
 		at(2*time.Minute, 20),
 		at(5*time.Second, 30),
 	}
-	got := bucketTelemetry(hist, now, 120, 30*time.Second)
+	got := bucketTelemetry(hist, now, time.Hour, 30*time.Second)
 	if len(got) != 3 {
 		t.Fatalf("want 3 real samples, got %d: %+v", len(got), got)
 	}
@@ -32,7 +32,7 @@ func TestBucketTelemetryUsesRealSamples(t *testing.T) {
 			t.Fatalf("a sample outside the window: %v", p.Timestamp)
 		}
 	}
-	if len(bucketTelemetry(nil, now, 120, 30*time.Second)) != 0 {
+	if len(bucketTelemetry(nil, now, time.Hour, 30*time.Second)) != 0 {
 		t.Fatal("no samples, no points")
 	}
 }

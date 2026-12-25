@@ -1723,7 +1723,7 @@ paths:
   /api/v1/services/{id}/metrics:
     get:
       summary: Get service metrics
-      description: Fetches historical and real-time CPU, RAM, and network metrics for this service container.
+      description: CPU, memory and network of the service, summed over its containers, in the last 15 minutes. The samples are kept in memory, so they start again when the server restarts.
       operationId: getServiceMetrics
       tags:
       - Metrics
@@ -1733,6 +1733,15 @@ paths:
         required: true
         schema:
           type: string
+      - name: range
+        in: query
+        required: false
+        description: Any other value answers 400.
+        schema:
+          type: string
+          enum:
+          - 15m
+          default: 15m
       responses:
         '200':
           description: Resource metrics
@@ -1742,6 +1751,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ServiceMetricPoint'
+        '400':
+          description: The range is not covered
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/services/{id}/terminal/ticket:

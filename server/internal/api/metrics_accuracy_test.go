@@ -44,17 +44,6 @@ func TestConstantsAndRangeHelpers(t *testing.T) {
 			t.Errorf("RangeToSeconds(%q) = %q; want %q", tt.rangeStr, got, tt.expected)
 		}
 	}
-
-	// 3. Verify RangeToStepConfig
-	count15m, step15m := api.RangeToStepConfig(api.TimeRange15m)
-	if count15m != 180 || step15m != time.Second*5 {
-		t.Errorf("RangeToStepConfig(15m) = (%d, %v); want (180, 5s)", count15m, step15m)
-	}
-
-	count1h, step1h := api.RangeToStepConfig(api.TimeRange1h)
-	if count1h != 120 || step1h != time.Second*30 {
-		t.Errorf("RangeToStepConfig(1h) = (%d, %v); want (120, 30s)", count1h, step1h)
-	}
 }
 
 func TestServiceMetricsAccuracy(t *testing.T) {
@@ -144,8 +133,8 @@ func TestServiceMetricsAccuracy(t *testing.T) {
 		t.Fatalf("Heartbeat failed: %v", err)
 	}
 
-	// Query GET /api/v1/services/{id}/metrics?range=1h
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/services/"+createdSrv.ID+"/metrics?range=1h", nil)
+	// Query GET /api/v1/services/{id}/metrics?range=15m
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/services/"+createdSrv.ID+"/metrics?range=15m", nil)
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
