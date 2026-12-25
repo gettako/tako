@@ -4096,12 +4096,47 @@ paths:
         schema:
           type: integer
           default: 50
+          maximum: 200
       - name: offset
         in: query
         required: false
         schema:
           type: integer
           default: 0
+      - name: search
+        in: query
+        required: false
+        description: Text in the action, the target, the actor or the details. Case is ignored.
+        schema:
+          type: string
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - deployment
+          - node
+          - project
+          - security
+          - config
+      - name: actorType
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - user
+          - agent
+          - system
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - success
+          - failure
       responses:
         '200':
           description: Audit log entries
@@ -4111,6 +4146,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/AuditLogEntry'
+        '400':
+          description: Unknown filter value
         '401':
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/settings:

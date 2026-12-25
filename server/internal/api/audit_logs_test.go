@@ -201,3 +201,52 @@ func TestAuditLogIsWrittenByTheServerOnly(t *testing.T) {
 		}
 	}
 }
+
+// #424: only the latest 200 entries could be searched, so an older event looked as if it never
+// happened.
+func TestAuditLogFiltersReachOldEntries(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.exec(`DELETE FROM audit_logs`)
+	add := `INSERT INTO audit_logs (id, actor_id, actor_name, actor_email, action, target_type, target_id, target_name, metadata, timestamp)
+		VALUES (?, ?, ?, '', ?, ?, 'x', ?, ?, ?)`
+	rig.exec(add, "old-user", "usr-1", "Budi", "delete_project", "project", "Old_Shop", `{}`, "2026-01-01 00:00:00")
+	rig.exec(add, "old-agent", "", "agent n1", "node_offline", "node", "n1", `{"error":null}`, "2026-01-02 00:00:00")
+	rig.exec(add, "old-broken", "system", "system", "restore", "backup", "daily", `not json`, "2026-01-03 00:00:00")
+	rig.exec(add, "old-console", "github", "github", "deploy_service", "service", "api", `{"status":"failure","reason":"Disk 100% full"}`, "2026-01-04 00:00:00")
+	rig.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i < 250)
+		INSERT INTO audit_logs (id, actor_id, actor_name, actor_email, action, target_type, target_id, target_name, metadata, timestamp)
+		SELECT 'new-'||i, 'usr-2', 'Sari', '', 'update_settings', 'user', 'x', 'x', '{}', '2026-02-01 00:00:00' FROM n`)
+
+	for query, want := range map[string]string{
+		"search=old_shop":                "old-user",
+		"search=BUDI":                    "old-user",
+		"search=100%25+full":             "old-console",
+		"category=project":               "old-user",
+		"category=config":                "old-broken",
+		"category=deployment":            "old-console",
+		"actorType=agent":                "old-agent",
+		"actorType=system":               "old-console,old-broken",
+		"status=failure":                 "old-console,old-agent",
+		"status=failure&category=node":   "old-agent",
+		"category=config&status=failure": "",
+		"actorType=user&search=project":  "old-user",
+	} {
+		code, body := rig.snapshotRig.request(http.MethodGet, "/api/v1/audit-logs?limit=200&"+query, "")
+		var logs []AuditLogResponse
+		if err := json.Unmarshal([]byte(body), &logs); code != http.StatusOK || err != nil {
+			t.Fatalf("%s = %d %s", query, code, body)
+		}
+		var ids []string
+		for _, l := range logs {
+			ids = append(ids, l.ID)
+		}
+		if got := strings.Join(ids, ","); len(ids) > 5 || got != want {
+			t.Errorf("%s = %d entries, want %q", query, len(ids), want)
+		}
+	}
+	for _, query := range []string{"category=nope", "actorType=nope", "status=nope"} {
+		if code, _ := rig.snapshotRig.request(http.MethodGet, "/api/v1/audit-logs?"+query, ""); code != http.StatusBadRequest {
+			t.Errorf("%s = %d, want 400", query, code)
+		}
+	}
+}
