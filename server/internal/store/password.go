@@ -17,7 +17,7 @@ const MinPasswordLength = 8
 var ErrUserNotFound = errors.New("no user with that email")
 
 // ResetUserPassword sets a new password for the account with email, signs it out everywhere by
-// deleting all its sessions, and records the reset in the audit log. It returns how many sessions
+// deleting all its sessions and passkeys, and records the reset in the audit log. It returns how many sessions
 // were revoked. It talks to the database directly, so it works while the server is stopped or running.
 func ResetUserPassword(ctx context.Context, database *sql.DB, email, password string) (int64, error) {
 	if len(password) < MinPasswordLength {
@@ -49,10 +49,15 @@ func ResetUserPassword(ctx context.Context, database *sql.DB, email, password st
 		return 0, err
 	}
 	revoked, _ := res.RowsAffected()
+	// A passkey signs in without the password, so whoever added one would stay in.
+	if res, err = tx.ExecContext(ctx, `DELETE FROM user_passkeys WHERE user_id = ?`, id); err != nil {
+		return 0, err
+	}
+	passkeys, _ := res.RowsAffected()
 
 	if _, err := tx.ExecContext(ctx, `INSERT INTO audit_logs (id, actor_id, actor_name, actor_email, action, target_type, target_id, target_name, metadata, ip_address)
 		VALUES (?, 'cli', 'tako-server CLI', '', 'reset_password', 'user', ?, ?, ?, '127.0.0.1')`,
-		fmt.Sprintf("aud_%d", time.Now().UnixNano()), id, name, fmt.Sprintf(`{"sessionsRevoked":%d}`, revoked)); err != nil {
+		fmt.Sprintf("aud_%d", time.Now().UnixNano()), id, name, fmt.Sprintf(`{"sessionsRevoked":%d,"passkeysRemoved":%d}`, revoked, passkeys)); err != nil {
 		return 0, err
 	}
 	return revoked, tx.Commit()

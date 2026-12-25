@@ -22,8 +22,15 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
       })
     )
 
-    await page.route("**/api/v1/auth/2fa/setup", (route) =>
-      route.fulfill({
+    await page.route("**/api/v1/auth/2fa/setup", (route) => {
+      // #441: a session alone does not add a way to sign in.
+      if (route.request().postDataJSON().password !== "secret123") {
+        return route.fulfill({
+          status: 403,
+          json: { error: "the current password is wrong" },
+        })
+      }
+      return route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
@@ -32,7 +39,7 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
             "otpauth://totp/Tako:operator@gettako.dev?secret=MZXW6YTBOI&issuer=Tako",
         }),
       })
-    )
+    })
 
     await page.route("**/api/v1/auth/2fa", async (route, request) => {
       const body = request.postDataJSON() as Record<string, unknown>
@@ -67,6 +74,14 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
     await page
       .getByRole("button", { name: /Enable 2FA|Set Up 2FA|Configure 2FA/i })
       .click()
+    const dialog = page.getByRole("dialog")
+    await dialog.getByLabel("Current password").fill("guess")
+    await dialog.getByRole("button", { name: "Continue" }).click()
+    await expect(dialog.getByRole("alert")).toContainText(
+      "the current password is wrong"
+    )
+    await dialog.getByLabel("Current password").fill("secret123")
+    await dialog.getByRole("button", { name: "Continue" }).click()
     await expect(page.getByText("MZXW6YTBOI======")).toBeVisible()
 
     // Enter wrong code -> error shown
@@ -96,6 +111,42 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
 
     expect(captured2faBodies).toContainEqual({ enabled: true, code: "123456" })
     expect(captured2faBodies).toContainEqual({ enabled: false, code: "654321" })
+  })
+
+  test("a passkey asks for the password and the code first", async ({
+    page,
+  }) => {
+    await mockApi(page, { authenticated: true })
+    await page.route("**/api/v1/auth/me", (route) =>
+      route.fulfill({
+        json: {
+          authenticated: true,
+          user: { ...MOCK_USER, twoFactorEnabled: true },
+        },
+      })
+    )
+    const sent: unknown[] = []
+    await page.route("**/api/v1/auth/passkeys/options", (route) => {
+      sent.push(route.request().postDataJSON())
+      return route.fulfill({
+        status: 403,
+        json: { error: "the current password is wrong" },
+      })
+    })
+    await page.goto("/profile")
+    await page.getByRole("button", { name: /Security & Credentials/i }).click()
+    await page.getByRole("button", { name: "Register Passkey" }).click()
+    const dialog = page.getByRole("dialog")
+    const go = dialog.getByRole("button", { name: "Continue" })
+    await dialog.getByLabel("Name").fill("Laptop")
+    await expect(go).toBeDisabled()
+    await dialog.getByLabel("Current password").fill("guess")
+    await dialog.getByLabel("6-Digit Authenticator Code").fill("123456")
+    await go.click()
+    await expect(dialog.getByRole("alert")).toContainText(
+      "the current password is wrong"
+    )
+    expect(sent).toEqual([{ password: "guess", code: "123456" }])
   })
 
   test("handles requiresTwoFactor login challenge, rejects invalid 401 code, and succeeds with valid code", async ({

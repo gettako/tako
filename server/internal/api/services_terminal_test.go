@@ -173,3 +173,68 @@ func TestTerminalSaysWhyItCannotOpen(t *testing.T) {
 	rig.orch.UnregisterAgentSession("n1")
 	expect(ws, "offline")
 }
+
+// #449: a shell stayed open after its session was revoked, and nothing said who had one.
+func TestTerminalEndsWithItsSession(t *testing.T) {
+	previous := terminalCheck
+	terminalCheck = 20 * time.Millisecond
+	t.Cleanup(func() { terminalCheck = previous })
+	for name, end := range map[string]string{
+		"revoked": `DELETE FROM user_sessions`,
+		"expired": `UPDATE user_sessions SET expires_at = '2020-01-01 00:00:00+00:00'`,
+		"demoted": `UPDATE users SET role = 'member'`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			closed := make(chan struct{}, 1)
+			ws, rig := dialTerminal(t, "", func(in *takov1.TerminalInput, reply func(*takov1.TerminalOutput)) {
+				if in.GetContainerId() != "" {
+					reply(&takov1.TerminalOutput{Ready: true})
+				}
+				if in.GetClose() {
+					closed <- struct{}{}
+				}
+			})
+			if _, c := readFrame(t, ws); c.Type != "ready" {
+				t.Fatalf("first frame = %+v", c)
+			}
+			time.Sleep(5 * terminalCheck)
+			rig.exec(end)
+			if _, c := readFrame(t, ws); c.Type != "error" || !strings.Contains(c.Message, "session ended") {
+				t.Fatalf("end = %+v", c)
+			}
+			select {
+			case <-closed:
+			case <-time.After(5 * time.Second):
+				t.Fatal("the shell was left running")
+			}
+			for _, action := range []string{"open_terminal", "close_terminal"} {
+				var actor, target, metadata string
+				var err error
+				for range 100 { // the end is recorded once the shell is closed
+					if err = rig.orch.DB().QueryRow(`SELECT actor_email, target_id, metadata FROM audit_logs WHERE action = ?`, action).Scan(&actor, &target, &metadata); err == nil {
+						break
+					}
+					time.Sleep(20 * time.Millisecond)
+				}
+				if err != nil || actor != "admin@gettako.dev" || target != "s" || !strings.Contains(metadata, `"container":"tako-app-web"`) || !strings.Contains(metadata, `"nodeId":"n1"`) {
+					t.Errorf("%s: actor %q target %q metadata %s (%v)", action, actor, target, metadata, err)
+				}
+			}
+		})
+	}
+}
+
+// #449
+func TestARunCommandIsAuditedWithoutItsText(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, status) VALUES ('s', 'p', 'n1', 'web', 'web', 'healthy')`)
+	rig.request(http.MethodPost, "/services/s/exec", `{"command":"login --token hunter2"}`)
+	var actor, metadata string
+	if err := rig.orch.DB().QueryRow(`SELECT actor_email, metadata FROM audit_logs WHERE action = 'run_command'`).Scan(&actor, &metadata); err != nil {
+		t.Fatal(err)
+	}
+	if actor != "admin@gettako.dev" || !strings.Contains(metadata, "tako-app-web") || strings.Contains(metadata, "hunter2") {
+		t.Errorf("actor %q, metadata %s", actor, metadata)
+	}
+}

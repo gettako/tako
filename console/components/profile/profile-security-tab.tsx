@@ -40,6 +40,8 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { useAddPasskey, usePasskeys, useRemovePasskey } from "@/hooks/use-auth"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
+import { failureMessage } from "@/lib/failure"
+import { cn } from "@/lib/utils"
 import { setupTwoFactor, updatePassword } from "@/services/auth.service"
 import type { UserPasskey } from "@/types/platform"
 
@@ -69,6 +71,50 @@ export const twoFactorSchema = z.object({
     .string()
     .regex(/^\d{6}$/, "Enter the 6-digit authenticator code."),
 })
+
+const NO_PROOF = { password: "", code: "" }
+
+function ProofFields(props: {
+  proof: typeof NO_PROOF
+  onChange: (proof: typeof NO_PROOF) => void
+  withCode: boolean
+}) {
+  const { proof, onChange, withCode } = props
+  const id = React.useId()
+  return (
+    <>
+      <Field>
+        <FieldLabel htmlFor={`${id}-password`} className="text-xs">
+          Current password
+        </FieldLabel>
+        <Input
+          id={`${id}-password`}
+          type="password"
+          autoComplete="current-password"
+          value={proof.password}
+          onChange={(e) => onChange({ ...proof, password: e.target.value })}
+        />
+      </Field>
+      {withCode && (
+        <Field>
+          <FieldLabel htmlFor={`${id}-code`} className="text-xs">
+            6-Digit Authenticator Code
+          </FieldLabel>
+          <Input
+            id={`${id}-code`}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={proof.code}
+            onChange={(e) =>
+              onChange({ ...proof, code: e.target.value.replace(/\D/g, "") })
+            }
+          />
+        </Field>
+      )}
+    </>
+  )
+}
 
 export function ProfileSecurityTab() {
   const { currentUser, updateTwoFactor } = usePlatformData()
@@ -115,19 +161,29 @@ export function ProfileSecurityTab() {
   } = useZodForm(twoFactorSchema)
   const [copiedSecret, setCopiedSecret] = React.useState(false)
 
-  React.useEffect(() => {
-    if (!twoFactorModalOpen) return
-    let cancelled = false
-    setIsLoadingSetup(true)
+  // Asked for before a way to sign in is added, by both dialogs.
+  const [proof, setProof] = React.useState(NO_PROOF)
+  const withCode = currentUser.twoFactorEnabled
+  const proofComplete =
+    proof.password !== "" && (!withCode || proof.code.length === 6)
+
+  const changeTwoFactorModal = (open: boolean) => {
+    setTwoFactorModalOpen(open)
     setTwoFactorError(null)
     setQrCodeUrl("")
     setTotpSecret("")
+    setProof(NO_PROOF)
+  }
 
-    setupTwoFactor()
-      .then(async (res) => {
-        if (cancelled) return
-        setTotpSecret(res.secret)
-        const dataUrl = await QRCode.toDataURL(res.otpauthUrl, {
+  const handleSetup2FA = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (isLoadingSetup) return
+    setTwoFactorError(null)
+    setIsLoadingSetup(true)
+    try {
+      const res = await setupTwoFactor(proof)
+      setQrCodeUrl(
+        await QRCode.toDataURL(res.otpauthUrl, {
           margin: 1,
           width: 320,
           color: {
@@ -135,29 +191,15 @@ export function ProfileSecurityTab() {
             light: "#ffffff",
           },
         })
-        if (!cancelled) {
-          setQrCodeUrl(dataUrl)
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setTwoFactorError(
-            err instanceof Error && err.message
-              ? err.message
-              : "Failed to initialize two-factor authentication setup."
-          )
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoadingSetup(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
+      )
+      setTotpSecret(res.secret)
+      setProof(NO_PROOF)
+    } catch (err) {
+      setTwoFactorError(failureMessage("set up 2FA", err))
+    } finally {
+      setIsLoadingSetup(false)
     }
-  }, [twoFactorModalOpen])
+  }
 
   // 3. Passkey state
   const [addPasskeyModalOpen, setAddPasskeyModalOpen] = React.useState(false)
@@ -198,7 +240,7 @@ export function ProfileSecurityTab() {
       setCurrentPassword("")
       setNewPassword("")
       setConfirmPassword("")
-      setTimeout(() => setPasswordStatus(null), 3000)
+      setTimeout(() => setPasswordStatus(null), 10_000)
     } catch (err) {
       setPasswordStatus(null)
       setPasswordError(
@@ -227,7 +269,7 @@ export function ProfileSecurityTab() {
       await updateTwoFactor({ enabled: true, code: verifyCode })
       setVerifyStatus("success")
       setTimeout(() => {
-        setTwoFactorModalOpen(false)
+        changeTwoFactorModal(false)
         setVerifyStatus(null)
         setVerifyCode("")
       }, 600)
@@ -282,7 +324,8 @@ export function ProfileSecurityTab() {
     }
     setRegisterError(null)
     try {
-      await addPasskeyMutation.mutateAsync(name)
+      await addPasskeyMutation.mutateAsync({ name, ...proof })
+      setProof(NO_PROOF)
       setAddPasskeyModalOpen(false)
     } catch (err) {
       const cancelled =
@@ -346,7 +389,11 @@ export function ProfileSecurityTab() {
             {passwordStatus === "success" && (
               <div className="flex items-center gap-2 border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-500">
                 <CheckIcon className="size-4 shrink-0" />
-                <span>Password updated.</span>
+                <span>
+                  Password updated.
+                  {passkeys.length > 0 &&
+                    " Your passkeys still sign in. Remove any you do not know."}
+                </span>
               </div>
             )}
 
@@ -675,7 +722,7 @@ export function ProfileSecurityTab() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setTwoFactorModalOpen(true)}
+                  onClick={() => changeTwoFactorModal(true)}
                   className="gap-1.5 text-xs"
                 >
                   <QrCodeIcon className="size-3" />
@@ -695,7 +742,7 @@ export function ProfileSecurityTab() {
               <Button
                 type="button"
                 size="sm"
-                onClick={() => setTwoFactorModalOpen(true)}
+                onClick={() => changeTwoFactorModal(true)}
                 className="gap-1.5 text-xs"
               >
                 <ShieldCheckIcon className="size-3" />
@@ -749,6 +796,7 @@ export function ProfileSecurityTab() {
             onClick={() => {
               setKeyName("")
               setRegisterError(null)
+              setProof(NO_PROOF)
               setAddPasskeyModalOpen(true)
             }}
             className="gap-1.5 text-xs"
@@ -828,7 +876,7 @@ export function ProfileSecurityTab() {
       </div>
 
       {/* 2FA Setup / QR Code Dialog */}
-      <Dialog open={twoFactorModalOpen} onOpenChange={setTwoFactorModalOpen}>
+      <Dialog open={twoFactorModalOpen} onOpenChange={changeTwoFactorModal}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -836,12 +884,51 @@ export function ProfileSecurityTab() {
               <span>Two-Factor Authentication Setup</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Scan the QR code or manually enter the secret into your
-              authenticator application.
+              {totpSecret
+                ? "Scan the QR code or manually enter the secret into your authenticator application."
+                : "Confirm that it is you first."}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2 text-xs">
+          {!totpSecret && (
+            <form
+              onSubmit={handleSetup2FA}
+              noValidate
+              className="space-y-4 py-2 text-xs"
+            >
+              <ProofFields
+                proof={proof}
+                onChange={setProof}
+                withCode={withCode}
+              />
+              {twoFactorError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {twoFactorError}
+                </p>
+              )}
+              <DialogFooter className="pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => changeTwoFactorModal(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isLoadingSetup || !proofComplete}
+                >
+                  Continue
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+
+          <div
+            className={cn("space-y-4 py-2 text-xs", !totpSecret && "hidden")}
+          >
             {/* Themed QR Code Display */}
             <div className="flex flex-col items-center justify-center border-t border-border pt-3">
               <div className="flex size-44 items-center justify-center border border-border bg-white p-2.5">
@@ -945,7 +1032,7 @@ export function ProfileSecurityTab() {
                   variant="outline"
                   size="sm"
                   disabled={isSubmitting2FA}
-                  onClick={() => setTwoFactorModalOpen(false)}
+                  onClick={() => changeTwoFactorModal(false)}
                 >
                   Close
                 </Button>
@@ -1097,6 +1184,12 @@ export function ProfileSecurityTab() {
               />
             </Field>
 
+            <ProofFields
+              proof={proof}
+              onChange={setProof}
+              withCode={withCode}
+            />
+
             {registerError && (
               <div
                 role="alert"
@@ -1120,7 +1213,7 @@ export function ProfileSecurityTab() {
               <Button
                 type="submit"
                 size="sm"
-                disabled={addPasskeyMutation.isPending}
+                disabled={addPasskeyMutation.isPending || !proofComplete}
               >
                 {addPasskeyMutation.isPending
                   ? "Waiting for passkey..."

@@ -23,7 +23,7 @@ The master reads configuration from the environment at startup.
 | `TAKO_CORS_ORIGINS` | *empty* | Comma-separated origins, such as `https://tools.example.com`, whose pages may call the API from a browser with the session cookie. Empty allows none. The console does not need it. |
 | `TAKO_GRPC_SANS` | *empty* | Extra comma-separated DNS names/IPs added to the gRPC server certificate. The internal CA is created automatically on first start. |
 | `TAKO_INITIAL_ADMIN_EMAIL` | `admin@gettako.dev` | Email for the first admin account, created on first boot. |
-| `TAKO_INITIAL_ADMIN_PASSWORD` | *(set by installer)* | Password for the first admin account. The installer generates a random one if you do not provide it — there is no fixed default to rely on. |
+| `TAKO_INITIAL_ADMIN_PASSWORD` | *(set by installer)* | Password for the first admin account. The installer generates a random one if you do not provide it. Without the installer it is required: the server does not start with an empty database and no password. |
 | `TAKO_NODE_NAME` | `tako-master-01` | Human-readable identifier for the master node. |
 | `TAKO_BACKUP_DIR` | `/data/backups` | Filesystem path where local snapshot archives (`.tar.gz`) are stored. |
 | `TAKO_BOOTSTRAP_DIR` | `/etc/tako/traefik/dynamic/.tako-bootstrap` | Directory where the server writes the CA certificate and a master-bound enrollment token for the local agent. Must be shared with that agent. |
@@ -37,7 +37,7 @@ TAKO_GRPC_PORT=50051
 TAKO_DB_PATH=/etc/tako/data/tako.db
 TAKO_AUTH_SECRET=<output of openssl rand -hex 32>
 TAKO_INITIAL_ADMIN_EMAIL=operator@example.com
-TAKO_INITIAL_ADMIN_PASSWORD=change-me-immediately-123
+TAKO_INITIAL_ADMIN_PASSWORD=<a password of your own>
 ```
 
 ---
