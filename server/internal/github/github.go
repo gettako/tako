@@ -80,9 +80,10 @@ type AppConfig struct {
 	InstallationID *int64         `json:"installationId,omitempty"`
 	Installations  []Installation `json:"installations,omitempty"`
 	Connected      bool           `json:"connected"`
-	// SetupOnUpdate says GitHub returns to Tako after every change of an installation. False also
-	// means unknown: apps from before this was stored, and GitHub does not tell.
-	SetupOnUpdate bool   `json:"setupOnUpdate,omitempty"`
+	// SetupOnUpdate says GitHub returns to Tako after every install and change. False also means
+	// unknown, as GitHub does not tell. Up to v0.6.5 it was stored as "setupOnUpdate", for apps with
+	// a setup URL that GitHub answers with an error page, so that name is not read (#399).
+	SetupOnUpdate bool   `json:"returnsToSettings,omitempty"`
 	CreatedAt     string `json:"createdAt"`
 	UpdatedAt     string `json:"updatedAt"`
 }

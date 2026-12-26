@@ -62,15 +62,13 @@ Check the service overview for an out-of-memory warning, or the audit log for `s
 
 Open the GitHub App's **Advanced** tab on GitHub and check recent deliveries. A `404` means the webhook URL is wrong: it must end in `/api/v1/webhooks/github`. Apps created by an older version are corrected the next time repositories are synced (**Settings → Git Providers**). `401 invalid signature` means the secret does not match; reconnect the app.
 
-## GitHub shows an error page after you change an installation
+## GitHub shows an error page after you install or change the app
 
-The change itself is saved. The GitHub App lacks the setting that returns you to Tako, which apps created before v0.2.0 do not have. GitHub does not let Tako change it, so set it once:
+The change itself is saved; the account and its repositories show up in **Settings → Git Providers**. GitHub only fails to bring you back to Tako. Apps created with v0.6.5 or older have a Setup URL that can cause this. GitHub does not let Tako change it, so set it once:
 
 1. Open **Settings → Git Providers** in Tako and click **Open app settings**. Without that note, find the app on GitHub under **Settings → Developer settings → GitHub Apps** of the account that owns it.
-2. Under **Post installation**, set the **Setup URL** to `https://<your-console-domain>/settings?tab=git&setup_action=installed`.
+2. Under **Post installation**, set the **Setup URL** to `https://<your-console-domain>/settings`, with nothing after it.
 3. Select **Redirect on update** and save.
-
-Apps created before v0.6.4 while the console was open over plain HTTP, on a host other than `localhost`, need the same step.
 
 ## A service stays unhealthy
 

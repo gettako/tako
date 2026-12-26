@@ -16,6 +16,7 @@ import {
   GitConnectModal,
   GitHubIcon,
 } from "@/components/settings/git-connect-modal"
+import { SETTINGS_SECTION } from "@/components/settings/settings-nav"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { SyncedReposTable } from "@/components/settings/synced-repos-table"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -65,6 +66,7 @@ function installUrl(prov: GitProviderConfig) {
 function dropUrlParams(...names: string[]) {
   const url = new URL(window.location.href)
   for (const name of names) url.searchParams.delete(name)
+  url.hash = SETTINGS_SECTION.GIT
   window.history.replaceState({}, "", url.toString())
 }
 
@@ -417,16 +419,16 @@ export function GitPanel() {
           <div className="flex flex-col items-start justify-between gap-3 border border-border p-3.5 text-xs text-muted-foreground sm:flex-row">
             <div className="min-w-0 space-y-1.5">
               <p className="font-medium text-foreground">
-                GitHub shows an error page after you change an installation?
+                GitHub shows an error page after you install or change this app?
               </p>
               <p>
-                This GitHub App may be missing the setting that brings you back
-                to Tako. Open its settings on GitHub, go to Post installation,
+                The change is saved, but GitHub does not bring you back to Tako.
+                Open the settings of the app on GitHub, go to Post installation,
                 select Redirect on update, and save. The Setup URL there must
                 be:
               </p>
               <code className="block break-all text-foreground">
-                {`${window.location.origin}/settings?tab=git&setup_action=installed`}
+                {`${window.location.origin}/settings`}
               </code>
             </div>
             <div className="flex shrink-0 items-center gap-2">

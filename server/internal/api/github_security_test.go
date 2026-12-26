@@ -422,12 +422,13 @@ func TestProvidersSayWhetherGitHubReturnsAfterAnUpdate(t *testing.T) {
 		t.Errorf("app from the current manifest = %v", p)
 	}
 
-	// An app that was connected before Tako stored this.
+	// An app from v0.6.5 or older: it has the setup URL that strands the operator on GitHub.
 	var stored map[string]any
 	if err := json.Unmarshal([]byte(r.setting("github_app_config")), &stored); err != nil {
 		t.Fatal(err)
 	}
-	delete(stored, "setupOnUpdate")
+	delete(stored, "returnsToSettings")
+	stored["setupOnUpdate"] = true
 	old, _ := json.Marshal(stored)
 	if _, err := r.orch.Queries().SetSetting(context.Background(), db.SetSettingParams{Key: "github_app_config", Value: string(old)}); err != nil {
 		t.Fatal(err)

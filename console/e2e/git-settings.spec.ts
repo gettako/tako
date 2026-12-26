@@ -211,7 +211,7 @@ test("accepts the state it sent to GitHub, once", async ({ page }) => {
   expect(github.calls.filter((call) => call === convert)).toHaveLength(1)
 })
 
-// #399: GitHub adds its own setup_action to the one in the setup URL.
+// #399: an app made before v0.6.6 has a setup_action in its setup URL, and GitHub adds its own.
 test("a new organization shows up on the return from GitHub", async ({
   page,
 }) => {
@@ -245,7 +245,7 @@ test("a new GitHub App is created, installed and changed without a manual step",
     return route.fulfill({
       json: {
         redirect_url: `${base}/settings?tab=git&setup=github`,
-        setup_url: `${base}/settings?tab=git&setup_action=installed`,
+        setup_url: `${base}/settings`,
         setup_on_update: true,
       },
     })
@@ -282,7 +282,7 @@ test("a new GitHub App is created, installed and changed without a manual step",
       }
       return route.fulfill({
         contentType: "text/html",
-        body: `<script>location = ${JSON.stringify(`${manifest.setup_url}&installation_id=1&setup_action=${action}`)}</script>`,
+        body: `<script>location = ${JSON.stringify(`${manifest.setup_url}?installation_id=1&setup_action=${action}`)}</script>`,
       })
     }
     return route.fulfill({ status: 404, body: "stranded on GitHub" })
@@ -291,7 +291,7 @@ test("a new GitHub App is created, installed and changed without a manual step",
     await expect(page.getByText("Repositories are synced")).toBeVisible()
     await expect(account(page, "acme")).toBeVisible()
     await expect(page.getByText("Redirect on update")).toHaveCount(0)
-    expect(page.url()).toContain("/settings?tab=git")
+    await expect(page).toHaveURL(/\/settings(\?tab=git)?#git$/)
   }
 
   await page.goto("/settings#git")
@@ -322,9 +322,7 @@ test("an app that may strand the operator on GitHub says what to change, once", 
   }))
   await page.goto("/settings?tab=git")
   await expect(page.getByText("select Redirect on update")).toBeVisible()
-  await expect(
-    page.getByText(/^http.*\/settings\?tab=git&setup_action=installed$/)
-  ).toBeVisible()
+  await expect(page.getByText(/^http.*\/settings$/)).toBeVisible()
   await expect(
     page.getByRole("link", { name: "Open app settings" })
   ).toHaveAttribute("href", appSettingsUrl)
@@ -335,10 +333,8 @@ test("an app that may strand the operator on GitHub says what to change, once", 
   await expect(page.getByText("select Redirect on update")).toHaveCount(0)
 
   // Coming back from an update proves the setting is on.
-  await page.evaluate(() => localStorage.removeItem("tako_github_return_note"))
-  await page.goto(
-    "/settings?tab=git&setup_action=installed&installation_id=1&setup_action=update"
-  )
+  await page.evaluate(() => localStorage.clear())
+  await page.goto("/settings?installation_id=1&setup_action=update")
   await expect(page.getByText("Repositories are synced")).toBeVisible()
   await expect(page.getByText("select Redirect on update")).toHaveCount(0)
 })

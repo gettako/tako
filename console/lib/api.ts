@@ -12,7 +12,7 @@ export const DEFAULT_PORTS = {
 export const STORAGE_KEYS = {
   NODES_VIEW_MODE: "tako_view_mode_nodes",
   NODES_LAYOUT: "tako_nodes_layout",
-  GITHUB_RETURN_NOTE: "tako_github_return_note",
+  GITHUB_RETURN_NOTE: "tako_github_setup_url_note",
   SETUP_CARD: "tako_setup_card",
   PROJECTS_VIEW_MODE: "tako_view_mode_projects",
   SERVICES_VIEW_MODE: "tako_view_mode_services",

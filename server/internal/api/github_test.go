@@ -51,7 +51,7 @@ func TestGitHubAppAPI(t *testing.T) {
 		if bytes.Contains(rec.Body.Bytes(), []byte(`"slug"`)) {
 			t.Errorf("manifest json must not contain slug field (GitHub App manifest rejects slug)")
 		}
-		if manifest.SetupURL != "https://tako.example.com/settings?tab=git&setup_action=installed" {
+		if manifest.SetupURL != "https://tako.example.com/settings" {
 			t.Errorf("unexpected setup_url %q", manifest.SetupURL)
 		}
 		// Without this GitHub only redirects after the first install; configuring an existing
@@ -69,12 +69,13 @@ func TestGitHubAppAPI(t *testing.T) {
 		}
 	})
 
-	// #399: GitHub returns to Tako after an install and after an update, whatever the origin.
+	// #399: GitHub returns to Tako after an install and after an update, whatever the origin. It adds
+	// setup_action itself; with one already in the setup URL it ended on its own error page.
 	t.Run("Manifest Return Per Origin", func(t *testing.T) {
 		for base, want := range map[string]string{
-			"https://tako.example.com/": "https://tako.example.com/settings?tab=git&setup_action=installed",
-			"http://localhost:3000":     "http://localhost:3000/settings?tab=git&setup_action=installed",
-			"http://203.0.113.7:3000":   "http://203.0.113.7:3000/settings?tab=git&setup_action=installed",
+			"https://tako.example.com/": "https://tako.example.com/settings",
+			"http://localhost:3000":     "http://localhost:3000/settings",
+			"http://203.0.113.7:3000":   "http://203.0.113.7:3000/settings",
 		} {
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/github/manifest?baseUrl="+base, nil))
