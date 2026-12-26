@@ -78,12 +78,13 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
           <div className="relative">
             <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
+              size="sm"
               type="text"
               placeholder="Search..."
               aria-label="Search repositories"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-8 w-44 pr-3 pl-8 text-xs sm:w-56"
+              className="w-44 pr-3 pl-8 sm:w-56"
             />
           </div>
 

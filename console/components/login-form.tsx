@@ -49,8 +49,6 @@ const loginSchema = z.object({
     .min(8, "Password must be at least 8 characters."),
 })
 
-const CONTROL = "h-12 rounded-xl text-[15px] md:text-[15px]"
-
 export function LoginForm({
   className,
   ...props
@@ -196,10 +194,8 @@ export function LoginForm({
                     setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                     setFormError(null)
                   }}
-                  className={cn(
-                    CONTROL,
-                    "text-center font-mono text-base tracking-widest"
-                  )}
+                  size="lg"
+                  className="text-center font-mono tracking-widest"
                   required
                 />
               </Field>
@@ -207,7 +203,8 @@ export function LoginForm({
                 <Button
                   type="submit"
                   disabled={isSubmitting || totpCode.length !== 6}
-                  className={cn(CONTROL, "w-full")}
+                  size="lg"
+                  className="w-full"
                 >
                   {isSubmitting ? (
                     <>
@@ -242,7 +239,7 @@ export function LoginForm({
                   id="email"
                   type="email"
                   autoComplete="email"
-                  className={cn(CONTROL, "px-4")}
+                  size="lg"
                   placeholder="foo@example.com"
                   value={email}
                   onChange={(e) => {
@@ -276,7 +273,8 @@ export function LoginForm({
                     id="password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
-                    className={cn(CONTROL, "pr-12 pl-4")}
+                    size="lg"
+                    className="pr-12"
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value)
@@ -312,7 +310,8 @@ export function LoginForm({
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className={cn(CONTROL, "w-full")}
+                  size="lg"
+                  className="w-full"
                 >
                   {isSubmitting ? (
                     <>
@@ -333,7 +332,8 @@ export function LoginForm({
                   type="button"
                   onClick={handlePasskeyLogin}
                   disabled={isSubmitting || isPasskeyLoading}
-                  className={cn(CONTROL, "w-full")}
+                  size="lg"
+                  className="w-full"
                 >
                   {isPasskeyLoading ? (
                     <CircleNotchIcon className="mr-2 size-4 animate-spin" />

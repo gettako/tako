@@ -562,9 +562,9 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   <Button
                     type="button"
                     variant="destructive"
-                    size="xs"
+                    size="sm"
                     onClick={handleJumpToError}
-                    className="h-7 gap-1 px-2 font-mono text-xs"
+                    className="gap-1 px-2 font-mono text-xs"
                   >
                     <WarningIcon className="size-3" />
                     <span>Jump to Error</span>
@@ -575,11 +575,12 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 <div className="relative w-32 sm:w-40">
                   <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2 size-3 -translate-y-1/2 text-muted-foreground" />
                   <Input
+                    size="sm"
                     value={logSearch}
                     onChange={(e) => setLogSearch(e.target.value)}
                     placeholder="Search..."
                     aria-label="Search logs"
-                    className="h-7 bg-background pl-7 font-mono text-xs placeholder:text-muted-foreground"
+                    className="bg-background pl-7 font-mono"
                   />
                 </div>
 
@@ -606,10 +607,10 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 <Button
                   type="button"
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   onClick={() => setAutoScroll((prev) => !prev)}
                   className={cn(
-                    "h-7 px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground",
+                    "px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground",
                     autoScroll && "border-primary/50 text-primary"
                   )}
                 >
@@ -620,9 +621,9 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 <Button
                   type="button"
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   onClick={handleCopyLogs}
-                  className="h-7 px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                   title={copiedLog ? "Copied logs" : "Copy logs"}
                   aria-label={copiedLog ? "Copied logs" : "Copy logs"}
                 >
@@ -637,9 +638,9 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 <Button
                   type="button"
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   onClick={handleDownloadLogs}
-                  className="h-7 px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                   title="Download log file"
                 >
                   <DownloadSimpleIcon className="size-3" />

@@ -328,9 +328,9 @@ export function UsersPanel() {
                             <Button
                               type="button"
                               variant="ghost"
-                              size="icon"
+                              size="icon-sm"
                               onClick={() => setUserToDelete(user)}
-                              className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                               title="Deactivate user"
                             >
                               <TrashIcon className="size-3.5" />
@@ -475,14 +475,14 @@ export function UsersPanel() {
                   <Input
                     readOnly
                     value={getInviteUrl(generatedInvite.token)}
-                    className="bg-muted/40 font-mono text-xs"
+                    className="bg-muted/40 font-mono"
                   />
                   <Button
                     type="button"
-                    size="sm"
+                    size="md"
                     variant="outline"
                     onClick={() => handleCopyLink("gen", generatedInvite.token)}
-                    className="shrink-0 gap-1.5 text-xs"
+                    className="shrink-0"
                     title={
                       copiedTokenId === "gen"
                         ? "Copied invite link"
@@ -541,7 +541,6 @@ export function UsersPanel() {
                     aria-describedby={
                       errors.inviteEmail ? "invite-email-error" : undefined
                     }
-                    className="text-xs"
                   />
                   <FieldError id="invite-email-error" className="text-xs">
                     {errors.inviteEmail}

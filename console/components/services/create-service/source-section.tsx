@@ -70,7 +70,7 @@ function BranchField({
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
-          className="pl-8 font-mono text-xs"
+          className="pl-8 font-mono"
         />
       </div>
       <FieldError id={errorId} className="text-xs">
@@ -170,7 +170,7 @@ export function SourceSection({
               aria-describedby={
                 errors.dockerImage ? "service-docker-image-error" : undefined
               }
-              className="pl-8 font-mono text-xs"
+              className="pl-8 font-mono"
             />
           </div>
           <FieldError id="service-docker-image-error" className="text-xs">
@@ -244,7 +244,7 @@ export function SourceSection({
                 aria-describedby={
                   errors.publicGitUrl ? "service-git-url-error" : undefined
                 }
-                className="pl-8 font-mono text-xs"
+                className="pl-8 font-mono"
               />
             </div>
             <FieldError id="service-git-url-error" className="text-xs">

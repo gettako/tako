@@ -189,7 +189,7 @@ export function ProfileGeneralTab() {
                   aria-describedby={
                     errors.email ? "operator-email-error" : undefined
                   }
-                  className="font-mono text-xs"
+                  className="font-mono"
                   required
                 />
                 <FieldError id="operator-email-error" className="text-xs">

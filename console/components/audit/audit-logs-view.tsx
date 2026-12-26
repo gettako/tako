@@ -222,7 +222,7 @@ export function AuditLogsView() {
             aria-label="Search the audit log"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 text-xs"
+            className="pl-9"
           />
         </div>
 

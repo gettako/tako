@@ -105,7 +105,7 @@ export function DomainAuthDialog({
                     spellCheck={false}
                     placeholder="Username"
                     aria-label={`Username ${index + 1}`}
-                    className="min-w-0 flex-1 font-mono text-xs"
+                    className="min-w-0 flex-1 font-mono"
                   />
                   <Input
                     type="password"
@@ -119,7 +119,7 @@ export function DomainAuthDialog({
                     autoComplete="new-password"
                     placeholder={stored ? "Keep password" : "Password"}
                     aria-label={`Password ${index + 1}`}
-                    className="min-w-0 flex-1 text-xs"
+                    className="min-w-0 flex-1"
                   />
                   <Button
                     type="button"

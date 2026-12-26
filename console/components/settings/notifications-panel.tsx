@@ -241,7 +241,7 @@ export function NotificationsPanel() {
                   aria-describedby={
                     errors.discordWebhook ? "discord-webhook-error" : undefined
                   }
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
                 <FieldError id="discord-webhook-error" className="text-xs">
                   {errors.discordWebhook}
@@ -266,7 +266,7 @@ export function NotificationsPanel() {
                   aria-describedby={
                     errors.slackWebhook ? "slack-webhook-error" : undefined
                   }
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
                 <FieldError id="slack-webhook-error" className="text-xs">
                   {errors.slackWebhook}
@@ -311,7 +311,7 @@ export function NotificationsPanel() {
                             ? "telegram-bot-token-error"
                             : undefined
                         }
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                       <FieldError
                         id="telegram-bot-token-error"
@@ -337,7 +337,7 @@ export function NotificationsPanel() {
                             ? "telegram-chat-id-error"
                             : undefined
                         }
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                       <FieldError
                         id="telegram-chat-id-error"

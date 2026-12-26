@@ -374,7 +374,7 @@ export function ProfileSecurityTab() {
                       ? "current-password-error"
                       : undefined
                   }
-                  className="pr-9 font-mono text-xs"
+                  className="pr-9 font-mono"
                   required
                 />
                 <button
@@ -417,7 +417,7 @@ export function ProfileSecurityTab() {
                       ? "new-password-error"
                       : undefined
                   }
-                  className="pr-9 font-mono text-xs"
+                  className="pr-9 font-mono"
                   required
                 />
                 <button
@@ -505,7 +505,7 @@ export function ProfileSecurityTab() {
                     ? "confirm-password-error"
                     : undefined
                 }
-                className="font-mono text-xs"
+                className="font-mono"
                 required
               />
               <FieldError id="confirm-password-error" className="text-xs">
@@ -1051,7 +1051,7 @@ export function ProfileSecurityTab() {
                 }}
                 placeholder="123456"
                 maxLength={6}
-                className="font-mono text-xs tracking-widest"
+                className="font-mono tracking-widest"
               />
             </Field>
 
@@ -1068,7 +1068,6 @@ export function ProfileSecurityTab() {
                   setDisableError(null)
                 }}
                 placeholder="Enter current password"
-                className="text-xs"
               />
             </Field>
 

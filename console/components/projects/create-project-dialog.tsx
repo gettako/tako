@@ -176,7 +176,6 @@ export function CreateProjectDialog({
                 aria-describedby={
                   errors.name ? "create-project-name-error" : undefined
                 }
-                className="text-xs"
               />
               <FieldError id="create-project-name-error" className="text-xs">
                 {errors.name}
@@ -197,7 +196,7 @@ export function CreateProjectDialog({
                 aria-describedby={
                   errors.slug ? "create-project-slug-error" : undefined
                 }
-                className="font-mono text-xs"
+                className="font-mono"
               />
               <FieldError id="create-project-slug-error" className="text-xs">
                 {errors.slug}
@@ -219,7 +218,6 @@ export function CreateProjectDialog({
                     ? "create-project-description-error"
                     : undefined
                 }
-                className="text-xs"
               />
               <FieldError
                 id="create-project-description-error"

@@ -171,7 +171,7 @@ export function DeleteProjectDialog({
                   placeholder={project.name}
                   disabled={isDeleting}
                   autoComplete="off"
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
               </div>
 

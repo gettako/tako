@@ -100,7 +100,6 @@ export function EditProjectDialog({
                   clearError("name")
                 }}
                 aria-invalid={Boolean(errors.name)}
-                className="text-xs"
               />
               <FieldError className="text-xs">{errors.name}</FieldError>
             </Field>
@@ -115,7 +114,7 @@ export function EditProjectDialog({
                   setServerError(null)
                 }}
                 aria-invalid={Boolean(errors.slug || serverError)}
-                className="font-mono text-xs"
+                className="font-mono"
               />
               <FieldError className="text-xs">
                 {errors.slug || serverError}
@@ -131,7 +130,6 @@ export function EditProjectDialog({
                   clearError("description")
                 }}
                 aria-invalid={Boolean(errors.description)}
-                className="text-xs"
               />
               <FieldError className="text-xs">{errors.description}</FieldError>
             </Field>

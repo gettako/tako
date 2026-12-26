@@ -157,7 +157,7 @@ export function GitConnectModal({
                 aria-describedby={
                   errors.appName ? "git-app-name-error" : undefined
                 }
-                className="font-mono text-xs"
+                className="font-mono"
               />
               <FieldError id="git-app-name-error" className="text-xs">
                 {errors.appName}
@@ -218,7 +218,7 @@ export function GitConnectModal({
                   aria-describedby={
                     errors.targetOrg ? "git-target-org-error" : undefined
                   }
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
                 <FieldError id="git-target-org-error" className="text-xs">
                   {errors.targetOrg}
