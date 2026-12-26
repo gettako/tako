@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -194,6 +196,111 @@ func TestWorkerTraefikFilesFailClearly(t *testing.T) {
 	for _, name := range []string{"traefik.yml", "web.toml", "web.json"} {
 		if w := do(http.MethodPut, "/"+name, `{"content":"a: 1"}`); w.Code != http.StatusBadRequest {
 			t.Fatalf("saving %s on a worker: %d %s", name, w.Code, w.Body)
+		}
+	}
+}
+
+// #480: a file with broken YAML was stored and written to the node, and the save was reported as done.
+func TestBrokenTraefikYAMLIsNotSaved(t *testing.T) {
+	const good = "http:\n  routers: {}\n"
+	broken := []struct{ name, content, line string }{
+		{"first line", "http: a: b\n", "line 1:"},
+		{"wrong indent", "http:\n  routers: {}\n   services: {}\n", "line 3:"},
+		{"tab", "http:\n\trouters: {}\n", "line 2:"},
+		{"key twice", "http: {}\ntcp: {}\nhttp: {}\n", "line 3:"},
+	}
+	valid := map[string]string{
+		"empty":        "",
+		"comment only": "# later\n",
+		"a template":   "http:\n{{ range $i := until 2 }}\n  a{{ $i }}: b: c\n{{ end }}\n",
+	}
+
+	save := func(t *testing.T, do func(method, path, body string) *httptest.ResponseRecorder, name, content string) *httptest.ResponseRecorder {
+		t.Helper()
+		body, err := json.Marshal(map[string]string{"content": content})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return do(http.MethodPut, "/"+name, string(body))
+	}
+	check := func(t *testing.T, do func(method, path, body string) *httptest.ResponseRecorder, onNode func(name string) string, names ...string) {
+		t.Helper()
+		for _, name := range names {
+			if w := save(t, do, name, good); w.Code != http.StatusOK {
+				t.Fatalf("save of a valid %s = %d %s", name, w.Code, w.Body)
+			}
+			for _, c := range broken {
+				w := save(t, do, name, c.content)
+				if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), c.line) {
+					t.Errorf("%s, %s: got %d %s, want 400 with %q", name, c.name, w.Code, w.Body, c.line)
+				}
+				if got := onNode(name); got != good {
+					t.Fatalf("%s, %s: the file on the node is now %q", name, c.name, got)
+				}
+			}
+		}
+		for what, content := range valid {
+			if w := save(t, do, "mine.yml", content); w.Code != http.StatusOK || onNode("mine.yml") != content {
+				t.Errorf("%s: got %d %s, want it saved", what, w.Code, w.Body)
+			}
+		}
+	}
+
+	t.Run("worker", func(t *testing.T) {
+		files := map[string]string{}
+		_, do := newWorkerFilesTest(t, workerTraefikAgent(files))
+		check(t, do, func(name string) string { return files[name] }, "mine.yml", "mine.yaml")
+	})
+
+	t.Run("master", func(t *testing.T) {
+		previous := consoleTraefikDir
+		consoleTraefikDir = t.TempDir()
+		t.Cleanup(func() { consoleTraefikDir = previous })
+		if err := os.Mkdir(filepath.Join(consoleTraefikDir, "dynamic"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		orch, do := newWorkerFilesTest(t, nil)
+		if _, err := orch.DB().Exec("UPDATE nodes SET role = 'leader'"); err != nil {
+			t.Fatal(err)
+		}
+		check(t, do, func(name string) string {
+			dir := filepath.Join(consoleTraefikDir, "dynamic")
+			if name == "traefik.yml" {
+				dir = consoleTraefikDir
+			}
+			b, err := os.ReadFile(filepath.Join(dir, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return string(b)
+		}, "mine.yml", "tako.yml", "traefik.yml")
+		// Traefik does not run its static file through templates.
+		if w := save(t, do, "traefik.yml", "a{{ 1 }}: b: c\n"); w.Code != http.StatusBadRequest {
+			t.Errorf("a template in traefik.yml = %d %s", w.Code, w.Body)
+		}
+	})
+}
+
+func TestBrokenYAMLLine(t *testing.T) {
+	for _, tc := range []struct {
+		content string
+		want    int
+	}{
+		{"a: b: c\nd: 1\ne: 1\n", 1},
+		{"x: 1\nhttp:\n  a:\n    b: 1\n   c: 2\n  d: 1\ne: 1\n", 5},
+		{"a: 1\n\n\n   b: 1\nc: 1\n", 4},
+		{"a: 1\nb\nc: 1\nd: 1\n", 2},
+		{"a: 1\nb: @x\nc: 1\n", 2},
+		{"a:\n  - x: 1\n   y: 2\nc: 1\n", 3},
+		{"a: 'it's'\nb: 1\nc: 1\n", 1},
+		// Never closed: the line that opens it.
+		{"a: 1\nb: \"x\nc: 1\nd: 1\n", 2},
+		{"http:\n  y: [1, 2\n  z: 1\nq: 1\n", 2},
+		{"a: 1\r\nb: c: d\r\ne: 1\r\n", 2},
+		{"a: [", 1},
+	} {
+		if got := brokenYAMLLine(tc.content); got != tc.want {
+			t.Errorf("%q: line %d, want %d", tc.content, got, tc.want)
 		}
 	}
 }
