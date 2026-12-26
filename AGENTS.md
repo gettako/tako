@@ -20,7 +20,7 @@ To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` a
 - **The create modal asks only for what is mandatory:** type, source, name and node. Everything else is set on the page of the service. (#397)
 - **Simplicity wins over completeness.**
 - **Features are frozen until v1.0.** Only bug fixes, security fixes and stability work go in. Ideas become issues for after v1.0.
-- **v1.0 needs 14 days without a serious bug.** Serious means: data is lost, someone gets access they should not have, a running service goes down, or a node or the cluster cannot be brought back by following the docs. The count started on 2026-12-26, when v0.6.5 was tested live, so v1.0 is 2027-01-09 at the earliest. A serious bug starts it again on the day its fix is tested live; change the dates here.
+- **v1.0 needs 14 days without a serious bug.** Serious means: data is lost, someone gets access they should not have, a running service goes down, or a node or the cluster cannot be brought back by following the docs. A serious bug starts the count again on the day its fix is tested live. The count is stopped now: #489 was found on 2026-12-26. Write the new start date here once its fix is tested live.
 - **The look is frozen too, until v1.0.** Small fixes stay allowed: a border in the wrong color, uneven spacing, a layout that breaks on a phone. No redesign, no new theme, no overhaul of a page.
 
 ## Engineering Standards
