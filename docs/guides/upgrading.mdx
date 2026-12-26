@@ -79,7 +79,7 @@ docker compose up -d
 
 The master's own agent enrolls itself on the first start after the update: the server writes the CA certificate and a token to the bootstrap directory, and the agent picks them up. Expect one or two agent restarts while the two start in order.
 
-Existing agents have no certificate. In the console open **Nodes → Connect node**, copy the new install command and run it on each agent node. It carries a fresh token and the CA fingerprint.
+Existing agents have no certificate. Open each offline node in the console, choose **Actions → Enroll again** and run the command on that node. It carries a fresh token and the CA fingerprint, and the node keeps its services.
 
 ## After you update
 

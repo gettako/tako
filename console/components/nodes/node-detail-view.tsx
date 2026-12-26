@@ -22,6 +22,7 @@ import {
   HardDriveIcon,
   HardDrivesIcon,
   PencilSimpleIcon,
+  PlugsIcon,
   PulseIcon,
   ShieldIcon,
   SignOutIcon,
@@ -35,6 +36,7 @@ import { motion } from "motion/react"
 import { Flag } from "@/components/ui/flag"
 import { EmptyState } from "@/components/ui/empty-state"
 import { DrainNodeDialog } from "@/components/nodes/drain-node-dialog"
+import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
 import {
@@ -138,6 +140,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     if (await confirmAction(options)) await run()
   }
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
+  const [enrollDialogOpen, setEnrollDialogOpen] = React.useState(false)
   const [range, setRange] = React.useState<TimeRange>("1h")
   const [locationDialogOpen, setLocationDialogOpen] = React.useState(false)
   const [drainDialogOpen, setDrainDialogOpen] = React.useState(false)
@@ -426,6 +429,15 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   <ArrowCircleUpIcon className="size-3.5 text-muted-foreground" />
                   <span>Update agent</span>
                 </DropdownMenuItem>
+                {!isMaster && !isOnline && (
+                  <DropdownMenuItem
+                    onClick={() => setEnrollDialogOpen(true)}
+                    className="gap-2 text-xs"
+                  >
+                    <PlugsIcon className="size-3.5 text-muted-foreground" />
+                    <span>Enroll again</span>
+                  </DropdownMenuItem>
+                )}
                 {!isMaster && (
                   <>
                     <DropdownMenuSeparator />
@@ -828,6 +840,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         open={drainDialogOpen}
         onOpenChange={setDrainDialogOpen}
         onDrained={refreshNodes}
+      />
+
+      <AddNodeDialog
+        node={node}
+        open={enrollDialogOpen}
+        onOpenChange={setEnrollDialogOpen}
       />
 
       <DeleteNodeDialog

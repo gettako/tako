@@ -31,7 +31,7 @@ The master marks a node offline after about 15 seconds without a heartbeat. Runn
 
 The agent has no certificate and no fingerprint to enroll with.
 
-- **On an agent node:** run the install command from **Nodes → Connect node** again. It includes `--ca-fingerprint`.
+- **On an agent node:** open the node in the console, choose **Actions → Enroll again** and run the command. It includes `--ca-fingerprint`.
 - **On the master after updating from an older install:** the agent should enroll itself from the bootstrap directory. Restart the stack (`cd /opt/tako && docker compose up -d`) so the server writes the token first, and check that the server and agent share `/etc/tako/traefik/dynamic`.
 
 ## Enrollment fails
