@@ -38,6 +38,10 @@ import { auditLogsToCsv, getAllAuditLogs } from "@/services/audit.service"
 import { cn } from "@/lib/utils"
 import { AuditLogEntry } from "@/types/platform"
 
+// The line of the search field beside the filters.
+const FILTER_BORDER =
+  "border-border aria-expanded:border-ring dark:border-border dark:aria-expanded:border-ring"
+
 export function AuditLogsView() {
   const [searchQuery, setSearchQuery] = React.useState("")
   const [selectedCategory, setSelectedCategory] = React.useState("all")
@@ -222,7 +226,7 @@ export function AuditLogsView() {
             aria-label="Search the audit log"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            className="border-border pl-9"
           />
         </div>
 
@@ -232,6 +236,7 @@ export function AuditLogsView() {
           onChange={(val) => setSelectedCategory(val)}
           options={categoryOptions}
           placeholder="Filter category..."
+          triggerClassName={FILTER_BORDER}
         />
 
         {/* Actor Type */}
@@ -240,6 +245,7 @@ export function AuditLogsView() {
           onChange={(val) => setSelectedActorType(val)}
           options={actorTypeOptions}
           placeholder="Filter actor..."
+          triggerClassName={FILTER_BORDER}
         />
 
         {/* Status */}
@@ -248,6 +254,7 @@ export function AuditLogsView() {
           onChange={(val) => setSelectedStatus(val)}
           options={statusOptions}
           placeholder="Filter status..."
+          triggerClassName={FILTER_BORDER}
         />
       </div>
 

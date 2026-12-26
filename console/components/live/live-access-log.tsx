@@ -253,7 +253,7 @@ export function LiveAccessLog({
               aria-label="Search requests"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 max-md:h-11"
+              className="border-border pl-8 max-md:h-11"
             />
           </div>
 

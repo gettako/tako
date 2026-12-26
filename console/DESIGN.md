@@ -277,6 +277,7 @@ Four things move by themselves:
 - **Timeline:** a dot with a halo in the status color, a line down to the next event, then title, detail and time.
 - **Toast:** says what a write did, after the server has answered. Errors stay beside their form.
 - **Tooltip:** every `title` attribute is drawn as a tooltip of the console.
+- **Search and filters:** a search field has the thin line of a card, also in the header, and so do the filters beside it. The fields of a form keep the stronger line.
 - **Focus:** 1px, never a thick ring. A field darkens its border, a button gets a 1px outline just outside it. The search field inside a dropdown shows only the text cursor.
 
 ## Do's and Don'ts

@@ -197,7 +197,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
               aria-label="Search logs"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="w-full border-border/70 bg-background/80 pr-6 pl-6.5 font-mono text-foreground sm:w-44"
+              className="w-full border-border bg-background/80 pr-6 pl-6.5 font-mono text-foreground sm:w-44"
             />
             {searchQuery && (
               <button

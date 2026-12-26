@@ -580,7 +580,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                     onChange={(e) => setLogSearch(e.target.value)}
                     placeholder="Search..."
                     aria-label="Search logs"
-                    className="bg-background pl-7 font-mono"
+                    className="border-border bg-background pl-7 font-mono"
                   />
                 </div>
 

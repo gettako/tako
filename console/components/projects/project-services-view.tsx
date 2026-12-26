@@ -338,7 +338,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
             aria-label="Search services"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            className="border-border pl-9"
           />
         </div>
 

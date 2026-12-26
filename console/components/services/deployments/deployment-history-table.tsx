@@ -113,7 +113,7 @@ export function DeploymentHistoryTable({
               aria-label="Search deployments"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8"
+              className="border-border pl-8"
             />
           </div>
           <SearchableSelect
