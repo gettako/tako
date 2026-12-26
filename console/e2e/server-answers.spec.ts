@@ -105,30 +105,6 @@ test("the dashboard does not fetch users, snapshots or passkeys", async ({
   ).toEqual([])
 })
 
-// #327: the answer names the nodes that refused.
-test("a Traefik update some nodes refused is not shown as started", async ({
-  page,
-}) => {
-  await mockApi(page)
-  const message = "Traefik update accepted by 1 of 2 nodes, not by worker-a"
-  await answerOn(page, "POST", "**/api/v1/system/update", {
-    success: false,
-    message,
-    updatedComponents: ["traefik"],
-    nodes: [
-      { nodeId: "node-1", nodeName: "tako-master", ok: true },
-      { nodeId: "node-2", nodeName: "worker-a", ok: false, error: "offline" },
-    ],
-  })
-  await page.goto("/settings")
-  await page.getByRole("button", { name: "Update Tako" }).click()
-  const dialog = page.getByRole("dialog")
-  await dialog.getByRole("button", { name: /^Traefik/ }).click()
-  await dialog.getByRole("button", { name: "Start Update" }).click()
-  await expect(dialog.getByRole("alert").getByText(message)).toBeVisible()
-  await expect(dialog.getByText("Update started")).toHaveCount(0)
-})
-
 // #339: one channel that worked hid the ones that did not.
 test("the notification test names each channel that failed", async ({
   page,

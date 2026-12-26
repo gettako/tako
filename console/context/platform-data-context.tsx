@@ -35,7 +35,6 @@ import {
   disconnectGitProvider as serviceDisconnectGitProvider,
   getSystemVersion,
   checkSystemVersion as serviceCheckSystemVersion,
-  updateSystem as serviceUpdateSystem,
   testNotifications,
 } from "@/services/settings.service"
 import {
@@ -213,7 +212,6 @@ interface PlatformDataContextType {
 
   systemVersion: ApiSystemVersion | null
   checkSystemVersion: () => Promise<void>
-  updateSystem: (target: string) => Promise<void>
 }
 
 const DEFAULT_SETTINGS: PlatformSettings = {
@@ -1300,14 +1298,6 @@ export function PlatformDataProvider({
     await refreshSettings()
   }, [refreshSettings])
 
-  const updateSystem = React.useCallback(
-    async (target: string) => {
-      await serviceUpdateSystem(target)
-      await Promise.allSettled([refreshSystemVersion(), refreshNodes()])
-    },
-    [refreshSystemVersion, refreshNodes]
-  )
-
   const value = React.useMemo<PlatformDataContextType>(
     () => ({
       status,
@@ -1351,7 +1341,6 @@ export function PlatformDataProvider({
       sessions,
       systemVersion,
       checkSystemVersion,
-      updateSystem,
       testNotifications,
     }),
     [
@@ -1396,7 +1385,6 @@ export function PlatformDataProvider({
       sessions,
       systemVersion,
       checkSystemVersion,
-      updateSystem,
     ]
   )
 

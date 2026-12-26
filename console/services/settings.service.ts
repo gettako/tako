@@ -245,16 +245,6 @@ export async function checkSystemVersion(): Promise<ApiSystemVersion> {
   return apiPost<ApiSystemVersion>("/system/version/check", {})
 }
 
-export async function updateSystem(target: string): Promise<void> {
-  const res = await withDeployDrain((force) =>
-    apiPost<{ success: boolean; message: string }>("/system/update", {
-      target,
-      force,
-    })
-  )
-  if (!res.success) throw new Error(res.message)
-}
-
 export async function getOtaRun(): Promise<ApiOtaRun | null> {
   const res = await apiGet<{ run: ApiOtaRun | null }>("/system/ota")
   return res.run
