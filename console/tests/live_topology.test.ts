@@ -4,6 +4,7 @@ import {
   getNodeGeo,
   isInternalTraffic,
   pulseSeconds,
+  spreadNodes,
 } from "@/lib/node-geo"
 import { ClusterNode } from "@/types/platform"
 
@@ -139,5 +140,44 @@ describe("Live topology geometry and traffic filtering", () => {
     expect(next).toBeGreaterThan(5)
     expect(near).toBeGreaterThan(next)
     expect(far).toBeGreaterThan(near)
+  })
+
+  it("keeps nodes of the same place apart, wherever they are in the list", () => {
+    const at = (id: string, lat: number, lng: number): ClusterNode => ({
+      ...masterNode,
+      id,
+      location: { ...masterNode.location, lat, lng },
+    })
+    const nodes = [
+      at("sg-1", 1.35, 103.82),
+      at("sg-2", 1.35, 103.82),
+      at("sg-3", 1.35, 103.82),
+      at("id-1", -0.79, 113.92),
+      at("id-2", -0.79, 113.92),
+      at("fr-1", 48.97, 8.18),
+    ]
+    const spread = spreadNodes(nodes)
+    expect(spread).toHaveLength(6)
+    for (const a of spread) {
+      for (const b of spread) {
+        if (a === b) continue
+        expect(
+          Math.hypot(a.geo.pinX - b.geo.pinX, a.geo.pinY - b.geo.pinY)
+        ).toBeGreaterThan(2.5)
+      }
+      const own = getNodeGeo(a.node)!
+      expect(
+        Math.hypot(a.geo.pinX - own.pinX, a.geo.pinY - own.pinY)
+      ).toBeLessThan(2.5)
+      expect(a.geo.lat).toBe(own.lat)
+    }
+    const alone = spread.find((s) => s.node.id === "fr-1")!
+    expect(alone.geo).toEqual(getNodeGeo(alone.node)!)
+
+    const places = (list: ClusterNode[]) =>
+      Object.fromEntries(
+        spreadNodes(list).map((s) => [s.node.id, s.geo.percentX])
+      )
+    expect(places(nodes.toReversed())).toEqual(places(nodes))
   })
 })

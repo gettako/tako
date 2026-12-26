@@ -12,6 +12,7 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 ### Fixed
 - **A worker that lost its certificate or its state can be brought back.** The install command was refused because the worker's own Traefik uses ports 80 and 443, and with a token from **Connect node** the machine came back as a new node: its services kept running but could no longer be deployed or moved. **Enroll again** in the actions of an offline worker now gives a command that brings back the same node with its services. If a worker already came back twice, the guide says how to put that right. (#489)
 - The page of a node shows that it went offline or came back without reloading the page. (#489)
+- **The Live map shows every node when several are in the same place.** Nodes of one country without a city of their own covered each other, so five nodes looked like two. They are now next to each other; their saved location does not change.
 
 ## [0.6.5] - 2026-12-26
 
