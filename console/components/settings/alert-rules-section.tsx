@@ -118,7 +118,7 @@ export function AlertRulesSection({
 
       {data ? (
         <form onSubmit={handleSave} className="space-y-4">
-          <ul className="divide-y divide-border border-y border-border">
+          <ul className="-mt-3 divide-y divide-border border-b border-border">
             {rules.map((rule) => (
               <li
                 key={rule.id}

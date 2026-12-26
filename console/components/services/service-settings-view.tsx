@@ -48,6 +48,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
+import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
 import { DomainAuthDialog } from "@/components/services/domain-auth-dialog"
@@ -894,14 +895,10 @@ export function ServiceSettingsView({
           {/* Panel 1: General Settings */}
           {activeSection === "general" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
-              <div className="border-b border-border pb-4">
-                <h2 className="text-sm font-semibold text-foreground">
-                  General Service Settings
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Service name, container registry, and deploy triggers.
-                </p>
-              </div>
+              <SettingsSectionHeader
+                title="General Service Settings"
+                description="Service name, container registry, and deploy triggers."
+              />
 
               <FieldGroup className="gap-4">
                 <Field>
@@ -1142,15 +1139,28 @@ export function ServiceSettingsView({
           {/* Panel 2: Domains & Routing */}
           {activeSection === "domains" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
-              <div className="border-b border-border pb-4">
-                <h2 className="text-sm font-semibold text-foreground">
-                  Domains & routing
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Manage hostnames, public and internal paths, entrypoints, and
-                  TLS termination.
-                </p>
-              </div>
+              <SettingsSectionHeader
+                title="Domains & routing"
+                description="Manage hostnames, public and internal paths, entrypoints, and TLS termination."
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAddDomainDialogOpen(true)}
+                    disabled={blocksNewDomains(targetNode)}
+                    title={
+                      blocksNewDomains(targetNode)
+                        ? NO_INGRESS_REASON
+                        : undefined
+                    }
+                    className="gap-1.5 text-xs"
+                  >
+                    <PlusIcon className="size-3.5" />
+                    <span>Add Domain</span>
+                  </Button>
+                }
+              />
 
               {targetNode && domainsNotRouted(targetNode) && (
                 <output className="flex items-start gap-2 border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
@@ -1165,32 +1175,6 @@ export function ServiceSettingsView({
 
               {/* Domains List */}
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-foreground">
-                      Configured Domains &amp; Routes
-                    </span>
-                    <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-                      {domains.length}
-                    </span>
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => setAddDomainDialogOpen(true)}
-                    disabled={blocksNewDomains(targetNode)}
-                    title={
-                      blocksNewDomains(targetNode)
-                        ? NO_INGRESS_REASON
-                        : undefined
-                    }
-                    className="gap-1.5 text-xs"
-                  >
-                    <PlusIcon className="size-3.5" />
-                    <span>Add Domain</span>
-                  </Button>
-                </div>
-
                 {domainDns && (
                   <output
                     className={cn(
@@ -1343,14 +1327,10 @@ export function ServiceSettingsView({
           {/* Panel 3: Compute & Resources (Spec CPU & RAM per container) */}
           {activeSection === "specs" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
-              <div className="border-b border-border pb-4">
-                <h2 className="text-sm font-semibold text-foreground">
-                  CPU and memory per container
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Configure hard CPU and memory limits and the replica count.
-                </p>
-              </div>
+              <SettingsSectionHeader
+                title="CPU and memory per container"
+                description="Configure hard CPU and memory limits and the replica count."
+              />
 
               <div className="space-y-5">
                 {/* CPU Limits */}
@@ -1541,41 +1521,37 @@ export function ServiceSettingsView({
           {/* Panel 4: Environment Variables */}
           {activeSection === "env" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
-              <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-sm font-semibold text-foreground">
-                    Environment Variables
-                  </h2>
-                </div>
-
-                {/* Mode switch */}
-                <div className="flex gap-0.5 font-mono text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setEnvMode("kv")}
-                    className={cn(
-                      "px-3 py-1 transition-colors",
-                      envMode === "kv"
-                        ? "bg-card font-semibold text-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    Key-Value
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEnvMode("raw")}
-                    className={cn(
-                      "px-3 py-1 transition-colors",
-                      envMode === "raw"
-                        ? "bg-card font-semibold text-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    Raw .env
-                  </button>
-                </div>
-              </div>
+              <SettingsSectionHeader
+                title="Environment Variables"
+                action={
+                  <div className="flex gap-0.5 font-mono text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setEnvMode("kv")}
+                      className={cn(
+                        "px-3 py-1 transition-colors",
+                        envMode === "kv"
+                          ? "bg-card font-semibold text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      Key-Value
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEnvMode("raw")}
+                      className={cn(
+                        "px-3 py-1 transition-colors",
+                        envMode === "raw"
+                          ? "bg-card font-semibold text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      Raw .env
+                    </button>
+                  </div>
+                }
+              />
 
               {envMode === "kv" ? (
                 <div className="space-y-3">
@@ -1720,38 +1696,33 @@ export function ServiceSettingsView({
           {/* Panel 4b: Storage & Persistent Volumes */}
           {activeSection === "volumes" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
-              <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-sm font-semibold text-foreground">
-                    Storage & Persistent Volumes
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Configure named Docker volumes and host bind mounts that
-                    persist data across container redeployments.
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setVolumesError(null)
-                    setVolumes((prev) => [
-                      ...prev,
-                      {
-                        type: "volume",
-                        source: "",
-                        target: "",
-                        readOnly: false,
-                      },
-                    ])
-                  }}
-                  className="gap-1.5 font-mono text-xs"
-                >
-                  <PlusIcon className="size-3.5" />
-                  <span>Add Volume</span>
-                </Button>
-              </div>
+              <SettingsSectionHeader
+                title="Storage & Persistent Volumes"
+                description="Configure named Docker volumes and host bind mounts that persist data across container redeployments."
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setVolumesError(null)
+                      setVolumes((prev) => [
+                        ...prev,
+                        {
+                          type: "volume",
+                          source: "",
+                          target: "",
+                          readOnly: false,
+                        },
+                      ])
+                    }}
+                    className="gap-1.5 text-xs"
+                  >
+                    <PlusIcon className="size-3.5" />
+                    <span>Add Volume</span>
+                  </Button>
+                }
+              />
 
               {volumesError && (
                 <div
@@ -1906,15 +1877,10 @@ export function ServiceSettingsView({
           {/* Panel 5: Networking & Ports */}
           {activeSection === "networking" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
-              <div className="border-b border-border pb-4">
-                <h2 className="text-sm font-semibold text-foreground">
-                  Networking & Port Mappings
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Configure container port ingress forwarding and network
-                  isolation.
-                </p>
-              </div>
+              <SettingsSectionHeader
+                title="Networking & Port Mappings"
+                description="Configure container port ingress forwarding and network isolation."
+              />
 
               {!service.databaseType && (
                 <form
@@ -2083,14 +2049,10 @@ export function ServiceSettingsView({
           {/* Panel 6: Health Checks */}
           {activeSection === "health" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
-              <div className="border-b border-border pb-4">
-                <h2 className="text-sm font-semibold text-foreground">
-                  Container Health Check Probes
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Define HTTP or TCP health checks run by the agent on the node.
-                </p>
-              </div>
+              <SettingsSectionHeader
+                title="Container Health Check Probes"
+                description="Define HTTP or TCP health checks run by the agent on the node."
+              />
 
               <div className="flex items-center justify-between text-xs">
                 <div>
@@ -2249,29 +2211,25 @@ export function ServiceSettingsView({
 
           {/* Panel: Backups & S3 Storage (Table & Modal Workflow) */}
           {activeSection === "backups" && (
-            <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-sm font-semibold text-foreground">
-                    Database & Container Backups
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Database dumps to S3 or local disk, on a schedule or when
-                    you press Run.
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  // Saving replaces the whole list, so it needs the list first.
-                  disabled={!initialBackupConfigs}
-                  onClick={handleOpenAddBackupModal}
-                  className="gap-1.5 self-start text-xs sm:self-auto"
-                >
-                  <PlusIcon className="size-3.5" />
-                  <span>Add Backup Plan</span>
-                </Button>
-              </div>
+            <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
+              <SettingsSectionHeader
+                title="Database & Container Backups"
+                description="Database dumps to S3 or local disk, on a schedule or when you press Run."
+                action={
+                  <Button
+                    type="button"
+                    size="sm"
+                    // Saving replaces the whole list, so it needs the list first.
+                    disabled={!initialBackupConfigs}
+                    onClick={handleOpenAddBackupModal}
+                    variant="outline"
+                    className="gap-1.5 text-xs"
+                  >
+                    <PlusIcon className="size-3.5" />
+                    <span>Add Backup Plan</span>
+                  </Button>
+                }
+              />
 
               {backupMessage && (
                 <div
@@ -2321,7 +2279,10 @@ export function ServiceSettingsView({
                   </Button>
                 </div>
               ) : (
-                <div className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6">
+                <div
+                  data-slot="panel-table"
+                  className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6"
+                >
                   <div className="overflow-x-auto">
                     <table className="table-bleed w-full text-left text-xs whitespace-nowrap">
                       <thead className="border-b border-border tk-label text-muted-foreground">
@@ -2471,14 +2432,11 @@ export function ServiceSettingsView({
           {/* Panel 7: Danger Zone */}
           {activeSection === "danger" && (
             <div className="tk-enter space-y-6 border border-destructive/40 bg-card p-5 sm:p-6">
-              <div className="border-b border-destructive/30 pb-4">
-                <h2 className="text-sm font-semibold text-destructive">
-                  Danger Zone
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Irreversible operations. Proceed with extreme caution.
-                </p>
-              </div>
+              <SettingsSectionHeader
+                title="Danger Zone"
+                description="Irreversible operations. Proceed with extreme caution."
+                className="border-destructive/30 [&_h2]:text-destructive"
+              />
 
               <div className="space-y-4">
                 <div className="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-center sm:justify-between">

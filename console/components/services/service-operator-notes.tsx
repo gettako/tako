@@ -8,6 +8,7 @@ import {
   PushPinSlashIcon,
 } from "@phosphor-icons/react"
 
+import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useUpdateServiceOps } from "@/hooks/use-services"
@@ -49,33 +50,28 @@ export function ServiceOperatorNotes({ service }: { service: ProjectService }) {
   const pinned = !!service.pinned
 
   return (
-    <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
-        <div>
-          <h2 className="text-sm font-semibold text-foreground">
-            Pin and notes
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            A pinned service stays at the top of its lists. The note is for
-            warnings other users should see before touching this service.
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="shrink-0 gap-1.5 text-xs"
-          disabled={ops.isPending}
-          onClick={() => run({ pinned: !pinned })}
-        >
-          {pinned ? (
-            <PushPinSlashIcon className="size-3.5" />
-          ) : (
-            <PushPinIcon className="size-3.5" />
-          )}
-          {pinned ? "Unpin" : "Pin to top"}
-        </Button>
-      </div>
+    <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
+      <SettingsSectionHeader
+        title="Pin and notes"
+        description="A pinned service stays at the top of its lists. The note is for warnings other users should see before touching this service."
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1.5 text-xs"
+            disabled={ops.isPending}
+            onClick={() => run({ pinned: !pinned })}
+          >
+            {pinned ? (
+              <PushPinSlashIcon className="size-3.5" />
+            ) : (
+              <PushPinIcon className="size-3.5" />
+            )}
+            {pinned ? "Unpin" : "Pin to top"}
+          </Button>
+        }
+      />
 
       <Textarea
         value={notes}

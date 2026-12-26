@@ -324,7 +324,10 @@ export function GitPanel() {
                     target="_blank"
                     rel="noreferrer"
                     title="Install the GitHub App on another account or organization"
-                    className={cn(buttonVariants({ size: "sm" }), "text-xs")}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "text-xs"
+                    )}
                   >
                     <PlusIcon className="size-3.5" />
                     Add account
@@ -366,6 +369,7 @@ export function GitPanel() {
               ) : (
                 <Button
                   type="button"
+                  variant="outline"
                   size="sm"
                   onClick={() => setConnectModalOpen(true)}
                   className="gap-1.5 text-xs"
@@ -379,10 +383,7 @@ export function GitPanel() {
         />
 
         {gitProviders.length > 0 && (
-          <ul
-            aria-label="Accounts"
-            className="divide-y divide-border border-t border-border"
-          >
+          <ul aria-label="Accounts" className="-mt-5 divide-y divide-border">
             {gitProviders.map((prov) => (
               <li
                 key={prov.id}
