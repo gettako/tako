@@ -47,6 +47,12 @@ test.describe("Watch paths, tag triggers, and skipped deployments (#30)", () => 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
     await page.getByRole("button", { name: /^Service Settings$/i }).click()
 
+    // #494: the example must not read like saved paths.
+    await expect(page.getByLabel(/Watch Paths/i)).toHaveValue("")
+    await expect(page.getByLabel(/Watch Paths/i)).toHaveAttribute(
+      "placeholder",
+      /^e\.g\. /
+    )
     await page.getByLabel(/Watch Paths/i).fill("apps/web/**, packages/ui/**")
 
     await Promise.all([
