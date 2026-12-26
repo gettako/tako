@@ -1,8 +1,19 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./themes/madako.css";
+@import "./themes/slate.css";
 
 @custom-variant dark (&:is(.dark *));
+
+/* Not inline, so that a theme can change them. */
+@theme {
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 16px;
+}
 
 @theme inline {
   --font-heading: var(--font-sans);
@@ -40,11 +51,6 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-2xl: 16px;
   --shadow-sm: none;
   --shadow-lg: 0 16px 40px -12px rgb(0 0 0 / 24%);
 }
@@ -107,49 +113,6 @@
   --tk-frame-active: #1f2a40;
   --tk-frame-hover: #1f2a40;
   --tk-branch: #e8805f;
-}
-
-/* The Cream and Madako themes of the brand: white cards on warm cream, and octopus brown. */
-:root[data-palette="madako"] {
-  --tk-page: #f3eee9;
-  --tk-strip: #f3eee9;
-  --tk-panel: #ffffff;
-  --tk-panel-frame: #f3eee9;
-  --tk-surface: #e9e4df;
-  --tk-primary-tint: #e9e4df;
-  --tk-line: #dccfc8;
-  --tk-fg: #2b1714;
-  --tk-fg-muted: #6b5a55;
-  --tk-line-strong: #857169;
-  --tk-primary: #4a2420;
-  --tk-ring: #4a2420;
-  --tk-frame: #f3eee9;
-  --tk-frame-active: #ffffff;
-  --tk-frame-hover: #e9e4df;
-}
-
-.dark[data-palette="madako"] {
-  --tk-page: #2b1714;
-  --tk-strip: #2b1714;
-  --tk-panel: #3a221d;
-  --tk-panel-frame: #2b1714;
-  --tk-surface: #472c26;
-  --tk-primary-tint: #472c26;
-  --tk-line: #5a3b33;
-  --tk-fg: #f4e7e1;
-  --tk-fg-muted: #c9b3ab;
-  --tk-float: #3a221d;
-  --tk-chip: #5a3b33;
-  --tk-line-strong: #a08579;
-  --tk-primary: #f4e7e1;
-  --tk-on-primary: #2b1714;
-  --tk-ring: #f4e7e1;
-  --tk-ok: #7cc19e;
-  --tk-danger: #ff8f85;
-  --tk-on-danger: #2b1714;
-  --tk-frame: #2b1714;
-  --tk-frame-active: #472c26;
-  --tk-frame-hover: #3a221d;
 }
 
 :root,
@@ -663,12 +626,6 @@ table .text-sm {
       transparent 1px
     )
     0 0 / 12px 12px var(--tk-primary-tint);
-}
-
-[data-palette="madako"] .tk-sketch {
-  --tk-sketch-1: #e9e4df;
-  --tk-sketch-2: #dccfc8;
-  --tk-sketch-3: #c9b3ab;
 }
 
 /* Metrics side by side, cut apart by a line at any number of columns. */
