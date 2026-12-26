@@ -18,14 +18,14 @@ a mocked API do not count. What passed, with dates and evidence, is in
 
 | Area | What is left | Issue |
 |---|---|---|
-| Nodes | Enrolling a worker again after its state or certificate is lost: failed on 2026-12-26, retest after the fix | #489 |
+| Nodes | Enrolling a worker again with a released version: passed on a local cluster with the code of the fix | #489 |
 | Nodes | Removing a worker with uninstall: the node and its routes are gone | |
 | Nodes | A host reboot with the current agent | |
 | Nodes | An ARM64 worker, and an IPv6-only or dual-stack host | |
 | Certificates | A site certificate close to expiry, and recovery after ACME failed | |
 | Updates | Updating a stable cluster from the console to a newer release | #130 |
 | Updates | Rolling back an update by hand | |
-| Traefik | Going from `--no-traefik` to `--enable-traefik` on a live host | |
+| Traefik | Moving HTTPS routes and their certificates from another Traefik to a worker; plain HTTP passed on a local cluster | |
 | Deployments | A rollback that fails itself, and a failed deployment with auto-rollback off | #408 |
 | Deployments | Two overlapping deployments, and the stop after 15 minutes | #253 |
 | Deployments | A full disk during a build: it is reported and other services keep running | |
@@ -49,6 +49,7 @@ The API or the browser tests passed; the console was not used against a cluster.
 | Deployments | Loading and error states, and the log of a running and a failed one on a phone | #427, #487 |
 | Nodes | Actions with their confirmations, and the topology | #394, #164 |
 | Live | Access log filter | #414 |
+| Live | Several nodes in one country next to each other on the map | |
 | Traefik editor | Dialogs for changed, broken and deleted files | #426 |
 | Settings | Audit export, Git accounts, and the last admin staying an admin | #424 |
 | Dashboard | Requests that an idle tab still sends | #428, #470 |

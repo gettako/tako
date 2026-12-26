@@ -7,7 +7,23 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest partial pass: 2026-12-26, v0.6.5 on a local three-node cluster in
+Latest partial pass: 2026-12-26, the fix of #489 before its release, on the
+local three-node cluster in Incus. The console and the installer came from the
+branch, the agents were v0.6.5. Not a production cluster.
+
+- ✅ A worker that lost its enrollment was brought back with **Enroll again** in
+  the console: the same node, its service healthy, and a new deployment live.
+  The dialog showed the node as online again by itself (#489)
+- ✅ The command for a worker, run on the master, was refused and changed
+  nothing there (#489)
+- ✅ A worker went from `--no-traefik` to `--enable-traefik` with two apps that
+  ran behind another Traefik, one routed by labels and one by a file. Both
+  answered through Tako's Traefik 13 seconds after the old one stopped
+- ⚠️ In a first try the containers joined `tako-network` while the old Traefik
+  still ran: it lost the route set by labels. The guide has the other order
+- ⬜ Only plain HTTP: no certificate was requested or moved
+
+Previous partial pass: 2026-12-26, v0.6.5 on a local three-node cluster in
 Incus, updated from a source install of 2026-12-16 that predates agent
 certificates. Not a production cluster; checked through the API and on
 the nodes, not in a browser.
