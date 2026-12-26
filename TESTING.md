@@ -48,10 +48,18 @@ Not tested live either, from the audit follow-up: a cluster restore
 that keeps the current nodes and brings every table back (#462,
 #463), a cron run while the node is not connected (#468; no run fell
 in a disconnect during the OTA below, every recorded success had its
-line in the file), the console without its unused requests in a
-browser network tab (#470), and the password field appearing in the
-console profile page (#465; the session behaviour passed through the
-API). The reason shown in the console for a refused start during a
+line in the file), and the console without its unused requests in a
+browser network tab (#470; checked in a browser 2026-12-26: the
+dashboard reloaded and left idle for 120 seconds kept updating live,
+and Settings users/backups/registries/git, Profile security/sessions,
+Nodes and a production service page all showed their data, but the
+browser did not expose the Network request list, so whether the
+dashboard still requests users, snapshots or passkeys stays unproven).
+The password field appearing in the console profile page passed in
+that same browser check (#465: editing the email field without saving
+showed the Current password field with its helper text, reverting the
+field hid it again; the session behaviour had already passed through
+the API). The reason shown in the console for a refused start during a
 volume restore was also not clicked through (#466; the API refusal
 passed).
 Latest partial pass: 2026-12-26, the audit follow-up fixes (#465,
