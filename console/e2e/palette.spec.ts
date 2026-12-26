@@ -61,3 +61,31 @@ test("an unknown saved theme falls back to the default", async ({ page }) => {
     page.getByRole("radio", { name: "Paper and Night" })
   ).toBeChecked()
 })
+
+test("Slate has its own shapes, from the stylesheet alone", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  await page.goto("/profile")
+  const sidebar = page.locator("aside.tk-frame")
+  const main = page.locator("main")
+  const tab = page.getByRole("button", { name: "General Profile" })
+  const flat = await sidebar.evaluate(
+    (e) => getComputedStyle(e).backgroundImage
+  )
+  expect(flat).toBe("none")
+
+  await page.getByRole("radio", { name: "Slate" }).check()
+  await page.reload()
+  await expect(page.getByRole("radio", { name: "Slate" })).toBeChecked()
+  await expect(main).toHaveCSS("background-color", "rgb(237, 240, 243)")
+  await expect(sidebar).toHaveCSS("background-color", "rgb(29, 41, 61)")
+  await expect(sidebar.getByLabel("Tako", { exact: true })).toHaveCSS(
+    "color",
+    "rgb(244, 231, 225)"
+  )
+  await expect(tab.getByText("General Profile")).toHaveCSS(
+    "color",
+    "rgb(49, 65, 88)"
+  )
+})

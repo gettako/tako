@@ -247,18 +247,19 @@ Dials: ENERGY 2, RHYTHM 2, MOTION 1.
 
 ## Colors
 
-There are two palettes, each with a light and a dark theme. A user picks one on the profile page; the browser keeps it. Light or dark follows the system until the toggle in the header is used.
+There are three palettes, each with a light and a dark theme. A user picks one on the profile page; the browser keeps it. Light or dark follows the system until the toggle in the header is used.
 
 - **Paper and Night:** the default. White, and the Night page of the brand, with slate for text and buttons.
 - **Cream and Madako:** the warm pair of the brand, with maroon for text and buttons. Here a card is one step lighter than the page.
+- **Slate:** the first look of the console, in the style of Midone. A dark slate frame holds a rounded sheet, panels have a tinted frame and a soft shadow, and the open tab is a raised pill. The rest of this document describes the other two.
 
-A new color is a token in `globals.css` with a value in all four themes. A color written in a component does not follow the palette.
+A palette is CSS only: the default is in `globals.css`, each other one in its own file in `app/themes`, and its name and preview in `lib/palette.ts`. A component never asks which palette is on. A color written in a component does not follow the palette, so use a token.
 
 Rust belongs to the logo, the line in the navigation and the map of the sign-in page. The logo is a maroon arch with two rust arms; on dark surfaces the arch turns cream and the rust lighter. The primary color is close to the text color, so a text link is always underlined.
 
 Green, yellow and red mean ok, warning and danger, and nothing else. An operator has to see a failed service at a glance.
 
-Text pairs meet WCAG AA in all four themes.
+Text pairs meet WCAG AA in every theme.
 
 ## Typography
 
