@@ -20,51 +20,36 @@ And the console changes after that: the confirmation before every
 delete, the Settings overview, the profile page, the menus on the
 project page, and the rule that the last admin stays an admin. Browser
 tests with a mocked API and server tests only.
-And the console redesign: the new look on every page in light and dark
-and at phone width, the setup card, `/live` with the log under the map,
-the topology, the Git accounts and the Update Tako dialog. Browser
+And the console redesign beyond the pages checked on the disposable
+v0.6.5 cluster below: the topology and the Git accounts. Browser
 tests with a mocked API only.
 And the parts of the 2026-12-26 fixes the API could not prove: the
 maintenance button and the 15-minute chart label in the console
-(#420, #422), sign-in with a password, a passkey and an invite plus
+(#420, #422), sign-in with a passkey and an invite plus
 the terminal over HTTPS through Traefik (#417), a two-factor code
-signing in once and a server refusing to start on a public secret
-(#418), a Compose and submodule deploy on the new base images and the
-Docker Engine version of every node (#419), the audit export and the
+signing in once (#418), a Compose and submodule deploy on the new
+base images and the Docker Engine version of every node (#419), the audit export and the
 Traefik editor dialogs in the console (#424, #426). The editor itself
 failed live on the master, see below.
 And the parts of the second 2026-12-26 audit wave the API could not
 prove: the deployments loading/error states and idle-tab request
 counts in a browser (#427, #428), the access-log filter toggle clicked
-in a browser (#414), a new cluster without an admin password (#440),
+in a browser (#414),
 the CLI password reset removing passkeys (#441), volume restore
 stop/start failure reporting (#442), the S3 delete half of a removed
-bucket (#446), a lost certificate renewal (#438), the role of a node
-token (#448), the installer with its secrets in `.env` (#439),
-restoring a cluster snapshot (#436, #437), an update whose snapshot
-fails (#445) and the GitHub App on two accounts (#447, #399). Server
+bucket (#446), the role of a node
+token (#448) and the GitHub App on two accounts (#447, #399). Server
 and agent tests and browser tests with a mocked API only for those.
-Not tested live: the Traefik version of each node in **Update Tako**, and
-an update from there with a node behind (#478; browser tests with a
-mocked API only).
-Not tested live: the shared heights of fields and buttons and the
-shared section headers (#479; browser tests with a mocked API only),
-and saving a Traefik file with broken YAML on the master and on a
-worker, which has to be refused with its line and leave the file
-unchanged (#480; server tests only).
-Not tested live: the new look of the console in light and dark (#483,
-#485) and the lighter border of search fields and filters (#486;
-browser tests with a mocked API, and looked at from a local console).
-Not tested live: the console on a phone and a tablet (#487; browser
-tests with a mocked API at 390, 820 and 1440px only). To check on a
-real phone: the Filter button on each list, the log of a running and
-of a failed deployment, the menu beside Deploy Now, the list of
-settings sections, and Update Tako without its Cancel.
+Not tested live: saving a Traefik file with broken YAML on a
+worker (#480; the master passed on the disposable cluster below).
+Not tested live on a real phone (#487; the disposable cluster was
+checked in a browser at 390 and 768 px): the Filter button on each
+list, the log of a running and of a failed deployment, and the menu
+beside Deploy Now.
 Not tested live either, from the audit follow-up: a cluster restore
-that keeps the current nodes and brings every table back (#462,
-#463), a cron run while the node is not connected (#468; no run fell
-in a disconnect during the OTA below, every recorded success had its
-line in the file), and the console without its unused requests in a
+with a worker that renewed its certificate after the snapshot, and
+the avatar and uploaded-icon tables (#462, #463; the single-node
+restore passed below), and the console without its unused requests in a
 browser network tab (#470; checked in a browser 2026-12-26: the
 dashboard reloaded and left idle for 120 seconds kept updating live,
 and Settings users/backups/registries/git, Profile security/sessions,
@@ -78,7 +63,63 @@ field hid it again; the session behaviour had already passed through
 the API). The reason shown in the console for a refused start during a
 volume restore was also not clicked through (#466; the API refusal
 passed).
-Latest partial pass: 2026-12-26, the audit follow-up fixes (#465,
+Latest partial pass: 2026-12-26, the v0.6.5 release on a fresh
+disposable single-node cluster, installed with the release
+`install.sh --version v0.6.5` on a clean Ubuntu 26.04 host with no
+Docker: Docker Engine 29.10.2 was installed, all four containers
+came up on the v0.6.5 images (`stable+5827fac`), the console and
+`/health` answered, and `.env` and `docker-compose.yml` are mode
+600 with the secrets only as `${...}` references in the compose
+file (#439). The server image alone refuses to start with no
+`TAKO_AUTH_SECRET` and with a known example secret, both exit 1
+naming the fix (#418), and with a secret but no
+`TAKO_INITIAL_ADMIN_PASSWORD` it stops after migrations naming
+that variable instead of creating a default-password admin (#440).
+Console in a real browser against this cluster, light and dark at
+1440, 390 and 768 px: dashboard, projects, nodes, deployments,
+settings, profile, monitor, live and a service page all rendered
+with no horizontal overflow and no page errors; the setup card,
+the bottom bar on the phone, the settings section list and the
+Update Tako dialog (whole cluster and Traefik tabs) fit the phone
+width (#406, #479, #483, #485, #486, #487). Disposable `lt-`
+project, image service with a named volume, users and cron.
+Cluster snapshot and restore: a snapshot taken with the service
+healthy, then a project and a user created and the pre-snapshot
+user deleted; restoring brought the snapshot state back (the
+later project and user gone, the deleted user back), the admin
+signed in again, the node stayed online on `stable+5827fac` and
+the volume marker was intact (#436, #437, #462, #463 in part:
+single master node, so a worker renewing its certificate after
+the snapshot and avatar/icon tables were not exercised; the
+health-history endpoint answered after the restore). An archive
+whose database was changed and repacked was refused 500 naming
+the checksum mismatch, with nothing restored, and a corrupted
+archive was likewise refused (#437). A snapshot taken after an
+enrollment token was issued holds no enrollment tokens (#436).
+With the backup directory made immutable, a manual snapshot
+failed and a channel switch stopped with 502 `snapshot_failed`
+saying nothing was changed; no update run started and the node
+stayed on stable (#445, through the same snapshot gate an OTA
+update uses; the cluster was already on the latest release, so
+no OTA itself was started). Traefik: the version endpoint
+reported current and pinned; after the node was put on Traefik
+v3.8.2 by hand, the upgrade endpoint brought it back to the
+pinned v3.8.3 and the console kept answering (#478). Saving a
+Traefik file with broken YAML was refused 400 naming the line
+and the file did not exist afterwards; a valid file saved, read
+back and deleted (#480, master only). A cron writing to the
+service volume every minute succeeded, then with the agent
+stopped across one scheduled minute that run was recorded
+`failed` with "node ... is not connected to the master" and no
+line reached the file; the next run after the agent returned
+succeeded (#468). A lost certificate renewal was simulated by
+recording a new serial with the agent's current serial as
+previous: the restarted agent registered and stayed online with
+its old certificate (#438, master agent; a real worker renewal
+was not forced). Not exercised: creating and installing a real
+GitHub App and removing it from one of several accounts (#399,
+#447), which needs a GitHub account or organization of its own.
+Previous partial pass: 2026-12-26, the audit follow-up fixes (#465,
 #466, #467, #469; PRs #476, #477) live on the whole cluster, updated
 by OTA from `nightly+ab886bd` to `nightly+78e8efa` (code `48e6870`)
 after a manual snapshot; all five nodes online on the new build,
