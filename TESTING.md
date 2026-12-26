@@ -52,6 +52,9 @@ shared section headers (#479; browser tests with a mocked API only),
 and saving a Traefik file with broken YAML on the master and on a
 worker, which has to be refused with its line and leave the file
 unchanged (#480; server tests only).
+Not tested live: the three themes and the choice on the profile page
+(#483; browser tests with a mocked API, and looked at from a local
+console on real data).
 Not tested live either, from the audit follow-up: a cluster restore
 that keeps the current nodes and brings every table back (#462,
 #463), a cron run while the node is not connected (#468; no run fell
