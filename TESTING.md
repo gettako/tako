@@ -44,6 +44,13 @@ token (#448), the installer with its secrets in `.env` (#439),
 restoring a cluster snapshot (#436, #437), an update whose snapshot
 fails (#445) and the GitHub App on two accounts (#447, #399). Server
 and agent tests and browser tests with a mocked API only for those.
+Not tested live either, from the audit follow-up: a cluster restore
+that keeps the current nodes and brings every table back (#462,
+#463), start, stop and restart during a volume restore (#466), a cron
+run while the node is not connected (#468), an app without a
+Dockerfile built on the new Node and Go images (#469), the console
+without its unused requests (#470), and the other sessions signed out
+by an email change with the password field in the console (#465).
 Latest partial pass: 2026-12-26, the member-role and account fixes
 (#458 to #465, #467; PRs #471, #473, #475) and the cluster-restore
 fix (#462, #463; PR #474) on the whole cluster, updated by OTA from
