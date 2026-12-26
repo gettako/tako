@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"syscall"
@@ -141,9 +142,16 @@ func touchesContainers(line string) bool {
 
 const takoNetwork = "tako-network"
 
+// composeBaseDir is the folder with the files of all stacks. In a container it is next to the state
+// file, which is on a mount, so it outlives the container and the host can reach it.
 func composeBaseDir() string {
 	if custom := strings.TrimSpace(os.Getenv("TAKO_COMPOSE_DIR")); custom != "" {
 		return custom
+	}
+	if state := os.Getenv("TAKO_STATE_FILE"); state != "" {
+		if _, err := os.Stat("/.dockerenv"); err == nil {
+			return filepath.Join(filepath.Dir(state), "compose")
+		}
 	}
 	return filepath.Join(os.TempDir(), "tako-compose")
 }
@@ -201,7 +209,11 @@ func (e *Executor) executeComposeDeploy(
 	sendLog func(step, msg string, isError bool),
 ) (err error) {
 	projectName := composeProjectName(serviceName)
-	projectDir := filepath.Join(composeBaseDir(), projectName)
+	baseDir, ownImage, err := e.hostComposeDir(ctx, composeBaseDir())
+	if err != nil {
+		return err
+	}
+	projectDir := filepath.Join(baseDir, projectName)
 	if err := os.MkdirAll(projectDir, 0o700); err != nil {
 		return fmt.Errorf("failed to create compose project directory: %w", err)
 	}
@@ -295,10 +307,57 @@ func (e *Executor) executeComposeDeploy(
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	project := []string{"-p", projectName, "-f", upFile, "--env-file", envPath}
+	built := false
+	buildImages := func() error {
+		if !build || built {
+			return nil
+		}
+		if err := runner(ctx, upDir, append(slices.Clone(project), "build"), func(line string) { sendLog("Build", line, false) }); err != nil {
+			sendLog("Build", fmt.Sprintf("Docker Compose build failed: %v", err), true)
+			return fmt.Errorf("docker compose build failed: %w", err)
+		}
+		built = true
+		return nil
+	}
+	missing := missingEnvFiles(next, filepath.Dir(upFile))
+	for _, name := range missing {
+		if name != ".env" {
+			msg := fmt.Sprintf("The compose file needs the env file %s, which is not in the repository. Commit it, or use \"env_file: .env\", which gets the variables of this service.", name)
+			sendLog("Deploy", msg, true)
+			return fmt.Errorf("%s", msg)
+		}
+	}
+	move, err := e.moveFromTmp(ctx, ownImage, projectName, projectDir, buildImages, sendLog)
+	defer func() {
+		if !up && !touched {
+			undoCtx, stop := context.WithTimeout(context.WithoutCancel(ctx), composeFinishGrace)
+			defer stop()
+			move.undo(undoCtx, sendLog)
+		} else if doneErr := move.done(); doneErr != nil && err == nil {
+			err = fmt.Errorf("recording where the data of the stack is failed: %w", doneErr)
+		}
+	}()
+	if err != nil {
+		sendLog("Deploy", err.Error(), true)
+		return err
+	}
+	if len(missing) > 0 {
+		// The file is there only while the containers are created: it holds secrets, and a build
+		// could copy it into an image.
+		if err := buildImages(); err != nil {
+			return err
+		}
+		given := filepath.Join(filepath.Dir(upFile), ".env")
+		if err := os.WriteFile(given, []byte(envContent), 0o600); err != nil {
+			return fmt.Errorf("failed to write the env file of the stack: %w", err)
+		}
+		defer os.Remove(given)
+	}
 	sendLog("Deploy", fmt.Sprintf("Deploying Docker Compose stack %s...", projectName), false)
 	began := time.Now()
-	args := []string{"-p", projectName, "-f", upFile, "--env-file", envPath, "up", "-d", "--remove-orphans"}
-	if build {
+	args := append(slices.Clone(project), "up", "-d", "--remove-orphans")
+	if build && !built {
 		args = append(args, "--build")
 	}
 	if err := runComposeUp(ctx, runner, upDir, args, func(line string) {
@@ -415,8 +474,7 @@ func ExecuteComposeActionWithRunner(ctx context.Context, serviceOrContainer, act
 		return true, runner(ctx, projectDir, append(baseArgs, "restart"), nil)
 	case "remove", "delete":
 		err := runner(ctx, projectDir, append(baseArgs, "down", "--remove-orphans"), nil)
-		_ = os.RemoveAll(projectDir)
-		return true, err
+		return true, errors.Join(err, removeComposeProject(projectDir))
 	default:
 		return false, nil
 	}

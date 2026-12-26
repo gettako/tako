@@ -59,6 +59,12 @@ A Compose service deploys the file set as **Compose file path** in its settings.
 
 If the file found that way is a different stack than the one stored for the service, the deploy is refused and names the file that matches, so one stack cannot replace another. When a deploy drops services that were running, its log lists them before their containers are removed.
 
+### Files and folders next to a Compose file
+
+A path such as `./nginx.conf:/etc/nginx/nginx.conf:ro` mounts the file from the repository. A folder such as `./data:/data` is kept on the node in `/opt/tako/data/agent/compose/tako-app-<service>/`, over deploys, updates and restarts, and stays there when the service is deleted. For a database, a named volume is the better choice.
+
+`env_file: .env` gets the environment variables of the service. Tako writes the file only while the containers are created, so it does not end up in an image. Any other `env_file` has to be in the repository.
+
 ### Routing domains in a Compose stack
 
 Open **Service Settings → Domains & Routing → Add Domain** and pick the **Target Container** (a service from your compose file) and the **Target Port** for each domain. Two domains of one stack can point at different services, for example `app.example.com` to `app:3000` and `admin.example.com` to `worker:4000`. For a service with no `expose` or `ports` in the compose file, type the port it listens on. When the compose file is only in the repository, the list shows the running services, so deploy the stack first. Tako attaches the chosen service to `tako-network`.
