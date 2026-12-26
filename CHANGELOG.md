@@ -26,7 +26,8 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - On the profile page, a click on the picture changes it. The internal ID of the account is gone.
 - **Update Tako → Traefik** lists the Traefik version of each node, updates only the nodes behind, one at a time with the master last, and shows how each one went. It said that every node restarts and closed without knowing whether anything had changed. Not tested on a live cluster yet. (#478)
 - **Fields, selects and buttons have the same heights everywhere**, also on the sign-in page. Every section of a service and of **Settings** has the same header with its button on the right, and **Add Domain** is there too. (#479)
-- **The console looks like the new logo, and you can pick a theme.** The default is now **Paper and Night**: one background, white or dark blue, with thin lines. **Profile → General Profile** also has **Cream and Madako**, and **Slate**, the look from before. Each has light and dark. The browser keeps the choice, so another device starts with the default. Not tested on a live cluster yet. (#483)
+- **The console looks like the new logo.** One background, white in light and dark blue in dark, with thin lines and the logo as the strongest color. Light and dark still follow your system or the button in the header. Not tested on a live cluster yet. (#483, #485)
+- The border of search fields, and of the filters in the audit log, is as light as the lines around it. (#486)
 
 ### Fixed
 - **Members can no longer reach the files of a node.** A member could mount any folder of a node into a service, or use a Compose stack for it, and so act as root on that node. Compose stacks and mounts of node folders are now for admins only, also through the API, and so is changing what runs in a service that has them. Services that members made this way keep running: check the bind mounts of services you did not create yourself. Not tested on a live cluster yet. (#416)
