@@ -2069,13 +2069,13 @@ export function ServiceSettingsView({
                   aria-label="Toggle periodic health checks"
                   onClick={() => setHealthEnabled(!healthEnabled)}
                   className={cn(
-                    "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
+                    "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border border-input p-px transition-colors",
                     healthEnabled ? "bg-emerald-500" : "bg-muted"
                   )}
                 >
                   <span
                     className={cn(
-                      "pointer-events-none inline-block size-4 transform rounded-full bg-white transition-transform",
+                      "pointer-events-none inline-block size-4 transform rounded-full bg-foreground transition-transform",
                       healthEnabled ? "translate-x-4" : "translate-x-0"
                     )}
                   />

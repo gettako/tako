@@ -25,7 +25,7 @@ export function LoginView() {
 
   return (
     <div className="grid min-h-svh bg-[var(--tk-panel-frame)] lg:grid-cols-2">
-      <aside className="relative m-5 mr-0 hidden flex-col justify-between overflow-hidden rounded-[28px] bg-[var(--tk-primary-tint)] p-10 lg:flex dark:bg-card">
+      <aside className="tk-frame relative m-5 mr-0 hidden flex-col justify-between overflow-hidden rounded-[32px_32px_12px_12px] border border-border p-10 lg:flex">
         <Link href="/login" className="relative flex items-center">
           <TakoLockup height={32} />
         </Link>

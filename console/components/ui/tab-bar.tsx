@@ -25,7 +25,7 @@ export function TabBar<T extends string>({
     <nav
       ref={ref}
       aria-label={label}
-      className="flex w-fit max-w-full [scrollbar-width:none] overflow-x-auto rounded-xl bg-[var(--tk-strip)] p-0.5 [&::-webkit-scrollbar]:hidden"
+      className="flex w-fit max-w-full [scrollbar-width:none] overflow-x-auto rounded-xl bg-muted p-1 [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((tab) => {
         const active = tab.id === value
@@ -38,14 +38,14 @@ export function TabBar<T extends string>({
             className={cn(
               "relative flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap transition-colors focus-visible:-outline-offset-2 sm:min-h-8",
               active
-                ? "font-semibold text-foreground"
+                ? "font-semibold text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
             {active && (
               <motion.span
                 layoutId={layoutId}
-                className="absolute inset-0 rounded-lg border border-input bg-card dark:bg-muted"
+                className="absolute inset-0 tk-hold"
                 transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
               />
             )}

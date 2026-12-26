@@ -50,7 +50,7 @@ function Period({
               key={i}
               title={`${formatSlotTime(slot.from)} to ${formatSlotTime(slot.until)}: ${describeSlot(slot)}`}
               className={cn(
-                "flex-1 rounded-[4px] hover:opacity-70",
+                "flex-1 rounded-[3px] hover:opacity-70",
                 slot.spans[0]
                   ? HEALTH_META[slot.spans[0].state].dotClass
                   : "bg-muted"

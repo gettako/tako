@@ -97,7 +97,7 @@ export function LiveTopologyMap({
   const svgMapLight = React.useMemo(() => {
     return map.getSVG({
       radius: 0.22,
-      color: "#47556960",
+      color: "#4f5d7360",
       shape: "circle",
       backgroundColor: "transparent",
     })
@@ -304,10 +304,10 @@ export function LiveTopologyMap({
       const targetItem = nodeGeoList.find((n) => n.node.id === ev.nodeId)
       if (!targetItem) continue
 
-      let color = "#10b981"
-      if (ev.statusCode >= 500) color = "#ef4444"
-      else if (ev.statusCode >= 400) color = "#f59e0b"
-      else if (ev.statusCode >= 300) color = "#38bdf8"
+      let color = "var(--tk-ok)"
+      if (ev.statusCode >= 500) color = "var(--tk-danger)"
+      else if (ev.statusCode >= 400) color = "var(--tk-warn)"
+      else if (ev.statusCode >= 300) color = "var(--tk-fg-muted)"
 
       const rippleId = `ripple-${ev.id}`
       setActiveRipples((prev) => [
@@ -691,7 +691,7 @@ export function LiveTopologyMap({
                 const startPoint = { x: geo.pinX, y: geo.pinY }
                 const endPoint = { x: masterGeo.pinX, y: masterGeo.pinY }
                 const pathD = createCurvedPath(startPoint, endPoint)
-                const strokeColor = isDead ? "#ef4444" : "#10b981"
+                const strokeColor = isDead ? "var(--tk-danger)" : "var(--tk-ok)"
 
                 return (
                   <g key={`link-${node.id}`}>
@@ -718,7 +718,7 @@ export function LiveTopologyMap({
                     {!isDead && isStreaming && !reducedMotion && (
                       <circle
                         r="0.55"
-                        fill="#10b981"
+                        fill="var(--tk-ok)"
                         filter="url(#pulse-glow-green)"
                       >
                         <animateMotion
@@ -759,7 +759,7 @@ export function LiveTopologyMap({
                         cx={pt.x}
                         cy={pt.y}
                         r="1.1"
-                        fill="#10b981"
+                        fill="var(--tk-ok)"
                         opacity="0.3"
                       >
                         <animate

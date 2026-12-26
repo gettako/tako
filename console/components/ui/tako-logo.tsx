@@ -6,7 +6,7 @@ export interface TakoLogoProps extends React.SVGProps<SVGSVGElement> {
   title?: string
 }
 
-/** Maroon on light surfaces, cream on dark ones; the frame carries .dark. */
+/** Maroon on light surfaces, cream on dark ones. */
 export const TAKO_INK = "text-[#4a2420] dark:text-[#f4e7e1]"
 /** Rust on light surfaces, a lighter rust on dark ones. */
 export const TAKO_ARMS_INK = "text-[#c25a3c] dark:text-[#e8805f]"

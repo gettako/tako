@@ -67,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="tk-frame-bg flex h-dvh w-full overflow-hidden text-foreground">
+    <div className="flex h-dvh w-full overflow-hidden bg-[var(--tk-frame)] text-foreground">
       <AppSidebar isCollapsed={isCollapsed} navBadges={navBadges} />
 
       <MobileNavigation
@@ -77,7 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--tk-strip)] lg:my-2 lg:mr-2 lg:rounded-2xl">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--tk-strip)]">
         <AppHeader
           breadcrumbs={breadcrumbs}
           isCollapsed={isCollapsed}
@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
 
         {/* Page Content: Scrollable independent area with stable scrollbar gutter and smooth page transition */}
-        <main className="flex-1 [scrollbar-gutter:stable] overflow-y-auto rounded-t-2xl bg-[var(--tk-page)] p-5 pb-28 sm:p-6 lg:p-8">
+        <main className="flex-1 [scrollbar-gutter:stable] overflow-y-auto bg-[var(--tk-page)] p-5 pb-28 sm:p-6 lg:p-8">
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 4 }}
