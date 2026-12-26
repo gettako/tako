@@ -93,10 +93,17 @@ paths:
   /api/v1/nodes/enroll-token:
     post:
       summary: Generate node enrollment token
-      description: Generates a cryptographically random one-time token for attaching a new agent node.
+      description: Generates a cryptographically random one-time token for attaching a new agent node, or for enrolling an existing one again.
       operationId: createNodeEnrollToken
       tags:
       - Nodes
+      parameters:
+      - name: node_id
+        in: query
+        required: false
+        description: The existing node to enroll again. The token works for that node only, and it keeps its services.
+        schema:
+          type: string
       responses:
         '200':
           description: Enrollment token generated

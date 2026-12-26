@@ -30,6 +30,7 @@ import {
   type SaveEnvVarItem,
 } from "@/services/env.service"
 import { deploymentKeys } from "@/hooks/use-deployments"
+import { nodeKeys } from "@/hooks/use-nodes"
 import {
   getRegistries,
   disconnectGitProvider as serviceDisconnectGitProvider,
@@ -772,8 +773,11 @@ export function PlatformDataProvider({
     nodeRefreshTimer.current = setTimeout(() => {
       nodeRefreshTimer.current = null
       void refreshNodes().catch(() => {})
+      void queryClient.invalidateQueries({
+        queryKey: [...nodeKeys.all, "detail"],
+      })
     }, 500)
-  }, [refreshNodes])
+  }, [refreshNodes, queryClient])
 
   React.useEffect(() => {
     if (status !== "authenticated") return

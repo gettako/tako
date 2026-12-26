@@ -130,3 +130,46 @@ func TestInstallerPreflightPortCheckDetectsOccupiedPort(t *testing.T) {
 		t.Fatalf("expected preflight_port_check to pass on free port %d, got err=%v:\n%s", freePort, err, string(freeOut))
 	}
 }
+
+// #489: enrolling a worker again runs the installer while its own Traefik holds the ports.
+func TestInstallerPreflightAcceptsTheTraefikOfThisWorker(t *testing.T) {
+	installScript := filepath.Join(repoRootFromServerAPI(t), "install.sh")
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	port := ln.Addr().(*net.TCPAddr).Port
+
+	for _, tc := range []struct {
+		name, isAgent, container string
+		published                int
+		onMaster, wantPass       bool
+	}{
+		{name: "own Traefik on a worker", isAgent: "1", container: "tako-traefik", published: port, wantPass: true},
+		{name: "another container", isAgent: "1", container: "nginx", published: port},
+		{name: "Traefik is there but something else has the port", isAgent: "1", container: "tako-traefik", published: port + 1},
+		{name: "worker command on the master", isAgent: "1", container: "tako-traefik", published: port, onMaster: true},
+		{name: "master install", isAgent: "0", container: "tako-traefik", published: port},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bin := t.TempDir()
+			docker := fmt.Sprintf(`#!/usr/bin/env bash
+case "$1 $2" in
+  "port %s") echo "80/tcp -> 0.0.0.0:%d"; echo "80/tcp -> [::]:%d" ;;
+  "inspect tako-server") %t ;;
+  *) echo "Error: No such container" >&2; exit 1 ;;
+esac
+`, tc.container, tc.published, tc.published, tc.onMaster)
+			if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(docker), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command("bash", "-c", fmt.Sprintf(`TAKO_INSTALLER_LIB_ONLY=1 source %q; IS_AGENT=%s; preflight_port_check %d`, installScript, tc.isAgent, port))
+			cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"))
+			out, err := cmd.CombinedOutput()
+			if (err == nil) != tc.wantPass {
+				t.Fatalf("pass = %v, want %v:\n%s", err == nil, tc.wantPass, out)
+			}
+		})
+	}
+}

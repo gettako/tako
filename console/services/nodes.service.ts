@@ -83,12 +83,13 @@ export async function deleteNode(
   await apiDelete(`/nodes/${id}${nodeRemovalQuery(options)}`)
 }
 
-export async function generateEnrollToken(): Promise<{
+/** A token for one new node, or with nodeId for that node only: the machine comes back as it. */
+export async function generateEnrollToken(nodeId?: string): Promise<{
   token: string
   caFingerprint: string
 }> {
   const data = await apiPost<{ token: string; ca_fingerprint: string }>(
-    "/nodes/enroll-token"
+    `/nodes/enroll-token${nodeId ? `?node_id=${encodeURIComponent(nodeId)}` : ""}`
   )
   return { token: data.token, caFingerprint: data.ca_fingerprint }
 }

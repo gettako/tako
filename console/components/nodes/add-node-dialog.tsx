@@ -22,13 +22,17 @@ import {
 import { DEFAULT_PORTS } from "@/lib/api"
 import { useGenerateEnrollToken } from "@/hooks/use-nodes"
 import { usePlatformData } from "@/context/platform-data-context"
+import { NODE_STATUS, type ClusterNode } from "@/types/platform"
 
 export function AddNodeDialog({
   children,
+  node,
   open,
   onOpenChange,
 }: {
   children?: React.ReactNode
+  /** Enrolls this node again instead of connecting a new one. */
+  node?: ClusterNode
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
@@ -51,16 +55,17 @@ export function AddNodeDialog({
     (typeof window !== "undefined" ? window.location.hostname : "127.0.0.1")
   const grpcPort = settings.masterGrpcPort || DEFAULT_PORTS.GRPC
 
+  const nodeId = node?.id
   const requestToken = React.useCallback(async () => {
     setError(null)
     try {
-      const generated = await generateToken()
+      const generated = await generateToken(nodeId)
       setToken(generated.token)
       setCaFingerprint(generated.caFingerprint)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to issue token")
     }
-  }, [generateToken])
+  }, [generateToken, nodeId])
 
   const onOpened = React.useEffectEvent(() => {
     setInitialCount(nodes.length)
@@ -79,14 +84,17 @@ export function AddNodeDialog({
     systemVersion?.channel && systemVersion.channel !== "stable"
       ? " --nightly"
       : ""
+  const traefikFlag = node?.ingressStatus === "disabled" ? " --no-traefik" : ""
   const joinCommand = token
-    ? `curl -fsSL https://gettako.dev/install.sh | bash -s --${channelFlag} --agent \\
+    ? `curl -fsSL https://gettako.dev/install.sh | bash -s --${channelFlag} --agent${traefikFlag} \\
   --token '${token}' \\
   --ca-fingerprint '${caFingerprint}' \\
   --master '${grpcHost}:${grpcPort}'`
     : "Issuing enrollment token..."
 
-  const newNodeConnected = nodes.length > initialCount
+  const connected = node
+    ? node.status === NODE_STATUS.ONLINE
+    : nodes.length > initialCount
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -95,10 +103,12 @@ export function AddNodeDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <HardDrivesIcon className="size-4 shrink-0 text-primary" />
-            <span>Connect node</span>
+            <span>{node ? `Enroll ${node.name} again` : "Connect node"}</span>
           </DialogTitle>
           <DialogDescription>
-            This token lets one new agent join the master. Treat it as a secret.
+            {node
+              ? "This token works only for this node, which keeps its services. Treat it as a secret."
+              : "This token lets one new agent join the master. Treat it as a secret."}
           </DialogDescription>
         </DialogHeader>
 
@@ -107,7 +117,9 @@ export function AddNodeDialog({
             <div className="flex items-center justify-between pb-1.5 font-mono text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5 font-medium text-foreground">
                 <TerminalIcon className="size-3.5" />
-                Run on your Linux host with Docker installed:
+                {node
+                  ? "Run on the server of this node:"
+                  : "Run on your Linux host with Docker installed:"}
               </span>
               <Button
                 type="button"
@@ -148,20 +160,22 @@ export function AddNodeDialog({
               className="flex items-center gap-2 border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground"
             >
               <span className="relative flex size-2 shrink-0">
-                {!newNodeConnected && (
+                {!connected && (
                   <span className="absolute inline-flex size-full animate-pulse rounded-full bg-emerald-500 opacity-50" />
                 )}
                 <span
                   className={
-                    newNodeConnected
+                    connected
                       ? "relative inline-flex size-2 bg-emerald-500"
                       : "relative inline-flex size-2 bg-emerald-500"
                   }
                 />
               </span>
               <span>
-                {newNodeConnected
-                  ? "A new node was registered. It should appear in the node list."
+                {connected
+                  ? node
+                    ? "The node is online again."
+                    : "A new node was registered. It should appear in the node list."
                   : "Waiting for the agent to register. Keep this dialog open to verify the connection."}
               </span>
             </output>
