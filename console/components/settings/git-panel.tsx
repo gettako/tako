@@ -301,13 +301,9 @@ export function GitPanel() {
                     ? "Connect a Git provider first to sync repositories"
                     : undefined
                 }
-                className={cn(
-                  "gap-1.5 text-xs",
-                  !hasConnectedProviders && "cursor-not-allowed opacity-50"
-                )}
               >
                 <ArrowsClockwiseIcon
-                  className={cn("size-3", isSyncing && "animate-spin")}
+                  className={cn("size-3.5", isSyncing && "animate-spin")}
                 />
                 <span>
                   {isSyncing
@@ -324,10 +320,10 @@ export function GitPanel() {
                     target="_blank"
                     rel="noreferrer"
                     title="Install the GitHub App on another account or organization"
-                    className={cn(
-                      buttonVariants({ variant: "outline", size: "sm" }),
-                      "text-xs"
-                    )}
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                    })}
                   >
                     <PlusIcon className="size-3.5" />
                     Add account
@@ -372,7 +368,6 @@ export function GitPanel() {
                   variant="outline"
                   size="sm"
                   onClick={() => setConnectModalOpen(true)}
-                  className="gap-1.5 text-xs"
                 >
                   <PlusIcon className="size-3.5" />
                   <span>Connect Provider</span>
@@ -401,7 +396,7 @@ export function GitPanel() {
                     aria-label={`Configure ${prov.username} on GitHub`}
                     className={cn(
                       buttonVariants({ variant: "ghost", size: "sm" }),
-                      "-mr-2.5 text-xs text-muted-foreground max-sm:h-11"
+                      "-mr-2.5 text-muted-foreground"
                     )}
                   >
                     Configure
@@ -440,7 +435,7 @@ export function GitPanel() {
                 target="_blank"
                 rel="noreferrer"
                 className={cn(
-                  buttonVariants({ variant: "outline", size: "xs" })
+                  buttonVariants({ variant: "outline", size: "sm" })
                 )}
               >
                 <ArrowSquareOutIcon className="size-3" />
@@ -449,8 +444,8 @@ export function GitPanel() {
               <Button
                 type="button"
                 variant="ghost"
-                size="xs"
-                className="text-xs"
+                size="sm"
+
                 onClick={hideReturnNote}
               >
                 Dismiss
@@ -473,14 +468,14 @@ export function GitPanel() {
           {primaryAppProvider && (
             <Button
               type="button"
-              size="xs"
+              size="sm"
               onClick={() =>
                 window.open(installUrl(primaryAppProvider), "_blank")
               }
-              className="shrink-0 gap-1 text-xs"
+              className="shrink-0"
             >
               <span>Install on GitHub</span>
-              <ArrowSquareOutIcon className="size-3" />
+              <ArrowSquareOutIcon className="size-3.5" />
             </Button>
           )}
         </div>
@@ -527,7 +522,6 @@ export function GitPanel() {
               size="sm"
               onClick={closeDisconnect}
               disabled={isDisconnecting}
-              className="text-xs"
             >
               Cancel
             </Button>
@@ -537,7 +531,6 @@ export function GitPanel() {
               size="sm"
               onClick={handleDisconnect}
               disabled={isDisconnecting}
-              className="gap-1.5 text-xs"
             >
               <TrashIcon className="size-3.5" />
               <span>{isDisconnecting ? "Disconnecting..." : "Disconnect"}</span>

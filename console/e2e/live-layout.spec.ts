@@ -72,7 +72,7 @@ test.describe("Live layout", () => {
     await mockApi(page, { authenticated: true })
     await page.goto("/live")
     await expect(page.getByText("Traefik access log")).toBeHidden()
-    await page.getByRole("button", { name: "log", exact: true }).click()
+    await page.getByRole("button", { name: "Log", exact: true }).click()
     await expect(page.getByText("Traefik access log")).toBeVisible()
   })
 })

@@ -7,7 +7,6 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -168,13 +167,6 @@ function PasteEnvForm({
       </div>
 
       <DialogFooter className="gap-2 sm:gap-3">
-        <DialogClose
-          render={
-            <Button variant="outline" size="sm">
-              Cancel
-            </Button>
-          }
-        />
         <Button
           size="sm"
           disabled={items.length === 0 || errors.length > 0 || changes === 0}

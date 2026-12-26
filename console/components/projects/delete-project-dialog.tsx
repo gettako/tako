@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { ArrowRightIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react"
 
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -98,18 +98,10 @@ export function DeleteProjectDialog({
             </div>
 
             <DialogFooter className="gap-2 sm:gap-2.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => handleOpenChange(false)}
-              >
-                Close
-              </Button>
               <Link
                 href={`/projects/${project.id}`}
                 onClick={() => handleOpenChange(false)}
-                className="inline-flex h-8 items-center gap-1.5 bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                className={buttonVariants({ size: "sm" })}
               >
                 <span>View Services</span>
                 <ArrowRightIcon className="size-3" />

@@ -323,9 +323,9 @@ export function ErrorView({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="sm"
                     onClick={handleCopyStack}
-                    className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    className="text-muted-foreground hover:text-foreground"
                     title={
                       copiedStack
                         ? "Copied stack trace"
@@ -339,23 +339,23 @@ export function ErrorView({
                   >
                     {copiedStack ? (
                       <>
-                        <CheckIcon className="size-3 text-emerald-500" />
+                        <CheckIcon className="size-3.5 text-emerald-500" />
                         <span className="font-medium text-emerald-500">
                           Copied
                         </span>
                       </>
                     ) : (
                       <>
-                        <CopyIcon className="size-3" />
+                        <CopyIcon className="size-3.5" />
                         <span>Copy Stack</span>
                       </>
                     )}
                   </Button>
                   <Button
                     variant="ghost"
-                    size="xs"
+                    size="sm"
                     onClick={() => setStackExpanded(!stackExpanded)}
-                    className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    className="text-muted-foreground hover:text-foreground"
                     aria-label={
                       stackExpanded
                         ? "Collapse stack trace"
@@ -364,12 +364,12 @@ export function ErrorView({
                   >
                     {stackExpanded ? (
                       <>
-                        <CaretUpIcon className="size-3" />
+                        <CaretUpIcon className="size-3.5" />
                         <span>Hide</span>
                       </>
                     ) : (
                       <>
-                        <CaretDownIcon className="size-3" />
+                        <CaretDownIcon className="size-3.5" />
                         <span>Show</span>
                       </>
                     )}
@@ -419,15 +419,12 @@ export function ErrorView({
                 Sign in
               </Link>
             ) : onReset ? (
-              <Button onClick={onReset} className="gap-2">
+              <Button onClick={onReset}>
                 <ArrowsClockwiseIcon className="size-3.5" />
                 Try Again
               </Button>
             ) : is500 || is503 ? (
-              <Button
-                onClick={() => window.location.reload()}
-                className="gap-2"
-              >
+              <Button onClick={() => window.location.reload()}>
                 <ArrowsClockwiseIcon className="size-3.5" />
                 Reload Page
               </Button>
@@ -464,7 +461,7 @@ export function ErrorView({
             )}
 
             {/* Previous Page Button */}
-            <Button variant="outline" onClick={handleBack} className="gap-2">
+            <Button variant="outline" onClick={handleBack}>
               <ArrowLeftIcon className="size-3.5" />
               Previous Page
             </Button>
@@ -474,7 +471,7 @@ export function ErrorView({
               type="button"
               variant="ghost"
               onClick={handleCopyDiagnostic}
-              className="gap-2 text-xs text-muted-foreground hover:text-foreground sm:ml-auto"
+              className="text-muted-foreground hover:text-foreground sm:ml-auto"
               title={copiedReport ? "Report copied" : "Copy incident report"}
               aria-label={
                 copiedReport ? "Report copied" : "Copy incident report"

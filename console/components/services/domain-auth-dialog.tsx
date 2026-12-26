@@ -12,7 +12,6 @@ import {
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -124,7 +123,7 @@ export function DomainAuthDialog({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon-xs"
+                    size="icon-sm"
                     onClick={() =>
                       setRows((prev) => prev.filter((r) => r.key !== row.key))
                     }
@@ -140,7 +139,7 @@ export function DomainAuthDialog({
               type="button"
               variant="outline"
               size="sm"
-              className="gap-1.5 text-xs"
+
               onClick={() => {
                 const key = nextKey.current++
                 setRows((prev) => [
@@ -165,13 +164,6 @@ export function DomainAuthDialog({
           </div>
 
           <DialogFooter className="gap-2 sm:gap-3">
-            <DialogClose
-              render={
-                <Button type="button" variant="outline" size="sm">
-                  Cancel
-                </Button>
-              }
-            />
             <Button
               type="submit"
               size="sm"

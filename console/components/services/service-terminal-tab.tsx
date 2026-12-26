@@ -293,9 +293,9 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
             aria-label={copyLabel}
           >
             {copied ? (
-              <CheckIcon className="size-3 text-emerald-500" />
+              <CheckIcon className="size-3.5 text-emerald-500" />
             ) : (
-              <CopyIcon className="size-3" />
+              <CopyIcon className="size-3.5" />
             )}
           </Button>
           <Button
@@ -307,7 +307,7 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
             title="Start a new session"
             aria-label="Start a new session"
           >
-            <ArrowsClockwiseIcon className="size-3" />
+            <ArrowsClockwiseIcon className="size-3.5" />
           </Button>
           <Button
             type="button"
@@ -318,9 +318,9 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
             aria-label={fullscreenLabel}
           >
             {isFullscreen ? (
-              <ArrowsInIcon className="size-3" />
+              <ArrowsInIcon className="size-3.5" />
             ) : (
-              <ArrowsOutIcon className="size-3" />
+              <ArrowsOutIcon className="size-3.5" />
             )}
           </Button>
         </div>
@@ -342,7 +342,7 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
             type="button"
             variant="outline"
             size="sm"
-            className="text-xs"
+
             onClick={reconnect}
           >
             Reconnect

@@ -120,7 +120,7 @@ export function NodeCard({ node, actions, updating }: NodeCardProps) {
         <button
           type="button"
           onClick={() => void handleCopyIp()}
-          className="relative z-10 inline-flex items-center gap-1.5 py-1 hover:text-foreground"
+          className="tk-hit z-10 inline-flex items-center gap-1.5 py-1 hover:text-foreground"
           aria-label={
             copied ? "Copied IP address" : `Copy IP address (${node.ipAddress})`
           }

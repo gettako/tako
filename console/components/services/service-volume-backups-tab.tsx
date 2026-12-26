@@ -351,9 +351,9 @@ export function ServiceVolumeBackupsTab({
             <Button
               type="button"
               variant="outline"
-              size="xs"
+              size="sm"
               onClick={onNavigateSettings}
-              className="shrink-0 text-xs"
+              className="shrink-0"
             >
               Open Service Settings
             </Button>
@@ -373,7 +373,7 @@ export function ServiceVolumeBackupsTab({
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             onClick={() => setActionError(null)}
             className="text-rose-500"
           >
@@ -407,28 +407,22 @@ export function ServiceVolumeBackupsTab({
             <Button
               type="button"
               variant="outline"
-              size="xs"
+              size="sm"
               onClick={() => {
                 void refetchConfigs()
                 void refetchBackups()
               }}
               disabled={isLoadingConfigs || isLoadingBackups}
-              className="gap-1.5 text-xs"
             >
               <ArrowsClockwiseIcon
                 className={cn(
-                  "size-3",
+                  "size-3.5",
                   (isLoadingConfigs || isLoadingBackups) && "animate-spin"
                 )}
               />
               <span>Refresh</span>
             </Button>
-            <Button
-              type="button"
-              size="xs"
-              onClick={openCreateModal}
-              className="gap-1.5 text-xs"
-            >
+            <Button type="button" size="sm" onClick={openCreateModal}>
               <PlusIcon className="size-3.5" />
               <span>Add Backup Plan</span>
             </Button>
@@ -485,36 +479,35 @@ export function ServiceVolumeBackupsTab({
                 <div className="flex shrink-0 items-center gap-1.5">
                   <Button
                     type="button"
-                    size="xs"
+                    size="sm"
                     disabled={triggeringConfigId === cfg.id}
                     onClick={() => void handleTriggerNow(cfg)}
-                    className="gap-1.5 text-xs"
                   >
                     {triggeringConfigId === cfg.id ? (
-                      <CircleNotchIcon className="size-3 animate-spin" />
+                      <CircleNotchIcon className="size-3.5 animate-spin" />
                     ) : (
-                      <PlayIcon className="size-3" />
+                      <PlayIcon className="size-3.5" />
                     )}
                     <span>Backup Now</span>
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
-                    size="icon-xs"
+                    size="icon-sm"
                     onClick={() => openEditModal(cfg)}
                     aria-label={`Edit backup plan for ${cfg.volumeSource}`}
                   >
-                    <PencilSimpleIcon className="size-3" />
+                    <PencilSimpleIcon className="size-3.5" />
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
-                    size="icon-xs"
+                    size="icon-sm"
                     onClick={() => void handleDeleteConfig(cfg)}
                     aria-label={`Delete backup plan for ${cfg.volumeSource}`}
                     className="text-rose-500 hover:border-rose-500/50 hover:bg-rose-500/10"
                   >
-                    <TrashIcon className="size-3" />
+                    <TrashIcon className="size-3.5" />
                   </Button>
                 </div>
               </div>
@@ -536,15 +529,25 @@ export function ServiceVolumeBackupsTab({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[740px] text-left font-mono text-xs">
+          <table className="w-full text-left font-mono text-xs">
             <thead className="border-b border-border tk-label text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Volume / Archive</th>
-                <th className="px-4 py-2.5 font-semibold">Size</th>
-                <th className="px-4 py-2.5 font-semibold">Storage</th>
-                <th className="px-4 py-2.5 font-semibold">SHA-256</th>
-                <th className="px-4 py-2.5 font-semibold">Status</th>
-                <th className="px-4 py-2.5 font-semibold">Created</th>
+                <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
+                  Size
+                </th>
+                <th className="hidden px-4 py-2.5 font-semibold lg:table-cell">
+                  Storage
+                </th>
+                <th className="hidden px-4 py-2.5 font-semibold xl:table-cell">
+                  SHA-256
+                </th>
+                <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
+                  Status
+                </th>
+                <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
+                  Created
+                </th>
                 <th className="px-4 py-2.5 text-right font-semibold">
                   Actions
                 </th>
@@ -567,23 +570,30 @@ export function ServiceVolumeBackupsTab({
                     key={b.id}
                     className="transition-colors hover:bg-muted/20"
                   >
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-foreground">
+                    <td className="px-4 py-3 max-sm:w-full max-sm:max-w-0">
+                      <div
+                        className="truncate font-semibold text-foreground"
+                        title={b.filename}
+                      >
                         {b.filename}
                       </div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="truncate text-xs text-muted-foreground">
                         {b.volumeSource} &rarr; {b.volumeTarget}
                       </div>
+                      <div className="text-xs text-muted-foreground sm:hidden">
+                        <span className="capitalize">{b.status}</span>,{" "}
+                        {formatDateTime(b.createdAt)}
+                      </div>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">
                       {formatBackupBytes(b.sizeBytes)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="hidden px-4 py-3 lg:table-cell">
                       <span className="border border-border bg-muted/50 px-1.5 py-0.5 tk-label text-foreground">
                         {b.storageSource === "s3" ? "S3" : "Local"}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    <td className="hidden px-4 py-3 text-muted-foreground xl:table-cell">
                       {b.checksum ? (
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs">
@@ -593,7 +603,7 @@ export function ServiceVolumeBackupsTab({
                             type="button"
                             onClick={() => void handleCopyChecksum(b)}
                             aria-label={`Copy SHA-256 checksum for ${b.filename}`}
-                            className="text-muted-foreground hover:text-foreground"
+                            className="tk-hit text-muted-foreground hover:text-foreground"
                           >
                             {copiedChecksumId === b.id ? (
                               <CheckIcon className="size-3 text-emerald-500" />
@@ -606,7 +616,7 @@ export function ServiceVolumeBackupsTab({
                         <span>-</span>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="hidden px-4 py-3 sm:table-cell">
                       <span
                         className={cn(
                           "inline-flex items-center gap-1.5 border px-2 py-0.5 text-xs font-medium capitalize",
@@ -620,7 +630,7 @@ export function ServiceVolumeBackupsTab({
                         <span>{b.status}</span>
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">
                       {formatDateTime(b.createdAt)}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -628,23 +638,22 @@ export function ServiceVolumeBackupsTab({
                         <Button
                           type="button"
                           variant="outline"
-                          size="xs"
+                          size="sm"
                           disabled={b.status !== "completed"}
                           onClick={() => setRestoreTarget(b)}
-                          className="gap-1 text-xs"
                         >
-                          <ArrowCounterClockwiseIcon className="size-3" />
+                          <ArrowCounterClockwiseIcon className="size-3.5" />
                           <span>Restore</span>
                         </Button>
                         <Button
                           type="button"
                           variant="outline"
-                          size="icon-xs"
+                          size="icon-sm"
                           onClick={() => setDeleteTarget(b)}
                           aria-label={`Delete backup ${b.filename}`}
                           className="text-rose-500 hover:border-rose-500/50 hover:bg-rose-500/10"
                         >
-                          <TrashIcon className="size-3" />
+                          <TrashIcon className="size-3.5" />
                         </Button>
                       </div>
                     </td>
@@ -683,24 +692,27 @@ export function ServiceVolumeBackupsTab({
                   </FieldLabel>
                   <div className="flex flex-wrap gap-1.5">
                     {mountedVolumes.map((vol) => (
-                      <button
+                      <Button
                         key={`${vol.type}-${vol.source}-${vol.target}`}
                         type="button"
+                        size="sm"
+                        variant={
+                          volumeSource === vol.source &&
+                          volumeTarget === vol.target
+                            ? "secondary"
+                            : "outline"
+                        }
                         onClick={() => {
                           setVolumeType(vol.type)
                           setVolumeSource(vol.source)
                           setVolumeTarget(vol.target)
                         }}
-                        className={cn(
-                          "border px-2 py-1 font-mono text-xs transition-colors",
-                          volumeSource === vol.source &&
-                            volumeTarget === vol.target
-                            ? "border-primary bg-primary/10 text-foreground"
-                            : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
-                        )}
+                        className="max-w-full font-mono"
                       >
-                        {vol.source} &rarr; {vol.target}
-                      </button>
+                        <span className="truncate">
+                          {vol.source} &rarr; {vol.target}
+                        </span>
+                      </Button>
                     ))}
                   </div>
                 </Field>
@@ -843,14 +855,6 @@ export function ServiceVolumeBackupsTab({
 
             <DialogFooter>
               <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setPlanModalOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
                 type="submit"
                 size="sm"
                 disabled={
@@ -917,7 +921,6 @@ export function ServiceVolumeBackupsTab({
               size="sm"
               disabled={restoreMutation.isPending}
               onClick={() => void handleConfirmRestore()}
-              className="gap-1.5"
             >
               {restoreMutation.isPending ? (
                 <CircleNotchIcon className="size-3.5 animate-spin" />

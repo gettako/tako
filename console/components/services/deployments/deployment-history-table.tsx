@@ -124,6 +124,7 @@ export function DeploymentHistoryTable({
             }
             options={STATUS_OPTIONS}
             align="end"
+            triggerClassName="border-border"
             className="w-32 shrink-0 sm:w-36"
           />
           {onRefresh && (
@@ -172,7 +173,7 @@ export function DeploymentHistoryTable({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="sm"
                     onClick={() => {
                       setSearchQuery("")
                       setStatusFilter("all")
@@ -214,7 +215,7 @@ export function DeploymentHistoryTable({
                       isSelected ? "bg-muted" : "hover:bg-muted/30"
                     )}
                   >
-                    <td className="px-4 py-3">
+                    <td className="w-full max-w-0 px-4 py-3">
                       {isSelected && (
                         <span
                           className="absolute inset-y-0 left-0 w-0.5 bg-foreground"
@@ -223,21 +224,23 @@ export function DeploymentHistoryTable({
                       )}
                       <div className="flex items-center gap-3">
                         <DeploymentDot status={status} />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           {/* The button covers the row, so a click anywhere selects it. */}
                           <button
                             type="button"
                             onClick={() => onSelectDeployment(dep)}
-                            className="block text-left text-sm font-medium break-words text-foreground after:absolute after:inset-0"
+                            className="block max-w-full truncate text-left text-sm font-medium text-foreground after:absolute after:inset-0"
                             aria-label={`Inspect deployment commit ${dep.commitHash}: ${dep.message}`}
                           >
                             {dep.message}
                           </button>
-                          <div className="mt-0.5 flex flex-wrap gap-x-3 text-muted-foreground">
+                          <div className="mt-0.5 flex gap-x-3 overflow-hidden whitespace-nowrap text-muted-foreground">
                             <DeploymentStatusText status={status} />
                             {dep.isRollback && <span>Rollback</span>}
                             <DeploymentSource dep={dep} />
-                            <span className="sm:hidden">{dep.startedAt}</span>
+                            <span className="ml-auto sm:hidden">
+                              {dep.startedAt}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -250,21 +253,21 @@ export function DeploymentHistoryTable({
                     </td>
 
                     {/* Actions */}
-                    <td className="px-4 py-3 text-right">
+                    <td className="py-2 pr-4 text-right empty:p-0">
                       <div className="relative z-10 inline-flex">
                         {canCancelDeployment(dep) && onCancelDeployment ? (
                           <Button
                             type="button"
                             variant="outline"
-                            size="xs"
+                            size="sm"
                             disabled={cancellingId === dep.id}
                             onClick={() => onCancelDeployment(dep)}
-                            className="h-7 gap-1 border-rose-500/40 text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+                            className="border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                           >
                             {cancellingId === dep.id ? (
-                              <CircleNotchIcon className="size-3 animate-spin" />
+                              <CircleNotchIcon className="size-3.5 animate-spin" />
                             ) : (
-                              <ProhibitIcon className="size-3" />
+                              <ProhibitIcon className="size-3.5" />
                             )}
                             <span>
                               {dep.rawStatus === "queued"
@@ -276,7 +279,7 @@ export function DeploymentHistoryTable({
                           <Button
                             type="button"
                             variant="outline"
-                            size="xs"
+                            size="sm"
                             disabled={!rollbackAllowed}
                             title={
                               rollbackAllowed
@@ -286,9 +289,8 @@ export function DeploymentHistoryTable({
                                   : `Cannot rollback to a ${getDeploymentStatusMeta(status).label.toLowerCase()} deployment`
                             }
                             onClick={() => onRequestRollback(dep)}
-                            className="h-7 gap-1 text-xs"
                           >
-                            <ArrowCounterClockwiseIcon className="size-3 text-muted-foreground" />
+                            <ArrowCounterClockwiseIcon className="size-3.5 text-muted-foreground" />
                             <span className="hidden sm:inline">Rollback</span>
                           </Button>
                         )}
@@ -307,7 +309,7 @@ export function DeploymentHistoryTable({
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             disabled={isLoadingOlder}
             onClick={onShowOlder}
           >

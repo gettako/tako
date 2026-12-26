@@ -72,14 +72,14 @@ export function NodeTable({
         <thead className="border-b border-border tk-label text-muted-foreground">
           <tr>
             <th className="px-2.5 py-3">Node</th>
-            <th className="px-2.5 py-3">Role</th>
+            <th className="hidden px-2.5 py-3 lg:table-cell">Role</th>
             <th className="px-2.5 py-3">Status</th>
-            <th className="px-2.5 py-3">IP Address</th>
-            <th className="px-2.5 py-3">Agent</th>
+            <th className="hidden px-2.5 py-3 md:table-cell">IP Address</th>
+            <th className="hidden px-2.5 py-3 lg:table-cell">Agent</th>
             <th className="px-2.5 py-3">CPU</th>
-            <th className="px-2.5 py-3">Memory</th>
-            <th className="px-2.5 py-3">Disk</th>
-            <th className="px-2.5 py-3">Containers</th>
+            <th className="hidden px-2.5 py-3 sm:table-cell">Memory</th>
+            <th className="hidden px-2.5 py-3 md:table-cell">Disk</th>
+            <th className="hidden px-2.5 py-3 lg:table-cell">Containers</th>
             {actions && <th className="px-2.5 py-3">Actions</th>}
           </tr>
         </thead>
@@ -113,7 +113,7 @@ export function NodeTable({
                   </div>
                 </td>
 
-                <td className="px-2.5 py-3">
+                <td className="hidden px-2.5 py-3 lg:table-cell">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <NodeRoleBadge role={node.role} />
                     <NodeIngressBadge status={node.ingressStatus} />
@@ -134,7 +134,7 @@ export function NodeTable({
                 </td>
 
                 <td
-                  className="px-2.5 py-3 font-mono text-muted-foreground"
+                  className="hidden px-2.5 py-3 font-mono text-muted-foreground md:table-cell"
                   aria-label={`IP ${node.ipAddress}`}
                 >
                   <div className="flex items-center gap-1.5">
@@ -151,10 +151,10 @@ export function NodeTable({
                     <span className="text-foreground">{node.ipAddress}</span>
                     <Button
                       type="button"
-                      size="icon-xs"
+                      size="icon-sm"
                       variant="ghost"
                       onClick={(e) => handleCopyIp(node.id, node.ipAddress, e)}
-                      className="size-5 text-muted-foreground hover:text-foreground"
+                      className="-my-2 text-muted-foreground hover:text-foreground"
                       title={
                         copiedId === node.id
                           ? "Copied IP address"
@@ -167,16 +167,16 @@ export function NodeTable({
                       }
                     >
                       {copiedId === node.id ? (
-                        <CheckIcon className="size-3 text-emerald-500" />
+                        <CheckIcon className="size-3.5 text-emerald-500" />
                       ) : (
-                        <CopyIcon className="size-3" />
+                        <CopyIcon className="size-3.5" />
                       )}
                     </Button>
                   </div>
                 </td>
 
                 <td
-                  className="px-2.5 py-3 font-mono"
+                  className="hidden px-2.5 py-3 font-mono lg:table-cell"
                   aria-label={
                     node.agentConnected
                       ? `Agent ${node.agentVersion || "build not reported"} connected`
@@ -233,7 +233,7 @@ export function NodeTable({
                 </td>
 
                 <td
-                  className="px-2.5 py-3 font-mono"
+                  className="hidden px-2.5 py-3 font-mono sm:table-cell"
                   aria-label={`Memory ${node.memoryPercent}%`}
                 >
                   <div className="flex items-center gap-2">
@@ -245,7 +245,7 @@ export function NodeTable({
                 </td>
 
                 <td
-                  className="px-2.5 py-3 font-mono"
+                  className="hidden px-2.5 py-3 font-mono md:table-cell"
                   aria-label={`Disk ${node.diskPercent}%`}
                 >
                   <div className="flex items-center gap-2">
@@ -256,7 +256,7 @@ export function NodeTable({
                   </div>
                 </td>
 
-                <td className="px-2.5 py-3 font-mono text-foreground">
+                <td className="hidden px-2.5 py-3 font-mono text-foreground lg:table-cell">
                   {node.servicesCount}
                 </td>
 

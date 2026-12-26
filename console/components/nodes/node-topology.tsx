@@ -388,7 +388,7 @@ function TopologyCanvas({
         <Button
           variant="ghost"
           size="sm"
-          className="mr-auto text-xs"
+          className="mr-auto"
           disabled={chosenView === null && Object.keys(moved).length === 0}
           onClick={() => {
             saveLayout({ ...layout, [shape]: {} })

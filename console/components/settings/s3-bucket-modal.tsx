@@ -276,14 +276,15 @@ function S3BucketFormContent({
         </div>
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           {PROVIDER_PRESETS.map((preset) => (
-            <button
+            <Button
               key={preset.name}
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => handleApplyPreset(preset)}
-              className="flex items-center justify-center border border-border/80 bg-background/80 px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:bg-muted/50 hover:text-foreground"
             >
               {preset.name}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -441,7 +442,7 @@ function S3BucketFormContent({
                 <button
                   type="button"
                   onClick={() => setShowSecretKey((p) => !p)}
-                  className="absolute top-2.5 right-2.5 text-muted-foreground transition-colors hover:text-foreground"
+                  className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
                   title={showSecretKey ? "Hide key" : "Show key"}
                 >
                   {showSecretKey ? (
@@ -498,24 +499,23 @@ function S3BucketFormContent({
               <Button
                 type="button"
                 variant="outline"
-                size="xs"
+                size="sm"
                 onClick={handleTestHandshake}
                 disabled={testStatus === "testing"}
-                className="gap-1.5 text-xs"
               >
                 {testStatus === "testing" ? (
                   <>
-                    <CircleNotchIcon className="size-3 animate-spin" />
+                    <CircleNotchIcon className="size-3.5 animate-spin" />
                     <span>Testing...</span>
                   </>
                 ) : testStatus === "success" ? (
                   <>
-                    <CheckIcon className="size-3 text-emerald-500" />
+                    <CheckIcon className="size-3.5 text-emerald-500" />
                     <span>Verified (200 OK)</span>
                   </>
                 ) : (
                   <>
-                    <CheckCircleIcon className="size-3" />
+                    <CheckCircleIcon className="size-3.5" />
                     <span>Test connection</span>
                   </>
                 )}
@@ -547,21 +547,7 @@ function S3BucketFormContent({
         )}
 
         <DialogFooter className="gap-2 pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onClose}
-            className="text-xs"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            size="sm"
-            disabled={isSaving}
-            className="gap-1.5 text-xs"
-          >
+          <Button type="submit" size="sm" disabled={isSaving}>
             <DatabaseIcon className="size-3.5" />
             <span>
               {isEditing ? "Save Bucket Changes" : "Add Storage Bucket"}

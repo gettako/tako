@@ -177,7 +177,6 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             size="sm"
             onClick={handleRefresh}
             disabled={isRefreshing || isLoading}
-            className="h-8 gap-1.5 text-xs"
           >
             <ArrowClockwiseIcon
               className={cn("size-3.5", isRefreshing && "animate-spin")}
@@ -185,11 +184,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             <span>Refresh</span>
           </Button>
 
-          <Button
-            size="sm"
-            onClick={() => setIsCreateOpen(true)}
-            className="h-8 gap-1.5 text-xs"
-          >
+          <Button size="sm" onClick={() => setIsCreateOpen(true)}>
             <PlusIcon className="size-3.5" />
             <span>New Cron Job</span>
           </Button>
@@ -227,10 +222,10 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
               <thead className="border-b border-border tk-label text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">Task Name</th>
-                  <th className="px-4 py-3">Schedule</th>
-                  <th className="px-4 py-3">Command</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Last Run</th>
+                  <th className="hidden px-4 py-3 sm:table-cell">Schedule</th>
+                  <th className="hidden px-4 py-3 md:table-cell">Command</th>
+                  <th className="hidden px-4 py-3 sm:table-cell">Status</th>
+                  <th className="hidden px-4 py-3 lg:table-cell">Last Run</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -247,23 +242,27 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                       <td className="px-4 py-3.5 font-medium text-foreground">
                         <div className="flex items-center gap-2">
                           <ClockIcon className="size-3.5 shrink-0 text-primary" />
-                          <span>{cron.name}</span>
+                          <span className="wrap-anywhere">{cron.name}</span>
                         </div>
+                        <p className="mt-0.5 font-normal text-muted-foreground sm:hidden">
+                          <span className="font-mono">{cron.schedule}</span>
+                          {!isActive && `, ${cron.status}`}
+                        </p>
                       </td>
 
-                      <td className="px-4 py-3.5">
+                      <td className="hidden px-4 py-3.5 sm:table-cell">
                         <span className="bg-muted/60 px-2 py-0.5 font-mono text-xs text-foreground">
                           {cron.schedule}
                         </span>
                       </td>
 
-                      <td className="px-4 py-3.5">
+                      <td className="hidden px-4 py-3.5 md:table-cell">
                         <span className="block max-w-xs truncate font-mono text-xs text-muted-foreground">
                           {cron.command}
                         </span>
                       </td>
 
-                      <td className="px-4 py-3.5">
+                      <td className="hidden px-4 py-3.5 sm:table-cell">
                         <span
                           className={cn(
                             "inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium capitalize",
@@ -284,7 +283,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                         </span>
                       </td>
 
-                      <td className="px-4 py-3.5 text-muted-foreground">
+                      <td className="hidden px-4 py-3.5 text-muted-foreground lg:table-cell">
                         {cron.lastRunAt ? (
                           <div className="flex items-center gap-1.5">
                             {cron.lastStatus === "success" ? (
@@ -306,19 +305,19 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                       </td>
 
                       <td className="px-4 py-3.5 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end sm:gap-1.5">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleRunNow(cron)}
                             disabled={isRunning}
-                            className="h-7 px-2 text-xs text-primary hover:text-primary"
+                            className="text-primary hover:text-primary"
                             title="Run Now"
                             aria-label="Run cron job now"
                           >
                             <PlayIcon
                               className={cn(
-                                "size-3",
+                                "size-3.5",
                                 isRunning && "animate-spin"
                               )}
                             />
@@ -327,9 +326,9 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
 
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="icon-sm"
                             onClick={() => handleToggleStatus(cron)}
-                            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                            className="text-muted-foreground hover:text-foreground"
                             title={
                               isActive ? "Pause schedule" : "Resume schedule"
                             }
@@ -338,32 +337,32 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             }
                           >
                             {isActive ? (
-                              <PauseIcon className="size-3 text-amber-500" />
+                              <PauseIcon className="size-3.5 text-amber-500" />
                             ) : (
-                              <PlayIcon className="size-3 text-emerald-500" />
+                              <PlayIcon className="size-3.5 text-emerald-500" />
                             )}
                           </Button>
 
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="icon-sm"
                             onClick={() => viewHistory(cron)}
-                            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                            className="text-muted-foreground hover:text-foreground"
                             title="Execution Logs"
                             aria-label="View execution history"
                           >
-                            <TerminalIcon className="size-3" />
+                            <TerminalIcon className="size-3.5" />
                           </Button>
 
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="icon-sm"
                             onClick={() => handleDelete(cron)}
-                            className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive"
+                            className="text-muted-foreground hover:text-destructive"
                             title="Delete"
                             aria-label="Delete cron job"
                           >
-                            <TrashIcon className="size-3" />
+                            <TrashIcon className="size-3.5" />
                           </Button>
                         </div>
                       </td>
@@ -410,14 +409,15 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                 </Label>
                 <div className="flex gap-1">
                   {CRON_PRESETS.map((p) => (
-                    <button
+                    <Button
                       key={p.label}
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => setCreateSchedule(p.value)}
-                      className="border border-border/80 px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
                     >
                       {p.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -456,21 +456,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             )}
 
             <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setIsCreateOpen(false)}
-                className="text-xs"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={isSubmitting}
-                className="text-xs"
-              >
+              <Button type="submit" size="sm" disabled={isSubmitting}>
                 {isSubmitting ? "Creating..." : "Create Cron Job"}
               </Button>
             </DialogFooter>
@@ -546,18 +532,6 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
               ))
             )}
           </div>
-
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setSelectedCron(null)}
-              className="text-xs"
-            >
-              Close
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

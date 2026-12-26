@@ -20,8 +20,8 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     return (
       <Button
         variant="ghost"
-        size="icon"
-        className={`size-8 text-muted-foreground ${className}`}
+        size="icon-sm"
+        className={`text-muted-foreground ${className}`}
         aria-label="Toggle theme"
         disabled
       >
@@ -35,9 +35,9 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
   return (
     <Button
       variant="ghost"
-      size="icon"
+      size="icon-sm"
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className={`relative size-8 text-muted-foreground transition-colors hover:text-foreground ${className}`}
+      className={`relative text-muted-foreground transition-colors hover:text-foreground ${className}`}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
       title={isDark ? "Switch to light theme" : "Switch to dark theme"}
     >

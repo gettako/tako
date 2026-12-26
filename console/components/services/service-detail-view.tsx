@@ -13,6 +13,10 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react"
 
+import {
+  ActionsMenu,
+  type PageHeaderAction,
+} from "@/components/layout/page-header"
 import { ServiceIcon } from "@/components/ui/service-icon"
 import { Button } from "@/components/ui/button"
 import { CodeEditor } from "@/components/ui/code-editor"
@@ -255,6 +259,37 @@ export function ServiceDetailView({
     { id: SERVICE_DETAIL_TAB.SETTINGS, label: "Service Settings" },
   ]
 
+  const actions: PageHeaderAction[] = hasContainers
+    ? [
+        {
+          label: isRestarting
+            ? "Restarting..."
+            : restartSuccess
+              ? "Restarted"
+              : "Restart",
+          disabled: isRestarting || !isRunning,
+          onClick: () => void handleRestartService(),
+        },
+        {
+          label: isRunning ? "Stop Service" : "Start Service",
+          onClick: () => void handleToggleState(),
+          destructive: isRunning,
+        },
+        // A database has no web route to close.
+        ...(!service.databaseType || service.maintenanceMode
+          ? [
+              {
+                label: service.maintenanceMode
+                  ? "End Maintenance"
+                  : "Start Maintenance",
+                disabled: isSwitchingMaintenance,
+                onClick: () => void handleToggleMaintenance(),
+              },
+            ]
+          : []),
+      ]
+    : []
+
   const typeLabel =
     service.type === SERVICE_TYPE.DOCKERFILE
       ? "Dockerfile"
@@ -326,7 +361,7 @@ export function ServiceDetailView({
                 <button
                   type="button"
                   onClick={handleCopyNodeIp}
-                  className="inline-flex items-center gap-1.5 py-1 font-mono text-xs hover:text-foreground"
+                  className="tk-hit inline-flex items-center gap-1.5 py-1 font-mono text-xs hover:text-foreground"
                   title={copiedNodeIp ? "Copied node IP" : "Copy node IP"}
                   aria-label={copiedNodeIp ? "Copied node IP" : "Copy node IP"}
                 >
@@ -338,11 +373,11 @@ export function ServiceDetailView({
                   )}
                 </button>
               )}
-              <span className="font-mono text-xs">
+              <span className="font-mono text-xs max-sm:hidden">
                 Heartbeat {targetNode.lastHeartbeat || "unknown"}
               </span>
               {targetNode.uptime && (
-                <span className="font-mono text-xs">
+                <span className="font-mono text-xs max-sm:hidden">
                   Node up {targetNode.uptime}
                 </span>
               )}
@@ -350,68 +385,39 @@ export function ServiceDetailView({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          {hasContainers && (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isRestarting || !isRunning}
-                onClick={handleRestartService}
-                className="h-11 gap-1.5 text-sm sm:h-9"
-              >
-                <span>
-                  {isRestarting
-                    ? "Restarting..."
-                    : restartSuccess
-                      ? "Restarted"
-                      : "Restart"}
-                </span>
-              </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleToggleState}
-                className={cn(
-                  "h-11 gap-1.5 text-sm sm:h-9",
-                  isRunning && "text-destructive hover:text-destructive"
-                )}
-              >
-                <span>{isRunning ? "Stop Service" : "Start Service"}</span>
-              </Button>
-
-              {/* A database has no web route to close. */}
-              {(!service.databaseType || service.maintenanceMode) && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isSwitchingMaintenance}
-                  onClick={() => void handleToggleMaintenance()}
-                  className="col-span-2 h-11 gap-1.5 text-sm sm:h-9"
-                >
-                  {service.maintenanceMode
-                    ? "End Maintenance"
-                    : "Start Maintenance"}
-                </Button>
+        <div className="flex items-center gap-2">
+          {actions.map((action) => (
+            <Button
+              key={action.label}
+              type="button"
+              variant="outline"
+              disabled={action.disabled}
+              onClick={action.onClick}
+              className={cn(
+                "max-sm:hidden",
+                action.destructive && "text-destructive hover:text-destructive"
               )}
-            </>
-          )}
+            >
+              {action.label}
+            </Button>
+          ))}
 
           <Button
             type="button"
             disabled={isDeploying || isStartingDeploy}
             onClick={() => void handleTriggerDeploy()}
-            className="order-first col-span-2 h-11 gap-1.5 text-sm sm:order-none sm:h-9"
+            className="max-sm:flex-1"
           >
-            <span>
-              {isDeploying
-                ? "Deploying..."
-                : isStartingDeploy
-                  ? "Starting..."
-                  : "Deploy Now"}
-            </span>
+            {isDeploying
+              ? "Deploying..."
+              : isStartingDeploy
+                ? "Starting..."
+                : "Deploy Now"}
           </Button>
+
+          {actions.length > 0 && (
+            <ActionsMenu actions={actions} className="sm:hidden" />
+          )}
         </div>
       </header>
 

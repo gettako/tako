@@ -21,9 +21,9 @@ export function ServiceActionsMenu({
       <DropdownMenuTrigger
         render={
           <Button
-            size="icon-xs"
+            size="icon-sm"
             variant="ghost"
-            className="size-7 text-muted-foreground"
+            className="text-muted-foreground"
             aria-label={`Actions for ${service.name}`}
           >
             <DotsThreeIcon weight="bold" />

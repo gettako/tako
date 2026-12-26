@@ -18,10 +18,8 @@ import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -225,7 +223,7 @@ export function LoginForm({
                     setTotpCode("")
                     setFormError(null)
                   }}
-                  className="w-full text-xs text-muted-foreground"
+                  className="w-full text-muted-foreground"
                 >
                   Back to email & password
                 </Button>
@@ -384,7 +382,7 @@ export function LoginForm({
                 size="sm"
                 variant="secondary"
                 onClick={handleCopyCommand}
-                className="h-8 shrink-0 gap-1.5 px-3 text-xs"
+                className="shrink-0"
                 title={isCopied ? "Command copied" : "Copy command"}
                 aria-label={isCopied ? "Command copied" : "Copy command"}
               >
@@ -411,12 +409,6 @@ export function LoginForm({
               </ol>
             </div>
           </div>
-
-          <DialogFooter className="mt-2">
-            <DialogClose render={<Button variant="outline" size="sm" />}>
-              Close
-            </DialogClose>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

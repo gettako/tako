@@ -35,10 +35,10 @@ export function ProjectTable({
         <thead className="border-b border-border tk-label text-muted-foreground">
           <tr>
             <th className="px-4 py-3">Project</th>
-            <th className="px-4 py-3">Environment</th>
-            <th className="px-4 py-3">Services</th>
+            <th className="hidden px-4 py-3 md:table-cell">Environment</th>
+            <th className="hidden px-4 py-3 sm:table-cell">Services</th>
             <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">Updated</th>
+            <th className="hidden px-4 py-3 md:table-cell">Updated</th>
             <th className="px-4 py-3 text-right">Actions</th>
           </tr>
         </thead>
@@ -70,7 +70,7 @@ export function ProjectTable({
                 </div>
               </td>
 
-              <td className="px-4 py-3">
+              <td className="hidden px-4 py-3 md:table-cell">
                 <span
                   className={cn(
                     "border px-2 py-0.5 tk-label",
@@ -81,7 +81,7 @@ export function ProjectTable({
                 </span>
               </td>
 
-              <td className="px-4 py-3 font-mono text-foreground">
+              <td className="hidden px-4 py-3 font-mono text-foreground sm:table-cell">
                 {project.servicesCount} services
               </td>
 
@@ -95,7 +95,7 @@ export function ProjectTable({
                 </div>
               </td>
 
-              <td className="px-4 py-3 font-mono text-muted-foreground">
+              <td className="hidden px-4 py-3 font-mono text-muted-foreground md:table-cell">
                 {project.updatedAt}
               </td>
 

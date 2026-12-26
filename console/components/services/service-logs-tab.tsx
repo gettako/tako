@@ -5,17 +5,22 @@ import {
   ArrowDownIcon,
   CheckIcon,
   CopyIcon,
+  DotsThreeIcon,
   DownloadSimpleIcon,
-  MagnifyingGlassIcon,
   PauseIcon,
   PlayIcon,
-  ScrollIcon,
   TrashIcon,
-  XIcon,
 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { FilterBar } from "@/components/ui/filter-bar"
+import { Segmented } from "@/components/ui/segmented"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useServiceLogs } from "@/hooks/use-deployments"
 import { copyToClipboard } from "@/lib/clipboard"
@@ -33,6 +38,10 @@ interface ServiceLogsTabProps {
 }
 
 const LOG_LINES = 500
+const LOG_LEVELS = ["all", "info", "warn", "error"].map((id) => ({
+  id,
+  label: id[0].toUpperCase() + id.slice(1),
+}))
 
 export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
   const [preferredContainer, setPreferredContainer] = React.useState("")
@@ -122,173 +131,115 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
   const clearLogs = () => setClearedLogs(rawLogs)
 
   return (
-    <div className="tk-enter flex h-[560px] w-full flex-col overflow-hidden border border-border bg-card">
-      <div className="flex flex-col gap-2 border-b border-border/80 px-3 py-2 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex items-center gap-2">
-          <ScrollIcon className="size-4 text-primary" />
-          <span className="font-mono text-xs font-bold tracking-tight text-foreground">
-            Logs
-          </span>
-          <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-            {filteredLogs.length} lines
-          </span>
+    <div className="tk-enter flex h-[70dvh] w-full flex-col overflow-hidden border border-border bg-card sm:h-[560px]">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border/80 px-3 py-2">
+        <span className="flex items-center gap-2 text-xs text-muted-foreground max-sm:hidden">
           <span
             className={cn(
-              "flex size-1.5",
+              "size-1.5",
               streamActive ? "animate-pulse bg-emerald-500" : "bg-amber-500"
             )}
           />
-          <span className="tk-label text-muted-foreground">
-            {streamActive ? "live" : canStream ? "paused" : "idle"}
-          </span>
-        </div>
+          {streamActive ? "Live" : canStream ? "Paused" : "Idle"}
+          <span className="tabular-nums">{filteredLogs.length} lines</span>
+        </span>
 
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-          {containers.length > 1 ? (
-            <div className="w-full sm:w-44">
-              <SearchableSelect
-                size="sm"
-                value={container}
-                onChange={(name) => {
-                  setPreferredContainer(name)
-                  setClearedLogs(undefined)
-                }}
-                options={containers.map((c) => ({
-                  value: c.name,
-                  label: `${c.name}${c.isMain ? " (main)" : ""}`,
-                }))}
-                aria-label="Container"
+        {containers.length > 1 && (
+          <SearchableSelect
+            size="sm"
+            value={container}
+            onChange={(name) => {
+              setPreferredContainer(name)
+              setClearedLogs(undefined)
+            }}
+            options={containers.map((c) => ({
+              value: c.name,
+              label: `${c.name}${c.isMain ? " (main)" : ""}`,
+            }))}
+            aria-label="Container"
+            className="sm:w-44"
+          />
+        )}
+
+        <FilterBar
+          size="sm"
+          searchLabel="Search logs"
+          search={searchQuery}
+          onSearch={setSearchQuery}
+          className="flex-1"
+        />
+
+        <Segmented
+          size="sm"
+          label="Log level"
+          options={LOG_LEVELS}
+          value={levelFilter}
+          onChange={setLevelFilter}
+          className="max-sm:order-last max-sm:w-full"
+        />
+
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!canStream}
+          onClick={() => setIsStreaming((previous) => !previous)}
+          title={
+            canStream
+              ? isStreaming
+                ? "Pause updates"
+                : "Resume updates"
+              : "Service is not running"
+          }
+        >
+          {streamActive ? <PauseIcon /> : <PlayIcon />}
+          {streamActive ? "Pause" : "Resume"}
+        </Button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                className="text-muted-foreground"
+                title="More actions"
+                aria-label="More actions for the log"
               />
-            </div>
-          ) : (
-            <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-              {container}
-            </span>
-          )}
-
-          <div className="flex w-full items-center gap-0.5 sm:w-auto">
-            {["all", "error", "warn", "info"].map((level) => (
-              <button
-                key={level}
-                type="button"
-                onClick={() => setLevelFilter(level)}
-                className={cn(
-                  "flex-1 px-2 py-0.5 tk-label transition-colors sm:flex-none",
-                  levelFilter === level
-                    ? level === "error"
-                      ? "bg-red-500 font-bold text-white"
-                      : level === "warn"
-                        ? "bg-amber-500 font-bold text-white"
-                        : "bg-muted font-semibold text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {level}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative flex min-w-24 flex-1 items-center sm:flex-none">
-            <MagnifyingGlassIcon className="pointer-events-none absolute left-2 size-3 text-muted-foreground" />
-            <Input
-              size="sm"
-              type="text"
-              placeholder="Search..."
-              aria-label="Search logs"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              className="w-full border-border bg-background/80 pr-6 pl-6.5 font-mono text-foreground sm:w-44"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-1.5 flex size-4 items-center justify-center text-muted-foreground hover:text-foreground"
-                aria-label="Clear search"
-              >
-                <XIcon className="size-3" />
-              </button>
-            )}
-          </div>
-
-          <Button
-            size="sm"
-            variant={autoScroll ? "default" : "outline"}
-            onClick={() => setAutoScroll((previous) => !previous)}
-            className="px-2 text-xs"
-            title={autoScroll ? "Auto-scroll active" : "Auto-scroll paused"}
-          >
-            <ArrowDownIcon className="size-3" />
-            <span className="hidden sm:inline">Scroll</span>
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!canStream}
-            onClick={() => setIsStreaming((previous) => !previous)}
-            className="px-2 text-xs"
-            title={
-              canStream
-                ? isStreaming
-                  ? "Pause updates"
-                  : "Resume updates"
-                : "Service is not running"
             }
           >
-            {isStreaming && canStream ? (
-              <>
-                <PauseIcon className="size-3 text-amber-500" />
-                <span className="hidden sm:inline">Pause</span>
-              </>
-            ) : (
-              <>
-                <PlayIcon className="size-3 text-emerald-500" />
-                <span className="hidden sm:inline">Resume</span>
-              </>
-            )}
-          </Button>
-
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            onClick={copyLogs}
-            disabled={filteredLogs.length === 0}
-            className="text-muted-foreground hover:text-foreground"
-            title={copied ? "Copied visible logs" : "Copy visible logs"}
-            aria-label={copied ? "Copied visible logs" : "Copy visible logs"}
-          >
             {copied ? (
-              <CheckIcon className="size-3 text-emerald-500" />
+              <CheckIcon className="text-emerald-500" />
             ) : (
-              <CopyIcon className="size-3" />
+              <DotsThreeIcon weight="bold" />
             )}
-          </Button>
-
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            onClick={downloadLogs}
-            disabled={filteredLogs.length === 0}
-            className="text-muted-foreground hover:text-foreground"
-            title="Download visible logs"
-            aria-label="Download visible logs"
-          >
-            <DownloadSimpleIcon className="size-3" />
-          </Button>
-
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            onClick={clearLogs}
-            className="text-muted-foreground hover:text-foreground"
-            title="Clear log buffer"
-            aria-label="Clear log buffer"
-          >
-            <TrashIcon className="size-3" />
-          </Button>
-        </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem
+              onClick={() => setAutoScroll((previous) => !previous)}
+            >
+              <ArrowDownIcon className="size-3.5" />
+              {autoScroll ? "Stop auto-scroll" : "Auto-scroll"}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={copyLogs}
+              disabled={filteredLogs.length === 0}
+            >
+              <CopyIcon className="size-3.5" />
+              Copy logs
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={downloadLogs}
+              disabled={filteredLogs.length === 0}
+            >
+              <DownloadSimpleIcon className="size-3.5" />
+              Download logs
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={clearLogs}>
+              <TrashIcon className="size-3.5" />
+              Clear log
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {error && (
@@ -347,7 +298,9 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
                     {entry.level}
                   </span>
 
-                  <span className="break-all">{entry.message}</span>
+                  <span className="min-w-0 wrap-anywhere max-sm:basis-full">
+                    {entry.message}
+                  </span>
                 </div>
               )
             })}

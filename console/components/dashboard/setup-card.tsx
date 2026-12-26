@@ -301,7 +301,7 @@ export function SetupCard({
             variant="ghost"
             size="sm"
             onClick={hide}
-            className="ml-auto text-xs font-normal text-muted-foreground max-sm:h-11"
+            className="ml-auto font-normal text-muted-foreground"
           >
             Hide
           </Button>
@@ -355,11 +355,7 @@ export function SetupCard({
         </ol>
 
         <div className="mt-5 flex flex-col gap-3">
-          {link(
-            next.id,
-            cn(buttonVariants(), "h-11 w-full px-3.5 sm:h-9 sm:w-fit"),
-            action
-          )}
+          {link(next.id, cn(buttonVariants(), "w-full sm:w-fit"), action)}
           <p className="text-xs text-muted-foreground">{reason}</p>
         </div>
       </div>

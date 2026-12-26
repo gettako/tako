@@ -19,6 +19,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
+import { Segmented } from "@/components/ui/segmented"
 import { Flag } from "@/components/ui/flag"
 import {
   SearchableSelect,
@@ -579,23 +580,18 @@ export function LiveTopologyMap({
       <div className="absolute top-2 right-2 z-40 flex items-center gap-2 sm:top-3 sm:right-4">
         {/* Mobile Segmented View Switcher */}
         {onMobileViewChange && mobileView && (
-          <div className="flex items-center border border-border/70 bg-background/90 p-0.5 font-mono text-[10.5px] md:hidden">
-            {(["map", "split", "log"] as const).map((view) => (
-              <button
-                key={view}
-                type="button"
-                onClick={() => onMobileViewChange(view)}
-                className={cn(
-                  "px-2 py-0.5 capitalize transition-colors",
-                  mobileView === view
-                    ? "bg-muted font-semibold text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {view}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            size="sm"
+            label="View"
+            options={[
+              { id: "map", label: "Map" },
+              { id: "split", label: "Split" },
+              { id: "log", label: "Log" },
+            ]}
+            value={mobileView}
+            onChange={onMobileViewChange}
+            className="md:hidden"
+          />
         )}
 
         {/* Direct Fullscreen Wallboard Link */}
@@ -604,9 +600,9 @@ export function LiveTopologyMap({
             <Button
               size="sm"
               variant="outline"
-              className="gap-1.5 border-border/80 bg-background/90 px-2.5 font-mono text-xs hover:border-emerald-500/50 hover:bg-background"
+              className="border-border/80 bg-background/90 hover:border-emerald-500/50 hover:bg-background"
             >
-              <ArrowsOutIcon className="size-3 text-emerald-500" />
+              <ArrowsOutIcon className="size-3.5 text-emerald-500" />
               <span className="hidden sm:inline">Fullscreen</span>
             </Button>
           </Link>
@@ -1023,18 +1019,18 @@ export function LiveTopologyMap({
                         {/* Direct Close Button */}
                         <Button
                           type="button"
-                          size="icon-xs"
+                          size="icon-sm"
                           variant="ghost"
                           onClick={(e) => {
                             e.stopPropagation()
                             onSelectNode(null)
                             setHoveredNodeId(null)
                           }}
-                          className="size-5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          className="text-muted-foreground hover:bg-muted hover:text-foreground"
                           title="Close details (Esc)"
                           aria-label="Close card"
                         >
-                          <XIcon className="size-3" />
+                          <XIcon className="size-3.5" />
                         </Button>
                       </div>
                     </div>
@@ -1099,7 +1095,7 @@ export function LiveTopologyMap({
                         <Button
                           size="sm"
                           variant="outline"
-                          className="h-8 w-full gap-1.5 text-xs font-medium text-foreground hover:bg-muted"
+                          className="w-full text-foreground hover:bg-muted"
                         >
                           <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
                           <span>View Node Details</span>
@@ -1122,7 +1118,7 @@ export function LiveTopologyMap({
           onClick={() =>
             setZoom((z) => Math.min(3.5, Number((z + 0.25).toFixed(2))))
           }
-          className="flex size-7 items-center justify-center text-foreground transition-transform hover:bg-muted active:scale-95"
+          className="flex size-9 items-center justify-center rounded-lg text-foreground transition-transform hover:bg-muted active:scale-95 sm:size-8"
           title="Zoom In (+)"
           aria-label="Zoom In"
         >
@@ -1135,7 +1131,7 @@ export function LiveTopologyMap({
           onClick={() =>
             setZoom((z) => Math.max(0.8, Number((z - 0.25).toFixed(2))))
           }
-          className="flex size-7 items-center justify-center text-foreground transition-transform hover:bg-muted active:scale-95"
+          className="flex size-9 items-center justify-center rounded-lg text-foreground transition-transform hover:bg-muted active:scale-95 sm:size-8"
           title="Zoom Out (-)"
           aria-label="Zoom Out"
         >
@@ -1154,7 +1150,7 @@ export function LiveTopologyMap({
                 : 1.25
             )
           }
-          className="flex size-7 items-center justify-center text-foreground transition-transform hover:bg-muted active:scale-95"
+          className="flex size-9 items-center justify-center rounded-lg text-foreground transition-transform hover:bg-muted active:scale-95 sm:size-8"
           title="Focus & Center on cluster nodes"
           aria-label="Center on cluster nodes"
         >
@@ -1168,7 +1164,7 @@ export function LiveTopologyMap({
             setZoom(1)
             setPan({ x: 0, y: 0 })
           }}
-          className="flex size-7 items-center justify-center font-mono text-xs text-muted-foreground transition-transform hover:text-foreground active:scale-95"
+          className="flex size-9 items-center justify-center rounded-lg font-mono text-xs text-muted-foreground transition-transform hover:text-foreground active:scale-95 sm:size-8"
           title="Reset to 1x view"
           aria-label="Reset to 1x view"
         >
@@ -1189,7 +1185,7 @@ export function LiveTopologyMap({
             type="button"
             onClick={() => setUnplacedOpen((open) => !open)}
             aria-expanded={unplacedOpen || placingNodeId !== null}
-            className="flex min-h-7 w-full items-center gap-1.5 px-2.5 py-1 text-left"
+            className="flex min-h-9 w-full items-center gap-1.5 px-2.5 py-1 text-left sm:min-h-8"
           >
             <span className="size-1.5 shrink-0 bg-amber-500" />
             <span>
@@ -1221,7 +1217,7 @@ export function LiveTopologyMap({
                     }
                     aria-pressed={placingNodeId === node.id}
                     className={cn(
-                      "inline-flex min-h-6 items-center gap-1.5 hover:underline",
+                      "inline-flex min-h-9 items-center gap-1.5 hover:underline sm:min-h-8",
                       placingNodeId === node.id
                         ? "font-semibold text-primary"
                         : "text-foreground"
@@ -1342,10 +1338,10 @@ export function LiveTopologyMap({
                 </span>
                 <Button
                   type="button"
-                  size="icon-xs"
+                  size="icon-sm"
                   variant="ghost"
                   onClick={() => onSelectNode(null)}
-                  className="size-8 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label="Close modal"
                 >
                   <XIcon className="size-4" />
@@ -1404,19 +1400,11 @@ export function LiveTopologyMap({
             {/* Actions */}
             <div className="mt-4 flex gap-2">
               <Link href={`/nodes/${selectedNode.id}`} className="flex-1">
-                <Button className="h-10 w-full gap-2 text-xs font-semibold">
+                <Button className="w-full">
                   <ArrowSquareOutIcon className="size-4" />
                   <span>Manage Node & Details</span>
                 </Button>
               </Link>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onSelectNode(null)}
-                className="h-10 px-4 text-xs font-medium"
-              >
-                Close
-              </Button>
             </div>
           </motion.div>
         </div>
