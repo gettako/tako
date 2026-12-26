@@ -207,6 +207,7 @@ func (e *Executor) executeComposeDeploy(
 	serviceName string,
 	composeContent string,
 	sendLog func(step, msg string, isError bool),
+	touchedRunning func(),
 ) (err error) {
 	projectName := composeProjectName(serviceName)
 	baseDir, ownImage, err := e.hostComposeDir(ctx, composeBaseDir())
@@ -338,6 +339,9 @@ func (e *Executor) executeComposeDeploy(
 			err = fmt.Errorf("recording where the data of the stack is failed: %w", doneErr)
 		}
 	}()
+	if len(move.stopped) > 0 {
+		touchedRunning()
+	}
 	if err != nil {
 		sendLog("Deploy", err.Error(), true)
 		return err
@@ -361,13 +365,17 @@ func (e *Executor) executeComposeDeploy(
 		args = append(args, "--build")
 	}
 	if err := runComposeUp(ctx, runner, upDir, args, func(line string) {
-		touched = touched || touchesContainers(line)
+		if touchesContainers(line) {
+			touched = true
+			touchedRunning()
+		}
 		sendLog("Deploy", line, false)
 	}); err != nil {
 		sendLog("Deploy", fmt.Sprintf("Docker Compose deployment failed: %v", err), true)
 		return fmt.Errorf("docker compose up failed: %w", err)
 	}
 	up = true
+	touchedRunning()
 	// The containers are replaced, so the routes have to follow, even after a cancel.
 	finishCtx, stop := outlive(ctx)
 	defer stop()

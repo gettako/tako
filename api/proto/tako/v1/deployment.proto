@@ -36,6 +36,9 @@ message DeployLogChunk {
   // Set on the last chunk of a Compose deploy that was cancelled or ran out of time after it had
   // started new containers: they are still there and the previous ones are gone.
   bool containers_replaced = 6;
+  // Set on an error of a deploy that did not touch the running version of the service. Agents up to
+  // v0.6.5 never set it.
+  bool previous_untouched = 7;
 }
 
 message StreamLogsRequest {
