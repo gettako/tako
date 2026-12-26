@@ -72,7 +72,7 @@ func registerRegistryRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		})
 
 		// POST /api/v1/registries
-		r.Post("/", func(w http.ResponseWriter, r *http.Request) {
+		r.With(RequireAdmin).Post("/", func(w http.ResponseWriter, r *http.Request) {
 			var req CreateRegistryRequest
 			if err := DecodeJSON(r, &req); err != nil {
 				RespondError(w, http.StatusBadRequest, "invalid request body")
@@ -135,7 +135,7 @@ func registerRegistryRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		})
 
 		// DELETE /api/v1/registries/{id}
-		r.Delete("/{id}", func(w http.ResponseWriter, r *http.Request) {
+		r.With(RequireAdmin).Delete("/{id}", func(w http.ResponseWriter, r *http.Request) {
 			id := chi.URLParam(r, "id")
 			reg, err := orch.Queries().GetRegistryByID(r.Context(), id)
 			if err != nil {

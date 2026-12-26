@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
+import { usePlatformData } from "@/context/platform-data-context"
 import {
   useRegistries,
   useAddRegistry,
@@ -38,7 +39,7 @@ import {
 } from "@/hooks/use-settings"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { isValidHostname } from "@/lib/validation"
-import { DockerRegistryConfig } from "@/types/platform"
+import { DockerRegistryConfig, USER_ROLE } from "@/types/platform"
 
 const registrySchema = z.object({
   name: z
@@ -62,6 +63,9 @@ const registrySchema = z.object({
 })
 
 export function RegistriesPanel() {
+  const { currentUser } = usePlatformData()
+  const isAdmin =
+    currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
   const registriesQuery = useRegistries()
   const { data: registries = [], isPending: isRegistriesPending } =
     registriesQuery
@@ -124,15 +128,17 @@ export function RegistriesPanel() {
           title="Private Container Registries"
           description="Credentials agents use when pulling private images."
           action={
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleOpenAdd}
-              className="gap-1.5 text-xs"
-            >
-              <PlusIcon className="size-3.5" />
-              <span>Connect Registry</span>
-            </Button>
+            isAdmin && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleOpenAdd}
+                className="gap-1.5 text-xs"
+              >
+                <PlusIcon className="size-3.5" />
+                <span>Connect Registry</span>
+              </Button>
+            )
           }
         />
 
@@ -157,15 +163,17 @@ export function RegistriesPanel() {
                 deploy proprietary containers directly.
               </p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleOpenAdd}
-              className="mt-2 gap-1.5 text-xs"
-            >
-              <PlusIcon className="size-3.5" />
-              <span>Connect your first registry</span>
-            </Button>
+            {isAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleOpenAdd}
+                className="mt-2 gap-1.5 text-xs"
+              >
+                <PlusIcon className="size-3.5" />
+                <span>Connect your first registry</span>
+              </Button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -180,16 +188,18 @@ export function RegistriesPanel() {
                       <HardDrivesIcon className="size-3.5 shrink-0 text-primary" />
                       <span>{reg.name}</span>
                     </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setRegistryToDelete(reg)}
-                      className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                      title="Delete Registry"
-                    >
-                      <TrashIcon className="size-3.5" />
-                    </Button>
+                    {isAdmin && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setRegistryToDelete(reg)}
+                        className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        title="Delete Registry"
+                      >
+                        <TrashIcon className="size-3.5" />
+                      </Button>
+                    )}
                   </div>
 
                   <div className="space-y-1 font-mono text-xs text-muted-foreground">

@@ -3010,6 +3010,8 @@ paths:
                 $ref: '#/components/schemas/SuccessResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: A member asked for host access (a host bind mount or a Compose stack) or for the volume of another service, or to change what a service with one of them runs
         '404':
           $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/crons/{cronId}/run:
@@ -3039,6 +3041,8 @@ paths:
                 $ref: '#/components/schemas/CronJobRun'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: A member asked for host access (a host bind mount or a Compose stack) or for the volume of another service, or to change what a service with one of them runs
         '404':
           $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/crons/{cronId}/runs:
@@ -5354,7 +5358,7 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
     post:
       summary: Create container image registry
-      description: Configures credentials for pulling images from a private Docker or OCI registry.
+      description: Configures credentials for pulling images from a private Docker or OCI registry. Admin only.
       operationId: createRegistry
       tags:
       - Registries
@@ -5389,6 +5393,8 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
   /api/v1/registries/{id}:
     get:
       summary: Get registry by ID
@@ -5415,7 +5421,7 @@ paths:
           $ref: '#/components/responses/NotFoundError'
     delete:
       summary: Delete registry
-      description: Removes private registry credentials from the cluster.
+      description: Removes private registry credentials from the cluster. Admin only.
       operationId: deleteRegistry
       tags:
       - Registries
@@ -5434,6 +5440,8 @@ paths:
                 $ref: '#/components/schemas/SuccessResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
 components:

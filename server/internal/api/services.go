@@ -618,7 +618,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					return
 				}
 			}
-			if err := orchestrator.ValidateComposeFile(req.ComposeFile); err != nil {
+			if err := errors.Join(orchestrator.ValidateComposeFile(req.ComposeFile), orchestrator.ValidateRepository(req.Repository)); err != nil {
 				RespondError(w, http.StatusBadRequest, err.Error())
 				return
 			}
@@ -1113,6 +1113,12 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			if req.HealthCheckPort != nil && (*req.HealthCheckPort < 0 || *req.HealthCheckPort > 65535) {
 				RespondError(w, http.StatusBadRequest, "invalid health check port: must be between 0 and 65535")
 				return
+			}
+			if req.Repository != nil {
+				if err := orchestrator.ValidateRepository(*req.Repository); err != nil {
+					RespondError(w, http.StatusBadRequest, err.Error())
+					return
+				}
 			}
 			if req.ComposeFile != nil {
 				if err := orchestrator.ValidateComposeFile(*req.ComposeFile); err != nil {
