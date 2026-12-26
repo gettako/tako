@@ -44,6 +44,8 @@ function getSectionFromLocation(): SettingsSection | null {
   if (tab && VALID_SECTIONS.includes(tab as SettingsSection)) {
     return tab as SettingsSection
   }
+  // GitHub comes back to plain /settings after an install.
+  if (params.has("installation_id")) return SETTINGS_SECTION.GIT
   return null
 }
 

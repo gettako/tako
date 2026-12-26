@@ -95,7 +95,9 @@ func registerGitHubRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				CallbackURLs: []string{
 					baseURL + "/api/auth/callback/github",
 				},
-				SetupURL: baseURL + "/settings?tab=git&setup_action=installed",
+				// No query: GitHub adds installation_id and setup_action itself, and an address that
+				// already had a setup_action ended on an error page of GitHub (#399).
+				SetupURL: baseURL + "/settings",
 				// GitHub only returns to the setup URL after the first install unless this is set;
 				// configuring an app that is already installed would otherwise land on a GitHub 404.
 				SetupOnUpdate: true,
