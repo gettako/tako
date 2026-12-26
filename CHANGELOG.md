@@ -25,6 +25,7 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - The sign-in page shows a dotted map beside the form, with Indonesia lit and a slow ripple around it. It is a drawing and shows nothing about the cluster.
 - On the profile page, a click on the picture changes it. The internal ID of the account is gone.
 - **Update Tako → Traefik** lists the Traefik version of each node, updates only the nodes behind, one at a time with the master last, and shows how each one went. It said that every node restarts and closed without knowing whether anything had changed. Not tested on a live cluster yet. (#478)
+- **Fields, selects and buttons have the same heights everywhere**, also on the sign-in page. Every section of a service and of **Settings** has the same header with its button on the right, and **Add Domain** is there too. (#479)
 
 ### Fixed
 - **Members can no longer reach the files of a node.** A member could mount any folder of a node into a service, or use a Compose stack for it, and so act as root on that node. Compose stacks and mounts of node folders are now for admins only, also through the API, and so is changing what runs in a service that has them. Services that members made this way keep running: check the bind mounts of services you did not create yourself. Not tested on a live cluster yet. (#416)
@@ -76,6 +77,7 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - **Redeploying a service with a bind mount or volume works when it locks its files.** The new container started while the old one still held them, so the redeploy could fail, and the rollback after it too. Tako now stops the old container first, as it already did for databases, and starts it again if the new one fails. Such a service is down for the moment between the two. Read-only mounts do not count. Not tested on a live cluster yet. (#408)
 - **A failed deploy no longer takes the host ports of a service.** The deploy took them from the running container and never gave them back, so after a failed rollback the service could run without its ports, with only its web page answering. Not tested on a live cluster yet. (#408)
 - A rollback to an old deployment keeps the port and initial delay of the health check when that deployment did not record them, and never leaves a service with only some of its environment variables. (#408)
+- **A Traefik file with broken YAML is no longer saved.** The editor said it was saved, and Traefik then could not read the file. It is refused now, with the line of the mistake, and the file on the node stays as it was. A dynamic file with Go templates (`{{`) is saved without this check. Not tested on a live cluster yet. (#480)
 
 ## [0.6.4] - 2026-12-24
 
