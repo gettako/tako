@@ -22,7 +22,7 @@ colors:
   warn: "#8f6200"
   danger: "#b42318"
   on-danger: "#ffffff"
-  brand: "#ff552e"
+  brand: "#c25a3c"
   sketch-1: "#f8d47f"
   sketch-2: "#f3a27a"
   sketch-3: "#ff7a5a"
@@ -46,6 +46,7 @@ colors:
     warn: "#d7a550"
     danger: "#f97066"
     on-danger: "#0f172b"
+    brand: "#e8805f"
 typography:
   figure:
     fontFamily: Inter
@@ -231,13 +232,15 @@ components:
     backgroundColor: "{colors.danger}"
   logo:
     backgroundColor: "{colors.brand}"
+  logo-dark:
+    backgroundColor: "{colors.dark.brand}"
 ---
 
 # Tako Design System
 
 ## Overview
 
-The look follows Midone (demo.midone-ui.com/billing), chosen by the owner, in slate instead of its navy so that the orange of the logo is the one strong color. A slate frame carries the navigation. The work happens on one light sheet with rounded corners, and panels on that sheet are white with a thin tinted frame around them.
+The look follows Midone (demo.midone-ui.com/billing), chosen by the owner, in slate instead of its navy so that the rust of the logo is the one strong color. A slate frame carries the navigation. The work happens on one light sheet with rounded corners, and panels on that sheet are white with a thin tinted frame around them.
 
 **Taken from Midone**
 
@@ -249,7 +252,7 @@ The look follows Midone (demo.midone-ui.com/billing), chosen by the owner, in sl
 
 **Different on purpose**
 
-- Slate, not navy. Orange belongs to the logo.
+- Slate, not navy. Rust belongs to the logo.
 - The sign-in page has its own dotted map.
 - Status colors only for status. Midone also uses color as decoration.
 - No sample figures, faces or ratings. Everything on screen comes from the cluster.
@@ -258,7 +261,7 @@ Dials: ENERGY 2, RHYTHM 2, MOTION 1.
 
 ## Colors
 
-Slate is for the frame, the primary button, links and the selected state. It is close to the text color, so a text link is always underlined. The orange of the logo stays in the logo and the map of the sign-in page. The setup drawing has three warm tiles of its own, used nowhere else.
+Slate is for the frame, the primary button, links and the selected state. It is close to the text color, so a text link is always underlined. The rust of the logo stays in the logo and the map of the sign-in page. The logo is a maroon arch with two rust arms (gettako/tako-brand); on dark surfaces the arch turns cream and the rust lighter. The setup drawing has three warm tiles of its own, used nowhere else.
 
 The frame is not flat: a soft glow of a lighter slate rises from its left edge.
 

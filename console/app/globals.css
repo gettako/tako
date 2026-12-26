@@ -71,6 +71,7 @@
   --tk-on-danger: #ffffff;
   --tk-frame: #1d293d;
   --tk-frame-glow: #45556c;
+  --tk-brand: #c25a3c;
   --tk-ease: cubic-bezier(0.2, 0, 0, 1);
   --tk-dur-base: 180ms;
 }
@@ -95,6 +96,7 @@
   --tk-on-danger: #0f172b;
   --tk-frame: #0b1120;
   --tk-frame-glow: #1d293d;
+  --tk-brand: #e8805f;
 }
 
 :root,
@@ -528,7 +530,7 @@ table .text-sm {
 }
 
 .tk-login-map > :last-child {
-  background: #ff552e;
+  background: var(--tk-brand);
   mask: url("/images/map-dots-indonesia.svg") center / contain no-repeat;
 }
 
@@ -544,7 +546,7 @@ table .text-sm {
   background: radial-gradient(
     closest-side,
     transparent 45%,
-    #ff552e 78%,
+    var(--tk-brand) 78%,
     transparent
   );
   animation: tk-ripple 7s linear infinite;
