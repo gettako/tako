@@ -302,7 +302,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         />
 
         {/* Telemetry Metrics Grid */}
-        <div className="grid grid-cols-2 items-start gap-x-4 gap-y-5 border-y border-border py-4 font-mono text-xs sm:grid-cols-4">
+        <div className="grid grid-cols-2 items-start gap-x-4 gap-y-5 border-b border-border pb-5 font-mono text-xs sm:grid-cols-4">
           <div className="space-y-1">
             <span className="block font-sans text-xs text-muted-foreground">
               Master

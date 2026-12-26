@@ -131,6 +131,7 @@ export function RegistriesPanel() {
             isAdmin && (
               <Button
                 type="button"
+                variant="outline"
                 size="sm"
                 onClick={handleOpenAdd}
                 className="gap-1.5 text-xs"

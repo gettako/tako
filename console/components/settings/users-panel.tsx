@@ -207,6 +207,7 @@ export function UsersPanel() {
           action={
             <Button
               type="button"
+              variant="outline"
               size="sm"
               onClick={handleOpenInvite}
               className="gap-1.5 text-xs"
@@ -227,6 +228,7 @@ export function UsersPanel() {
         {/* Members Table */}
         <div
           hidden={usersQuery.isError && users.length === 0}
+          data-slot="panel-table"
           className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6"
         >
           <div className="overflow-x-auto">
@@ -365,7 +367,10 @@ export function UsersPanel() {
             </p>
           )}
 
-          <div className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6">
+          <div
+            data-slot="panel-table"
+            className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6"
+          >
             <div className="overflow-x-auto">
               <table className="table-bleed w-full text-left text-xs">
                 <thead className="border-b border-border tk-label text-muted-foreground">

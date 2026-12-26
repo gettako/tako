@@ -158,9 +158,10 @@ export function S3StorageSection({
           description="S3-compatible buckets for cluster snapshots and volume backups."
           action={
             <Button
+              variant="outline"
+              size="sm"
               type="button"
               onClick={handleOpenAdd}
-              size="sm"
               className="gap-1.5 text-xs"
             >
               <PlusIcon className="size-3.5" />
@@ -170,7 +171,7 @@ export function S3StorageSection({
         />
 
         {/* Quick telemetry summary bar */}
-        <div className="mt-5 grid grid-cols-1 gap-3 border-t border-border pt-4 sm:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <div className="text-xs font-medium text-muted-foreground">
               Configured Buckets
