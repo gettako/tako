@@ -1024,7 +1024,7 @@ export function ServiceSettingsView({
                         id="service-watch-paths"
                         value={watchPathsText}
                         onChange={(e) => setWatchPathsText(e.target.value)}
-                        placeholder="apps/web/**, packages/ui/**"
+                        placeholder="e.g. apps/web/**, packages/ui/**"
                         className="font-mono"
                       />
                       <p className="text-xs text-muted-foreground">
@@ -1046,7 +1046,7 @@ export function ServiceSettingsView({
                         id="service-tag-pattern"
                         value={tagPattern}
                         onChange={(e) => setTagPattern(e.target.value)}
-                        placeholder="v*"
+                        placeholder="e.g. v*"
                         className="font-mono"
                       />
                       <p className="text-xs text-muted-foreground">
