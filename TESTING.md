@@ -33,18 +33,54 @@ signing in once and a server refusing to start on a public secret
 Docker Engine version of every node (#419), the audit export and the
 Traefik editor dialogs in the console (#424, #426). The editor itself
 failed live on the master, see below.
-And everything from the 2026-12-26 audit after #426: the second fix of
-the Traefik editor on the master (#426), the deployments page and the
-console without polling (#427, #428), the access log stream and the
-hidden console traffic (#414), a new cluster without an admin password
-(#440), passkeys, two-factor sign-in, invites and the closing terminal
-(#441, #443, #444, #449), a lost certificate renewal (#438), the role
-of a node token (#448), the installer with its secrets in `.env`
-(#439), restoring a cluster snapshot (#436, #437), a volume restore
-beside a deployment (#442), an update whose snapshot fails (#445), a
-removed S3 bucket (#446) and the GitHub App on two accounts (#447,
-#399). Server and agent tests and browser tests with a mocked API only.
-Latest partial pass: 2026-12-26, the audit fixes of #416 to #426
+And the parts of the second 2026-12-26 audit wave the API could not
+prove: the deployments loading/error states and idle-tab request
+counts in a browser (#427, #428), the access-log filter toggle clicked
+in a browser (#414), a new cluster without an admin password (#440),
+the CLI password reset removing passkeys (#441), volume restore
+stop/start failure reporting (#442), the S3 delete half of a removed
+bucket (#446), a lost certificate renewal (#438), the role of a node
+token (#448), the installer with its secrets in `.env` (#439),
+restoring a cluster snapshot (#436, #437), an update whose snapshot
+fails (#445) and the GitHub App on two accounts (#447, #399). Server
+and agent tests and browser tests with a mocked API only for those.
+Latest partial pass: 2026-12-26, the second audit wave (#414, #426 to
+#429, #436 to #449; PRs #451 to #457) live on the whole cluster,
+updated by OTA from `nightly+1f39e13` to `nightly+a5eec00` after a
+manual snapshot; all five nodes online on the new build, production
+count unchanged at 21, key domains answering. Disposable `lt-`
+project, service, volume, users, invite and files on the leader,
+removed afterwards. The Traefik editor on the master now reads the
+disk: a custom file changed on the node read back with its new content
+through the API, repeating yesterday's failure (#426). During a
+disposable redeploy the events stream sent `services` and `changed`,
+the recent deployments then showed the new deployment live at the top
+and the queue answered empty (#427, #428). The access log streamed
+`snapshot` then `requests`; a unique visitor request and a console
+request both arrived, the console entries carry the console host the
+internal filter hides, and no access-log polling path appeared (#414).
+A stored profile time zone survived a save that omitted it, and the
+deployed profile chunks hold no time zone setting (#429). Creating a
+user without a password was refused 400 and `password123` did not sign
+the disposable member in (#440). Two-factor setup and passkey options
+without or with a wrong password were refused 400/403 and answered
+200 with the correct one (#441). A member deleting a basic-auth
+domain, or the whole service, was refused 403 (#443). An invite for
+an existing account was refused 409 and did not change its password;
+re-addressed to a new account it worked once and reuse was refused
+400 (#444). A member terminal ticket was refused 403; an admin
+terminal closed about 1.9s after its session logged out, with
+`open_terminal` and `close_terminal` in the audit log (#449). A volume
+backup restored its marker after the marker changed, a deploy started
+during the restore queued behind it and went live after, and the
+service stayed healthy (#442). A volume backup naming a removed
+explicit S3 bucket failed 502 instead of falling back (#446). Not
+exercised live, by design on production: cluster snapshot restore
+(#436, #437), certificate renewal loss (#438), a fresh installer
+(#439), an update whose snapshot fails (#445; this OTA did snapshot
+first), a GitHub App uninstall (#447) and enrolling as master (#448);
+those are judged from the merged code and PR tests, CI green.
+Previous partial pass: 2026-12-26, the audit fixes of #416 to #426
 (PRs #430, #431, #433, #434, #432, #450) live on the whole cluster,
 first on `nightly+e2e7d62`, then updated by OTA to `nightly+1f39e13`
 after a manual snapshot; all five nodes online on each build,
