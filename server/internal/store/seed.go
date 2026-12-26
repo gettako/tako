@@ -11,8 +11,14 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// publicPassword was the default of the first admin, and is in the source for everybody to read.
-const publicPassword = "admin123456"
+// IsPublicPassword reports a password that was once the default of the first admin or of a new user,
+// so everybody can read it in the source.
+func IsPublicPassword(password string) bool {
+	return password == "admin123456" || password == "password123"
+}
+
+// ErrPublicPassword refuses such a password for an account.
+var ErrPublicPassword = errors.New("this password is public: it was a default of Tako. Choose another one")
 
 // ErrNoAdminPassword is returned when the first admin would have no password, or a public one.
 var ErrNoAdminPassword = errors.New("the first admin has no password of its own: set TAKO_INITIAL_ADMIN_PASSWORD")
@@ -31,7 +37,7 @@ func SeedDefaultAdmin(ctx context.Context, db *sql.DB, email, password string) e
 	if email == "" {
 		email = "admin@gettako.dev"
 	}
-	if password == "" || password == publicPassword {
+	if password == "" || IsPublicPassword(password) {
 		return ErrNoAdminPassword
 	}
 

@@ -8,6 +8,9 @@ import (
 	"sync"
 	"testing"
 
+	"golang.org/x/crypto/bcrypt"
+
+	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
 )
 
@@ -113,5 +116,84 @@ func TestAMemberCannotTakeThePasswordOffADomain(t *testing.T) {
 	}
 	if rec := rig.request(http.MethodDelete, "/services/s/domains/"+locked, ""); rec.Code != http.StatusOK {
 		t.Errorf("an admin removes a protected domain = %d %s", rec.Code, rec.Body)
+	}
+}
+
+// #464: a password that was once a default is in the source, so anyone who knows the email had the
+// account.
+func TestAPublicPasswordNoLongerSignsIn(t *testing.T) {
+	rig := newAlertRig(t)
+	for _, password := range []string{"admin123456", "password123"} {
+		hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
+		if err != nil {
+			t.Fatal(err)
+		}
+		email := password + "@example.com"
+		if _, err := rig.orch.Queries().CreateUser(context.Background(), db.CreateUserParams{ID: password, Name: "Old", Email: email, PasswordHash: string(hash), Role: "admin"}); err != nil {
+			t.Fatal(err)
+		}
+		signIn := `{"email":"` + email + `","password":"` + password + `"}`
+		rec := rig.request(http.MethodPost, "/auth/login", signIn)
+		if rec.Code != http.StatusForbidden || len(rec.Result().Cookies()) != 0 || !strings.Contains(rec.Body.String(), "tako user reset-password "+email) {
+			t.Errorf("sign-in with %s = %d %s", password, rec.Code, rec.Body)
+		}
+		if rec := rig.request(http.MethodPost, "/auth/users", `{"name":"N","email":"n@example.com","password":"`+password+`"}`); rec.Code != http.StatusBadRequest {
+			t.Errorf("a new user with %s = %d %s, want 400", password, rec.Code, rec.Body)
+		}
+		if _, err := store.ResetUserPassword(context.Background(), rig.orch.DB(), email, password); err == nil {
+			t.Errorf("the reset took %s", password)
+		}
+		if _, err := store.ResetUserPassword(context.Background(), rig.orch.DB(), email, "a new one of its own"); err != nil {
+			t.Fatal(err)
+		}
+		if rec := rig.request(http.MethodPost, "/auth/login", `{"email":"`+email+`","password":"a new one of its own"}`); rec.Code != http.StatusOK {
+			t.Errorf("sign-in after the reset = %d %s", rec.Code, rec.Body)
+		}
+	}
+}
+
+// #465: a stolen session could move the account to another email.
+func TestTheEmailOnlyChangesWithThePassword(t *testing.T) {
+	e := newPasskeyEnv(t)
+	owner, stolen := e.user("owner", "owner@example.com", "member")
+	e.orch.RegisterUserSession("token-other", owner)
+	put := func(body map[string]any) *httptest.ResponseRecorder {
+		return e.do(http.MethodPut, "/api/v1/auth/profile", stolen, body, "")
+	}
+	email := func() string {
+		t.Helper()
+		u, err := e.orch.Queries().GetUserByID(context.Background(), owner.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return u.Email
+	}
+	for want, body := range map[int]map[string]any{
+		http.StatusBadRequest: {"name": "O", "email": "thief@example.com"},
+		http.StatusForbidden:  {"name": "O", "email": "thief@example.com", "password": "wrong"},
+	} {
+		if rec := put(body); rec.Code != want || email() != "owner@example.com" {
+			t.Errorf("%v = %d %s, email %s", body, rec.Code, rec.Body, email())
+		}
+	}
+	for _, bad := range []string{"no-address", "O <o@example.com>", "a b@example.com"} {
+		if rec := put(map[string]any{"name": "O", "email": bad, "password": "secret123"}); rec.Code != http.StatusBadRequest {
+			t.Errorf("email %q = %d %s, want 400", bad, rec.Code, rec.Body)
+		}
+	}
+	if rec := put(map[string]any{"name": "Renamed", "email": "owner@example.com"}); rec.Code != http.StatusOK {
+		t.Errorf("a new name alone = %d %s", rec.Code, rec.Body)
+	}
+	if _, ok := e.orch.GetUserSession("token-other"); !ok {
+		t.Error("a new name signed out the other session")
+	}
+	if rec := put(map[string]any{"name": "O", "email": "new@example.com", "password": "secret123"}); rec.Code != http.StatusOK || email() != "new@example.com" {
+		t.Errorf("with the password = %d %s", rec.Code, rec.Body)
+	}
+	if _, ok := e.orch.GetUserSession("token-other"); ok {
+		t.Error("the other session outlived the change")
+	}
+	if _, ok := e.orch.GetUserSession(stolen); !ok {
+		t.Error("the session that made the change was signed out")
 	}
 }

@@ -3549,6 +3549,8 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: The password is right, but it was once a default of Tako and is public. Reset it on the server.
   /api/v1/auth/passkey/login/options:
     post:
       summary: Start a passkey login
@@ -3657,7 +3659,7 @@ paths:
   /api/v1/auth/profile:
     put:
       summary: Update administrator profile
-      description: Changes name, address, handle and time zone of the signed-in user.
+      description: Changes name, address, handle and time zone of the signed-in user. A new address needs the password, and a code while two-factor sign-in is on. It signs out the other sessions.
       operationId: updateProfile
       tags:
       - Auth
@@ -3678,6 +3680,10 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: The current password or the two-factor code is wrong
+        '429':
+          description: Too many wrong passwords or codes. Try again later.
   /api/v1/auth/password:
     put:
       summary: Change password
@@ -5802,6 +5808,12 @@ components:
           type: string
           description: IANA name. Stays as it is when left out.
           example: Europe/Berlin
+        password:
+          type: string
+          description: The current password. Needed to change the email.
+        code:
+          type: string
+          description: A two-factor code. Needed to change the email while two-factor sign-in is on.
       required:
       - name
       - email

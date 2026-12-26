@@ -55,6 +55,39 @@ test("a member saves a handle of their own and nothing else changes", async ({
   expect(saved[0]).not.toHaveProperty("timezone")
 })
 
+// #465: the email signs in, so changing it takes the password.
+test("a new email asks for the password, a new name does not", async ({
+  page,
+}) => {
+  await mockApi(page)
+  await answerOn(page, "GET", "**/api/v1/auth/me", {
+    authenticated: true,
+    user: profile,
+  })
+  const saved: Record<string, unknown>[] = []
+  await page.route("**/api/v1/auth/profile", (route) => {
+    const body = route.request().postDataJSON()
+    saved.push(body)
+    return route.fulfill({ json: { ...profile, ...body } })
+  })
+  await page.goto("/profile")
+  const save = page.getByRole("button", { name: "Save Profile Changes" })
+  const password = page.getByLabel("Current password")
+
+  await expect(page.getByLabel("Username")).toHaveValue("sam")
+  await expect(password).toHaveCount(0)
+  await page.getByLabel("Email").fill("sam@new.example.com")
+  await password.fill("secret")
+  await save.click()
+  await expect(password).toHaveCount(0)
+  expect(saved).toEqual([
+    expect.objectContaining({
+      email: "sam@new.example.com",
+      password: "secret",
+    }),
+  ])
+})
+
 // #327: the answer names the nodes that refused.
 test("a Traefik update some nodes refused is not shown as started", async ({
   page,
