@@ -495,3 +495,39 @@ func withSecretsOf(restored, current any) any {
 	}
 	return restored
 }
+
+// keepNodes remembers the nodes before a restore, and returns what puts them back after it. A node
+// proves itself with a certificate that changes, so an older one in the snapshot would lock it out, and
+// would let a removed node in again. A master with another certificate authority is a fresh one: it
+// takes the nodes of the snapshot.
+func keepNodes(ctx context.Context, tx *sql.Tx) (func() error, error) {
+	none := func() error { return nil }
+	if !sqliteTableExists(ctx, tx, "backup_db", "pki_authority") {
+		return none, nil
+	}
+	var same bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM main.pki_authority m JOIN backup_db.pki_authority b ON m.ca_cert_pem = b.ca_cert_pem)`).Scan(&same); err != nil || !same {
+		return none, err
+	}
+	columns, err := sqliteTableColumns(ctx, tx, "main", "nodes")
+	if err != nil {
+		return none, err
+	}
+	for i, column := range columns {
+		columns[i] = quoteSQLiteIdent(column)
+	}
+	list := strings.Join(columns, ", ")
+	if _, err := tx.ExecContext(ctx, "CREATE TEMP TABLE kept_nodes AS SELECT * FROM main.nodes"); err != nil {
+		return none, err
+	}
+	return func() error {
+		// A removed node only comes back when a restored service is on it, and without a certificate.
+		_, err := tx.ExecContext(ctx, `
+			UPDATE main.nodes SET (`+list+`) = (SELECT `+list+` FROM kept_nodes k WHERE k.id = main.nodes.id) WHERE id IN (SELECT id FROM kept_nodes);
+			DELETE FROM main.nodes WHERE id NOT IN (SELECT id FROM kept_nodes) AND id NOT IN (SELECT node_id FROM main.services);
+			UPDATE main.nodes SET cert_serial = '', cert_previous = '', status = 'offline' WHERE id NOT IN (SELECT id FROM kept_nodes);
+			INSERT INTO main.nodes (`+list+`) SELECT `+list+` FROM kept_nodes WHERE id NOT IN (SELECT id FROM main.nodes);
+			DROP TABLE kept_nodes`)
+		return err
+	}, nil
+}
