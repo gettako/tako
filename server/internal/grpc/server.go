@@ -5,7 +5,6 @@ package grpc
 import (
 	"context"
 	"crypto/tls"
-	"strings"
 	"time"
 
 	"gettako.dev/tako/internal/orchestrator"
@@ -187,83 +186,6 @@ func NewServer(cfg ServerConfig) *grpc.Server {
 
 	takov1.RegisterAgentServiceServer(srv, agentHandler)
 	takov1.RegisterDeploymentServiceServer(srv, &takov1.UnimplementedDeploymentServiceServer{})
-	takov1.RegisterContainerServiceServer(srv, &ContainerHandler{orchestrator: cfg.Orchestrator})
 
 	return srv
-}
-
-// ContainerHandler implements takov1.ContainerServiceServer for executing commands
-// and streaming container logs via the orchestrator.
-type ContainerHandler struct {
-	takov1.UnimplementedContainerServiceServer
-	orchestrator *orchestrator.Orchestrator
-}
-
-// resolveNodeID dynamically determines which worker or leader node hosts the given container.
-func (h *ContainerHandler) resolveNodeID(ctx context.Context, containerID string) string {
-	if h.orchestrator == nil {
-		return ""
-	}
-	clean := strings.TrimPrefix(containerID, "/")
-	slug := clean
-	var candidateSlug string
-	if strings.HasPrefix(clean, "tako-app-") {
-		slug = strings.TrimPrefix(clean, "tako-app-")
-		if idx := strings.LastIndex(slug, "-"); idx > 0 {
-			candidateSlug = slug[:idx]
-		}
-	}
-	if srvs, err := h.orchestrator.Queries().ListAllServices(ctx); err == nil {
-		for _, s := range srvs {
-			if (s.Slug == slug || s.Slug == candidateSlug || s.ID == containerID) && s.NodeID != "" {
-				return s.NodeID
-			}
-		}
-	}
-	return ""
-}
-
-// ExecCommand runs a command inside a specified container on a worker node.
-func (h *ContainerHandler) ExecCommand(ctx context.Context, req *takov1.ExecCommandRequest) (*takov1.ExecCommandResponse, error) {
-	if h.orchestrator == nil {
-		return &takov1.ExecCommandResponse{ExitCode: 1, Error: "orchestrator not configured"}, nil
-	}
-	nodeID := h.resolveNodeID(ctx, req.GetContainerId())
-	if nodeID == "" {
-		return &takov1.ExecCommandResponse{ExitCode: 1, Error: "target container or host node not found"}, nil
-	}
-	out, code, err := h.orchestrator.DispatchExec(ctx, nodeID, req.GetContainerId(), req.GetCommand())
-	errStr := ""
-	if err != nil {
-		errStr = err.Error()
-	}
-	return &takov1.ExecCommandResponse{
-		ExitCode: int32(code),
-		Output:   out,
-		Error:    errStr,
-	}, nil
-}
-
-// GetContainerLogs retrieves recent log lines from a container on a worker node.
-func (h *ContainerHandler) GetContainerLogs(ctx context.Context, req *takov1.GetContainerLogsRequest) (*takov1.ContainerLogsResponse, error) {
-	if h.orchestrator == nil {
-		return &takov1.ContainerLogsResponse{Error: "orchestrator not configured"}, nil
-	}
-	tail := int(req.GetTailLines())
-	if tail <= 0 {
-		tail = 100
-	}
-	nodeID := h.resolveNodeID(ctx, req.GetContainerId())
-	if nodeID == "" {
-		return &takov1.ContainerLogsResponse{Error: "target container or host node not found"}, nil
-	}
-	logs, err := h.orchestrator.DispatchContainerLogs(ctx, nodeID, req.GetContainerId(), tail)
-	errStr := ""
-	if err != nil {
-		errStr = err.Error()
-	}
-	return &takov1.ContainerLogsResponse{
-		Logs:  logs,
-		Error: errStr,
-	}, nil
 }

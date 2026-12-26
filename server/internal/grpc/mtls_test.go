@@ -394,10 +394,10 @@ func TestContainerServiceNotReachableByAgents(t *testing.T) {
 	// Without the gate the request reaches the victim and waits for its answer.
 	snoopCtx, cancelSnoop := context.WithTimeout(ctx, 3*time.Second)
 	defer cancelSnoop()
-	if _, err := snoop.ExecCommand(snoopCtx, &takov1.ExecCommandRequest{ContainerId: "tako-app-shop", Command: "env"}); status.Code(err) != codes.PermissionDenied {
+	if _, err := snoop.ExecCommand(snoopCtx, &takov1.ExecCommandRequest{ContainerId: "tako-app-shop", Command: "env"}); status.Code(err) != codes.Unimplemented {
 		t.Fatalf("exec on another node: %v", err)
 	}
-	if _, err := snoop.GetContainerLogs(snoopCtx, &takov1.GetContainerLogsRequest{ContainerId: "tako-app-shop"}); status.Code(err) != codes.PermissionDenied {
+	if _, err := snoop.GetContainerLogs(snoopCtx, &takov1.GetContainerLogsRequest{ContainerId: "tako-app-shop"}); status.Code(err) != codes.Unimplemented {
 		t.Fatalf("logs of another node: %v", err)
 	}
 
