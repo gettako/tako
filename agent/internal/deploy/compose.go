@@ -256,7 +256,7 @@ func (e *Executor) executeComposeDeploy(
 
 	// With a repository the stack is built from the checked-out source and the repository's own
 	// compose file wins over the stored one, which stays on disk for stop/start/remove.
-	upFile, upDir, build := composePath, projectDir, false
+	upFile, upDir, build, storedForRepo := composePath, projectDir, false, false
 	if repoURL := normalizeRepoURL(req.GetRepository()); repoURL != "" {
 		srcDir := filepath.Join(projectDir, "src")
 		if _, err := syncComposeRepo(ctx, repoURL, req.GetBranch(), req.GetCommitHash(), srcDir, sendLog); err != nil {
@@ -285,7 +285,7 @@ func (e *Executor) executeComposeDeploy(
 			return err
 		default:
 			// No compose file committed: run the stored one against the checkout.
-			upFile, upDir = composePath, srcDir
+			upFile, upDir, storedForRepo = composePath, srcDir, true
 			sendLog("Build", "No compose file in the repository, using the stored compose file", false)
 		}
 		build = true
@@ -309,6 +309,10 @@ func (e *Executor) executeComposeDeploy(
 		return err
 	}
 	project := []string{"-p", projectName, "-f", upFile, "--env-file", envPath}
+	if storedForRepo {
+		// Compose starts relative paths at the folder of the file, not at the one it runs in.
+		project = append(project, "--project-directory", upDir)
+	}
 	built := false
 	buildImages := func() error {
 		if !build || built {
@@ -321,7 +325,7 @@ func (e *Executor) executeComposeDeploy(
 		built = true
 		return nil
 	}
-	missing := missingEnvFiles(next, filepath.Dir(upFile))
+	missing := missingEnvFiles(next, upDir)
 	for _, name := range missing {
 		if name != ".env" {
 			msg := fmt.Sprintf("The compose file needs the env file %s, which is not in the repository. Commit it, or use \"env_file: .env\", which gets the variables of this service.", name)
@@ -339,6 +343,9 @@ func (e *Executor) executeComposeDeploy(
 			err = fmt.Errorf("recording where the data of the stack is failed: %w", doneErr)
 		}
 	}()
+	if err == nil && storedForRepo {
+		err = move.moveIntoCheckout(ctx, projectName, buildImages, sendLog)
+	}
 	if len(move.stopped) > 0 {
 		touchedRunning()
 	}
@@ -352,7 +359,7 @@ func (e *Executor) executeComposeDeploy(
 		if err := buildImages(); err != nil {
 			return err
 		}
-		given := filepath.Join(filepath.Dir(upFile), ".env")
+		given := filepath.Join(upDir, ".env")
 		if err := os.WriteFile(given, []byte(envContent), 0o600); err != nil {
 			return fmt.Errorf("failed to write the env file of the stack: %w", err)
 		}

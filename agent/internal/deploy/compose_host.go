@@ -28,6 +28,9 @@ const (
 	fromTmpDir  = ".tako-from-tmp"
 )
 
+// ownFiles are the files that Tako itself keeps in the folder of a stack.
+var ownFiles = []string{"compose.yml", ".env", movedMarker, fromTmpDir, "src"}
+
 type sendLogFunc func(step, msg string, isError bool)
 
 // hostComposeDir returns the path of base on the host, made usable in this container as well.
@@ -78,12 +81,14 @@ func (e *Executor) hostComposeDir(ctx context.Context, base string) (dir, image 
 	return dir, image, nil
 }
 
-// tmpMove is the data of a stack on its way out of oldComposeDir. The original stays there.
+// tmpMove is the data of a stack on its way to where its compose file looks for it now. What was in
+// oldComposeDir is copied, and the original stays there.
 type tmpMove struct {
 	e          *Executor
 	projectDir string
 	stopped    []string // containers of the running stack, stopped for the copy
 	moved      []string
+	swapped    [][2]string // see moveIntoCheckout
 }
 
 // moveFromTmp copies what the stack wrote below oldComposeDir on the host into projectDir. The stack
@@ -117,18 +122,8 @@ func (e *Executor) moveFromTmp(ctx context.Context, image, projectName, projectD
 	if err := build(); err != nil {
 		return m, err
 	}
-	running, err := e.dockerCli.ListContainers(ctx, false)
-	if err != nil {
-		return m, fmt.Errorf("listing the containers of the node failed: %w", err)
-	}
-	for _, c := range running {
-		if c.Labels["com.docker.compose.project"] != projectName {
-			continue
-		}
-		m.stopped = append(m.stopped, c.ID)
-		if err := e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{}); err != nil {
-			return m, fmt.Errorf("stopping the stack to move its data failed: %w", err)
-		}
+	if err := m.stop(ctx, projectName); err != nil {
+		return m, err
 	}
 	staging := filepath.Join(projectDir, fromTmpDir)
 	if err := os.RemoveAll(staging); err != nil {
@@ -158,6 +153,141 @@ func (e *Executor) moveFromTmp(ctx context.Context, image, projectName, projectD
 		sendLog("Deploy", fmt.Sprintf("Warning: %s are also in the repository, and the ones from the repository are used. The changed ones stay in %s until the node restarts.", strings.Join(skipped, ", "), old), false)
 	}
 	return m, nil
+}
+
+// stop stops the running containers of the stack.
+func (m *tmpMove) stop(ctx context.Context, projectName string) error {
+	running, err := m.e.dockerCli.ListContainers(ctx, false)
+	if err != nil {
+		return fmt.Errorf("listing the containers of the node failed: %w", err)
+	}
+	for _, c := range running {
+		if c.Labels["com.docker.compose.project"] != projectName || slices.Contains(m.stopped, c.ID) {
+			continue
+		}
+		m.stopped = append(m.stopped, c.ID)
+		if err := m.e.dockerCli.ContainerStop(ctx, c.ID, container.StopOptions{}); err != nil {
+			return fmt.Errorf("stopping the stack to move its data failed: %w", err)
+		}
+	}
+	return nil
+}
+
+// moveIntoCheckout moves what the stack wrote next to its stored compose file into the checkout.
+// Agents up to v0.6.5 resolved the paths of a stored file there (#499).
+func (m *tmpMove) moveIntoCheckout(ctx context.Context, projectName string, build func() error, sendLog sendLogFunc) error {
+	if m.e.dockerCli == nil {
+		return nil
+	}
+	containers, err := m.e.dockerCli.ListContainers(ctx, true)
+	if err != nil {
+		return fmt.Errorf("listing the containers of the node failed: %w", err)
+	}
+	beside := false
+	for _, c := range containers {
+		if c.Labels["com.docker.compose.project"] != projectName {
+			continue
+		}
+		if filepath.Base(c.Labels["com.docker.compose.project.working_dir"]) != projectName {
+			return nil // it runs from the checkout, and so does its data
+		}
+		beside = true
+	}
+	if !beside {
+		return nil
+	}
+	entries, err := os.ReadDir(m.projectDir)
+	if err != nil {
+		return err
+	}
+	entries = slices.DeleteFunc(entries, func(entry fs.DirEntry) bool {
+		return slices.Contains(ownFiles, entry.Name()) || !holdsFiles(filepath.Join(m.projectDir, entry.Name()))
+	})
+	if len(entries) == 0 {
+		return nil
+	}
+	src := filepath.Join(m.projectDir, "src")
+	sendLog("Deploy", fmt.Sprintf("The paths of the stored compose file now start in the repository. The data of this stack moves to %s, and the stack is stopped for that.", src), false)
+	if err := build(); err != nil {
+		return err
+	}
+	if err := m.stop(ctx, projectName); err != nil {
+		return err
+	}
+	tracked, err := trackedFiles(ctx, src)
+	if err != nil {
+		return err
+	}
+	skipped, err := m.swapInto(m.projectDir, src, entries, tracked)
+	if err != nil {
+		return fmt.Errorf("moving the data of the stack failed: %w", err)
+	}
+	if len(skipped) > 0 {
+		sendLog("Deploy", fmt.Sprintf("Warning: %s are also in the repository, and the ones from the repository are used. The others stay in %s.", strings.Join(skipped, ", "), m.projectDir), false)
+	}
+	return nil
+}
+
+// holdsFiles reports whether path is a file or has one below it. Docker makes empty folders for
+// paths that do not exist.
+func holdsFiles(path string) bool {
+	found := false
+	_ = filepath.WalkDir(path, func(_ string, entry fs.DirEntry, err error) error {
+		if err != nil || !entry.IsDir() {
+			found = true
+			return fs.SkipAll
+		}
+		return nil
+	})
+	return found
+}
+
+// swapInto moves entries of from into to, and what was in their place back. Files the repository
+// tracks stay as they are, and the entries they win over are returned.
+func (m *tmpMove) swapInto(from, to string, entries []fs.DirEntry, tracked map[string]bool) (skipped []string, err error) {
+	for _, entry := range entries {
+		a, b := filepath.Join(from, entry.Name()), filepath.Join(to, entry.Name())
+		inRepository := tracked[b]
+		for name := range tracked {
+			inRepository = inRepository || strings.HasPrefix(name, b+string(filepath.Separator))
+		}
+		switch {
+		case !inRepository:
+			if err = swap(a, b); err == nil {
+				m.swapped = append(m.swapped, [2]string{a, b})
+			}
+		case entry.IsDir() && !tracked[b]:
+			var below []fs.DirEntry
+			var more []string
+			if below, err = os.ReadDir(a); err == nil {
+				more, err = m.swapInto(a, b, below, tracked)
+			}
+			skipped = append(skipped, more...)
+		default:
+			skipped = append(skipped, entry.Name())
+		}
+		if err != nil {
+			return skipped, err
+		}
+	}
+	return skipped, nil
+}
+
+// swap exchanges two paths of one file system. Either may be missing.
+func swap(a, b string) error {
+	aside := b + ".tako-swap"
+	if err := os.Rename(b, aside); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	err := os.Rename(a, b)
+	if err == nil || errors.Is(err, fs.ErrNotExist) {
+		if err = os.Rename(aside, a); err == nil || errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		_ = os.Rename(b, a)
+	}
+	_ = os.Rename(aside, b)
+	return err
 }
 
 // merge moves the entries of from into to. Files the repository tracks stay as they are and are
@@ -202,6 +332,11 @@ func (m *tmpMove) done() error {
 
 // undo starts the stack again on its old data. The copy goes, as the stack writes to the old one.
 func (m *tmpMove) undo(ctx context.Context, sendLog sendLogFunc) {
+	for _, pair := range slices.Backward(m.swapped) {
+		if err := swap(pair[0], pair[1]); err != nil {
+			sendLog("Deploy", fmt.Sprintf("Moving %s back to %s failed: %v", pair[1], pair[0], err), true)
+		}
+	}
 	for _, path := range m.moved {
 		if err := os.RemoveAll(path); err != nil {
 			log.Printf("[tako-agent] removing the unused copy %s: %v", path, err)

@@ -61,7 +61,9 @@ If the file found that way is a different stack than the one stored for the serv
 
 ### Files and folders next to a Compose file
 
-A path such as `./nginx.conf:/etc/nginx/nginx.conf:ro` mounts the file from the repository. A folder such as `./data:/data` is kept on the node in `/opt/tako/data/agent/compose/tako-app-<service>/`, over deploys, updates and restarts, and stays there when the service is deleted. For a database, a named volume is the better choice.
+A path such as `./nginx.conf:/etc/nginx/nginx.conf:ro` mounts the file from the repository. A folder such as `./data:/data` is kept on the node in `/opt/tako/data/agent/compose/tako-app-<service>/`, over deploys, updates and restarts, and stays there when the service is deleted. For a database, a named volume is the better choice. If the Dockerfile copies the whole repository, add such a folder to `.dockerignore`, or its files end up in the image.
+
+If the repository has no compose file, Tako uses the one stored with the service. Its paths start in the root of the repository too.
 
 `env_file: .env` gets the environment variables of the service. Tako writes the file only while the containers are created, so it does not end up in an image. Any other `env_file` has to be in the repository.
 
