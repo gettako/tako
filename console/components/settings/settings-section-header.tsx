@@ -13,6 +13,7 @@ export interface SettingsSectionHeaderProps {
   className?: string
 }
 
+/** The head of a panel, over a line to both edges. A table right below it brings the line itself. */
 export function SettingsSectionHeader({
   icon: _icon,
   title,
@@ -23,8 +24,9 @@ export function SettingsSectionHeader({
 }: SettingsSectionHeaderProps) {
   return (
     <div
+      data-slot="section-header"
       className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+        "-mx-5 flex flex-col gap-3 border-b border-border px-5 pb-4 last:border-b-0 last:pb-0 has-[+[data-slot=panel-table]]:border-b-0 has-[+[data-slot=panel-table]]:pb-0 sm:-mx-6 sm:flex-row sm:items-center sm:justify-between sm:px-6",
         className
       )}
     >

@@ -8,6 +8,7 @@ import {
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react"
 
+import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Input } from "@/components/ui/input"
 import {
   SearchableSelect,
@@ -62,48 +63,43 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
 
   return (
     <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">
-            Synced Repositories ({filteredRepos.length})
-          </h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Repositories synchronized from connected Git integrations. Auto
-            deploy is set per service, not per repository.
-          </p>
-        </div>
+      <SettingsSectionHeader
+        title={`Synced Repositories (${filteredRepos.length})`}
+        description="Repositories synchronized from connected Git integrations. Auto deploy is set per service, not per repository."
+        action={
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                size="sm"
+                type="text"
+                placeholder="Search..."
+                aria-label="Search repositories"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-44 pr-3 pl-8 sm:w-56"
+              />
+            </div>
 
-        <div className="flex items-center gap-2">
-          {/* Search Input using shadcn Input */}
-          <div className="relative">
-            <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              size="sm"
-              type="text"
-              placeholder="Search..."
-              aria-label="Search repositories"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-44 pr-3 pl-8 sm:w-56"
-            />
+            {orgs.length > 1 && (
+              <SearchableSelect
+                size="sm"
+                className="w-40"
+                value={selectedOrg}
+                onChange={(val) => setSelectedOrg(val)}
+                options={orgOptions}
+                placeholder="Filter org..."
+              />
+            )}
           </div>
-
-          {/* Org Filter using SearchableSelect */}
-          {orgs.length > 1 && (
-            <SearchableSelect
-              size="sm"
-              className="w-40"
-              value={selectedOrg}
-              onChange={(val) => setSelectedOrg(val)}
-              options={orgOptions}
-              placeholder="Filter org..."
-            />
-          )}
-        </div>
-      </div>
+        }
+      />
 
       {/* Repositories Table */}
-      <div className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6">
+      <div
+        data-slot="panel-table"
+        className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6"
+      >
         <div className="overflow-x-auto">
           <table className="table-bleed w-full text-left text-xs">
             <thead className="border-b border-border tk-label text-muted-foreground">

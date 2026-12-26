@@ -201,7 +201,7 @@ export function NotificationsPanel() {
         <form onSubmit={handleSave} noValidate className="space-y-5">
           <FieldGroup className="gap-4">
             {/* Global Dispatch Switch */}
-            <div className="flex items-center justify-between border-t border-border pt-3">
+            <div className="flex items-center justify-between">
               <div>
                 <span className="block text-xs font-semibold text-foreground">
                   Global Notification Dispatch

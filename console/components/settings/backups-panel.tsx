@@ -275,7 +275,7 @@ export function BackupsPanel() {
         <form onSubmit={handleSaveSchedule} noValidate className="space-y-4">
           <FieldGroup className="gap-4">
             {/* Enable Automated Backups Toggle */}
-            <div className="flex items-center justify-between border-t border-border pt-3">
+            <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-foreground">
                   Automated Cluster State Snapshots
@@ -426,7 +426,10 @@ export function BackupsPanel() {
           </p>
         )}
 
-        <div className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6">
+        <div
+          data-slot="panel-table"
+          className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6"
+        >
           <div className="overflow-x-auto">
             <table className="table-bleed w-full min-w-[560px] text-left font-mono text-xs">
               <thead className="border-b border-border tk-label text-muted-foreground">

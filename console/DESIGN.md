@@ -276,7 +276,7 @@ The sidebar is 240px on the slate frame, 68px collapsed. Content is at most 1440
 
 Cards are 24px apart in both directions, on every page and at every width. Their frames take 6px on each side, so 12px of the page shows between them.
 
-One line separates the header of a panel from its content. A table runs to both edges and to the bottom of its panel; its first and last cells keep the padding of the header.
+One line, from edge to edge, separates the header of a panel from its content. The buttons in the header have a border; the filled one saves or confirms. A table runs to both edges and to the bottom of its panel; its first and last cells keep the padding of the header.
 
 ## Elevation & Depth
 
