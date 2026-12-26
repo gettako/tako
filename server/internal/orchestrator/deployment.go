@@ -246,6 +246,18 @@ func ValidateComposeFile(raw string) error {
 	return nil
 }
 
+// A URL, git@host:owner/repo, owner/repo or host.tld/owner/repo. The last two become https on the
+// agent, which takes anything else as a path on its own disk.
+var repositoryRe = regexp.MustCompile(`^(?:(?i:https?|ssh|git)://\w\S*|\w[\w.-]*@[\w.-]+:\S+|[\w-]+/[\w.-]+/?|[\w-]+(?:\.[\w-]+)+(?::\d+)?/[^\s/]+/\S+)$`)
+
+// ValidateRepository refuses a repository that is not reached over the network.
+func ValidateRepository(raw string) error {
+	if repo := strings.TrimSpace(raw); repo != "" && !repositoryRe.MatchString(repo) {
+		return errors.New("invalid repository: use an https, ssh or git URL, git@host:owner/repo, or owner/repo")
+	}
+	return nil
+}
+
 // NormalizeWatchPaths trims whitespace and drops empty path entries.
 func NormalizeWatchPaths(paths []string) []string {
 	out := make([]string, 0, len(paths))
@@ -1361,6 +1373,10 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		}
 		if domainsErr != nil {
 			fail("Reading the domains failed: " + domainsErr.Error())
+			return
+		} // A service from before the API checked this can still have a path on the node.
+		if err := ValidateRepository(srv.Repository); err != nil {
+			fail(err.Error())
 			return
 		}
 

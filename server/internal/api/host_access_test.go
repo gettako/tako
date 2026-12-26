@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -129,11 +130,8 @@ func TestMemberCannotChangeWhatRunsWithHostAccess(t *testing.T) {
 		if err != nil || len(jobs) != 1 {
 			t.Fatalf("crons = %v, %v", jobs, err)
 		}
-		// Through the path of a service without host access, too.
-		for _, id := range []string{srv.ID, "seed"} {
-			if code, body := r.call(http.MethodPatch, "/api/v1/services/"+id+"/crons/"+jobs[0].ID, `{"command":"id"}`, member...); code != http.StatusForbidden {
-				t.Errorf("%s: change a cron as a member = %d %s, want 403", slug, code, body)
-			}
+		if code, body := r.call(http.MethodPatch, path+"/crons/"+jobs[0].ID, `{"command":"id"}`, member...); code != http.StatusForbidden {
+			t.Errorf("%s: change a cron as a member = %d %s, want 403", slug, code, body)
 		}
 
 		// Settings that do not decide what runs stay open, also next to unchanged ones.
@@ -205,5 +203,107 @@ func TestMemberCannotMountTheVolumeOfAnotherService(t *testing.T) {
 	}
 	if code, body := r.call(http.MethodPatch, "/api/v1/services/"+r.storedService("far").ID, `{"nodeId":"node-hub"}`, member...); code != http.StatusForbidden {
 		t.Errorf("moving it to the node of the volume = %d %s, want 403", code, body)
+	}
+}
+
+// #458: the agent clones what it gets, also from its own disk, where the private checkouts of an
+// admin's Compose stacks are. Only the console refused that.
+func TestARepositoryIsNeverAPathOnTheNode(t *testing.T) {
+	r := newHubRig(t)
+	r.gitService("seed", "https://github.com/acme/app")
+	path := "/api/v1/services/seed"
+	for _, repo := range []string{
+		"file:///tmp/tako-compose/tako-app-shop/src", "FILE:///srv/x", " file:///srv/x", "/tmp/x", "./x", "../x", "~/x", "~root/x",
+		"x", "a/b/c", "my.dir/repo", "ext::sh -c id", "--upload-pack=id", "https://github.com/a/b\n/tmp",
+	} {
+		body, _ := json.Marshal(repo)
+		if code, answer := r.createService("local", `"type":"app","repository":`+string(body), nil); code != http.StatusBadRequest {
+			t.Errorf("create from %q = %d %s, want 400", repo, code, answer)
+		}
+		if code, answer := r.call(http.MethodPatch, path, `{"repository":`+string(body)+`}`); code != http.StatusBadRequest {
+			t.Errorf("change to %q = %d %s, want 400", repo, code, answer)
+		}
+	}
+	for _, repo := range []string{
+		"https://github.com/acme/app.git", "http://git.example.com:3000/a/b", "https://user:pw@git.example.com/a/b", "ssh://git@git.example.com:2222/a/b.git",
+		"git://example.com/a.git", "git@github.com:acme/app.git", "acme/app", "github.com/acme/app", "gitlab.com/group/sub/app", "",
+	} {
+		if code, answer := r.call(http.MethodPatch, path, fmt.Sprintf(`{"repository":%q}`, repo)); code != http.StatusOK {
+			t.Errorf("change to %q = %d %s, want 200", repo, code, answer)
+		}
+	}
+}
+
+// #459: a member could delete the registry of an admin, or add one for the same host that wins.
+func TestOnlyAnAdminChangesRegistries(t *testing.T) {
+	r := newHubRig(t)
+	member := r.member()
+	const registry = `{"name":"GHCR","serverUrl":"ghcr.io","username":"u","password":"p"}`
+	if code, body := r.call(http.MethodPost, "/api/v1/registries", registry, member...); code != http.StatusForbidden {
+		t.Errorf("create as a member = %d %s, want 403", code, body)
+	}
+	code, body := r.call(http.MethodPost, "/api/v1/registries", registry)
+	if code != http.StatusCreated {
+		t.Fatalf("create as an admin = %d %s", code, body)
+	}
+	var created struct{ ID string }
+	_ = json.Unmarshal([]byte(body), &created)
+	if code, body := r.call(http.MethodDelete, "/api/v1/registries/"+created.ID, "", member...); code != http.StatusForbidden {
+		t.Errorf("delete as a member = %d %s, want 403", code, body)
+	}
+	if code, body := r.call(http.MethodGet, "/api/v1/registries", "", member...); code != http.StatusOK || !strings.Contains(body, created.ID) {
+		t.Errorf("list as a member = %d %s", code, body)
+	}
+	if code, body := r.call(http.MethodDelete, "/api/v1/registries/"+created.ID, ""); code != http.StatusOK {
+		t.Errorf("delete as an admin = %d %s", code, body)
+	}
+}
+
+// #460: a member could run, reschedule and delete the cron of a service with host access, and reach
+// any cron through any service.
+func TestCronsFollowTheirService(t *testing.T) {
+	r := newHubRig(t)
+	r.gitService("seed", "https://github.com/acme/app")
+	member := r.member()
+	r.createService("bound", `"type":"image","image":"nginx","volumes":`+rootBind, nil)
+	cronOf := func(serviceID string) string {
+		t.Helper()
+		if code, body := r.call(http.MethodPost, "/api/v1/services/"+serviceID+"/crons", `{"name":"x","schedule":"0 0 * * *","command":"true"}`); code != http.StatusCreated {
+			t.Fatalf("cron = %d %s", code, body)
+		}
+		jobs, err := r.orch.Queries().ListCronJobsByService(context.Background(), serviceID)
+		if err != nil || len(jobs) != 1 {
+			t.Fatalf("crons = %v, %v", jobs, err)
+		}
+		return jobs[0].ID
+	}
+	bound := r.storedService("bound").ID
+	guarded, open := cronOf(bound), cronOf("seed")
+	requests := []struct{ method, suffix, body string }{
+		{http.MethodPost, "/run", ""},
+		{http.MethodPatch, "", `{"schedule":"* * * * *"}`},
+		{http.MethodPatch, "", `{"status":"active"}`},
+		{http.MethodPatch, "", `{"command":"id"}`},
+		{http.MethodDelete, "", ""},
+	}
+	for _, req := range requests {
+		if code, body := r.call(req.method, "/api/v1/services/"+bound+"/crons/"+guarded+req.suffix, req.body, member...); code != http.StatusForbidden {
+			t.Errorf("%s %s %s as a member = %d %s, want 403", req.method, req.suffix, req.body, code, body)
+		}
+	}
+	for _, req := range append(requests, struct{ method, suffix, body string }{http.MethodGet, "", ""}, struct{ method, suffix, body string }{http.MethodGet, "/runs", ""}) {
+		for _, other := range []string{"seed", "nowhere"} {
+			if code, body := r.call(req.method, "/api/v1/services/"+other+"/crons/"+guarded+req.suffix, req.body); code != http.StatusNotFound {
+				t.Errorf("%s %s through %s = %d %s, want 404", req.method, req.suffix, other, code, body)
+			}
+		}
+	}
+	for _, req := range requests {
+		if code, body := r.call(req.method, "/api/v1/services/seed/crons/"+open+req.suffix, req.body, member...); code != http.StatusOK {
+			t.Errorf("%s %s of an ordinary service as a member = %d %s, want 200", req.method, req.suffix, code, body)
+		}
+	}
+	if code, body := r.call(http.MethodDelete, "/api/v1/services/"+bound+"/crons/"+guarded, ""); code != http.StatusOK {
+		t.Errorf("delete as an admin = %d %s, want 200", code, body)
 	}
 }
