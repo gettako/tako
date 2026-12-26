@@ -657,7 +657,7 @@ paths:
           $ref: '#/components/responses/NotFoundError'
     put:
       summary: Write specific Traefik config file
-      description: Atomically writes or overwrites a Traefik dynamic configuration file on the node.
+      description: Atomically writes or overwrites a Traefik dynamic configuration file on the node. A YAML file that does not parse is refused with 400 and the line that breaks it.
       operationId: saveNodeTraefikFile
       tags:
       - Nodes
