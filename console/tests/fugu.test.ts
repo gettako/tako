@@ -1,0 +1,129 @@
+import { afterEach, describe, expect, it, mock } from "bun:test"
+
+import { actionMessage } from "@/lib/action-messages"
+import {
+  activeRules,
+  banOptions,
+  describeFuguAction,
+  fuguSettings,
+  isExcluded,
+  parseAllowList,
+} from "@/lib/fugu"
+import {
+  getFuguEvents,
+  saveServiceFugu,
+  type FuguEvent,
+  type ServiceFugu,
+} from "@/services/fugu.service"
+
+const event: FuguEvent = {
+  seq: 7,
+  id: "e7",
+  at: "2026-12-27T10:00:00Z",
+  action: "blocked",
+  clientIp: "203.0.113.7",
+  method: "GET",
+  host: "shop.test",
+  path: "/notes/1",
+  rules: [
+    { name: "native_rule:942100", variables: ["ARGS.q"] },
+    { name: "native_rule:942100", variables: ["ARGS.r"] },
+    { name: "crowdsecurity/vpatch-git-config", variables: [] },
+  ],
+}
+
+const saved: ServiceFugu = {
+  mode: "block",
+  profile: "standard",
+  failClosed: false,
+  ban: "",
+  allow: [],
+  exclusions: [],
+  node: { installed: true, applying: false, error: "" },
+}
+
+describe("skipped rules", () => {
+  it("cover one path, or all below it but not the path itself", () => {
+    const rule = "native_rule:942100"
+    const one = [{ path: "/notes", rule }]
+    const below = [{ path: "/notes/*", rule }]
+    expect(isExcluded(one, "/notes", rule)).toBe(true)
+    expect(isExcluded(one, "/notes/1", rule)).toBe(false)
+    expect(isExcluded(below, "/notes/1", rule)).toBe(true)
+    expect(isExcluded(below, "/notes", rule)).toBe(false)
+    expect(isExcluded(below, "/notes-old", rule)).toBe(false)
+    expect(isExcluded(below, "/notes/1", "other")).toBe(false)
+  })
+
+  it("leave the other rules of an event, each named once", () => {
+    expect(activeRules(event, [])).toEqual([
+      "native_rule:942100",
+      "crowdsecurity/vpatch-git-config",
+    ])
+    expect(
+      activeRules(event, [{ path: "/notes/*", rule: "native_rule:942100" }])
+    ).toEqual(["crowdsecurity/vpatch-git-config"])
+  })
+})
+
+describe("settings", () => {
+  it("read addresses from lines, commas and spaces, each once", () => {
+    expect(
+      parseAllowList(" 203.0.113.7\n\n198.51.100.0/24, 203.0.113.7 ")
+    ).toEqual(["203.0.113.7", "198.51.100.0/24"])
+    expect(parseAllowList(" \n ")).toEqual([])
+  })
+
+  it("keep a ban that was set through the API", () => {
+    expect(banOptions("30m").map((o) => o.label)).toEqual([
+      "Never",
+      "30 minutes",
+      "4 hours",
+    ])
+    expect(banOptions("1h").at(-1)).toEqual({ id: "1h", label: "1 hour" })
+  })
+
+  it("go back without the state of the node", () => {
+    expect(fuguSettings(saved)).not.toHaveProperty("node")
+  })
+})
+
+it("an unknown action keeps its name", () => {
+  expect(describeFuguAction("blocked").refused).toBe(true)
+  expect(describeFuguAction("new_action")).toEqual({ label: "new_action" })
+})
+
+it("the toasts name what changed", () => {
+  expect(actionMessage("PUT", "/services/s/fugu")).toBe("Fugu settings saved")
+  expect(actionMessage("POST", "/nodes/n/fugu")).toBe(
+    "Fugu installation started"
+  )
+  expect(actionMessage("DELETE", "/nodes/n/fugu")).toBe("Fugu removed")
+})
+
+describe("requests to the server", () => {
+  const originalFetch = global.fetch
+  afterEach(() => {
+    global.fetch = originalFetch
+  })
+
+  it("ask for older events by seq and save all settings", async () => {
+    const calls: string[] = []
+    global.fetch = mock(async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? "GET"} ${url} ${init?.body ?? ""}`.trim())
+      return new Response("[]", {
+        headers: { "content-type": "application/json" },
+      })
+    }) as unknown as typeof fetch
+
+    await getFuguEvents("a/b")
+    await getFuguEvents("s", 7)
+    const settings = fuguSettings(saved)
+    await saveServiceFugu("s", settings)
+    expect(calls).toEqual([
+      "GET /api/v1/services/a%2Fb/fugu/events",
+      "GET /api/v1/services/s/fugu/events?before=7",
+      `PUT /api/v1/services/s/fugu ${JSON.stringify(settings)}`,
+    ])
+  })
+})
