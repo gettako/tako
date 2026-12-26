@@ -1,3 +1,5 @@
+import { stripTerminalCodes } from "@/lib/terminal-codes"
+
 export type ServiceLogLevel = "info" | "warn" | "error"
 
 export interface ServiceLogEntry {
@@ -11,7 +13,7 @@ const TIMESTAMP = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z) ?([^]*)$/
 
 /** Parses `docker logs --timestamps` output. Stdout and stderr come one after the other. */
 export function parseServiceLogs(raw: string): ServiceLogEntry[] {
-  return raw
+  return stripTerminalCodes(raw)
     .split(/\r?\n/)
     .filter((line) => line.trim())
     .map((line): ServiceLogEntry => {

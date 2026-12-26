@@ -22,6 +22,14 @@ describe("parseServiceLogs", () => {
     ])
   })
 
+  // #496
+  it("leaves out the colors of a terminal", () => {
+    const [entry] = parseServiceLogs(
+      "2026-12-22T11:00:00.000000001Z \x1b[1;32mINFO\x1b[0m [web] ready"
+    )
+    expect(entry.message).toBe("INFO [web] ready")
+  })
+
   it("keeps lines without a timestamp and handles an empty log", () => {
     expect(parseServiceLogs("one\ntwo\n").map((e) => e.message)).toEqual([
       "one",

@@ -1,3 +1,4 @@
+import { stripTerminalCodes } from "@/lib/terminal-codes"
 import type {
   ApiAuditLog,
   ApiDeployment,
@@ -469,7 +470,9 @@ function adaptSteps(deployment: ApiDeployment): DeploymentPipelineStep[] {
       finishedAt: s.finishedAt ?? s.finished_at,
       durationMs,
       duration: formatDuration(durationMs),
-      description: s.logs?.length ? s.logs[s.logs.length - 1] : undefined,
+      description: s.logs?.length
+        ? stripTerminalCodes(s.logs[s.logs.length - 1])
+        : undefined,
     }
   })
 }

@@ -61,6 +61,9 @@ func (e *Executor) LockService(ctx context.Context, service string) (unlock func
 	}
 }
 
+// terminalCodes are the colors and other control sequences that build tools print for a terminal.
+var terminalCodes = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)`)
+
 // NewExecutor creates a new deploy Executor backed by the local Docker engine.
 func NewExecutor(dockerCli *docker.Client) *Executor {
 	var eng dockerEngine
@@ -104,6 +107,11 @@ func (e *Executor) ExecuteDeployWithCallback(
 	}
 
 	sendLog := func(step, msg string, isError bool) {
+		plain := terminalCodes.ReplaceAllString(msg, "")
+		if plain != msg && strings.TrimSpace(plain) == "" {
+			return // Docker sends some colors as a line of their own
+		}
+		msg = plain
 		// The master takes the first error for the end of the deploy, but a cancelled one still has to
 		// clean up. The caller reports it when that is done.
 		isError = isError && ctx.Err() == nil
