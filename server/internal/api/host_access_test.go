@@ -146,3 +146,64 @@ func TestMemberCannotChangeWhatRunsWithHostAccess(t *testing.T) {
 		t.Errorf("the same volumes again as a member = %d %s, want 200", code, body)
 	}
 }
+
+// #461: a named volume was checked for its shape only, so a member could mount the data of any other
+// service, to read, change or delete it.
+func TestMemberCannotMountTheVolumeOfAnotherService(t *testing.T) {
+	r := newHubRig(t)
+	r.gitService("seed", "https://github.com/acme/app")
+	member := r.member()
+	if _, err := r.orch.Queries().CreateNode(context.Background(), db.CreateNodeParams{ID: "node-two", Name: "two", Role: "worker", Status: "online"}); err != nil {
+		t.Fatal(err)
+	}
+	mount := func(source string) string { return `"volumes":[{"source":"` + source + `","target":"/data"}]` }
+	image := func(source string) string { return `"type":"image","image":"nginx",` + mount(source) }
+	for name, fields := range map[string]string{"shop": `"type":"database","databaseType":"postgres"`, "files": image("uploads"), "shared": image("uploads")} {
+		if code, body := r.createService(name, fields, nil); code != http.StatusCreated {
+			t.Fatalf("%s as an admin = %d %s", name, code, body)
+		}
+	}
+
+	// The data of a database, of one that was deleted, of a stack, and a volume another service mounts.
+	for _, source := range []string{"tako-data-shop", "tako-data-gone", "tako-app-stack_pgdata", "uploads"} {
+		if code, body := r.createService("thief", image(source), member); code != http.StatusForbidden || !strings.Contains(body, source) {
+			t.Errorf("%s in a new service of a member = %d %s, want 403 that names it", source, code, body)
+		}
+		if code, body := r.call(http.MethodPatch, "/api/v1/services/seed", `{`+mount(source)+`}`, member...); code != http.StatusForbidden {
+			t.Errorf("%s in an existing service = %d %s, want 403", source, code, body)
+		}
+	}
+	if r.storedService("thief").ID != "" || strings.Contains(r.storedService("seed").Volumes, "data") {
+		t.Error("a refused mount was stored")
+	}
+
+	// Whoever chooses what runs beside the volume has its data.
+	shared := "/api/v1/services/" + r.storedService("shared").ID
+	for _, req := range []struct{ method, path, body string }{
+		{http.MethodPatch, shared, `{"image":"evil"}`},
+		{http.MethodPut, shared + "/env", `[{"key":"A","value":"1"}]`},
+		{http.MethodPost, shared + "/crons", `{"name":"x","schedule":"* * * * *","command":"id"}`},
+		{http.MethodPost, shared + "/deploy", `{"branch":"evil"}`},
+	} {
+		if code, body := r.call(req.method, req.path, req.body, member...); code != http.StatusForbidden {
+			t.Errorf("%s %s as a member = %d %s, want 403", req.method, req.body, code, body)
+		}
+	}
+	if code, body := r.call(http.MethodPatch, shared, `{"name":"renamed",`+mount("uploads")+`}`, member...); code != http.StatusOK {
+		t.Errorf("rename with the same volumes = %d %s, want 200", code, body)
+	}
+
+	// Its own volume, and one of the same name on another node, which is another volume.
+	if code, body := r.createService("mine", image("mine"), member); code != http.StatusCreated {
+		t.Errorf("an own volume = %d %s, want 201", code, body)
+	}
+	if code, body := r.call(http.MethodPatch, "/api/v1/services/"+r.storedService("mine").ID, `{"image":"nginx:2",`+mount("mine2")+`}`, member...); code != http.StatusOK {
+		t.Errorf("another own volume = %d %s, want 200", code, body)
+	}
+	if code, body := r.call(http.MethodPost, "/api/v1/services", `{"projectId":"proj-hub","nodeId":"node-two","name":"far",`+image("uploads")+`}`, member...); code != http.StatusCreated {
+		t.Errorf("the same name on another node = %d %s, want 201", code, body)
+	}
+	if code, body := r.call(http.MethodPatch, "/api/v1/services/"+r.storedService("far").ID, `{"nodeId":"node-hub"}`, member...); code != http.StatusForbidden {
+		t.Errorf("moving it to the node of the volume = %d %s, want 403", code, body)
+	}
+}

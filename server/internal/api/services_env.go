@@ -79,7 +79,7 @@ func handleUpdateServiceEnvVars(orch *orchestrator.Orchestrator) http.HandlerFun
 			return
 		}
 
-		if hasHostAccess(srv) && refuseHostAccess(w, r) {
+		if refuseRestricted(w, r, orch, srv) {
 			return
 		}
 

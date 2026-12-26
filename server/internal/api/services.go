@@ -564,10 +564,9 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
-			if slices.ContainsFunc(normalizedVolumes, isBind) || hasHostAccess(db.Service{Type: req.Type, Image: req.Image, Repository: req.Repository, ComposeFile: req.ComposeFile}) {
-				if refuseHostAccess(w, r) {
-					return
-				}
+			volumesJSON, _ := json.Marshal(normalizedVolumes)
+			if refuseRestricted(w, r, orch, db.Service{NodeID: req.NodeID, Slug: req.Slug, Type: req.Type, Image: req.Image, Repository: req.Repository, ComposeFile: req.ComposeFile, Volumes: string(volumesJSON)}) {
+				return
 			}
 
 			normalizedPortMappings, pmErr := orchestrator.ValidateAndNormalizePortMappings(req.PortMappings)
@@ -1131,11 +1130,21 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				validatedVolumes = &nv
 			}
 			volumesChanged := validatedVolumes != nil && !slices.Equal(*validatedVolumes, storedVolumes(srv))
-			gainsHostAccess := (volumesChanged && slices.ContainsFunc(*validatedVolumes, isBind)) || changed(req.ComposeFile, srv.ComposeFile)
+			next := srv
+			if volumesChanged {
+				b, _ := json.Marshal(*validatedVolumes)
+				next.Volumes = string(b)
+			}
+			if req.NodeID != nil {
+				next.NodeID = *req.NodeID
+			}
 			changesWhatRuns := volumesChanged || req.EnvVars != nil || changed(req.NodeID, srv.NodeID) ||
 				changed(req.Image, srv.Image) || changed(req.Repository, srv.Repository) || changed(req.Branch, srv.Branch) ||
 				changed(req.CommitHash, srv.CommitHash) || changed(req.Dockerfile, srv.Dockerfile) || changed(req.BuildCommand, srv.BuildCommand)
-			if (gainsHostAccess || (changesWhatRuns && hasHostAccess(srv))) && refuseHostAccess(w, r) {
+			if changed(req.ComposeFile, srv.ComposeFile) && refuseHostAccess(w, r) {
+				return
+			}
+			if changesWhatRuns && (refuseRestricted(w, r, orch, srv) || refuseRestricted(w, r, orch, next)) {
 				return
 			}
 			var validatedPortMappings *[]orchestrator.ServicePortMapping
@@ -1631,7 +1640,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					RespondError(w, http.StatusNotFound, "service not found")
 					return
 				}
-				if hasHostAccess(srv) && refuseHostAccess(w, r) {
+				if refuseRestricted(w, r, orch, srv) {
 					return
 				}
 			}
