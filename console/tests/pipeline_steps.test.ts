@@ -205,6 +205,22 @@ describe("deployments without recorded data", () => {
     expect(text).not.toContain("mTLS")
   })
 
+  // #496
+  it("shows a log that was stored with terminal colors as plain text", () => {
+    const logs = generateLogsForDeployment(
+      {
+        ...finished,
+        rawLogs:
+          "[02:23:53] [Build] \x1b[0m\x1b[91mcomposer install\x1b[0m\n[02:23:54] [Build] \x1b[0m\n[02:23:55] [Build] done [1/2]",
+      },
+      []
+    )
+    expect(logs.map((l) => l.message)).toEqual([
+      "composer install",
+      "done [1/2]",
+    ])
+  })
+
   it("derives historical steps from stored log text", () => {
     const steps = generateStepsForDeployment(
       {
