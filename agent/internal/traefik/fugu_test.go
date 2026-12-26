@@ -1,0 +1,212 @@
+package traefik
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"gopkg.in/yaml.v3"
+)
+
+type fuguRoutes struct {
+	HTTP struct {
+		Routers map[string]struct {
+			Service     string
+			Middlewares []string
+		}
+		Middlewares map[string]struct {
+			Headers struct {
+				CustomRequestHeaders map[string]string `yaml:"customRequestHeaders"`
+			}
+		}
+		Services map[string]struct {
+			Failover     struct{ Service, Fallback string }
+			LoadBalancer struct{ Servers []struct{ URL string } } `yaml:"loadBalancer"`
+		}
+	}
+}
+
+func readRoute(t *testing.T, dir, name string) (f fuguRoutes, text string) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(dir, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := yaml.Unmarshal(raw, &f); err != nil {
+		t.Fatalf("%v in:\n%s", err, raw)
+	}
+	return f, string(raw)
+}
+
+func protect(t *testing.T, dir string, p Protection) {
+	t.Helper()
+	if err := SetProtection(dir, p); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func shop() RouteConfig {
+	return RouteConfig{
+		ServiceName: "shop", ContainerNames: []string{"shop-1", "shop-2"}, TargetPort: 3000, EnableTLS: true,
+		Domains:    []string{"shop.test", "admin.shop.test", "shop-1-2-3-4.sslip.io"},
+		Hosts:      map[string]HostRoute{"admin.shop.test": {Port: 9000}},
+		PathRoutes: []PathRoute{{Domain: "shop.test", Path: "/api", Port: 9000, EnableTLS: true}},
+		Auth:       DomainAuth{"admin.shop.test": {"me:$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234"}},
+	}
+}
+
+func TestEveryWayInGoesThroughFugu(t *testing.T) {
+	dir := t.TempDir()
+	protect(t, dir, Protection{"shop": false})
+	if err := WriteDynamicConfig(dir, shop()); err != nil {
+		t.Fatal(err)
+	}
+	f, text := readRoute(t, dir, "shop.yml")
+	for name, r := range f.HTTP.Routers {
+		if slices.Contains(r.Middlewares, "shop-redirect-ssl") {
+			continue // answers by itself
+		}
+		s, ok := f.HTTP.Services[r.Service]
+		if !ok || s.Failover.Service != "tako_fugu" {
+			t.Errorf("router %s goes to %s, past Fugu:\n%s", name, r.Service, text)
+		}
+		last := r.Middlewares[len(r.Middlewares)-1]
+		headers := f.HTTP.Middlewares[last].Headers.CustomRequestHeaders
+		var want []string
+		for _, server := range f.HTTP.Services[s.Failover.Fallback].LoadBalancer.Servers {
+			want = append(want, server.URL)
+		}
+		if headers["X-Fugu-Service"] != "shop" || headers["X-Fugu-Backend"] != strings.Join(want, " ") || len(want) != 2 {
+			t.Errorf("router %s tells Fugu %v, its fallback has %v", name, headers, want)
+		}
+	}
+	if len(f.HTTP.Routers) != 6 {
+		t.Errorf("%d routers:\n%s", len(f.HTTP.Routers), text)
+	}
+}
+
+func TestFailClosedHasNoWayAroundFugu(t *testing.T) {
+	dir := t.TempDir()
+	protect(t, dir, Protection{"shop": true})
+	if err := WriteDynamicConfig(dir, shop()); err != nil {
+		t.Fatal(err)
+	}
+	f, text := readRoute(t, dir, "shop.yml")
+	for name, r := range f.HTTP.Routers {
+		if r.Service != "tako_fugu" && !slices.Contains(r.Middlewares, "shop-redirect-ssl") {
+			t.Errorf("router %s goes to %s", name, r.Service)
+		}
+	}
+	if strings.Contains(text, "failover") {
+		t.Errorf("there is a fallback:\n%s", text)
+	}
+}
+
+func TestAnUnprotectedRouteIsUnchanged(t *testing.T) {
+	plain, other := t.TempDir(), t.TempDir()
+	protect(t, other, Protection{"blog": true})
+	for _, dir := range []string{plain, other} {
+		if err := WriteDynamicConfig(dir, shop()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, a := readRoute(t, plain, "shop.yml")
+	_, b := readRoute(t, other, "shop.yml")
+	if a != b || strings.Contains(strings.ToLower(a), "fugu") {
+		t.Errorf("got:\n%s", b)
+	}
+}
+
+func TestADeadReplicaLeavesFuguToo(t *testing.T) {
+	dir := t.TempDir()
+	protect(t, dir, Protection{"shop": false})
+	if err := WriteDynamicConfig(dir, shop()); err != nil {
+		t.Fatal(err)
+	}
+	sync := func(alive ...string) string {
+		t.Helper()
+		if _, err := SyncServerHosts(dir, "shop", []string{"shop-1", "shop-2"}, func(h string) bool { return slices.Contains(alive, h) }); err != nil {
+			t.Fatal(err)
+		}
+		f, _ := readRoute(t, dir, "shop.yml")
+		return f.HTTP.Middlewares["shop_fugu"].Headers.CustomRequestHeaders["X-Fugu-Backend"] + ", " +
+			f.HTTP.Middlewares["shop-port9000_fugu"].Headers.CustomRequestHeaders["X-Fugu-Backend"]
+	}
+	if got := sync("shop-2"); got != "http://shop-2:3000, http://shop-2:9000" {
+		t.Errorf("one replica: %s", got)
+	}
+	if got := sync("shop-1", "shop-2"); got != "http://shop-1:3000 http://shop-2:3000, http://shop-1:9000 http://shop-2:9000" {
+		t.Errorf("both: %s", got)
+	}
+}
+
+func TestStaleRoutesFollowTheProtection(t *testing.T) {
+	dir := t.TempDir()
+	auth := DomainAuth{}
+	write := func() {
+		t.Helper()
+		if err := SyncPreviews(dir, "shop", auth, false); err != nil {
+			t.Fatal(err)
+		}
+		if err := WriteDynamicConfig(dir, shop()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	preview := shop()
+	preview.ConfigName, preview.PathRoutes, preview.Hosts, preview.Auth = "shop-deadbeef", nil, nil, nil
+	preview.Domains, preview.EnableTLS = []string{"shop-deadbeef.1.2.3.4.sslip.io"}, false
+	if err := WriteDynamicConfig(dir, preview); err != nil {
+		t.Fatal(err)
+	}
+	write()
+	if err := WriteFuguConfig(dir, "http://tako-fugu:8480"); err != nil {
+		t.Fatal(err)
+	}
+	check := func(step string, want ...string) {
+		t.Helper()
+		got, err := StaleRoutes(dir)
+		if err != nil || !slices.Equal(got, want) {
+			t.Fatalf("%s: %v %v, want %v", step, got, err, want)
+		}
+	}
+	check("before")
+	for _, p := range []Protection{{"shop": false}, {"shop": true}, nil} {
+		protect(t, dir, p)
+		check("changed", "shop")
+		write()
+		check("written")
+		_, text := readRoute(t, dir, "shop-deadbeef.yml")
+		if strings.Contains(text, "X-Fugu-Service") != (p != nil) {
+			t.Errorf("preview with %v:\n%s", p, text)
+		}
+	}
+}
+
+func TestMaintenanceStaysClosed(t *testing.T) {
+	dir := t.TempDir()
+	protect(t, dir, Protection{"shop": false})
+	cfg := shop()
+	cfg.MaintenanceMode = true
+	if err := WriteDynamicConfig(dir, cfg); err != nil {
+		t.Fatal(err)
+	}
+	f, text := readRoute(t, dir, "shop.yml")
+	if strings.Contains(text, "X-Fugu") || f.HTTP.Routers["shop-secure"].Service != "shop" {
+		t.Errorf("Fugu could reach the service:\n%s", text)
+	}
+	if stale, _ := StaleRoutes(dir); stale != nil {
+		t.Errorf("stale: %v", stale)
+	}
+}
+
+func TestAnUnreadableProtectionStopsTheRoute(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, protectionFile), []byte("{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteDynamicConfig(dir, shop()); err == nil {
+		t.Error("the route was written without its protection")
+	}
+}

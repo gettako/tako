@@ -661,8 +661,13 @@ type HeartbeatRequest struct {
 	ContainerEvents []*ContainerEvent `protobuf:"bytes,17,rep,name=container_events,json=containerEvents,proto3" json:"container_events,omitempty"`
 	// True once deployment_containers also covers Docker Compose stacks.
 	ReportsComposeDeployments bool `protobuf:"varint,18,opt,name=reports_compose_deployments,json=reportsComposeDeployments,proto3" json:"reports_compose_deployments,omitempty"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	// Lines of Fugu's log, oldest first. Sent again until a heartbeat with them is acknowledged, so
+	// the master may see one twice.
+	FuguLog [][]byte `protobuf:"bytes,19,rep,name=fugu_log,json=fuguLog,proto3" json:"fugu_log,omitempty"`
+	// How Fugu runs on this node: empty when it is not installed, "running", or what is wrong.
+	FuguStatus    string `protobuf:"bytes,20,opt,name=fugu_status,json=fuguStatus,proto3" json:"fugu_status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HeartbeatRequest) Reset() {
@@ -819,6 +824,20 @@ func (x *HeartbeatRequest) GetReportsComposeDeployments() bool {
 		return x.ReportsComposeDeployments
 	}
 	return false
+}
+
+func (x *HeartbeatRequest) GetFuguLog() [][]byte {
+	if x != nil {
+		return x.FuguLog
+	}
+	return nil
+}
+
+func (x *HeartbeatRequest) GetFuguStatus() string {
+	if x != nil {
+		return x.FuguStatus
+	}
+	return ""
 }
 
 type ContainerEvent struct {
@@ -1376,7 +1395,7 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"stableHost\x12'\n" +
 	"\x0fpublished_ports\x18\x14 \x03(\tR\x0epublishedPorts\x12'\n" +
 	"\x0fcompose_service\x18\x15 \x01(\tR\x0ecomposeService\x12#\n" +
-	"\rexposed_ports\x18\x16 \x03(\x05R\fexposedPorts\"\xc0\x06\n" +
+	"\rexposed_ports\x18\x16 \x03(\x05R\fexposedPorts\"\xfc\x06\n" +
 	"\x10HeartbeatRequest\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x1f\n" +
 	"\vcpu_percent\x18\x02 \x01(\x01R\n" +
@@ -1400,7 +1419,10 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\ragent_channel\x18\x0f \x01(\tR\fagentChannel\x12(\n" +
 	"\x10agent_build_time\x18\x10 \x01(\tR\x0eagentBuildTime\x12B\n" +
 	"\x10container_events\x18\x11 \x03(\v2\x17.tako.v1.ContainerEventR\x0fcontainerEvents\x12>\n" +
-	"\x1breports_compose_deployments\x18\x12 \x01(\bR\x19reportsComposeDeployments\"i\n" +
+	"\x1breports_compose_deployments\x18\x12 \x01(\bR\x19reportsComposeDeployments\x12\x19\n" +
+	"\bfugu_log\x18\x13 \x03(\fR\afuguLog\x12\x1f\n" +
+	"\vfugu_status\x18\x14 \x01(\tR\n" +
+	"fuguStatus\"i\n" +
 	"\x0eContainerEvent\x12%\n" +
 	"\x0econtainer_name\x18\x01 \x01(\tR\rcontainerName\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x1c\n" +

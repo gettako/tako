@@ -90,7 +90,7 @@ func (c *Client) Events(ctx context.Context) (<-chan events.Message, <-chan erro
 // containers (such as the Traefik ingress proxy).
 func isTakoSystemContainer(name string) bool {
 	switch strings.TrimPrefix(name, "/") {
-	case "tako-traefik", "tako-server", "tako-console", "tako-agent":
+	case "tako-traefik", "tako-server", "tako-console", "tako-agent", "tako-fugu", "tako-fugu-crowdsec":
 		return true
 	default:
 		return false

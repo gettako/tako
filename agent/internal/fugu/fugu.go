@@ -1,0 +1,515 @@
+// Package fugu runs Fugu and its CrowdSec engine on this node, and carries the policy to Fugu and
+// Fugu's log to the master. It does not interpret the settings in either.
+package fugu
+
+import (
+	"archive/tar"
+	"bufio"
+	"bytes"
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"gettako.dev/tako/agent/internal/traefik"
+	"github.com/docker/docker/api/types"
+	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/image"
+	"github.com/docker/docker/api/types/network"
+	"github.com/docker/docker/client"
+	"github.com/docker/docker/pkg/stdcopy"
+)
+
+// ActionPrefix identifies the ContainerAction that carries a Request.
+const ActionPrefix = "fugu:"
+
+const (
+	proxyName    = "tako-fugu"
+	engineName   = "tako-fugu-crowdsec"
+	proxyVolume  = "tako-fugu-policy"
+	engineVolume = "tako-fugu-crowdsec"
+	networkName  = "tako-network"
+	specLabel    = "tako.fugu.spec"
+	policyDir    = "/etc/fugu"
+)
+
+// How long each step may take. Variables for tests.
+var (
+	// The engine downloads its rules at the first start.
+	engineStart = 3 * time.Minute
+	proxyStart  = 20 * time.Second
+	policyWait  = 10 * time.Second
+)
+
+// Request is what the master wants this node to run.
+type Request struct {
+	Remove      bool   `json:"remove,omitempty"`
+	Image       string `json:"image"`
+	EngineImage string `json:"engineImage"`
+	// Strict adds the engine's second listener, which needs more memory.
+	Strict   bool   `json:"strict"`
+	Revision uint64 `json:"revision"`
+	// Policy is Fugu's complete policy file.
+	Policy     json.RawMessage    `json:"policy"`
+	Protection traefik.Protection `json:"protection"`
+}
+
+// Result names the services whose routes the master has to send again.
+type Result struct {
+	Stale []string `json:"stale"`
+}
+
+// Manager keeps the two containers as the master wants them.
+type Manager struct {
+	docker     *client.Client
+	stateDir   string // the key, the policy in force and how far the log was read
+	dynamicDir string
+	mu         sync.Mutex
+	log        logQueue
+}
+
+func New(docker *client.Client, stateDir, dynamicDir string) *Manager {
+	m := &Manager{docker: docker, stateDir: stateDir, dynamicDir: dynamicDir}
+	m.log.init(filepath.Join(stateDir, "log-read"))
+	return m
+}
+
+// Handle carries out the action and returns what the master should read.
+func (m *Manager) Handle(ctx context.Context, payload string) (string, error) {
+	var req Request
+	if err := json.Unmarshal([]byte(payload), &req); err != nil {
+		return "", errors.New("invalid fugu payload")
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if req.Remove {
+		return "", m.remove(ctx)
+	}
+	if err := m.apply(ctx, req); err != nil {
+		return "", err
+	}
+	stale, err := traefik.StaleRoutes(m.dynamicDir)
+	if err != nil {
+		return "", err
+	}
+	out, err := json.Marshal(Result{Stale: stale})
+	return string(out), err
+}
+
+// apply has the new policy in force before any route can lead to it.
+func (m *Manager) apply(ctx context.Context, req Request) error {
+	if err := os.MkdirAll(m.stateDir, 0o700); err != nil {
+		return err
+	}
+	key, err := m.key()
+	if err != nil {
+		return err
+	}
+	if err := m.runEngine(ctx, req, key); err != nil {
+		return fmt.Errorf("CrowdSec: %w", err)
+	}
+	if err := m.runProxy(ctx, req, key); err != nil {
+		return fmt.Errorf("Fugu: %w", err)
+	}
+	if err := traefik.WriteFuguConfig(m.dynamicDir, "http://"+proxyName+":8480"); err != nil {
+		return err
+	}
+	return traefik.SetProtection(m.dynamicDir, req.Protection)
+}
+
+// remove refuses while a route still leads through Fugu, because that service would go down.
+func (m *Manager) remove(ctx context.Context) error {
+	if err := traefik.SetProtection(m.dynamicDir, nil); err != nil {
+		return err
+	}
+	stale, err := traefik.StaleRoutes(m.dynamicDir)
+	if err != nil {
+		return err
+	}
+	if len(stale) > 0 {
+		return fmt.Errorf("these services still go through Fugu: %s", strings.Join(stale, ", "))
+	}
+	if err := traefik.WriteFuguConfig(m.dynamicDir, ""); err != nil {
+		return err
+	}
+	for _, name := range []string{proxyName, engineName} {
+		if err := m.docker.ContainerRemove(ctx, name, container.RemoveOptions{Force: true, RemoveVolumes: true}); err != nil && !client.IsErrNotFound(err) {
+			return err
+		}
+	}
+	for _, name := range []string{proxyVolume, engineVolume} {
+		if err := m.docker.VolumeRemove(ctx, name, false); err != nil && !client.IsErrNotFound(err) {
+			return err
+		}
+	}
+	return os.RemoveAll(m.stateDir)
+}
+
+// key is what lets Fugu, and nothing else on the network, ask the engine.
+func (m *Manager) key() (string, error) {
+	path := filepath.Join(m.stateDir, "key")
+	raw, err := os.ReadFile(path)
+	if err == nil && len(raw) == 64 {
+		return string(raw), nil
+	}
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+	random := make([]byte, 32)
+	if _, err := rand.Read(random); err != nil {
+		return "", err
+	}
+	key := hex.EncodeToString(random)
+	return key, writeFile(path, []byte(key))
+}
+
+func (m *Manager) runEngine(ctx context.Context, req Request, key string) error {
+	spec := container.Config{Image: req.EngineImage, Env: []string{"BOUNCER_KEY_fugu=" + key, fmt.Sprintf("FUGU_STRICT=%v", req.Strict)}}
+	if _, err := m.ensure(ctx, engineName, spec, engineVolume+":/var/lib/crowdsec/data", nil); err != nil {
+		return err
+	}
+	ports := []string{"7422"}
+	if req.Strict {
+		ports = append(ports, "7423")
+	}
+	return m.wait(ctx, engineName, engineStart, func(ip string) error {
+		for _, port := range ports {
+			conn, err := net.DialTimeout("tcp", net.JoinHostPort(ip, port), time.Second)
+			if err != nil {
+				return err
+			}
+			_ = conn.Close()
+		}
+		return nil
+	})
+}
+
+func (m *Manager) runProxy(ctx context.Context, req Request, key string) error {
+	spec := container.Config{Image: req.Image, Env: []string{
+		"FUGU_APPSEC_URL=http://" + engineName + ":7422/",
+		"FUGU_APPSEC_STRICT_URL=http://" + engineName + ":7423/",
+		"FUGU_APPSEC_KEY=" + key,
+	}}
+	saved := filepath.Join(m.stateDir, "policy.json")
+	before, err := os.ReadFile(saved)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	started, err := m.ensure(ctx, proxyName, spec, proxyVolume+":"+policyDir, func() error {
+		return m.copyPolicy(ctx, req.Policy)
+	})
+	if err != nil {
+		return err
+	}
+	if started {
+		if err := m.wait(ctx, proxyName, proxyStart, healthy); err != nil {
+			// It does not start with a policy it refuses, so the old one has to come back.
+			why := m.lastLine(ctx)
+			if before != nil && m.copyPolicy(ctx, before) == nil {
+				_ = m.docker.ContainerRestart(ctx, proxyName, container.StopOptions{})
+			}
+			return fmt.Errorf("%w. %s", err, why)
+		}
+	} else if !bytes.Equal(before, req.Policy) {
+		if err := m.reload(ctx, req, before); err != nil {
+			return err
+		}
+	}
+	return writeFile(saved, req.Policy)
+}
+
+// reload puts the new policy in force, or the old file back.
+func (m *Manager) reload(ctx context.Context, req Request, before []byte) error {
+	since := time.Now()
+	err := m.copyPolicy(ctx, req.Policy)
+	if err == nil {
+		err = m.docker.ContainerKill(ctx, proxyName, "SIGHUP")
+	}
+	if err == nil {
+		if err = m.answer(ctx, since, req.Revision); err == nil {
+			return nil
+		}
+	}
+	if before != nil {
+		// Fugu may have applied it without the answer arriving, so it reads the old one again.
+		ctx = context.WithoutCancel(ctx)
+		if back := m.copyPolicy(ctx, before); back != nil {
+			return fmt.Errorf("%w, and the old policy could not be put back: %w", err, back)
+		}
+		_ = m.docker.ContainerKill(ctx, proxyName, "SIGHUP")
+	}
+	return err
+}
+
+// answer waits for the line in which Fugu says whether it took the policy.
+func (m *Manager) answer(ctx context.Context, since time.Time, revision uint64) error {
+	ctx, cancel := context.WithTimeout(ctx, policyWait)
+	defer cancel()
+	err := m.lines(ctx, since, func(_, line string) error {
+		var e struct{ Action, Detail string }
+		if json.Unmarshal([]byte(line), &e) != nil {
+			return nil
+		}
+		switch {
+		case e.Action == "policy_applied" && e.Detail == fmt.Sprintf("revision %d", revision):
+			return errDone
+		case e.Action == "policy_refused":
+			return errors.New(e.Detail)
+		}
+		return nil
+	})
+	if errors.Is(err, errDone) {
+		return nil
+	}
+	if ctx.Err() != nil || err == nil {
+		return errors.New("it did not say whether it took the policy")
+	}
+	return fmt.Errorf("the policy was refused: %w", err)
+}
+
+// ensure has the container run with exactly this spec. before runs ahead of its start. It reports
+// whether the container was started now.
+func (m *Manager) ensure(ctx context.Context, name string, spec container.Config, volume string, before func() error) (bool, error) {
+	if err := m.pull(ctx, spec.Image); err != nil {
+		return false, err
+	}
+	img, err := m.docker.ImageInspect(ctx, spec.Image)
+	if err != nil {
+		return false, err
+	}
+	// The ID, because a tag can come to mean another image.
+	sum := sha256.Sum256([]byte(strings.Join(append(spec.Env, img.ID, volume), "\n")))
+	want := hex.EncodeToString(sum[:])
+
+	old, err := m.docker.ContainerInspect(ctx, name)
+	switch {
+	case client.IsErrNotFound(err):
+	case err != nil:
+		return false, err
+	case old.Config.Labels[specLabel] == want:
+		if old.State.Running && !old.State.Restarting {
+			return false, nil
+		}
+		if before != nil {
+			if err := before(); err != nil {
+				return false, err
+			}
+		}
+		return true, m.docker.ContainerRestart(ctx, name, container.StopOptions{})
+	default:
+		// Fugu needs a few seconds to let Traefik switch to the direct route.
+		if err := m.docker.ContainerStop(ctx, name, container.StopOptions{}); err != nil {
+			return false, err
+		}
+		if err := m.docker.ContainerRemove(ctx, name, container.RemoveOptions{Force: true}); err != nil {
+			return false, err
+		}
+	}
+
+	spec.Labels = map[string]string{specLabel: want}
+	host := &container.HostConfig{
+		RestartPolicy: container.RestartPolicy{Name: container.RestartPolicyUnlessStopped},
+		Binds:         []string{volume},
+		LogConfig:     container.LogConfig{Type: "json-file", Config: map[string]string{"max-size": "10m", "max-file": "3"}},
+	}
+	if name == proxyName {
+		host.ReadonlyRootfs, host.CapDrop, host.SecurityOpt = true, []string{"ALL"}, []string{"no-new-privileges"}
+	}
+	nets := &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{networkName: {}}}
+	if _, err := m.docker.ContainerCreate(ctx, &spec, host, nets, nil, name); err != nil {
+		return false, err
+	}
+	if before != nil {
+		if err := before(); err != nil {
+			return false, err
+		}
+	}
+	return true, m.docker.ContainerStart(ctx, name, container.StartOptions{})
+}
+
+func (m *Manager) pull(ctx context.Context, ref string) error {
+	if _, err := m.docker.ImageInspect(ctx, ref); err == nil || !client.IsErrNotFound(err) {
+		return err
+	}
+	rc, err := m.docker.ImagePull(ctx, ref, image.PullOptions{})
+	if err != nil {
+		return fmt.Errorf("could not download %s: %w", ref, err)
+	}
+	defer rc.Close()
+	// A failure in the middle is only told in the stream.
+	dec := json.NewDecoder(rc)
+	for {
+		var msg struct{ Error string }
+		if err := dec.Decode(&msg); errors.Is(err, io.EOF) {
+			return nil
+		} else if err != nil {
+			return err
+		}
+		if msg.Error != "" {
+			return fmt.Errorf("could not download %s: %s", ref, msg.Error)
+		}
+	}
+}
+
+func (m *Manager) copyPolicy(ctx context.Context, policy []byte) error {
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	if err := tw.WriteHeader(&tar.Header{Name: "policy.json", Mode: 0o644, Size: int64(len(policy))}); err != nil {
+		return err
+	}
+	if _, err := tw.Write(policy); err != nil {
+		return err
+	}
+	if err := tw.Close(); err != nil {
+		return err
+	}
+	return m.docker.CopyToContainer(ctx, proxyName, policyDir, &buf, container.CopyToContainerOptions{})
+}
+
+// wait asks ready until it agrees, or the container has stopped.
+func (m *Manager) wait(ctx context.Context, name string, limit time.Duration, ready func(ip string) error) error {
+	ctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	for {
+		info, err := m.docker.ContainerInspect(ctx, name)
+		if err == nil {
+			if info.RestartCount > 2 || info.State.Status == container.StateExited {
+				return errors.New("it stops right after the start")
+			}
+			if ip := address(info); ip != "" {
+				if err = ready(ip); err == nil {
+					return nil
+				}
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("it was not ready within %v", limit)
+		case <-time.After(300 * time.Millisecond):
+		}
+	}
+}
+
+func address(info types.ContainerJSON) string {
+	if info.NetworkSettings == nil || info.NetworkSettings.Networks[networkName] == nil {
+		return ""
+	}
+	return info.NetworkSettings.Networks[networkName].IPAddress
+}
+
+func healthy(ip string) error {
+	res, err := (&http.Client{Timeout: time.Second}).Get("http://" + net.JoinHostPort(ip, "8480") + "/healthz")
+	if err != nil {
+		return err
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		return errors.New(res.Status)
+	}
+	return nil
+}
+
+var errDone = errors.New("done")
+
+// lines calls f with the time and text of each line of Fugu's log, until f returns an error.
+func (m *Manager) lines(ctx context.Context, since time.Time, f func(at, line string) error) error {
+	opts := container.LogsOptions{ShowStdout: true, ShowStderr: true, Follow: true, Timestamps: true}
+	if !since.IsZero() {
+		opts.Since = since.UTC().Format(time.RFC3339Nano)
+	}
+	rc, err := m.docker.ContainerLogs(ctx, proxyName, opts)
+	if err != nil {
+		return err
+	}
+	defer rc.Close()
+	pr, pw := io.Pipe()
+	defer pr.Close()
+	go func() {
+		_, err := stdcopy.StdCopy(pw, pw, rc)
+		_ = pw.CloseWithError(err)
+	}()
+	scan := bufio.NewScanner(pr)
+	scan.Buffer(nil, maxLine)
+	for scan.Scan() {
+		at, line, _ := strings.Cut(scan.Text(), " ")
+		if err := f(at, line); err != nil {
+			return err
+		}
+	}
+	return scan.Err()
+}
+
+// lastLine is what Fugu said before it stopped.
+func (m *Manager) lastLine(ctx context.Context) string {
+	rc, err := m.docker.ContainerLogs(ctx, proxyName, container.LogsOptions{ShowStderr: true, Tail: "1"})
+	if err != nil {
+		return ""
+	}
+	defer rc.Close()
+	var out bytes.Buffer
+	_, _ = stdcopy.StdCopy(&out, &out, rc)
+	return strings.TrimSpace(out.String())
+}
+
+// Status says how Fugu runs here, for the heartbeat: "" when it is not installed, "running", or
+// which part is not.
+func Status(all []types.Container) string {
+	state := map[string]string{}
+	for _, c := range all {
+		for _, n := range c.Names {
+			state[strings.TrimPrefix(n, "/")] = c.State
+		}
+	}
+	proxy, engine := state[proxyName], state[engineName]
+	switch {
+	case proxy == "" && engine == "":
+		return ""
+	case proxy != "running":
+		return "fugu is not running"
+	case engine != "running":
+		return "crowdsec is not running"
+	}
+	return "running"
+}
+
+// UpdateRules brings the engine's rules up to date once a day. Requests pass unchecked for the
+// seconds the engine takes to restart, so it only does when there is something new.
+func (m *Manager) UpdateRules(ctx context.Context, exec func(ctx context.Context, name, cmd string) (string, int, error)) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if info, err := m.docker.ContainerInspect(ctx, engineName); client.IsErrNotFound(err) || err == nil && !info.State.Running {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	out, code, err := exec(ctx, engineName, "cscli hub update && cscli hub upgrade")
+	if err != nil {
+		return err
+	}
+	if code != 0 {
+		return fmt.Errorf("cscli exited with %d: %s", code, strings.TrimSpace(out))
+	}
+	if !strings.Contains(out, "downloading ") {
+		return nil
+	}
+	return m.docker.ContainerRestart(ctx, engineName, container.StopOptions{})
+}
+
+func writeFile(path string, content []byte) error {
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, content, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
