@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { mockApi } from "./fixtures/mock-api"
+import { mockApi, MOCK_PROJECT, MOCK_SERVICE } from "./fixtures/mock-api"
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`search fields and filters have the line of a card, ${colorScheme}`, async ({
@@ -51,5 +51,42 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(search).not.toHaveCSS("border-top-color", line)
     await filters.first().click()
     await expect(filters.first()).not.toHaveCSS("border-top-color", line)
+  })
+}
+
+// The section menu on a phone had the heavier line of a form field.
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`section menus have the line of a card, form selects that of a field, ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ colorScheme })
+    await mockApi(page, { authenticated: true })
+    const color = (token: string) =>
+      page.evaluate((token) => {
+        const probe = document.createElement("div")
+        probe.style.color = `var(${token})`
+        document.body.append(probe)
+        const { color } = getComputedStyle(probe)
+        probe.remove()
+        return color
+      }, token)
+
+    await page.goto("/settings#backups")
+    const menu = page.getByRole("combobox", { name: "Settings section" })
+    await expect(menu).toHaveCSS("border-top-color", await color("--border"))
+    await expect(page.getByRole("combobox").nth(1)).toHaveCSS(
+      "border-top-color",
+      await color("--input")
+    )
+    await menu.click()
+    await expect(menu).toHaveCSS("border-top-color", await color("--ring"))
+
+    await page.goto(
+      `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=settings`
+    )
+    await expect(
+      page.getByRole("combobox", { name: "Service settings section" })
+    ).toHaveCSS("border-top-color", await color("--border"))
   })
 }

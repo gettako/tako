@@ -27,6 +27,8 @@ interface SearchableSelectProps {
   triggerClassName?: string
   dropdownClassName?: string
   size?: "default" | "sm"
+  /** Has the line of a card, for a select that filters or navigates instead of filling in a form. */
+  quiet?: boolean
   align?: "start" | "end"
   id?: string
   name?: string
@@ -44,6 +46,7 @@ export function SearchableSelect({
   triggerClassName,
   dropdownClassName,
   size = "default",
+  quiet = size === "sm",
   align = "start",
   id,
   name,
@@ -96,10 +99,13 @@ export function SearchableSelect({
               size={size}
               className={cn(
                 size === "sm"
-                  ? "w-full justify-between border-border bg-background px-2 text-base font-normal hover:bg-muted/40 md:text-xs"
-                  : "w-full justify-between border-input bg-background px-2.5 text-base font-normal hover:bg-muted/30 md:text-sm",
+                  ? "w-full justify-between bg-background px-2 text-base font-normal hover:bg-muted/40 md:text-xs"
+                  : "w-full justify-between bg-background px-2.5 text-base font-normal hover:bg-muted/30 md:text-sm",
                 !selectedOption && "text-muted-foreground",
-                open && "border-ring",
+                quiet
+                  ? "border-border dark:border-border"
+                  : "border-input dark:border-input",
+                open && "border-ring dark:border-ring",
                 triggerClassName
               )}
             >
