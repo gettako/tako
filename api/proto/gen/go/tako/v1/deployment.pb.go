@@ -187,8 +187,11 @@ type DeployLogChunk struct {
 	// Set on the last chunk of a Compose deploy that was cancelled or ran out of time after it had
 	// started new containers: they are still there and the previous ones are gone.
 	ContainersReplaced bool `protobuf:"varint,6,opt,name=containers_replaced,json=containersReplaced,proto3" json:"containers_replaced,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Set on an error of a deploy that did not touch the running version of the service. Agents up to
+	// v0.6.5 never set it.
+	PreviousUntouched bool `protobuf:"varint,7,opt,name=previous_untouched,json=previousUntouched,proto3" json:"previous_untouched,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *DeployLogChunk) Reset() {
@@ -259,6 +262,13 @@ func (x *DeployLogChunk) GetIsError() bool {
 func (x *DeployLogChunk) GetContainersReplaced() bool {
 	if x != nil {
 		return x.ContainersReplaced
+	}
+	return false
+}
+
+func (x *DeployLogChunk) GetPreviousUntouched() bool {
+	if x != nil {
+		return x.PreviousUntouched
 	}
 	return false
 }
@@ -413,14 +423,15 @@ const file_tako_v1_deployment_proto_rawDesc = "" +
 	"\x0fpublish_to_host\x18\x0f \x01(\bR\rpublishToHost\x1a:\n" +
 	"\fEnvVarsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xcd\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xfc\x01\n" +
 	"\x0eDeployLogChunk\x12#\n" +
 	"\rdeployment_id\x18\x01 \x01(\tR\fdeploymentId\x12\x12\n" +
 	"\x04step\x18\x02 \x01(\tR\x04step\x12\x18\n" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x12\x1c\n" +
 	"\ttimestamp\x18\x04 \x01(\x03R\ttimestamp\x12\x19\n" +
 	"\bis_error\x18\x05 \x01(\bR\aisError\x12/\n" +
-	"\x13containers_replaced\x18\x06 \x01(\bR\x12containersReplaced\"P\n" +
+	"\x13containers_replaced\x18\x06 \x01(\bR\x12containersReplaced\x12-\n" +
+	"\x12previous_untouched\x18\a \x01(\bR\x11previousUntouched\"P\n" +
 	"\x11StreamLogsRequest\x12#\n" +
 	"\rdeployment_id\x18\x01 \x01(\tR\fdeploymentId\x12\x16\n" +
 	"\x06follow\x18\x02 \x01(\bR\x06follow\"\x9b\x01\n" +

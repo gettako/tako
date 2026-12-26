@@ -226,9 +226,7 @@ func (o *Orchestrator) resolveInterrupted(ctx context.Context, nodeID, depID str
 		_, _ = o.db.ExecContext(ctx, "UPDATE deployments SET config_snapshot = ? WHERE id = ?", o.marshalDeploymentConfigSnapshot(ctx, srv), depID)
 	} else {
 		// A failed deployment only takes the service down if nothing else is serving it.
-		var serving int
-		_ = o.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM deployments WHERE service_id = ? AND id != ? AND status = 'live'", srv.ID, depID).Scan(&serving)
-		if serving == 0 {
+		if !o.hasOtherLive(ctx, srv.ID, depID) {
 			serviceStatus = "error"
 		}
 	}

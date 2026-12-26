@@ -3,6 +3,7 @@ package deploy
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -14,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"gettako.dev/tako/agent/internal/docker"
@@ -61,6 +63,17 @@ func (e *Executor) LockService(ctx context.Context, service string) (unlock func
 	}
 }
 
+// untouchedError is the error of a deploy that did not touch the running version of the service.
+type untouchedError struct{ error }
+
+func (e untouchedError) Unwrap() error { return e.error }
+
+// PreviousUntouched reports whether a deploy failed without touching the running version of the service.
+func PreviousUntouched(err error) bool {
+	var untouched untouchedError
+	return errors.As(err, &untouched)
+}
+
 // terminalCodes are the colors and other control sequences that build tools print for a terminal.
 var terminalCodes = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)`)
 
@@ -99,12 +112,19 @@ func (e *Executor) ExecuteDeployWithCallback(
 	ctx context.Context,
 	req *takov1.DeployRequest,
 	onLogChunk func(chunk *takov1.DeployLogChunk),
-) error {
+) (err error) {
 	depID := req.GetDeploymentId()
 	serviceName := req.GetServiceName()
 	if serviceName == "" {
 		serviceName = req.GetServiceId()
 	}
+
+	var touched atomic.Bool // the running version of the service, or its route, was stopped or changed
+	defer func() {
+		if err != nil && !touched.Load() {
+			err = untouchedError{err}
+		}
+	}()
 
 	sendLog := func(step, msg string, isError bool) {
 		plain := terminalCodes.ReplaceAllString(msg, "")
@@ -121,6 +141,8 @@ func (e *Executor) ExecuteDeployWithCallback(
 			Message:      msg,
 			Timestamp:    time.Now().Unix(),
 			IsError:      isError,
+
+			PreviousUntouched: isError && !touched.Load(),
 		}
 		if onLogChunk != nil {
 			onLogChunk(chunk)
@@ -141,10 +163,10 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 	// If a Docker Compose definition was supplied, delegate to the compose runner.
 	if rawCompose := req.GetEnvVars()["_TAKO_COMPOSE_FILE"]; strings.TrimSpace(rawCompose) != "" {
-		return e.executeComposeDeploy(ctx, req, serviceName, rawCompose, sendLog)
+		return e.executeComposeDeploy(ctx, req, serviceName, rawCompose, sendLog, func() { touched.Store(true) })
 	}
 	if req.GetEnvVars()["_TAKO_COMPOSE_FROM_GIT"] == "1" {
-		return e.executeComposeDeploy(ctx, req, serviceName, "", sendLog)
+		return e.executeComposeDeploy(ctx, req, serviceName, "", sendLog, func() { touched.Store(true) })
 	}
 
 	commit8 := req.GetCommitHash()
@@ -394,6 +416,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 		var stoppedPrevious []string
 		if isDatabaseWorkload(targetImage, req.GetEnvVars()) || hasWritableMount(binds) {
 			var err error
+			touched.Store(true)
 			if stoppedPrevious, err = e.stopPrevious(ctx, req.GetServiceId(), serviceName, replicaNames, sendLog); err != nil {
 				return err
 			}
@@ -407,6 +430,9 @@ func (e *Executor) ExecuteDeployWithCallback(
 				break
 			}
 			releasedPorts = append(releasedPorts, e.releaseServiceHostPort(ctx, req.GetServiceId(), serviceName, replicaNames[0], hp, sendLog)...)
+		}
+		if len(releasedPorts) > 0 {
+			touched.Store(true)
 		}
 		for _, pl := range portLogs {
 			sendLog("Deploy", pl, false)
@@ -473,6 +499,9 @@ func (e *Executor) ExecuteDeployWithCallback(
 			}
 			// A cancel between removing the old container and starting its replacement would leave none.
 			ctx := context.WithoutCancel(ctx)
+			if replaced[rName] {
+				touched.Store(true)
+			}
 			// Stop & remove existing container with the same name if exists (re-deploying same commit)
 			_ = e.dockerCli.ContainerStop(ctx, rName, container.StopOptions{})
 			_ = e.dockerCli.ContainerRemove(ctx, rName, container.RemoveOptions{Force: true})
@@ -686,6 +715,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 				MaintenanceMode: maintenance,
 				Auth:            domainAuth,
 			}
+			touched.Store(true)
 			if err := traefik.WriteDynamicConfig(dynamicDir, canonicalCfg); err != nil {
 				cleanupReplicas(startedReplicas)
 				sendLog("Deploy", fmt.Sprintf("Error: could not write the route: %v", err), true)
