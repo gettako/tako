@@ -168,14 +168,8 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 		// GET /api/v1/services/{id}/crons/{cronId}
 		r.Get("/{cronId}", func(w http.ResponseWriter, r *http.Request) {
-			cronID := chi.URLParam(r, "cronId")
-			job, err := orch.Queries().GetCronJobByID(r.Context(), cronID)
-			if err != nil {
-				if errors.Is(err, sql.ErrNoRows) {
-					RespondError(w, http.StatusNotFound, "cron job not found")
-					return
-				}
-				RespondError(w, http.StatusInternalServerError, err.Error())
+			job, ok := cronJobOfService(w, r, orch)
+			if !ok {
 				return
 			}
 			runs, _ := orch.Queries().ListCronJobRuns(r.Context(), job.ID)
@@ -184,24 +178,17 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 		// PATCH /api/v1/services/{id}/crons/{cronId}
 		r.Patch("/{cronId}", func(w http.ResponseWriter, r *http.Request) {
-			cronID := chi.URLParam(r, "cronId")
-			job, err := orch.Queries().GetCronJobByID(r.Context(), cronID)
-			if err != nil {
-				if errors.Is(err, sql.ErrNoRows) {
-					RespondError(w, http.StatusNotFound, "cron job not found")
-					return
-				}
-				RespondError(w, http.StatusInternalServerError, err.Error())
+			job, ok := cronJobOfService(w, r, orch)
+			if !ok {
 				return
 			}
 
+			if refuseRestrictedCron(w, r, orch, job.ServiceID) {
+				return
+			}
 			var req UpdateCronJobRequest
 			if err := DecodeJSON(r, &req); err != nil {
 				RespondError(w, http.StatusBadRequest, "invalid request body")
-				return
-			}
-
-			if changed(req.Command, job.Command) && refuseRestrictedCron(w, r, orch, job.ServiceID) {
 				return
 			}
 
@@ -233,7 +220,7 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			updated, err := orch.Queries().UpdateCronJob(r.Context(), db.UpdateCronJobParams{
-				ID:       cronID,
+				ID:       job.ID,
 				Name:     name,
 				Schedule: schedule,
 				Command:  command,
@@ -244,24 +231,21 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
-			runs, _ := orch.Queries().ListCronJobRuns(r.Context(), cronID)
+			runs, _ := orch.Queries().ListCronJobRuns(r.Context(), job.ID)
 			RespondJSON(w, http.StatusOK, formatCronJob(updated, runs))
 		})
 
 		// DELETE /api/v1/services/{id}/crons/{cronId}
 		r.Delete("/{cronId}", func(w http.ResponseWriter, r *http.Request) {
-			cronID := chi.URLParam(r, "cronId")
-			_, err := orch.Queries().GetCronJobByID(r.Context(), cronID)
-			if err != nil {
-				if errors.Is(err, sql.ErrNoRows) {
-					RespondError(w, http.StatusNotFound, "cron job not found")
-					return
-				}
-				RespondError(w, http.StatusInternalServerError, err.Error())
+			job, ok := cronJobOfService(w, r, orch)
+			if !ok {
 				return
 			}
 
-			if err := orch.Queries().DeleteCronJob(r.Context(), cronID); err != nil {
+			if refuseRestrictedCron(w, r, orch, job.ServiceID) {
+				return
+			}
+			if err := orch.Queries().DeleteCronJob(r.Context(), job.ID); err != nil {
 				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
@@ -270,17 +254,14 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 		// POST /api/v1/services/{id}/crons/{cronId}/run
 		r.Post("/{cronId}/run", func(w http.ResponseWriter, r *http.Request) {
-			cronID := chi.URLParam(r, "cronId")
-			job, err := orch.Queries().GetCronJobByID(r.Context(), cronID)
-			if err != nil {
-				if errors.Is(err, sql.ErrNoRows) {
-					RespondError(w, http.StatusNotFound, "cron job not found")
-					return
-				}
-				RespondError(w, http.StatusInternalServerError, err.Error())
+			job, ok := cronJobOfService(w, r, orch)
+			if !ok {
 				return
 			}
 
+			if refuseRestrictedCron(w, r, orch, job.ServiceID) {
+				return
+			}
 			run, err := orch.ExecuteCronJob(r.Context(), job)
 			if err != nil {
 				RespondError(w, http.StatusInternalServerError, err.Error())
@@ -292,8 +273,11 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 		// GET /api/v1/services/{id}/crons/{cronId}/runs
 		r.Get("/{cronId}/runs", func(w http.ResponseWriter, r *http.Request) {
-			cronID := chi.URLParam(r, "cronId")
-			runs, err := orch.Queries().ListCronJobRuns(r.Context(), cronID)
+			job, ok := cronJobOfService(w, r, orch)
+			if !ok {
+				return
+			}
+			runs, err := orch.Queries().ListCronJobRuns(r.Context(), job.ID)
 			if err != nil {
 				RespondError(w, http.StatusInternalServerError, err.Error())
 				return
@@ -306,6 +290,20 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			RespondJSON(w, http.StatusOK, result)
 		})
 	})
+}
+
+// cronJobOfService returns the cron job in the URL, or answers 404 when the service there has no such job.
+func cronJobOfService(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator) (db.CronJob, bool) {
+	job, err := orch.Queries().GetCronJobByID(r.Context(), chi.URLParam(r, "cronId"))
+	if errors.Is(err, sql.ErrNoRows) || err == nil && job.ServiceID != chi.URLParam(r, "id") {
+		RespondError(w, http.StatusNotFound, "cron job not found")
+		return db.CronJob{}, false
+	}
+	if err != nil {
+		RespondError(w, http.StatusInternalServerError, err.Error())
+		return db.CronJob{}, false
+	}
+	return job, true
 }
 
 // refuseRestrictedCron refuses a member a command in the containers of a service that refuseRestricted guards.
