@@ -7,7 +7,33 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest partial pass: 2026-12-26, the fixes of #498 and #499 before their
+Latest partial pass: 2026-12-26, the fixes of #493, #496, #498 and #499
+after their merge, on the five-node production cluster updated over the air
+from `nightly+a772448` to `nightly+4243513`. A snapshot was taken first, all
+five nodes came back online on the new build, and the service count was the
+same before and after. One disposable Compose service on the master, deleted
+afterwards with its data folder; the counts returned to the baseline.
+
+- ✅ A stored compose file with a repository that has no compose file in it
+  was used as the fallback, and `build: .` built the repository Dockerfile
+  and went live (#499)
+- ✅ `./data` was bound from the agent data folder on the host, inside the
+  checkout, and a marker written by the container was there on the host.
+  There was no `/tmp/tako-compose` (#493)
+- ✅ A deployment with a missing env file failed before touching the running
+  container, automatic rollback ran, and the service stayed Running, not
+  error (#498)
+- ✅ A service log line with terminal colors was shown as plain text in the
+  console; the raw container log held the escape codes (#496)
+- ✅ A menu/filter select in the console has the visible border of a card
+- ⬜ Not tested: moving data that already sits in `/tmp`, a large folder,
+  restart persistence, existing `./` data moving into the checkout, going
+  back when a moved stack does not start, a Git app whose build fails, and
+  the log of a build that prints colors. The agent had no buildx, so the
+  classic builder ignored `dockerfile_inline` and built the repository
+  Dockerfile instead of the inline one
+
+Previous partial pass: 2026-12-26, the fixes of #498 and #499 before their
 release, on the local three-node cluster in Incus. The server and the agent of
 one worker came from the branches. Not a production cluster.
 

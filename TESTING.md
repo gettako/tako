@@ -13,6 +13,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | 2026-12-26 | v0.6.5 | Local three-node cluster in Incus, updated from an install of 2026-12-16 |
 | 2026-12-26 | v0.6.5 | Fresh single-node cluster, installed with `install.sh` |
 | 2026-12-26 | `nightly+78e8efa` | Five-node cluster, updated over the air |
+| 2026-12-26 | `nightly+4243513` | Five-node production cluster, updated over the air from `nightly+a772448`; disposable Compose service on the master |
 
 ## Not tested on a cluster
 
@@ -29,10 +30,10 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Deployments | A rollback that fails itself, and a failed deployment with auto-rollback off | #408 |
 | Deployments | Two overlapping deployments, and the stop after 15 minutes | #253 |
 | Deployments | A full disk during a build: it is reported and other services keep running | |
-| Deployments | Compose services with `./` paths after an update to a released version: the first deploy moves their data out of `/tmp`; also on the master, and with a large folder. Passed on a worker of a local cluster | #493 |
-| Deployments | A deployment that fails before it starts anything leaves the service healthy, on a released version: Compose with a missing env file, and an app from Git whose build fails. One that replaced containers and failed shows error. Compose passed on a worker of a local cluster | #498 |
-| Deployments | A Compose service with a repository but no compose file in it: `build: .` works, and existing data in `./` moves at the next deploy. Passed on a worker of a local cluster; not tested: going back when the new stack does not start | #499 |
-| Deployments | The log of a build that prints colors | #496 |
+| Deployments | Compose services with `./` paths after an update to a released version: the first deploy moves their data out of `/tmp`, and with a large folder. Passed on a worker of a local cluster; a new stack on the production master wrote `./data` under the agent data folder on the host, not `/tmp` (2026-12-26, `nightly+4243513`) | #493 |
+| Deployments | A deployment that fails before it starts anything leaves the service healthy, on a released version: an app from Git whose build fails. One that replaced containers and failed shows error. Compose with a missing env file passed on a worker of a local cluster and on the production master with auto-rollback on (2026-12-26, `nightly+4243513`) | #498 |
+| Deployments | A Compose service with a repository but no compose file in it: existing data in `./` moves at the next deploy, and going back when the new stack does not start. `build: .` passed on a worker of a local cluster and on the production master (2026-12-26, `nightly+4243513`) | #499 |
+| Deployments | The log of a build that prints colors. A service log with colors is shown as plain text (2026-12-26, `nightly+4243513`); no colored build log was produced, the agent had no buildx and the classic builder ignored `dockerfile_inline` | #496 |
 | Volumes | A volume restore whose stop or start fails | #442 |
 | Backups | The S3 objects of a bucket that was removed from the settings | #446 |
 | Databases | KeyDB and Percona | #391 |
