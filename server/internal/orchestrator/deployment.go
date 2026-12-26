@@ -1390,7 +1390,12 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		if domainsErr != nil {
 			fail("Reading the domains failed: " + domainsErr.Error())
 			return
-		} // A service from before the API checked this can still have a path on the node.
+		}
+		if err := o.fuguBeforeDeploy(bgCtx, srv); err != nil {
+			fail("Fugu cannot protect this service on its node: " + err.Error())
+			return
+		}
+		// A service from before the API checked this can still have a path on the node.
 		if err := ValidateRepository(srv.Repository); err != nil {
 			fail(err.Error())
 			return

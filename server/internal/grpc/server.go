@@ -105,6 +105,7 @@ func (h *AgentHandler) StreamTasks(stream takov1.AgentService_StreamTasksServer)
 		// brought up to date.
 		h.orchestrator.RequestPlaceholderSync(nodeID)
 		go h.orchestrator.ResendPendingRoutes(context.WithoutCancel(stream.Context()), nodeID)
+		h.orchestrator.RequestFuguSync(nodeID)
 	}
 
 	ctx := stream.Context()

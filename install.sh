@@ -313,7 +313,7 @@ PURGE=0
 ASSUME_YES=0
 DRY_RUN=0
 TAKO_TRAEFIK_ROOT="${TAKO_TRAEFIK_ROOT:-/etc/tako/traefik}"
-TAKO_CONTAINERS=(tako-server tako-console tako-agent tako-traefik)
+TAKO_CONTAINERS=(tako-server tako-console tako-agent tako-traefik tako-fugu tako-fugu-crowdsec)
 
 uninstall_run() {
   if [[ "$DRY_RUN" == "1" ]]; then
@@ -441,6 +441,7 @@ tako_uninstall() {
   uninstall_run rm -f -- "${TAKO_TRAEFIK_ROOT}/tako.yml"
 
   if [[ "$PURGE" == "1" ]]; then
+    uninstall_run docker volume rm -f tako-fugu-policy tako-fugu-crowdsec >/dev/null 2>&1 || true
     for c in "${volumes[@]}"; do
       uninstall_run docker volume rm -f "$c" >/dev/null 2>&1 || echo -e "${YELLOW}  warning: could not remove volume ${c}${NC}"
     done

@@ -414,10 +414,12 @@ func TestRestoreBringsBackEveryTable(t *testing.T) {
 	rig.exec(`INSERT INTO user_avatars (user_id, content_type, data) VALUES (?, 'image/png', x'01')`, user)
 	rig.exec(`INSERT INTO service_icons (service_id, source, content_type, data, updated_at) VALUES ('s', 'upload', 'image/png', x'02', 1)`)
 	rig.exec(`INSERT INTO service_health (service_id, state, at) VALUES ('s', 'running', 1), ('s', 'down', 2)`)
+	rig.exec(`INSERT INTO node_fugu (node_id) VALUES ('n')`)
+	rig.exec(`INSERT INTO service_fugu (service_id, settings) VALUES ('s', '{}')`)
 	rig.exec(`INSERT INTO service_oom_events (id, service_id, node_id, container_name, occurred_at) VALUES ('o', 's', 'n', 'c', CURRENT_TIMESTAMP)`)
 	rig.exec(`INSERT INTO domain_certificates (domain, service_id, checked_at, notified) VALUES ('a.example.com', 's', 'x', '7')`)
 	rig.exec(`INSERT INTO service_image_checks (service_id, image, checked_at) VALUES ('s', 'nginx', 'x')`)
-	tables := []string{"user_avatars", "service_icons", "service_health", "service_oom_events", "domain_certificates", "service_image_checks"}
+	tables := []string{"user_avatars", "service_icons", "service_health", "service_oom_events", "domain_certificates", "service_image_checks", "node_fugu", "service_fugu"}
 	before := map[string]string{}
 	for _, table := range tables {
 		before[table] = rig.text(`SELECT COUNT(*) FROM ` + table)
@@ -443,6 +445,7 @@ func TestRestoreBringsBackEveryTable(t *testing.T) {
 		"goose_db_version": "belongs to the running version", "sqlite_sequence": "belongs to SQLite",
 		"user_sessions": "everyone signs in again", "enrollment_tokens": "a spent one would work again",
 		"user_passkeys": "the current ones stay", "alert_states": "the current alerts stay", "notification_failures": "the current ones stay",
+		"fugu_events": "they only last for days",
 	}
 	rows, err := rig.orch.DB().Query(`SELECT name FROM sqlite_master WHERE type = 'table'`)
 	if err != nil {

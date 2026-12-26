@@ -1,0 +1,339 @@
+package orchestrator
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+)
+
+// fuguRig is a moveRig whose agents keep what they were told about Fugu, as the real one does.
+type fuguRig struct {
+	*moveRig
+	mu     sync.Mutex
+	nodes  map[string]*fuguRequest // what runs there
+	routes map[string]string       // node and slug -> how the route was written
+	fail   string
+	sent   int
+}
+
+func newFuguRig(t *testing.T) *fuguRig {
+	r := &fuguRig{moveRig: newMoveRig(t), nodes: map[string]*fuguRequest{}, routes: map[string]string{"a web": "direct"}}
+	r.moveRig.fugu = func(node, action string) (string, bool) {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if raw, ok := strings.CutPrefix(action, "sync-routes:"); ok {
+			var p ServiceRouteSyncPayload
+			_ = json.Unmarshal([]byte(raw), &p)
+			r.routes[node+" "+p.ServiceName] = r.wanted(node, p.ServiceName)
+			return "", true
+		}
+		var req fuguRequest
+		if err := json.Unmarshal([]byte(strings.TrimPrefix(action, "fugu:")), &req); err != nil {
+			t.Error(err)
+		}
+		r.sent++
+		if r.fail != "" {
+			return r.fail, false
+		}
+		r.nodes[node] = &req
+		stale := []string{}
+		for key, how := range r.routes {
+			if n, slug, _ := strings.Cut(key, " "); n == node && how != r.wanted(node, slug) {
+				stale = append(stale, slug)
+			}
+		}
+		if req.Remove && len(stale) == 0 {
+			delete(r.nodes, node)
+		}
+		out, _ := json.Marshal(map[string]any{"stale": stale})
+		return string(out), true
+	}
+	return r
+}
+
+func (r *fuguRig) wanted(node, slug string) string {
+	if req := r.nodes[node]; req != nil {
+		if closed, ok := req.Protection[slug]; ok {
+			return fmt.Sprintf("fugu closed=%v", closed)
+		}
+	}
+	return "direct"
+}
+
+func (r *fuguRig) route(key string) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.routes[key]
+}
+
+func (r *fuguRig) policy(node string) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.nodes[node] == nil {
+		return ""
+	}
+	return string(r.nodes[node].Policy)
+}
+
+func (r *fuguRig) set(mode string, change func(*FuguSettings)) {
+	r.t.Helper()
+	s := FuguSettings{Mode: mode, Profile: "standard"}
+	if change != nil {
+		change(&s)
+	}
+	if err := s.Check(); err != nil {
+		r.t.Fatal(err)
+	}
+	if err := r.orch.SetFuguSettings(context.Background(), "s", s); err != nil {
+		r.t.Fatal(err)
+	}
+	r.orch.RequestFuguSync("a")
+}
+
+func (r *fuguRig) install(node string) {
+	r.t.Helper()
+	if err := r.orch.InstallFugu(context.Background(), node); err != nil {
+		r.t.Fatal(err)
+	}
+	r.settle(node)
+}
+
+func (r *fuguRig) settle(node string) FuguNode {
+	r.t.Helper()
+	var n FuguNode
+	r.wait("Fugu does not settle", func() bool {
+		var err error
+		if n, err = r.orch.FuguNode(context.Background(), node); err != nil {
+			r.t.Fatal(err)
+		}
+		return r.orch.fuguSync(node).running.Load() == 0
+	})
+	return n
+}
+
+func TestAServiceGoesThroughFuguOnlyWhenAsked(t *testing.T) {
+	r := newFuguRig(t)
+	r.set("monitor", nil)
+	if n := r.settle("a"); n.Installed || r.sent != 0 {
+		t.Fatalf("a node without Fugu was sent something: %+v", n)
+	}
+	r.install("a")
+	if n := r.settle("a"); !n.Installed || n.Error != "" || r.route("a web") != "fugu closed=false" {
+		t.Fatalf("%+v, route %s", n, r.route("a web"))
+	}
+	r.set("block", func(s *FuguSettings) {
+		s.FailClosed, s.Ban, s.Allow = true, "30m", []string{"192.0.2.7"}
+		s.Exclusions = []FuguExclusion{{"/notes/*", "native_rule:942100"}}
+	})
+	r.settle("a")
+	want := `{"revision":2,"services":{"web":{"mode":"block","profile":"standard","allow":["192.0.2.7/32"],"exclusions":[{"path":"/notes/*","rule":"native_rule:942100"}],"ban":"30m"}}}`
+	if got := r.policy("a"); got != want || r.route("a web") != "fugu closed=true" {
+		t.Errorf("policy %s, route %s", got, r.route("a web"))
+	}
+	// Off, the policy still names the service: a route could be a moment behind.
+	r.set("off", nil)
+	r.settle("a")
+	if got := r.policy("a"); !strings.Contains(got, `"web":{"mode":"off"`) || r.route("a web") != "direct" {
+		t.Errorf("policy %s, route %s", got, r.route("a web"))
+	}
+}
+
+func TestTheSamePolicyKeepsItsRevision(t *testing.T) {
+	r := newFuguRig(t)
+	r.set("monitor", nil)
+	r.install("a")
+	r.orch.RequestFuguSync("a")
+	r.settle("a")
+	if got := r.policy("a"); !strings.Contains(got, `"revision":1,`) {
+		t.Error(got)
+	}
+	sent := r.sent
+	if err := r.orch.syncFugu(context.Background(), "a", false); err != nil || r.sent != sent {
+		t.Errorf("a deploy sent the same policy again: %v", err)
+	}
+}
+
+func TestRemovingFuguLeadsRoutesPastItFirst(t *testing.T) {
+	r := newFuguRig(t)
+	r.set("block", nil)
+	r.install("a")
+	if err := r.orch.RemoveFugu(context.Background(), "a"); err != nil {
+		t.Fatal(err)
+	}
+	if n := r.settle("a"); n.Installed || r.route("a web") != "direct" || r.policy("a") != "" {
+		t.Errorf("%+v, route %s", n, r.route("a web"))
+	}
+	if s, _, _ := r.orch.FuguSettings(context.Background(), "s"); s.Mode != "block" {
+		t.Errorf("the service lost its settings: %+v", s)
+	}
+}
+
+func TestAFailureShowsAndIsTriedAgain(t *testing.T) {
+	r := newFuguRig(t)
+	r.fail = "Fugu: the policy was refused"
+	r.set("block", nil)
+	r.install("a")
+	if n := r.settle("a"); n.Error != r.fail {
+		t.Fatalf("%+v", n)
+	}
+	beat := func() {
+		t.Helper()
+		if _, err := r.orch.Heartbeat(context.Background(), &takov1.HeartbeatRequest{NodeId: "a", FuguStatus: "running"}); err != nil {
+			t.Fatal(err)
+		}
+		r.settle("a")
+	}
+	r.mu.Lock()
+	r.fail = ""
+	r.mu.Unlock()
+	beat()
+	if n := r.settle("a"); n.Error == "" {
+		t.Fatal("it did not wait")
+	}
+	old := fuguRepairAfter
+	fuguRepairAfter = 0
+	t.Cleanup(func() { fuguRepairAfter = old })
+	beat()
+	if n := r.settle("a"); n.Error != "" || r.route("a web") != "fugu closed=false" {
+		t.Errorf("%+v", n)
+	}
+	sent := r.sent
+	beat()
+	if r.sent != sent {
+		t.Error("a healthy node is sent the policy with each heartbeat")
+	}
+}
+
+func TestAMoveMeetsItsPolicyOnTheOtherNode(t *testing.T) {
+	r := newFuguRig(t)
+	r.set("block", nil)
+	r.install("a")
+	r.install("b")
+	if strings.Contains(r.policy("b"), "web") {
+		t.Fatal(r.policy("b"))
+	}
+	atDeploy := ""
+	r.deploy = func(id string) []*takov1.DeployLogChunk { atDeploy = r.policy("b"); return live(id) }
+	r.move()
+	r.wait("no move", func() bool { return r.service() == "b healthy" })
+	if !strings.Contains(atDeploy, `"web":{"mode":"block"`) {
+		t.Errorf("the deploy began with %s", atDeploy)
+	}
+}
+
+func TestOnlyFailClosedNeedsFuguOnTheOtherNode(t *testing.T) {
+	r := newFuguRig(t)
+	r.install("a")
+	r.set("block", func(s *FuguSettings) { s.FailClosed = true })
+	r.settle("a")
+	if _, err := r.try("b"); err == nil || !strings.Contains(err.Error(), "without Fugu") {
+		t.Errorf("a service that fails closed moves: %v", err)
+	}
+	r.set("block", nil)
+	r.deploy = live
+	r.move()
+	r.wait("no move", func() bool { return r.service() == "b healthy" })
+}
+
+func TestAFailClosedServiceIsNotDeployedPastABrokenFugu(t *testing.T) {
+	r := newFuguRig(t)
+	r.deploy = live
+	r.set("block", func(s *FuguSettings) { s.FailClosed = true })
+	deploy := func() string {
+		t.Helper()
+		dep, err := r.orch.TriggerDeploy(context.Background(), "s")
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.wait("the deploy does not end", func() bool { return slices.Contains([]string{"live", "failed"}, r.deployment(dep.ID)) })
+		return r.deployment(dep.ID)
+	}
+	if got := deploy(); got != "failed" {
+		t.Errorf("without Fugu it is %s", got)
+	}
+	r.fail = "CrowdSec: it stops right after the start"
+	r.install("a")
+	if got := deploy(); got != "failed" {
+		t.Errorf("with a broken Fugu it is %s", got)
+	}
+	r.set("block", nil)
+	r.settle("a")
+	if got := deploy(); got != "live" {
+		t.Errorf("failing open it is %s", got)
+	}
+}
+
+func TestFuguEvents(t *testing.T) {
+	r := newFuguRig(t)
+	ctx := context.Background()
+	r.install("a")
+	now := time.Now().UTC().Truncate(time.Millisecond)
+	line := func(id, action, service string) []byte {
+		return fmt.Appendf(nil, `{"id":"%s","ts":"%s","action":"%s","service":"%s","policy_revision":1,"client_ip":"192.0.2.1","method":"GET","host":"web.test","path":"/.env","status":403,"rules":[{"name":"crowdsecurity/vpatch-env-access","variables":["REQUEST_FILENAME"]}]}`,
+			id, now.Format(time.RFC3339Nano), action, service)
+	}
+	beat := func(node string, lines ...[]byte) {
+		t.Helper()
+		if _, err := r.orch.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: node, FuguStatus: "running", FuguLog: lines}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	beat("a", []byte("no json"), line("1", "blocked", "web"), line("2", "would_block", "web"), line("3", "blocked", "gone"),
+		[]byte(`{"ts":"2026-01-01T00:00:00Z","action":"engine_down","detail":"standard"}`))
+	beat("a", line("2", "would_block", "web")) // sent again
+	beat("b", line("4", "blocked", "web"))     // another service, with the same name on another node
+	got, err := r.orch.FuguEvents(ctx, "s", 0, 50)
+	if err != nil || len(got) != 2 || got[0].ID != "2" || got[1].Rules[0].Name != "crowdsecurity/vpatch-env-access" || !got[1].At.Equal(now) {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if older, _ := r.orch.FuguEvents(ctx, "s", got[0].Seq, 50); len(older) != 1 || older[0].ID != "1" {
+		t.Errorf("the next page is %+v", older)
+	}
+	if n := r.settle("a"); !strings.Contains(n.Error, "CrowdSec") {
+		t.Errorf("an engine that is down does not show: %+v", n)
+	}
+	beat("a", []byte(`{"ts":"2026-01-01T00:00:00Z","action":"engine_up"}`))
+	if n := r.settle("a"); n.Error != "" {
+		t.Errorf("%+v", n)
+	}
+	cleaner := NewRetentionCleaner(r.orch.db, nil, nil)
+	if err := cleaner.pruneFugu(ctx, now.AddDate(0, 0, 13)); err != nil || r.str("SELECT COUNT(*) FROM fugu_events") != "2" {
+		t.Errorf("after 13 days they are gone: %v", err)
+	}
+	if err := cleaner.pruneFugu(ctx, now.AddDate(0, 0, 15)); err != nil || r.str("SELECT COUNT(*) FROM fugu_events") != "0" {
+		t.Errorf("after 15 days they are still there: %v", err)
+	}
+}
+
+func TestFuguSettingsAreChecked(t *testing.T) {
+	good := FuguSettings{Mode: "block", Profile: "strict", Ban: "65535h", Allow: []string{" 10.0.0.0/8", "2001:db8::1"},
+		Exclusions: []FuguExclusion{{"/", "a/b-c_d.e"}, {"/*", "native_rule:1"}}}
+	if err := good.Check(); err != nil || good.Allow[0] != "10.0.0.0/8" || good.Allow[1] != "2001:db8::1/128" {
+		t.Errorf("%+v %v", good, err)
+	}
+	for name, change := range map[string]func(*FuguSettings){
+		"mode":         func(s *FuguSettings) { s.Mode = "" },
+		"profile":      func(s *FuguSettings) { s.Profile = "paranoid" },
+		"ban 0":        func(s *FuguSettings) { s.Ban = "0h" },
+		"ban too long": func(s *FuguSettings) { s.Ban = "65536m" },
+		"allow":        func(s *FuguSettings) { s.Allow = []string{"example.com"} },
+		"path":         func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{"notes", "a"}} },
+		"star":         func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{"/a*", "a"}} },
+		"query":        func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{"/a?b", "a"}} },
+		"rule":         func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{"/a", "a,b"}} },
+		"no rule":      func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{"/a", ""}} },
+	} {
+		s := FuguSettings{Mode: "block", Profile: "standard"}
+		change(&s)
+		if s.Check() == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+}

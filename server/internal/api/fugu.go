@@ -1,0 +1,169 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+
+	"github.com/go-chi/chi/v5"
+
+	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/store/db"
+)
+
+// ServiceFugu is how Fugu treats a service, and how it does on the service's node.
+type ServiceFugu struct {
+	orchestrator.FuguSettings
+	Node orchestrator.FuguNode `json:"node"`
+}
+
+func fuguNode(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator) (db.Node, bool) {
+	node, err := orch.Queries().GetNodeByID(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		RespondError(w, http.StatusNotFound, "node not found")
+		return node, false
+	}
+	return node, true
+}
+
+func respondFuguNode(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, code int, nodeID string) {
+	state, err := orch.FuguNode(r.Context(), nodeID)
+	if err != nil {
+		RespondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	RespondJSON(w, code, state)
+}
+
+func handleGetNodeFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if node, ok := fuguNode(w, r, orch); ok {
+			respondFuguNode(w, r, orch, http.StatusOK, node.ID)
+		}
+	}
+}
+
+func handleInstallNodeFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		node, ok := fuguNode(w, r, orch)
+		if !ok {
+			return
+		}
+		if node.IngressStatus == "disabled" {
+			RespondError(w, http.StatusBadRequest, "this node has no Traefik, so no requests that Fugu could check")
+			return
+		}
+		if orch.GetAgentSession(node.ID) == nil {
+			RespondError(w, http.StatusConflict, "this node is offline")
+			return
+		}
+		if err := orch.InstallFugu(r.Context(), node.ID); err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		auditFugu(r, orch, "install_fugu", "node", node.ID, node.Name, nil)
+		respondFuguNode(w, r, orch, http.StatusAccepted, node.ID)
+	}
+}
+
+func handleRemoveNodeFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		node, ok := fuguNode(w, r, orch)
+		if !ok {
+			return
+		}
+		if err := orch.RemoveFugu(r.Context(), node.ID); err != nil {
+			RespondError(w, http.StatusBadGateway, "Fugu was not removed: "+err.Error())
+			return
+		}
+		auditFugu(r, orch, "remove_fugu", "node", node.ID, node.Name, nil)
+		respondFuguNode(w, r, orch, http.StatusOK, node.ID)
+	}
+}
+
+func auditFugu(r *http.Request, orch *orchestrator.Orchestrator, action, kind, id, name string, meta map[string]any) {
+	_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{Action: action, TargetType: kind, TargetID: id, TargetName: name, Metadata: meta})
+}
+
+func fuguService(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator) (db.Service, bool) {
+	srv, err := orch.Queries().GetServiceByID(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		RespondError(w, http.StatusNotFound, "service not found")
+		return srv, false
+	}
+	return srv, true
+}
+
+func respondServiceFugu(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, srv db.Service) {
+	settings, _, err := orch.FuguSettings(r.Context(), srv.ID)
+	if err != nil {
+		RespondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	node, err := orch.FuguNode(r.Context(), srv.NodeID)
+	if err != nil {
+		RespondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	RespondJSON(w, http.StatusOK, ServiceFugu{FuguSettings: settings, Node: node})
+}
+
+func handleGetServiceFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if srv, ok := fuguService(w, r, orch); ok {
+			respondServiceFugu(w, r, orch, srv)
+		}
+	}
+}
+
+func handleSetServiceFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		srv, ok := fuguService(w, r, orch)
+		if !ok {
+			return
+		}
+		if srv.Type == "database" {
+			RespondError(w, http.StatusBadRequest, "a database has no web requests that Fugu could check")
+			return
+		}
+		var s orchestrator.FuguSettings
+		if err := json.NewDecoder(r.Body).Decode(&s); err != nil {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+		if err := s.Check(); err != nil {
+			RespondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if err := orch.SetFuguSettings(r.Context(), srv.ID, s); err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		auditFugu(r, orch, "update_service_fugu", "service", srv.ID, srv.Name, map[string]any{"mode": s.Mode, "profile": s.Profile, "failClosed": s.FailClosed})
+		orch.RequestFuguSync(srv.NodeID)
+		respondServiceFugu(w, r, orch, srv)
+	}
+}
+
+func handleListServiceFuguEvents(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		srv, ok := fuguService(w, r, orch)
+		if !ok {
+			return
+		}
+		var before int64
+		if text := r.URL.Query().Get("before"); text != "" {
+			var err error
+			if before, err = strconv.ParseInt(text, 10, 64); err != nil || before < 1 {
+				RespondError(w, http.StatusBadRequest, "before must be the seq of an event")
+				return
+			}
+		}
+		list, err := orch.FuguEvents(r.Context(), srv.ID, before, 50)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		RespondJSON(w, http.StatusOK, list)
+	}
+}

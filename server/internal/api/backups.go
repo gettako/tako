@@ -429,6 +429,8 @@ var restoredTables = []string{
 	"node_retention_policies",
 	"project_env_vars",
 	"services",
+	"node_fugu",
+	"service_fugu",
 	"service_domains",
 	"domain_certificates",
 	"service_env_vars",

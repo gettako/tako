@@ -70,6 +70,12 @@ func (o *Orchestrator) MoveBlockers(ctx context.Context, srv db.Service, target 
 		}
 	}
 
+	if unprotected, err := o.fuguMissing(ctx, srv.ID, target.ID); err != nil {
+		return nil, err
+	} else if unprotected {
+		out = append(out, fmt.Sprintf("it must not run without Fugu, and node %s has none", target.Name))
+	}
+
 	// Containers are named after the slug, which is only unique within a project.
 	if taken, err := o.slugTaken(ctx, target.ID, srv.Slug, srv.ID); err != nil {
 		return nil, err

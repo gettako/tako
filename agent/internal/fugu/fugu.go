@@ -93,13 +93,11 @@ func (m *Manager) Handle(ctx context.Context, payload string) (string, error) {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	do := m.apply
 	if req.Remove {
-		return "", m.remove(ctx)
+		do = m.remove
 	}
-	if err := m.apply(ctx, req); err != nil {
-		return "", err
-	}
-	stale, err := traefik.StaleRoutes(m.dynamicDir)
+	stale, err := do(ctx, req)
 	if err != nil {
 		return "", err
 	}
@@ -108,52 +106,52 @@ func (m *Manager) Handle(ctx context.Context, payload string) (string, error) {
 }
 
 // apply has the new policy in force before any route can lead to it.
-func (m *Manager) apply(ctx context.Context, req Request) error {
+func (m *Manager) apply(ctx context.Context, req Request) ([]string, error) {
 	if err := os.MkdirAll(m.stateDir, 0o700); err != nil {
-		return err
+		return nil, err
 	}
 	key, err := m.key()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := m.runEngine(ctx, req, key); err != nil {
-		return fmt.Errorf("CrowdSec: %w", err)
+		return nil, fmt.Errorf("CrowdSec: %w", err)
 	}
 	if err := m.runProxy(ctx, req, key); err != nil {
-		return fmt.Errorf("Fugu: %w", err)
+		return nil, fmt.Errorf("Fugu: %w", err)
 	}
 	if err := traefik.WriteFuguConfig(m.dynamicDir, "http://"+proxyName+":8480"); err != nil {
-		return err
+		return nil, err
 	}
-	return traefik.SetProtection(m.dynamicDir, req.Protection)
+	if err := traefik.SetProtection(m.dynamicDir, req.Protection); err != nil {
+		return nil, err
+	}
+	return traefik.StaleRoutes(m.dynamicDir)
 }
 
-// remove refuses while a route still leads through Fugu, because that service would go down.
-func (m *Manager) remove(ctx context.Context) error {
+// remove leaves everything running while a route still leads through Fugu, because that service
+// would go down. It returns those services.
+func (m *Manager) remove(ctx context.Context, _ Request) ([]string, error) {
 	if err := traefik.SetProtection(m.dynamicDir, nil); err != nil {
-		return err
+		return nil, err
 	}
-	stale, err := traefik.StaleRoutes(m.dynamicDir)
-	if err != nil {
-		return err
-	}
-	if len(stale) > 0 {
-		return fmt.Errorf("these services still go through Fugu: %s", strings.Join(stale, ", "))
+	if stale, err := traefik.StaleRoutes(m.dynamicDir); err != nil || len(stale) > 0 {
+		return stale, err
 	}
 	if err := traefik.WriteFuguConfig(m.dynamicDir, ""); err != nil {
-		return err
+		return nil, err
 	}
 	for _, name := range []string{proxyName, engineName} {
 		if err := m.docker.ContainerRemove(ctx, name, container.RemoveOptions{Force: true, RemoveVolumes: true}); err != nil && !client.IsErrNotFound(err) {
-			return err
+			return nil, err
 		}
 	}
 	for _, name := range []string{proxyVolume, engineVolume} {
 		if err := m.docker.VolumeRemove(ctx, name, false); err != nil && !client.IsErrNotFound(err) {
-			return err
+			return nil, err
 		}
 	}
-	return os.RemoveAll(m.stateDir)
+	return nil, os.RemoveAll(m.stateDir)
 }
 
 // key is what lets Fugu, and nothing else on the network, ask the engine.
