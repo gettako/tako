@@ -47,6 +47,11 @@ and agent tests and browser tests with a mocked API only for those.
 Not tested live: the Traefik version of each node in **Update Tako**, and
 an update from there with a node behind (#478; browser tests with a
 mocked API only).
+Not tested live: the shared heights of fields and buttons and the
+shared section headers (#479; browser tests with a mocked API only),
+and saving a Traefik file with broken YAML on the master and on a
+worker, which has to be refused with its line and leave the file
+unchanged (#480; server tests only).
 Not tested live either, from the audit follow-up: a cluster restore
 that keeps the current nodes and brings every table back (#462,
 #463), a cron run while the node is not connected (#468; no run fell
