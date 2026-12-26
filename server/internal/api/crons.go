@@ -142,7 +142,7 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
-			if refuseCronWithHostAccess(w, r, orch, serviceID) {
+			if refuseRestrictedCron(w, r, orch, serviceID) {
 				return
 			}
 
@@ -201,7 +201,7 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
-			if changed(req.Command, job.Command) && refuseCronWithHostAccess(w, r, orch, job.ServiceID) {
+			if changed(req.Command, job.Command) && refuseRestrictedCron(w, r, orch, job.ServiceID) {
 				return
 			}
 
@@ -308,8 +308,8 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	})
 }
 
-// refuseCronWithHostAccess refuses a member a command in the containers of a service with host access.
-func refuseCronWithHostAccess(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, serviceID string) bool {
+// refuseRestrictedCron refuses a member a command in the containers of a service that refuseRestricted guards.
+func refuseRestrictedCron(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, serviceID string) bool {
 	srv, err := orch.Queries().GetServiceByID(r.Context(), serviceID)
 	if errors.Is(err, sql.ErrNoRows) {
 		RespondError(w, http.StatusNotFound, "service not found")
@@ -319,5 +319,5 @@ func refuseCronWithHostAccess(w http.ResponseWriter, r *http.Request, orch *orch
 		RespondError(w, http.StatusInternalServerError, err.Error())
 		return true
 	}
-	return hasHostAccess(srv) && refuseHostAccess(w, r)
+	return refuseRestricted(w, r, orch, srv)
 }

@@ -1178,7 +1178,7 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '403':
-          description: A member asked for host access (a host bind mount or a Compose stack), or to change what a service with it runs
+          description: A member asked for host access (a host bind mount or a Compose stack) or for the volume of another service, or to change what a service with one of them runs
         '409':
           description: The node already runs a service with this slug, in this or another project, or one of the domains belongs to another service. Nothing is created.
   /api/v1/services/{id}:
@@ -1235,7 +1235,7 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '403':
-          description: A member asked for host access (a host bind mount or a Compose stack), or to change what a service with it runs
+          description: A member asked for host access (a host bind mount or a Compose stack) or for the volume of another service, or to change what a service with one of them runs
         '404':
           $ref: '#/components/responses/NotFoundError'
         '409':
@@ -1551,7 +1551,7 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '403':
-          description: A member asked for host access (a host bind mount or a Compose stack), or to change what a service with it runs
+          description: A member asked for host access (a host bind mount or a Compose stack) or for the volume of another service, or to change what a service with one of them runs
         '404':
           $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/exec:
@@ -1735,7 +1735,7 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '403':
-          description: A member asked for host access (a host bind mount or a Compose stack), or to change what a service with it runs
+          description: A member asked for host access (a host bind mount or a Compose stack) or for the volume of another service, or to change what a service with one of them runs
         '404':
           $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/deployments:
@@ -2906,7 +2906,7 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '403':
-          description: A member asked for host access (a host bind mount or a Compose stack), or to change what a service with it runs
+          description: A member asked for host access (a host bind mount or a Compose stack) or for the volume of another service, or to change what a service with one of them runs
   /api/v1/services/{id}/crons/{cronId}:
     get:
       summary: Get service cron job
@@ -2981,7 +2981,7 @@ paths:
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '403':
-          description: A member asked for host access (a host bind mount or a Compose stack), or to change what a service with it runs
+          description: A member asked for host access (a host bind mount or a Compose stack) or for the volume of another service, or to change what a service with one of them runs
         '404':
           $ref: '#/components/responses/NotFoundError'
     delete:
