@@ -44,7 +44,7 @@ const MESSAGES: [method: string, path: RegExp, message: string][] = [
   ["DELETE", /^\/nodes\/[^/]+\/drain$/, "Drain ended"],
   ["POST", /^\/nodes\/[^/]+\/prune$/, "Docker cache pruned"],
   ["POST", /^\/nodes\/[^/]+\/fugu$/, "Fugu installation started"],
-  ["DELETE", /^\/nodes\/[^/]+\/fugu$/, "Fugu removed"],
+  ["DELETE", /^\/nodes\/[^/]+\/fugu$/, "Fugu uninstalled"],
   ["PUT", /^\/nodes\/[^/]+\/traefik\/files\/[^/]+$/, "File saved"],
   ["DELETE", /^\/nodes\/[^/]+\/traefik\/files\/[^/]+$/, "File deleted"],
   ["POST", /^\/nodes\/[^/]+\/traefik\/reload$/, "Traefik reloaded"],

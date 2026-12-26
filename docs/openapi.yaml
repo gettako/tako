@@ -935,7 +935,7 @@ paths:
           $ref: '#/components/responses/ConflictError'
     delete:
       summary: Remove Fugu from a node
-      description: Experimental. First leads all routes of the node past Fugu, then removes it. Services keep their settings for a later installation. Answers 502 when the node did not do it. Requires admin.
+      description: Experimental. First leads all routes of the node past Fugu, then removes it and CrowdSec. Settings, events and the data of CrowdSec stay for a later installation unless `purge` is true. Answers 502 when the node did not do it. Requires admin.
       operationId: removeNodeFugu
       tags:
       - Nodes
@@ -945,6 +945,12 @@ paths:
         required: true
         schema:
           type: string
+      - name: purge
+        in: query
+        description: Also deletes the images and volumes, and the Fugu settings and events of all services on the node.
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: Fugu is gone
@@ -2355,6 +2361,64 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/fugu:
+    get:
+      summary: Get whether Fugu is in use
+      description: Experimental. True while a node has Fugu or events of one are left.
+      operationId: getFugu
+      tags:
+      - Services
+      responses:
+        '200':
+          description: Whether there is anything of Fugu to show
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguOverview'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/fugu/events:
+    get:
+      summary: List what Fugu found in the requests of all services
+      description: Experimental. Newest first, 50 at a time.
+      operationId: listFuguEvents
+      tags:
+      - Services
+      parameters:
+      - name: service
+        in: query
+        description: The ID of one service
+        schema:
+          type: string
+      - name: before
+        in: query
+        description: The `seq` of the last event of the page before
+        schema:
+          type: integer
+      - name: result
+        in: query
+        description: Which requests to list. Without it, all.
+        schema:
+          type: string
+          enum: [blocked, banned, passed]
+      - name: search
+        in: query
+        description: Part of a client address, of a host with its path, or of a rule
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FuguEvent'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
   /api/v1/services/{id}/fugu:
     get:
       summary: Get how Fugu treats a service
@@ -2430,6 +2494,17 @@ paths:
         description: The `seq` of the last event of the page before
         schema:
           type: integer
+      - name: result
+        in: query
+        description: Which requests to list. Without it, all.
+        schema:
+          type: string
+          enum: [blocked, banned, passed]
+      - name: search
+        in: query
+        description: Part of a client address, of a host with its path, or of a rule
+        schema:
+          type: string
       responses:
         '200':
           description: The events
@@ -7465,12 +7540,31 @@ components:
           type: string
           format: date-time
           description: When the schedule was last set or turned on or off. Set by the server, like the last backup.
+    FuguOverview:
+      type: object
+      required:
+      - inUse
+      properties:
+        inUse:
+          type: boolean
+    FuguUsage:
+      type: object
+      required:
+      - cpuPercent
+      - memoryUsedMb
+      properties:
+        cpuPercent:
+          type: number
+          description: 100 is one core.
+        memoryUsedMb:
+          type: integer
     FuguNode:
       type: object
       required:
       - installed
       - applying
       - error
+      - usage
       properties:
         installed:
           type: boolean
@@ -7480,6 +7574,11 @@ components:
         error:
           type: string
           description: What is wrong now, empty while everything works.
+        usage:
+          type: object
+          description: What the containers use now, by `fugu` and `crowdsec`. One without a recent sample is missing.
+          additionalProperties:
+            $ref: '#/components/schemas/FuguUsage'
     FuguExclusion:
       type: object
       required:
@@ -7561,6 +7660,9 @@ components:
       required:
       - seq
       - id
+      - serviceId
+      - serviceName
+      - projectId
       - at
       - action
       - clientIp
@@ -7574,6 +7676,12 @@ components:
         id:
           type: string
           description: The number the visitor sees on the block page.
+        serviceId:
+          type: string
+        serviceName:
+          type: string
+        projectId:
+          type: string
         at:
           type: string
           format: date-time

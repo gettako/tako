@@ -3,6 +3,7 @@ package fugu
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -205,7 +206,37 @@ func TestWithDocker(t *testing.T) {
 	if _, err := handle(Request{Remove: true}); err != nil {
 		t.Fatalf("no route goes through Fugu, but: %v", err)
 	}
-	if _, err := cli.ContainerInspect(ctx, proxyName); !client.IsErrNotFound(err) {
-		t.Errorf("still there: %v", err)
+	for _, name := range []string{proxyName, engineName} {
+		if _, err := cli.ContainerInspect(ctx, name); !client.IsErrNotFound(err) {
+			t.Errorf("%s is still there: %v", name, err)
+		}
+	}
+	// What was kept has to work with a new installation.
+	if _, err := handle(req(2, "block")); err != nil {
+		t.Fatalf("installed again: %v", err)
+	}
+	if got := attack(); got != http.StatusForbidden {
+		t.Errorf("installed again it answers %d", got)
+	}
+	// Only tags of its own, so that the images stay for the next run of this test.
+	purge := Request{Remove: true, Purge: true, Image: "fugu-purge-test:1", EngineImage: "fugu-purge-test:2"}
+	if err := errors.Join(cli.ImageTag(ctx, img, purge.Image), cli.ImageTag(ctx, engine, purge.EngineImage)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := handle(purge); err != nil {
+		t.Fatalf("purge: %v", err)
+	}
+	for _, name := range []string{proxyVolume, engineVolume} {
+		if _, err := cli.VolumeInspect(ctx, name); !client.IsErrNotFound(err) {
+			t.Errorf("volume %s is still there: %v", name, err)
+		}
+	}
+	for _, ref := range []string{purge.Image, purge.EngineImage} {
+		if _, err := cli.ImageInspect(ctx, ref); !client.IsErrNotFound(err) {
+			t.Errorf("image %s is still there: %v", ref, err)
+		}
+	}
+	if _, err := os.Stat(m.stateDir); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the key is still there: %v", err)
 	}
 }

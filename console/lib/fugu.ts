@@ -25,6 +25,11 @@ export function describeFuguAction(action: string): {
   return EVENT_LABELS[action] ?? { label: action }
 }
 
+/** The agent reports whole megabytes, and Fugu often needs less than one. */
+export function formatMemory(mb: number): string {
+  return mb < 1 ? "< 1 MB" : `${mb} MB`
+}
+
 /** "30m" as "30 minutes". */
 export function describeBan(ban: string): string {
   if (!ban) return "Never"

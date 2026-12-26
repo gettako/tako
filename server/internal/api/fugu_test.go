@@ -51,6 +51,19 @@ func TestServiceFuguAPI(t *testing.T) {
 	if rec := rig.request("GET", "/services/s/fugu/events?before=1", ""); rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != "[]" {
 		t.Errorf("before the first = %d %s", rec.Code, rec.Body)
 	}
+	if rec := rig.request("GET", "/fugu", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"inUse":true`) {
+		t.Errorf("with events = %d %s", rec.Code, rec.Body)
+	}
+	for query, want := range map[string]int{"": 1, "?service=s&result=blocked&search=env": 1, "?service=db": 0, "?result=passed": 0} {
+		var list []map[string]any
+		rec := rig.request("GET", "/fugu/events"+query, "")
+		if err := json.Unmarshal(rec.Body.Bytes(), &list); rec.Code != 200 || err != nil || len(list) != want {
+			t.Errorf("%s = %d %s", query, rec.Code, rec.Body)
+		}
+	}
+	if rec := rig.request("GET", "/fugu/events?result=x", ""); rec.Code != 400 {
+		t.Errorf("a wrong result = %d", rec.Code)
+	}
 	if rec := rig.request("GET", "/services/s/fugu/events?before=x", ""); rec.Code != 400 {
 		t.Errorf("a wrong page = %d", rec.Code)
 	}
@@ -58,6 +71,9 @@ func TestServiceFuguAPI(t *testing.T) {
 
 func TestNodeFuguAPI(t *testing.T) {
 	rig := newAlertRig(t)
+	if rec := rig.request("GET", "/fugu", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"inUse":false`) {
+		t.Errorf("nobody uses it = %d %s", rec.Code, rec.Body)
+	}
 	if rec := rig.request("GET", "/nodes/n1/fugu", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"installed":false`) {
 		t.Errorf("%d %s", rec.Code, rec.Body)
 	}

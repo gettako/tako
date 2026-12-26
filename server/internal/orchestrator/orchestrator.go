@@ -265,6 +265,8 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 		NetworkTxKbps: req.GetNetworkTxKbps(),
 	})
 
+	req.Containers = o.takeFuguUsage(nodeID, req.GetContainers())
+
 	// Process container-level real-time telemetry from agent
 	containersPayload := make([]map[string]any, 0, len(req.GetContainers()))
 	reportingIDs := make(map[string]bool)

@@ -1,0 +1,165 @@
+"use client"
+
+import * as React from "react"
+import {
+  ArrowClockwiseIcon,
+  MagnifyingGlassIcon,
+  ShieldCheckIcon,
+} from "@phosphor-icons/react"
+
+import { FuguEventRow } from "@/components/fugu/fugu-event-row"
+import { PageHeader } from "@/components/layout/page-header"
+import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/ui/empty-state"
+import { FilterBar } from "@/components/ui/filter-bar"
+import { LoadError } from "@/components/ui/load-error"
+import { SearchableSelect } from "@/components/ui/searchable-select"
+import { usePlatformData } from "@/context/platform-data-context"
+import { useFuguEvents } from "@/hooks/use-fugu"
+import type { FuguResult } from "@/services/fugu.service"
+
+const RESULTS: { value: FuguResult | "all"; label: string }[] = [
+  { value: "all", label: "All results" },
+  { value: "blocked", label: "Blocked" },
+  { value: "banned", label: "Banned" },
+  { value: "passed", label: "Passed" },
+]
+
+/** The requests Fugu caught, from all services. */
+export function FuguEventsView() {
+  const { services, projects } = usePlatformData()
+  const [service, setService] = React.useState("all")
+  const [result, setResult] = React.useState<FuguResult | "all">("all")
+  const [typed, setTyped] = React.useState("")
+
+  // The server searches all events, so it is asked once the typing stops.
+  const [search, setSearch] = React.useState("")
+  React.useEffect(() => {
+    const timer = setTimeout(() => setSearch(typed.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [typed])
+
+  const filters = {
+    service: service === "all" ? undefined : service,
+    result: result === "all" ? undefined : result,
+    search: search || undefined,
+  }
+  const isFiltered = Object.values(filters).some(Boolean)
+  const query = useFuguEvents(filters)
+  const events = query.data?.pages.flat() ?? []
+
+  const projectNames = new Map(projects.map((p) => [p.id, p.name]))
+  const serviceOptions = [
+    { value: "all", label: "All services" },
+    ...services
+      .filter((s) => !s.databaseType)
+      .map((s) => ({
+        value: s.id,
+        label: s.name,
+        description: projectNames.get(s.projectId),
+      })),
+  ]
+
+  const reset = () => {
+    setService("all")
+    setResult("all")
+    setTyped("")
+    setSearch("")
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Fugu"
+        description="Requests that Fugu caught, from all services."
+        primary={{
+          label: "Refresh",
+          icon: ArrowClockwiseIcon,
+          iconClassName: query.isRefetching ? "animate-spin" : undefined,
+          variant: "outline",
+          onClick: () => void query.refetch(),
+          disabled: query.isFetching,
+        }}
+      />
+
+      <FilterBar
+        searchLabel="Search by address, path or rule"
+        search={typed}
+        onSearch={setTyped}
+        activeCount={
+          [service, result].filter((value) => value !== "all").length
+        }
+        end={
+          (isFiltered || typed.trim()) && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={reset}
+              className="max-md:hidden"
+            >
+              Reset
+            </Button>
+          )
+        }
+      >
+        <SearchableSelect
+          aria-label="Filter by service"
+          value={service}
+          onChange={setService}
+          options={serviceOptions}
+          className="w-44"
+        />
+        <SearchableSelect
+          aria-label="Filter by result"
+          value={result}
+          onChange={(value) => setResult(value as FuguResult | "all")}
+          options={RESULTS}
+          className="w-36"
+        />
+      </FilterBar>
+
+      <LoadError what="the requests" query={query} />
+
+      {query.isPending ? (
+        <p className="border border-border bg-card p-5 text-xs text-muted-foreground">
+          Loading...
+        </p>
+      ) : events.length > 0 ? (
+        <ul className="tk-enter divide-y divide-border overflow-hidden border border-border bg-card">
+          {events.map((event) => (
+            <FuguEventRow key={event.seq} event={event} showService />
+          ))}
+        </ul>
+      ) : query.error ? null : isFiltered ? (
+        <EmptyState
+          icon={MagnifyingGlassIcon}
+          title="No matching requests"
+          description="No caught request matches these filters."
+          actionLabel="Clear filters"
+          onAction={reset}
+        />
+      ) : (
+        <EmptyState
+          icon={ShieldCheckIcon}
+          title="No attacks recorded"
+          description="Turn Fugu on for a service, in its Fugu tab. Requests that match a rule appear here."
+        />
+      )}
+
+      {query.hasNextPage && (
+        <div className="text-center">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="max-sm:min-h-11"
+            disabled={query.isFetchingNextPage}
+            onClick={() => void query.fetchNextPage()}
+          >
+            {query.isFetchingNextPage ? "Loading..." : "Show older"}
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}

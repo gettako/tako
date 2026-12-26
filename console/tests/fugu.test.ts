@@ -5,12 +5,14 @@ import {
   activeRules,
   banOptions,
   describeFuguAction,
+  formatMemory,
   fuguSettings,
   isExcluded,
   parseAllowList,
 } from "@/lib/fugu"
 import {
   getFuguEvents,
+  removeNodeFugu,
   saveServiceFugu,
   type FuguEvent,
   type ServiceFugu,
@@ -19,6 +21,9 @@ import {
 const event: FuguEvent = {
   seq: 7,
   id: "e7",
+  serviceId: "s1",
+  serviceName: "Shop",
+  projectId: "p1",
   at: "2026-12-27T10:00:00Z",
   action: "blocked",
   clientIp: "203.0.113.7",
@@ -39,7 +44,7 @@ const saved: ServiceFugu = {
   ban: "",
   allow: [],
   exclusions: [],
-  node: { installed: true, applying: false, error: "" },
+  node: { installed: true, applying: false, error: "", usage: {} },
 }
 
 describe("skipped rules", () => {
@@ -98,7 +103,11 @@ it("the toasts name what changed", () => {
   expect(actionMessage("POST", "/nodes/n/fugu")).toBe(
     "Fugu installation started"
   )
-  expect(actionMessage("DELETE", "/nodes/n/fugu")).toBe("Fugu removed")
+  expect(actionMessage("DELETE", "/nodes/n/fugu")).toBe("Fugu uninstalled")
+})
+
+it("shows less than a megabyte as such", () => {
+  expect([0, 1, 105].map(formatMemory)).toEqual(["< 1 MB", "1 MB", "105 MB"])
 })
 
 describe("requests to the server", () => {
@@ -107,7 +116,7 @@ describe("requests to the server", () => {
     global.fetch = originalFetch
   })
 
-  it("ask for older events by seq and save all settings", async () => {
+  it("name the filters, the page and what to delete", async () => {
     const calls: string[] = []
     global.fetch = mock(async (url: string, init?: RequestInit) => {
       calls.push(`${init?.method ?? "GET"} ${url} ${init?.body ?? ""}`.trim())
@@ -116,13 +125,15 @@ describe("requests to the server", () => {
       })
     }) as unknown as typeof fetch
 
-    await getFuguEvents("a/b")
-    await getFuguEvents("s", 7)
+    await getFuguEvents({ service: "s", search: "a b&c", result: "banned" })
+    await getFuguEvents({}, 7)
+    await removeNodeFugu("n", true)
     const settings = fuguSettings(saved)
     await saveServiceFugu("s", settings)
     expect(calls).toEqual([
-      "GET /api/v1/services/a%2Fb/fugu/events",
-      "GET /api/v1/services/s/fugu/events?before=7",
+      "GET /api/v1/fugu/events?service=s&search=a+b%26c&result=banned",
+      "GET /api/v1/fugu/events?before=7",
+      "DELETE /api/v1/nodes/n/fugu?purge=true",
       `PUT /api/v1/services/s/fugu ${JSON.stringify(settings)}`,
     ])
   })

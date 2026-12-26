@@ -7,6 +7,7 @@ import {
   ShieldCheckIcon,
 } from "@phosphor-icons/react"
 
+import { FuguEventRow } from "@/components/fugu/fugu-event-row"
 import { SkipRuleDialog } from "@/components/services/skip-rule-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
@@ -21,13 +22,11 @@ import {
   useSaveServiceFugu,
   useServiceFugu,
 } from "@/hooks/use-fugu"
-import { formatDateTime, formatRelativeTime } from "@/lib/adapters"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
 import {
   activeRules,
   banOptions,
-  describeFuguAction,
   fuguSettings,
   parseAllowList,
 } from "@/lib/fugu"
@@ -342,7 +341,7 @@ function SkippedRulesPanel({ serviceId, saved, canEdit }: PanelProps) {
 }
 
 function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
-  const query = useFuguEvents(serviceId)
+  const query = useFuguEvents({ service: serviceId })
   const [skipping, setSkipping] = React.useState<FuguEvent | null>(null)
   const events = query.data?.pages.flat() ?? []
 
@@ -398,12 +397,28 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
       {events.length > 0 && (
         <ul className="divide-y divide-border">
           {events.map((event) => (
-            <EventRow
+            <FuguEventRow
               key={event.seq}
               event={event}
-              exclusions={saved.exclusions}
-              canEdit={canEdit}
-              onSkip={() => setSkipping(event)}
+              action={
+                canEdit &&
+                event.rules.length > 0 &&
+                (activeRules(event, saved.exclusions).length > 0 ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="max-md:min-h-11 md:justify-self-end"
+                    onClick={() => setSkipping(event)}
+                  >
+                    Skip rule
+                  </Button>
+                ) : (
+                  <span className="text-muted-foreground md:text-right">
+                    Rule skipped
+                  </span>
+                ))
+              }
             />
           ))}
         </ul>
@@ -433,69 +448,5 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
         />
       )}
     </section>
-  )
-}
-
-function EventRow({
-  event,
-  exclusions,
-  canEdit,
-  onSkip,
-}: {
-  event: FuguEvent
-  exclusions: FuguExclusion[]
-  canEdit: boolean
-  onSkip: () => void
-}) {
-  const { label, refused } = describeFuguAction(event.action)
-
-  return (
-    <li className="flex flex-col gap-2 px-5 py-4 text-[13px] leading-5 sm:px-6 md:grid md:grid-cols-[11rem_minmax(0,1fr)_4.5rem_6rem] md:gap-4 md:py-3">
-      <p className="flex items-start gap-2 text-foreground">
-        <span
-          className={cn(
-            "mt-1.5 size-2 shrink-0",
-            refused ? "bg-destructive" : "bg-amber-500"
-          )}
-        />
-        {label}
-      </p>
-      <div className="font-mono wrap-anywhere text-muted-foreground">
-        <p className="text-foreground">
-          {event.method} {event.host}
-          {event.path}
-        </p>
-        <p>From {event.clientIp}</p>
-        {event.rules.map((rule, i) => (
-          <p key={i} title={rule.variables.join(", ") || undefined}>
-            {rule.name}
-          </p>
-        ))}
-      </div>
-      <time
-        dateTime={event.at}
-        title={formatDateTime(event.at)}
-        className="text-muted-foreground"
-      >
-        {formatRelativeTime(event.at)}
-      </time>
-      {canEdit &&
-        event.rules.length > 0 &&
-        (activeRules(event, exclusions).length > 0 ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="max-md:min-h-11 md:justify-self-end"
-            onClick={onSkip}
-          >
-            Skip rule
-          </Button>
-        ) : (
-          <span className="text-muted-foreground md:text-right">
-            Rule skipped
-          </span>
-        ))}
-    </li>
   )
 }

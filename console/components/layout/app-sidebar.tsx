@@ -15,6 +15,7 @@ import { sidebarNavigationGroups } from "@/config/navigation"
 import { siteConfig } from "@/config/site"
 import { TakoLockup } from "@/components/ui/tako-lockup"
 import { TakoLogo } from "@/components/ui/tako-logo"
+import { useNavigationGroups } from "@/hooks/use-navigation-groups"
 import { isNavigationItemActive } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
@@ -25,6 +26,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
   const pathname = usePathname()
+  const groups = useNavigationGroups(sidebarNavigationGroups)
 
   return (
     <aside
@@ -55,7 +57,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
 
       {/* Navigation Links: Independent Vertical Scroll */}
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
-        {sidebarNavigationGroups.map((group, groupIdx) => (
+        {groups.map((group, groupIdx) => (
           <div key={group.title} className="space-y-1">
             {!isCollapsed ? (
               <div className="px-3 pb-1 tk-label text-muted-foreground">

@@ -8,6 +8,7 @@ import {
   PulseIcon,
   RocketLaunchIcon,
   ScrollIcon,
+  ShieldCheckIcon,
   SquaresFourIcon,
   UserIcon,
 } from "@phosphor-icons/react"
@@ -18,6 +19,8 @@ export interface NavigationItem {
   icon: Icon
   commandLabel?: string
   inSidebar?: boolean
+  /** Only shown while Fugu is in use. */
+  onlyWithFugu?: boolean
 }
 
 export interface NavigationGroup {
@@ -70,6 +73,13 @@ export const navigationGroups: NavigationGroup[] = [
         href: "/monitor",
         icon: PulseIcon,
         commandLabel: "Cluster Monitoring",
+      },
+      {
+        name: "Fugu",
+        href: "/fugu",
+        icon: ShieldCheckIcon,
+        commandLabel: "Fugu WAF: Caught Requests",
+        onlyWithFugu: true,
       },
     ],
   },

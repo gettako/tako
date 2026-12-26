@@ -28,6 +28,7 @@ import (
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/client"
+	"github.com/docker/docker/errdefs"
 	"github.com/docker/docker/pkg/stdcopy"
 )
 
@@ -54,7 +55,9 @@ var (
 
 // Request is what the master wants this node to run.
 type Request struct {
-	Remove      bool   `json:"remove,omitempty"`
+	Remove bool `json:"remove,omitempty"`
+	// Purge also removes the volumes, the images and what is kept beside them.
+	Purge       bool   `json:"purge,omitempty"`
 	Image       string `json:"image"`
 	EngineImage string `json:"engineImage"`
 	// Strict adds the engine's second listener, which needs more memory.
@@ -69,6 +72,9 @@ type Request struct {
 type Result struct {
 	Stale []string `json:"stale"`
 }
+
+// Owns says whether a container is one of the two.
+func Owns(name string) bool { return name == proxyName || name == engineName }
 
 // Manager keeps the two containers as the master wants them.
 type Manager struct {
@@ -131,7 +137,7 @@ func (m *Manager) apply(ctx context.Context, req Request) ([]string, error) {
 
 // remove leaves everything running while a route still leads through Fugu, because that service
 // would go down. It returns those services.
-func (m *Manager) remove(ctx context.Context, _ Request) ([]string, error) {
+func (m *Manager) remove(ctx context.Context, req Request) ([]string, error) {
 	if err := traefik.SetProtection(m.dynamicDir, nil); err != nil {
 		return nil, err
 	}
@@ -147,6 +153,15 @@ func (m *Manager) remove(ctx context.Context, _ Request) ([]string, error) {
 	}
 	for _, name := range []string{proxyName, engineName} {
 		if err := m.docker.ContainerRemove(ctx, name, container.RemoveOptions{Force: true, RemoveVolumes: true}); err != nil && !client.IsErrNotFound(err) {
+			return nil, err
+		}
+	}
+	if !req.Purge {
+		return nil, nil // the engine's database only knows the key that is kept with it
+	}
+	for _, ref := range []string{req.Image, req.EngineImage} {
+		_, err := m.docker.ImageRemove(ctx, ref, image.RemoveOptions{PruneChildren: true})
+		if err != nil && !client.IsErrNotFound(err) && !errdefs.IsConflict(err) { // a conflict: someone else uses it
 			return nil, err
 		}
 	}

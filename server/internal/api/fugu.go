@@ -72,11 +72,12 @@ func handleRemoveNodeFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		if err := orch.RemoveFugu(r.Context(), node.ID); err != nil {
+		purge := r.URL.Query().Get("purge") == "true"
+		if err := orch.RemoveFugu(r.Context(), node.ID, purge); err != nil {
 			RespondError(w, http.StatusBadGateway, "Fugu was not removed: "+err.Error())
 			return
 		}
-		auditFugu(r, orch, "remove_fugu", "node", node.ID, node.Name, nil)
+		auditFugu(r, orch, "remove_fugu", "node", node.ID, node.Name, map[string]any{"purge": purge})
 		respondFuguNode(w, r, orch, http.StatusOK, node.ID)
 	}
 }
@@ -147,23 +148,52 @@ func handleSetServiceFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 func handleListServiceFuguEvents(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		srv, ok := fuguService(w, r, orch)
-		if !ok {
+		if srv, ok := fuguService(w, r, orch); ok {
+			respondFuguEvents(w, r, orch, srv.ID)
+		}
+	}
+}
+
+func handleListFuguEvents(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		respondFuguEvents(w, r, orch, r.URL.Query().Get("service"))
+	}
+}
+
+func respondFuguEvents(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, serviceID string) {
+	q := r.URL.Query()
+	f := orchestrator.FuguFilter{ServiceID: serviceID, Result: q.Get("result"), Search: q.Get("search")}
+	if text := q.Get("before"); text != "" {
+		var err error
+		if f.Before, err = strconv.ParseInt(text, 10, 64); err != nil || f.Before < 1 {
+			RespondError(w, http.StatusBadRequest, "before must be the seq of an event")
 			return
 		}
-		var before int64
-		if text := r.URL.Query().Get("before"); text != "" {
-			var err error
-			if before, err = strconv.ParseInt(text, 10, 64); err != nil || before < 1 {
-				RespondError(w, http.StatusBadRequest, "before must be the seq of an event")
-				return
-			}
-		}
-		list, err := orch.FuguEvents(r.Context(), srv.ID, before, 50)
+	}
+	if err := f.Check(); err != nil {
+		RespondError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	list, err := orch.FuguEvents(r.Context(), f, 50)
+	if err != nil {
+		RespondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	RespondJSON(w, http.StatusOK, list)
+}
+
+// FuguOverview says whether there is anything of Fugu to show.
+type FuguOverview struct {
+	InUse bool `json:"inUse"`
+}
+
+func handleGetFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		used, err := orch.FuguInUse(r.Context())
 		if err != nil {
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-		RespondJSON(w, http.StatusOK, list)
+		RespondJSON(w, http.StatusOK, FuguOverview{InUse: used})
 	}
 }

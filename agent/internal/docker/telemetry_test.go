@@ -29,6 +29,9 @@ func TestTelemetryReportsEveryContainerWhenTwoSampleStatsAreSlow(t *testing.T) {
 					"Labels": map[string]string{"com.docker.compose.project": "tako-app-shop"}, "State": "running",
 				})
 			}
+			for _, name := range []string{"/tako-fugu", "/tako-fugu-crowdsec", "/someone-else"} {
+				list = append(list, map[string]any{"Id": name[1:], "Names": []string{name}, "State": "running"})
+			}
 			_ = json.NewEncoder(w).Encode(list)
 		case strings.HasSuffix(r.URL.Path, "/stats"):
 			if r.URL.Query().Get("one-shot") != "1" {
@@ -57,8 +60,8 @@ func TestTelemetryReportsEveryContainerWhenTwoSampleStatsAreSlow(t *testing.T) {
 	c := &Client{cli: cli, prevMetrics: make(map[string]containerMetricSample)}
 
 	got, err := c.CollectContainersTelemetry(context.Background())
-	if err != nil || len(got) != n {
-		t.Fatalf("got %d containers, err %v; want %d", len(got), err, n)
+	if err != nil || len(got) != n+2 { // Fugu and its CrowdSec too
+		t.Fatalf("got %d containers, err %v; want %d", len(got), err, n+2)
 	}
 	for _, item := range got {
 		// 30s of CPU over 60s of uptime is half a core, whatever the host's core count.
@@ -74,7 +77,7 @@ func TestTelemetryReportsEveryContainerWhenTwoSampleStatsAreSlow(t *testing.T) {
 	}
 	cpuTotal += 20e9
 	got, _ = c.CollectContainersTelemetry(context.Background())
-	if len(got) != n || got[0].CpuPercent < 199 || got[0].CpuPercent > 201 {
+	if len(got) != n+2 || got[0].CpuPercent < 199 || got[0].CpuPercent > 201 {
 		t.Fatalf("20s of CPU over 10s should read 200%%, got %d samples: %+v", len(got), got)
 	}
 }
