@@ -30,6 +30,8 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Deployments | Two overlapping deployments, and the stop after 15 minutes | #253 |
 | Deployments | A full disk during a build: it is reported and other services keep running | |
 | Deployments | Compose services with `./` paths after an update to a released version: the first deploy moves their data out of `/tmp`; also on the master, and with a large folder. Passed on a worker of a local cluster | #493 |
+| Deployments | A deployment that fails before it starts anything leaves the service healthy, on a released version: Compose with a missing env file, and an app from Git whose build fails. One that replaced containers and failed shows error. Compose passed on a worker of a local cluster | #498 |
+| Deployments | A Compose service with a repository but no compose file in it: `build: .` works, and existing data in `./` moves at the next deploy. Passed on a worker of a local cluster; not tested: going back when the new stack does not start | #499 |
 | Deployments | The log of a build that prints colors | #496 |
 | Volumes | A volume restore whose stop or start fails | #442 |
 | Backups | The S3 objects of a bucket that was removed from the settings | #446 |
