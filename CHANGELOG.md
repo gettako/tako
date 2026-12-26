@@ -62,10 +62,10 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - **Restoring a snapshot brings everything back.** Profile pictures, service logos, the health history and the state of certificates were lost. Not tested on a live cluster yet. (#463)
 - **The old default passwords no longer sign in.** Clusters made by an earlier version could still have an account with `admin123456` or `password123`, which anyone can read in the source code. If yours has one, set a new password on the master with `tako user reset-password <email>`, best before you update. (#464)
 - **Changing the email of an account asks for the password**, and for a code while two-factor sign-in is on. The other sessions of that account are signed out. A script that changes an email has to send `password`. (#465)
-- **A service cannot start while its volume is being restored.** **Start**, **Stop** and **Restart** are refused until the restore ends, with the reason. The service could write into half-restored data. Not tested on a live cluster yet. (#466)
+- **A service cannot start while its volume is being restored.** **Start**, **Stop** and **Restart** are refused until the restore ends, with the reason. The service could write into half-restored data. (#466)
 - **An update makes `docker-compose.yml` readable for root only right away.** On older installs that only came with the update after it. The secrets stay in the file until you run the installer again. (#467)
 - **A cron job that never ran is shown as failed.** While a node was not connected, its runs were recorded as successful. Not tested on a live cluster yet. (#468)
-- **Apps without a Dockerfile are built on current versions**: Node 26 and Go 1.27 instead of Node 20 and Go 1.24, from their next deploy on. Add your own Dockerfile if an app needs an older one. Not tested on a live cluster yet. (#469)
+- **Apps without a Dockerfile are built on current versions**: Node 26 and Go 1.27 instead of Node 20 and Go 1.24, from their next deploy on. Add your own Dockerfile if an app needs an older one. (#469)
 - **The last admin stays an admin.** A cluster with one admin could change that admin to a member or remove them, and then nobody could manage it. Tako now refuses until someone else is an admin.
 - **Connect node** asks for a token once. When the token could not be made, the dialog asked again without end and flickered. Members no longer see the button, because only admins can add a node.
 - The profile page keeps its open tab after a reload, and Back and Forward follow it.

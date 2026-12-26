@@ -46,12 +46,36 @@ fails (#445) and the GitHub App on two accounts (#447, #399). Server
 and agent tests and browser tests with a mocked API only for those.
 Not tested live either, from the audit follow-up: a cluster restore
 that keeps the current nodes and brings every table back (#462,
-#463), start, stop and restart during a volume restore (#466), a cron
-run while the node is not connected (#468), an app without a
-Dockerfile built on the new Node and Go images (#469), the console
-without its unused requests (#470), and the other sessions signed out
-by an email change with the password field in the console (#465).
-Latest partial pass: 2026-12-26, the member-role and account fixes
+#463), a cron run while the node is not connected (#468; no run fell
+in a disconnect during the OTA below, every recorded success had its
+line in the file), the console without its unused requests in a
+browser network tab (#470), and the password field appearing in the
+console profile page (#465; the session behaviour passed through the
+API). The reason shown in the console for a refused start during a
+volume restore was also not clicked through (#466; the API refusal
+passed).
+Latest partial pass: 2026-12-26, the audit follow-up fixes (#465,
+#466, #467, #469; PRs #476, #477) live on the whole cluster, updated
+by OTA from `nightly+ab886bd` to `nightly+78e8efa` (code `48e6870`)
+after a manual snapshot; all five nodes online on the new build,
+production count unchanged at 21, key domains answering. Disposable
+`lt-` project, services, volumes, images, backup and user on the
+leader, removed afterwards. A cron writing the time to its own volume
+every minute kept running through the OTA; every recorded success had
+its matching line in the file, and no run fell in a disconnect, so
+the failed-while-disconnected half stays untested (#468). During a
+restore of a 1.2 GB volume, start, stop and restart were each refused
+409 naming the restore, twice: once running, once stopped; afterwards
+the checksums matched the backup, restart worked again, and the
+stopped service stayed stopped (#466). Two public repositories
+without a Dockerfile deployed and answered: Node built
+`FROM node:26.15.1-alpine3.25`, Go built
+`FROM golang:1.27.5-alpine3.25` onto `alpine:3.25.1`, and the volume
+backup above ran on the moved helper image (#469). A disposable
+account signed in twice; changing its email with the password kept
+the first session and signed the second out (#465). Every worker's
+`/opt/tako/docker-compose.yml` is mode 600 after the OTA (#467).
+Previous partial pass: 2026-12-26, the member-role and account fixes
 (#458 to #465, #467; PRs #471, #473, #475) and the cluster-restore
 fix (#462, #463; PR #474) on the whole cluster, updated by OTA from
 `nightly+a5eec00` to `nightly+ab886bd` after a manual snapshot
