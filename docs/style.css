@@ -1,6 +1,6 @@
 /*
- * Tako docs in the design of the console: a slate frame holds the navigation and one light,
- * rounded sheet; code, tables and cards are white panels in a tinted frame.
+ * Tako docs in the default theme of the console, Paper and Night: one background, thin lines, and
+ * panels shaped like the arch of the logo.
  * Tokens mirror console/app/globals.css, the rules are in console/DESIGN.md.
  */
 /* Iosevka is served from this site, so reading the docs makes no third-party request for it. */
@@ -12,51 +12,36 @@
   src: url("/fonts/iosevka-regular-latin.woff2") format("woff2");
 }
 
-:root {
-  --tk-page: #edf0f3;
-  --tk-strip: #dfe3e8;
-  --tk-panel: #ffffff;
-  --tk-panel-frame: #f8fafc;
-  --tk-surface: #f4f6f9;
-  --tk-line: #dfe3e8;
-  --tk-line-strong: #cbd2db;
-  --tk-fg: #314158;
-  --tk-fg-muted: #566379;
+html {
+  --tk-page: #ffffff;
+  --tk-tint: #eef2f6;
+  --tk-line: #d6dde6;
+  --tk-line-strong: #718099;
+  --tk-fg: #1d293d;
+  --tk-fg-muted: #4f5d73;
   --tk-primary: #1d293d;
   --tk-on-primary: #ffffff;
-  --tk-primary-tint: #e6eaf0;
-  --tk-ok: #2f7050;
-  --tk-warn: #8f6200;
+  --tk-warn: #705b00;
   --tk-danger: #b42318;
-  --tk-frame: #1d293d;
-  --tk-frame-glow: #45556c;
-  --tk-on-frame: #cad5e2;
+  --tk-branch: #c25a3c;
+  --tk-arch: 20px 20px 8px 8px;
   --tk-mono: "Iosevka", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --tk-panel-shadow:
-    0 0 0 5px var(--tk-panel-frame), 0 0 0 6px var(--tk-line),
-    0 4px 12px 4px rgb(0 0 0 / 5%);
   --sidebar-width: 16rem;
   --content-width: 48rem;
 }
 
 html.dark {
   --tk-page: #111a2c;
-  --tk-strip: #1a2438;
-  --tk-panel: #1a2438;
-  --tk-panel-frame: #151e31;
-  --tk-surface: #253149;
+  --tk-tint: #1f2a40;
   --tk-line: #2b3750;
-  --tk-line-strong: #45536d;
+  --tk-line-strong: #74839e;
   --tk-fg: #f1f5f9;
   --tk-fg-muted: #a3b0c4;
-  --tk-primary: #cad5e2;
-  --tk-on-primary: #0f172b;
-  --tk-primary-tint: #2a3750;
-  --tk-ok: #6fb592;
-  --tk-warn: #d7a550;
+  --tk-primary: #f1f5f9;
+  --tk-on-primary: #111a2c;
+  --tk-warn: #e0c25a;
   --tk-danger: #f97066;
-  --tk-frame: #0b1120;
-  --tk-frame-glow: #1d293d;
+  --tk-branch: #e8805f;
 }
 
 html {
@@ -137,37 +122,15 @@ header .prose,
   font-weight: 500 !important;
 }
 
-/* Frame: the sidebar on the desktop, the top bar and its menu on a phone. */
+/* The sidebar on the desktop, the top bar and its menu on a phone. */
 :is(#sidebar, #mobile-nav),
 #navbar-transition {
-  background-color: var(--tk-frame) !important;
-  border-color: transparent !important;
+  background: var(--tk-page) !important;
+  border-color: var(--tk-line) !important;
 }
 
 #sidebar {
-  z-index: 31;
-}
-
-:is(#sidebar, #mobile-nav) {
-  background-image: radial-gradient(
-    120% 30% at 0% 62%,
-    color-mix(in oklab, var(--tk-frame-glow) 70%, transparent),
-    transparent
-  );
-}
-
-:is(#sidebar, #mobile-nav) :focus-visible,
-#navbar :focus-visible {
-  outline-color: #ffffff !important;
-}
-
-/* Both themes use the logo with white letters, because the frame is dark in both. */
-:is(#sidebar, #mobile-nav, #navbar) .nav-logo.block {
-  display: none;
-}
-
-:is(#sidebar, #mobile-nav, #navbar) .nav-logo.hidden {
-  display: block;
+  border-right: 1px solid var(--tk-line) !important;
 }
 
 :is(#sidebar, #mobile-nav) .nav-logo {
@@ -175,10 +138,8 @@ header .prose,
   max-width: 14rem !important;
 }
 
-:is(#sidebar, #mobile-nav),
-:is(#sidebar, #mobile-nav) :is(a, button, span, svg),
-#navbar :is(a, button, div, span, svg) {
-  color: var(--tk-on-frame) !important;
+:is(#sidebar, #mobile-nav) :is(a, button, span, svg) {
+  color: var(--tk-fg-muted) !important;
 }
 
 :is(#sidebar, #mobile-nav) .sidebar-title span {
@@ -191,64 +152,48 @@ header .prose,
   margin-left: 0 !important;
   padding: 0.5rem 0.75rem !important;
   border: 0 !important;
-  border-radius: 0.6875rem;
+  border-radius: 8px;
 }
 
 :is(#sidebar, #mobile-nav) .sidebar-group-header {
   padding-left: 0.75rem;
 }
 
-:is(#sidebar, #mobile-nav) .sidebar-group a:hover {
-  background-color: rgb(255 255 255 / 5%);
+:is(#sidebar, #mobile-nav) .sidebar-group :is(a:hover, a.text-primary) {
+  background-color: var(--tk-tint);
 }
 
+/* The open page has the rust of the line in the navigation of the console. */
 :is(#sidebar, #mobile-nav) .sidebar-group a.text-primary {
-  background-color: rgb(255 255 255 / 14%);
+  box-shadow: inset 2px 0 0 var(--tk-branch);
 }
 
-:is(#sidebar, #mobile-nav) :is(.sidebar-group a.text-primary, a:hover) span,
-:is(#sidebar, #mobile-nav) .sidebar-group :is(a.text-primary, a:hover) div {
-  color: #ffffff !important;
+:is(#sidebar, #mobile-nav) .sidebar-group :is(a.text-primary, a:hover) :is(span, div) {
+  color: var(--tk-fg) !important;
   text-shadow: none !important;
 }
 
 #sidebar > ul {
   background-color: transparent !important;
-  border-color: rgb(255 255 255 / 14%) !important;
+  border-color: var(--tk-line) !important;
 }
 
 :is(#sidebar, #mobile-nav) #search-bar-entry,
 :is(#sidebar, #mobile-nav) div:has(> .switch-option) {
-  background-color: rgb(255 255 255 / 10%) !important;
+  background-color: var(--tk-tint) !important;
   border-color: transparent !important;
-  border-radius: 0.5625rem;
+  border-radius: 8px;
   box-shadow: none !important;
   filter: none !important;
   --tw-ring-color: transparent;
 }
 
 :is(#sidebar, #mobile-nav) .switch-option {
-  border-radius: 0.4375rem;
+  border-radius: 6px;
 }
 
-#navbar button svg[class*="bg-gray"] {
-  background-color: var(--tk-on-frame);
-}
-
-/* The sheet floats 8px inside the frame. The page itself scrolls, so the frame lies over it. */
 @media (min-width: 1024px) {
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0.5rem 0.5rem 0.5rem var(--sidebar-width);
-    z-index: 30;
-    border-radius: 0.9375rem;
-    box-shadow: 0 0 0 2rem var(--tk-frame);
-    pointer-events: none;
-  }
-
   #navbar-transition-maple {
-    top: 0.5rem !important;
     height: 3.5rem !important;
     align-items: center;
   }
@@ -260,11 +205,12 @@ header .prose,
 }
 
 #navbar-transition-maple {
-  background-color: var(--tk-strip) !important;
+  background-color: var(--tk-page) !important;
   border: 0 !important;
+  border-bottom: 1px solid var(--tk-line) !important;
 }
 
-/* Sections: a tray with the open one as a raised pill. */
+/* Sections, with the open one filled. */
 #navbar-transition-maple .nav-tabs {
   height: auto;
   gap: 0.25rem;
@@ -273,7 +219,7 @@ header .prose,
 #navbar-transition-maple .nav-tabs-item {
   height: 2.25rem;
   padding: 0 0.875rem;
-  border-radius: 0.5625rem;
+  border-radius: 8px;
   color: var(--tk-fg-muted) !important;
   text-shadow: none !important;
 }
@@ -283,13 +229,8 @@ header .prose,
 }
 
 #navbar-transition-maple .nav-tabs-item:has(> .bg-primary) {
-  background-color: var(--tk-panel);
-  color: var(--tk-fg) !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
-}
-
-html.dark #navbar-transition-maple .nav-tabs-item:has(> .bg-primary) {
-  background-color: var(--tk-surface);
+  background-color: var(--tk-primary);
+  color: var(--tk-on-primary) !important;
 }
 
 /* Code uses the mono face. */
@@ -305,14 +246,14 @@ kbd,
 :not(pre) > code {
   padding: 0.125rem 0.375rem !important;
   border: 1px solid var(--tk-line) !important;
-  border-radius: 0.4375rem !important;
-  background-color: var(--tk-panel) !important;
+  border-radius: 4px !important;
+  background-color: var(--tk-tint) !important;
   color: var(--tk-fg) !important;
   font-weight: 400 !important;
   box-shadow: none !important;
 }
 
-/* Panels: a white box in a thin tinted frame. */
+/* Panels: a line and no shadow, round at the top and close to square at the feet. */
 .code-block,
 .code-group,
 .card,
@@ -321,9 +262,9 @@ kbd,
 [data-table-wrapper],
 .mermaid {
   border: 1px solid var(--tk-line) !important;
-  border-radius: 0.6875rem !important;
-  background-color: var(--tk-panel) !important;
-  box-shadow: var(--tk-panel-shadow) !important;
+  border-radius: var(--tk-arch) !important;
+  background-color: var(--tk-page) !important;
+  box-shadow: none !important;
 }
 
 .code-block-background,
@@ -357,17 +298,18 @@ pre code,
 
 /* Previous and next page. */
 #pagination {
-  border-radius: 0.6875rem;
-  background-color: var(--tk-strip) !important;
+  border: 1px solid var(--tk-line);
+  border-radius: 10px;
+  background-color: var(--tk-page) !important;
 }
 
 #pagination :is(p, span, div, svg) {
   color: var(--tk-fg-muted);
 }
 
-/* API pages: the filled button is slate like in the console, methods keep their colors. */
+/* API pages: methods keep their colors. */
 .tryit-button {
-  border-radius: 0.5625rem !important;
+  border-radius: 8px !important;
   background-color: var(--tk-primary) !important;
   color: var(--tk-on-primary) !important;
 }
@@ -382,7 +324,8 @@ pre code,
 }
 
 #content-area img:not(.nav-logo) {
-  border-radius: 0.9375rem;
+  border: 1px solid var(--tk-line);
+  border-radius: var(--tk-arch);
 }
 
 /* A note is a plain panel; only its icon has the color of a status. */
@@ -404,7 +347,7 @@ pre code,
   color: var(--tk-danger) !important;
 }
 
-/* Panels are 24px apart, so 12px of the page shows between their frames. */
+/* Panels are 24px apart. */
 #content .columns {
   gap: 1.5rem;
 }
@@ -419,8 +362,8 @@ pre code,
 
 .code-block [data-testid="copy-code-button"] {
   border: 1px solid var(--tk-line);
-  border-radius: 0.5625rem;
-  background-color: var(--tk-panel) !important;
+  border-radius: 8px;
+  background-color: var(--tk-page) !important;
 }
 
 .code-block [data-testid="copy-code-button"] svg {
@@ -432,7 +375,7 @@ pre code,
 }
 
 .card:hover {
-  background-color: var(--tk-surface) !important;
+  background-color: var(--tk-tint) !important;
 }
 
 .card svg {
@@ -443,12 +386,12 @@ pre code,
 .mermaid .node :is(rect, polygon, path, circle),
 .mermaid .actor,
 .mermaid .labelBox {
-  fill: var(--tk-surface) !important;
+  fill: var(--tk-tint) !important;
   stroke: var(--tk-line-strong) !important;
 }
 
 .mermaid .cluster rect {
-  fill: var(--tk-panel-frame) !important;
+  fill: var(--tk-page) !important;
   stroke: var(--tk-line) !important;
 }
 
@@ -460,17 +403,12 @@ pre code,
 
 .mermaid .edgeLabel,
 .mermaid .edgeLabel :is(rect, p, span) {
-  background-color: var(--tk-panel) !important;
-  fill: var(--tk-panel) !important;
+  background-color: var(--tk-page) !important;
+  fill: var(--tk-page) !important;
 }
 
 .mermaid {
   padding: 1rem;
-}
-
-/* The box around a diagram clips it, and would cut off the frame of the panel. */
-[class*="group/mermaid"] {
-  overflow: visible !important;
 }
 
 /* Page gutters, matching the console. */
@@ -514,7 +452,7 @@ pre code,
   position: sticky;
   left: 0;
   z-index: 1;
-  background-color: var(--tk-panel);
+  background-color: var(--tk-page);
 }
 
 @media (prefers-reduced-motion: reduce) {
