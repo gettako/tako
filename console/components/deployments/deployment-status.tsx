@@ -40,8 +40,8 @@ export function DeploymentSource({ dep }: { dep: DeploymentRecord }) {
   return (
     <>
       <span className="font-mono">{formatCommitHash(dep.commitHash)}</span>
-      <span>{dep.branch || "main"}</span>
-      <span>by {dep.triggerBy}</span>
+      <span className="max-sm:hidden">{dep.branch || "main"}</span>
+      <span className="max-sm:hidden">by {dep.triggerBy}</span>
     </>
   )
 }

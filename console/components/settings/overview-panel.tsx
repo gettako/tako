@@ -18,10 +18,8 @@ import {
   type ApiChannelInfo,
 } from "@/lib/api"
 import { OtaProgress } from "@/components/settings/ota-progress"
-import {
-  Disclosure,
-  Segmented,
-} from "@/components/settings/update-dialog-parts"
+import { Disclosure } from "@/components/settings/update-dialog-parts"
+import { Segmented } from "@/components/ui/segmented"
 import { TraefikUpdateList } from "@/components/settings/traefik-update-list"
 import { useTraefikUpdate } from "@/hooks/use-traefik-update"
 import { channelMove, channelMoveBlocked } from "@/lib/ota"
@@ -425,7 +423,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               size="sm"
               onClick={handleCheckUpdate}
               disabled={isCheckingUpdate}
-              className="gap-1.5 text-xs"
             >
               <ArrowsClockwiseIcon
                 className={cn("size-3.5", isCheckingUpdate && "animate-spin")}
@@ -439,7 +436,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 traefik.reset()
                 setUpdateModalOpen(true)
               }}
-              className="gap-1.5 text-xs"
             >
               {ota.running ? (
                 <CircleNotchIcon className="size-3.5 animate-spin" />
@@ -622,16 +618,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
           </div>
 
           <DialogFooter className="gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isUpdating}
-              onClick={() => setUpdateModalOpen(false)}
-              className="text-xs"
-            >
-              {ota.running || updateTarget === "traefik" ? "Close" : "Cancel"}
-            </Button>
             {updateTarget === "traefik" && !ota.running ? (
               <Button
                 type="button"
@@ -642,7 +628,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   traefikLabel === "Checking..."
                 }
                 onClick={traefik.start}
-                className="gap-1.5 text-xs"
               >
                 {traefik.running && (
                   <CircleNotchIcon className="size-3.5 animate-spin" />
@@ -657,7 +642,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   isUpdating || switchBlocked || ota.running || ota.unknown
                 }
                 onClick={handleStartOta}
-                className="gap-1.5 text-xs"
               >
                 {isUpdating ? (
                   <>

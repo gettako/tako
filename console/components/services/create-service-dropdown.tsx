@@ -18,13 +18,13 @@ import { cn } from "@/lib/utils"
 interface CreateServiceDropdownProps {
   onSelectType: (type: ServiceType) => void
   className?: string
-  size?: "sm" | "md"
+  size?: "sm" | "default"
 }
 
 export function CreateServiceDropdown({
   onSelectType,
   className,
-  size = "md",
+  size = "default",
 }: CreateServiceDropdownProps) {
   const { currentUser } = usePlatformData()
   const [isOpen, setIsOpen] = React.useState(false)
@@ -65,7 +65,6 @@ export function CreateServiceDropdown({
         type="button"
         size={size}
         onClick={() => handleSelect(SERVICE_TYPE.DOCKERFILE)}
-        className="gap-1.5 text-xs font-medium"
       >
         <PlusIcon className="size-3.5" />
         <span>New Service</span>
@@ -76,7 +75,7 @@ export function CreateServiceDropdown({
         type="button"
         size={size}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="border-l border-primary-foreground/20 px-2 text-xs"
+        className="border-l border-primary-foreground/20"
         aria-label="Select service type"
         aria-expanded={isOpen}
         aria-haspopup="true"

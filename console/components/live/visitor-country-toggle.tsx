@@ -50,10 +50,7 @@ export function VisitorCountryToggle() {
         aria-pressed={on}
         disabled={mutation.isPending}
         onClick={() => mutation.mutate(!on)}
-        className={cn(
-          "h-8 gap-1 px-2 text-xs font-medium sm:px-2.5",
-          on && "border-border bg-muted font-semibold text-primary"
-        )}
+        className={cn(on && "border-border bg-muted text-primary")}
         title={
           on
             ? "Visitor countries are shown. Click to turn off."

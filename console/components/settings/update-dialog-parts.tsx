@@ -1,48 +1,6 @@
 import type * as React from "react"
 import { CaretRightIcon } from "@phosphor-icons/react"
 
-import { cn } from "@/lib/utils"
-
-/** One choice out of a few, in the look of the tabs. */
-export function Segmented<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-  disabled,
-}: {
-  label: string
-  options: { id: T; label: string }[]
-  value: T
-  onChange: (id: T) => void
-  disabled?: boolean
-}) {
-  return (
-    <fieldset
-      aria-label={label}
-      disabled={disabled}
-      className="flex rounded-xl bg-muted p-1 disabled:opacity-60"
-    >
-      {options.map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          aria-pressed={value === option.id}
-          onClick={() => onChange(option.id)}
-          className={cn(
-            "min-h-11 flex-1 px-3 text-sm sm:min-h-8",
-            value === option.id
-              ? "tk-chip font-medium text-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </fieldset>
-  )
-}
-
 /** Something most people skip: one line that opens. */
 export function Disclosure({
   title,

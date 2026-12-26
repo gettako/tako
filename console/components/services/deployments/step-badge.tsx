@@ -91,7 +91,7 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
                 onClick={onClick}
                 aria-label={label}
                 className={cn(
-                  "relative flex h-7 w-full items-center justify-end gap-1.5 overflow-hidden rounded-lg bg-muted px-2 text-right transition-all outline-none select-none sm:h-8 dark:bg-border",
+                  "relative flex h-9 w-full items-center justify-end gap-1.5 overflow-hidden rounded-lg bg-muted px-2 text-right transition-all outline-none select-none sm:h-8 dark:bg-border",
                   step.status === DEPLOYMENT_STEP_STATUS.PENDING ||
                     step.status === DEPLOYMENT_STEP_STATUS.SKIPPED
                     ? "cursor-default opacity-60"

@@ -93,10 +93,11 @@ export function SearchableSelect({
               aria-controls={listboxId}
               disabled={disabled}
               variant="outline"
+              size={size}
               className={cn(
                 size === "sm"
-                  ? "h-8 w-full justify-between border-border/80 bg-background/90 px-2 text-base font-normal hover:bg-muted/40 md:text-xs"
-                  : "h-9 w-full justify-between border-input bg-background px-2.5 text-base font-normal hover:bg-muted/30 md:text-sm",
+                  ? "w-full justify-between border-border bg-background px-2 text-base font-normal hover:bg-muted/40 md:text-xs"
+                  : "w-full justify-between border-input bg-background px-2.5 text-base font-normal hover:bg-muted/30 md:text-sm",
                 !selectedOption && "text-muted-foreground",
                 open && "border-ring",
                 triggerClassName
@@ -173,19 +174,19 @@ export function SearchableSelect({
                       handleOpenChange(false)
                     }
                   }}
-                  className="h-7 border-none bg-transparent p-0 text-xs focus-visible:outline-none"
+                  className="h-9 border-none bg-transparent p-0 text-xs focus-visible:outline-none sm:h-7"
                 />
                 {searchQuery && (
                   <Button
                     type="button"
-                    size="icon-xs"
+                    size="icon-sm"
                     variant="ghost"
                     onClick={(e) => {
                       e.stopPropagation()
                       setSearchQuery("")
                       inputRef.current?.focus()
                     }}
-                    className="size-5 text-muted-foreground hover:text-foreground"
+                    className="text-muted-foreground hover:text-foreground"
                     aria-label="Clear search"
                   >
                     <XIcon className="size-3" />
@@ -214,7 +215,7 @@ export function SearchableSelect({
                           handleOpenChange(false)
                         }}
                         className={cn(
-                          "flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs transition-colors",
+                          "flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs transition-colors max-sm:min-h-11",
                           isSelected
                             ? "bg-primary font-medium text-primary-foreground"
                             : "text-foreground hover:bg-muted"

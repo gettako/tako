@@ -14,6 +14,7 @@ import {
   UsersIcon,
 } from "@phosphor-icons/react"
 
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { cn } from "@/lib/utils"
 import { motion } from "motion/react"
 
@@ -118,58 +119,18 @@ export function SettingsNav({
 
   return (
     <>
-      {/* Mobile Horizontal Scrollable Tabs */}
-      <div className="flex scrollbar-none gap-1.5 overflow-x-auto pb-2 lg:hidden">
-        {navItems.map((item) => {
-          const Icon = item.icon
-          const isActive = activeSection === item.id
-          return (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              onClick={(e) => {
-                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-                  e.preventDefault()
-                  onSectionChange(item.id)
-                }
-              }}
-              className={cn(
-                "relative flex shrink-0 cursor-pointer items-center gap-2 px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors",
-                isActive
-                  ? "font-semibold text-foreground"
-                  : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
-            >
-              {isActive && (
-                <motion.div
-                  layoutId="settings-nav-mobile-active"
-                  className="absolute inset-0 rounded-md bg-muted"
-                  transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-                />
-              )}
-              <span className="relative z-10 flex items-center gap-2">
-                <Icon
-                  className="size-3.5"
-                  weight={isActive ? "duotone" : "regular"}
-                />
-                <span>{item.label}</span>
-                {item.badge !== undefined && (
-                  <span
-                    className={cn(
-                      "py-0.2 px-1.5 font-mono text-xs",
-                      isActive
-                        ? "bg-background text-foreground"
-                        : "bg-muted text-muted-foreground"
-                    )}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </span>
-            </a>
-          )
-        })}
-      </div>
+      <SearchableSelect
+        className="lg:hidden"
+        aria-label="Settings section"
+        value={activeSection}
+        onChange={(id) => onSectionChange(id as SettingsSection)}
+        options={navItems.map((item) => ({
+          value: item.id,
+          label: item.label,
+          icon: item.icon,
+          badge: item.badge?.toString(),
+        }))}
+      />
 
       {/* Desktop Vertical Sidebar */}
       <nav
@@ -190,7 +151,7 @@ export function SettingsNav({
               type="button"
               onClick={onToggleCollapse}
               className={cn(
-                "flex size-6 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                "flex size-8 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
                 isCollapsed && "mx-auto"
               )}
               title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}

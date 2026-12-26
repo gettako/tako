@@ -137,9 +137,9 @@ export function ProfileSessionsTab() {
               variant="outline"
               size="sm"
               onClick={() => setRevokeAllModalOpen(true)}
-              className="gap-1.5 text-xs text-destructive hover:bg-destructive/10"
+              className="text-destructive hover:bg-destructive/10"
             >
-              <SignOutIcon className="size-3" />
+              <SignOutIcon className="size-3.5" />
               <span>Revoke All Other Sessions</span>
             </Button>
           )}
@@ -249,11 +249,11 @@ export function ProfileSessionsTab() {
                   <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="sm"
                     onClick={() => setRevokeTarget(session)}
-                    className="gap-1 text-xs text-muted-foreground hover:text-destructive"
+                    className="text-muted-foreground hover:text-destructive"
                   >
-                    <SignOutIcon className="size-3" />
+                    <SignOutIcon className="size-3.5" />
                     <span>Revoke</span>
                   </Button>
                 </div>
@@ -302,7 +302,6 @@ export function ProfileSessionsTab() {
               size="sm"
               disabled={revokeSessionMutation.isPending}
               onClick={() => void handleRevokeConfirm()}
-              className="gap-1.5"
             >
               {revokeSessionMutation.isPending && (
                 <CircleNotchIcon className="size-3.5 animate-spin" />
@@ -349,7 +348,6 @@ export function ProfileSessionsTab() {
               size="sm"
               disabled={revokeAllOtherSessionsMutation.isPending}
               onClick={() => void handleRevokeAllConfirm()}
-              className="gap-1.5"
             >
               {revokeAllOtherSessionsMutation.isPending && (
                 <CircleNotchIcon className="size-3.5 animate-spin" />

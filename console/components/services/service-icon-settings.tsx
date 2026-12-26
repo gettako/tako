@@ -87,7 +87,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
             type="button"
             variant="outline"
             size="sm"
-            className="text-xs"
+
             disabled={change.isPending}
             onClick={() => void removeLogo()}
           >
@@ -99,13 +99,13 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
               type="button"
               variant="outline"
               size="sm"
-              className="gap-1.5 text-xs"
+
               disabled={change.isPending}
               onClick={() =>
                 change.mutate(() => refreshServiceIcon(service.id))
               }
             >
-              <ArrowsClockwiseIcon className="size-3" />
+              <ArrowsClockwiseIcon className="size-3.5" />
               Refresh Favicon
             </Button>
           )
@@ -114,11 +114,11 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
           type="button"
           variant="outline"
           size="sm"
-          className="gap-1.5 text-xs"
+
           disabled={change.isPending}
           onClick={() => fileRef.current?.click()}
         >
-          <UploadSimpleIcon className="size-3" />
+          <UploadSimpleIcon className="size-3.5" />
           Upload Logo
         </Button>
       </div>

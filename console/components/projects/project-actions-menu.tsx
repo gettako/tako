@@ -28,7 +28,7 @@ export function ProjectActionsMenu({
       <DropdownMenuTrigger
         render={
           <Button
-            size="icon-xs"
+            size="icon-sm"
             variant="ghost"
             className="relative z-10 text-muted-foreground"
             aria-label={`Actions for ${project.name}`}

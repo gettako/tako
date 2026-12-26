@@ -17,15 +17,13 @@ import { Button } from "@/components/ui/button"
 import { CodeHighlighter } from "@/components/ui/code-highlighter"
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
-import { Input } from "@/components/ui/input"
+import { FilterBar } from "@/components/ui/filter-bar"
 import {
   SearchableSelect,
   type SelectOption,
@@ -39,9 +37,6 @@ import { cn } from "@/lib/utils"
 import { AuditLogEntry } from "@/types/platform"
 
 // The line of the search field beside the filters.
-const FILTER_BORDER =
-  "border-border aria-expanded:border-ring dark:border-border dark:aria-expanded:border-ring"
-
 export function AuditLogsView() {
   const [searchQuery, setSearchQuery] = React.useState("")
   const [selectedCategory, setSelectedCategory] = React.useState("all")
@@ -133,6 +128,13 @@ export function AuditLogsView() {
     },
   ]
 
+  const resetFilters = () => {
+    setSelectedCategory("all")
+    setSelectedActorType("all")
+    setSelectedStatus("all")
+    setSearchQuery("")
+  }
+
   const handleExportCsv = async () => {
     setIsExporting(true)
     setExportError(null)
@@ -216,74 +218,50 @@ export function AuditLogsView() {
         </p>
       )}
 
-      {/* Filter Toolbar */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Search */}
-        <div className="relative">
-          <MagnifyingGlassIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-          <Input
-            placeholder="Search..."
-            aria-label="Search the audit log"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="border-border pl-9"
-          />
-        </div>
-
-        {/* Category */}
+      <FilterBar
+        searchLabel="Search the audit log"
+        search={searchQuery}
+        onSearch={setSearchQuery}
+        activeCount={
+          [selectedCategory, selectedActorType, selectedStatus].filter(
+            (value) => value !== "all"
+          ).length
+        }
+        end={
+          (isFiltered || searchQuery.trim()) && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={resetFilters}
+              className="max-md:hidden"
+            >
+              Reset
+            </Button>
+          )
+        }
+      >
         <SearchableSelect
+          aria-label="Filter by category"
           value={selectedCategory}
-          onChange={(val) => setSelectedCategory(val)}
+          onChange={setSelectedCategory}
           options={categoryOptions}
-          placeholder="Filter category..."
-          triggerClassName={FILTER_BORDER}
+          className="w-40"
         />
-
-        {/* Actor Type */}
         <SearchableSelect
+          aria-label="Filter by actor"
           value={selectedActorType}
-          onChange={(val) => setSelectedActorType(val)}
+          onChange={setSelectedActorType}
           options={actorTypeOptions}
-          placeholder="Filter actor..."
-          triggerClassName={FILTER_BORDER}
+          className="w-40"
         />
-
-        {/* Status */}
         <SearchableSelect
+          aria-label="Filter by status"
           value={selectedStatus}
-          onChange={(val) => setSelectedStatus(val)}
+          onChange={setSelectedStatus}
           options={statusOptions}
-          placeholder="Filter status..."
-          triggerClassName={FILTER_BORDER}
+          className="w-32"
         />
-      </div>
-
-      {/* Filter result count */}
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span className="font-mono">
-          {query.hasNextPage ? "Latest" : "All"} {entries.length}{" "}
-          {isFiltered ? "matching entries" : "entries"}
-        </span>
-        {(selectedCategory !== "all" ||
-          selectedActorType !== "all" ||
-          selectedStatus !== "all" ||
-          searchQuery.trim()) && (
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            onClick={() => {
-              setSelectedCategory("all")
-              setSelectedActorType("all")
-              setSelectedStatus("all")
-              setSearchQuery("")
-            }}
-            className="text-xs text-primary hover:underline"
-          >
-            Reset Filters
-          </Button>
-        )}
-      </div>
+      </FilterBar>
 
       {/* Audit Log Table */}
       {query.error && !query.data ? (
@@ -294,12 +272,7 @@ export function AuditLogsView() {
           title="No Matching Audit Records"
           description="No audit records matched your current query and filter criteria."
           actionLabel="Clear Filters"
-          onAction={() => {
-            setSelectedCategory("all")
-            setSelectedActorType("all")
-            setSelectedStatus("all")
-            setSearchQuery("")
-          }}
+          onAction={resetFilters}
         />
       ) : (
         <div className="tk-enter overflow-x-auto border border-border bg-card">
@@ -307,9 +280,9 @@ export function AuditLogsView() {
             <thead className="border-b border-border tk-label text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Event</th>
-                <th className="px-4 py-3">Target</th>
-                <th className="px-4 py-3">Actor</th>
-                <th className="hidden px-4 py-3 md:table-cell">Details</th>
+                <th className="hidden px-4 py-3 sm:table-cell">Target</th>
+                <th className="hidden px-4 py-3 md:table-cell">Actor</th>
+                <th className="hidden px-4 py-3 lg:table-cell">Details</th>
                 <th className="px-4 py-3 text-right">Time</th>
               </tr>
             </thead>
@@ -323,14 +296,14 @@ export function AuditLogsView() {
                   >
                     {/* Event & Status */}
                     <td
-                      className="px-4 py-3"
+                      className="px-4 py-3 max-sm:w-full max-sm:max-w-0"
                       aria-label={`Event: ${entry.action}`}
                     >
                       <div className="min-w-0">
                         <button
                           type="button"
                           onClick={() => setSelectedEntry(entry)}
-                          className="block text-left text-sm font-medium text-foreground hover:underline"
+                          className="block max-w-full truncate text-left text-sm font-medium text-foreground hover:underline"
                         >
                           {entry.action}
                         </button>
@@ -340,11 +313,14 @@ export function AuditLogsView() {
                         {!isSuccess && (
                           <span className="text-destructive">, failed</span>
                         )}
+                        <span className="block truncate font-mono text-muted-foreground sm:hidden">
+                          {entry.target}
+                        </span>
                       </div>
                     </td>
 
                     {/* Target Resource */}
-                    <td className="px-4 py-3 font-mono text-xs">
+                    <td className="hidden px-4 py-3 font-mono text-xs sm:table-cell">
                       <span
                         className="block max-w-[200px] truncate text-foreground"
                         title={entry.target}
@@ -354,7 +330,7 @@ export function AuditLogsView() {
                     </td>
 
                     {/* Actor */}
-                    <td className="px-4 py-3">
+                    <td className="hidden px-4 py-3 md:table-cell">
                       <div className="flex items-center gap-1.5 text-muted-foreground">
                         {entry.actor.type === "user" ? (
                           <UserIcon className="size-3.5 shrink-0" />
@@ -373,9 +349,9 @@ export function AuditLogsView() {
                     </td>
 
                     {/* Summary Details */}
-                    <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">
+                    <td className="hidden w-1/2 max-w-0 px-4 py-3 text-muted-foreground lg:table-cell">
                       <span
-                        className="block max-w-sm truncate text-xs"
+                        className="block truncate text-xs"
                         title={entry.details}
                       >
                         {entry.details}
@@ -395,10 +371,10 @@ export function AuditLogsView() {
                           {formatDateTime(entry.timestamp)}
                         </span>
                         <Button
-                          size="icon-xs"
+                          size="icon-sm"
                           variant="ghost"
                           onClick={() => setSelectedEntry(entry)}
-                          className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+                          className="shrink-0 text-muted-foreground hover:text-foreground max-sm:hidden"
                           title="Inspect audit record"
                           aria-label={`Inspect audit record: ${entry.action}`}
                         >
@@ -414,17 +390,23 @@ export function AuditLogsView() {
         </div>
       )}
 
-      {query.hasNextPage && (
-        <div className="flex justify-center">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={query.isFetchingNextPage}
-            onClick={() => void query.fetchNextPage()}
-          >
-            {query.isFetchingNextPage ? "Loading..." : "Show older entries"}
-          </Button>
+      {entries.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span>
+            {query.hasNextPage ? "Latest" : "All"} {entries.length}{" "}
+            {isFiltered ? "matching entries" : "entries"}
+          </span>
+          {query.hasNextPage && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={query.isFetchingNextPage}
+              onClick={() => void query.fetchNextPage()}
+            >
+              {query.isFetchingNextPage ? "Loading..." : "Show older entries"}
+            </Button>
+          )}
         </div>
       )}
 
@@ -512,16 +494,6 @@ export function AuditLogsView() {
               </div>
             </div>
           )}
-
-          <DialogFooter className="shrink-0 border-t border-border bg-muted/10 p-4">
-            <DialogClose
-              render={
-                <Button size="sm" variant="outline">
-                  Close
-                </Button>
-              }
-            />
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -105,9 +105,13 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
             <thead className="border-b border-border tk-label text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Repository</th>
-                <th className="px-4 py-2.5 font-semibold">Visibility</th>
+                <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
+                  Visibility
+                </th>
                 <th className="px-4 py-2.5 font-semibold">Default Branch</th>
-                <th className="px-4 py-2.5 font-semibold">Last Synced</th>
+                <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
+                  Last Synced
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border font-mono text-xs">
@@ -141,7 +145,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
                       </a>
                     </td>
 
-                    <td className="px-4 py-3">
+                    <td className="hidden px-4 py-3 sm:table-cell">
                       {repo.isPrivate ? (
                         <span className="inline-flex items-center gap-1 border border-border/50 bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                           <LockIcon className="size-2.5" />
@@ -161,7 +165,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
                       </span>
                     </td>
 
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                    <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">
                       {repo.updatedAt}
                     </td>
                   </tr>

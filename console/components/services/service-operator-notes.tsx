@@ -59,7 +59,7 @@ export function ServiceOperatorNotes({ service }: { service: ProjectService }) {
             type="button"
             variant="outline"
             size="sm"
-            className="gap-1.5 text-xs"
+
             disabled={ops.isPending}
             onClick={() => run({ pinned: !pinned })}
           >
@@ -99,7 +99,7 @@ export function ServiceOperatorNotes({ service }: { service: ProjectService }) {
         <Button
           type="button"
           size="sm"
-          className="gap-1.5 text-xs"
+
           disabled={!dirty || ops.isPending}
           onClick={() =>
             run({ notes: notes.trim() }, () => {

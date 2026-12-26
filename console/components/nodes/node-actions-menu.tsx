@@ -39,7 +39,7 @@ export function NodeActionButtons({
   return (
     <div className="flex items-center gap-1 text-muted-foreground">
       <Button
-        size="icon-xs"
+        size="icon-sm"
         variant="ghost"
         title="Update node"
         aria-label={`Update ${node.name}`}
@@ -49,7 +49,7 @@ export function NodeActionButtons({
         <ArrowCircleUpIcon />
       </Button>
       <Button
-        size="icon-xs"
+        size="icon-sm"
         variant="ghost"
         title="Edit location"
         aria-label={`Edit location of ${node.name}`}
@@ -59,7 +59,7 @@ export function NodeActionButtons({
       </Button>
       {node.role !== NODE_ROLE.MASTER && (
         <Button
-          size="icon-xs"
+          size="icon-sm"
           variant="ghost"
           title="Remove node"
           aria-label={`Remove ${node.name}`}
@@ -85,7 +85,7 @@ export function NodeActionsMenu({
       <DropdownMenuTrigger
         render={
           <Button
-            size="icon-xs"
+            size="icon-sm"
             variant="ghost"
             className="relative z-10 text-muted-foreground"
             aria-label={`Actions for ${node.name}`}

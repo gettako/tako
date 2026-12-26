@@ -11,7 +11,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react"
 
-import { Segmented } from "@/components/settings/update-dialog-parts"
+import { Segmented } from "@/components/ui/segmented"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -225,23 +225,18 @@ export function LiveAccessLog({
         </h2>
 
         {onMobileViewChange && mobileView === "log" && (
-          <div className="ml-auto flex items-center border border-border bg-background p-0.5 font-mono text-xs md:hidden">
-            {(["map", "split", "log"] as const).map((view) => (
-              <button
-                key={view}
-                type="button"
-                onClick={() => onMobileViewChange(view)}
-                className={cn(
-                  "px-1.5 py-0.5 capitalize transition-colors",
-                  mobileView === view
-                    ? "bg-muted font-semibold text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {view}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            size="sm"
+            label="View"
+            options={[
+              { id: "map", label: "Map" },
+              { id: "split", label: "Split" },
+              { id: "log", label: "Log" },
+            ]}
+            value={mobileView}
+            onChange={onMobileViewChange}
+            className="ml-auto md:hidden"
+          />
         )}
 
         <div className="flex min-w-0 items-center gap-2 max-md:order-last max-md:basis-full md:ml-2 md:flex-1">
@@ -263,7 +258,7 @@ export function LiveAccessLog({
               size="sm"
               onClick={() => onSelectNode(null)}
               aria-label={`Show all nodes, not only ${selectedNode.name}`}
-              className="min-w-0 shrink text-xs max-md:h-11"
+              className="min-w-0 shrink"
             >
               <span className="truncate">{selectedNode.name}</span>
               <XIcon className="size-3.5" />
@@ -273,11 +268,7 @@ export function LiveAccessLog({
           <Popover.Root>
             <Popover.Trigger
               render={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-xs max-md:h-11 md:ml-auto"
-                />
+                <Button variant="outline" size="sm" className="md:ml-auto" />
               }
             >
               <FunnelSimpleIcon className="size-3.5" />
@@ -339,7 +330,7 @@ export function LiveAccessLog({
                 title="More actions"
                 aria-label="More actions for the log"
                 className={cn(
-                  "text-muted-foreground max-md:size-11",
+                  "text-muted-foreground",
                   mobileView !== "log" && "max-md:ml-auto"
                 )}
               />

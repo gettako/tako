@@ -13,7 +13,7 @@ import {
 
 import { ServiceActionsMenu } from "@/components/services/service-actions-menu"
 import { ServiceIcon } from "@/components/ui/service-icon"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { serviceStatusReason } from "@/lib/service-status"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
@@ -211,20 +211,19 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
         <Button
           type="button"
-          size="xs"
+          size="sm"
           variant="outline"
           disabled={isDeploying}
           onClick={handleDeploy}
-          className="h-7 gap-1.5 text-xs"
         >
           {isDeploying ? (
             <>
-              <CircleNotchIcon className="size-3 animate-spin text-primary" />
+              <CircleNotchIcon className="size-3.5 animate-spin text-primary" />
               <span>Deploying...</span>
             </>
           ) : (
             <>
-              <ArrowClockwiseIcon className="size-3 text-primary" />
+              <ArrowClockwiseIcon className="size-3.5 text-primary" />
               <span>Deploy</span>
             </>
           )}
@@ -233,7 +232,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
         <div className="flex items-center gap-1">
           <Link
             href={`/projects/${service.projectId}/services/${service.id}`}
-            className="inline-flex h-7 items-center gap-1 px-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
             <span>Console</span>
             <ArrowRightIcon className="size-3" />

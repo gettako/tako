@@ -185,7 +185,7 @@ function InviteFormContent() {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="mt-2 w-full gap-2 text-xs"
+                  className="mt-2 w-full"
                 >
                   {isSubmitting ? (
                     <>

@@ -14,7 +14,7 @@ import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog
 import { ProjectCard } from "@/components/projects/project-card"
 import { ProjectTable } from "@/components/projects/project-table"
 import { EmptyState } from "@/components/ui/empty-state"
-import { Input } from "@/components/ui/input"
+import { FilterBar } from "@/components/ui/filter-bar"
 import { ViewModeToggle } from "@/components/ui/view-mode-toggle"
 import { useProjects, useDeleteProject } from "@/hooks/use-projects"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -55,29 +55,22 @@ export function ProjectsView() {
         }}
       />
 
-      {/* Toolbar: Search + View Toggle */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-sm flex-1">
-          <MagnifyingGlassIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-          <Input
-            placeholder="Search..."
-            aria-label="Search projects"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="border-border pl-9"
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-mono text-xs text-muted-foreground">
-            Showing {filteredProjects.length} of {projects.length} projects
-          </span>
+      <FilterBar
+        searchLabel="Search projects"
+        search={searchQuery}
+        onSearch={setSearchQuery}
+        result={
+          searchQuery
+            ? `${filteredProjects.length} of ${projects.length}`
+            : undefined
+        }
+        end={
           <ViewModeToggle
             mode={projectsViewMode}
             onModeChange={setProjectsViewMode}
           />
-        </div>
-      </div>
+        }
+      />
 
       {/* Loading state */}
       {isPending ? (

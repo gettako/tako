@@ -20,7 +20,8 @@ import { CreateServiceDropdown } from "@/components/services/create-service-drop
 import { ServiceCard } from "@/components/services/service-card"
 import { ServiceTable } from "@/components/services/service-table"
 import { EmptyState } from "@/components/ui/empty-state"
-import { Input } from "@/components/ui/input"
+import { FilterBar } from "@/components/ui/filter-bar"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { ViewModeToggle } from "@/components/ui/view-mode-toggle"
 import { useProject, useDeleteProject } from "@/hooks/use-projects"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -71,32 +72,22 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
   const [searchQuery, setSearchQuery] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState<string>("all")
 
-  const runningCount = React.useMemo(
-    () =>
-      projectServices.filter((s) => s.status === SERVICE_STATUS.RUNNING).length,
-    [projectServices]
-  )
-  const deployingCount = React.useMemo(
-    () =>
-      projectServices.filter((s) => s.status === SERVICE_STATUS.DEPLOYING)
-        .length,
-    [projectServices]
-  )
-  const failedCount = React.useMemo(
-    () =>
-      projectServices.filter((s) => s.status === SERVICE_STATUS.FAILED).length,
-    [projectServices]
-  )
-  const idleFilters = [
-    { status: SERVICE_STATUS.MAINTENANCE, label: "Maintenance" },
-    { status: SERVICE_STATUS.STOPPED, label: "Stopped" },
-    { status: SERVICE_STATUS.NOT_DEPLOYED, label: "Not deployed" },
+  const statusOptions = [
+    { value: "all", label: "All statuses", badge: `${projectServices.length}` },
+    ...[
+      { value: SERVICE_STATUS.RUNNING, label: "Running" },
+      { value: SERVICE_STATUS.DEPLOYING, label: "Deploying" },
+      { value: SERVICE_STATUS.FAILED, label: "Failed" },
+      { value: SERVICE_STATUS.MAINTENANCE, label: "Maintenance" },
+      { value: SERVICE_STATUS.STOPPED, label: "Stopped" },
+      { value: SERVICE_STATUS.NOT_DEPLOYED, label: "Not deployed" },
+    ]
+      .map((option) => ({
+        ...option,
+        badge: `${projectServices.filter((s) => s.status === option.value).length}`,
+      }))
+      .filter(({ value, badge }) => badge !== "0" || value === statusFilter),
   ]
-    .map((filter) => ({
-      ...filter,
-      count: projectServices.filter((s) => s.status === filter.status).length,
-    }))
-    .filter((filter) => filter.count > 0)
   const totalContainers = React.useMemo(
     () =>
       projectServices
@@ -196,163 +187,40 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
         }
       />
 
-      {/* Compact Workload Health & Stats Strip */}
       {projectServices.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-          {/* Quick status filters */}
-          <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
-            <span className="mr-1 tk-label text-muted-foreground">Health:</span>
-            <button
-              type="button"
-              onClick={() => setStatusFilter("all")}
-              className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors",
-                statusFilter === "all"
-                  ? "border border-border bg-background text-foreground"
-                  : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
-              )}
-            >
-              <span>All</span>
-              <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-                {projectServices.length}
+        <FilterBar
+          searchLabel="Search services"
+          search={searchQuery}
+          onSearch={setSearchQuery}
+          activeCount={Number(statusFilter !== "all")}
+          result={
+            searchQuery || statusFilter !== "all"
+              ? `${filteredServices.length} of ${projectServices.length}`
+              : undefined
+          }
+          end={
+            <>
+              <span className="hidden text-xs text-muted-foreground lg:inline">
+                {totalContainers}{" "}
+                {totalContainers === 1 ? "container" : "containers"} on{" "}
+                {uniqueNodesCount} {uniqueNodesCount === 1 ? "node" : "nodes"}
               </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                setStatusFilter(
-                  statusFilter === SERVICE_STATUS.RUNNING
-                    ? "all"
-                    : SERVICE_STATUS.RUNNING
-                )
-              }
-              className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors",
-                statusFilter === SERVICE_STATUS.RUNNING
-                  ? "border border-emerald-500/30 bg-background text-emerald-600 dark:text-emerald-400"
-                  : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
-              )}
-            >
-              <span className="size-1.5 bg-emerald-500" />
-              <span>Running</span>
-              <span className="bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-                {runningCount}
-              </span>
-            </button>
-
-            {deployingCount > 0 && (
-              <button
-                type="button"
-                onClick={() =>
-                  setStatusFilter(
-                    statusFilter === SERVICE_STATUS.DEPLOYING
-                      ? "all"
-                      : SERVICE_STATUS.DEPLOYING
-                  )
-                }
-                className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors",
-                  statusFilter === SERVICE_STATUS.DEPLOYING
-                    ? "border border-border bg-background text-primary"
-                    : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
-                )}
-              >
-                <span className="size-1.5 animate-pulse bg-emerald-500" />
-                <span>Deploying</span>
-                <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-primary">
-                  {deployingCount}
-                </span>
-              </button>
-            )}
-
-            {failedCount > 0 && (
-              <button
-                type="button"
-                onClick={() =>
-                  setStatusFilter(
-                    statusFilter === SERVICE_STATUS.FAILED
-                      ? "all"
-                      : SERVICE_STATUS.FAILED
-                  )
-                }
-                className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors",
-                  statusFilter === SERVICE_STATUS.FAILED
-                    ? "border border-destructive/30 bg-background text-destructive"
-                    : "border border-transparent text-destructive/80 hover:bg-background/60 hover:text-destructive"
-                )}
-              >
-                <span className="size-1.5 bg-destructive" />
-                <span>Failed</span>
-                <span className="bg-destructive/10 px-1.5 py-0.5 font-mono text-xs font-bold text-destructive">
-                  {failedCount}
-                </span>
-              </button>
-            )}
-
-            {idleFilters.map(({ status, label, count }) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() =>
-                  setStatusFilter(statusFilter === status ? "all" : status)
-                }
-                className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors",
-                  statusFilter === status
-                    ? "border border-border bg-background text-foreground"
-                    : "border border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
-                )}
-              >
-                <span className="size-1.5 bg-muted-foreground" />
-                <span>{label}</span>
-                <span className="bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-                  {count}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Aggregates: Containers & Target Nodes */}
-          <div className="flex items-center gap-3 font-mono text-xs text-muted-foreground">
-            <div className="flex items-center gap-1.5">
-              <span>Containers:</span>
-              <strong className="text-foreground">{totalContainers}</strong>
-            </div>
-            <span className="text-muted-foreground/40">•</span>
-            <div className="flex items-center gap-1.5">
-              <span>Target Nodes:</span>
-              <strong className="text-foreground">{uniqueNodesCount}</strong>
-            </div>
-          </div>
-        </div>
+              <ViewModeToggle
+                mode={servicesViewMode}
+                onModeChange={setServicesViewMode}
+              />
+            </>
+          }
+        >
+          <SearchableSelect
+            aria-label="Filter services by status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={statusOptions}
+            className="w-44"
+          />
+        </FilterBar>
       )}
-
-      {/* Toolbar: Search + View Toggle */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-sm flex-1">
-          <MagnifyingGlassIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-          <Input
-            placeholder="Search..."
-            aria-label="Search services"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="border-border pl-9"
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-mono text-xs text-muted-foreground">
-            Showing {filteredServices.length} of {projectServices.length}{" "}
-            {projectServices.length === 1 ? "service" : "services"}
-          </span>
-          <ViewModeToggle
-            mode={servicesViewMode}
-            onModeChange={setServicesViewMode}
-          />
-        </div>
-      </div>
 
       {/* Empty State when no services exist */}
       {projectServices.length === 0 ? (

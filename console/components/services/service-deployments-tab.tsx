@@ -2,15 +2,16 @@
 
 import * as React from "react"
 import {
+  ArrowDownIcon,
   ArrowCounterClockwiseIcon,
   ArrowRightIcon,
   CheckIcon,
   CircleNotchIcon,
   ClockCounterClockwiseIcon,
   CopyIcon,
+  DotsThreeIcon,
   DownloadSimpleIcon,
   GitBranchIcon,
-  MagnifyingGlassIcon,
   RocketLaunchIcon,
   TerminalIcon,
   WarningIcon,
@@ -25,7 +26,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { FilterBar } from "@/components/ui/filter-bar"
+import { Segmented } from "@/components/ui/segmented"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useCancelDeploy,
@@ -58,6 +66,11 @@ import {
   formatRollbackError,
   getDeploymentStatusMeta,
 } from "@/lib/status"
+
+const LOG_LEVELS = (["all", "info", "warn", "error"] as const).map((id) => ({
+  id,
+  label: id[0].toUpperCase() + id.slice(1),
+}))
 
 interface ServiceDeploymentsTabProps {
   service: ProjectService
@@ -416,7 +429,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
             </div>
 
             {/* Commit Message & Metadata (Natural readable sentence, no chained bullets) */}
-            <p className="truncate font-mono text-xs text-muted-foreground">
+            <p className="truncate text-xs text-muted-foreground">
               <span className="font-medium text-foreground/90">
                 &quot;{selectedDeployment.message}&quot;
               </span>{" "}
@@ -441,7 +454,6 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   if (isDeploying || triggerDeployMutation.isPending) return
                   triggerDeployMutation.mutate()
                 }}
-                className="gap-1.5 font-mono text-xs font-semibold"
               >
                 <RocketLaunchIcon className="size-3.5" />
                 <span>Deploy</span>
@@ -454,11 +466,11 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 variant="outline"
                 size="sm"
                 onClick={handleSelectActiveProduction}
-                className="gap-1 font-mono text-xs text-foreground hover:border-primary hover:text-primary"
+                className="text-foreground hover:border-primary hover:text-primary"
                 title="Back to the active deployment"
               >
                 <span>Jump to Active</span>
-                <ArrowRightIcon className="size-3" />
+                <ArrowRightIcon className="size-3.5" />
               </Button>
             )}
 
@@ -468,7 +480,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               size="sm"
               onClick={() => setShowLogs((prev) => !prev)}
               className={cn(
-                "gap-1.5 font-mono text-xs transition-colors",
+                "transition-colors",
                 showLogs
                   ? "border-primary bg-primary/10 text-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -538,120 +550,76 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
         {/* Integrated Terminal Log Viewer (shown when toggled or deploying) */}
         {(showLogs || isDeploying) && (
           <div className="-mx-4 mt-5 -mb-4 overflow-hidden border-t border-border bg-card sm:-mx-5 sm:-mb-5">
-            {/* Terminal Toolbar */}
-            <div className="flex flex-col gap-2.5 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap items-center gap-2">
-                <TerminalIcon className="size-4 text-primary" />
-                <span
-                  className="font-mono text-xs font-semibold text-foreground"
-                  title={selectedDeployment.commitHash}
-                >
-                  Logs: commit {formatCommitHash(selectedDeployment.commitHash)}
-                </span>
-
-                {selectedStepName && (
-                  <span className="font-mono text-xs text-muted-foreground">
-                    Stage: {selectedStepName}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                {/* Jump to error button if errors exist */}
-                {hasErrorLog && (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    onClick={handleJumpToError}
-                    className="gap-1 px-2 font-mono text-xs"
-                  >
-                    <WarningIcon className="size-3" />
-                    <span>Jump to Error</span>
-                  </Button>
-                )}
-
-                {/* Search Input */}
-                <div className="relative w-32 sm:w-40">
-                  <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2 size-3 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    size="sm"
-                    value={logSearch}
-                    onChange={(e) => setLogSearch(e.target.value)}
-                    placeholder="Search..."
-                    aria-label="Search logs"
-                    className="border-border bg-background pl-7 font-mono"
-                  />
-                </div>
-
-                {/* Level Filter Tabs */}
-                <div className="flex gap-0.5 font-mono text-xs">
-                  {(["all", "info", "warn", "error"] as const).map((lvl) => (
-                    <button
-                      key={lvl}
-                      type="button"
-                      onClick={() => setLogFilter(lvl)}
-                      className={cn(
-                        "px-1.5 py-0.5 capitalize transition-colors",
-                        logFilter === lvl
-                          ? "bg-card font-semibold text-foreground dark:bg-muted dark:text-foreground"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      {lvl}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Auto-scroll toggle */}
+            <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
+              <FilterBar
+                size="sm"
+                searchLabel="Search logs"
+                search={logSearch}
+                onSearch={setLogSearch}
+                className="flex-1 max-sm:basis-full"
+              />
+              <Segmented
+                size="sm"
+                label="Log level"
+                options={LOG_LEVELS}
+                value={logFilter}
+                onChange={setLogFilter}
+                className="max-sm:flex-1"
+              />
+              {hasErrorLog && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="destructive"
                   size="sm"
-                  onClick={() => setAutoScroll((prev) => !prev)}
-                  className={cn(
-                    "px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground",
-                    autoScroll && "border-primary/50 text-primary"
-                  )}
+                  onClick={handleJumpToError}
+                  className="max-sm:order-first max-sm:w-full"
                 >
-                  Auto-scroll
+                  <WarningIcon />
+                  Jump to Error
                 </Button>
-
-                {/* Copy button */}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCopyLogs}
-                  className="px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-                  title={copiedLog ? "Copied logs" : "Copy logs"}
-                  aria-label={copiedLog ? "Copied logs" : "Copy logs"}
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="text-muted-foreground"
+                      title="More actions"
+                      aria-label="More actions for the log"
+                    />
+                  }
                 >
                   {copiedLog ? (
-                    <CheckIcon className="size-3 text-emerald-500" />
+                    <CheckIcon className="text-emerald-500" />
                   ) : (
-                    <CopyIcon className="size-3" />
+                    <DotsThreeIcon weight="bold" />
                   )}
-                </Button>
-
-                {/* Download button */}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleDownloadLogs}
-                  className="px-2 font-mono text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-                  title="Download log file"
-                >
-                  <DownloadSimpleIcon className="size-3" />
-                </Button>
-              </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem
+                    onClick={() => setAutoScroll((prev) => !prev)}
+                  >
+                    <ArrowDownIcon className="size-3.5" />
+                    {autoScroll ? "Stop auto-scroll" : "Auto-scroll"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleCopyLogs}>
+                    <CopyIcon className="size-3.5" />
+                    Copy logs
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleDownloadLogs}>
+                    <DownloadSimpleIcon className="size-3.5" />
+                    Download logs
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             {/* Terminal Viewport */}
             <div
               ref={logContainerRef}
-              className="h-72 overflow-y-auto bg-muted/10 p-3.5 font-mono text-xs leading-relaxed text-foreground select-text dark:bg-background dark:text-foreground/90"
+              className="h-[60dvh] overflow-y-auto bg-muted/10 p-3.5 font-mono text-xs leading-relaxed text-foreground select-text sm:h-72 dark:bg-background dark:text-foreground/90"
             >
               {filteredLogs.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
@@ -675,52 +643,63 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   )}
                 </div>
               ) : (
-                filteredLogs.map((log) => {
+                filteredLogs.map((log, index) => {
+                  const startsStep = log.step !== filteredLogs[index - 1]?.step
                   const isError = log.level === "error"
                   return (
-                    <div
-                      key={log.id}
-                      ref={isError ? errorLineRef : undefined}
-                      className={cn(
-                        "flex items-start gap-2 py-0.5 transition-colors hover:bg-muted/50 dark:hover:bg-zinc-900/60",
-                        isError &&
-                          "bg-rose-500/10 px-1 py-1 ring-1 ring-rose-500/30 dark:bg-rose-950/40 dark:ring-rose-500/40"
+                    <React.Fragment key={log.id}>
+                      {/* A phone has no room for the stage and the time in every line. */}
+                      {startsStep && (
+                        <p className="mt-3 mb-1 flex justify-between font-semibold text-muted-foreground first:mt-0 sm:hidden">
+                          <span>{log.step}</span>
+                          <span className="font-normal">{log.timestamp}</span>
+                        </p>
                       )}
-                    >
-                      <span className="shrink-0 text-muted-foreground/70 select-none dark:text-zinc-500">
-                        [{log.timestamp}]
-                      </span>
-
-                      <span
+                      <div
+                        ref={isError ? errorLineRef : undefined}
                         className={cn(
-                          "py-0.2 shrink-0 px-1.5 tk-label",
-                          log.level === "info" &&
-                            "bg-sky-500/10 text-sky-700 dark:bg-sky-950/80 dark:text-sky-400",
-                          log.level === "success" &&
-                            "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-400",
-                          log.level === "warn" &&
-                            "bg-amber-500/10 text-amber-700 dark:bg-amber-950/80 dark:text-amber-400",
-                          log.level === "error" &&
-                            "bg-rose-500/10 font-extrabold text-rose-700 dark:bg-rose-950/80 dark:text-rose-400"
-                        )}
-                      >
-                        {log.level}
-                      </span>
-
-                      <span className="shrink-0 font-semibold text-muted-foreground dark:text-zinc-400">
-                        [{log.step}]
-                      </span>
-
-                      <span
-                        className={cn(
-                          "break-all text-foreground/90 dark:text-zinc-200",
+                          "flex items-start gap-2 py-0.5 transition-colors hover:bg-muted/50 dark:hover:bg-zinc-900/60",
                           isError &&
-                            "font-semibold text-rose-600 dark:text-rose-300"
+                            "bg-rose-500/10 px-1 py-1 ring-1 ring-rose-500/30 dark:bg-rose-950/40 dark:ring-rose-500/40"
                         )}
                       >
-                        {log.message}
-                      </span>
-                    </div>
+                        <span className="shrink-0 text-muted-foreground/70 select-none max-sm:hidden dark:text-zinc-500">
+                          [{log.timestamp}]
+                        </span>
+
+                        <span
+                          className={cn(
+                            "py-0.2 shrink-0 px-1.5 tk-label",
+                            (log.level === "info" || log.level === "success") &&
+                              "max-sm:hidden",
+                            log.level === "info" &&
+                              "bg-sky-500/10 text-sky-700 dark:bg-sky-950/80 dark:text-sky-400",
+                            log.level === "success" &&
+                              "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-400",
+                            log.level === "warn" &&
+                              "bg-amber-500/10 text-amber-700 dark:bg-amber-950/80 dark:text-amber-400",
+                            log.level === "error" &&
+                              "bg-rose-500/10 font-extrabold text-rose-700 dark:bg-rose-950/80 dark:text-rose-400"
+                          )}
+                        >
+                          {log.level}
+                        </span>
+
+                        <span className="shrink-0 font-semibold text-muted-foreground max-sm:hidden dark:text-zinc-400">
+                          [{log.step}]
+                        </span>
+
+                        <span
+                          className={cn(
+                            "min-w-0 wrap-anywhere text-foreground/90 dark:text-zinc-200",
+                            isError &&
+                              "font-semibold text-rose-600 dark:text-rose-300"
+                          )}
+                        >
+                          {log.message}
+                        </span>
+                      </div>
+                    </React.Fragment>
                   )
                 })
               )}
@@ -741,7 +720,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             onClick={() => setCancelError(null)}
             className="text-rose-500 hover:bg-rose-500/10"
           >
@@ -854,7 +833,6 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 setRollbackTarget(null)
                 setRollbackError(null)
               }}
-              className="text-xs"
             >
               Cancel
             </Button>
@@ -863,7 +841,6 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               size="sm"
               disabled={isRollingBack || isDeploying}
               onClick={handleConfirmRollback}
-              className="gap-1.5 text-xs"
             >
               {isRollingBack ? (
                 <>
