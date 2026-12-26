@@ -7,7 +7,27 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest partial pass: 2026-12-26, the fix of #489 before its release, on the
+Latest partial pass: 2026-12-26, the fix of #493 before its release, on a
+worker of the local three-node cluster in Incus (Ubuntu 24.04). The agent of
+the worker came from the branch, the rest was v0.6.5. Not a production
+cluster.
+
+- ❌ With the v0.6.5 agent, what a Compose service wrote to `./data` was gone
+  after a restart of the server (#493)
+- ✅ With the fix, the first deploy of a pasted stack and of one from Git moved
+  that data with its owner and mode, and the services were healthy
+- ✅ A file from the repository was mounted, and `env_file: .env` had the
+  variables of the service. The image that was built did not contain them
+- ✅ A push with a missing env file failed with a message that says what to do.
+  The automatic rollback to a version with `env_file: .env` ended healthy
+- ✅ The data was still there after a new agent container and after a restart of
+  the server, and stayed on the node after the services were deleted
+- ⬜ Not tested: a stack on the master, a large folder, and the update itself
+  through the console
+- ⚠️ Found on the way: a deployment that fails before it starts anything marks
+  the running service as error (#498)
+
+Previous partial pass: 2026-12-26, the fix of #489 before its release, on the
 local three-node cluster in Incus. The console and the installer came from the
 branch, the agents were v0.6.5. Not a production cluster.
 
