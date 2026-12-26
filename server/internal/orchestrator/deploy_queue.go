@@ -18,8 +18,10 @@ import (
 // pipelines touching its containers at once, and they run in submission order.
 // It also tracks cancellation state and active pipeline cancel functions per deployment ID.
 type deployQueue struct {
-	mu   sync.Mutex
-	tail map[string]chan struct{} // serviceID -> done channel of the last queued pipeline
+	mu     sync.Mutex
+	tail   map[string]chan struct{} // serviceID -> done channel of the last queued pipeline
+	held   map[string]bool          // serviceID -> a volume restore holds the slot
+	acting map[string]int           // serviceID -> manual starts, stops and restarts under way
 
 	envMu      sync.Mutex
 	pendingEnv map[string]string // serviceID -> queued env redeploy deployment ID
@@ -92,16 +94,6 @@ func (q *deployQueue) enqueue(serviceID string) (wait func(), release func()) {
 	return wait, q.takeSlot(serviceID)
 }
 
-// tryEnqueue takes the slot of serviceID only when nothing is in it.
-func (q *deployQueue) tryEnqueue(serviceID string) (release func(), ok bool) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	if q.tail[serviceID] != nil {
-		return nil, false
-	}
-	return q.takeSlot(serviceID), true
-}
-
 // takeSlot puts a slot at the end of the queue. The caller holds q.mu.
 func (q *deployQueue) takeSlot(serviceID string) (release func()) {
 	if q.tail == nil {
@@ -119,10 +111,48 @@ func (q *deployQueue) takeSlot(serviceID string) (release func()) {
 	}
 }
 
-// HoldDeploys keeps the deployments and moves of a service waiting until release is called. It
-// reports false, and holds nothing, while one of them is running or waiting already.
-func (o *Orchestrator) HoldDeploys(serviceID string) (release func(), ok bool) {
-	return o.deployQ.tryEnqueue(serviceID)
+// HoldService keeps the deployments and moves of a service waiting, and refuses a manual start, stop
+// or restart, until release is called. It reports false, and holds nothing, while one of them is
+// running or waiting already.
+func (o *Orchestrator) HoldService(serviceID string) (release func(), ok bool) {
+	q := &o.deployQ
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.tail[serviceID] != nil || q.acting[serviceID] > 0 {
+		return nil, false
+	}
+	if q.held == nil {
+		q.held = make(map[string]bool)
+	}
+	q.held[serviceID] = true
+	leave := q.takeSlot(serviceID)
+	return func() {
+		q.mu.Lock()
+		delete(q.held, serviceID)
+		q.mu.Unlock()
+		leave()
+	}, true
+}
+
+// BeginManualAction announces a start, stop or restart. It reports false while the service is held.
+func (o *Orchestrator) BeginManualAction(serviceID string) (end func(), ok bool) {
+	q := &o.deployQ
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.held[serviceID] {
+		return nil, false
+	}
+	if q.acting == nil {
+		q.acting = make(map[string]int)
+	}
+	q.acting[serviceID]++
+	return func() {
+		q.mu.Lock()
+		defer q.mu.Unlock()
+		if q.acting[serviceID]--; q.acting[serviceID] == 0 {
+			delete(q.acting, serviceID)
+		}
+	}, true
 }
 
 // startPipeline queues the pipeline behind any deploy already active for the

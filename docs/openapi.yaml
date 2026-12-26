@@ -1239,7 +1239,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundError'
         '409':
-          description: One of the domains belongs to another service, the service was never deployed and cannot start, stop or restart, or it was deployed and cannot change its node here. Nothing is changed.
+          description: One of the domains belongs to another service, the service was never deployed or a volume of it is being restored and it cannot start, stop or restart, or it was deployed and cannot change its node here. Nothing is changed.
         '502':
           description: The node did not start, stop or restart the service, or did not apply maintenance mode. The service keeps its previous state unless the message says otherwise.
     delete:
