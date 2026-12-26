@@ -141,9 +141,6 @@ func deployWeb(ex *Executor, compose, repo string) (string, error) {
 		DeploymentId: "d", ServiceName: "web", Repository: repo,
 		EnvVars: map[string]string{"_TAKO_COMPOSE_FILE": compose, "TOKEN": "s3cret"},
 	}
-	if repo != "" {
-		req.Branch = "main"
-	}
 	err := ex.ExecuteDeployWithCallback(context.Background(), req, func(c *takov1.DeployLogChunk) { log.WriteString(c.Message + "\n") })
 	return log.String(), err
 }
