@@ -302,6 +302,7 @@ Four things move by themselves:
 - **Setup card:** the first panel of the dashboard until the cluster is set up. Finished steps are crossed out, the next one is highlighted and has the only button. The drawing on the right shows what the next step switches on. Every step is read from the cluster; none is ticked by hand.
 - **Sign-in:** a dotted map on the left half, the form without a panel on the right half.
 - **Buttons:** 36px, or 32px in a toolbar. One filled button in a view, the others have a border.
+- **Fields:** an input and a select have the height of the button beside them: 36px with 14px text, 32px with 12px text in a toolbar or a table, 44px on the sign-in page. These are the sizes `default`, `sm` and `lg`; a page never sets its own height. On a phone the text is 16px, because iOS zooms in on anything smaller.
 - **Navigation:** the current item has a lighter fill and a duotone icon. Counts sit in a small label at the end.
 - **Tabs:** a tinted tray with the open section as a raised pill. No underlines.
 - **Metrics:** one panel with dashed lines between the figures.

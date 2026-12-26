@@ -308,7 +308,6 @@ function S3BucketFormContent({
                 aria-describedby={
                   errors.name ? "s3-modal-name-error" : undefined
                 }
-                className="text-xs"
                 required
               />
               <FieldError id="s3-modal-name-error" className="text-xs">
@@ -332,7 +331,7 @@ function S3BucketFormContent({
                 aria-describedby={
                   errors.bucketName ? "s3-modal-bucket-error" : undefined
                 }
-                className="font-mono text-xs"
+                className="font-mono"
                 required
               />
               <FieldError id="s3-modal-bucket-error" className="text-xs">
@@ -362,7 +361,7 @@ function S3BucketFormContent({
                 aria-describedby={
                   errors.endpoint ? "s3-modal-endpoint-error" : undefined
                 }
-                className="font-mono text-xs"
+                className="font-mono"
                 required
               />
               <FieldError id="s3-modal-endpoint-error" className="text-xs">
@@ -386,7 +385,7 @@ function S3BucketFormContent({
                 aria-describedby={
                   errors.region ? "s3-modal-region-error" : undefined
                 }
-                className="font-mono text-xs"
+                className="font-mono"
               />
               <FieldError id="s3-modal-region-error" className="text-xs">
                 {errors.region}
@@ -412,7 +411,7 @@ function S3BucketFormContent({
                 aria-describedby={
                   errors.accessKey ? "s3-modal-access-key-error" : undefined
                 }
-                className="font-mono text-xs"
+                className="font-mono"
               />
               <FieldError id="s3-modal-access-key-error" className="text-xs">
                 {errors.accessKey}
@@ -437,7 +436,7 @@ function S3BucketFormContent({
                   aria-describedby={
                     errors.secretKey ? "s3-modal-secret-key-error" : undefined
                   }
-                  className="pr-9 font-mono text-xs"
+                  className="pr-9 font-mono"
                 />
                 <button
                   type="button"

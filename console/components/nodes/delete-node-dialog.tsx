@@ -286,7 +286,7 @@ export function DeleteNodeDialog({
                   placeholder={node.name}
                   disabled={isDeleting}
                   autoComplete="off"
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
               </div>
 

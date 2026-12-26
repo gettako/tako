@@ -191,12 +191,13 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
           <div className="relative flex min-w-24 flex-1 items-center sm:flex-none">
             <MagnifyingGlassIcon className="pointer-events-none absolute left-2 size-3 text-muted-foreground" />
             <Input
+              size="sm"
               type="text"
               placeholder="Search..."
               aria-label="Search logs"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="h-7 w-full border-border/70 bg-background/80 pr-6 pl-6.5 font-mono text-xs text-foreground placeholder:text-muted-foreground sm:w-44"
+              className="w-full border-border/70 bg-background/80 pr-6 pl-6.5 font-mono text-foreground sm:w-44"
             />
             {searchQuery && (
               <button
@@ -214,7 +215,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             size="sm"
             variant={autoScroll ? "default" : "outline"}
             onClick={() => setAutoScroll((previous) => !previous)}
-            className="h-7 gap-1 px-2 text-xs"
+            className="px-2 text-xs"
             title={autoScroll ? "Auto-scroll active" : "Auto-scroll paused"}
           >
             <ArrowDownIcon className="size-3" />
@@ -226,7 +227,7 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
             variant="outline"
             disabled={!canStream}
             onClick={() => setIsStreaming((previous) => !previous)}
-            className="h-7 gap-1 px-2 text-xs"
+            className="px-2 text-xs"
             title={
               canStream
                 ? isStreaming
@@ -250,11 +251,11 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
 
           <Button
             type="button"
-            size="icon-xs"
+            size="icon-sm"
             variant="ghost"
             onClick={copyLogs}
             disabled={filteredLogs.length === 0}
-            className="size-7 text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
             title={copied ? "Copied visible logs" : "Copy visible logs"}
             aria-label={copied ? "Copied visible logs" : "Copy visible logs"}
           >
@@ -266,11 +267,11 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
           </Button>
 
           <Button
-            size="icon-xs"
+            size="icon-sm"
             variant="ghost"
             onClick={downloadLogs}
             disabled={filteredLogs.length === 0}
-            className="size-7 text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
             title="Download visible logs"
             aria-label="Download visible logs"
           >
@@ -278,10 +279,10 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
           </Button>
 
           <Button
-            size="icon-xs"
+            size="icon-sm"
             variant="ghost"
             onClick={clearLogs}
-            className="size-7 text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
             title="Clear log buffer"
             aria-label="Clear log buffer"
           >

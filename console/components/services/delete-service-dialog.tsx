@@ -84,7 +84,7 @@ export function DeleteServiceDialog({
               onChange={(e) => setTyped(e.target.value)}
               placeholder={service?.name}
               autoComplete="off"
-              className="font-mono text-xs"
+              className="font-mono"
             />
           </div>
           {error && (

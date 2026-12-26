@@ -737,7 +737,7 @@ export function ServiceVolumeBackupsTab({
                         ? "/var/lib/app/data"
                         : "app-postgres-data"
                     }
-                    className="font-mono text-xs"
+                    className="font-mono"
                   />
                 </Field>
               </div>
@@ -751,7 +751,7 @@ export function ServiceVolumeBackupsTab({
                   value={volumeTarget}
                   onChange={(e) => setVolumeTarget(e.target.value)}
                   placeholder="/var/lib/postgresql/data"
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
               </Field>
 
@@ -765,7 +765,7 @@ export function ServiceVolumeBackupsTab({
                     value={cronSchedule}
                     onChange={(e) => setCronSchedule(e.target.value)}
                     placeholder="0 3 * * *"
-                    className="font-mono text-xs"
+                    className="font-mono"
                   />
                 </Field>
                 <Field>
@@ -779,7 +779,7 @@ export function ServiceVolumeBackupsTab({
                     max={365}
                     value={retentionCount}
                     onChange={(e) => setRetentionCount(e.target.value)}
-                    className="font-mono text-xs"
+                    className="font-mono"
                   />
                 </Field>
               </div>
@@ -804,7 +804,7 @@ export function ServiceVolumeBackupsTab({
                     value={prefix}
                     onChange={(e) => setPrefix(e.target.value)}
                     placeholder="service/volumes"
-                    className="font-mono text-xs"
+                    className="font-mono"
                   />
                 </Field>
 
