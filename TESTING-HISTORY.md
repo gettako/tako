@@ -7,7 +7,24 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest partial pass: 2026-12-26, the fix of #493 before its release, on a
+Latest partial pass: 2026-12-26, the fixes of #498 and #499 before their
+release, on the local three-node cluster in Incus. The server and the agent of
+one worker came from the branches. Not a production cluster.
+
+- ❌ With the v0.6.5 agent, a missing env file took a running service to error
+  (#498), and `build: .` in a stored compose file did not build (#499)
+- ✅ With the fix, the same failure left the service healthy, with automatic
+  rollback on and off. The log did not mention a health check
+- ✅ A deployment that replaced the container and then crashed showed error
+- ✅ The new server with a v0.6.5 agent behaved as before
+- ✅ A stack with a stored compose file moved its data into the checkout with its
+  owner and mode, built from the repository, mounted a file from it and had its
+  variables. A second deploy moved nothing, and the data was on the node after a
+  restart of the server
+- ⬜ Not tested: an app that is not Compose, a stack on the master, and going
+  back when a moved stack does not start
+
+Previous partial pass: 2026-12-26, the fix of #493 before its release, on a
 worker of the local three-node cluster in Incus (Ubuntu 24.04). The agent of
 the worker came from the branch, the rest was v0.6.5. Not a production
 cluster.
