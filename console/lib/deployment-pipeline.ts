@@ -1,3 +1,4 @@
+import { stripTerminalCodes } from "@/lib/terminal-codes"
 import {
   DEPLOYMENT_STATUS,
   DEPLOYMENT_STEP_STATUS,
@@ -224,10 +225,11 @@ export function generateStepsForDeployment(
 
 function parseRawDeploymentLogs(dep: DeploymentRecord): DeploymentLogEntry[] {
   if (!dep.rawLogs) return []
-  const lines = dep.rawLogs
+  // Agents up to v0.6.5 stored the colors of a build, some as a line of their own.
+  const lines = stripTerminalCodes(dep.rawLogs)
     .split("\n")
     .map((l) => l.trim())
-    .filter(Boolean)
+    .filter((l) => l && !/^\[\d{2}:\d{2}:\d{2}\]\s+\[[^\]]+\]$/.test(l))
   return lines.map((line, index): DeploymentLogEntry => {
     let timestamp = ""
     let step = "Log"
