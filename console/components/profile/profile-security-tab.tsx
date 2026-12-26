@@ -42,6 +42,7 @@ import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
 import { failureMessage } from "@/lib/failure"
 import { cn } from "@/lib/utils"
+import { NO_PROOF, ProofFields } from "@/components/profile/proof-fields"
 import { setupTwoFactor, updatePassword } from "@/services/auth.service"
 import type { UserPasskey } from "@/types/platform"
 
@@ -71,50 +72,6 @@ export const twoFactorSchema = z.object({
     .string()
     .regex(/^\d{6}$/, "Enter the 6-digit authenticator code."),
 })
-
-const NO_PROOF = { password: "", code: "" }
-
-function ProofFields(props: {
-  proof: typeof NO_PROOF
-  onChange: (proof: typeof NO_PROOF) => void
-  withCode: boolean
-}) {
-  const { proof, onChange, withCode } = props
-  const id = React.useId()
-  return (
-    <>
-      <Field>
-        <FieldLabel htmlFor={`${id}-password`} className="text-xs">
-          Current password
-        </FieldLabel>
-        <Input
-          id={`${id}-password`}
-          type="password"
-          autoComplete="current-password"
-          value={proof.password}
-          onChange={(e) => onChange({ ...proof, password: e.target.value })}
-        />
-      </Field>
-      {withCode && (
-        <Field>
-          <FieldLabel htmlFor={`${id}-code`} className="text-xs">
-            6-Digit Authenticator Code
-          </FieldLabel>
-          <Input
-            id={`${id}-code`}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={proof.code}
-            onChange={(e) =>
-              onChange({ ...proof, code: e.target.value.replace(/\D/g, "") })
-            }
-          />
-        </Field>
-      )}
-    </>
-  )
-}
 
 export function ProfileSecurityTab() {
   const { currentUser, updateTwoFactor } = usePlatformData()

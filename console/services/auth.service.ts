@@ -66,13 +66,15 @@ export async function getCurrentUser(): Promise<CurrentUserProfile> {
 /** Answers the profile as the server stored it. */
 export async function updateCurrentUser(
   updates: Partial<CurrentUserProfile>,
-  current?: CurrentUserProfile
+  current?: CurrentUserProfile,
+  proof?: IdentityProof
 ): Promise<CurrentUserProfile> {
   const user = await apiPut<ApiCurrentUser>("/auth/profile", {
     name: updates.name ?? current?.name ?? "",
     email: updates.email ?? current?.email ?? "",
     avatarUrl: updates.avatarUrl ?? current?.avatarUrl ?? "",
     handle: updates.handle,
+    ...proof,
   })
   return mapCurrentUser(user)
 }

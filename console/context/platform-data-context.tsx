@@ -89,6 +89,7 @@ import {
   revokeAllOtherSessions as serviceRevokeAllOtherSessions,
   loginWithPasskey as serviceLoginWithPasskey,
   removePasskey as serviceRemovePasskey,
+  type IdentityProof,
 } from "@/services/auth.service"
 import {
   adaptDeployment,
@@ -288,7 +289,10 @@ interface PlatformDataContextType {
   reloadTraefik: (nodeId?: string) => Promise<void>
 
   currentUser: CurrentUserProfile
-  updateCurrentUser: (updates: Partial<CurrentUserProfile>) => Promise<void>
+  updateCurrentUser: (
+    updates: Partial<CurrentUserProfile>,
+    proof?: IdentityProof
+  ) => Promise<void>
   /** Uploads a new avatar, or removes it when called with null. */
   setAvatar: (image: Blob | null) => Promise<void>
   updatePassword: (
@@ -1543,8 +1547,10 @@ export function PlatformDataProvider({
   )
 
   const updateCurrentUser = React.useCallback(
-    async (updates: Partial<CurrentUserProfile>) => {
-      setCurrentUser(await serviceUpdateCurrentUser(updates, currentUser))
+    async (updates: Partial<CurrentUserProfile>, proof?: IdentityProof) => {
+      setCurrentUser(
+        await serviceUpdateCurrentUser(updates, currentUser, proof)
+      )
     },
     [currentUser]
   )

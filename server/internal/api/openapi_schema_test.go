@@ -530,7 +530,7 @@ func TestResponsesMatchTheirDescription(t *testing.T) {
 
 	const profile, update = "/api/v1/auth/profile", "/api/v1/system/update"
 	get("/api/v1/auth/me")
-	call(http.MethodPut, profile, profile, `{"name":"A","email":"a@example.com","handle":"a"}`, http.StatusOK)
+	call(http.MethodPut, profile, profile, `{"name":"A","email":"admin@gettako.dev","handle":"a"}`, http.StatusOK)
 	call(http.MethodPost, update, update, `{"target":"traefik"}`, http.StatusBadGateway)
 	call(http.MethodPost, update, update, `{"target":"tako"}`, http.StatusBadRequest)
 

@@ -100,6 +100,7 @@ func TestAuthLogin(t *testing.T) {
 		Name:      "Alex Lead",
 		Email:     "alex@gettako.dev",
 		AvatarURL: "https://example.com/avatar.png",
+		Password:  "secret123",
 	})
 	reqProf := httptest.NewRequest(http.MethodPut, "/api/v1/auth/profile", bytes.NewReader(profBody))
 	reqProf.Header.Set("Content-Type", "application/json")
@@ -621,7 +622,7 @@ func TestProfileUpdateScopedToAuthenticatedUser(t *testing.T) {
 		ID:           "usr-member-456",
 		Name:         "Original Member",
 		Email:        "member@gettako.dev",
-		PasswordHash: "hashed",
+		PasswordHash: passkeyTestHash,
 		Role:         "member",
 	})
 	if err != nil {
@@ -634,8 +635,9 @@ func TestProfileUpdateScopedToAuthenticatedUser(t *testing.T) {
 
 	// Member updates profile
 	updateBody, _ := json.Marshal(UpdateProfileRequest{
-		Name:  "Updated Member Name",
-		Email: "newmemberemail@gettako.dev",
+		Name:     "Updated Member Name",
+		Email:    "newmemberemail@gettako.dev",
+		Password: "secret123",
 	})
 	req := httptest.NewRequest(http.MethodPut, "/api/v1/auth/profile", bytes.NewReader(updateBody))
 	req.Header.Set("Content-Type", "application/json")

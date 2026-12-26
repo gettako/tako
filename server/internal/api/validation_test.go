@@ -277,7 +277,7 @@ func TestInputValidationAndUniqueConflicts(t *testing.T) {
 		first := doJSON(http.MethodPost, "/api/v1/auth/users", map[string]any{
 			"name":     "Alice",
 			"email":    "alice@example.com",
-			"password": "password123",
+			"password": "password1234",
 			"role":     "member",
 		})
 		if first.Code != http.StatusCreated {
@@ -287,7 +287,7 @@ func TestInputValidationAndUniqueConflicts(t *testing.T) {
 		dupUser := doJSON(http.MethodPost, "/api/v1/auth/users", map[string]any{
 			"name":     "Alice Clone",
 			"email":    "alice@example.com",
-			"password": "password123",
+			"password": "password1234",
 			"role":     "member",
 		})
 		if dupUser.Code != http.StatusConflict {
