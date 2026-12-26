@@ -404,17 +404,6 @@ test("a snapshot or restore that failed says so", async ({ page }) => {
   await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
 })
 
-test("a Traefik update that failed says so", async ({ page }) => {
-  await failOn(page, "POST", "**/api/v1/system/update")
-  await page.goto("/settings")
-  await page.getByRole("button", { name: "Update Tako" }).click()
-  const dialog = page.getByRole("dialog")
-  await dialog.getByRole("button", { name: /^Traefik/ }).click()
-  await dialog.getByRole("button", { name: "Start Update" }).click()
-  await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
-  await expect(dialog.getByText("Update started")).toHaveCount(0)
-})
-
 // #324: a failed read looked like a service without load and a cluster without traffic.
 test("service metrics that cannot be read are not shown as zero", async ({
   page,

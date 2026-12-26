@@ -31,7 +31,6 @@ import {
   toggleRepoAutoDeploy,
   updateBackupSchedule,
   updateSettings,
-  updateSystem,
   updateUserRole,
 } from "@/services/settings.service"
 import type { ApiAlertRule, ApiOtaRun } from "@/lib/api"
@@ -345,12 +344,6 @@ export function useOtaRun() {
       queryClient.setQueryData(settingsKeys.otaRun(), next)
     },
   }
-}
-
-export function useUpdateSystem() {
-  return useMutation({
-    mutationFn: (target: string) => updateSystem(target),
-  })
 }
 
 export function useAlerts() {
