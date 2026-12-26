@@ -226,6 +226,7 @@ type fuguSync struct {
 	mu      sync.Mutex
 	running atomic.Int32 // with those that wait
 	ended   atomic.Int64 // Unix seconds
+	worked  atomic.Int64 // the end of the last change that worked, in Unix milliseconds
 }
 
 func (o *Orchestrator) fuguSync(nodeID string) *fuguSync {
@@ -310,13 +311,20 @@ func (o *Orchestrator) syncFugu(ctx context.Context, nodeID string, force bool) 
 	if err == nil {
 		err = o.sendFuguRoutes(ctx, nodeID, stale)
 	}
+	// The last report is from before this change.
 	note := ""
 	if err != nil {
 		note = err.Error()
 	}
-	if _, dbErr := o.db.ExecContext(context.WithoutCancel(ctx), "UPDATE node_fugu SET error = ? WHERE node_id = ?", note, nodeID); dbErr != nil {
+	if _, dbErr := o.db.ExecContext(context.WithoutCancel(ctx), "UPDATE node_fugu SET error = ?, status = '' WHERE node_id = ?", note, nodeID); dbErr != nil {
 		return errors.Join(err, dbErr)
 	}
+	if err != nil {
+		return err
+	}
+	// The agent reached CrowdSec just now. Fugu notices only with the next request to it.
+	o.fuguSync(nodeID).worked.Store(time.Now().UnixMilli())
+	_, err = o.db.ExecContext(context.WithoutCancel(ctx), "UPDATE node_fugu SET engine_down = '' WHERE node_id = ?", nodeID)
 	return err
 }
 
@@ -447,7 +455,7 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 		}
 		if l.Action == "engine_down" || l.Action == "engine_up" || l.Action == "started" {
 			down := ""
-			if l.Action == "engine_down" {
+			if l.Action == "engine_down" && l.TS.UnixMilli() > o.fuguSync(nodeID).worked.Load() {
 				down = l.Detail
 			}
 			if _, err := tx.ExecContext(ctx, "UPDATE node_fugu SET engine_down = ? WHERE node_id = ?", down, nodeID); err != nil {

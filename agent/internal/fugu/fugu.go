@@ -138,6 +138,10 @@ func (m *Manager) remove(ctx context.Context, _ Request) ([]string, error) {
 	if stale, err := traefik.StaleRoutes(m.dynamicDir); err != nil || len(stale) > 0 {
 		return stale, err
 	}
+	// Traefik may not have read the last routes yet. A clean stop gives it the time.
+	if err := m.docker.ContainerStop(ctx, proxyName, container.StopOptions{}); err != nil && !client.IsErrNotFound(err) {
+		return nil, err
+	}
 	if err := traefik.WriteFuguConfig(m.dynamicDir, ""); err != nil {
 		return nil, err
 	}

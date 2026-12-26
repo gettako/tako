@@ -204,6 +204,12 @@ func TestAFailureShowsAndIsTriedAgain(t *testing.T) {
 	if n := r.settle("a"); n.Error != "" || r.route("a web") != "fugu closed=false" {
 		t.Errorf("%+v", n)
 	}
+	r.exec(`UPDATE node_fugu SET status = 'fugu is not running'`) // reported while it was starting
+	r.orch.RequestFuguSync("a")
+	if n := r.settle("a"); n.Error != "" {
+		t.Errorf("an old report outlives the change: %+v", n)
+	}
+	beat()
 	sent := r.sent
 	beat()
 	if r.sent != sent {
@@ -279,6 +285,9 @@ func TestFuguEvents(t *testing.T) {
 		return fmt.Appendf(nil, `{"id":"%s","ts":"%s","action":"%s","service":"%s","policy_revision":1,"client_ip":"192.0.2.1","method":"GET","host":"web.test","path":"/.env","status":403,"rules":[{"name":"crowdsecurity/vpatch-env-access","variables":["REQUEST_FILENAME"]}]}`,
 			id, now.Format(time.RFC3339Nano), action, service)
 	}
+	down := func(at time.Time) []byte {
+		return fmt.Appendf(nil, `{"ts":"%s","action":"engine_down","detail":"standard"}`, at.Format(time.RFC3339Nano))
+	}
 	beat := func(node string, lines ...[]byte) {
 		t.Helper()
 		if _, err := r.orch.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: node, FuguStatus: "running", FuguLog: lines}); err != nil {
@@ -286,7 +295,7 @@ func TestFuguEvents(t *testing.T) {
 		}
 	}
 	beat("a", []byte("no json"), line("1", "blocked", "web"), line("2", "would_block", "web"), line("3", "blocked", "gone"),
-		[]byte(`{"ts":"2026-01-01T00:00:00Z","action":"engine_down","detail":"standard"}`))
+		down(now.Add(time.Minute)))
 	beat("a", line("2", "would_block", "web")) // sent again
 	beat("b", line("4", "blocked", "web"))     // another service, with the same name on another node
 	got, err := r.orch.FuguEvents(ctx, "s", 0, 50)
@@ -302,6 +311,13 @@ func TestFuguEvents(t *testing.T) {
 	beat("a", []byte(`{"ts":"2026-01-01T00:00:00Z","action":"engine_up"}`))
 	if n := r.settle("a"); n.Error != "" {
 		t.Errorf("%+v", n)
+	}
+	beat("a", down(now.Add(time.Minute)))
+	r.orch.RequestFuguSync("a")
+	r.settle("a")
+	beat("a", down(now.Add(-time.Minute))) // from while the engine was replaced
+	if n := r.settle("a"); n.Error != "" {
+		t.Errorf("the outage outlives a change that worked: %+v", n)
 	}
 	cleaner := NewRetentionCleaner(r.orch.db, nil, nil)
 	if err := cleaner.pruneFugu(ctx, now.AddDate(0, 0, 13)); err != nil || r.str("SELECT COUNT(*) FROM fugu_events") != "2" {
