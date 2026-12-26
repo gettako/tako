@@ -95,8 +95,8 @@ export function SearchableSelect({
               variant="outline"
               className={cn(
                 size === "sm"
-                  ? "h-7 w-full justify-between border-border/80 bg-background/90 px-2 text-xs font-normal hover:bg-muted/40"
-                  : "h-9 w-full justify-between border-input bg-background px-3 text-xs font-normal hover:bg-muted/30",
+                  ? "h-8 w-full justify-between border-border/80 bg-background/90 px-2 text-base font-normal hover:bg-muted/40 md:text-xs"
+                  : "h-9 w-full justify-between border-input bg-background px-2.5 text-base font-normal hover:bg-muted/30 md:text-sm",
                 !selectedOption && "text-muted-foreground",
                 open && "border-ring",
                 triggerClassName

@@ -286,9 +286,9 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
           <Button
             type="button"
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             onClick={copyOutput}
-            className="size-7 text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
             title={copyLabel}
             aria-label={copyLabel}
           >
@@ -301,9 +301,9 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
           <Button
             type="button"
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             onClick={reconnect}
-            className="size-7 text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
             title="Start a new session"
             aria-label="Start a new session"
           >
@@ -312,9 +312,8 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
           <Button
             type="button"
             variant="outline"
-            size="icon-xs"
+            size="icon-sm"
             onClick={() => setIsFullscreen((prev) => !prev)}
-            className="size-7"
             title={fullscreenLabel}
             aria-label={fullscreenLabel}
           >

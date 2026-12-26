@@ -399,7 +399,6 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                 value={createName}
                 onChange={(e) => setCreateName(e.target.value)}
                 placeholder="e.g. Daily Cache Purge"
-                className="text-xs"
                 required
               />
             </div>
@@ -427,7 +426,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                 value={createSchedule}
                 onChange={(e) => setCreateSchedule(e.target.value)}
                 placeholder="*/15 * * * *"
-                className="font-mono text-xs"
+                className="font-mono"
                 required
               />
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -445,7 +444,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                 value={createCommand}
                 onChange={(e) => setCreateCommand(e.target.value)}
                 placeholder="e.g. /app/server --sync"
-                className="font-mono text-xs"
+                className="font-mono"
                 required
               />
             </div>

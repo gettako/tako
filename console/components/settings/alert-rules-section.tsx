@@ -42,13 +42,14 @@ function NumberInput({
     <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
       <span className="sr-only">{label}</span>
       <Input
+        size="sm"
         type="number"
         min={1}
         max={max}
         required
         value={value || ""}
         onChange={(e) => onChange(e.target.valueAsNumber || 0)}
-        className="h-8 w-18 font-mono text-xs"
+        className="w-18 font-mono"
       />
       {unit}
     </label>

@@ -208,7 +208,7 @@ function DomainForm({
                 aria-describedby={
                   errors.domain ? "cluster-domain-error" : undefined
                 }
-                className="max-w-lg font-mono text-xs"
+                className="max-w-lg font-mono"
               />
               <FieldError id="cluster-domain-error" className="text-xs">
                 {errors.domain}
@@ -348,7 +348,7 @@ function DomainForm({
                       aria-describedby={
                         errors.customIp ? "custom-ip-error" : undefined
                       }
-                      className="h-8 font-mono text-xs"
+                      className="font-mono"
                     />
                     <FieldError id="custom-ip-error" className="text-xs">
                       {errors.customIp}

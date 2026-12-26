@@ -32,7 +32,7 @@ export function ServiceSection({ nodes, ...section }: ServiceSectionProps) {
           }}
           aria-invalid={Boolean(errors.name)}
           aria-describedby={errors.name ? "service-name-error" : undefined}
-          className="text-xs font-medium"
+          className="font-medium"
         />
         <FieldError id="service-name-error" className="text-xs">
           {errors.name}

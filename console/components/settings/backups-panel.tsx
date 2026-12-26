@@ -325,7 +325,7 @@ export function BackupsPanel() {
                   aria-describedby={
                     errors.timeUtc ? "backup-time-error" : undefined
                   }
-                  className="font-mono text-xs disabled:opacity-50"
+                  className="font-mono disabled:opacity-50"
                 />
                 <FieldError id="backup-time-error" className="text-xs">
                   {errors.timeUtc}
@@ -348,7 +348,7 @@ export function BackupsPanel() {
                   aria-describedby={
                     errors.retentionDays ? "backup-retention-error" : undefined
                   }
-                  className="font-mono text-xs disabled:opacity-50"
+                  className="font-mono disabled:opacity-50"
                 />
                 <FieldError id="backup-retention-error" className="text-xs">
                   {errors.retentionDays}
@@ -637,13 +637,13 @@ export function BackupsPanel() {
                   <strong className="font-mono text-foreground">RESTORE</strong>{" "}
                   to confirm:
                 </label>
-                <input
+                <Input
                   id="restore-confirm-input"
                   type="text"
                   value={confirmText}
                   onChange={(e) => setConfirmText(e.target.value)}
                   placeholder="RESTORE"
-                  className="tk-enter mt-1 h-8 w-full border border-border bg-card px-2.5 font-mono text-xs text-foreground outline-none focus:border-amber-500"
+                  className="tk-enter mt-1 font-mono"
                 />
               </div>
             </DialogDescription>

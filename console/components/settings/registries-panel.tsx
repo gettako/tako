@@ -295,7 +295,6 @@ export function RegistriesPanel() {
                   aria-describedby={
                     errors.name ? "registry-name-error" : undefined
                   }
-                  className="text-xs"
                 />
                 <FieldError id="registry-name-error" className="text-xs">
                   {errors.name}
@@ -315,7 +314,7 @@ export function RegistriesPanel() {
                   aria-describedby={
                     errors.serverUrl ? "registry-url-error" : undefined
                   }
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
                 <FieldError id="registry-url-error" className="text-xs">
                   {errors.serverUrl}
@@ -337,7 +336,7 @@ export function RegistriesPanel() {
                   aria-describedby={
                     errors.username ? "registry-username-error" : undefined
                   }
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
                 <FieldError id="registry-username-error" className="text-xs">
                   {errors.username}
@@ -360,7 +359,7 @@ export function RegistriesPanel() {
                   aria-describedby={
                     errors.password ? "registry-password-error" : undefined
                   }
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
                 <FieldError id="registry-password-error" className="text-xs">
                   {errors.password}

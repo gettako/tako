@@ -637,7 +637,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
                       setNewFileName(e.target.value)
                       setCreateError(null)
                     }}
-                    className="font-mono text-xs"
+                    className="font-mono"
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">

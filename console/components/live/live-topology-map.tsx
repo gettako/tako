@@ -604,7 +604,7 @@ export function LiveTopologyMap({
             <Button
               size="sm"
               variant="outline"
-              className="h-7 gap-1.5 border-border/80 bg-background/90 px-2.5 font-mono text-xs hover:border-emerald-500/50 hover:bg-background"
+              className="gap-1.5 border-border/80 bg-background/90 px-2.5 font-mono text-xs hover:border-emerald-500/50 hover:bg-background"
             >
               <ArrowsOutIcon className="size-3 text-emerald-500" />
               <span className="hidden sm:inline">Fullscreen</span>

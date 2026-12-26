@@ -909,7 +909,6 @@ export function ServiceSettingsView({
                   <Input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="text-xs"
                   />
                 </Field>
 
@@ -945,7 +944,7 @@ export function ServiceSettingsView({
                         value={gitRepo}
                         onChange={(e) => setGitRepo(e.target.value)}
                         placeholder="owner/repo"
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                       {!gitRepo.trim() && (
                         <FieldDescription className="text-xs">
@@ -963,7 +962,7 @@ export function ServiceSettingsView({
                         onChange={(e) => setComposePath(e.target.value)}
                         placeholder="docker-compose.yml"
                         disabled={!gitRepo.trim()}
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                       {gitRepo.trim() && !composePath.trim() && (
                         <FieldDescription className="text-xs">
@@ -986,7 +985,7 @@ export function ServiceSettingsView({
                     <Input
                       value={gitBranch}
                       onChange={(e) => setGitBranch(e.target.value)}
-                      className="font-mono text-xs"
+                      className="font-mono"
                     />
                   </Field>
                 </div>
@@ -1047,7 +1046,7 @@ export function ServiceSettingsView({
                         value={watchPathsText}
                         onChange={(e) => setWatchPathsText(e.target.value)}
                         placeholder="apps/web/**, packages/ui/**"
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                       <p className="text-xs text-muted-foreground">
                         Leave blank to deploy on every push to{" "}
@@ -1069,7 +1068,7 @@ export function ServiceSettingsView({
                         value={tagPattern}
                         onChange={(e) => setTagPattern(e.target.value)}
                         placeholder="v*"
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                       <p className="text-xs text-muted-foreground">
                         Deploy only when a pushed Git tag matches this pattern
@@ -1387,7 +1386,7 @@ export function ServiceSettingsView({
                             cpuLimit: Number.parseFloat(e.target.value) || 0.5,
                           })
                         }
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                       <span className="text-xs text-muted-foreground">
                         Maximum throttle boundary on host cores
@@ -1430,7 +1429,7 @@ export function ServiceSettingsView({
                               Number.parseInt(e.target.value, 10) || 512,
                           })
                         }
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                       <span className="text-xs text-muted-foreground">
                         Maximum memory the container may use
@@ -1456,7 +1455,7 @@ export function ServiceSettingsView({
                           replicas: Number.parseInt(e.target.value, 10) || 1,
                         })
                       }
-                      className="font-mono text-xs"
+                      className="font-mono"
                     />
                     <span className="text-xs text-muted-foreground">
                       Containers spread across the node
@@ -1590,7 +1589,7 @@ export function ServiceSettingsView({
                           setEnvVars(next)
                         }}
                         placeholder="KEY"
-                        className="flex-1 font-mono text-xs"
+                        className="flex-1 font-mono"
                       />
                       <span className="font-mono text-muted-foreground">=</span>
                       <div className="relative flex-1">
@@ -1603,7 +1602,7 @@ export function ServiceSettingsView({
                             setEnvVars(next)
                           }}
                           placeholder="VALUE"
-                          className="font-mono text-xs"
+                          className="font-mono"
                         />
                       </div>
                       <Button
@@ -1795,11 +1794,13 @@ export function ServiceSettingsView({
                           )
                           setVolumesError(null)
                         }}
+                        size="sm"
                         className="sm:col-span-3"
-                        triggerClassName="h-8 px-2 font-mono"
+                        triggerClassName="font-mono"
                       />
 
                       <Input
+                        size="sm"
                         value={vol.source}
                         aria-label={`Volume source ${idx + 1}`}
                         onChange={(e) => {
@@ -1815,10 +1816,11 @@ export function ServiceSettingsView({
                         placeholder={
                           vol.type === "bind" ? "/host/config" : "app_data"
                         }
-                        className="h-8 font-mono text-xs sm:col-span-3"
+                        className="font-mono sm:col-span-3"
                       />
 
                       <Input
+                        size="sm"
                         value={vol.target}
                         aria-label={`Volume target ${idx + 1}`}
                         onChange={(e) => {
@@ -1832,7 +1834,7 @@ export function ServiceSettingsView({
                           setVolumesError(null)
                         }}
                         placeholder="/data"
-                        className="h-8 font-mono text-xs sm:col-span-3"
+                        className="font-mono sm:col-span-3"
                       />
 
                       <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground sm:col-span-2">
@@ -1937,9 +1939,9 @@ export function ServiceSettingsView({
                           setContainerPortError(null)
                         }}
                         aria-invalid={Boolean(containerPortError)}
-                        className="max-w-40 font-mono text-xs"
+                        className="max-w-40 font-mono"
                       />
-                      <Button type="submit" size="sm" className="h-9 text-xs">
+                      <Button type="submit" size="md">
                         {saveSuccess === "container-port" ? "Saved" : "Save"}
                       </Button>
                     </div>
@@ -2023,7 +2025,7 @@ export function ServiceSettingsView({
                         setPortError(null)
                       }}
                       placeholder="53"
-                      className="font-mono text-xs"
+                      className="font-mono"
                     />
                   </Field>
                   <Field className="flex-1">
@@ -2037,7 +2039,7 @@ export function ServiceSettingsView({
                         setPortError(null)
                       }}
                       placeholder="53"
-                      className="font-mono text-xs"
+                      className="font-mono"
                     />
                   </Field>
                   <Field className="flex-1">
@@ -2052,7 +2054,7 @@ export function ServiceSettingsView({
                         setPortError(null)
                       }}
                       placeholder="0.0.0.0"
-                      className="font-mono text-xs"
+                      className="font-mono"
                     />
                   </Field>
                   <Field className="w-28">
@@ -2066,8 +2068,9 @@ export function ServiceSettingsView({
                   </Field>
                   <Button
                     type="button"
+                    size="md"
                     onClick={handleAddPort}
-                    className="h-9 shrink-0 gap-1 text-xs"
+                    className="shrink-0"
                   >
                     <PlusIcon className="size-3.5" />
                     <span>Bind Port</span>
@@ -2128,7 +2131,7 @@ export function ServiceSettingsView({
                         value={healthPath}
                         onChange={(e) => setHealthPath(e.target.value)}
                         placeholder="/healthz"
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                     </Field>
                     <Field>
@@ -2140,7 +2143,7 @@ export function ServiceSettingsView({
                         value={healthPort}
                         onChange={(e) => setHealthPort(e.target.value)}
                         placeholder="8443"
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                     </Field>
                   </div>
@@ -2154,7 +2157,7 @@ export function ServiceSettingsView({
                         type="number"
                         value={healthInterval}
                         onChange={(e) => setHealthInterval(e.target.value)}
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                     </Field>
                     <Field>
@@ -2165,7 +2168,7 @@ export function ServiceSettingsView({
                         type="number"
                         value={healthTimeout}
                         onChange={(e) => setHealthTimeout(e.target.value)}
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                     </Field>
                     <Field>
@@ -2176,7 +2179,7 @@ export function ServiceSettingsView({
                         type="number"
                         value={healthRetries}
                         onChange={(e) => setHealthRetries(e.target.value)}
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                     </Field>
                   </div>
@@ -2597,7 +2600,7 @@ export function ServiceSettingsView({
                   aria-describedby={
                     domainErrors.domain ? "new-domain-name-error" : undefined
                   }
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
                 <FieldError id="new-domain-name-error" className="text-xs">
                   {domainErrors.domain}
@@ -2640,7 +2643,7 @@ export function ServiceSettingsView({
                   aria-describedby={
                     domainErrors.path ? "new-domain-path-error" : undefined
                   }
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
                 <FieldError id="new-domain-path-error" className="text-xs">
                   {domainErrors.path}
@@ -2671,7 +2674,7 @@ export function ServiceSettingsView({
                       ? "new-domain-internal-path-error"
                       : undefined
                   }
-                  className="font-mono text-xs"
+                  className="font-mono"
                 />
                 <FieldError
                   id="new-domain-internal-path-error"
@@ -2761,7 +2764,7 @@ export function ServiceSettingsView({
                     }}
                     placeholder="e.g. 3000"
                     aria-invalid={Boolean(domainErrors.port)}
-                    className="font-mono text-xs"
+                    className="font-mono"
                   />
                 )}
                 <FieldError id="new-domain-port-error" className="text-xs">
@@ -2912,7 +2915,7 @@ export function ServiceSettingsView({
                     }
                     placeholder="e.g. Postgres Daily, Redis Dump"
                     required
-                    className="text-xs font-medium"
+                    className="font-medium"
                   />
                 </Field>
 
@@ -3012,7 +3015,7 @@ export function ServiceSettingsView({
                           })
                         }
                         placeholder="Leave blank to use env default"
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                     </Field>
 
@@ -3029,7 +3032,7 @@ export function ServiceSettingsView({
                           })
                         }
                         placeholder="Leave blank to use env default"
-                        className="font-mono text-xs"
+                        className="font-mono"
                       />
                     </Field>
                   </>
@@ -3081,7 +3084,7 @@ export function ServiceSettingsView({
                     }
                     placeholder="0 2 * * *"
                     required
-                    className="font-mono text-xs"
+                    className="font-mono"
                   />
                 </Field>
 
@@ -3102,7 +3105,7 @@ export function ServiceSettingsView({
                       })
                     }
                     required
-                    className="font-mono text-xs"
+                    className="font-mono"
                   />
                 </Field>
 
