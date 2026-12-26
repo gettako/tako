@@ -44,7 +44,38 @@ token (#448), the installer with its secrets in `.env` (#439),
 restoring a cluster snapshot (#436, #437), an update whose snapshot
 fails (#445) and the GitHub App on two accounts (#447, #399). Server
 and agent tests and browser tests with a mocked API only for those.
-Latest partial pass: 2026-12-26, the second audit wave (#414, #426 to
+Latest partial pass: 2026-12-26, the member-role and account fixes
+(#458 to #465, #467; PRs #471, #473, #475) and the cluster-restore
+fix (#462, #463; PR #474) on the whole cluster, updated by OTA from
+`nightly+a5eec00` to `nightly+ab886bd` after a manual snapshot
+(`snap-1798250238249`, then the OTA's own `snap-1798250250099`); all
+five nodes online on the new build, production count unchanged at
+21, key domains answering as before. Disposable `lt-` project,
+services, volume, registry, cron and users on the leader, removed
+afterwards, the volume included. As a member: mounting another
+service's named volume, a `tako-data-` volume, or patching an own
+service onto the other volume was refused 403 naming the volume,
+while an own volume created and deployed healthy (#461); a
+`file://` repository was refused 400 on create and on patch and
+stored nothing, while an https repository created (#458, not
+deployed); adding a registry and deleting a disposable one were
+refused 403, the production registry list untouched (#459);
+running, rescheduling and deleting the cron of a host-access
+service were refused 403, and the same cron through another
+service's URL answered 404 for read, run, patch and delete, the
+cron intact afterwards (#460). Creating a user with a public
+default password was refused 400, and a disposable account whose
+stored hash was set to that password (simulating an old account)
+was refused sign-in with 403 naming the reset command (#464).
+Changing the disposable member's email without the password was
+refused 400, with a wrong one 403, and with the right one it
+changed (#465). The master's `/opt/tako/docker-compose.yml` went
+from 644 before the OTA to 600 after it (#467). Not exercised
+live, by design on production: restoring a cluster snapshot
+(#462, #463); those rest on the merged code, the PR regression
+tests (`TestRestoreKeepsTheNodesOfThisCluster`,
+`TestRestoreBringsBackEveryTable`) and green CI.
+Previous partial pass: 2026-12-26, the second audit wave (#414, #426 to
 #429, #436 to #449; PRs #451 to #457) live on the whole cluster,
 updated by OTA from `nightly+1f39e13` to `nightly+a5eec00` after a
 manual snapshot; all five nodes online on the new build, production
