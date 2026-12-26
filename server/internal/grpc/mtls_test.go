@@ -194,6 +194,26 @@ func TestAPlainTokenOnlyEnrollsAWorker(t *testing.T) {
 	}
 }
 
+// #489: a worker that lost its state comes back under another name; the token decides which node it is.
+func TestATokenForANodeBringsBackThatNode(t *testing.T) {
+	e := newEnv(t)
+	id, old := e.mustEnroll("worker")
+	cert, resp, err := e.enroll(e.token(id), "new-hostname")
+	if err != nil || resp.GetNodeId() != id {
+		t.Fatalf("enrolled as %q, %v, want %q", resp.GetNodeId(), err, id)
+	}
+	beat := func(c *tls.Certificate) error {
+		_, err := takov1.NewAgentServiceClient(e.dial(c)).Heartbeat(context.Background(), &takov1.HeartbeatRequest{NodeId: id})
+		return err
+	}
+	if err := beat(cert); err != nil {
+		t.Fatalf("the new certificate is refused: %v", err)
+	}
+	if err := beat(old); status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("the certificate from before must be refused, got %v", err)
+	}
+}
+
 func TestEnrollRateLimited(t *testing.T) {
 	e := newEnv(t)
 	var last error

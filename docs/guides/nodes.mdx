@@ -56,7 +56,14 @@ Uninstalling works the same as for any agent node.
 
 ## Re-enroll a node
 
-A node that lost its state (`/tmp/tako-agent.json` by default) or whose certificate is no longer accepted needs a fresh token. Generate one in **Nodes → Connect node** and run the install command again on that machine. The agent enrolls with the new token and keeps working.
+A worker that lost its state (`/opt/tako/data/agent`) or whose certificate is no longer accepted needs a fresh token. The console shows it as offline.
+
+1. Open the node in **Nodes** and choose **Actions → Enroll again**.
+2. Run the command on the server of that node. Its Traefik can keep running.
+
+The machine comes back as the same node, and its services stay on it. Do not use **Connect node** here: that token is for a new node.
+
+If the machine already came back as a second node, use [**Remove node → Detach only**](/guides/uninstall) on the second one, the one without your services. Then enroll the offline one again.
 
 Certificates renew automatically at two thirds of their 90 days, as long as the node is online. A node that stayed offline past expiry must be re-enrolled.
 

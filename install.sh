@@ -65,13 +65,21 @@ check_port_listener() {
   printf '%s' "$match"
 }
 
+# True when the Traefik that Tako runs on this worker has the port: enrolling it again keeps that
+# container. Not on a master, where the worker install would replace the compose file of the master.
+own_traefik_has_port() {
+  [[ "${IS_AGENT:-0}" == "1" ]] || return 1
+  ! docker inspect tako-server &>/dev/null || return 1
+  [[ "$(docker port tako-traefik 2>/dev/null)"$'\n' == *":$1"$'\n'* ]]
+}
+
 preflight_port_check() {
   local conflicts=0
   local port listener
   for port in "$@"; do
     [[ -z "$port" ]] && continue
     listener="$(check_port_listener "$port")"
-    if [[ -n "$listener" ]]; then
+    if [[ -n "$listener" ]] && ! own_traefik_has_port "$port"; then
       if [[ $conflicts -eq 0 ]]; then
         echo -e "${RED}[ERROR] Preflight port check failed. Required ports are already in use:${NC}" >&2
       fi

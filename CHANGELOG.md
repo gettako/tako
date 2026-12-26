@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
 
+### Fixed
+- **A worker that lost its certificate or its state can be brought back.** The install command was refused because the worker's own Traefik uses ports 80 and 443, and with a token from **Connect node** the machine came back as a new node: its services kept running but could no longer be deployed or moved. **Enroll again** in the actions of an offline worker now gives a command that brings back the same node with its services. If a worker already came back twice, the guide says how to put that right. (#489)
+- The page of a node shows that it went offline or came back without reloading the page. (#489)
+
 ## [0.6.5] - 2026-12-26
 
 ### Changed

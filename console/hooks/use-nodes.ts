@@ -97,7 +97,7 @@ export function useDeleteNode() {
 
 export function useGenerateEnrollToken() {
   return useMutation({
-    mutationFn: () => generateEnrollToken(),
+    mutationFn: (nodeId?: string) => generateEnrollToken(nodeId),
   })
 }
 
