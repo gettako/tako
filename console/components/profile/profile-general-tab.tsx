@@ -4,7 +4,6 @@ import * as React from "react"
 import { CheckIcon, FloppyDiskIcon, UserIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
-import { PalettePicker } from "@/components/profile/palette-picker"
 import { NO_PROOF, ProofFields } from "@/components/profile/proof-fields"
 import { Button } from "@/components/ui/button"
 import {
@@ -296,7 +295,6 @@ export function ProfileGeneralTab() {
           </div>
         </div>
       </div>
-      <PalettePicker />
     </div>
   )
 }
