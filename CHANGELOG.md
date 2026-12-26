@@ -24,6 +24,7 @@ New features are frozen until 1.0. Only bug fixes, security fixes and stability 
 - Focus and errors change the color of a border instead of adding a thick ring, and the headers of all dialogs look the same.
 - The sign-in page shows a dotted map beside the form, with Indonesia lit and a slow ripple around it. It is a drawing and shows nothing about the cluster.
 - On the profile page, a click on the picture changes it. The internal ID of the account is gone.
+- **Update Tako → Traefik** lists the Traefik version of each node, updates only the nodes behind, one at a time with the master last, and shows how each one went. It said that every node restarts and closed without knowing whether anything had changed. Not tested on a live cluster yet. (#478)
 
 ### Fixed
 - **Members can no longer reach the files of a node.** A member could mount any folder of a node into a service, or use a Compose stack for it, and so act as root on that node. Compose stacks and mounts of node folders are now for admins only, also through the API, and so is changing what runs in a service that has them. Services that members made this way keep running: check the bind mounts of services you did not create yourself. Not tested on a live cluster yet. (#416)
