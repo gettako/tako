@@ -1244,6 +1244,17 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			ID:     srv.ID,
 			Status: "error",
 		})
+		o.bus.Publish(events.Event{
+			Type:    events.EventServiceUpdated,
+			Payload: map[string]any{"service_id": srv.ID, "status": "error"},
+		})
+	}
+	// markErrorUnlessServing is for a failure that did not touch the running version: the service
+	// stays as it was, unless it never ran.
+	markErrorUnlessServing := func() {
+		if !o.hasOtherLive(bgCtx, srv.ID, depID) {
+			markError()
+		}
 	}
 	if moveTo != "" {
 		defer o.abandonMove(bgCtx, srv, depID, moveTo) // does nothing once the move is complete
@@ -1364,12 +1375,17 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			},
 		}
 
+		var touched atomic.Bool // the running version may have changed
 		fail := func(reason string) {
 			stepsMu.Lock()
 			steps := slices.Clone(stepsState)
 			stepsMu.Unlock()
 			o.failDeployment(bgCtx, depID, reason, steps)
-			markError()
+			if touched.Load() {
+				markError()
+			} else {
+				markErrorUnlessServing()
+			}
 		}
 		if domainsErr != nil {
 			fail("Reading the domains failed: " + domainsErr.Error())
@@ -1553,15 +1569,11 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				})
 				doneOnce.Do(func() { close(doneCh) })
 			} else if chunk.IsError {
-				markError()
-				if moveTo == "" {
-					o.bus.Publish(events.Event{
-						Type: events.EventServiceUpdated,
-						Payload: map[string]any{
-							"service_id": srv.ID,
-							"status":     "error",
-						},
-					})
+				if chunk.GetPreviousUntouched() {
+					touched.Store(false)
+					markErrorUnlessServing()
+				} else {
+					markError()
 				}
 				doneOnce.Do(func() { close(doneCh) })
 			}
@@ -1676,6 +1688,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			fail("Agent task queue full")
 			return
 		}
+		touched.Store(true) // until the agent says otherwise
 
 		finished, timedOut := doneCh, false
 		select {
@@ -1717,10 +1730,10 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			}
 			now := time.Now().UTC()
 			stepsMu.Lock()
-			finalStatus := "live"
+			finalStatus, failedStep := "live", ""
 			for _, s := range stepsState {
 				if s.Status == "failed" {
-					finalStatus = "failed"
+					finalStatus, failedStep = "failed", s.Name
 					break
 				}
 			}
@@ -1773,8 +1786,12 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				})
 			}
 
-			// Auto-Rollback on Health Check Failure
+			// Auto-Rollback
 			if finalStatus == "failed" && moveTo == "" {
+				cause, auditReason := "The deployment failed", "deployment_failed"
+				if failedStep == "Health check" {
+					cause, auditReason = "Health check failure detected", "health_check_failed"
+				}
 				// Never trigger auto-rollback if this deployment was itself a rollback attempt (hard stop).
 				if depTrigger == "auto_rollback" || depTrigger == "manual_rollback" {
 					stopMsg := fmt.Sprintf("[%s] [Auto-Rollback Stopped] Rollback deployment failed; refusing to trigger another auto-rollback to prevent an infinite loop.\n",
@@ -1790,7 +1807,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 						Payload: map[string]any{
 							"deployment_id": depID,
 							"service_id":    srv.ID,
-							"step":          "Health check",
+							"step":          failedStep,
 							"message":       stopMsg,
 							"status":        "failed",
 							"is_error":      true,
@@ -1802,8 +1819,8 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 				var autoRollbackEnabled int64 = 1
 				_ = o.db.QueryRowContext(bgCtx, "SELECT auto_rollback_enabled FROM services WHERE id = ?", srv.ID).Scan(&autoRollbackEnabled)
 				if autoRollbackEnabled == 0 {
-					disabledMsg := fmt.Sprintf("[%s] [Auto-Rollback Disabled] Health check failure detected. Auto-rollback is disabled in service settings. Container remains in failed state for manual debugging.\n",
-						time.Now().Format("15:04:05"))
+					disabledMsg := fmt.Sprintf("[%s] [Auto-Rollback Disabled] %s. Auto-rollback is disabled in service settings.\n",
+						time.Now().Format("15:04:05"), cause)
 					_ = o.queries.AppendDeploymentLog(bgCtx, db.AppendDeploymentLogParams{
 						ID:     depID,
 						Logs:   disabledMsg,
@@ -1815,7 +1832,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 						Payload: map[string]any{
 							"deployment_id": depID,
 							"service_id":    srv.ID,
-							"step":          "Health check",
+							"step":          failedStep,
 							"message":       disabledMsg,
 							"status":        "failed",
 						},
@@ -1825,8 +1842,8 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 
 				lastHealthy, _ := o.lastHealthyDeployment(bgCtx, srv.ID, depID)
 				if lastHealthy != nil {
-					autoRollbackMsg := fmt.Sprintf("[%s] [Auto-Rollback] Health check failure detected. Automatically triggering rollback to previous stable deployment: %s (%s)...\n",
-						time.Now().Format("15:04:05"), lastHealthy.ID, lastHealthy.CommitHash)
+					autoRollbackMsg := fmt.Sprintf("[%s] [Auto-Rollback] %s. Automatically triggering rollback to previous stable deployment: %s (%s)...\n",
+						time.Now().Format("15:04:05"), cause, lastHealthy.ID, lastHealthy.CommitHash)
 					_ = o.queries.AppendDeploymentLog(bgCtx, db.AppendDeploymentLogParams{
 						ID:     depID,
 						Logs:   autoRollbackMsg,
@@ -1838,7 +1855,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 						Payload: map[string]any{
 							"deployment_id": depID,
 							"service_id":    srv.ID,
-							"step":          "Health check",
+							"step":          failedStep,
 							"message":       autoRollbackMsg,
 							"status":        "failed_rolled_back",
 						},
@@ -1851,7 +1868,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 						Metadata: map[string]any{
 							"failedDeployment": depID,
 							"targetDeployment": lastHealthy.ID,
-							"reason":           "health_check_failed",
+							"reason":           auditReason,
 						},
 					})
 
@@ -1928,7 +1945,7 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		ErrorMsg:    errMsg,
 	})
 
-	markError()
+	markErrorUnlessServing()
 
 	o.bus.Publish(events.Event{
 		Type: events.EventDeploymentLog,
@@ -1941,6 +1958,13 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			"is_error":      true,
 		},
 	})
+}
+
+// hasOtherLive reports whether a deployment other than except is the live one of the service.
+func (o *Orchestrator) hasOtherLive(ctx context.Context, serviceID, except string) bool {
+	var live int
+	_ = o.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM deployments WHERE service_id = ? AND id != ? AND status = 'live'", serviceID, except).Scan(&live)
+	return live > 0
 }
 
 // lastHealthyDeployment returns the newest deployment other than except that served the service, or nil.
