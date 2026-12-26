@@ -25,8 +25,7 @@ const (
 	// VolumeRestoreActionPrefix identifies a JSON-encoded volume restore ContainerAction from master.
 	VolumeRestoreActionPrefix = "volume-restore:"
 
-	defaultVolumeBackupHelperImage = "alpine:3.25.1"
-	defaultLocalVolumeBackupDir    = "/var/lib/tako/volume-backups"
+	defaultLocalVolumeBackupDir = "/var/lib/tako/volume-backups"
 )
 
 // VolumeBackupPayload is serialized by master after VolumeBackupActionPrefix.
@@ -360,7 +359,7 @@ func runDockerVolumeArchive(ctx context.Context, c *Client, _ string, source, ar
 	if c == nil || c.cli == nil {
 		return fmt.Errorf("docker client not available")
 	}
-	if err := ensureHelperImage(ctx, c, defaultVolumeBackupHelperImage); err != nil {
+	if err := ensureHelperImage(ctx, c, AlpineImage); err != nil {
 		return err
 	}
 
@@ -369,7 +368,7 @@ func runDockerVolumeArchive(ctx context.Context, c *Client, _ string, source, ar
 	resp, err := c.cli.ContainerCreate(
 		ctx,
 		&container.Config{
-			Image:        defaultVolumeBackupHelperImage,
+			Image:        AlpineImage,
 			Cmd:          []string{"tar", "-czf", "-", "-C", "/source", "."},
 			AttachStdout: true,
 			AttachStderr: true,
@@ -480,7 +479,7 @@ func runDockerVolumeExtract(ctx context.Context, c *Client, _ string, source, ar
 	}
 	defer inFile.Close()
 
-	if err := ensureHelperImage(ctx, c, defaultVolumeBackupHelperImage); err != nil {
+	if err := ensureHelperImage(ctx, c, AlpineImage); err != nil {
 		return err
 	}
 
@@ -489,7 +488,7 @@ func runDockerVolumeExtract(ctx context.Context, c *Client, _ string, source, ar
 	resp, err := c.cli.ContainerCreate(
 		ctx,
 		&container.Config{
-			Image:        defaultVolumeBackupHelperImage,
+			Image:        AlpineImage,
 			Cmd:          []string{"sh", "-c", "find /target -mindepth 1 -maxdepth 1 -exec rm -rf {} + && tar -xzf - -C /target"},
 			OpenStdin:    true,
 			StdinOnce:    true,

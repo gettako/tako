@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"gettako.dev/tako/agent/internal/docker"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/registry"
@@ -150,15 +151,10 @@ func (e *Executor) handleGitBuild(
 	if _, err := os.Stat(dockerfilePath); os.IsNotExist(err) {
 		if customDockerfileContent != "" {
 			_ = os.WriteFile(dockerfilePath, []byte(customDockerfileContent), 0o644)
-		} else if _, err := os.Stat(filepath.Join(tmpDir, "package.json")); err == nil {
-			sendLog("Build", "Notice: Dockerfile not found, auto-generated standard Node.js Dockerfile", false)
-			_ = os.WriteFile(dockerfilePath, []byte("FROM node:20-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm install --production\nCOPY . .\nEXPOSE 3000\nCMD [\"npm\", \"start\"]\n"), 0o644)
-		} else if _, err := os.Stat(filepath.Join(tmpDir, "go.mod")); err == nil {
-			sendLog("Build", "Notice: Dockerfile not found, auto-generated standard Go Dockerfile", false)
-			_ = os.WriteFile(dockerfilePath, []byte("FROM golang:1.24-alpine AS builder\nWORKDIR /app\nCOPY go.mod go.sum* ./\nRUN go mod download || true\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /app/server .\nFROM alpine:3.20\nWORKDIR /app\nCOPY --from=builder /app/server /app/server\nEXPOSE 8080\nCMD [\"/app/server\"]\n"), 0o644)
 		} else {
-			sendLog("Build", fmt.Sprintf("Warning: Dockerfile not found at %s, creating minimal fallback Dockerfile", dockerfileName), false)
-			_ = os.WriteFile(dockerfilePath, []byte("FROM alpine:latest\nCMD [\"echo\", \"tako app running\"]\n"), 0o644)
+			content, notice := generatedDockerfile(tmpDir)
+			sendLog("Build", "Notice: "+dockerfileName+" not found, "+notice, false)
+			_ = os.WriteFile(dockerfilePath, []byte(content), 0o644)
 		}
 	}
 
@@ -439,4 +435,23 @@ func createTarArchive(srcDir string) (io.Reader, error) {
 	}()
 
 	return pr, nil
+}
+
+// generatedDockerfile is what a repository without a Dockerfile is built with.
+func generatedDockerfile(dir string) (content, notice string) {
+	has := func(name string) bool {
+		_, err := os.Stat(filepath.Join(dir, name))
+		return err == nil
+	}
+	switch {
+	case has("package.json"):
+		return "FROM " + docker.NodeImage + "\nWORKDIR /app\nCOPY package*.json ./\nRUN npm install --production\nCOPY . .\nEXPOSE 3000\nCMD [\"npm\", \"start\"]\n",
+			"auto-generated standard Node.js Dockerfile"
+	case has("go.mod"):
+		return "FROM " + docker.GolangImage + " AS builder\nWORKDIR /app\nCOPY go.mod go.sum* ./\nRUN go mod download || true\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /app/server .\nFROM " + docker.AlpineImage + "\nWORKDIR /app\nCOPY --from=builder /app/server /app/server\nEXPOSE 8080\nCMD [\"/app/server\"]\n",
+			"auto-generated standard Go Dockerfile"
+	default:
+		return "FROM " + docker.AlpineImage + "\nCMD [\"echo\", \"tako app running\"]\n",
+			"creating minimal fallback Dockerfile"
+	}
 }

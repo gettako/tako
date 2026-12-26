@@ -1193,7 +1193,7 @@ func (d *Daemon) executeHostReboot() {
 	if _, err := exec.LookPath("docker"); err == nil {
 		log.Printf("[tako-agent] attempting host reboot via docker CLI fallback...")
 		rebootCmd := `sync; (echo 1 > /host-proc/sys/kernel/sysrq 2>/dev/null || true); (echo b > /host-proc/sysrq-trigger 2>/dev/null || true); (chroot /host systemctl reboot 2>/dev/null || true); (chroot /host shutdown -r now 2>/dev/null || true); (chroot /host reboot 2>/dev/null || true); nsenter -t 1 -m -u -i -n -p reboot`
-		_ = exec.Command("docker", "run", "--rm", "--privileged", "--pid=host", "-v", "/:/host", "-v", "/proc:/host-proc", "alpine:latest", "sh", "-c", rebootCmd).Run()
+		_ = exec.Command("docker", "run", "--rm", "--privileged", "--pid=host", "-v", "/:/host", "-v", "/proc:/host-proc", docker.AlpineImage, "sh", "-c", rebootCmd).Run()
 	}
 
 	// 3. Host direct proc sysrq (if /host-sysrq-trigger or /proc/sysrq-trigger writable)
