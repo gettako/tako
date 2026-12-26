@@ -28,10 +28,10 @@ import {
 import {
   getNodeGeo,
   isInternalTraffic,
-  NodeGeo,
   percentToLatLng,
   projectCoordinatesToPercent,
   pulseSeconds,
+  spreadNodes,
 } from "@/lib/node-geo"
 import { countryCentroid } from "@/lib/country-centroids"
 import { roundCoordinate } from "@/lib/node-location"
@@ -129,20 +129,10 @@ export function LiveTopologyMap({
     return nodes.find((n) => n.role === NODE_ROLE.MASTER)
   }, [nodes])
 
-  const masterGeo: NodeGeo | null = React.useMemo(() => {
-    if (!masterNode) return null
-    return getNodeGeo(masterNode)
-  }, [masterNode])
-
   // Only nodes with coordinates are pinned. The rest are listed beside the map.
-  const nodeGeoList = React.useMemo(
-    () =>
-      nodes.flatMap((node) => {
-        const geo = getNodeGeo(node)
-        return geo ? [{ node, geo }] : []
-      }),
-    [nodes]
-  )
+  const nodeGeoList = React.useMemo(() => spreadNodes(nodes), [nodes])
+  const masterGeo =
+    nodeGeoList.find(({ node }) => node.id === masterNode?.id)?.geo ?? null
   const unplacedNodes = React.useMemo(
     () => nodes.filter((node) => !getNodeGeo(node)),
     [nodes]

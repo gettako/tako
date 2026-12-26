@@ -104,6 +104,51 @@ export function getNodeGeo(node: ClusterNode): NodeGeo | null {
   }
 }
 
+/** Map units between two dots that would cover each other, and between them once they are apart. */
+const COVERED = 1.5
+const APART = 4
+
+/**
+ * Nodes without a place of their own sit in the middle of their country, so those of one country
+ * cover each other. They are put in a small circle around that point; their location stays the same.
+ */
+export function spreadNodes(
+  nodes: ClusterNode[]
+): { node: ClusterNode; geo: NodeGeo }[] {
+  const groups: { node: ClusterNode; geo: NodeGeo }[][] = []
+  // By id, so that a dot does not jump when the list is sorted in another way.
+  for (const node of nodes.toSorted((a, b) => a.id.localeCompare(b.id))) {
+    const geo = getNodeGeo(node)
+    if (!geo) continue
+    const group = groups.find(
+      ([{ geo: first }]) =>
+        Math.hypot(first.pinX - geo.pinX, first.pinY - geo.pinY) < COVERED
+    )
+    if (group) group.push({ node, geo })
+    else groups.push([{ node, geo }])
+  }
+  return groups.flatMap((group) => {
+    if (group.length === 1) return group
+    const radius = APART / 2 / Math.sin(Math.PI / group.length)
+    const center = group[0].geo
+    return group.map(({ node, geo }, i) => {
+      const angle = Math.PI + (i * 2 * Math.PI) / group.length
+      const pinX = center.pinX + radius * Math.cos(angle)
+      const pinY = center.pinY + radius * Math.sin(angle)
+      return {
+        node,
+        geo: {
+          ...geo,
+          pinX,
+          pinY,
+          percentX: (pinX / MAP_WIDTH) * 100,
+          percentY: (pinY / MAP_HEIGHT) * 100,
+        },
+      }
+    })
+  })
+}
+
 /**
  * Calculates the great-circle distance between two geographic coordinates in kilometers.
  */
