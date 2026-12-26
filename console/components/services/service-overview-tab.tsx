@@ -279,9 +279,13 @@ export function ServiceOverviewTab({
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-normal">Name</th>
                 <th className="px-4 py-2 font-normal">Restarts</th>
-                <th className="px-4 py-2 font-normal">Last exit</th>
+                <th className="hidden px-4 py-2 font-normal sm:table-cell">
+                  Last exit
+                </th>
                 <th className="px-4 py-2 font-normal">Started</th>
-                <th className="px-4 py-2 font-normal">Exited</th>
+                <th className="hidden px-4 py-2 font-normal sm:table-cell">
+                  Exited
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -302,7 +306,7 @@ export function ServiceOverviewTab({
                   </td>
                   <td
                     className={cn(
-                      "px-4 py-2",
+                      "hidden px-4 py-2 sm:table-cell",
                       c.oomKilled ? "text-destructive" : "text-muted-foreground"
                     )}
                   >
@@ -311,7 +315,7 @@ export function ServiceOverviewTab({
                   <td className="px-4 py-2 text-muted-foreground">
                     {formatRelativeTime(c.startedAt)}
                   </td>
-                  <td className="px-4 py-2 text-muted-foreground">
+                  <td className="hidden px-4 py-2 text-muted-foreground sm:table-cell">
                     {c.finishedAt ? formatRelativeTime(c.finishedAt) : "—"}
                   </td>
                 </tr>

@@ -210,7 +210,6 @@ export function UsersPanel() {
               variant="outline"
               size="sm"
               onClick={handleOpenInvite}
-              className="gap-1.5 text-xs"
             >
               <UserPlusIcon className="size-3.5" />
               <span>Invite Member</span>
@@ -236,11 +235,15 @@ export function UsersPanel() {
               <thead className="border-b border-border tk-label text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-semibold">User</th>
-                  <th className="px-4 py-3 font-semibold">Assigned Role</th>
-                  <th className="px-4 py-3 font-semibold">2FA Security</th>
-                  <th className="px-4 py-3 font-semibold">Joined Date</th>
-                  <th className="px-4 py-3 text-right font-semibold">
-                    Actions
+                  <th className="px-4 py-3 font-semibold">Role</th>
+                  <th className="hidden px-4 py-3 font-semibold sm:table-cell">
+                    2FA Security
+                  </th>
+                  <th className="hidden px-4 py-3 font-semibold lg:table-cell">
+                    Joined Date
+                  </th>
+                  <th className="px-4 py-3">
+                    <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
@@ -263,7 +266,7 @@ export function UsersPanel() {
                         className="transition-colors hover:bg-muted/20"
                       >
                         <td
-                          className="px-4 py-3"
+                          className="px-4 py-3 max-sm:w-full max-sm:max-w-0"
                           aria-label={`User ${user.name}`}
                         >
                           <div className="flex items-center gap-3">
@@ -271,13 +274,13 @@ export function UsersPanel() {
                               id={user.id}
                               name={user.name}
                               avatarUrl={user.avatarUrl}
-                              className="size-8 text-xs"
+                              className="size-8 text-xs max-sm:hidden"
                             />
-                            <div>
-                              <span className="block font-semibold text-foreground">
+                            <div className="min-w-0">
+                              <span className="block truncate font-semibold text-foreground">
                                 {user.name}
                               </span>
-                              <span className="font-mono text-xs text-muted-foreground">
+                              <span className="block truncate font-mono text-xs text-muted-foreground">
                                 {user.email}
                               </span>
                             </div>
@@ -293,7 +296,7 @@ export function UsersPanel() {
                           ) : (
                             <SearchableSelect
                               size="sm"
-                              className="w-32"
+                              className="w-28 sm:w-32"
                               aria-label="Assigned Role"
                               value={user.role}
                               onChange={(val) =>
@@ -307,7 +310,7 @@ export function UsersPanel() {
                           )}
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="hidden px-4 py-3 sm:table-cell">
                           {user.twoFactorEnabled ? (
                             <span className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-500">
                               <span className="size-1.5 bg-emerald-500" />
@@ -321,7 +324,7 @@ export function UsersPanel() {
                           )}
                         </td>
 
-                        <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                        <td className="hidden px-4 py-3 font-mono text-xs text-muted-foreground lg:table-cell">
                           {user.createdAt}
                         </td>
 
@@ -378,7 +381,9 @@ export function UsersPanel() {
                     <th className="px-4 py-2.5 font-semibold">
                       Recipient Email
                     </th>
-                    <th className="px-4 py-2.5 font-semibold">Role</th>
+                    <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
+                      Role
+                    </th>
                     <th className="px-4 py-2.5 font-semibold">Expires</th>
                     <th className="px-4 py-2.5 text-right font-semibold">
                       Actions
@@ -391,7 +396,7 @@ export function UsersPanel() {
                       <td className="px-4 py-3 font-medium text-foreground">
                         {inv.email}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="hidden px-4 py-3 sm:table-cell">
                         <span className="bg-muted px-2 py-0.5 tk-label text-muted-foreground">
                           {inv.role}
                         </span>
@@ -404,9 +409,9 @@ export function UsersPanel() {
                           <Button
                             type="button"
                             variant="outline"
-                            size="xs"
+                            size="sm"
                             onClick={() => handleCopyLink(inv.id, inv.token)}
-                            className="gap-1 text-xs"
+
                             title={
                               copiedTokenId === inv.id
                                 ? "Copied invite link"
@@ -420,12 +425,12 @@ export function UsersPanel() {
                           >
                             {copiedTokenId === inv.id ? (
                               <>
-                                <CheckIcon className="size-3 text-emerald-500" />
+                                <CheckIcon className="size-3.5 text-emerald-500" />
                                 <span>Copied</span>
                               </>
                             ) : (
                               <>
-                                <CopyIcon className="size-3" />
+                                <CopyIcon className="size-3.5" />
                                 <span>Copy Link</span>
                               </>
                             )}
@@ -433,9 +438,9 @@ export function UsersPanel() {
                           <Button
                             type="button"
                             variant="ghost"
-                            size="xs"
+                            size="sm"
                             onClick={() => void revokeInvite(inv)}
-                            className="text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           >
                             Revoke
                           </Button>
@@ -484,7 +489,7 @@ export function UsersPanel() {
                   />
                   <Button
                     type="button"
-                    size="md"
+
                     variant="outline"
                     onClick={() => handleCopyLink("gen", generatedInvite.token)}
                     className="shrink-0"
@@ -519,7 +524,7 @@ export function UsersPanel() {
                   type="button"
                   size="sm"
                   onClick={() => setInviteModalOpen(false)}
-                  className="w-full text-xs"
+                  className="w-full"
                 >
                   Done
                 </Button>
@@ -593,19 +598,9 @@ export function UsersPanel() {
 
               <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
                 <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setInviteModalOpen(false)}
-                  className="text-xs"
-                >
-                  Cancel
-                </Button>
-                <Button
                   type="submit"
                   size="sm"
                   disabled={addUserInviteMutation.isPending}
-                  className="gap-1.5 text-xs"
                 >
                   <UserCheckIcon className="size-3.5" />
                   <span>Generate Invite Link</span>
@@ -646,7 +641,6 @@ export function UsersPanel() {
               variant="outline"
               size="sm"
               onClick={closeDeleteDialog}
-              className="text-xs"
             >
               Cancel
             </Button>
@@ -661,7 +655,6 @@ export function UsersPanel() {
                   onSuccess: closeDeleteDialog,
                 })
               }
-              className="gap-1.5 text-xs"
             >
               <TrashIcon className="size-3.5" />
               <span>Confirm Deactivation</span>

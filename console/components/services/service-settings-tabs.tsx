@@ -15,7 +15,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react"
 
-import { useScrollActiveTab } from "@/hooks/use-scroll-active-tab"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { cn } from "@/lib/utils"
 import { SERVICE_TYPE, type ServiceType } from "@/types/platform"
 import { motion } from "motion/react"
@@ -118,7 +118,6 @@ export function ServiceSettingsTabs({
   onToggleCollapse,
 }: ServiceSettingsTabsProps) {
   const tabs = serviceSettingsTabs(serviceType)
-  const chipsRef = useScrollActiveTab<HTMLDivElement>(activeSection)
   return (
     <aside
       className={cn(
@@ -126,49 +125,17 @@ export function ServiceSettingsTabs({
         isCollapsed ? "lg:w-[68px]" : "lg:w-64"
       )}
     >
-      <div
-        ref={chipsRef}
-        className="flex scrollbar-none gap-1.5 overflow-x-auto pb-2 lg:hidden"
-      >
-        {tabs.map((tab) => {
-          const isActive = activeSection === tab.id
-          const isDanger = tab.id === "danger"
-
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => onSelect(tab.id)}
-              className={cn(
-                "relative flex shrink-0 items-center gap-2 px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors",
-                isActive
-                  ? isDanger
-                    ? "font-semibold text-white"
-                    : "font-semibold text-foreground"
-                  : isDanger
-                    ? "border border-destructive/40 bg-card text-destructive hover:bg-destructive/10"
-                    : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
-            >
-              {isActive && (
-                <motion.div
-                  layoutId="service-settings-mobile-indicator"
-                  className={cn(
-                    "absolute inset-0",
-                    isDanger
-                      ? "rounded-md bg-destructive"
-                      : "rounded-md bg-muted"
-                  )}
-                  transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-                />
-              )}
-              <span className="relative z-10 flex items-center gap-2">
-                <span>{tab.label}</span>
-              </span>
-            </button>
-          )
-        })}
-      </div>
+      <SearchableSelect
+        className="lg:hidden"
+        aria-label="Service settings section"
+        value={activeSection}
+        onChange={(id) => onSelect(id as SettingsSection)}
+        options={tabs.map((tab) => ({
+          value: tab.id,
+          label: tab.label,
+          icon: tab.icon,
+        }))}
+      />
 
       <nav
         aria-label="Service settings sections"
@@ -188,7 +155,7 @@ export function ServiceSettingsTabs({
               type="button"
               onClick={onToggleCollapse}
               className={cn(
-                "flex size-6 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                "flex size-8 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
                 isCollapsed && "mx-auto"
               )}
               title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}

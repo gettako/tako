@@ -244,21 +244,20 @@ export function BackupsPanel() {
               size="sm"
               onClick={handleTriggerManualBackup}
               disabled={isCreatingSnapshot}
-              className="gap-1.5 text-xs"
             >
               {isCreatingSnapshot ? (
                 <>
-                  <CircleNotchIcon className="size-3 animate-spin" />
+                  <CircleNotchIcon className="size-3.5 animate-spin" />
                   <span>Snapshotting...</span>
                 </>
               ) : snapshotSuccess ? (
                 <>
-                  <CheckIcon className="size-3 text-emerald-500" />
+                  <CheckIcon className="size-3.5 text-emerald-500" />
                   <span>Snapshot created</span>
                 </>
               ) : (
                 <>
-                  <ArrowClockwiseIcon className="size-3" />
+                  <ArrowClockwiseIcon className="size-3.5" />
                   <span>Create Snapshot Now</span>
                 </>
               )}
@@ -379,16 +378,15 @@ export function BackupsPanel() {
                 type="submit"
                 size="sm"
                 disabled={updateBackupScheduleMutation.isPending}
-                className="gap-1.5 text-xs"
               >
                 {scheduleSaved ? (
                   <>
-                    <CheckIcon className="size-3 text-emerald-500" />
+                    <CheckIcon className="size-3.5 text-emerald-500" />
                     <span>Schedule Saved</span>
                   </>
                 ) : (
                   <>
-                    <FloppyDiskIcon className="size-3" />
+                    <FloppyDiskIcon className="size-3.5" />
                     <span>Save Snapshot Schedule</span>
                   </>
                 )}
@@ -431,12 +429,16 @@ export function BackupsPanel() {
           className="-mx-5 -mb-5 overflow-hidden rounded-b-[inherit] border-t border-border sm:-mx-6 sm:-mb-6"
         >
           <div className="overflow-x-auto">
-            <table className="table-bleed w-full min-w-[560px] text-left font-mono text-xs">
+            <table className="table-bleed w-full text-left font-mono text-xs">
               <thead className="border-b border-border tk-label text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">Taken</th>
-                  <th className="px-4 py-2.5 font-semibold">Size</th>
-                  <th className="px-4 py-2.5 font-semibold">Stored in</th>
+                  <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
+                    Size
+                  </th>
+                  <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
+                    Stored in
+                  </th>
                   <th className="px-4 py-2.5 text-right font-semibold">
                     Actions
                   </th>
@@ -475,11 +477,11 @@ export function BackupsPanel() {
                         </p>
                       </td>
 
-                      <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
+                      <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground sm:table-cell">
                         {formatBytes(snap.sizeBytes)}
                       </td>
 
-                      <td className="px-4 py-3">
+                      <td className="hidden px-4 py-3 md:table-cell">
                         <span className="font-sans text-muted-foreground">
                           {snapshotLocation(snap)}
                         </span>
@@ -495,11 +497,11 @@ export function BackupsPanel() {
 
                       <td className="px-4 py-3">
                         {isAdmin && (
-                          <div className="flex items-center justify-end gap-1">
+                          <div className="flex items-center justify-end sm:gap-1">
                             <Button
                               type="button"
                               variant="ghost"
-                              size="icon-xs"
+                              size="icon-sm"
                               aria-label={`Copy checksum of ${snap.filename}`}
                               title={
                                 copiedChecksum === snap.id
@@ -510,7 +512,7 @@ export function BackupsPanel() {
                               onClick={() =>
                                 handleCopyChecksum(snap.id, snap.checksum)
                               }
-                              className="text-muted-foreground"
+                              className="text-muted-foreground max-sm:hidden"
                             >
                               {copiedChecksum === snap.id ? (
                                 <CheckIcon />
@@ -521,7 +523,7 @@ export function BackupsPanel() {
                             <Button
                               type="button"
                               variant="ghost"
-                              size="icon-xs"
+                              size="icon-sm"
                               aria-pressed={snap.pinned}
                               aria-label={`Pin ${snap.filename}`}
                               title={
@@ -549,7 +551,7 @@ export function BackupsPanel() {
                             <Button
                               type="button"
                               variant="ghost"
-                              size="icon-xs"
+                              size="icon-sm"
                               aria-label={`Download ${snap.filename}`}
                               title="Download"
                               disabled={snap.locations.length === 0}
@@ -562,7 +564,7 @@ export function BackupsPanel() {
                               <Button
                                 type="button"
                                 variant="ghost"
-                                size="icon-xs"
+                                size="icon-sm"
                                 aria-label={`Delete ${snap.filename}`}
                                 disabled={Boolean(snap.locked)}
                                 onClick={() => setDeleting(snap)}
@@ -574,11 +576,11 @@ export function BackupsPanel() {
                             <Button
                               type="button"
                               variant="outline"
-                              size="xs"
+                              size="sm"
                               onClick={() => handleOpenRestore(snap)}
-                              className="ml-1 gap-1 border-amber-500/30 text-xs text-amber-700 hover:bg-amber-500/10 dark:text-amber-500"
+                              className="ml-1 border-amber-500/30 text-amber-700 hover:bg-amber-500/10 dark:text-amber-500"
                             >
-                              <ArrowCounterClockwiseIcon className="size-3" />
+                              <ArrowCounterClockwiseIcon className="size-3.5" />
                               <span>Restore</span>
                             </Button>
                           </div>
@@ -667,7 +669,6 @@ export function BackupsPanel() {
               variant="outline"
               size="sm"
               onClick={() => setRestoreModalOpen(false)}
-              className="text-xs"
             >
               Cancel
             </Button>
@@ -676,7 +677,7 @@ export function BackupsPanel() {
               size="sm"
               disabled={confirmText !== "RESTORE" || isRestoring}
               onClick={handleConfirmRestore}
-              className="gap-1.5 bg-amber-600 text-xs text-[var(--tk-panel)] hover:bg-amber-600/90"
+              className="bg-amber-600 text-[var(--tk-panel)] hover:bg-amber-600/90"
             >
               {isRestoring ? (
                 <>

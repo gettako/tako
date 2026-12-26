@@ -588,6 +588,17 @@ table .text-sm {
 
 /* A row of facts with a dot between them. The dot sits left of its item, so it is clipped where a
    line starts and never hangs at the end of one. */
+/* Room for a finger around a control that is as small as the text beside it. */
+@utility tk-hit {
+  position: relative;
+
+  &::after {
+    position: absolute;
+    inset: -0.625rem -0.5rem;
+    content: "";
+  }
+}
+
 @utility tk-dotted {
   display: flex;
   flex-wrap: wrap;

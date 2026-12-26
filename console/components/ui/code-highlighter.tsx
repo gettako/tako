@@ -62,21 +62,21 @@ export function CodeHighlighter({
         <div className="absolute top-2.5 right-2.5 z-10">
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant="outline"
             onClick={handleCopy}
-            className="h-7 gap-1.5 border-border/80 bg-background/80 px-2.5 text-xs font-medium hover:bg-background"
+            className="border-border/80 bg-background/80 hover:bg-background"
             title={copied ? "Copied code" : "Copy code"}
             aria-label={copied ? "Copied code" : "Copy code"}
           >
             {copied ? (
               <>
-                <CheckIcon className="size-3 text-emerald-500" />
+                <CheckIcon className="size-3.5 text-emerald-500" />
                 <span>Copied</span>
               </>
             ) : (
               <>
-                <CopyIcon className="size-3 text-muted-foreground" />
+                <CopyIcon className="size-3.5 text-muted-foreground" />
                 <span>Copy</span>
               </>
             )}

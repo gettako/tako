@@ -170,7 +170,7 @@ export function DrainNodeDialog({
             type="button"
             variant="outline"
             size="sm"
-            className="text-xs"
+
             onClick={() => onOpenChange(false)}
           >
             {drain.isSuccess ? "Close" : "Cancel"}
@@ -179,7 +179,7 @@ export function DrainNodeDialog({
             <Button
               type="button"
               size="sm"
-              className="text-xs"
+
               disabled={!ready || drain.isPending}
               onClick={() => drain.mutate()}
             >

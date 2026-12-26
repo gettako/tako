@@ -181,7 +181,7 @@ export function LiveTrafficView() {
             <Button
               size="sm"
               variant="outline"
-              className="h-8 gap-1 px-2 text-xs font-medium text-muted-foreground hover:text-foreground sm:px-2.5"
+              className="text-muted-foreground hover:text-foreground"
               title={`Back to ${backLabel}`}
               aria-label={`Back to ${backLabel}`}
             >
@@ -230,7 +230,7 @@ export function LiveTrafficView() {
             aria-pressed={logOpen}
             title={logOpen ? "Hide the access log" : "Show the access log"}
             aria-label={logOpen ? "Hide the access log" : "Show the access log"}
-            className="hidden h-8 gap-1 px-2 text-xs font-medium md:inline-flex"
+            className="hidden md:inline-flex"
           >
             {logOpen ? (
               <SquareHalfBottomIcon className="size-3.5" />
@@ -245,7 +245,7 @@ export function LiveTrafficView() {
             size="sm"
             variant="outline"
             onClick={() => setIsStreaming((prev) => !prev)}
-            className="h-8 gap-1 px-2 text-xs font-medium text-foreground hover:bg-muted sm:px-2.5"
+            className="text-foreground hover:bg-muted"
             title={isStreaming ? "Pause live updates" : "Resume live updates"}
           >
             {isStreaming ? (
@@ -263,10 +263,10 @@ export function LiveTrafficView() {
 
           {/* Fullscreen Toggle (Desktop / Tablet) */}
           <Button
-            size="icon-xs"
+            size="icon-sm"
             variant="ghost"
             onClick={toggleFullscreen}
-            className="hidden size-8 sm:inline-flex"
+            className="hidden sm:inline-flex"
             title={isFullscreen ? "Exit full screen" : "Full screen"}
             aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
           >

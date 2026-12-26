@@ -43,7 +43,7 @@ export function AgentBuildBadge({
           onUpdate()
         }}
         className={cn(
-          "relative z-10 shrink-0 border px-1.5 py-0.5 text-xs font-medium transition-colors hover:bg-amber-500/20",
+          "tk-hit z-10 shrink-0 border px-1.5 py-0.5 text-xs font-medium transition-colors hover:bg-amber-500/20",
           className
         )}
       >

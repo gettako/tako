@@ -129,7 +129,7 @@ export function MoveNodeDialog({
             type="button"
             variant="outline"
             size="sm"
-            className="text-xs"
+
             onClick={() => onOpenChange(false)}
           >
             {move.isSuccess ? "Close" : "Cancel"}
@@ -138,7 +138,7 @@ export function MoveNodeDialog({
             <Button
               type="button"
               size="sm"
-              className="text-xs"
+
               disabled={!preview.data || blocked || move.isPending}
               onClick={() => move.mutate()}
             >

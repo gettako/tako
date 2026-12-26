@@ -7,7 +7,6 @@ import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -258,13 +257,6 @@ export function CreateProjectDialog({
         )}
 
         <DialogFooter className="gap-2 sm:gap-3">
-          <DialogClose
-            render={
-              <Button variant="outline" size="sm">
-                Cancel
-              </Button>
-            }
-          />
           <Button
             type="submit"
             form="create-project-form"

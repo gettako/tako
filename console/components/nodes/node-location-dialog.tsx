@@ -221,14 +221,6 @@ export function NodeLocationDialog({
               <span />
             )}
             <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
               <Button type="submit" size="sm" disabled={busy}>
                 {setLocation.isPending ? "Saving..." : "Save"}
               </Button>

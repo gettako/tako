@@ -7,7 +7,6 @@ import { CubeIcon, FileCodeIcon, PackageIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -306,19 +305,11 @@ function CreateServiceContent({
       )}
 
       <DialogFooter className="flex-row items-center justify-end gap-2 border-t border-border bg-card/40 px-6 py-3.5">
-        <DialogClose
-          render={
-            <Button variant="outline" size="sm" className="text-xs">
-              Cancel
-            </Button>
-          }
-        />
         <Button
           type="submit"
           form="create-service-form"
           size="sm"
           disabled={createServiceMutation.isPending}
-          className="text-xs font-semibold"
         >
           {createServiceMutation.isPending ? "Creating..." : "Create Service"}
         </Button>

@@ -212,12 +212,7 @@ export function ProfileGeneralTab() {
             )}
 
             <div className="pt-2">
-              <Button
-                type="submit"
-                size="sm"
-                disabled={isSaving}
-                className="gap-2 text-xs"
-              >
+              <Button type="submit" size="sm" disabled={isSaving}>
                 {saved ? (
                   <>
                     <CheckIcon className="size-3.5" />

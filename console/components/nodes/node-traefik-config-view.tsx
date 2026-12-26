@@ -281,7 +281,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             variant="outline"
             onClick={() => void handleRefresh()}
             disabled={isFetchingList}
-            className="gap-1.5 text-xs"
+
             title="Refresh files"
           >
             <ArrowsClockwiseIcon
@@ -297,7 +297,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             disabled={
               isUpgradingTraefik || !node.agentConnected || alreadyCurrent
             }
-            className="gap-1.5 text-xs text-foreground hover:border-primary/50 hover:bg-muted"
+            className="text-foreground hover:border-primary/50 hover:bg-muted"
             title={
               !node.agentConnected
                 ? "The agent on this node is not connected"
@@ -332,7 +332,6 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
               setIsCreateOpen(true)
             }}
             disabled={Boolean(listError)}
-            className="gap-1.5 text-xs"
           >
             <PlusIcon className="size-3.5" />
             <span>New Dynamic File</span>
@@ -518,7 +517,6 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
                 size="sm"
                 onClick={handleSave}
                 disabled={isSaving || !isDirty}
-                className="gap-1.5 text-xs"
               >
                 {saveSuccess ? (
                   <>
@@ -657,14 +655,6 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             </div>
 
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setIsCreateOpen(false)}
-              >
-                Cancel
-              </Button>
               <Button type="submit" size="sm" disabled={!newFileName.trim()}>
                 Create File
               </Button>

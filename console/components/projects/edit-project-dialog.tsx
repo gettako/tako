@@ -10,7 +10,6 @@ import {
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -147,13 +146,6 @@ export function EditProjectDialog({
         </form>
 
         <DialogFooter className="gap-2 sm:gap-3">
-          <DialogClose
-            render={
-              <Button variant="outline" size="sm">
-                Cancel
-              </Button>
-            }
-          />
           <Button
             type="submit"
             form="edit-project-form"

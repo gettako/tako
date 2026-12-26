@@ -10,7 +10,7 @@ import {
 
 import { ServiceActionsMenu } from "@/components/services/service-actions-menu"
 import { ServiceIcon } from "@/components/ui/service-icon"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { formatRelativeTime } from "@/lib/adapters"
 import { serviceStatusReason } from "@/lib/service-status"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -52,12 +52,12 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
         <thead className="border-b border-border tk-label text-muted-foreground">
           <tr>
             <th className="px-4 py-3">Service</th>
-            <th className="px-4 py-3">Type</th>
+            <th className="hidden px-4 py-3 lg:table-cell">Type</th>
             <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">Node</th>
-            <th className="px-4 py-3">Ports</th>
-            <th className="px-4 py-3">RAM</th>
-            <th className="px-4 py-3">Last Deployed</th>
+            <th className="hidden px-4 py-3 md:table-cell">Node</th>
+            <th className="hidden px-4 py-3 xl:table-cell">Ports</th>
+            <th className="hidden px-4 py-3 xl:table-cell">RAM</th>
+            <th className="hidden px-4 py-3 lg:table-cell">Last Deployed</th>
             <th className="px-4 py-3 text-right">Actions</th>
           </tr>
         </thead>
@@ -95,7 +95,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   </div>
                 </td>
 
-                <td className="px-4 py-3">
+                <td className="hidden px-4 py-3 lg:table-cell">
                   <span className="bg-muted px-2 py-0.5 tk-label">
                     {service.type === SERVICE_TYPE.DOCKERFILE
                       ? "Dockerfile"
@@ -142,13 +142,13 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   )}
                 </td>
 
-                <td className="px-4 py-3 font-mono text-muted-foreground">
+                <td className="hidden px-4 py-3 font-mono text-muted-foreground md:table-cell">
                   <span className="text-foreground">
                     {service.targetNodeId}
                   </span>
                 </td>
 
-                <td className="px-4 py-3 font-mono text-muted-foreground">
+                <td className="hidden px-4 py-3 font-mono text-muted-foreground xl:table-cell">
                   {service.portMappings.length > 0 ? (
                     <span className="text-foreground">
                       {service.portMappings
@@ -160,11 +160,11 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   )}
                 </td>
 
-                <td className="px-4 py-3 font-mono text-foreground">
+                <td className="hidden px-4 py-3 font-mono text-foreground xl:table-cell">
                   {service.metrics.memoryMb} MB
                 </td>
 
-                <td className="px-4 py-3 font-mono text-muted-foreground">
+                <td className="hidden px-4 py-3 font-mono text-muted-foreground lg:table-cell">
                   {service.lastDeployment.startedAt}
                 </td>
 
@@ -172,19 +172,21 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   <div className="flex items-center justify-end gap-1.5">
                     <Button
                       type="button"
-                      size="xs"
+                      size="sm"
                       variant="outline"
                       disabled={isDeploying}
                       onClick={() => void handleDeploy(service)}
-                      className="h-7 gap-1 text-xs"
                     >
-                      <ArrowClockwiseIcon className="size-3 text-primary" />
+                      <ArrowClockwiseIcon className="size-3.5 text-primary" />
                       <span>Deploy</span>
                     </Button>
 
                     <Link
                       href={`/projects/${service.projectId}/services/${service.id}`}
-                      className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10"
+                      className={buttonVariants({
+                        variant: "ghost",
+                        size: "sm",
+                      })}
                     >
                       <span>Console</span>
                       <ArrowRightIcon className="size-3" />

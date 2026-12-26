@@ -173,18 +173,17 @@ export function NotificationsPanel() {
               size="sm"
               onClick={handleSendTestAlert}
               disabled={testStatus === "testing" || !notificationsEnabled}
-              className="gap-1.5 text-xs"
             >
               {testStatus === "testing" ? (
                 <span>Sending Alert...</span>
               ) : testStatus === "success" ? (
                 <>
-                  <CheckIcon className="size-3 text-emerald-500" />
+                  <CheckIcon className="size-3.5 text-emerald-500" />
                   <span>Test alert sent</span>
                 </>
               ) : (
                 <>
-                  <PaperPlaneTiltIcon className="size-3" />
+                  <PaperPlaneTiltIcon className="size-3.5" />
                   <span>Send Test Alert</span>
                 </>
               )}
@@ -358,20 +357,15 @@ export function NotificationsPanel() {
             )}
 
             <div className="flex justify-end border-t border-border pt-3">
-              <Button
-                type="submit"
-                size="sm"
-                disabled={isSaving}
-                className="gap-1.5 text-xs"
-              >
+              <Button type="submit" size="sm" disabled={isSaving}>
                 {saved ? (
                   <>
-                    <CheckIcon className="size-3 text-emerald-500" />
+                    <CheckIcon className="size-3.5 text-emerald-500" />
                     <span>Notification Settings Saved</span>
                   </>
                 ) : (
                   <>
-                    <FloppyDiskIcon className="size-3" />
+                    <FloppyDiskIcon className="size-3.5" />
                     <span>Save Notification Settings</span>
                   </>
                 )}

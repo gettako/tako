@@ -23,10 +23,10 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
+import { Segmented } from "@/components/ui/segmented"
 import { Input } from "@/components/ui/input"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useZodForm } from "@/hooks/use-zod-form"
-import { cn } from "@/lib/utils"
 
 export function GitHubIcon({ className }: { className?: string }) {
   return (
@@ -168,38 +168,18 @@ export function GitConnectModal({
               <FieldLabel className="text-xs">
                 Register GitHub App Under
               </FieldLabel>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccountType("org")
-                    clearError("targetOrg")
-                  }}
-                  className={cn(
-                    "border px-2.5 py-1.5 text-xs transition-colors",
-                    accountType === "org"
-                      ? "border-primary bg-primary/10 font-semibold text-primary"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted"
-                  )}
-                >
-                  Organization
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccountType("personal")
-                    clearError("targetOrg")
-                  }}
-                  className={cn(
-                    "border px-2.5 py-1.5 text-xs transition-colors",
-                    accountType === "personal"
-                      ? "border-primary bg-primary/10 font-semibold text-primary"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted"
-                  )}
-                >
-                  Personal Account
-                </button>
-              </div>
+              <Segmented
+                label="Register GitHub App under"
+                options={[
+                  { id: "org", label: "Organization" },
+                  { id: "personal", label: "Personal Account" },
+                ]}
+                value={accountType}
+                onChange={(id) => {
+                  setAccountType(id)
+                  clearError("targetOrg")
+                }}
+              />
             </Field>
 
             {accountType === "org" ? (
@@ -267,7 +247,7 @@ export function GitConnectModal({
                     )
                   }
                 }}
-                className="w-full gap-2 border-border text-xs text-primary hover:bg-muted"
+                className="w-full border-border text-primary hover:bg-muted"
               >
                 <ArrowSquareOutIcon className="size-3.5" />
                 <span>Create GitHub App</span>
@@ -279,21 +259,7 @@ export function GitConnectModal({
           </FieldGroup>
 
           <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-              className="text-xs"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={isConnecting}
-              className="gap-1.5 text-xs"
-            >
+            <Button type="submit" size="sm" disabled={isConnecting}>
               {isConnecting ? (
                 <>
                   <ArrowsClockwiseIcon className="size-3.5 animate-spin" />

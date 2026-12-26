@@ -42,7 +42,7 @@ export function ServiceImageCheck({ service }: { service: ProjectService }) {
           type="button"
           variant="outline"
           size="sm"
-          className="text-xs"
+
           disabled={checkImage.isPending}
           onClick={() => checkImage.mutate(service.id)}
         >

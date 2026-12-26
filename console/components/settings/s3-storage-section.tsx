@@ -162,7 +162,6 @@ export function S3StorageSection({
               size="sm"
               type="button"
               onClick={handleOpenAdd}
-              className="gap-1.5 text-xs"
             >
               <PlusIcon className="size-3.5" />
               <span>Add S3 Bucket</span>
@@ -420,19 +419,18 @@ export function S3StorageSection({
                       <Button
                         type="button"
                         variant="outline"
-                        size="xs"
+                        size="sm"
                         onClick={() => handleTestConnection(b)}
                         disabled={currentTest === "testing"}
-                        className="gap-1.5 text-xs"
                       >
                         {currentTest === "testing" ? (
                           <>
-                            <CircleNotchIcon className="size-3 animate-spin" />
+                            <CircleNotchIcon className="size-3.5 animate-spin" />
                             <span>Testing...</span>
                           </>
                         ) : (
                           <>
-                            <CheckCircleIcon className="size-3" />
+                            <CheckCircleIcon className="size-3.5" />
                             <span>Test Connection</span>
                           </>
                         )}
@@ -442,10 +440,10 @@ export function S3StorageSection({
                         <Button
                           type="button"
                           variant="ghost"
-                          size="xs"
+                          size="sm"
                           disabled={isSaving}
                           onClick={() => handleSetDefault(b.id)}
-                          className="text-xs text-muted-foreground hover:text-foreground"
+                          className="text-muted-foreground hover:text-foreground"
                         >
                           Set as Default
                         </Button>
@@ -456,23 +454,22 @@ export function S3StorageSection({
                       <Button
                         type="button"
                         variant="outline"
-                        size="xs"
+                        size="sm"
                         onClick={() => handleOpenEdit(b)}
-                        className="gap-1.5 text-xs"
                       >
-                        <PencilSimpleIcon className="size-3" />
+                        <PencilSimpleIcon className="size-3.5" />
                         <span>Edit</span>
                       </Button>
 
                       <Button
                         type="button"
                         variant="ghost"
-                        size="xs"
+                        size="sm"
                         onClick={() => openDelete(b)}
-                        className="text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         title="Remove bucket"
                       >
-                        <TrashIcon className="size-3" />
+                        <TrashIcon className="size-3.5" />
                         <span className="hidden sm:inline">Delete</span>
                       </Button>
                     </div>
@@ -541,7 +538,6 @@ export function S3StorageSection({
               variant="outline"
               size="sm"
               onClick={() => openDelete(null)}
-              className="text-xs"
             >
               Cancel
             </Button>
@@ -551,7 +547,6 @@ export function S3StorageSection({
               size="sm"
               disabled={isSaving}
               onClick={handleConfirmDelete}
-              className="gap-1.5 text-xs"
             >
               <TrashIcon className="size-3.5" />
               <span>Remove Bucket</span>

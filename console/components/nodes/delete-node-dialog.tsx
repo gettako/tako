@@ -113,17 +113,6 @@ export function DeleteNodeDialog({
                 </div>
               </div>
             </div>
-
-            <DialogFooter className="gap-2 sm:gap-2.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => handleOpenChange(false)}
-              >
-                Close
-              </Button>
-            </DialogFooter>
           </>
         ) : (
           <>

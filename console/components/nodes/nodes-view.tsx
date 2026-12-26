@@ -19,7 +19,7 @@ import { NodeTopology } from "@/components/nodes/node-topology"
 import { OtaProgress } from "@/components/settings/ota-progress"
 import { useNodeUpdate } from "@/hooks/use-node-update"
 import { EmptyState } from "@/components/ui/empty-state"
-import { Input } from "@/components/ui/input"
+import { FilterBar } from "@/components/ui/filter-bar"
 import { ViewModeToggle } from "@/components/ui/view-mode-toggle"
 import { useNodes, useDeleteNode } from "@/hooks/use-nodes"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -84,30 +84,21 @@ export function NodesView() {
         ]}
       />
 
-      {/* Toolbar: Search + View Toggle */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-sm flex-1">
-          <MagnifyingGlassIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-          <Input
-            placeholder="Search..."
-            aria-label="Search nodes"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="border-border pl-9"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="font-mono text-xs text-muted-foreground">
-            Showing {filteredNodes.length} of {nodes.length} nodes
-          </span>
+      <FilterBar
+        searchLabel="Search nodes"
+        search={searchQuery}
+        onSearch={setSearchQuery}
+        result={
+          searchQuery ? `${filteredNodes.length} of ${nodes.length}` : undefined
+        }
+        end={
           <ViewModeToggle
             mode={nodesViewMode}
             modes={["grid", "table", "topology"]}
             onModeChange={setNodesViewMode}
           />
-        </div>
-      </div>
+        }
+      />
 
       {(nodeUpdate.run || nodeUpdate.error) && (
         <div className="space-y-2">

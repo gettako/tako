@@ -314,7 +314,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 <button
                   type="button"
                   onClick={() => setLocationDialogOpen(true)}
-                  className="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"
+                  className="tk-hit inline-flex items-center gap-1.5 hover:text-foreground hover:underline"
                   title="Edit label and location"
                   aria-label={`Edit label and location: ${node.location.city || node.location.name}`}
                 >
@@ -329,19 +329,19 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 <span className="text-foreground">{node.ipAddress}</span>
                 <Button
                   type="button"
-                  size="icon-xs"
+                  size="icon-sm"
                   variant="ghost"
                   onClick={handleCopyIp}
-                  className="size-5 text-muted-foreground hover:text-foreground"
+                  className="-my-2 text-muted-foreground hover:text-foreground"
                   title={copiedIp ? "Copied IP address" : "Copy IP address"}
                   aria-label={
                     copiedIp ? "Copied IP address" : "Copy IP address"
                   }
                 >
                   {copiedIp ? (
-                    <CheckIcon className="size-3 text-emerald-500" />
+                    <CheckIcon className="size-3.5 text-emerald-500" />
                   ) : (
-                    <CopyIcon className="size-3" />
+                    <CopyIcon className="size-3.5" />
                   )}
                 </Button>
               </div>
@@ -365,7 +365,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
           {isAdmin && (
             <Button
-              size="md"
               variant="outline"
               disabled={isPruning || !node.agentConnected}
               onClick={() =>
@@ -391,9 +390,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button size="md" variant="outline">
+                  <Button variant="outline">
                     <span>Actions</span>
-                    <CaretDownIcon className="size-3 text-muted-foreground" />
+                    <CaretDownIcon className="size-3.5 text-muted-foreground" />
                   </Button>
                 }
               />
@@ -467,7 +466,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               {node.servicesCount > 0 && (
                 <Button
                   size="sm"
-                  className="text-xs"
+
                   onClick={() => setDrainDialogOpen(true)}
                 >
                   Move services
@@ -476,7 +475,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               <Button
                 size="sm"
                 variant="outline"
-                className="text-xs"
+
                 disabled={undrain.isPending}
                 onClick={() => undrain.mutate(node.id)}
               >
@@ -686,10 +685,16 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   <thead className="border-b border-border tk-label text-muted-foreground">
                     <tr>
                       <th className="px-4 py-3">Container</th>
-                      <th className="px-4 py-3">Service</th>
+                      <th className="hidden px-4 py-3 sm:table-cell">
+                        Service
+                      </th>
                       <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Restarts</th>
-                      <th className="px-4 py-3">Started</th>
+                      <th className="hidden px-4 py-3 md:table-cell">
+                        Restarts
+                      </th>
+                      <th className="hidden px-4 py-3 lg:table-cell">
+                        Started
+                      </th>
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -717,7 +722,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                               c.name
                             )}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="hidden px-4 py-3 sm:table-cell">
                             {detailHref ? (
                               <Link
                                 href={detailHref}
@@ -745,10 +750,10 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                               </span>
                             </span>
                           </td>
-                          <td className="px-4 py-3 font-mono text-foreground">
+                          <td className="hidden px-4 py-3 font-mono text-foreground md:table-cell">
                             {c.restartCount}
                           </td>
-                          <td className="px-4 py-3 font-mono text-muted-foreground">
+                          <td className="hidden px-4 py-3 font-mono text-muted-foreground lg:table-cell">
                             {c.startedAt
                               ? new Date(c.startedAt).toLocaleString()
                               : "—"}
@@ -757,11 +762,11 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                             <div className="flex items-center justify-end gap-1">
                               {detailHref && (
                                 <Button
-                                  size="icon-xs"
+                                  size="icon-sm"
                                   variant="ghost"
                                   nativeButton={false}
                                   render={<Link href={detailHref} />}
-                                  className="size-7 text-muted-foreground hover:text-foreground"
+                                  className="text-muted-foreground hover:text-foreground"
                                   title="View service details"
                                   aria-label="View service details"
                                 >
@@ -769,7 +774,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                                 </Button>
                               )}
                               <Button
-                                size="icon-xs"
+                                size="icon-sm"
                                 variant="ghost"
                                 onClick={() =>
                                   ask({
@@ -782,7 +787,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                                   })
                                 }
                                 disabled={isRestarting}
-                                className="size-7 text-muted-foreground hover:text-foreground"
+                                className="text-muted-foreground hover:text-foreground"
                                 title="Restart service"
                                 aria-label="Restart service"
                               >

@@ -106,7 +106,7 @@ export function DeploymentsQueueView() {
     <div className="space-y-6">
       <PageHeader
         title="Deployments"
-        description="Monitor active builds, manage the cluster deployment queue, and inspect recent deployments across all services."
+        description="What is building, what waits, and what ran last."
         primary={{
           label: "Refresh",
           icon: ArrowsClockwiseIcon,
@@ -121,7 +121,7 @@ export function DeploymentsQueueView() {
       <div className="tk-metrics grid grid-cols-3 border border-border bg-card">
         <div className="bg-card p-3 sm:p-4">
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-            <span>Active Builds</span>
+            <span>Building</span>
           </div>
           <div className="mt-2 font-heading text-2xl font-bold text-foreground tabular-nums">
             {count(queueQuery, activeBuilding.length)}
@@ -145,7 +145,7 @@ export function DeploymentsQueueView() {
 
         <div className="bg-card p-3 sm:p-4">
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-            <span>Recent deployments</span>
+            <span>Recent</span>
           </div>
           <div className="mt-2 font-heading text-2xl font-bold text-foreground tabular-nums">
             {count(recentQuery, recent.length)}
@@ -168,7 +168,7 @@ export function DeploymentsQueueView() {
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             onClick={() => setActionError(null)}
             className="text-rose-500 hover:bg-rose-500/10"
           >
@@ -179,7 +179,7 @@ export function DeploymentsQueueView() {
 
       {/* Active Deployment Queue */}
       <div className="tk-enter overflow-hidden border border-border bg-card">
-        <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
               Active Deployment Queue
@@ -193,15 +193,15 @@ export function DeploymentsQueueView() {
             <Button
               type="button"
               variant="outline"
-              size="xs"
+              size="sm"
               disabled={isCancellingAllQueued}
               onClick={handleCancelAllQueued}
-              className="gap-1.5 border-rose-500/40 font-mono text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+              className="border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
             >
               {isCancellingAllQueued ? (
-                <CircleNotchIcon className="size-3 animate-spin" />
+                <CircleNotchIcon className="size-3.5 animate-spin" />
               ) : (
-                <ProhibitIcon className="size-3" />
+                <ProhibitIcon className="size-3.5" />
               )}
               <span>Cancel All Queued ({queuedItems.length})</span>
             </Button>
@@ -221,16 +221,22 @@ export function DeploymentsQueueView() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-xs">
+            <table className="w-full text-left text-xs">
               <thead className="border-b border-border tk-label text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">
                     Service / Project
                   </th>
-                  <th className="px-4 py-2.5 font-semibold">Node</th>
-                  <th className="px-4 py-2.5 font-semibold">Branch / Commit</th>
+                  <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
+                    Node
+                  </th>
+                  <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
+                    Branch / Commit
+                  </th>
                   <th className="px-4 py-2.5 font-semibold">Status</th>
-                  <th className="px-4 py-2.5 font-semibold">Started</th>
+                  <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
+                    Started
+                  </th>
                   <th className="px-4 py-2.5 text-right font-semibold">
                     Action
                   </th>
@@ -257,13 +263,13 @@ export function DeploymentsQueueView() {
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-mono text-muted-foreground">
+                      <td className="hidden px-4 py-3 font-mono text-muted-foreground md:table-cell">
                         <span className="inline-flex items-center gap-1.5">
                           <HardDrivesIcon className="size-3" />
                           {dep.nodeName || dep.nodeId || "-"}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono">
+                      <td className="hidden px-4 py-3 font-mono md:table-cell">
                         <div className="flex items-center gap-1.5 text-foreground">
                           <GitCommitIcon className="size-3 text-muted-foreground" />
                           <span>{formatCommitHash(dep.commitHash)}</span>
@@ -296,22 +302,22 @@ export function DeploymentsQueueView() {
                           </span>
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-muted-foreground">
+                      <td className="hidden px-4 py-3 font-mono text-muted-foreground md:table-cell">
                         {dep.startedAt}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Button
                           type="button"
                           variant="outline"
-                          size="xs"
+                          size="sm"
                           disabled={cancellingId === dep.id}
                           onClick={() => handleCancelOne(dep)}
-                          className="gap-1 border-rose-500/40 font-mono text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+                          className="border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                         >
                           {cancellingId === dep.id ? (
-                            <CircleNotchIcon className="size-3 animate-spin" />
+                            <CircleNotchIcon className="size-3.5 animate-spin" />
                           ) : (
-                            <ProhibitIcon className="size-3" />
+                            <ProhibitIcon className="size-3.5" />
                           )}
                           <span>
                             {isQueued ? "Cancel Queue" : "Kill Build"}
@@ -337,13 +343,13 @@ export function DeploymentsQueueView() {
           </div>
         )}
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-border tk-label text-muted-foreground">
+          <thead className="border-b border-border tk-label text-muted-foreground max-sm:hidden">
             <tr>
-              <th className="w-full px-4 py-2.5 md:w-1/3">Service</th>
+              <th className="px-4 py-2.5 md:w-1/3">Service</th>
               <th className="hidden px-4 py-2.5 md:table-cell">Deployment</th>
               <th className="hidden px-4 py-2.5 sm:table-cell">Started</th>
               <th className="hidden px-4 py-2.5 sm:table-cell">Duration</th>
-              <th className="px-4 py-2.5">
+              <th className="max-sm:hidden">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -365,21 +371,25 @@ export function DeploymentsQueueView() {
                   key={dep.id}
                   className="relative transition-colors hover:bg-muted/20"
                 >
-                  <td className="px-4 py-3">
+                  <td className="w-full max-w-0 px-4 py-3 md:w-1/3">
                     <div className="flex items-center gap-3">
                       <DeploymentDot status={dep.status} />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         {/* The link covers the row. */}
                         <Link
                           href={serviceHref(dep)}
-                          className="text-sm font-medium break-words text-foreground after:absolute after:inset-0"
+                          className="block truncate text-sm font-medium text-foreground after:absolute after:inset-0"
                         >
                           {dep.serviceName || dep.serviceSlug || dep.serviceId}
                         </Link>
-                        <div className="mt-0.5 flex flex-wrap gap-x-3 text-muted-foreground">
+                        <div className="mt-0.5 flex gap-x-3 whitespace-nowrap text-muted-foreground">
                           <DeploymentStatusText status={dep.status} />
-                          {dep.projectName && <span>{dep.projectName}</span>}
-                          <span className="sm:hidden">{dep.startedAt}</span>
+                          {dep.projectName && (
+                            <span className="truncate">{dep.projectName}</span>
+                          )}
+                          <span className="ml-auto sm:hidden">
+                            {dep.startedAt}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -398,20 +408,21 @@ export function DeploymentsQueueView() {
                   <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">
                     {dep.duration}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  {/* On a phone the queue above has the same button. */}
+                  <td className="text-right max-sm:hidden [&:not(:empty)]:py-2 [&:not(:empty)]:pr-4">
                     {canCancelDeployment(dep) && (
                       <Button
                         type="button"
                         variant="outline"
-                        size="xs"
+                        size="sm"
                         disabled={cancellingId === dep.id}
                         onClick={() => handleCancelOne(dep)}
-                        className="relative z-10 gap-1 border-rose-500/40 text-xs text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+                        className="relative z-10 border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                       >
                         {cancellingId === dep.id ? (
-                          <CircleNotchIcon className="size-3 animate-spin" />
+                          <CircleNotchIcon className="size-3.5 animate-spin" />
                         ) : (
-                          <ProhibitIcon className="size-3" />
+                          <ProhibitIcon className="size-3.5" />
                         )}
                         Cancel
                       </Button>

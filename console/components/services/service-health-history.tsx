@@ -149,7 +149,7 @@ export function ServiceHealthHistory({ serviceId }: { serviceId: string }) {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-xs"
+
                 onClick={() => setAll((v) => !v)}
               >
                 {all ? "Show fewer" : `Show all ${changes.length} changes`}

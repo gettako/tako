@@ -8,7 +8,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { TelemetryChart } from "@/components/monitor/telemetry-chart"
-import { Button } from "@/components/ui/button"
+import { TimeRangePicker } from "@/components/nodes/node-metrics-charts"
 import { ClusterNode } from "@/types/platform"
 import { sumTotalMemoryGb } from "@/lib/adapters"
 import { useClusterMetrics } from "@/hooks/use-monitoring"
@@ -19,7 +19,6 @@ import {
   buildChartLine,
   getChartCoordinates,
 } from "@/lib/chart"
-import { cn } from "@/lib/utils"
 
 interface ClusterChartsProps {
   nodes: ClusterNode[]
@@ -197,24 +196,7 @@ export function ClusterCharts({
           </p>
         </div>
 
-        <div className="flex items-center gap-1">
-          {(["15m", "1h", "6h", "24h"] as TimeRange[]).map((t) => (
-            <Button
-              key={t}
-              size="xs"
-              variant={range === t ? "default" : "ghost"}
-              onClick={() => handleRangeChange(t)}
-              className={cn(
-                "h-6 px-2.5 font-mono text-xs",
-                range === t
-                  ? "bg-muted font-semibold text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t}
-            </Button>
-          ))}
-        </div>
+        <TimeRangePicker value={range} onChange={handleRangeChange} />
       </div>
 
       {sanitizedData.length === 0 ? (

@@ -19,7 +19,7 @@ export function LoadError({ what, query }: LoadErrorProps) {
       <Button
         type="button"
         variant="outline"
-        size="xs"
+        size="sm"
         disabled={query.isFetching}
         onClick={() => void query.refetch()}
       >

@@ -165,14 +165,6 @@ export function MoveServiceDialog({
         <DialogFooter>
           <Button
             type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
             size="sm"
             onClick={confirm}
             disabled={!preview.data || moving}

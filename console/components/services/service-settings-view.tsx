@@ -32,6 +32,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { formatRelativeTime } from "@/lib/adapters"
 import { Button } from "@/components/ui/button"
+import { Segmented } from "@/components/ui/segmented"
 import { CodeEditor } from "@/components/ui/code-editor"
 import {
   Dialog,
@@ -999,35 +1000,16 @@ export function ServiceSettingsView({
                         monorepo or trigger only on matching Git tags.
                       </p>
                     </div>
-                    <fieldset
-                      aria-label="Deploy trigger type"
-                      className="inline-flex gap-0.5"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setTriggerType("push")}
-                        className={cn(
-                          "px-2.5 py-1 text-xs font-medium transition-colors",
-                          triggerType === "push"
-                            ? "bg-muted font-semibold text-foreground"
-                            : "text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        On Push
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTriggerType("tag")}
-                        className={cn(
-                          "px-2.5 py-1 text-xs font-medium transition-colors",
-                          triggerType === "tag"
-                            ? "bg-muted font-semibold text-foreground"
-                            : "text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        On Tag
-                      </button>
-                    </fieldset>
+                    <Segmented
+                      size="sm"
+                      label="Deploy trigger type"
+                      options={[
+                        { id: "push", label: "On Push" },
+                        { id: "tag", label: "On Tag" },
+                      ]}
+                      value={triggerType}
+                      onChange={setTriggerType}
+                    />
                   </div>
 
                   {triggerType === "push" ? (
@@ -1111,7 +1093,6 @@ export function ServiceSettingsView({
                   size="sm"
                   onClick={handleSaveGeneral}
                   disabled={isSavingGeneral}
-                  className="gap-2 text-xs"
                 >
                   {saveSuccess === "general" ? (
                     <>
@@ -1154,7 +1135,6 @@ export function ServiceSettingsView({
                         ? NO_INGRESS_REASON
                         : undefined
                     }
-                    className="gap-1.5 text-xs"
                   >
                     <PlusIcon className="size-3.5" />
                     <span>Add Domain</span>
@@ -1290,7 +1270,6 @@ export function ServiceSettingsView({
                             size="sm"
                             onClick={() => setAuthDomain(dom.domain)}
                             aria-label={`Password protection for ${dom.domain}`}
-                            className="gap-1.5 text-xs"
                           >
                             <KeyIcon className="size-3.5" />
                             {isProtected ? "Edit password" : "Set password"}
@@ -1298,7 +1277,7 @@ export function ServiceSettingsView({
                           <Button
                             type="button"
                             variant="ghost"
-                            size="icon-xs"
+                            size="icon-sm"
                             disabled={dom.isPrimary && domains.length === 1}
                             onClick={() => handleDeleteDomain(dom.id)}
                             className="text-muted-foreground hover:text-destructive"
@@ -1496,12 +1475,7 @@ export function ServiceSettingsView({
               )}
 
               <div className="flex items-center justify-end border-t border-border pt-4">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleSaveSpecs}
-                  className="gap-2 text-xs"
-                >
+                <Button type="button" size="sm" onClick={handleSaveSpecs}>
                   {saveSuccess === "specs" ? (
                     <>
                       <CheckIcon className="size-3.5 text-white" />
@@ -1524,32 +1498,16 @@ export function ServiceSettingsView({
               <SettingsSectionHeader
                 title="Environment Variables"
                 action={
-                  <div className="flex gap-0.5 font-mono text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setEnvMode("kv")}
-                      className={cn(
-                        "px-3 py-1 transition-colors",
-                        envMode === "kv"
-                          ? "bg-card font-semibold text-foreground"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      Key-Value
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEnvMode("raw")}
-                      className={cn(
-                        "px-3 py-1 transition-colors",
-                        envMode === "raw"
-                          ? "bg-card font-semibold text-foreground"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      Raw .env
-                    </button>
-                  </div>
+                  <Segmented
+                    size="sm"
+                    label="Editor for the variables"
+                    options={[
+                      { id: "kv", label: "Key-Value" },
+                      { id: "raw", label: "Raw .env" },
+                    ]}
+                    value={envMode}
+                    onChange={setEnvMode}
+                  />
                 }
               />
 
@@ -1584,7 +1542,7 @@ export function ServiceSettingsView({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon-xs"
+                        size="icon-sm"
                         onClick={() =>
                           setEnvVars(envVars.filter((_, i) => i !== idx))
                         }
@@ -1606,7 +1564,6 @@ export function ServiceSettingsView({
                           { key: "", value: "", isSecret: false },
                         ])
                       }
-                      className="gap-1.5 font-mono text-xs"
                     >
                       <PlusIcon className="size-3.5" />
                       <span>Add Variable</span>
@@ -1616,7 +1573,6 @@ export function ServiceSettingsView({
                       variant="outline"
                       size="sm"
                       onClick={() => setPasteOpen(true)}
-                      className="font-mono text-xs"
                     >
                       Paste .env
                     </Button>
@@ -1665,7 +1621,6 @@ export function ServiceSettingsView({
                   size="sm"
                   disabled={updateEnvMutation.isPending || isServiceDeploying}
                   onClick={handleSaveEnv}
-                  className="gap-2 text-xs"
                 >
                   {updateEnvMutation.isPending ? (
                     <>
@@ -1716,7 +1671,6 @@ export function ServiceSettingsView({
                         },
                       ])
                     }}
-                    className="gap-1.5 text-xs"
                   >
                     <PlusIcon className="size-3.5" />
                     <span>Add Volume</span>
@@ -1828,7 +1782,7 @@ export function ServiceSettingsView({
                         <Button
                           type="button"
                           variant="ghost"
-                          size="icon-xs"
+                          size="icon-sm"
                           onClick={() =>
                             setVolumes((prev) =>
                               prev.filter((_, i) => i !== idx)
@@ -1851,7 +1805,6 @@ export function ServiceSettingsView({
                   size="sm"
                   disabled={isSavingVolumes}
                   onClick={() => void handleSaveVolumes()}
-                  className="gap-2 text-xs"
                 >
                   {isSavingVolumes ? (
                     <>
@@ -1907,7 +1860,7 @@ export function ServiceSettingsView({
                         aria-invalid={Boolean(containerPortError)}
                         className="max-w-40 font-mono"
                       />
-                      <Button type="submit" size="md">
+                      <Button type="submit">
                         {saveSuccess === "container-port" ? "Saved" : "Save"}
                       </Button>
                     </div>
@@ -1958,7 +1911,7 @@ export function ServiceSettingsView({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon-xs"
+                        size="icon-sm"
                         onClick={() => handleDeletePort(idx)}
                         className="text-muted-foreground hover:text-destructive"
                       >
@@ -2034,7 +1987,7 @@ export function ServiceSettingsView({
                   </Field>
                   <Button
                     type="button"
-                    size="md"
+
                     onClick={handleAddPort}
                     className="shrink-0"
                   >
@@ -2155,7 +2108,6 @@ export function ServiceSettingsView({
                         size="sm"
                         disabled={testingHealth}
                         onClick={handleTestHealth}
-                        className="gap-1.5 font-mono text-xs"
                       >
                         <ArrowsClockwiseIcon
                           className={cn(
@@ -2187,12 +2139,7 @@ export function ServiceSettingsView({
               )}
 
               <div className="flex items-center justify-end border-t border-border pt-4">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleSaveHealth}
-                  className="gap-2 text-xs"
-                >
+                <Button type="button" size="sm" onClick={handleSaveHealth}>
                   {saveSuccess === "health" ? (
                     <>
                       <CheckIcon className="size-3.5 text-white" />
@@ -2223,7 +2170,6 @@ export function ServiceSettingsView({
                     disabled={!initialBackupConfigs}
                     onClick={handleOpenAddBackupModal}
                     variant="outline"
-                    className="gap-1.5 text-xs"
                   >
                     <PlusIcon className="size-3.5" />
                     <span>Add Backup Plan</span>
@@ -2272,7 +2218,7 @@ export function ServiceSettingsView({
                     variant="outline"
                     size="sm"
                     onClick={handleOpenAddBackupModal}
-                    className="mt-4 gap-1.5 text-xs"
+                    className="mt-4"
                   >
                     <PlusIcon className="size-3.5" />
                     <span>Create First Plan</span>
@@ -2287,13 +2233,17 @@ export function ServiceSettingsView({
                     <table className="table-bleed w-full text-left text-xs whitespace-nowrap">
                       <thead className="border-b border-border tk-label text-muted-foreground">
                         <tr>
-                          <th className="px-3 py-3 font-medium">Last run</th>
+                          <th className="hidden px-3 py-3 font-medium md:table-cell">
+                            Last run
+                          </th>
                           <th className="px-3 py-3 font-medium">Plan Name</th>
-                          <th className="px-3 py-3 font-medium">Schedule</th>
-                          <th className="px-3 py-3 font-medium">
+                          <th className="hidden px-3 py-3 font-medium sm:table-cell">
+                            Schedule
+                          </th>
+                          <th className="hidden px-3 py-3 font-medium lg:table-cell">
                             Container & Type
                           </th>
-                          <th className="px-3 py-3 font-medium">
+                          <th className="hidden px-3 py-3 font-medium md:table-cell">
                             S3 Destination
                           </th>
                           <th className="px-3 py-3 text-right font-medium">
@@ -2317,7 +2267,7 @@ export function ServiceSettingsView({
                               key={plan.id}
                               className="transition-colors hover:bg-muted/20"
                             >
-                              <td className="px-3 py-3 text-muted-foreground">
+                              <td className="hidden px-3 py-3 text-muted-foreground md:table-cell">
                                 {lastBackupRun(plan)}
                               </td>
 
@@ -2327,7 +2277,7 @@ export function ServiceSettingsView({
                                 </div>
                               </td>
 
-                              <td className="px-3 py-3 text-muted-foreground">
+                              <td className="hidden px-3 py-3 text-muted-foreground sm:table-cell">
                                 {plan.enabled ? (
                                   <>
                                     <span className="font-mono text-foreground">
@@ -2340,7 +2290,7 @@ export function ServiceSettingsView({
                                 )}
                               </td>
 
-                              <td className="px-3 py-3 font-mono text-xs">
+                              <td className="hidden px-3 py-3 font-mono text-xs lg:table-cell">
                                 <div className="flex items-center gap-1.5">
                                   <span className="max-w-[96px] truncate text-foreground">
                                     {plan.targetContainer}
@@ -2351,7 +2301,7 @@ export function ServiceSettingsView({
                                 </div>
                               </td>
 
-                              <td className="px-3 py-3 font-mono text-xs text-muted-foreground">
+                              <td className="hidden px-3 py-3 font-mono text-xs text-muted-foreground md:table-cell">
                                 <div className="flex items-center gap-1">
                                   <CloudIcon className="size-3 shrink-0 text-primary" />
                                   <span className="max-w-[96px] truncate">
@@ -2373,14 +2323,13 @@ export function ServiceSettingsView({
                                       handleTriggerBackupNow(plan.id)
                                     }
                                     title="Run Backup Now"
-                                    className="h-7 gap-1 px-2 font-mono text-xs"
                                   >
                                     {triggeringBackupId === plan.id ? (
-                                      <CircleNotchIcon className="size-3 animate-spin" />
+                                      <CircleNotchIcon className="size-3.5 animate-spin" />
                                     ) : (
                                       <PlayIcon
                                         weight="fill"
-                                        className="size-3"
+                                        className="size-3.5"
                                       />
                                     )}
                                     <span>
@@ -2393,28 +2342,27 @@ export function ServiceSettingsView({
                                   <Button
                                     type="button"
                                     variant="ghost"
-                                    size="sm"
+                                    size="icon-sm"
                                     onClick={() =>
                                       handleOpenEditBackupModal(plan)
                                     }
                                     title="Edit Configuration"
-                                    className="h-7 w-7 p-0"
                                   >
-                                    <PencilSimpleIcon className="size-3 text-muted-foreground" />
+                                    <PencilSimpleIcon className="size-3.5 text-muted-foreground" />
                                   </Button>
 
                                   <Button
                                     type="button"
                                     variant="ghost"
-                                    size="sm"
+                                    size="icon-sm"
                                     disabled={backupSaving}
                                     onClick={() =>
                                       handleRemoveBackupPlan(plan.id)
                                     }
                                     title="Delete Plan"
-                                    className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                   >
-                                    <TrashIcon className="size-3" />
+                                    <TrashIcon className="size-3.5" />
                                   </Button>
                                 </div>
                               </td>
@@ -2454,7 +2402,6 @@ export function ServiceSettingsView({
                     variant="outline"
                     size="sm"
                     onClick={() => setMoveDialogOpen(true)}
-                    className="text-xs"
                   >
                     Move service
                   </Button>
@@ -2476,7 +2423,6 @@ export function ServiceSettingsView({
                       variant="outline"
                       size="sm"
                       onClick={() => setMoveNodeDialogOpen(true)}
-                      className="text-xs"
                     >
                       Move to node
                     </Button>
@@ -2498,7 +2444,6 @@ export function ServiceSettingsView({
                     variant="destructive"
                     size="sm"
                     onClick={() => setDeleteDialogOpen(true)}
-                    className="text-xs"
                   >
                     Delete Service
                   </Button>
@@ -2799,16 +2744,7 @@ export function ServiceSettingsView({
             </div>
 
             <DialogFooter className="gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setAddDomainDialogOpen(false)}
-                className="text-xs"
-              >
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" className="gap-1.5 text-xs">
+              <Button type="submit" size="sm">
                 <PlusIcon className="size-3.5" />
                 <span>Add Domain</span>
               </Button>
@@ -3088,21 +3024,7 @@ export function ServiceSettingsView({
               )}
 
               <DialogFooter className="gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setBackupModalOpen(false)}
-                  className="text-xs"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={backupSaving}
-                  className="text-xs"
-                >
+                <Button type="submit" size="sm" disabled={backupSaving}>
                   {backupSaving ? "Saving..." : "Save Backup Plan"}
                 </Button>
               </DialogFooter>

@@ -3,7 +3,7 @@
 import * as React from "react"
 import { PulseIcon } from "@phosphor-icons/react"
 
-import { Button } from "@/components/ui/button"
+import { Segmented } from "@/components/ui/segmented"
 import { ClusterNode } from "@/types/platform"
 import { useNodeMetrics } from "@/hooks/use-nodes"
 import {
@@ -15,7 +15,6 @@ import {
   buildSmoothChartLine,
   getChartCoordinates,
 } from "@/lib/chart"
-import { cn } from "@/lib/utils"
 
 const TIME_RANGES = ["15m", "1h", "6h", "24h"] as const
 export type TimeRange = (typeof TIME_RANGES)[number]
@@ -28,26 +27,13 @@ export function TimeRangePicker({
   onChange: (range: TimeRange) => void
 }) {
   return (
-    <fieldset className="flex items-center" aria-label="Time range">
-      {TIME_RANGES.map((range) => (
-        <Button
-          key={range}
-          type="button"
-          variant="ghost"
-          size="xs"
-          aria-pressed={range === value}
-          onClick={() => onChange(range)}
-          className={cn(
-            "font-mono",
-            range === value
-              ? "font-semibold text-foreground"
-              : "text-muted-foreground"
-          )}
-        >
-          {range}
-        </Button>
-      ))}
-    </fieldset>
+    <Segmented
+      size="sm"
+      label="Time range"
+      options={TIME_RANGES.map((range) => ({ id: range, label: range }))}
+      value={value}
+      onChange={onChange}
+    />
   )
 }
 

@@ -116,21 +116,21 @@ export function CodeEditor({
           {showCopy && (
             <Button
               type="button"
-              size="xs"
+              size="sm"
               variant="outline"
               onClick={handleCopy}
-              className="h-7 gap-1.5 px-2.5 text-xs"
+
               title={copied ? "Copied content" : "Copy content"}
               aria-label={copied ? "Copied content" : "Copy content"}
             >
               {copied ? (
                 <>
-                  <CheckIcon className="size-3 text-emerald-500" />
+                  <CheckIcon className="size-3.5 text-emerald-500" />
                   <span>Copied</span>
                 </>
               ) : (
                 <>
-                  <CopyIcon className="size-3 text-muted-foreground" />
+                  <CopyIcon className="size-3.5 text-muted-foreground" />
                   <span>Copy</span>
                 </>
               )}
@@ -138,20 +138,15 @@ export function CodeEditor({
           )}
 
           {showSave && onSave && (
-            <Button
-              type="button"
-              size="xs"
-              onClick={onSave}
-              className="h-7 gap-1.5 px-2.5 text-xs"
-            >
+            <Button type="button" size="sm" onClick={onSave}>
               {isSaved ? (
                 <>
-                  <CheckIcon className="size-3 text-emerald-500" />
+                  <CheckIcon className="size-3.5 text-emerald-500" />
                   <span>Saved</span>
                 </>
               ) : (
                 <>
-                  <FloppyDiskIcon className="size-3" />
+                  <FloppyDiskIcon className="size-3.5" />
                   <span>Save</span>
                 </>
               )}

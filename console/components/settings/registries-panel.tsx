@@ -134,7 +134,6 @@ export function RegistriesPanel() {
                 variant="outline"
                 size="sm"
                 onClick={handleOpenAdd}
-                className="gap-1.5 text-xs"
               >
                 <PlusIcon className="size-3.5" />
                 <span>Connect Registry</span>
@@ -169,7 +168,7 @@ export function RegistriesPanel() {
                 variant="outline"
                 size="sm"
                 onClick={handleOpenAdd}
-                className="mt-2 gap-1.5 text-xs"
+                className="mt-2"
               >
                 <PlusIcon className="size-3.5" />
                 <span>Connect your first registry</span>
@@ -193,9 +192,9 @@ export function RegistriesPanel() {
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon"
+                        size="icon-sm"
                         onClick={() => setRegistryToDelete(reg)}
-                        className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         title="Delete Registry"
                       >
                         <TrashIcon className="size-3.5" />
@@ -251,29 +250,32 @@ export function RegistriesPanel() {
               Quick Presets:
             </span>
             <div className="flex flex-wrap gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() =>
                   applyPreset("GitHub Container Registry", "ghcr.io")
                 }
-                className="border border-border bg-card px-2.5 py-1 text-xs transition-colors hover:border-primary hover:text-primary"
               >
                 ghcr.io (GitHub)
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => applyPreset("Docker Hub Private", "docker.io")}
-                className="border border-border bg-card px-2.5 py-1 text-xs transition-colors hover:border-primary hover:text-primary"
               >
                 docker.io (Docker Hub)
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => applyPreset("Quay.io Registry", "quay.io")}
-                className="border border-border bg-card px-2.5 py-1 text-xs transition-colors hover:border-primary hover:text-primary"
               >
                 quay.io (Red Hat)
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -376,19 +378,9 @@ export function RegistriesPanel() {
 
             <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
               <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setAddModalOpen(false)}
-                className="text-xs"
-              >
-                Cancel
-              </Button>
-              <Button
                 type="submit"
                 size="sm"
                 disabled={addRegistryMutation.isPending}
-                className="gap-1.5 text-xs"
               >
                 <CubeIcon className="size-3.5" />
                 <span>Connect Registry</span>
@@ -427,7 +419,6 @@ export function RegistriesPanel() {
               variant="outline"
               size="sm"
               onClick={closeDeleteDialog}
-              className="text-xs"
             >
               Cancel
             </Button>
@@ -442,7 +433,6 @@ export function RegistriesPanel() {
                   onSuccess: closeDeleteDialog,
                 })
               }
-              className="gap-1.5 text-xs"
             >
               <TrashIcon className="size-3.5" />
               <span>Confirm Delete</span>

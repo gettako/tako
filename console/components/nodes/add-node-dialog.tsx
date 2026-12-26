@@ -13,10 +13,8 @@ import { Button } from "@/components/ui/button"
 import { CodeHighlighter } from "@/components/ui/code-highlighter"
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -113,16 +111,15 @@ export function AddNodeDialog({
               </span>
               <Button
                 type="button"
-                size="xs"
+                size="sm"
                 variant="ghost"
                 onClick={() => void requestToken()}
                 disabled={isLoading}
-                className="h-6 gap-1 px-2 text-xs"
               >
                 {isLoading ? (
-                  <CircleNotchIcon className="size-3 animate-spin" />
+                  <CircleNotchIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <ArrowsClockwiseIcon className="size-3" />
+                  <ArrowsClockwiseIcon className="size-3.5" />
                 )}
                 <span>New token</span>
               </Button>
@@ -170,16 +167,6 @@ export function AddNodeDialog({
             </output>
           )}
         </div>
-
-        <DialogFooter>
-          <DialogClose
-            render={
-              <Button variant="outline" size="sm">
-                Close
-              </Button>
-            }
-          />
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

@@ -561,7 +561,7 @@ test("a backup plan that was not saved keeps its form", async ({ page }) => {
   await expect(
     dialog.getByText(`Could not save the backup plan: ${REASON}`)
   ).toBeVisible()
-  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await dialog.getByRole("button", { name: "Close" }).click()
   await expect(page.getByText("No backup plans configured")).toBeVisible()
 })
 
@@ -601,7 +601,7 @@ test("storage buckets that were not saved do not change the list", async ({
   await dialog.getByRole("textbox").first().fill("Renamed bucket")
   await dialog.getByRole("button", { name: "Save Bucket Changes" }).click()
   await expect(dialog.getByText(failed)).toBeVisible()
-  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await dialog.getByRole("button", { name: "Close" }).click()
   await expect(page.getByText("Renamed bucket")).toHaveCount(0)
 })
 

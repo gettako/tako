@@ -380,7 +380,7 @@ export function ProfileSecurityTab() {
                 <button
                   type="button"
                   onClick={() => setShowCurrentPassword((prev) => !prev)}
-                  className="absolute top-2.5 right-2.5 text-muted-foreground hover:text-foreground"
+                  className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground hover:text-foreground"
                   aria-label={
                     showCurrentPassword ? "Hide password" : "Show password"
                   }
@@ -423,7 +423,7 @@ export function ProfileSecurityTab() {
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((prev) => !prev)}
-                  className="absolute top-2.5 right-2.5 text-muted-foreground hover:text-foreground"
+                  className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground hover:text-foreground"
                   aria-label={
                     showNewPassword ? "Hide password" : "Show password"
                   }
@@ -518,7 +518,6 @@ export function ProfileSecurityTab() {
                 type="submit"
                 size="sm"
                 disabled={passwordStatus === "saving"}
-                className="gap-2 text-xs"
               >
                 <LockIcon className="size-3.5" />
                 <span>
@@ -680,9 +679,8 @@ export function ProfileSecurityTab() {
                   variant="outline"
                   size="sm"
                   onClick={() => changeTwoFactorModal(true)}
-                  className="gap-1.5 text-xs"
                 >
-                  <QrCodeIcon className="size-3" />
+                  <QrCodeIcon className="size-3.5" />
                   <span>View QR / Secret</span>
                 </Button>
                 <Button
@@ -690,7 +688,7 @@ export function ProfileSecurityTab() {
                   variant="outline"
                   size="sm"
                   onClick={() => setDisable2FAModalOpen(true)}
-                  className="text-xs text-destructive hover:bg-destructive/10"
+                  className="text-destructive hover:bg-destructive/10"
                 >
                   <span>Disable 2FA</span>
                 </Button>
@@ -700,9 +698,8 @@ export function ProfileSecurityTab() {
                 type="button"
                 size="sm"
                 onClick={() => changeTwoFactorModal(true)}
-                className="gap-1.5 text-xs"
               >
-                <ShieldCheckIcon className="size-3" />
+                <ShieldCheckIcon className="size-3.5" />
                 <span>Configure 2FA</span>
               </Button>
             )}
@@ -756,9 +753,8 @@ export function ProfileSecurityTab() {
               setProof(NO_PROOF)
               setAddPasskeyModalOpen(true)
             }}
-            className="gap-1.5 text-xs"
           >
-            <PlusIcon className="size-3" />
+            <PlusIcon className="size-3.5" />
             <span>Register Passkey</span>
           </Button>
         </div>
@@ -809,9 +805,9 @@ export function ProfileSecurityTab() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="xs"
+                  size="icon-sm"
                   onClick={() => setDeleteTarget(passkey)}
-                  className="size-7 p-0 text-muted-foreground hover:text-destructive"
+                  className="text-muted-foreground hover:text-destructive"
                   aria-label={`Remove passkey ${passkey.name}`}
                 >
                   <TrashIcon className="size-3.5" />
@@ -865,14 +861,6 @@ export function ProfileSecurityTab() {
               )}
               <DialogFooter className="pt-2">
                 <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => changeTwoFactorModal(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
                   type="submit"
                   size="sm"
                   disabled={isLoadingSetup || !proofComplete}
@@ -919,9 +907,9 @@ export function ProfileSecurityTab() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="xs"
+                  size="icon-sm"
                   onClick={handleCopySecret}
-                  className="size-7 p-0"
+
                   title={copiedSecret ? "Copied secret" : "Copy secret"}
                   aria-label={copiedSecret ? "Copied secret" : "Copy secret"}
                 >
@@ -984,15 +972,6 @@ export function ProfileSecurityTab() {
               )}
 
               <DialogFooter className="pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isSubmitting2FA}
-                  onClick={() => changeTwoFactorModal(false)}
-                >
-                  Close
-                </Button>
                 <Button
                   type="submit"
                   size="sm"
@@ -1157,15 +1136,6 @@ export function ProfileSecurityTab() {
             )}
 
             <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setAddPasskeyModalOpen(false)}
-                disabled={addPasskeyMutation.isPending}
-              >
-                Cancel
-              </Button>
               <Button
                 type="submit"
                 size="sm"

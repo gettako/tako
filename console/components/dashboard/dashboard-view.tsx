@@ -376,7 +376,6 @@ export function DashboardView() {
               type="button"
               variant="outline"
               onClick={() => setAddNodeOpen(true)}
-              className="h-11 gap-1.5 text-sm sm:h-9"
             >
               <span>Connect node</span>
             </Button>
@@ -384,7 +383,7 @@ export function DashboardView() {
           <Button
             type="button"
             onClick={() => setCreateProjectOpen(true)}
-            className="h-11 gap-1.5 text-sm only:col-span-2 sm:h-9"
+            className="only:col-span-2"
           >
             <span>New project</span>
           </Button>

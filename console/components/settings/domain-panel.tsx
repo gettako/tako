@@ -235,19 +235,19 @@ function DomainForm({
                 <Button
                   type="button"
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   onClick={handleVerifyDns}
                   disabled={isVerifying}
-                  className="shrink-0 gap-1.5 text-xs"
+                  className="shrink-0"
                 >
                   {isVerifying ? (
                     <>
-                      <CircleNotchIcon className="size-3 animate-spin" />
+                      <CircleNotchIcon className="size-3.5 animate-spin" />
                       <span>Verifying...</span>
                     </>
                   ) : (
                     <>
-                      <CheckCircleIcon className="size-3 text-emerald-500" />
+                      <CheckCircleIcon className="size-3.5 text-emerald-500" />
                       <span>Verify DNS & SSL</span>
                     </>
                   )}
@@ -281,7 +281,7 @@ function DomainForm({
                     <button
                       type="button"
                       onClick={handleCopyIp}
-                      className="text-muted-foreground hover:text-foreground"
+                      className="tk-hit text-muted-foreground hover:text-foreground"
                       title={copiedIp ? "Copied IP address" : "Copy IP"}
                       aria-label={
                         copiedIp ? "Copied IP address" : "Copy IP address"
@@ -369,15 +369,15 @@ function DomainForm({
             )}
 
             <div className="flex justify-end border-t border-border pt-3">
-              <Button type="submit" size="sm" className="gap-1.5 text-xs">
+              <Button type="submit" size="sm">
                 {saved ? (
                   <>
-                    <CheckIcon className="size-3 text-emerald-500" />
+                    <CheckIcon className="size-3.5 text-emerald-500" />
                     <span>Domain Settings Saved</span>
                   </>
                 ) : (
                   <>
-                    <FloppyDiskIcon className="size-3" />
+                    <FloppyDiskIcon className="size-3.5" />
                     <span>Save Domain Settings</span>
                   </>
                 )}

@@ -9,8 +9,8 @@ const inputVariants = cva(
   {
     variants: {
       size: {
-        default: "h-9 rounded-lg px-2.5 md:text-sm",
-        sm: "h-8 rounded-lg px-2.5 md:text-xs",
+        default: "h-11 rounded-lg px-2.5 sm:h-9 md:text-sm",
+        sm: "h-9 rounded-lg px-2.5 sm:h-8 md:text-xs",
         lg: "h-11 rounded-xl px-4 md:text-[15px]",
       },
     },
