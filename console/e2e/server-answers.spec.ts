@@ -88,6 +88,23 @@ test("a new email asks for the password, a new name does not", async ({
   ])
 })
 
+// #470: every refresh fetched lists that no page took from there.
+test("the dashboard does not fetch users, snapshots or passkeys", async ({
+  page,
+}) => {
+  await mockApi(page)
+  const paths: string[] = []
+  page.on("request", (request) => paths.push(new URL(request.url()).pathname))
+  const last = page.waitForResponse("**/api/v1/system/version")
+  await page.goto("/dashboard")
+  await last
+  await page.waitForLoadState("networkidle")
+  expect(paths).toContain("/api/v1/auth/sessions")
+  expect(
+    paths.filter((path) => /(users|snapshots|passkeys)$/.test(path))
+  ).toEqual([])
+})
+
 // #327: the answer names the nodes that refused.
 test("a Traefik update some nodes refused is not shown as started", async ({
   page,
@@ -458,15 +475,20 @@ test("a tab holds one event stream", async ({ page }) => {
     const stream = page.waitForRequest("**/api/v1/events/nodes")
     await page.goto(path)
     await stream
-    expect(
-      await page.evaluate(() =>
-        (window as unknown as { openStreams: () => string[] }).openStreams()
+    // Which of the two opens first is up to the timing.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window as unknown as { openStreams: () => string[] })
+            .openStreams()
+            .sort()
+        )
       )
-    ).toEqual([
-      // #414: only the live page reads the access log too.
-      ...(path === "/live" ? ["/api/v1/events/access-logs"] : []),
-      "/api/v1/events/nodes",
-    ])
+      .toEqual([
+        // #414: only the live page reads the access log too.
+        ...(path === "/live" ? ["/api/v1/events/access-logs"] : []),
+        "/api/v1/events/nodes",
+      ])
   }
 })
 

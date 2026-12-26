@@ -100,50 +100,6 @@ func deploymentPage(r *http.Request) (limit, offset int) {
 	return limit, offset
 }
 
-// mapDeploymentListRow maps a queried joined deployment row to a DeploymentResponse.
-func mapDeploymentListRow(row db.ListDeploymentsWithServiceByServiceRow) DeploymentResponse {
-	resp := mapDeploymentToResponse(db.Deployment{
-		ID:            row.ID,
-		ServiceID:     row.ServiceID,
-		CommitHash:    row.CommitHash,
-		CommitMessage: row.CommitMessage,
-		Branch:        row.Branch,
-		Author:        row.Author,
-		Status:        row.Status,
-		Url:           row.Url,
-		Steps:         row.Steps,
-		Logs:          row.Logs,
-		DurationMs:    row.DurationMs,
-		StartedAt:     row.StartedAt,
-		FinishedAt:    row.FinishedAt,
-		CreatedAt:     row.CreatedAt,
-	})
-	resp.ServiceName = row.ServiceName
-	return resp
-}
-
-// mapRecentDeploymentRow converts a recent deployments query row into a DeploymentResponse.
-func mapRecentDeploymentRow(row db.ListRecentDeploymentsRow) DeploymentResponse {
-	resp := mapDeploymentToResponse(db.Deployment{
-		ID:            row.ID,
-		ServiceID:     row.ServiceID,
-		CommitHash:    row.CommitHash,
-		CommitMessage: row.CommitMessage,
-		Branch:        row.Branch,
-		Author:        row.Author,
-		Status:        row.Status,
-		Url:           row.Url,
-		Steps:         row.Steps,
-		Logs:          row.Logs,
-		DurationMs:    row.DurationMs,
-		StartedAt:     row.StartedAt,
-		FinishedAt:    row.FinishedAt,
-		CreatedAt:     row.CreatedAt,
-	})
-	resp.ServiceName = row.ServiceName
-	return resp
-}
-
 // queryEnrichedDeployments returns deployments joined with service, project, and node metadata,
 // without their logs.
 func queryEnrichedDeployments(ctx context.Context, orch *orchestrator.Orchestrator, serviceID string, statuses []string, limit, offset int, queueOrder bool) ([]DeploymentResponse, error) {
