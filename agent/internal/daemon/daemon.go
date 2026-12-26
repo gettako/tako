@@ -474,24 +474,33 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 		log.Printf("[tako-agent] warning: heartbeat not acknowledged by master")
 		return
 	}
-	d.confirmBuild()
+	d.confirmBuild(ctx)
 }
 
 // confirmBuild leaves a note on the host that this build reached the master. The node's updater
 // waits for it before it trusts an update, and rolls back when it never comes.
-func (d *Daemon) confirmBuild() {
+func (d *Daemon) confirmBuild(ctx context.Context) {
 	if d.confirmed || d.cfg.StateFile == "" || buildinfo.Commit == "" {
 		return
 	}
-	if err := writeBuildConfirmation(filepath.Dir(d.cfg.StateFile), buildinfo.Commit); err != nil {
+	updated, err := writeBuildConfirmation(filepath.Dir(d.cfg.StateFile), buildinfo.Commit)
+	if err != nil {
 		log.Printf("[tako-agent] warning: could not record build confirmation: %v", err)
 		return
 	}
 	d.confirmed = true
+	if updated && d.dockerCli != nil {
+		if err := d.dockerCli.ProtectComposeFile(ctx); err != nil {
+			log.Printf("[tako-agent] warning: could not make docker-compose.yml private: %v", err)
+		}
+	}
 }
 
-func writeBuildConfirmation(dir, commit string) error {
-	return os.WriteFile(filepath.Join(dir, "ota-confirmed"), []byte(commit+"\n"), 0o644)
+// writeBuildConfirmation reports whether this build is another one than before.
+func writeBuildConfirmation(dir, commit string) (bool, error) {
+	path := filepath.Join(dir, "ota-confirmed")
+	before, _ := os.ReadFile(path)
+	return strings.TrimSpace(string(before)) != commit, os.WriteFile(path, []byte(commit+"\n"), 0o644)
 }
 
 // watchDockerEvents subscribes to the Docker daemon event bus to monitor container lifecycle changes.
