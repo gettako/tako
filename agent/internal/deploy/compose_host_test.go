@@ -32,6 +32,7 @@ type hostEngine struct {
 	scripts        map[string]string
 	created        []string
 	started, stops []string
+	onStop         func()
 }
 
 func newHostEngine(t *testing.T) *hostEngine {
@@ -106,6 +107,9 @@ func (h *hostEngine) ContainerStart(_ context.Context, id string, _ container.St
 
 func (h *hostEngine) ContainerStop(_ context.Context, id string, _ container.StopOptions) error {
 	h.stops = append(h.stops, id)
+	if h.onStop != nil {
+		h.onStop()
+	}
 	return nil
 }
 
