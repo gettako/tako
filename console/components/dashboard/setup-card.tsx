@@ -158,11 +158,11 @@ function StepSketch({ title, rows }: Sketch) {
           {rows.map(([Icon, label, on], index) => (
             <div
               key={label}
-              className="flex items-center gap-3 rounded-none border border-[var(--tk-sketch-ink)] bg-[var(--tk-sketch-paper)] p-2.5 text-[var(--tk-sketch-ink)]"
+              className="flex items-center gap-3 rounded-lg border border-[var(--tk-sketch-ink)] bg-[var(--tk-sketch-paper)] p-2.5 text-[var(--tk-sketch-ink)]"
             >
               <span
                 className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-none border border-[var(--tk-sketch-ink)] text-[#1d293d]",
+                  "flex size-8 shrink-0 items-center justify-center rounded-md border border-[var(--tk-sketch-ink)] text-[#1d293d]",
                   TILES[index]
                 )}
               >
@@ -319,7 +319,7 @@ export function SetupCard({
             <li key={step.id} className="-mx-2">
               {step.done ? (
                 <span className="flex min-h-9 items-center gap-2.5 px-2 text-sm text-muted-foreground">
-                  <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <span className="flex size-[18px] shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground">
                     <CheckIcon
                       weight="bold"
                       className="size-3"
@@ -339,7 +339,7 @@ export function SetupCard({
                   <>
                     <span
                       className={cn(
-                        "size-[18px] shrink-0 rounded-full border-2",
+                        "size-[18px] shrink-0 rounded-sm border-2",
                         step === next ? "border-primary" : "border-input"
                       )}
                     />

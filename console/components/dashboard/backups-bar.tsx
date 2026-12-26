@@ -54,7 +54,7 @@ export function BackupsBar() {
   return (
     <section
       aria-labelledby="backups-heading"
-      className="tk-enter flex flex-wrap items-baseline gap-x-6 gap-y-2 border border-border bg-card px-4 py-3 text-sm sm:px-5"
+      className="tk-enter flex flex-wrap items-baseline gap-x-6 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 text-sm sm:px-5"
     >
       <h2 id="backups-heading" className="font-medium text-foreground">
         Backups

@@ -33,7 +33,7 @@ export function UserAvatar({
         alt=""
         referrerPolicy="no-referrer"
         onError={() => setFailedUrl(avatarUrl ?? null)}
-        className={cn("shrink-0 rounded-full object-cover", className)}
+        className={cn("shrink-0 rounded-sm object-cover", className)}
       />
     )
   }
@@ -46,7 +46,7 @@ export function UserAvatar({
         backgroundColor: `color-mix(in oklab, hsl(${hue} 55% 50%) 22%, transparent)`,
       }}
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full font-mono font-semibold text-foreground",
+        "flex shrink-0 items-center justify-center rounded-sm font-mono font-semibold text-foreground",
         className
       )}
     >

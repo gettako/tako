@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react"
 import { motion } from "motion/react"
 
+import { NavBranch } from "@/components/layout/nav-branch"
 import { NavVersion } from "@/components/layout/nav-version"
 import { sidebarNavigationGroups } from "@/config/navigation"
 import { siteConfig } from "@/config/site"
@@ -28,7 +29,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
   return (
     <aside
       className={cn(
-        "dark tk-frame hidden h-full shrink-0 flex-col transition-[width] duration-180 ease-in-out select-none lg:flex",
+        "tk-frame hidden h-full shrink-0 flex-col border-r border-border transition-[width] duration-180 ease-in-out select-none lg:flex",
         isCollapsed ? "w-[68px]" : "w-60"
       )}
     >
@@ -64,59 +65,69 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
               <div className="mx-1 my-2 border-t border-border" />
             ) : null}
 
-            {group.items.map((item) => {
-              const active = isNavigationItemActive(pathname, item.href)
-              const badge = navBadges[item.href]
-              const Icon = item.icon
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  title={isCollapsed ? item.name : undefined}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative flex h-10 items-center rounded-xl text-sm transition-colors duration-120",
-                    isCollapsed
-                      ? "justify-center px-2.5"
-                      : "justify-between px-3",
-                    active
-                      ? "font-medium text-foreground"
-                      : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+            <div className={cn("relative space-y-1", !isCollapsed && "pl-6")}>
+              {!isCollapsed && (
+                <NavBranch
+                  index={group.items.findIndex((item) =>
+                    isNavigationItemActive(pathname, item.href)
                   )}
-                >
-                  {active && (
-                    <motion.div
-                      layoutId="sidebar-active-indicator"
-                      className="absolute inset-0 rounded-xl bg-white/15"
-                      transition={{
-                        duration: 0.18,
-                        ease: [0.2, 0, 0, 1],
-                      }}
-                    />
-                  )}
-                  <div
+                  itemHeight={40}
+                />
+              )}
+              {group.items.map((item) => {
+                const active = isNavigationItemActive(pathname, item.href)
+                const badge = navBadges[item.href]
+                const Icon = item.icon
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    title={isCollapsed ? item.name : undefined}
+                    aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative z-10 flex items-center gap-2.5",
-                      isCollapsed && "justify-center"
+                      "relative flex h-10 items-center rounded-lg text-sm transition-colors duration-120",
+                      isCollapsed
+                        ? "justify-center px-2.5"
+                        : "justify-between px-3",
+                      active
+                        ? "font-medium text-foreground"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     )}
                   >
-                    <Icon
-                      className="size-4 shrink-0"
-                      weight={active ? "duotone" : "regular"}
-                    />
-                    {!isCollapsed && <span>{item.name}</span>}
-                  </div>
-                  {!isCollapsed && badge && (
-                    <span className="relative z-10 bg-white/10 px-1.5 py-0.5 font-mono text-xs text-foreground">
-                      {badge}
-                    </span>
-                  )}
-                  {isCollapsed && badge && (
-                    <span className="sr-only">({badge})</span>
-                  )}
-                </Link>
-              )
-            })}
+                    {active && (
+                      <motion.div
+                        layoutId="sidebar-active-indicator"
+                        className="absolute inset-0 rounded-lg bg-[var(--tk-frame-active)]"
+                        transition={{
+                          duration: 0.18,
+                          ease: [0.2, 0, 0, 1],
+                        }}
+                      />
+                    )}
+                    <div
+                      className={cn(
+                        "relative z-10 flex items-center gap-2.5",
+                        isCollapsed && "justify-center"
+                      )}
+                    >
+                      <Icon
+                        className="size-4 shrink-0"
+                        weight={active ? "duotone" : "regular"}
+                      />
+                      {!isCollapsed && <span>{item.name}</span>}
+                    </div>
+                    {!isCollapsed && badge && (
+                      <span className="relative z-10 px-1.5 py-0.5 font-mono text-xs">
+                        {badge}
+                      </span>
+                    )}
+                    {isCollapsed && badge && (
+                      <span className="sr-only">({badge})</span>
+                    )}
+                  </Link>
+                )
+              })}
+            </div>
           </div>
         ))}
       </nav>
@@ -129,7 +140,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
           rel="noopener noreferrer"
           title={isCollapsed ? "Documentation (docs.gettako.dev)" : undefined}
           className={cn(
-            "flex h-9 items-center rounded-xl text-xs text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground",
+            "flex h-9 items-center rounded-xl text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
             isCollapsed ? "justify-center p-2.5" : "justify-between px-3 py-2"
           )}
         >
@@ -147,7 +158,7 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
           rel="noopener noreferrer"
           title={isCollapsed ? "Star on GitHub" : undefined}
           className={cn(
-            "flex h-9 items-center rounded-xl text-xs text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground",
+            "flex h-9 items-center rounded-xl text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
             isCollapsed ? "justify-center p-2.5" : "justify-between px-3 py-2"
           )}
         >

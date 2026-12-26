@@ -40,72 +40,82 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: 0.4375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.5625rem;
-  --radius-xl: 0.6875rem;
-  --radius-2xl: 0.9375rem;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 5%);
-  --shadow-lg:
-    0 4px 8px -4px rgb(0 0 0 / 6%), 0 16px 32px -8px rgb(0 0 0 / 16%);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 16px;
+  --shadow-sm: none;
+  --shadow-lg: 0 16px 40px -12px rgb(0 0 0 / 24%);
 }
 
-/* Colors from DESIGN.md. Slate is the frame and the primary action; status colors stay apart. */
+/* One background per theme: white, and the Night page of the brand (tokens/colors.css in
+   gettako/tako-brand). A thin line separates things. The one tint marks what is selected or pointed at.
+   A card stands like the arch of the mark, round at the top and close to square at its feet. */
 :root {
-  --tk-page: #edf0f3;
-  --tk-strip: #dfe3e8;
+  --tk-page: #ffffff;
+  --tk-strip: #ffffff;
   --tk-panel: #ffffff;
-  --tk-panel-frame: #f8fafc;
-  --tk-surface: #f4f6f9;
-  --tk-line: #dfe3e8;
-  --tk-line-strong: #cbd2db;
-  --tk-fg: #314158;
-  --tk-fg-muted: #566379;
+  --tk-panel-frame: #ffffff;
+  --tk-surface: #eef2f6;
+  --tk-primary-tint: #eef2f6;
+  --tk-line: #d6dde6;
+  --tk-fg: #1d293d;
+  --tk-fg-muted: #4f5d73;
+  --tk-brand: #c25a3c;
+  --tk-float: #ffffff;
+  --tk-chip: #ffffff;
+  --tk-line-strong: #718099;
   --tk-primary: #1d293d;
-  --tk-primary-tint: #e6eaf0;
   --tk-on-primary: #ffffff;
   --tk-ring: #1d293d;
-  --tk-ok: #2f7050;
-  --tk-warn: #8f6200;
+  --tk-ok: #26694a;
+  --tk-warn: #705b00;
   --tk-danger: #b42318;
   --tk-on-danger: #ffffff;
-  --tk-frame: #1d293d;
-  --tk-frame-glow: #45556c;
-  --tk-brand: #c25a3c;
+  --tk-frame: #ffffff;
+  --tk-frame-active: #eef2f6;
+  --tk-frame-hover: #eef2f6;
+  --tk-branch: #c25a3c;
+  --tk-arch: 20px 20px 8px 8px;
   --tk-ease: cubic-bezier(0.2, 0, 0, 1);
   --tk-dur-base: 180ms;
 }
 
 .dark {
   --tk-page: #111a2c;
-  --tk-strip: #1a2438;
-  --tk-panel: #1a2438;
-  --tk-panel-frame: #151e31;
-  --tk-surface: #253149;
+  --tk-strip: #111a2c;
+  --tk-panel: #111a2c;
+  --tk-panel-frame: #111a2c;
+  --tk-surface: #1f2a40;
+  --tk-primary-tint: #1f2a40;
   --tk-line: #2b3750;
-  --tk-line-strong: #45536d;
   --tk-fg: #f1f5f9;
   --tk-fg-muted: #a3b0c4;
-  --tk-primary: #cad5e2;
-  --tk-primary-tint: #2a3750;
-  --tk-on-primary: #0f172b;
-  --tk-ring: #cad5e2;
-  --tk-ok: #6fb592;
-  --tk-warn: #d7a550;
-  --tk-danger: #f97066;
-  --tk-on-danger: #0f172b;
-  --tk-frame: #0b1120;
-  --tk-frame-glow: #1d293d;
   --tk-brand: #e8805f;
+  --tk-float: #111a2c;
+  --tk-chip: #34435c;
+  --tk-line-strong: #74839e;
+  --tk-primary: #f1f5f9;
+  --tk-on-primary: #111a2c;
+  --tk-ring: #f1f5f9;
+  --tk-ok: #6fb592;
+  --tk-warn: #e0c25a;
+  --tk-danger: #f97066;
+  --tk-on-danger: #111a2c;
+  --tk-frame: #111a2c;
+  --tk-frame-active: #1f2a40;
+  --tk-frame-hover: #1f2a40;
+  --tk-branch: #e8805f;
 }
 
 :root,
 .dark {
-  --background: var(--tk-panel);
+  --background: var(--tk-page);
   --foreground: var(--tk-fg);
   --card: var(--tk-panel);
   --card-foreground: var(--tk-fg);
-  --popover: var(--tk-panel);
+  --popover: var(--tk-float);
   --popover-foreground: var(--tk-fg);
   --muted: var(--tk-surface);
   --muted-foreground: var(--tk-fg-muted);
@@ -121,21 +131,38 @@
   --destructive: var(--tk-danger);
   --destructive-foreground: var(--tk-on-danger);
   /* Hard-coded palette classes in shared components resolve to calm tones. */
+  --color-emerald-300: var(--tk-ok);
   --color-emerald-400: var(--tk-ok);
   --color-emerald-500: var(--tk-ok);
   --color-emerald-600: var(--tk-ok);
+  --color-emerald-700: var(--tk-ok);
+  --color-emerald-800: var(--tk-ok);
+  --color-amber-300: var(--tk-warn);
   --color-amber-400: var(--tk-warn);
   --color-amber-500: var(--tk-warn);
   --color-amber-600: var(--tk-warn);
+  --color-amber-700: var(--tk-warn);
+  --color-amber-800: var(--tk-warn);
+  --color-rose-300: var(--tk-danger);
   --color-rose-400: var(--tk-danger);
   --color-rose-500: var(--tk-danger);
+  --color-rose-600: var(--tk-danger);
+  --color-rose-700: var(--tk-danger);
+  --color-rose-800: var(--tk-danger);
+  --color-red-300: var(--tk-danger);
   --color-red-400: var(--tk-danger);
   --color-red-500: var(--tk-danger);
+  --color-red-600: var(--tk-danger);
+  --color-red-700: var(--tk-danger);
+  --color-red-800: var(--tk-danger);
   --color-sky-400: var(--tk-fg-muted);
   --color-sky-500: var(--tk-fg-muted);
   --color-blue-400: var(--tk-fg-muted);
   --color-blue-500: var(--tk-fg-muted);
   /* Anything that is not a status tone falls back to neutral. */
+  --color-slate-400: var(--tk-fg-muted);
+  --color-slate-500: var(--tk-fg-muted);
+  --color-slate-600: var(--tk-fg-muted);
   --color-purple-400: var(--tk-fg-muted);
   --color-purple-500: var(--tk-fg-muted);
   --color-purple-600: var(--tk-fg-muted);
@@ -169,33 +196,24 @@
   color: var(--tk-fg);
 }
 
-/* The slate frame around the sheet. It carries .dark for the light logo, and its own colors. */
+/* The sidebar, the mobile menu and the login panel. */
 .tk-frame {
-  --foreground: #ffffff;
-  --muted-foreground: #cad5e2;
-  --muted: rgb(255 255 255 / 10%);
-  --border: rgb(255 255 255 / 14%);
-  --primary: #ffffff;
-  --primary-foreground: #1d293d;
-  --ring: #ffffff;
-  color: var(--foreground);
+  --background: var(--tk-frame);
+  --muted: var(--tk-frame-hover);
+  background-color: var(--tk-frame);
 }
 
-.tk-frame-bg {
-  background:
-    radial-gradient(
-        120% 30% at 0% 62%,
-        color-mix(in oklab, var(--tk-frame-glow) 70%, transparent),
-        transparent
-      )
-      0 0 / 420px 100% no-repeat,
-    var(--tk-frame);
+/* The selected tab. */
+@utility tk-hold {
+  border-radius: var(--radius-lg);
+  background-color: var(--tk-primary);
 }
 
-/* The mobile menu has .dark inside a light page, and keeps the light frame there. */
-:root:not(.dark) .tk-frame {
-  --tk-frame: #1d293d;
-  --tk-frame-glow: #45556c;
+/* What is selected inside a tray: a raised chip. */
+@utility tk-chip {
+  border-radius: var(--radius-md);
+  background-color: var(--tk-chip);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 14%);
 }
 
 /* Links carry the primary color. */
@@ -260,28 +278,20 @@ a[class*="underline-offset"]:not([class*="text-destructive"]) {
 
 @layer components {
   .border.border-border:is(.bg-card, .bg-border) {
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-lg);
     overflow: clip;
   }
-  /* A panel on the page sits in a tinted frame; a panel inside another one does not. */
   :is(div, section, aside, nav, article, ul, form).border.border-border:is(
       .bg-card,
       .bg-border
-    ):not(
-      .absolute,
-      [role="menu"],
-      :is(
-          .border.border-border:is(.bg-card, .bg-border),
-          [role="dialog"],
-          [data-slot]
-        )
-        *
-    ) {
-    box-shadow:
-      0 0 0 5px var(--tk-panel-frame),
-      0 0 0 6px var(--tk-line),
-      0 4px 12px 4px rgb(0 0 0 / 5%);
+    ):not(.absolute, .border.border-border:is(.bg-card, .bg-border) *) {
+    border-radius: var(--tk-arch);
   }
+}
+
+/* The area under a line is one flat tone. */
+linearGradient stop {
+  stop-opacity: 0.1;
 }
 
 @keyframes beam-dash {
@@ -598,13 +608,13 @@ table .text-sm {
   }
 }
 
-/* The drawing beside the setup steps: square and flat, with the orange of the logo. */
+/* The drawing beside the setup steps, flat and without the rust of the logo. */
 .tk-sketch {
   --tk-sketch-ink: #1d293d;
   --tk-sketch-paper: #ffffff;
-  --tk-sketch-1: #f8d47f;
-  --tk-sketch-2: #f3a27a;
-  --tk-sketch-3: #ff7a5a;
+  --tk-sketch-1: #eef2f6;
+  --tk-sketch-2: #d6dde6;
+  --tk-sketch-3: #b6c2d2;
   background: radial-gradient(
       color-mix(in oklab, var(--tk-sketch-ink) 45%, transparent) 1px,
       transparent 1px
@@ -613,18 +623,18 @@ table .text-sm {
 }
 
 .dark .tk-sketch {
-  --tk-sketch-ink: #cad5e2;
-  --tk-sketch-paper: #1a2438;
+  --tk-sketch-ink: #f1f5f9;
+  --tk-sketch-paper: #111a2c;
 }
 
-/* Metrics side by side, with dashed lines between them at any number of columns. */
+/* Metrics side by side, cut apart by a line at any number of columns. */
 .tk-metrics {
   overflow: clip;
 }
 
 .tk-metrics > * {
   margin: -1px 0 0 -1px;
-  border: 0 dashed var(--tk-line-strong);
+  border: 0 solid var(--tk-line);
   border-width: 1px 0 0 1px;
 }
 

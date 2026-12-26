@@ -156,8 +156,8 @@ export function ServiceSettingsTabs({
                   className={cn(
                     "absolute inset-0",
                     isDanger
-                      ? "bg-destructive"
-                      : "rounded-lg bg-[var(--tk-primary-tint)]"
+                      ? "rounded-md bg-destructive"
+                      : "rounded-md bg-muted"
                   )}
                   transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />
@@ -236,8 +236,8 @@ export function ServiceSettingsTabs({
                   className={cn(
                     "absolute inset-0",
                     isDanger
-                      ? "bg-destructive"
-                      : "rounded-lg bg-[var(--tk-primary-tint)]"
+                      ? "rounded-md bg-destructive"
+                      : "rounded-md bg-muted"
                   )}
                   transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
                 />

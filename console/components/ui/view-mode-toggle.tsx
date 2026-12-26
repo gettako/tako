@@ -31,7 +31,7 @@ export function ViewModeToggle({
       role="group"
       aria-label="View mode toggle"
       className={cn(
-        "inline-flex items-center rounded-lg border border-border bg-muted p-0.5",
+        "inline-flex items-center rounded-lg bg-muted p-[3px]",
         className
       )}
     >
@@ -43,12 +43,12 @@ export function ViewModeToggle({
             key={option}
             type="button"
             size="xs"
-            variant={active ? "default" : "ghost"}
+            variant="ghost"
             onClick={() => onModeChange(option)}
             className={cn(
-              "h-7 gap-1.5 px-2.5 text-xs font-medium transition-colors",
+              "h-[30px] gap-1.5 px-2.5 text-xs font-medium transition-colors",
               active
-                ? "bg-background text-foreground hover:bg-background"
+                ? "tk-chip text-foreground hover:bg-[var(--tk-chip)] dark:hover:bg-[var(--tk-chip)]"
                 : "text-muted-foreground hover:text-foreground"
             )}
             aria-pressed={active}

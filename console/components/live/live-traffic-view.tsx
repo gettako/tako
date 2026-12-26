@@ -172,7 +172,7 @@ export function LiveTrafficView() {
   }
 
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground select-none">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[var(--tk-page)] text-foreground select-none">
       {/* Top Header Bar */}
       <header className="z-30 flex h-13 shrink-0 items-center justify-between border-b border-border bg-card/80 px-2.5 sm:h-14 sm:px-4">
         {/* Left: Back Button & Branding */}

@@ -11,6 +11,7 @@ import {
 
 import { NavVersion } from "@/components/layout/nav-version"
 import { Button } from "@/components/ui/button"
+import { NavBranch } from "@/components/layout/nav-branch"
 import { sidebarNavigationGroups } from "@/config/navigation"
 import { TakoLockup } from "@/components/ui/tako-lockup"
 import { isNavigationItemActive } from "@/lib/navigation"
@@ -40,7 +41,7 @@ export function MobileNavigation({
         onClick={onClose}
       />
 
-      <div className="dark tk-frame tk-frame-bg relative z-10 h-full w-72 overflow-y-auto p-4">
+      <div className="tk-frame relative z-10 h-full w-72 overflow-y-auto p-4">
         <div className="flex items-center justify-between border-b border-border pb-4">
           <Link
             href="/dashboard"
@@ -65,37 +66,45 @@ export function MobileNavigation({
               <div className="px-3 pb-1 tk-label text-muted-foreground">
                 {group.title}
               </div>
-              {group.items.map((item) => {
-                const active = isNavigationItemActive(pathname, item.href)
-                const badge = navBadges[item.href]
-                const Icon = item.icon
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={onClose}
-                    className={cn(
-                      "flex min-h-11 items-center justify-between rounded-xl px-3 text-sm",
-                      active
-                        ? "bg-white/15 font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                    )}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Icon
-                        className="size-4 shrink-0"
-                        weight={active ? "duotone" : "regular"}
-                      />
-                      <span>{item.name}</span>
-                    </div>
-                    {badge && (
-                      <span className="bg-white/10 px-1.5 py-0.5 font-mono text-xs text-foreground">
-                        {badge}
-                      </span>
-                    )}
-                  </Link>
-                )
-              })}
+              <div className="relative space-y-1 pl-6">
+                <NavBranch
+                  index={group.items.findIndex((item) =>
+                    isNavigationItemActive(pathname, item.href)
+                  )}
+                  itemHeight={44}
+                />
+                {group.items.map((item) => {
+                  const active = isNavigationItemActive(pathname, item.href)
+                  const badge = navBadges[item.href]
+                  const Icon = item.icon
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onClose}
+                      className={cn(
+                        "flex h-11 items-center justify-between rounded-lg px-3 text-sm",
+                        active
+                          ? "bg-[var(--tk-frame-active)] font-medium text-foreground"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      )}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Icon
+                          className="size-4 shrink-0"
+                          weight={active ? "duotone" : "regular"}
+                        />
+                        <span>{item.name}</span>
+                      </div>
+                      {badge && (
+                        <span className="px-1.5 py-0.5 font-mono text-xs">
+                          {badge}
+                        </span>
+                      )}
+                    </Link>
+                  )
+                })}
+              </div>
             </div>
           ))}
 

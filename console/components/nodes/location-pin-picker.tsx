@@ -34,7 +34,7 @@ export function LocationPinPicker({
           backgroundColor: "transparent",
         })
       )}`
-    return { light: svg("#47556960"), dark: svg("#FFFFFF35") }
+    return { light: svg("#4f5d7360"), dark: svg("#FFFFFF35") }
   }, [])
 
   const pick = (clientX: number, clientY: number) => {
