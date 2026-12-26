@@ -417,6 +417,37 @@ func extractSnapshotDB(archivePath, dest string) (string, error) {
 	}
 }
 
+// restoredTables come back from a snapshot, parents before their children.
+var restoredTables = []string{
+	"users",
+	"user_avatars",
+	"projects",
+	"nodes",
+	"registries",
+	"cluster_settings",
+	"pki_authority",
+	"node_retention_policies",
+	"project_env_vars",
+	"services",
+	"service_domains",
+	"domain_certificates",
+	"service_env_vars",
+	"service_ops",
+	"service_icons",
+	"service_image_checks",
+	"service_health",
+	"service_health_clock",
+	"service_oom_events",
+	"service_volume_backup_configs",
+	"service_volume_backups",
+	"service_backups",
+	"cron_jobs",
+	"cron_job_runs",
+	"deployments",
+	"node_metrics",
+	"audit_logs",
+}
+
 // ExecuteRestore extracts the snapshot archive and applies its state to the control plane. A
 // database that differs from the recorded checksum is refused before anything changes.
 // When the archive is missing locally and an S3/R2 bucket is configured, it downloads it from S3 first.
@@ -501,33 +532,16 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 	if _, err := tx.ExecContext(ctx, "CREATE TEMP TABLE kept_passkeys AS SELECT * FROM main.user_passkeys"); err != nil {
 		return nil, fmt.Errorf("failed to keep the passkeys: %w", err)
 	}
-
-	// Delete in child-to-parent reverse dependency order to respect foreign key constraints
-	deleteTables := []string{
-		"service_backups",
-		"service_volume_backups",
-		"service_volume_backup_configs",
-		"cron_job_runs",
-		"cron_jobs",
-		"deployments",
-		"service_domains",
-		"service_env_vars",
-		"service_ops",
-		"services",
-		"project_env_vars",
-		"node_retention_policies",
-		"node_metrics",
-		"enrollment_tokens",
-		"pki_authority",
-		"cluster_settings",
-		"registries",
-		"nodes",
-		"projects",
-		"users",
-		"audit_logs",
+	restoreNodes, err := keepNodes(ctx, tx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to keep the nodes: %w", err)
 	}
 
-	for _, table := range deleteTables {
+	// Children before their parents, for the foreign keys. Enrollment tokens are cleared and stay out:
+	// one that was spent after the snapshot would work again.
+	cleared := append(slices.Clone(restoredTables), "enrollment_tokens")
+	slices.Reverse(cleared)
+	for _, table := range cleared {
 		if !sqliteTableExists(ctx, tx, "main", table) {
 			continue
 		}
@@ -536,33 +550,9 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		}
 	}
 
-	// Populate in parent-to-child forward dependency order using column intersection so
-	// snapshots from older/newer schemas restore cleanly with schema DEFAULT values. Enrollment tokens
-	// stay out: one that was spent after the snapshot would work again.
-	populateTables := []string{
-		"users",
-		"projects",
-		"nodes",
-		"registries",
-		"cluster_settings",
-		"pki_authority",
-		"node_retention_policies",
-		"project_env_vars",
-		"services",
-		"service_domains",
-		"service_env_vars",
-		"service_ops",
-		"service_volume_backup_configs",
-		"service_volume_backups",
-		"service_backups",
-		"cron_jobs",
-		"cron_job_runs",
-		"deployments",
-		"node_metrics",
-		"audit_logs",
-	}
-
-	for _, table := range populateTables {
+	// The columns that both have, so snapshots of older and newer versions restore with the defaults of
+	// this one.
+	for _, table := range restoredTables {
 		if !sqliteTableExists(ctx, tx, "main", table) || !sqliteTableExists(ctx, tx, "backup_db", table) {
 			continue
 		}
@@ -591,6 +581,9 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		}
 	}
 
+	if err := restoreNodes(); err != nil {
+		return nil, fmt.Errorf("failed to keep the nodes: %w", err)
+	}
 	if err := kept.putBack(ctx, tx); err != nil {
 		return nil, fmt.Errorf("failed to keep the current credentials: %w", err)
 	}

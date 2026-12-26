@@ -348,3 +348,114 @@ func TestADeployWaitsForAVolumeRestoreAndTheOtherWayRound(t *testing.T) {
 		t.Errorf("a restore during a deployment = %d", code)
 	}
 }
+
+// #462: the nodes went back to the certificates of the snapshot, so one that renewed since was locked
+// out, one that joined since too, and one that was removed since could connect again.
+func TestRestoreKeepsTheNodesOfThisCluster(t *testing.T) {
+	rig := newSnapshotRig(t)
+	ctx := context.Background()
+	node := func(id, serial string) {
+		rig.exec(`INSERT INTO nodes (id, name, ip_address, role, status, cert_serial) VALUES (?, ?, '10.0.0.1', 'worker', 'online', ?)`, id, id, serial)
+	}
+	node("renewed", "old")
+	node("removed", "gone-1")
+	node("emptied", "gone-2")
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, type) VALUES ('s1', 'p', 'renewed', 'a', 'a', 'app'), ('s2', 'p', 'removed', 'b', 'b', 'app')`)
+	snap, err := ExecuteSnapshot(ctx, rig.orch)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rig.exec(`UPDATE nodes SET cert_serial = 'new', cert_previous = 'old' WHERE id = 'renewed'`)
+	rig.exec(`DELETE FROM services WHERE id = 's2'`)
+	rig.exec(`DELETE FROM nodes WHERE id IN ('removed', 'emptied')`)
+	node("joined", "j")
+	restore := func() {
+		t.Helper()
+		if _, err := ExecuteRestore(ctx, rig.orch, snap.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	restore()
+
+	for id, serial := range map[string]string{"renewed": "new", "joined": "j"} {
+		if !rig.orch.VerifyNodeCert(ctx, id, serial) {
+			t.Errorf("%s is locked out", id)
+		}
+	}
+	if n := rig.text(`SELECT COUNT(*) FROM services`); n != "2" {
+		t.Errorf("%s services after the restore, want both", n)
+	}
+	// Its service needs the row, but the certificate stays revoked.
+	if status := rig.text(`SELECT status FROM nodes WHERE id = 'removed'`); status != "offline" || rig.orch.VerifyNodeCert(ctx, "removed", "gone-1") || rig.orch.VerifyNodeCert(ctx, "removed", "") {
+		t.Errorf("the removed node is %q and can connect again", status)
+	}
+	if n := rig.text(`SELECT COUNT(*) FROM nodes WHERE id = 'emptied'`); n != "0" {
+		t.Error("a removed node without services is back")
+	}
+
+	// A fresh master takes over the nodes of the snapshot, whose certificates come from its authority.
+	rig.exec(`UPDATE pki_authority SET ca_cert_pem = 'another'`)
+	restore()
+	if !rig.orch.VerifyNodeCert(ctx, "renewed", "old") || !rig.orch.VerifyNodeCert(ctx, "removed", "gone-1") || rig.text(`SELECT COUNT(*) FROM nodes WHERE id = 'joined'`) != "0" {
+		t.Error("a fresh master did not get the nodes of the snapshot")
+	}
+}
+
+// #463: six tables went with the users and services they belong to, and never came back.
+func TestRestoreBringsBackEveryTable(t *testing.T) {
+	rig := newSnapshotRig(t)
+	ctx := context.Background()
+	user := rig.text(`SELECT id FROM users LIMIT 1`)
+	rig.exec(`INSERT INTO nodes (id, name, ip_address, role, status) VALUES ('n', 'n', '10.0.0.1', 'worker', 'online')`)
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, type) VALUES ('s', 'p', 'n', 'a', 'a', 'app')`)
+	rig.exec(`INSERT INTO user_avatars (user_id, content_type, data) VALUES (?, 'image/png', x'01')`, user)
+	rig.exec(`INSERT INTO service_icons (service_id, source, content_type, data, updated_at) VALUES ('s', 'upload', 'image/png', x'02', 1)`)
+	rig.exec(`INSERT INTO service_health (service_id, state, at) VALUES ('s', 'running', 1), ('s', 'down', 2)`)
+	rig.exec(`INSERT INTO service_oom_events (id, service_id, node_id, container_name, occurred_at) VALUES ('o', 's', 'n', 'c', CURRENT_TIMESTAMP)`)
+	rig.exec(`INSERT INTO domain_certificates (domain, service_id, checked_at, notified) VALUES ('a.example.com', 's', 'x', '7')`)
+	rig.exec(`INSERT INTO service_image_checks (service_id, image, checked_at) VALUES ('s', 'nginx', 'x')`)
+	tables := []string{"user_avatars", "service_icons", "service_health", "service_oom_events", "domain_certificates", "service_image_checks"}
+	before := map[string]string{}
+	for _, table := range tables {
+		before[table] = rig.text(`SELECT COUNT(*) FROM ` + table)
+	}
+	snap, err := ExecuteSnapshot(ctx, rig.orch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ExecuteRestore(ctx, rig.orch, snap.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, table := range tables {
+		if after := rig.text(`SELECT COUNT(*) FROM ` + table); after != before[table] || after == "0" {
+			t.Errorf("%s: %s rows before, %s after", table, before[table], after)
+		}
+	}
+	if data := rig.text(`SELECT hex(data) FROM service_icons`); data != "02" {
+		t.Errorf("icon = %q", data)
+	}
+
+	// A new table has to be in the list, or here with the reason it is not.
+	left := map[string]string{
+		"goose_db_version": "belongs to the running version", "sqlite_sequence": "belongs to SQLite",
+		"user_sessions": "everyone signs in again", "enrollment_tokens": "a spent one would work again",
+		"user_passkeys": "the current ones stay", "alert_states": "the current alerts stay", "notification_failures": "the current ones stay",
+	}
+	rows, err := rig.orch.DB().Query(`SELECT name FROM sqlite_master WHERE type = 'table'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			t.Fatal(err)
+		}
+		if left[name] == "" && !slices.Contains(restoredTables, name) {
+			t.Errorf("a restore drops %s without a word", name)
+		}
+	}
+}
