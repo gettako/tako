@@ -229,7 +229,7 @@ Inter for the interface, Iosevka for hosts, hashes and logs. The heaviest weight
 
 ## Layout
 
-The sidebar is 240px, 68px collapsed, with a line on its right. Content is at most 1440px wide, except on the Live page. Below 1024px the sidebar gives way to a tab bar at the bottom. There a touch target is at least 44px and columns stack.
+The sidebar is 240px, 68px collapsed, with a line on its right. Content is at most 1440px wide, except on the Live page. Below 1024px the sidebar gives way to a tab bar at the bottom. There a main control is 44px high and columns stack.
 
 Cards are 24px apart in both directions, on every page and at every width.
 
@@ -258,18 +258,20 @@ Four things move by themselves:
 
 - **Setup card:** the first panel of the dashboard until the cluster is set up. Finished steps are crossed out, the next one is highlighted and has the only button. The drawing on the right shows what the next step switches on. Every step is read from the cluster; none is ticked by hand.
 - **Sign-in:** a dotted map on the left half, the form without a panel on the right half.
-- **Buttons:** 36px, or 32px in a toolbar. One filled button in a view, the others have a border.
-- **Fields:** an input and a select have the height of the button beside them: 36px with 14px text, 32px with 12px text in a toolbar or a table, 44px on the sign-in page. These are the sizes `default`, `sm` and `lg`; a page never sets its own height. On a phone the text is 16px, because iOS zooms in on anything smaller.
+- **Buttons:** 36px, or 32px in a toolbar, a card or a table. On a phone the main ones, tabs and filters are 44px and the rest 36px. No other size, and a page never sets its own height. One filled button in a view, the others have a border. A page header on a phone shows the main action, and a menu holds the rest.
+- **Fields:** an input and a select have the height of the button beside them: 36px with 14px text, 32px with 12px text in a toolbar or a table, 44px on the sign-in page. These are the sizes `default`, `sm` and `lg`; on a phone they grow like the buttons. On a phone the text is 16px, because iOS zooms in on anything smaller.
 - **Navigation:** the current item has the tint, a duotone icon and the rust line that leads to it. Counts sit in a small label at the end.
-- **Tabs:** a tinted tray with the open section filled in the primary color. A switch between views, such as grid and table, has a raised chip instead. No underlines.
+- **Tabs:** a tinted tray with the open section filled in the primary color. A switch between views, such as grid and table, has a raised chip instead (`Segmented`). No underlines. Tabs that do not fit fade out at the edge. The sections of the settings are one dropdown below 1024px.
 - **Metrics:** one panel with lines between the figures.
 - **Meters:** round at both ends. The load of a node turns yellow above 60% and red above 80%. Progress and steps stay neutral.
 - **Icons:** Phosphor. Regular for small icons in buttons, tables and menus; duotone for the current item in a navigation and for icons of 20px and up, such as empty views; bold for a check inside a small shape. One library, never a mix.
-- **Dialogs:** every title starts with a 16px icon, red when the action destroys something. What is always needed is visible; the rest is folded under Options, with its current values beside it. A run lists only the nodes that need a look.
+- **Dialogs:** every title starts with a 16px icon, red when the action destroys something. What is always needed is visible; the rest is folded under Options, with its current values beside it. The X closes a form, so it has no Cancel; only a question about something risky does. A run lists only the nodes that need a look.
 - **Dashboard row:** up to four node cards, the ones of the nodes page without their actions, set the height. Recent activity is exactly as tall and scrolls. Backups are one line above it.
 - **Status dot:** centered on its row, however many lines the row has.
 - **Lists of accounts:** one line each, with the name and its one action. What affects all of them is in the menu of the panel.
 - **Lists of deployments:** a status dot, a title, and a line below that starts with the status in words. The audit log has no dot: nearly every entry succeeded, so only a failure is named. Filters are one search field and one dropdown.
+- **Tables:** a small screen hides the less important columns and never scrolls sideways. A row takes at most two lines and cuts off long text.
+- **Logs:** one line an entry. On a phone the message has the full width, with its stage or time above it.
 - **Charts:** metrics that explain each other show side by side with one time range, and the pointer marks the same moment in all of them.
 - **Health:** one box for each hour and each day. A box takes the color of the worst state in it, and its tooltip says how long each state lasted.
 - **Topology:** the master on the left, the workers on the right, and the services of each node in its card, grouped by project.
@@ -277,7 +279,7 @@ Four things move by themselves:
 - **Timeline:** a dot with a halo in the status color, a line down to the next event, then title, detail and time.
 - **Toast:** says what a write did, after the server has answered. Errors stay beside their form.
 - **Tooltip:** every `title` attribute is drawn as a tooltip of the console.
-- **Search and filters:** a search field has the thin line of a card, also in the header, and so do the filters beside it. The fields of a form keep the stronger line.
+- **Search and filters:** a search field has the thin line of a card, also in the header, and so do the filters beside it. They stand in one row (`FilterBar`). On a phone the filters are behind one button that counts the active ones. The fields of a form keep the stronger line.
 - **Focus:** 1px, never a thick ring. A field darkens its border, a button gets a 1px outline just outside it. The search field inside a dropdown shows only the text cursor.
 
 ## Do's and Don'ts
