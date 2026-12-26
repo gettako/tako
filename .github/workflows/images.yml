@@ -1,0 +1,52 @@
+name: Image build
+
+# Builds the images without publishing them, so that a Dockerfile or a dependency that
+# breaks one is found in the pull request and not while a release is being made.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '*/Dockerfile'
+      - '.dockerignore'
+      - 'console/.dockerignore'
+      - 'agent/go.mod'
+      - 'agent/go.sum'
+      - 'server/go.mod'
+      - 'server/go.sum'
+      - 'api/proto/go.mod'
+      - 'console/package.json'
+      - 'console/bun.lock'
+      - 'console/next.config.ts'
+      - '.github/workflows/images.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.image }} image
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: server
+            context: .
+          - image: agent
+            context: .
+          - image: console
+            context: console
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.image }}/Dockerfile
+          push: false
