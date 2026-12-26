@@ -72,6 +72,7 @@ type Daemon struct {
 	state           State
 	containerEvents containerEventQueue
 	placeholder     *placeholder.Page
+	restoring       sync.Map // containerID -> true while a volume of it is written
 }
 
 func (d *Daemon) registerActiveDeploy(depID string, cancel context.CancelFunc) {
@@ -1103,8 +1104,10 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			}
 		}
 
-		var err error
-		if handled, cErr := deploy.ExecuteComposeAction(ctx, containerID, action); handled {
+		err := d.refuseDuringRestore(containerID, action)
+		if err != nil {
+			// said below
+		} else if handled, cErr := deploy.ExecuteComposeAction(ctx, containerID, action); handled {
 			err = cErr
 			if action == "remove" || action == "delete" {
 				dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
@@ -1169,7 +1172,17 @@ func (d *Daemon) restoreVolume(ctx context.Context, containerID string, payload 
 		return errors.New("a deploy of the service is still running, the volume was not touched")
 	}
 	defer unlock()
+	d.restoring.Store(containerID, true)
+	defer d.restoring.Delete(containerID)
 	return docker.ExecuteVolumeRestore(ctx, d.dockerCli, payload)
+}
+
+// refuseDuringRestore keeps a service from starting on a volume that is only half written.
+func (d *Daemon) refuseDuringRestore(containerID, action string) error {
+	if _, busy := d.restoring.Load(containerID); busy && (action == "start" || action == "restart") {
+		return errors.New("a volume of this service is being restored")
+	}
+	return nil
 }
 
 // executeHostReboot schedules an orderly reboot of the host machine by trying

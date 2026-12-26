@@ -339,7 +339,7 @@ func TestADeployWaitsForAVolumeRestoreAndTheOtherWayRound(t *testing.T) {
 		}
 	}
 
-	release, ok := rig.orch.HoldDeploys("busy")
+	release, ok := rig.orch.HoldService("busy")
 	if !ok {
 		t.Fatal("an idle service is not free")
 	}
@@ -458,4 +458,47 @@ func TestRestoreBringsBackEveryTable(t *testing.T) {
 			t.Errorf("a restore drops %s without a word", name)
 		}
 	}
+}
+
+// #466: a manual start wrote into a volume that was only half restored, and a manual stop was undone.
+func TestAServiceDoesNotStartOrStopDuringAVolumeRestore(t *testing.T) {
+	restoring, finish := make(chan struct{}), make(chan struct{})
+	rig, srv, actions := volumeRestoreRig(t, "healthy", nil, func() { close(restoring); <-finish })
+	service := "/api/v1/services/" + srv.ID
+	done := make(chan int, 1)
+	go func() {
+		code, _ := rig.request(http.MethodPost, service+"/volume-backups/vb/restore", "")
+		done <- code
+	}()
+	<-restoring
+	before := len(actions())
+	for _, body := range []string{`{"action":"start"}`, `{"action":"stop"}`, `{"action":"restart"}`, `{"status":"healthy"}`, `{"status":"stopped"}`} {
+		if code, answer := rig.request(http.MethodPatch, service, body); code != http.StatusConflict || !strings.Contains(answer, "being restored") {
+			t.Errorf("%s = %d %s", body, code, answer)
+		}
+	}
+	if got := actions(); len(got) != before {
+		t.Errorf("the agent got %v during the restore", got)
+	}
+	if status := rig.text(`SELECT status FROM services WHERE id = '` + srv.ID + `'`); status != "healthy" {
+		t.Errorf("status = %s", status)
+	}
+	close(finish)
+	if code := <-done; code != http.StatusOK {
+		t.Errorf("restore = %d", code)
+	}
+	if code, answer := rig.request(http.MethodPatch, service, `{"action":"restart"}`); code != http.StatusOK {
+		t.Errorf("restart after the restore = %d %s", code, answer)
+	}
+
+	// The other way round: a start on its way keeps the restore out.
+	end, ok := rig.orch.BeginManualAction(srv.ID)
+	if !ok {
+		t.Fatal("an idle service is not free")
+	}
+	if release, ok := rig.orch.HoldService(srv.ID); ok {
+		release()
+		t.Error("a restore began while the service was starting")
+	}
+	end()
 }

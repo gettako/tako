@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -139,8 +140,9 @@ func TestCronJobsAPIAndEngine(t *testing.T) {
 		if run.CronJobID != cronJobID {
 			t.Errorf("expected cronJobId %s, got %s", cronJobID, run.CronJobID)
 		}
-		if run.Status != "success" {
-			t.Errorf("expected status success, got %s", run.Status)
+		// #468: nothing ran, the node has no agent connected.
+		if run.Status != "failed" || run.ExitCode == 0 || !strings.Contains(run.Output, "is not connected to the master") {
+			t.Errorf("a run that never happened = %+v", run)
 		}
 	})
 
