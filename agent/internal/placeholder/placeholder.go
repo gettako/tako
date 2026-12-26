@@ -103,7 +103,7 @@ func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !p.hideBrand.Load() {
 		brand = `<footer>Tako</footer>`
 	}
-	mark, dot := markUndeployed, "#ff552e"
+	mark, dot := markUndeployed, "#c25a3c"
 	if state == "stopped" {
 		mark, dot = markStopped, "#a8a29e"
 	}
@@ -117,14 +117,16 @@ func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// The mark is the Tako logo (an arm that holds a server) drawn inline as a pale watermark.
-// What it holds says why the domain is empty: the arm reaches out with nothing in it while
-// nothing is deployed, and holds a grey server once the site has been stopped.
-const markArm = `<path d="M26 26V12a6 6 0 0 0-6-6H10a4 4 0 0 0-4 4" fill="none" stroke="#ffe9e1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`
+// The mark is the Tako logo (a master arch with two arms hooked into it) drawn inline as a pale
+// watermark. What hangs from the arch says why the domain is empty: the arch stands alone while
+// nothing is deployed, and the arms hang from it in grey once the site has been stopped.
+const markArch = `<path d="M8 22V12a8 8 0 0 1 16 0v10" fill="none" stroke="#f6e1da" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`
+
+const markArms = `<path d="M12 16v8a4 4 0 0 1-8 0M20 16v8a4 4 0 0 0 8 0" fill="none" stroke="#d6d3d1" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`
 
 const (
-	markUndeployed = `<svg viewBox="4 4 24 24" aria-hidden="true">` + markArm + `</svg>`
-	markStopped    = `<svg viewBox="4 4 24 24" aria-hidden="true"><rect x="4" y="12" width="16" height="16" rx="3.5" fill="#e7e5e4"/>` + markArm + `</svg>`
+	markUndeployed = `<svg viewBox="2.25 2.25 27.5 27.5" aria-hidden="true">` + markArch + `</svg>`
+	markStopped    = `<svg viewBox="2.25 2.25 27.5 27.5" aria-hidden="true">` + markArms + markArch + `</svg>`
 )
 
 // pageTemplate is white on purpose: one look, no theme switching, no scripts, nothing to click.
@@ -145,7 +147,7 @@ const pageTemplate htmlTemplate = `<!doctype html>
 <title>{{title}}</title>
 <style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;overflow:hidden;position:relative;background:#fff radial-gradient(#0000000f 1px,transparent 1.2px) 0 0/14px 14px;color:#1c1917;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-body::before{content:"";position:fixed;left:0;top:0;width:100%;height:4px;background:#ff552e}
+body::before{content:"";position:fixed;left:0;top:0;width:100%;height:4px;background:#c25a3c}
 main{box-sizing:border-box;width:100%;max-width:38rem;padding:24px;position:relative;z-index:1}
 h1{margin:0;font:500 clamp(1.25rem,5vw,1.75rem)/1.25 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 .chip{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:5px 14px 5px 11px;border:1px solid #e7e5e4;border-radius:999px;background:#fff;font-size:.875rem;color:#44403c}

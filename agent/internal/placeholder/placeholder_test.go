@@ -149,14 +149,14 @@ func TestPageIsPlainAndWhite(t *testing.T) {
 func TestWatermarkShowsTheState(t *testing.T) {
 	undeployed := getState(New(), "a.example.com", "text/html", http.MethodGet, "").Body.String()
 	stopped := getState(New(), "a.example.com", "text/html", http.MethodGet, "stopped").Body.String()
-	if strings.Contains(undeployed, "<rect") {
-		t.Error("undeployed: the arm holds no server")
+	if strings.Contains(undeployed, "M12 16v8") {
+		t.Error("undeployed: the arch stands alone, no arms hang from it")
 	}
-	if !strings.Contains(stopped, "<rect") || !strings.Contains(stopped, "#e7e5e4") {
-		t.Error("stopped: the arm holds a grey server")
+	if !strings.Contains(stopped, "M12 16v8") || !strings.Contains(stopped, "#d6d3d1") {
+		t.Error("stopped: grey arms hang from the arch")
 	}
-	if !strings.Contains(undeployed, "#ff552e") || !strings.Contains(stopped, "#a8a29e") {
-		t.Error("the status dot is orange when undeployed and grey when stopped")
+	if !strings.Contains(undeployed, "#c25a3c") || !strings.Contains(stopped, "#a8a29e") {
+		t.Error("the status dot is rust when undeployed and grey when stopped")
 	}
 	for _, body := range []string{undeployed, stopped} {
 		if strings.Contains(body, "{{") {
