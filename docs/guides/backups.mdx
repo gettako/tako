@@ -149,7 +149,8 @@ If the Tako server is running:
 
 What a restore brings back, and what not:
 
-- **Comes back:** projects, services with their variables, nodes, users with their passwords, and the other settings.
+- **Comes back:** projects, services with their variables, icons and health history, users with their passwords and pictures, and the other settings.
+- **Nodes** stay as they are now when you restore on the master they belong to. They keep their connection, also when they joined or renewed their certificate after the snapshot. A node you removed since then stays removed, unless a restored service was on it: then it is listed as offline and needs to be connected again. A fresh master takes the nodes of the snapshot.
 - **Stays as it is now:** S3, DNS, Git and notification credentials, two-factor secrets and passkeys. A snapshot does not hold them, so on a fresh server you enter them again.
 - **Ends:** every session is signed out, and enrollment tokens stop working.
 

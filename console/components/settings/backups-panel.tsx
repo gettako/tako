@@ -613,8 +613,12 @@ export function BackupsPanel() {
                 {selectedSnapshot?.filename}
               </div>
               <p className="text-xs font-medium text-destructive">
-                Projects, services, nodes, users and their passwords go back to
-                this snapshot. Later changes are lost.
+                Projects, services, users and their passwords go back to this
+                snapshot. Later changes are lost.
+              </p>
+              <p>
+                The nodes of this cluster stay as they are. A node removed since
+                then only returns, offline, when a restored service was on it.
               </p>
               <p>
                 S3, DNS, Git and notification credentials, two-factor secrets
