@@ -29,6 +29,8 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Deployments | A rollback that fails itself, and a failed deployment with auto-rollback off | #408 |
 | Deployments | Two overlapping deployments, and the stop after 15 minutes | #253 |
 | Deployments | A full disk during a build: it is reported and other services keep running | |
+| Deployments | Compose services with `./` paths after an update to a released version: the first deploy moves their data out of `/tmp`; also on the master, and with a large folder. Passed on a worker of a local cluster | #493 |
+| Deployments | The log of a build that prints colors | #496 |
 | Volumes | A volume restore whose stop or start fails | #442 |
 | Backups | The S3 objects of a bucket that was removed from the settings | #446 |
 | Databases | KeyDB and Percona | #391 |
