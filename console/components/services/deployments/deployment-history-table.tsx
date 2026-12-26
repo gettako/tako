@@ -124,7 +124,7 @@ export function DeploymentHistoryTable({
             }
             options={STATUS_OPTIONS}
             align="end"
-            triggerClassName="border-border"
+            quiet
             className="w-32 shrink-0 sm:w-36"
           />
           {onRefresh && (

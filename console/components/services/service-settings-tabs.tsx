@@ -127,6 +127,7 @@ export function ServiceSettingsTabs({
     >
       <SearchableSelect
         className="lg:hidden"
+        quiet
         aria-label="Service settings section"
         value={activeSection}
         onChange={(id) => onSelect(id as SettingsSection)}

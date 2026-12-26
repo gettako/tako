@@ -121,6 +121,7 @@ export function SettingsNav({
     <>
       <SearchableSelect
         className="lg:hidden"
+        quiet
         aria-label="Settings section"
         value={activeSection}
         onChange={(id) => onSectionChange(id as SettingsSection)}
