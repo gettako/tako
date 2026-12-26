@@ -48,6 +48,10 @@ done
 for f in server agent console; do
   compare "Alpine in $f/Dockerfile" "$(pinned "$f/Dockerfile" '^FROM alpine:([0-9.]+)')" "$alpine_latest"
 done
+images=agent/internal/docker/images.go
+compare "Go in $images" "$(pinned $images '"golang:([0-9.]+)-')" "$go_latest"
+compare "Alpine in $images" "$(pinned $images '"alpine:([0-9.]+)"')" "$alpine_latest"
+compare "Node LTS in $images" "$(pinned $images '"node:([0-9.]+)-')" "$node_latest"
 compare "Node LTS in console/Dockerfile" "$(pinned console/Dockerfile 'node:([0-9.]+)-')" "$node_latest"
 compare "Bun in console/Dockerfile" "bun-v$(pinned console/Dockerfile 'oven/bun:([0-9.]+)-')" "$(github_latest oven-sh/bun)"
 compare "Traefik in install.sh" "$(pinned install.sh 'image: traefik:(v[0-9.]+)')" "$(github_latest traefik/traefik)"

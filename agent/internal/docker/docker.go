@@ -587,14 +587,14 @@ func (c *Client) runHostHelper(ctx context.Context, helperNamePrefix string, she
 		return "", 0, fmt.Errorf("docker client not available")
 	}
 
-	imageToUse := "alpine:latest"
+	imageToUse := AlpineImage
 	if hostname, err := os.Hostname(); err == nil && hostname != "" {
 		if cInspect, err := c.cli.ContainerInspect(ctx, hostname); err == nil && cInspect.Config != nil && cInspect.Config.Image != "" {
 			imageToUse = cInspect.Config.Image
 		}
 	}
 
-	candidates := []string{imageToUse, "ghcr.io/gettako/tako-agent:latest", defaultVolumeBackupHelperImage, "alpine:latest", "alpine"}
+	candidates := []string{imageToUse, "ghcr.io/gettako/tako-agent:latest", AlpineImage}
 	var lastErr error
 	var createdID string
 
