@@ -86,6 +86,11 @@
             "pages": ["faq", "limitations", "comparison", "benchmark"]
           },
           {
+            "group": "Add-ons",
+            "icon": "puzzle-piece",
+            "pages": ["fugu"]
+          },
+          {
             "group": "API",
             "icon": "code",
             "pages": ["api-reference/overview"]

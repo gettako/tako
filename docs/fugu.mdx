@@ -1,0 +1,56 @@
+---
+title: "Fugu"
+description: "An optional web application firewall for Tako, in development."
+tag: "Experimental"
+---
+
+<Warning>
+  Fugu is in development. It has no release yet, and Tako cannot install it
+  yet.
+</Warning>
+
+Fugu checks requests before they reach your service. It stands between
+Traefik and the service, asks
+[CrowdSec AppSec](https://docs.crowdsec.net/docs/appsec/intro) about each
+request, then lets it through or blocks it.
+
+<img
+  className="block dark:hidden"
+  src="/images/fugu-light.gif"
+  alt="Animation: a visitor's request passes Traefik and Fugu, which asks CrowdSec and lets it in. An attacker's SQL injection is flagged by CrowdSec and Fugu answers 403. When Fugu is down, Traefik sends traffic around it to the service, unchecked."
+/>
+<img
+  className="hidden dark:block"
+  src="/images/fugu-dark.gif"
+  alt="Animation: a visitor's request passes Traefik and Fugu, which asks CrowdSec and lets it in. An attacker's SQL injection is flagged by CrowdSec and Fugu answers 403. When Fugu is down, Traefik sends traffic around it to the service, unchecked."
+/>
+
+## What it does
+
+- **Watches first.** A new service only logs what Fugu would have blocked,
+  until you switch it to block mode.
+- **Keeps your service up.** When Fugu or CrowdSec is down, requests go
+  through unchecked. You can choose to refuse them while Fugu is down instead.
+- **Can be corrected.** You can switch a single rule off for one path of one
+  service.
+- **Shuts out repeat attackers,** if you turn that on for a service.
+- **Logs little.** Its log never contains request bodies, query values,
+  cookies or auth headers.
+
+## Where it stands
+
+| Part | State |
+| :--- | :--- |
+| Checking, blocking and logging requests | Works in tests, not yet used with real visitors |
+| Switching rules off, and shutting out attackers | Works in tests, not yet used with real visitors |
+| Installing and setting it up in the console | Planned |
+| First release | After Tako 1.0 |
+
+## Good to know
+
+- Fugu stays optional. Tako works the same without it.
+- It does not replace updates of your application. It blocks attacks that
+  CrowdSec has a rule for, and no others.
+
+News about Fugu will be in the
+[Tako releases](https://github.com/gettako/tako/releases).
