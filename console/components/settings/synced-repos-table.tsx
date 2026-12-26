@@ -77,7 +77,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
                 aria-label="Search repositories"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-44 pr-3 pl-8 sm:w-56"
+                className="w-44 border-border pr-3 pl-8 sm:w-56"
               />
             </div>
 
