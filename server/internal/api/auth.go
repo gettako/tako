@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
+	"net/mail"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +18,7 @@ import (
 
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/security"
+	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
 )
 
@@ -141,6 +144,9 @@ type UpdateProfileRequest struct {
 	// Handle and Timezone stay as they are when left out.
 	Handle   *string `json:"handle,omitempty"`
 	Timezone *string `json:"timezone,omitempty"`
+	// Needed when the email changes, because that is what signs in.
+	Password string `json:"password,omitempty"`
+	Code     string `json:"code,omitempty"`
 }
 
 type ChangePasswordRequest struct {
@@ -314,6 +320,14 @@ func handleLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
+		// Anyone can read it in the source, so whoever comes with it may not be the owner. A change of the
+		// password after signing in would let that person keep the account (#464).
+		if store.IsPublicPassword(req.Password) {
+			log.Printf("[tako-server] refused a sign-in to %s: its password is a public default. Set a new one with: tako user reset-password %s", user.Email, user.Email)
+			RespondError(w, http.StatusForbidden, "This password is public: it was a default of Tako, so it no longer signs in. Set a new one on the server with: tako user reset-password "+user.Email)
+			return
+		}
+
 		twoFAState, twoFactorEnabled := loadUser2FA(r.Context(), orch, user.ID)
 		if twoFactorEnabled {
 			totpCode := strings.TrimSpace(req.TOTPCode)
@@ -464,6 +478,16 @@ func handleUpdateProfile(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			http.Error(w, `{"error":"No authenticated user found"}`, http.StatusNotFound)
 			return
 		}
+		emailChanged := req.Email != targetUser.Email
+		if emailChanged {
+			if addr, err := mail.ParseAddress(req.Email); err != nil || addr.Address != req.Email {
+				RespondError(w, http.StatusBadRequest, "enter a valid email address")
+				return
+			}
+			if !checkIdentity(w, r, orch, targetUser, req.Password, req.Code) {
+				return
+			}
+		}
 		// The console echoes back the avatar URL it holds. An uploaded avatar is served from
 		// our own path and lives in user_avatars, so it is never stored as the external URL.
 		storedAvatar := req.AvatarURL
@@ -493,11 +517,16 @@ func handleUpdateProfile(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
+		var changes map[string]interface{}
+		if emailChanged {
+			changes = map[string]interface{}{"emailBefore": targetUser.Email, "email": updated.Email, "sessionsRevoked": orch.RevokeOtherUserSessions(updated.ID, extractAuthToken(r))}
+		}
 		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
 			Action:     "update_profile",
 			TargetType: "user",
 			TargetID:   updated.ID,
 			TargetName: updated.Name,
+			Metadata:   changes,
 		})
 
 		twoFactorEnabled := isUser2FAEnabled(r.Context(), orch, updated.ID)
@@ -528,6 +557,11 @@ func handleChangePassword(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 		if req.CurrentPassword == "" || len(req.NewPassword) < 8 {
 			http.Error(w, `{"error":"New password must be at least 8 characters"}`, http.StatusBadRequest)
+			return
+		}
+
+		if store.IsPublicPassword(req.NewPassword) {
+			RespondError(w, http.StatusBadRequest, store.ErrPublicPassword.Error())
 			return
 		}
 
@@ -587,7 +621,15 @@ func confirmIdentity(w http.ResponseWriter, r *http.Request, orch *orchestrator.
 		Password string `json:"password"`
 		Code     string `json:"code"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Password == "" {
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		RespondError(w, http.StatusBadRequest, "enter your current password")
+		return false
+	}
+	return checkIdentity(w, r, orch, user, req.Password, req.Code)
+}
+
+func checkIdentity(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, user db.User, password, code string) bool {
+	if password == "" {
 		RespondError(w, http.StatusBadRequest, "enter your current password")
 		return false
 	}
@@ -596,13 +638,13 @@ func confirmIdentity(w http.ResponseWriter, r *http.Request, orch *orchestrator.
 		RespondError(w, http.StatusTooManyRequests, "too many failed attempts: try again later")
 		return false
 	}
-	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)) != nil {
+	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) != nil {
 		globalLoginTracker.recordFailure(key)
 		RespondError(w, http.StatusForbidden, "the current password is wrong")
 		return false
 	}
 	if st, enabled := loadUser2FA(r.Context(), orch, user.ID); enabled {
-		code := strings.TrimSpace(req.Code)
+		code = strings.TrimSpace(code)
 		if code == "" {
 			RespondError(w, http.StatusBadRequest, "enter a code from your authenticator app")
 			return false
@@ -962,6 +1004,10 @@ func handleCreateUser(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusBadRequest, unknownRoleMessage)
 			return
 		}
+		if store.IsPublicPassword(req.Password) {
+			RespondError(w, http.StatusBadRequest, store.ErrPublicPassword.Error())
+			return
+		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 		if err != nil {
 			http.Error(w, `{"error":"Failed to hash password"}`, http.StatusInternalServerError)
@@ -1161,6 +1207,10 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
+		if store.IsPublicPassword(req.Password) {
+			RespondError(w, http.StatusBadRequest, store.ErrPublicPassword.Error())
+			return
+		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 		if err != nil {
 			http.Error(w, `{"error":"Failed to hash password"}`, http.StatusInternalServerError)

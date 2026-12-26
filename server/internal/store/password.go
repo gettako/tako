@@ -23,6 +23,9 @@ func ResetUserPassword(ctx context.Context, database *sql.DB, email, password st
 	if len(password) < MinPasswordLength {
 		return 0, fmt.Errorf("password must be at least %d characters", MinPasswordLength)
 	}
+	if IsPublicPassword(password) {
+		return 0, ErrPublicPassword
+	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return 0, fmt.Errorf("hash password: %w", err)

@@ -4,6 +4,7 @@ import * as React from "react"
 import { CheckIcon, FloppyDiskIcon, UserIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
+import { NO_PROOF, ProofFields } from "@/components/profile/proof-fields"
 import { Button } from "@/components/ui/button"
 import {
   Field,
@@ -52,6 +53,8 @@ export function ProfileGeneralTab() {
   const [name, setName] = React.useState(currentUser.name)
   const [handle, setHandle] = React.useState(currentUser.handle)
   const [email, setEmail] = React.useState(currentUser.email)
+  const [proof, setProof] = React.useState(NO_PROOF)
+  const emailChanged = email.trim() !== currentUser.email
   const { errors, validate, clearError } = useZodForm(profileSchema)
 
   const [saved, setSaved] = React.useState(false)
@@ -70,11 +73,15 @@ export function ProfileGeneralTab() {
     setSaveError("")
     setIsSaving(true)
     try {
-      await updateCurrentUser({
-        name: name.trim(),
-        handle: handle.trim().replace(/^@/, ""),
-        email: email.trim(),
-      })
+      await updateCurrentUser(
+        {
+          name: name.trim(),
+          handle: handle.trim().replace(/^@/, ""),
+          email: email.trim(),
+        },
+        emailChanged ? proof : undefined
+      )
+      setProof(NO_PROOF)
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     } catch (err) {
@@ -189,6 +196,13 @@ export function ProfileGeneralTab() {
                   {errors.email}
                 </FieldError>
               </Field>
+              {emailChanged && (
+                <ProofFields
+                  proof={proof}
+                  onChange={setProof}
+                  withCode={currentUser.twoFactorEnabled}
+                />
+              )}
             </FieldGroup>
 
             {saveError && (

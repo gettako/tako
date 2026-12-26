@@ -82,7 +82,7 @@ func TestTheFirstAdminNeedsAPasswordOfItsOwn(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	for _, password := range []string{"", "admin123456"} {
+	for _, password := range []string{"", "admin123456", "password123"} {
 		if err := SeedDefaultAdmin(ctx, db, "", password); !errors.Is(err, ErrNoAdminPassword) {
 			t.Errorf("password %q: err = %v", password, err)
 		}

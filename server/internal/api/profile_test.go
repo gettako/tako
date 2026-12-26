@@ -15,7 +15,7 @@ import (
 func TestProfileFieldsArePerUser(t *testing.T) {
 	rig := newAlertRig(t)
 	for id, role := range map[string]string{"ann": "admin", "bob": "member"} {
-		user, err := rig.orch.Queries().CreateUser(context.Background(), db.CreateUserParams{ID: id, Name: id, Email: id + "@example.com", PasswordHash: "x", Role: role})
+		user, err := rig.orch.Queries().CreateUser(context.Background(), db.CreateUserParams{ID: id, Name: id, Email: id + "@example.com", PasswordHash: passkeyTestHash, Role: role})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -61,7 +61,7 @@ func TestProfileFieldsArePerUser(t *testing.T) {
 	expect("bob", "Robert", "bobby", "Asia/Tokyo")
 
 	// Refused as a whole: the address is taken.
-	if code, _ := call("bob", http.MethodPut, "/auth/profile", `{"name":"X","email":"ann@example.com","handle":"x"}`); code < 400 {
+	if code, _ := call("bob", http.MethodPut, "/auth/profile", `{"name":"X","email":"ann@example.com","handle":"x","password":"secret123"}`); code < 400 {
 		t.Fatalf("a taken address = %d", code)
 	}
 	expect("bob", "Robert", "bobby", "Asia/Tokyo")
