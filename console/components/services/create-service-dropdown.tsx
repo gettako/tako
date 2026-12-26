@@ -59,12 +59,13 @@ export function CreateServiceDropdown({
   }
 
   return (
-    <div className={cn("relative inline-flex", className)} ref={menuRef}>
+    <div className={cn("relative inline-flex gap-px", className)} ref={menuRef}>
       {/* Primary Split Button */}
       <Button
         type="button"
         size={size}
         onClick={() => handleSelect(SERVICE_TYPE.DOCKERFILE)}
+        className="rounded-r-none"
       >
         <PlusIcon className="size-3.5" />
         <span>New Service</span>
@@ -75,7 +76,7 @@ export function CreateServiceDropdown({
         type="button"
         size={size}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="border-l border-primary-foreground/20"
+        className="rounded-l-none"
         aria-label="Select service type"
         aria-expanded={isOpen}
         aria-haspopup="true"
