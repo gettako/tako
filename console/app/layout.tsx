@@ -7,7 +7,6 @@ import { Providers } from "@/app/providers"
 import { PlatformDataProvider } from "@/context/platform-data-context"
 import { ThemeProvider } from "@/components/theme-provider"
 import { siteConfig } from "@/config/site"
-import { PALETTE_SCRIPT } from "@/lib/palette"
 import { cn } from "@/lib/utils"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
@@ -44,7 +43,6 @@ export default function RootLayout({
       )}
     >
       <body>
-        <script dangerouslySetInnerHTML={{ __html: PALETTE_SCRIPT }} />
         <ThemeProvider>
           <Providers>
             <PlatformDataProvider>{children}</PlatformDataProvider>

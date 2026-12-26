@@ -34,38 +34,6 @@ colors:
     danger: "#f97066"
     on-danger: "#111a2c"
     brand: "#e8805f"
-  madako:
-    primary: "#4a2420"
-    on-primary: "#ffffff"
-    page: "#f3eee9"
-    panel: "#ffffff"
-    surface: "#e9e4df"
-    chip: "#ffffff"
-    line: "#dccfc8"
-    line-strong: "#857169"
-    text: "#2b1714"
-    text-muted: "#6b5a55"
-    ok: "#26694a"
-    warn: "#705b00"
-    danger: "#b42318"
-    on-danger: "#ffffff"
-    brand: "#c25a3c"
-  madako-dark:
-    primary: "#f4e7e1"
-    on-primary: "#2b1714"
-    page: "#2b1714"
-    panel: "#3a221d"
-    surface: "#472c26"
-    chip: "#5a3b33"
-    line: "#5a3b33"
-    line-strong: "#a08579"
-    text: "#f4e7e1"
-    text-muted: "#c9b3ab"
-    ok: "#7cc19e"
-    warn: "#e0c25a"
-    danger: "#ff8f85"
-    on-danger: "#2b1714"
-    brand: "#e8805f"
 typography:
   figure:
     fontFamily: Inter
@@ -247,19 +215,13 @@ Dials: ENERGY 2, RHYTHM 2, MOTION 1.
 
 ## Colors
 
-There are three palettes, each with a light and a dark theme. A user picks one on the profile page; the browser keeps it. Light or dark follows the system until the toggle in the header is used.
-
-- **Paper and Night:** the default. White, and the Night page of the brand, with slate for text and buttons.
-- **Cream and Madako:** the warm pair of the brand, with maroon for text and buttons. Here a card is one step lighter than the page.
-- **Slate:** the first look of the console, in the style of Midone. A dark slate frame holds a rounded sheet, panels have a tinted frame and a soft shadow, and the open tab is a raised pill. The rest of this document describes the other two.
-
-A palette is CSS only: the default is in `globals.css`, each other one in its own file in `app/themes`, and its name and preview in `lib/palette.ts`. A component never asks which palette is on. A color written in a component does not follow the palette, so use a token.
+The theme is Paper and Night: white in light, the Night page of the brand in dark, with slate for text and buttons. Light or dark follows the system until the toggle in the header is used. There is no choice of other themes.
 
 Rust belongs to the logo, the line in the navigation and the map of the sign-in page. The logo is a maroon arch with two rust arms; on dark surfaces the arch turns cream and the rust lighter. The primary color is close to the text color, so a text link is always underlined.
 
 Green, yellow and red mean ok, warning and danger, and nothing else. An operator has to see a failed service at a glance.
 
-Text pairs meet WCAG AA in every theme.
+Text pairs meet WCAG AA in light and dark.
 
 ## Typography
 
