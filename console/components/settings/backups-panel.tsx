@@ -676,7 +676,7 @@ export function BackupsPanel() {
               size="sm"
               disabled={confirmText !== "RESTORE" || isRestoring}
               onClick={handleConfirmRestore}
-              className="gap-1.5 bg-amber-600 text-xs text-white hover:bg-amber-700"
+              className="gap-1.5 bg-amber-600 text-xs text-[var(--tk-panel)] hover:bg-amber-600/90"
             >
               {isRestoring ? (
                 <>

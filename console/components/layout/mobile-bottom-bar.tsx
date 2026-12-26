@@ -24,7 +24,7 @@ export function MobileBottomBar({ onOpenMore }: { onOpenMore: () => void }) {
   return (
     <nav
       aria-label="Primary"
-      className="flex h-14 shrink-0 border-t border-border bg-background lg:hidden"
+      className="flex h-14 shrink-0 border-t border-border bg-[var(--tk-page)] lg:hidden"
     >
       {primaryItems.map((item) => {
         const active = isNavigationItemActive(pathname, item.href)
@@ -41,8 +41,8 @@ export function MobileBottomBar({ onOpenMore }: { onOpenMore: () => void }) {
           >
             <span
               className={cn(
-                "rounded-full px-3 py-0.5",
-                active && "bg-[var(--tk-primary-tint)]"
+                "px-3 py-0.5",
+                active && "tk-hold text-primary-foreground"
               )}
             >
               <Icon

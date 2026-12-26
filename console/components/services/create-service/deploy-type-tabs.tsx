@@ -54,10 +54,10 @@ export function DeployTypeTabs({ type, onChange }: DeployTypeTabsProps) {
             aria-label={tab.label}
             onClick={() => onChange(tab.type)}
             className={cn(
-              "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors sm:min-h-9 sm:flex-row sm:gap-1.5 sm:text-xs",
+              "flex min-h-11 flex-col items-center justify-center gap-1 px-2 text-xs font-medium transition-colors sm:min-h-9 sm:flex-row sm:gap-1.5 sm:text-xs",
               active
-                ? "border-input bg-card text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+                ? "tk-chip text-foreground"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             <tab.icon className="size-3.5 shrink-0" />

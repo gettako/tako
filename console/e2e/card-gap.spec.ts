@@ -10,13 +10,15 @@ import {
 const GAP = 24
 const service = `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`
 
-/** The space from each framed card to the nearest one beside it and below it. */
+/** The space from each outer card to the nearest one beside it and below it. */
 function cardGaps(page: Page) {
   return page.evaluate(() => {
-    const cards = [...document.querySelectorAll<HTMLElement>("main *")]
-      .filter((el) =>
-        getComputedStyle(el).boxShadow.includes("0px 0px 0px 5px")
-      )
+    const panel = ".border.border-border:is(.bg-card, .bg-border)"
+    const cards = [
+      ...document.querySelectorAll<HTMLElement>(
+        `main :is(div, section, aside, nav, article, ul, form)${panel}:not(.absolute, [role="menu"], :is(${panel}, [role="dialog"], [data-slot]) *)`
+      ),
+    ]
       .map((el) => el.getBoundingClientRect())
       .filter((box) => box.width > 0)
     const beside: number[] = []
@@ -104,7 +106,7 @@ for (const width of [1280, 375]) {
       .getByRole("heading", { name: "No S3 Storage Buckets Configured" })
       .locator("..")
     await page.goto("/settings#storage")
-    await expect(empty).toHaveCSS("box-shadow", /0px 0px 0px 5px/)
+    await expect(empty).toHaveCSS("border-top-width", "1px")
     await measure("no buckets")
 
     await page.route("**/api/v1/settings", (r) =>

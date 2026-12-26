@@ -441,7 +441,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   if (isDeploying || triggerDeployMutation.isPending) return
                   triggerDeployMutation.mutate()
                 }}
-                className="gap-1.5 font-mono text-xs font-semibold text-primary-foreground"
+                className="gap-1.5 font-mono text-xs font-semibold"
               >
                 <RocketLaunchIcon className="size-3.5" />
                 <span>Deploy</span>
