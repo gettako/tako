@@ -7,7 +7,38 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest partial pass: 2026-12-26, the v0.6.5 release on a fresh
+Latest partial pass: 2026-12-26, v0.6.5 on a local three-node cluster in
+Incus, updated from a source install of 2026-12-16 that predates agent
+certificates. Not a production cluster; checked through the API and on
+the nodes, not in a browser.
+
+- ✅ The database went from migration 3 to 35, the integrity check passed,
+  the project and its service stayed, and the service kept running. The
+  agent of the master enrolled by itself
+- ❌ Both workers stopped at "CA fingerprint missing", as the guide says
+  they do. Enrolling them again the way the guide describes was refused by
+  the port check, and with Traefik stopped it created a new node; the
+  service of the old node kept running but could not be deployed or moved
+  (#489). With a token bound to the node through the API and
+  `--skip-port-check` the worker came back as itself, its service healthy
+- ✅ A worker renewed its certificate by itself. For this it was given one
+  that was 80 of its 90 days old, signed by the CA of the cluster (#438)
+- ✅ The same worker restarted with the certificate from before that renewal,
+  as if the answer was lost: accepted, renewed again, and the older one
+  stopped being accepted as previous after the next restart (#438)
+- ✅ A cluster restore from a snapshot taken before the renewal: the worker
+  stayed online, also after its agent restarted, and a new deployment was
+  accepted (#462)
+- ✅ The avatar and the uploaded service icon, both deleted after the
+  snapshot, were back after the restore (#463)
+- ✅ A Traefik file with broken YAML for a worker was refused 400 naming
+  the line, and was not on the node; a valid one was written, read back and
+  deleted (#480, #255)
+- ✅ The agent of a worker was killed during a deployment and started again
+  after about 50 seconds: the deployment ended failed, the previous
+  container kept running, and the service was healthy again
+
+Previous partial pass: 2026-12-26, the v0.6.5 release on a fresh
 disposable single-node cluster, installed with the release
 `install.sh --version v0.6.5` on a clean Ubuntu 26.04 host with no
 Docker: Docker Engine 29.10.2 was installed, all four containers

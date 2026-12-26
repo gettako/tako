@@ -10,6 +10,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 
 | Last live test | Version | Where |
 |---|---|---|
+| 2026-12-26 | v0.6.5 | Local three-node cluster in Incus, updated from an install of 2026-12-16 |
 | 2026-12-26 | v0.6.5 | Fresh single-node cluster, installed with `install.sh` |
 | 2026-12-26 | `nightly+78e8efa` | Five-node cluster, updated over the air |
 
@@ -17,19 +18,13 @@ a mocked API do not count. What passed, with dates and evidence, is in
 
 | Area | What is left | Issue |
 |---|---|---|
-| Nodes | Enrolling a worker again after its state or certificate is lost | |
+| Nodes | Enrolling a worker again after its state or certificate is lost: failed on 2026-12-26, retest after the fix | #489 |
 | Nodes | Removing a worker with uninstall: the node and its routes are gone | |
-| Nodes | A node that goes offline in the middle of a deployment and comes back | |
 | Nodes | A host reboot with the current agent | |
 | Nodes | An ARM64 worker, and an IPv6-only or dual-stack host | |
-| Restore | Restoring a cluster while a worker renewed its certificate after the snapshot | #462 |
-| Restore | Avatars and uploaded service icons after a restore | #463 |
-| Certificates | A worker that renews its certificate by itself, and one that misses the answer | #438 |
 | Certificates | A site certificate close to expiry, and recovery after ACME failed | |
 | Updates | Updating a stable cluster from the console to a newer release | #130 |
 | Updates | Rolling back an update by hand | |
-| Traefik | Saving a file with broken YAML on a worker (the master passed) | #480 |
-| Traefik | Writing and deleting files on a worker | #255 |
 | Traefik | Going from `--no-traefik` to `--enable-traefik` on a live host | |
 | Deployments | A rollback that fails itself, and a failed deployment with auto-rollback off | #408 |
 | Deployments | Two overlapping deployments, and the stop after 15 minutes | #253 |
