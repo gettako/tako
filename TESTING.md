@@ -55,6 +55,11 @@ unchanged (#480; server tests only).
 Not tested live: the new look of the console in light and dark (#483,
 #485) and the lighter border of search fields and filters (#486;
 browser tests with a mocked API, and looked at from a local console).
+Not tested live: the console on a phone and a tablet (#487; browser
+tests with a mocked API at 390, 820 and 1440px only). To check on a
+real phone: the Filter button on each list, the log of a running and
+of a failed deployment, the menu beside Deploy Now, the list of
+settings sections, and Update Tako without its Cancel.
 Not tested live either, from the audit follow-up: a cluster restore
 that keeps the current nodes and brings every table back (#462,
 #463), a cron run while the node is not connected (#468; no run fell
