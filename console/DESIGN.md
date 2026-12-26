@@ -1,51 +1,70 @@
 ---
 version: alpha
 name: Tako
-description: Console for a self-hosted deploy platform, in the style of Midone. A slate frame holds one light, rounded sheet with framed white panels.
+description: Console for a self-hosted deploy platform. One background per theme, thin lines, and cards shaped like the arch of the logo.
 colors:
   primary: "#1d293d"
   on-primary: "#ffffff"
-  primary-tint: "#e6eaf0"
-  frame: "#1d293d"
-  frame-glow: "#45556c"
-  on-frame: "#cad5e2"
-  page: "#edf0f3"
+  page: "#ffffff"
   panel: "#ffffff"
-  panel-frame: "#f8fafc"
-  strip: "#dfe3e8"
-  surface: "#f4f6f9"
-  line: "#dfe3e8"
-  line-strong: "#cbd2db"
-  text: "#314158"
-  text-muted: "#566379"
-  ok: "#2f7050"
-  warn: "#8f6200"
+  surface: "#eef2f6"
+  chip: "#ffffff"
+  line: "#d6dde6"
+  line-strong: "#718099"
+  text: "#1d293d"
+  text-muted: "#4f5d73"
+  ok: "#26694a"
+  warn: "#705b00"
   danger: "#b42318"
   on-danger: "#ffffff"
   brand: "#c25a3c"
-  sketch-1: "#f8d47f"
-  sketch-2: "#f3a27a"
-  sketch-3: "#ff7a5a"
   dark:
-    primary: "#cad5e2"
-    on-primary: "#0f172b"
-    primary-tint: "#2a3750"
-    frame: "#0b1120"
-    frame-glow: "#1d293d"
-    on-frame: "#cad5e2"
+    primary: "#f1f5f9"
+    on-primary: "#111a2c"
     page: "#111a2c"
-    panel: "#1a2438"
-    panel-frame: "#151e31"
-    strip: "#1a2438"
-    surface: "#253149"
+    panel: "#111a2c"
+    surface: "#1f2a40"
+    chip: "#34435c"
     line: "#2b3750"
-    line-strong: "#45536d"
+    line-strong: "#74839e"
     text: "#f1f5f9"
     text-muted: "#a3b0c4"
     ok: "#6fb592"
-    warn: "#d7a550"
+    warn: "#e0c25a"
     danger: "#f97066"
-    on-danger: "#0f172b"
+    on-danger: "#111a2c"
+    brand: "#e8805f"
+  madako:
+    primary: "#4a2420"
+    on-primary: "#ffffff"
+    page: "#f3eee9"
+    panel: "#ffffff"
+    surface: "#e9e4df"
+    chip: "#ffffff"
+    line: "#dccfc8"
+    line-strong: "#857169"
+    text: "#2b1714"
+    text-muted: "#6b5a55"
+    ok: "#26694a"
+    warn: "#705b00"
+    danger: "#b42318"
+    on-danger: "#ffffff"
+    brand: "#c25a3c"
+  madako-dark:
+    primary: "#f4e7e1"
+    on-primary: "#2b1714"
+    page: "#2b1714"
+    panel: "#3a221d"
+    surface: "#472c26"
+    chip: "#5a3b33"
+    line: "#5a3b33"
+    line-strong: "#a08579"
+    text: "#f4e7e1"
+    text-muted: "#c9b3ab"
+    ok: "#7cc19e"
+    warn: "#e0c25a"
+    danger: "#ff8f85"
+    on-danger: "#2b1714"
     brand: "#e8805f"
 typography:
   figure:
@@ -91,10 +110,11 @@ typography:
     lineHeight: 1.44
     letterSpacing: 0px
 rounded:
-  sm: 7px
-  md: 9px
-  lg: 11px
-  xl: 15px
+  sm: 4px
+  md: 6px
+  lg: 8px
+  xl: 10px
+  card: 20px 20px 8px 8px
   full: 9999px
 spacing:
   xxs: 4px
@@ -129,58 +149,35 @@ components:
     rounded: "{rounded.md}"
     height: 36px
   sidebar:
-    textColor: "{colors.on-frame}"
-    backgroundColor: "{colors.frame}"
+    textColor: "{colors.text-muted}"
+    backgroundColor: "{colors.page}"
     width: 240px
   sidebar-dark:
-    textColor: "{colors.dark.on-frame}"
-    backgroundColor: "{colors.dark.frame}"
-  sidebar-glow:
-    textColor: "{colors.on-primary}"
-    backgroundColor: "{colors.frame-glow}"
-  sidebar-glow-dark:
-    textColor: "{colors.dark.on-frame}"
-    backgroundColor: "{colors.dark.frame-glow}"
+    textColor: "{colors.dark.text-muted}"
+    backgroundColor: "{colors.dark.page}"
   table-row:
     typography: "{typography.table}"
     textColor: "{colors.text}"
     backgroundColor: "{colors.panel}"
-  sketch-tile-1:
-    textColor: "{colors.primary}"
-    backgroundColor: "{colors.sketch-1}"
-  sketch-tile-2:
-    textColor: "{colors.primary}"
-    backgroundColor: "{colors.sketch-2}"
-  sketch-tile-3:
-    textColor: "{colors.primary}"
-    backgroundColor: "{colors.sketch-3}"
   page:
     textColor: "{colors.text-muted}"
     backgroundColor: "{colors.page}"
-    rounded: "{rounded.xl}"
   page-dark:
     textColor: "{colors.dark.text-muted}"
     backgroundColor: "{colors.dark.page}"
   panel:
     textColor: "{colors.text}"
     backgroundColor: "{colors.panel}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.card}"
   panel-dark:
     textColor: "{colors.dark.text}"
     backgroundColor: "{colors.dark.panel}"
-  panel-frame:
-    textColor: "{colors.text}"
-    backgroundColor: "{colors.panel-frame}"
-    rounded: "{rounded.xl}"
-  panel-frame-dark:
-    textColor: "{colors.dark.text}"
-    backgroundColor: "{colors.dark.panel-frame}"
   selected:
     textColor: "{colors.primary}"
-    backgroundColor: "{colors.primary-tint}"
+    backgroundColor: "{colors.surface}"
   selected-dark:
     textColor: "{colors.dark.primary}"
-    backgroundColor: "{colors.dark.primary-tint}"
+    backgroundColor: "{colors.dark.surface}"
   divider:
     backgroundColor: "{colors.line}"
     height: 1px
@@ -207,11 +204,11 @@ components:
     backgroundColor: "{colors.dark.panel}"
   tab-tray:
     textColor: "{colors.text}"
-    backgroundColor: "{colors.strip}"
+    backgroundColor: "{colors.surface}"
     rounded: "{rounded.lg}"
   tab-tray-dark:
     textColor: "{colors.dark.text}"
-    backgroundColor: "{colors.dark.strip}"
+    backgroundColor: "{colors.dark.surface}"
   hover:
     textColor: "{colors.text}"
     backgroundColor: "{colors.surface}"
@@ -240,34 +237,28 @@ components:
 
 ## Overview
 
-The look follows Midone (demo.midone-ui.com/billing), chosen by the owner, in slate instead of its navy so that the rust of the logo is the one strong color. A slate frame carries the navigation. The work happens on one light sheet with rounded corners, and panels on that sheet are white with a thin tinted frame around them.
+The console follows the Tako brand (gettako/tako-brand). Each theme has one background: the sidebar, the page and the cards share it, and a thin line sets them apart. One tint marks what is selected or pointed at. The logo is the strongest color on the screen.
 
-**Taken from Midone**
+A card stands like the arch of the mark, round at the top and close to square at its feet. In the navigation a rust line branches from the title of a group to the open page, like an arm of the mark.
 
-- The dark frame with a soft glow behind the navigation, and the sheet that floats inside it.
-- White panels with a second, tinted frame around them.
-- Pill tabs in a tinted tray, dashed lines between metrics, and a timeline with halo dots.
-- The setup card with a checklist on the left and a drawing on the right.
-- Few filled buttons, soft shadows and small, quiet labels.
-
-**Different on purpose**
-
-- Slate, not navy. Rust belongs to the logo.
-- The sign-in page has its own dotted map.
-- Status colors only for status. Midone also uses color as decoration.
-- No sample figures, faces or ratings. Everything on screen comes from the cluster.
+Status colors are only for status. No sample figures, faces or ratings: everything on screen comes from the cluster.
 
 Dials: ENERGY 2, RHYTHM 2, MOTION 1.
 
 ## Colors
 
-Slate is for the frame, the primary button, links and the selected state. It is close to the text color, so a text link is always underlined. The rust of the logo stays in the logo and the map of the sign-in page. The logo is a maroon arch with two rust arms (gettako/tako-brand); on dark surfaces the arch turns cream and the rust lighter. The setup drawing has three warm tiles of its own, used nowhere else.
+There are two palettes, each with a light and a dark theme. A user picks one on the profile page; the browser keeps it. Light or dark follows the system until the toggle in the header is used.
 
-The frame is not flat: a soft glow of a lighter slate rises from its left edge.
+- **Paper and Night:** the default. White, and the Night page of the brand, with slate for text and buttons.
+- **Cream and Madako:** the warm pair of the brand, with maroon for text and buttons. Here a card is one step lighter than the page.
+
+A new color is a token in `globals.css` with a value in all four themes. A color written in a component does not follow the palette.
+
+Rust belongs to the logo, the line in the navigation and the map of the sign-in page. The logo is a maroon arch with two rust arms; on dark surfaces the arch turns cream and the rust lighter. The primary color is close to the text color, so a text link is always underlined.
 
 Green, yellow and red mean ok, warning and danger, and nothing else. An operator has to see a failed service at a glance.
 
-Text pairs meet WCAG AA in both themes.
+Text pairs meet WCAG AA in all four themes.
 
 ## Typography
 
@@ -275,19 +266,19 @@ Inter for the interface, Iosevka for hosts, hashes and logs. The heaviest weight
 
 ## Layout
 
-The sidebar is 240px on the slate frame, 68px collapsed. Content is at most 1440px wide, except on the Live page. From 1024px the sheet floats 8px inside the frame. Below that it fills the screen, with a tab bar at the bottom. There a touch target is at least 44px and columns stack.
+The sidebar is 240px, 68px collapsed, with a line on its right. Content is at most 1440px wide, except on the Live page. Below 1024px the sidebar gives way to a tab bar at the bottom. There a touch target is at least 44px and columns stack.
 
-Cards are 24px apart in both directions, on every page and at every width. Their frames take 6px on each side, so 12px of the page shows between them.
+Cards are 24px apart in both directions, on every page and at every width.
 
 One line, from edge to edge, separates the header of a panel from its content. The buttons in the header have a border; the filled one saves or confirms. A table runs to both edges and to the bottom of its panel; its first and last cells keep the padding of the header.
 
 ## Elevation & Depth
 
-A panel has a hairline border, a 5px tinted frame and a soft shadow. A panel inside a panel has the border only. An empty, loading or error view that stands on the page is a panel like any other. Menus and dialogs use a larger shadow.
+The page is flat: a panel has a line around it and no shadow. An empty, loading or error view that stands on the page is a panel like any other. Only what floats has a shadow: menus, dialogs, and the raised chip in a tray.
 
 ## Shapes
 
-Controls 9px, panels and navigation items 11px, the frame of a panel, the sheet and dialogs 15px, chips and small labels 7px. A check in a list or a step sits in a circle. Status dots, switches and avatars are round.
+Panels and dialogs have the arch: 20px at the top, 8px at the bottom. A panel of one line, such as the backups on the dashboard, has 10px all round, because the arch makes it look like a tab. Controls and navigation items have 8px or 6px, small labels 4px. Status dots, switches and avatars are round.
 
 ## Motion
 
@@ -306,10 +297,10 @@ Four things move by themselves:
 - **Sign-in:** a dotted map on the left half, the form without a panel on the right half.
 - **Buttons:** 36px, or 32px in a toolbar. One filled button in a view, the others have a border.
 - **Fields:** an input and a select have the height of the button beside them: 36px with 14px text, 32px with 12px text in a toolbar or a table, 44px on the sign-in page. These are the sizes `default`, `sm` and `lg`; a page never sets its own height. On a phone the text is 16px, because iOS zooms in on anything smaller.
-- **Navigation:** the current item has a lighter fill and a duotone icon. Counts sit in a small label at the end.
-- **Tabs:** a tinted tray with the open section as a raised pill. No underlines.
-- **Metrics:** one panel with dashed lines between the figures.
-- **Meters:** round at both ends. The load of a node turns yellow above 60% and red above 80%. Progress and steps stay slate.
+- **Navigation:** the current item has the tint, a duotone icon and the rust line that leads to it. Counts sit in a small label at the end.
+- **Tabs:** a tinted tray with the open section filled in the primary color. A switch between views, such as grid and table, has a raised chip instead. No underlines.
+- **Metrics:** one panel with lines between the figures.
+- **Meters:** round at both ends. The load of a node turns yellow above 60% and red above 80%. Progress and steps stay neutral.
 - **Icons:** Phosphor. Regular for small icons in buttons, tables and menus; duotone for the current item in a navigation and for icons of 20px and up, such as empty views; bold for a check inside a small shape. One library, never a mix.
 - **Dialogs:** every title starts with a 16px icon, red when the action destroys something. What is always needed is visible; the rest is folded under Options, with its current values beside it. A run lists only the nodes that need a look.
 - **Dashboard row:** up to four node cards, the ones of the nodes page without their actions, set the height. Recent activity is exactly as tall and scrolls. Backups are one line above it.
@@ -332,4 +323,4 @@ Four things move by themselves:
 - Don't use em dashes in interface text.
 - Don't add a second line that repeats the first.
 - Don't draw two lines with nothing between them, such as a divider under a header and another above the first row. The same goes for a dashed box inside a panel.
-- Don't put a panel frame around a panel that is already inside one.
+- Don't add another background color to set something apart. Use a line or space.
