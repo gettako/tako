@@ -22,6 +22,8 @@ import {
   Disclosure,
   Segmented,
 } from "@/components/settings/update-dialog-parts"
+import { TraefikUpdateList } from "@/components/settings/traefik-update-list"
+import { useTraefikUpdate } from "@/hooks/use-traefik-update"
 import { channelMove, channelMoveBlocked } from "@/lib/ota"
 import {
   getChannelInfo,
@@ -84,7 +86,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     domainConfig,
     systemVersion,
     checkSystemVersion,
-    updateSystem,
   } = usePlatformData()
 
   const usersQuery = useUsers()
@@ -103,12 +104,15 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   const [isCheckingUpdate, setIsCheckingUpdate] = React.useState(false)
   const [updateCheckError, setUpdateCheckError] = React.useState("")
   const [isUpdating, setIsUpdating] = React.useState(false)
-  const [updateDone, setUpdateDone] = React.useState(false)
   const ota = useOtaRun()
   const [otaError, setOtaError] = React.useState("")
   const [otaNodeIds, setOtaNodeIds] = React.useState<string[]>([])
   const [updateTarget, setUpdateTarget] = React.useState<"all" | "traefik">(
     "all"
+  )
+  const traefik = useTraefikUpdate(
+    nodes,
+    updateModalOpen && updateTarget === "traefik"
   )
   const [channelInfo, setChannelInfo] = React.useState<ApiChannelInfo | null>(
     null
@@ -186,23 +190,15 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     }
   }
 
-  const handleStartUpdate = async () => {
-    if (updateTarget === "all") return handleStartOta()
-    setIsUpdating(true)
-    setOtaError("")
-    try {
-      await updateSystem(updateTarget)
-      setUpdateDone(true)
-      setTimeout(() => {
-        setUpdateModalOpen(false)
-        setUpdateDone(false)
-      }, 2000)
-    } catch (error) {
-      setOtaError(failureMessage("update Traefik", error))
-    } finally {
-      setIsUpdating(false)
-    }
-  }
+  const traefikLabel = traefik.running
+    ? "Updating..."
+    : traefik.rows.some((row) => row.state === "loading")
+      ? "Checking..."
+      : traefik.pending.length > 0
+        ? `Update ${count(traefik.pending.length, "node")}`
+        : traefik.rows.some((row) => row.state === "offline")
+          ? "Nothing to update"
+          : "Up to date"
 
   const lastSnapshotAt = snapshots
     .filter((snapshot) => snapshot.status === "completed")
@@ -439,7 +435,10 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             <Button
               type="button"
               size="sm"
-              onClick={() => setUpdateModalOpen(true)}
+              onClick={() => {
+                traefik.reset()
+                setUpdateModalOpen(true)
+              }}
               className="gap-1.5 text-xs"
             >
               {ota.running ? (
@@ -463,7 +462,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             <DialogDescription>
               {updateTarget === "all"
                 ? "Takes a database snapshot, then restarts one node at a time, the master last. A node that does not come back is restored and the update stops."
-                : "Restarts Traefik on every node, without checking them one at a time."}
+                : "Moves Traefik to the version this Tako uses, one node at a time, the master last. Sites on a node drop briefly while it restarts."}
             </DialogDescription>
           </DialogHeader>
 
@@ -476,8 +475,12 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                   { id: "traefik", label: "Traefik" },
                 ]}
                 value={updateTarget}
-                onChange={setUpdateTarget}
-                disabled={isUpdating}
+                onChange={(target) => {
+                  setUpdateTarget(target)
+                  setOtaError("")
+                  traefik.reset()
+                }}
+                disabled={isUpdating || traefik.running}
               />
             )}
 
@@ -604,6 +607,10 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               </>
             )}
 
+            {updateTarget === "traefik" && !ota.running && (
+              <TraefikUpdateList rows={traefik.rows} />
+            )}
+
             {ota.run && (ota.running || updateTarget === "all") && (
               <OtaProgress run={ota.run} reconnecting={ota.reconnecting} />
             )}
@@ -611,15 +618,6 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               <p role="alert" className="text-xs text-destructive">
                 {otaError}
               </p>
-            )}
-
-            {updateDone && (
-              <div className="flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-500">
-                <CheckCircleIcon className="size-4 shrink-0" />
-                <span>
-                  Update started. The master and nodes are restarting.
-                </span>
-              </div>
             )}
           </div>
 
@@ -632,44 +630,59 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               onClick={() => setUpdateModalOpen(false)}
               className="text-xs"
             >
-              {ota.running ? "Close" : "Cancel"}
+              {ota.running || updateTarget === "traefik" ? "Close" : "Cancel"}
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={
-                isUpdating ||
-                updateDone ||
-                switchBlocked ||
-                ota.running ||
-                (updateTarget === "all" && ota.unknown)
-              }
-              onClick={handleStartUpdate}
-              className="gap-1.5 text-xs"
-            >
-              {isUpdating ? (
-                <>
+            {updateTarget === "traefik" && !ota.running ? (
+              <Button
+                type="button"
+                size="sm"
+                disabled={
+                  traefik.running ||
+                  traefik.pending.length === 0 ||
+                  traefikLabel === "Checking..."
+                }
+                onClick={traefik.start}
+                className="gap-1.5 text-xs"
+              >
+                {traefik.running && (
                   <CircleNotchIcon className="size-3.5 animate-spin" />
-                  <span>Starting...</span>
-                </>
-              ) : ota.running ? (
-                <>
-                  <CircleNotchIcon className="size-3.5 animate-spin" />
-                  <span>Updating...</span>
-                </>
-              ) : (
-                <>
-                  <ArrowCircleUpIcon className="size-3.5" />
-                  <span>
-                    {switchOption
-                      ? `Move to ${switchOption.channel}`
-                      : updateTarget === "all" && otaNodeIds.length > 0
-                        ? `Update ${count(otaNodeIds.length, "node")}`
-                        : "Start Update"}
-                  </span>
-                </>
-              )}
-            </Button>
+                )}
+                <span>{traefikLabel}</span>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                disabled={
+                  isUpdating || switchBlocked || ota.running || ota.unknown
+                }
+                onClick={handleStartOta}
+                className="gap-1.5 text-xs"
+              >
+                {isUpdating ? (
+                  <>
+                    <CircleNotchIcon className="size-3.5 animate-spin" />
+                    <span>Starting...</span>
+                  </>
+                ) : ota.running ? (
+                  <>
+                    <CircleNotchIcon className="size-3.5 animate-spin" />
+                    <span>Updating...</span>
+                  </>
+                ) : (
+                  <>
+                    <ArrowCircleUpIcon className="size-3.5" />
+                    <span>
+                      {switchOption
+                        ? `Move to ${switchOption.channel}`
+                        : otaNodeIds.length > 0
+                          ? `Update ${count(otaNodeIds.length, "node")}`
+                          : "Start Update"}
+                    </span>
+                  </>
+                )}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
