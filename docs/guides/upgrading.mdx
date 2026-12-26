@@ -29,7 +29,7 @@ The installer refuses to move an installed node to the other channel; the consol
 
 ## Update from the console
 
-Open **Settings → Overview** and choose **Update Tako**. **Whole cluster** updates Tako itself, with the checks described below; **Traefik** restarts the ingress container on every node, keeping certificates and routes. A single node can also be updated with **Update node** in the menu of its card in **Nodes**.
+Open **Settings → Overview** and choose **Update Tako**. **Whole cluster** updates Tako itself, with the checks described below; **Traefik** shows its version on each node and updates only the nodes behind, one at a time with the master last, keeping certificates and routes. Keep the page open until it is done. A single node can also be updated with **Update node** in the menu of its card in **Nodes**.
 
 Running application containers keep serving while the master restarts.
 

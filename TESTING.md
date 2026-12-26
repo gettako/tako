@@ -44,6 +44,9 @@ token (#448), the installer with its secrets in `.env` (#439),
 restoring a cluster snapshot (#436, #437), an update whose snapshot
 fails (#445) and the GitHub App on two accounts (#447, #399). Server
 and agent tests and browser tests with a mocked API only for those.
+Not tested live: the Traefik version of each node in **Update Tako**, and
+an update from there with a node behind (#478; browser tests with a
+mocked API only).
 Not tested live either, from the audit follow-up: a cluster restore
 that keeps the current nodes and brings every table back (#462,
 #463), a cron run while the node is not connected (#468; no run fell
