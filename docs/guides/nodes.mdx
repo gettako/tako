@@ -48,6 +48,38 @@ This adds Traefik to the node and restarts the agent container. It does not need
 
 Uninstalling works the same as for any agent node.
 
+## Move routes from another Traefik
+
+An agent node can take over apps that run behind your own Traefik. They keep running outside Tako; only the proxy in front of them changes. Tako reads route files from `/etc/tako/traefik/dynamic`, not from `/etc/traefik` on the host, so your old files stay as they are.
+
+The apps are not reachable between steps 3 and 5. Prepare steps 1 and 2 first, and keep the old Traefik until the end: starting it again is the way back.
+
+1. Join the node with `--no-traefik`, as above. The old Traefik keeps serving.
+2. Check the names in your routes. Tako has the entrypoints `web` (80) and `websecure` (443) and the certificate resolver `letsencrypt`. A route that uses another name does not work until you change it.
+   - **Routes in files**: copy the files with the routers, services and middlewares to `/etc/tako/traefik/dynamic/`. Give a file a name that no Tako service has, because the route of a service is stored as `<service>.yml`. A service URL must use the container name, such as `http://my-app:80`.
+   - **Routes in Docker labels**: there is nothing to copy. The container needs the label `traefik.enable=true`.
+3. Stop the old Traefik.
+4. Connect every app container to the network `tako-network`. Do this after step 3: the old Traefik can lose the route of a container that is in two networks. In a Compose file, keep the networks the app already has:
+
+   ```yaml
+   services:
+     my-app:
+       networks: [default, tako-network]
+   networks:
+     tako-network:
+       external: true
+   ```
+
+5. Start Tako's Traefik:
+
+   ```bash
+   curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik
+   ```
+
+Leave `acme.json` where it is. Tako requests new certificates, which works once the domains point to this node and port `80` is open; until then a browser warns about the certificate. What is set in the old `traefik.yml` itself, such as plugins, other entrypoints and DNS challenges, does not move with the routes.
+
+These apps are not in the console. To deploy and update them with Tako, create a service for each one and remove the old route when its domain is set there.
+
 ## What a node needs
 
 - Docker (the installer sets it up) and outbound access to the master on `50051`.
