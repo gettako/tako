@@ -811,10 +811,10 @@ func handleRestoreVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 		serviceID := chi.URLParam(r, "id")
 		backupID := chi.URLParam(r, "backupId")
 
-		// A deploy or a move that starts from here on waits for the end of the restore.
-		release, held := orch.HoldDeploys(serviceID)
+		// A deploy or a move that starts from here on waits for the end of the restore, a manual start is refused.
+		release, held := orch.HoldService(serviceID)
 		if !held {
-			RespondError(w, http.StatusConflict, "a deployment or another restore of this service is running, wait for it to end")
+			RespondError(w, http.StatusConflict, "a deployment, a start or stop, or another restore of this service is running, wait for it to end")
 			return
 		}
 		defer release()

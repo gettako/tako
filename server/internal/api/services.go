@@ -1093,6 +1093,14 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				RespondError(w, http.StatusConflict, orchestrator.ErrNotDeployed.Error())
 				return
 			}
+			if req.Status != "" || req.Action != "" {
+				end, ok := orch.BeginManualAction(id)
+				if !ok {
+					RespondError(w, http.StatusConflict, "a volume of this service is being restored, wait for it to end before you start, stop or restart it")
+					return
+				}
+				defer end()
+			}
 			compose := orchestrator.IsCompose(srv)
 			if req.Ports != nil {
 				if srv.Type == "database" {

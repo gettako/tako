@@ -24,3 +24,21 @@ func TestVolumeRestoreWaitsForTheDeployOfItsService(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// #466: the master refuses this too, but forgets the restore when it restarts.
+func TestNothingStartsWhileItsVolumeIsRestored(t *testing.T) {
+	d := &Daemon{}
+	d.restoring.Store("tako-app-shop", true)
+	for _, action := range []string{"start", "restart"} {
+		if d.refuseDuringRestore("tako-app-shop", action) == nil {
+			t.Errorf("%s was let through", action)
+		}
+		if err := d.refuseDuringRestore("tako-app-other", action); err != nil {
+			t.Errorf("%s of another service: %v", action, err)
+		}
+	}
+	d.restoring.Delete("tako-app-shop")
+	if err := d.refuseDuringRestore("tako-app-shop", "start"); err != nil {
+		t.Errorf("after the restore: %v", err)
+	}
+}
