@@ -35,6 +35,8 @@ export interface FuguProStatus extends FuguProSettings {
 }
 
 export interface FuguPro {
+  /** Whether there is an image to install. */
+  available: boolean
   installed: boolean
   applying: boolean
   error: string
@@ -94,8 +96,33 @@ export const installFuguPro = () => apiPost<FuguPro>(PATH)
 export const removeFuguPro = (purge: boolean) =>
   apiDelete<FuguPro>(`${PATH}?purge=${purge}`)
 
-export const saveFuguLicence = (text: string) =>
+const saveLicence = (text: string) =>
   apiPut<FuguProStatus>(`${PATH}/api/licence`, { text })
+
+/**
+ * Only the program can check a licence, so this installs it first. When the licence is refused, a
+ * program that was not there before is removed again. What it stored earlier stays.
+ */
+export async function activateFuguPro(text: string) {
+  let pro = await getFuguPro()
+  if (pro.installed && pro.status) return saveLicence(text)
+
+  const isNew = !pro.installed
+  if (isNew) pro = await installFuguPro()
+  try {
+    while (!pro.status) {
+      if (!pro.applying && pro.error) throw new Error(pro.error)
+      await new Promise((resolve) => setTimeout(resolve, 1_000))
+      pro = await getFuguPro()
+      if (!pro.installed) throw new Error("Tako Pro was uninstalled meanwhile.")
+    }
+    return await saveLicence(text)
+  } catch (error) {
+    // Why it failed matters more than a failed removal. The page shows what is still installed.
+    if (isNew) await removeFuguPro(false).catch(() => {})
+    throw error
+  }
+}
 
 export const saveFuguProSettings = (settings: FuguProSettings) =>
   apiPut<FuguProStatus>(`${PATH}/api/settings`, settings)

@@ -9,6 +9,7 @@ import {
   GitBranchIcon,
   GlobeIcon,
   HardDriveIcon,
+  KeyIcon,
   SidebarSimpleIcon,
   SquaresFourIcon,
   UsersIcon,
@@ -27,6 +28,7 @@ export const SETTINGS_SECTION = {
   BACKUPS: "backups",
   DOMAIN: "domain",
   NOTIFICATIONS: "notifications",
+  PRO: "tako-pro",
 } as const
 
 export type SettingsSection =
@@ -112,6 +114,12 @@ export function SettingsNav({
         label: "Notifications",
         description: "Discord, Slack, Telegram",
         icon: BellIcon,
+      },
+      {
+        id: SETTINGS_SECTION.PRO,
+        label: "Tako Pro",
+        description: "Licence and reports",
+        icon: KeyIcon,
       },
     ],
     [pendingInvitesCount, bucketsCount, registriesCount]

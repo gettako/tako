@@ -31,6 +31,7 @@ import (
 const (
 	fuguProName         = "tako-fugu-pro"
 	defaultFuguProImage = "ghcr.io/gettako/fugu-pro:0.1.0"
+	fuguProPublished    = false            // whether that image can be downloaded
 	fuguProKey          = "fugu_pro"       // that it is installed, and the token
 	fuguProStateKey     = "fugu_pro_state" // what it asked to keep
 	fuguProBatch        = 2000
@@ -41,6 +42,8 @@ var ErrNoFuguPro = errors.New("Tako Pro is not installed")
 
 // FuguPro is how Tako Pro is doing.
 type FuguPro struct {
+	// Available is whether there is an image to install.
+	Available bool `json:"available"`
 	Installed bool `json:"installed"`
 	// Applying is true while it is installed or updated.
 	Applying bool   `json:"applying"`
@@ -93,7 +96,7 @@ func (o *Orchestrator) setting(ctx context.Context, key string) (string, error) 
 
 func (o *Orchestrator) FuguPro(ctx context.Context) (FuguPro, error) {
 	raw, err := o.setting(ctx, fuguProKey)
-	p := FuguPro{Installed: raw != "", Applying: o.fuguPro.busy.Load() > 0, InstallationID: o.FuguInstallationID()}
+	p := FuguPro{Available: fuguProPublished || os.Getenv("TAKO_FUGU_PRO_IMAGE") != "", Installed: raw != "", Applying: o.fuguPro.busy.Load() > 0, InstallationID: o.FuguInstallationID()}
 	if last := o.fuguPro.report.Load(); last != nil && p.Installed {
 		p.Error, p.Status = last.err, last.status
 	}

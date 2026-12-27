@@ -12,16 +12,17 @@ import { Label } from "@/components/ui/label"
 import { LoadError } from "@/components/ui/load-error"
 import { Textarea } from "@/components/ui/textarea"
 import {
+  useActivateFuguPro,
   useFuguPro,
-  useInstallFuguPro,
   useRemoveFuguPro,
-  useSaveFuguLicence,
   useSaveFuguProSettings,
   useUpdateFuguLicenceList,
 } from "@/hooks/use-fugu-pro"
+import { usePlatformData } from "@/context/platform-data-context"
 import { formatRelativeTime } from "@/lib/adapters"
 import { copyToClipboard } from "@/lib/clipboard"
 import { describeLicence, describeNodes } from "@/lib/fugu-pro"
+import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 import type { FuguPro, FuguProStatus } from "@/services/fugu-pro.service"
 
@@ -33,10 +34,11 @@ const FEATURES = [
   "One skipped rule for many services at once",
 ]
 
-export function FuguProTab() {
+export function TakoProPanel() {
   const query = useFuguPro()
-  const install = useInstallFuguPro()
+  const activate = useActivateFuguPro()
   const remove = useRemoveFuguPro()
+  const isAdmin = isAdminRole(usePlatformData().currentUser.role)
   const [uninstalling, setUninstalling] = React.useState(false)
   const pro = query.data
 
@@ -44,42 +46,38 @@ export function FuguProTab() {
     return query.error ? (
       <LoadError what="Tako Pro" query={query} />
     ) : (
-      <p className="border border-border bg-card p-5 text-xs text-muted-foreground">
-        Loading...
-      </p>
+      <p className="text-xs text-muted-foreground">Loading...</p>
     )
   }
 
-  const busy =
-    install.isPending || remove.isPending || (pro.applying && !pro.status)
-  const error = install.error?.message ?? remove.error?.message ?? pro.error
+  const { status } = pro
+  const starting = pro.installed && !status && !pro.error
+  const error = remove.error?.message ?? (activate.isPending ? "" : pro.error)
 
   return (
-    <div className="tk-enter space-y-6">
+    <div className="space-y-6">
       <section className="space-y-4 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           title="Tako Pro"
           description="Unlocks features that save work on the nodes your licence covers, without changing Tako's free features or Fugu's basic protection."
           action={
-            <Button
-              type="button"
-              size="sm"
-              variant={pro.installed ? "outline" : "default"}
-              className={cn(
-                "max-sm:min-h-11 max-sm:w-full",
-                pro.installed && "text-destructive hover:text-destructive"
-              )}
-              disabled={busy}
-              onClick={() =>
-                pro.installed ? setUninstalling(true) : install.mutate()
-              }
-            >
-              {pro.installed ? "Uninstall Tako Pro" : "Install Tako Pro"}
-            </Button>
+            isAdmin &&
+            pro.installed && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="text-destructive hover:text-destructive max-sm:min-h-11 max-sm:w-full"
+                disabled={activate.isPending || remove.isPending}
+                onClick={() => setUninstalling(true)}
+              >
+                {remove.isPending ? "Uninstalling..." : "Uninstall Tako Pro"}
+              </Button>
+            )
           }
         />
 
-        {!pro.status?.pro && (
+        {!status?.pro && (
           <ul className="space-y-2 text-sm text-foreground">
             {FEATURES.map((text) => (
               <li key={text} className="flex items-start gap-2">
@@ -93,7 +91,7 @@ export function FuguProTab() {
           </ul>
         )}
 
-        {!pro.status?.pro && (
+        {!status?.pro && (
           <p className="text-sm text-muted-foreground">
             For now all of them are for Fugu. Without Fugu, Pro mainly supports
             the project. Business adds support by a person, for Tako and Fugu.
@@ -105,51 +103,47 @@ export function FuguProTab() {
           blocklists, its Premium services or official CrowdSec support.
         </p>
 
-        {!pro.installed && (
-          <p className="text-xs text-muted-foreground">
-            Needs a licence. One container runs beside the Tako master.
+        {!pro.available && !pro.installed && (
+          <p className="text-sm text-foreground">
+            Tako Pro cannot be bought yet.{" "}
+            <a
+              href="https://docs.gettako.dev/tako-pro"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-4"
+            >
+              See what is planned
+            </a>
           </p>
         )}
 
-        {busy && (
-          <output className="flex items-center gap-2 text-sm text-foreground">
-            <CircleNotchIcon
-              aria-hidden="true"
-              className="size-3.5 animate-spin text-muted-foreground"
-            />
-            {remove.isPending ? "Uninstalling..." : "Installing..."}
-          </output>
-        )}
-
-        {error && !busy && (
+        {error && (
           <p role="alert" className="text-xs wrap-anywhere text-destructive">
             {error}
           </p>
         )}
       </section>
 
-      {pro.installed && pro.status && (
-        <>
-          <Licence pro={pro} status={pro.status} />
-          {pro.status.licenseId && (
-            <Settings
-              // Fresh fields when someone else saved other settings.
-              key={JSON.stringify([
-                pro.status.reportName,
-                pro.status.weeklyOff,
-                pro.status.listOff,
-              ])}
-              status={pro.status}
-            />
-          )}
-        </>
+      {isAdmin && (pro.available || pro.installed) && (
+        <Licence pro={pro} activate={activate} starting={starting} />
+      )}
+      {isAdmin && status?.licenseId && (
+        <Settings
+          // Fresh fields when someone else saved other settings.
+          key={JSON.stringify([
+            status.reportName,
+            status.weeklyOff,
+            status.listOff,
+          ])}
+          status={status}
+        />
       )}
 
       {uninstalling && (
         <UninstallDialog
           title="Uninstall Tako Pro?"
           description="Reports, the review and alerts end. Fugu keeps protecting your services."
-          keep="A later installation continues with the licence, the reports and the statistics."
+          keep="The reports and the statistics stay. They are back when you activate a licence again."
           purge="Also deletes the licence, the reports, the statistics and the image. This cannot be undone."
           onConfirm={(choice) => remove.mutate(choice === "purge")}
           onClose={() => setUninstalling(false)}
@@ -159,13 +153,21 @@ export function FuguProTab() {
   )
 }
 
-function Licence({ pro, status }: { pro: FuguPro; status: FuguProStatus }) {
-  const save = useSaveFuguLicence()
+function Licence({
+  pro,
+  activate,
+  starting,
+}: {
+  pro: FuguPro
+  activate: ReturnType<typeof useActivateFuguPro>
+  starting: boolean
+}) {
   const [text, setText] = React.useState("")
   const [copied, setCopied] = React.useState(false)
   const id = React.useId()
-  const now = describeLicence(status)
-  const licensed = status.phase === "active" || status.phase === "grace"
+  const { status } = pro
+  const now = status && describeLicence(status)
+  const licensed = status?.phase === "active" || status?.phase === "grace"
 
   const handleCopy = async () => {
     if (!(await copyToClipboard(pro.installationId))) return
@@ -177,19 +179,21 @@ function Licence({ pro, status }: { pro: FuguPro; status: FuguProStatus }) {
     <section className="space-y-5 border border-border bg-card p-5 sm:p-6">
       <SettingsSectionHeader title="Licence" />
 
-      <div className="space-y-1 text-sm">
-        <p
-          className={cn(
-            "wrap-anywhere",
-            now.warn ? "text-destructive" : "text-foreground"
+      {now && (
+        <div className="space-y-1 text-sm">
+          <p
+            className={cn(
+              "wrap-anywhere",
+              now.warn ? "text-destructive" : "text-foreground"
+            )}
+          >
+            {now.text}
+          </p>
+          {licensed && (
+            <p className="text-muted-foreground">{describeNodes(status)}</p>
           )}
-        >
-          {now.text}
-        </p>
-        {licensed && (
-          <p className="text-muted-foreground">{describeNodes(status)}</p>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="space-y-2">
         <h3 className="text-sm font-medium text-foreground">Installation ID</h3>
@@ -218,7 +222,7 @@ function Licence({ pro, status }: { pro: FuguPro; status: FuguProStatus }) {
         className="space-y-2"
         onSubmit={(e) => {
           e.preventDefault()
-          save.mutate(text, { onSuccess: () => setText("") })
+          activate.mutate(text.trim(), { onSuccess: () => setText("") })
         }}
       >
         <Label htmlFor={id}>
@@ -233,27 +237,42 @@ function Licence({ pro, status }: { pro: FuguPro; status: FuguProStatus }) {
           spellCheck={false}
           autoCapitalize="none"
           autoComplete="off"
-          disabled={save.isPending}
-          aria-invalid={save.error ? true : undefined}
-          aria-describedby={save.error ? `${id}-error` : undefined}
+          disabled={activate.isPending}
+          aria-invalid={activate.error ? true : undefined}
+          aria-describedby={activate.error ? `${id}-error` : `${id}-hint`}
           className="font-mono text-xs break-all"
         />
-        {save.error && (
+        {activate.error && (
           <p
             id={`${id}-error`}
             role="alert"
             className="text-xs wrap-anywhere text-destructive"
           >
-            {save.error.message}
+            {activate.error.message}
           </p>
+        )}
+        {!pro.installed && !activate.isPending && (
+          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+            Activating downloads one container, which runs beside the Tako
+            master and checks the licence there.
+          </p>
+        )}
+        {(activate.isPending || starting) && (
+          <output className="flex items-center gap-2 text-sm text-foreground">
+            <CircleNotchIcon
+              aria-hidden="true"
+              className="size-3.5 animate-spin text-muted-foreground"
+            />
+            {status ? "Checking the licence..." : "Installing Tako Pro..."}
+          </output>
         )}
         <Button
           type="submit"
           size="sm"
           className="max-sm:min-h-11 max-sm:w-full"
-          disabled={!text.trim() || save.isPending}
+          disabled={!text.trim() || activate.isPending}
         >
-          {save.isPending ? "Checking..." : "Save licence"}
+          {licensed ? "Replace licence" : "Activate"}
         </Button>
       </form>
     </section>

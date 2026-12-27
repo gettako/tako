@@ -25,7 +25,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Added
 - **Fugu, an optional web application firewall, as an experiment.** Install it on a node in its new **Fugu** tab, then turn it on for each service: Monitor lists what it would stop, Block stops it. The rules come from CrowdSec, which is installed with it. The **Fugu** page lists the caught requests of all services, a rule that is wrong can be skipped for one path, and an alert says when a node is not protected. Nodes need the new agent. See the [documentation](https://docs.gettako.dev/fugu) and its limitations.
-- **Tako Pro**, an extra licence that today gives the advanced features of Fugu: reports, a review of false alarms and messages about attacks. Tako stays completely free, and protection does not depend on the licence. It cannot be bought yet.
+- **Tako Pro**, an extra licence that today gives the advanced features of Fugu: reports, a review of false alarms and messages about attacks. Tako stays completely free, and protection does not depend on the licence. Its place is **Settings**, **Tako Pro**. It cannot be bought yet.
 
 ### Changed
 - Fields and selects have the same thin line as the cards and buttons around them.
