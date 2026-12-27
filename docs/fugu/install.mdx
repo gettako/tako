@@ -13,6 +13,7 @@ import FuguExperimental from "/snippets/fugu-experimental.mdx"
 - The node is online and runs the Traefik of Tako.
 - You are an admin of the console.
 - The node has enough free memory and disk.
+- Tako runs on the nightly channel. A release of Tako cannot install Fugu yet.
 
 |             | Minimum | Recommended |
 | :---------- | :------ | :---------- |
@@ -29,6 +30,11 @@ up to 325 MB with Strict. Under attack they need more, so Tako limits Fugu to
 1 GB, and CrowdSec to 512 MB, or 768 MB with Strict. A container that reaches
 its limit starts again instead of taking the memory of your services.
 
+On the nightly channel each node builds Fugu itself. That needs about 1.2 GB
+more disk and, with one CPU, up to 450 MB of memory. It took one minute on a
+fast desktop CPU, so expect several minutes on a small server. The build gets
+less CPU than your services when both need it.
+
 ## Install it on a node
 
 <Steps>
@@ -36,7 +42,8 @@ its limit starts again instead of taking the memory of your services.
     Go to **Nodes**, open the node and choose the **Fugu** tab.
   </Step>
   <Step title="Install">
-    Choose **Install Fugu**. The agent downloads and starts the two containers.
+    Choose **Install Fugu**. The agent builds Fugu, downloads
+    CrowdSec and starts the two containers.
   </Step>
   <Step title="Wait for Running">
     The tab then shows the CPU and memory both containers use.
@@ -46,6 +53,18 @@ its limit starts again instead of taking the memory of your services.
 Nothing is checked yet. Turn Fugu on for each service, see
 [Protect a service](/fugu/protect). Install it on every node that runs a
 service you want to protect.
+
+## Updates
+
+Updating Tako also updates Fugu, on the nodes where it is installed. After the
+agent of a node has started again, it builds the newest commit of Fugu. The
+old version keeps running until the new one is ready, and stays when the build
+fails: the reason is then in the log of `tako-agent`, and the agent tries again
+after an hour. The change to the new version ends all bans.
+
+A new commit of Fugu alone changes nothing on your nodes. To get it without
+updating Tako, uninstall Fugu, keep the settings and data, and install it
+again. CrowdSec stays at the version that was tested with Tako.
 
 ## Rules
 

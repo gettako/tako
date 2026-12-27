@@ -507,7 +507,8 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 	d.confirmBuild(ctx)
 }
 
-// keepFugu repairs Fugu within half a minute, and looks for new detection rules once a day.
+// keepFugu repairs Fugu within half a minute, builds it again after an update of Tako, and looks for
+// new detection rules once a day.
 func (d *Daemon) keepFugu(ctx context.Context) {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
@@ -519,6 +520,9 @@ func (d *Daemon) keepFugu(ctx context.Context) {
 			if err := d.fugu.Repair(ctx); err != nil && ctx.Err() == nil {
 				log.Printf("[tako-agent] warning: repairing Fugu: %v", err)
 				continue
+			}
+			if err := d.fugu.Update(ctx); err != nil && ctx.Err() == nil {
+				log.Printf("[tako-agent] warning: updating Fugu, the old version keeps running: %v", err)
 			}
 			if err := d.fugu.UpdateRules(ctx, d.dockerCli.Exec); err != nil && ctx.Err() == nil {
 				log.Printf("[tako-agent] warning: updating the rules of Fugu: %v", err)
