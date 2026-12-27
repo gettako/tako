@@ -654,6 +654,9 @@ func applySettings(ctx context.Context, orch *orchestrator.Orchestrator, keys ..
 	domain := slices.Contains(keys, "domain_settings")
 	if domain || slices.Contains(keys, "platform_settings") {
 		orch.RequestPlaceholderSyncAll(ctx)
+		if err := orch.SyncFuguBranding(ctx); err != nil {
+			return err
+		}
 	}
 	if domain {
 		if err := SyncConsoleTraefikConfig(ctx, orch); err != nil {

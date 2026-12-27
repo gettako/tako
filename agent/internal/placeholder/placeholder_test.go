@@ -50,6 +50,7 @@ func TestPageIsHonestAboutStatusAndIndexing(t *testing.T) {
 
 func TestPageRevealsNothingInternal(t *testing.T) {
 	body := get(New(), "shop.example.com", "text/html", http.MethodGet).Body.String()
+	_, body, _ = strings.Cut(body, "</style>") // Tailwind calls some of its sizes "container"
 	for _, leak := range []string{"tako-app", "node", "project", "service", "container", "traefik", "/some/path"} {
 		if strings.Contains(strings.ToLower(body), leak) {
 			t.Errorf("page mentions %q", leak)
@@ -65,7 +66,7 @@ func TestPageAnswersJSONClientsWithJSON(t *testing.T) {
 	if !strings.HasPrefix(w.Header().Get("Content-Type"), "application/json") {
 		t.Fatalf("content type = %q", w.Header().Get("Content-Type"))
 	}
-	var body map[string]string
+	var body map[string]any
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatalf("not JSON: %v: %s", err, w.Body.String())
 	}
@@ -109,58 +110,52 @@ func TestHeadHasNoBody(t *testing.T) {
 	}
 }
 
-func TestStatusLineFollowsTheState(t *testing.T) {
-	undeployed := getState(New(), "a.example.com", "text/html", http.MethodGet, "").Body.String()
-	stopped := getState(New(), "a.example.com", "text/html", http.MethodGet, "stopped").Body.String()
-	if !strings.Contains(undeployed, "Nothing has been deployed here yet.") || strings.Contains(undeployed, "stopped") {
-		t.Errorf("undeployed page:\n%s", undeployed)
-	}
-	if !strings.Contains(stopped, "This site has been stopped.") || strings.Contains(stopped, "deployed here") {
-		t.Errorf("stopped page:\n%s", stopped)
-	}
-	// An unknown value from a client is the plain default, not an echo.
-	odd := getState(New(), "a.example.com", "text/html", http.MethodGet, "<b>x</b>").Body.String()
-	if strings.Contains(odd, "<b>x</b>") || !strings.Contains(odd, "Nothing has been deployed here yet.") {
-		t.Errorf("unknown state:\n%s", odd)
-	}
-	var j map[string]string
-	_ = json.Unmarshal(getState(New(), "a.example.com", "application/json", http.MethodGet, "stopped").Body.Bytes(), &j)
-	if j["state"] != "stopped" || j["domain"] != "a.example.com" {
-		t.Errorf("json = %v", j)
+func TestTheAnswerFollowsTheState(t *testing.T) {
+	for state, want := range map[string]struct {
+		status int
+		title  string
+	}{
+		"":               {503, "Nothing is here yet"},
+		"undeployed":     {503, "Nothing is here yet"},
+		"deploying":      {503, "This site is being deployed"},
+		"stopped":        {503, "This site has been stopped"},
+		"maintenance":    {503, "This site is under maintenance"},
+		"password":       {401, "This site needs a password"},
+		"unknown_domain": {404, "This domain is not in use"},
+		"<b>x</b>":       {503, "Nothing is here yet"}, // the plain default, not an echo
+	} {
+		w := getState(New(), "a.example.com", "text/html", http.MethodGet, state)
+		body := w.Body.String()
+		if w.Code != want.status || strings.Count(body, want.title) != 2 || strings.Contains(body, "<b>x</b>") {
+			t.Errorf("%q: %d\n%s", state, w.Code, body)
+		}
+		if retry := w.Header().Get("Retry-After") != ""; retry != (want.status == 503) {
+			t.Errorf("%q: Retry-After is %v", state, retry)
+		}
+		var j struct {
+			Status               int
+			State, Error, Domain string
+		}
+		if err := json.Unmarshal(getState(New(), "a.example.com", "application/json", http.MethodGet, state).Body.Bytes(), &j); err != nil {
+			t.Fatal(err)
+		}
+		if j.Status != want.status || !strings.HasPrefix(j.Error, want.title) || j.Domain != "a.example.com" {
+			t.Errorf("%q: %+v", state, j)
+		}
 	}
 }
 
-func TestPageIsPlainAndWhite(t *testing.T) {
+func TestPageLoadsNothing(t *testing.T) {
 	body := get(New(), "a.example.com", "text/html", http.MethodGet).Body.String()
-	for _, banned := range []string{"<script", "<a ", "<button", "<form", "<input", "prefers-color-scheme", "animation", "transition", "@keyframes", "http://", "https://"} {
+	for _, banned := range []string{"<script", "<link", "src=", "@import", "<form", "{title}", "{hint}", "{rows}", "{style}"} {
 		if strings.Contains(body, banned) {
 			t.Errorf("page contains %q", banned)
 		}
 	}
-	if !strings.Contains(body, "background:#fff") || !strings.Contains(body, "<svg") {
-		t.Error("white background and the inline mark are required")
+	if n := strings.Count(body, "url("); n != 2 || n != strings.Count(body, "url(data:font/woff2;base64,") {
+		t.Errorf("%d urls, want the two embedded fonts", n)
 	}
-	if !strings.Contains(body, "monospace") {
-		t.Error("the domain is set in a monospace font")
-	}
-}
-
-// What the watermark lacks says why the domain is empty.
-func TestWatermarkShowsTheState(t *testing.T) {
-	undeployed := getState(New(), "a.example.com", "text/html", http.MethodGet, "").Body.String()
-	stopped := getState(New(), "a.example.com", "text/html", http.MethodGet, "stopped").Body.String()
-	if strings.Contains(undeployed, "M12 16v8") {
-		t.Error("undeployed: the arch stands alone, no arms hang from it")
-	}
-	if !strings.Contains(stopped, "M12 16v8") || !strings.Contains(stopped, "#d6d3d1") {
-		t.Error("stopped: grey arms hang from the arch")
-	}
-	if !strings.Contains(undeployed, "#c25a3c") || !strings.Contains(stopped, "#a8a29e") {
-		t.Error("the status dot is rust when undeployed and grey when stopped")
-	}
-	for _, body := range []string{undeployed, stopped} {
-		if strings.Contains(body, "{{") {
-			t.Errorf("unfilled placeholder in page:\n%s", body)
-		}
+	if strings.Count(body, "href=") != 1 || !strings.Contains(body, `href="https://gettako.dev" rel="noreferrer"`) {
+		t.Error("the one link goes to Tako and does not say where from")
 	}
 }

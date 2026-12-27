@@ -66,7 +66,7 @@ func TestWritePlaceholderConfigSkipsUnsafeDomainsAndDuplicates(t *testing.T) {
 	}
 }
 
-func TestWritePlaceholderConfigRemovesTheFileWhenNothingIsLeft(t *testing.T) {
+func TestWritePlaceholderConfigDropsDomainsThatLeft(t *testing.T) {
 	dir := t.TempDir()
 	if err := WritePlaceholderConfig(dir, []string{"a.example.com"}, nil, "http://tako-agent:8088"); err != nil {
 		t.Fatal(err)
@@ -74,8 +74,13 @@ func TestWritePlaceholderConfigRemovesTheFileWhenNothingIsLeft(t *testing.T) {
 	if err := WritePlaceholderConfig(dir, nil, nil, "http://tako-agent:8088"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, PlaceholderFile)); !os.IsNotExist(err) {
-		t.Fatalf("a stale placeholder file is left behind: %v", err)
+	raw, err := os.ReadFile(filepath.Join(dir, PlaceholderFile))
+	if err != nil || strings.Contains(string(raw), "a.example.com") {
+		t.Fatalf("a stale route is left behind: %v\n%s", err, raw)
+	}
+	// Domains that nobody attached still get a page, below every other route.
+	if strings.Count(string(raw), "priority: -1") != 2 || !strings.Contains(string(raw), "X-Tako-Placeholder: unknown_domain") {
+		t.Errorf("no page for unknown domains:\n%s", raw)
 	}
 }
 
@@ -130,8 +135,8 @@ func TestPlaceholderRouterNamesAreUniqueForDottedAndDashedDomains(t *testing.T) 
 		}
 		seen[k] = true
 	}
-	// 2 sslip domains (HTTP only) + 4 custom domains (TLS and HTTP routers).
-	if want := 2 + 4*2; len(keys) != want {
+	// 2 sslip domains (HTTP only) + 4 custom domains and the unknown ones (TLS and HTTP routers).
+	if want := 2 + 5*2; len(keys) != want {
 		t.Fatalf("routers = %d, want %d:\n%s", len(keys), want, raw)
 	}
 	for _, d := range domains {
@@ -143,7 +148,7 @@ func TestPlaceholderRouterNamesAreUniqueForDottedAndDashedDomains(t *testing.T) 
 
 func TestPlaceholderStateIsSetPerDomain(t *testing.T) {
 	dir := t.TempDir()
-	if err := WritePlaceholderConfig(dir, []string{"on.example.com", "off.example.com"}, map[string]bool{"off.example.com": true}, "http://tako-agent:8088"); err != nil {
+	if err := WritePlaceholderConfig(dir, []string{"on.example.com", "off.example.com"}, map[string]string{"off.example.com": "stopped"}, "http://tako-agent:8088"); err != nil {
 		t.Fatal(err)
 	}
 	raw, _ := os.ReadFile(filepath.Join(dir, PlaceholderFile))
@@ -185,7 +190,7 @@ func TestDomainsWithoutACertificateStayOnHTTP(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		cfg := string(raw)
+		cfg, _, _ := strings.Cut(string(raw), "    tako-placeholder-unknown-secure:")
 		for _, host := range hosts {
 			if !strings.Contains(cfg, "Host(`"+host+"`)") {
 				t.Errorf("%s has no route for %s:\n%s", file, host, cfg)

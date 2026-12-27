@@ -393,7 +393,7 @@ function DomainForm({
             htmlFor="placeholder-branding"
             className="text-sm font-medium text-foreground"
           >
-            Show Tako on the page for undeployed domains
+            Show Tako on the pages for visitors
           </label>
           {brandingError && (
             <p role="alert" className="mt-1 text-xs text-destructive">

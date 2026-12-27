@@ -1186,6 +1186,9 @@ func (o *Orchestrator) createDeployment(ctx context.Context, srv db.Service, opt
 	if err != nil {
 		return nil, fmt.Errorf("failed to create deployment record: %w", err)
 	}
+	if srv.Status == StatusNotDeployed {
+		o.RequestPlaceholderSync(srv.NodeID)
+	}
 
 	_, _ = o.RecordAudit(ctx, AuditLogInput{
 		Action:     "deploy_service",

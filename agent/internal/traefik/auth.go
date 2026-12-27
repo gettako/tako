@@ -45,6 +45,7 @@ type authGroups struct {
 	configName string
 	names      map[string]string
 	yaml       strings.Builder
+	asks       bool // whether a router uses writeAsk
 }
 
 // middleware returns the name of the middleware protecting host, or "" for an open host.
@@ -73,6 +74,38 @@ type hostGroup struct {
 	suffix      string
 	domains     []string
 	middlewares []string
+	locked      bool
+}
+
+// lockedRoute is one of the routers of a rule.
+type lockedRoute struct {
+	suffix, rule string
+	middlewares  []string
+}
+
+// routes returns the routers for rule, whose middlewares start with a basicAuth one when it is
+// locked. A request without credentials then gets a router of its own that answers with Tako's page.
+// It cannot reach the service, so a 401 of the service itself is never replaced.
+func (g *authGroups) routes(rule string, middlewares []string, locked bool) []lockedRoute {
+	if !locked {
+		return []lockedRoute{{rule: rule, middlewares: middlewares}}
+	}
+	g.asks = true
+	const signedIn = "HeaderRegexp(`Authorization`, `(?i)^basic `)"
+	ask := []string{g.configName + "_ask", g.configName + "_ask_page"}
+	return []lockedRoute{
+		{rule: "(" + rule + ") && " + signedIn, middlewares: middlewares},
+		{suffix: "-ask", rule: "(" + rule + ") && !" + signedIn, middlewares: append(ask, middlewares...)},
+	}
+}
+
+// writeAsk defines what the routers without credentials use. The browser has to be told to ask for
+// them here: the page replaces the headers of the 401, and may be out of reach.
+func (g *authGroups) writeAsk(b *strings.Builder) {
+	if g.asks {
+		fmt.Fprintf(b, "    %[1]s_ask:\n      headers:\n        customRequestHeaders:\n          %[2]s: password\n        customResponseHeaders:\n          WWW-Authenticate: 'Basic realm=\"traefik\"'\n    %[1]s_ask_page:\n      errors:\n        status:\n          - \"401\"\n        service: %[1]s_page\n        query: /\n",
+			g.configName, PlaceholderStateHeader)
+	}
 }
 
 // split groups domains into one router each per middleware, open hosts keeping the plain name.
@@ -87,6 +120,7 @@ func (g *authGroups) split(domains, middlewares []string) []hostGroup {
 			index[mw] = i
 			hg := hostGroup{middlewares: middlewares}
 			if mw != "" {
+				hg.locked = true
 				hg.suffix = strings.TrimPrefix(mw, g.configName)
 				hg.middlewares = append([]string{mw}, middlewares...)
 			}
@@ -126,7 +160,7 @@ func SyncPreviews(dir, serviceName string, auth DomainAuth, maintenance bool) er
 		if !strings.HasPrefix(content, generatedFor+serviceName+"\n") {
 			continue
 		}
-		if len(auth) == 0 && !strings.Contains(content, "basicAuth:") && maintenance == strings.Contains(content, "servers: []") &&
+		if len(auth) == 0 && !strings.Contains(content, "basicAuth:") && maintenance == strings.Contains(content, maintenanceNote) &&
 			routeMarker(content) == protection.marker(serviceName) {
 			continue
 		}

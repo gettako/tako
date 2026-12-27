@@ -19,5 +19,8 @@ func (o *Orchestrator) endDeployment(ctx context.Context, serviceID string, resu
 		return err
 	}
 	o.serviceChanged(serviceID)
+	if srv, err := o.queries.GetServiceByID(ctx, serviceID); err == nil {
+		o.RequestPlaceholderSync(srv.NodeID) // the page no longer says "being deployed"
+	}
 	return nil
 }
