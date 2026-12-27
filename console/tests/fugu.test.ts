@@ -8,6 +8,7 @@ import {
   formatMemory,
   fuguSettings,
   isExcluded,
+  memoryWarning,
   parseAllowList,
 } from "@/lib/fugu"
 import {
@@ -108,6 +109,29 @@ it("the toasts name what changed", () => {
 
 it("shows less than a megabyte as such", () => {
   expect([0, 1, 105].map(formatMemory)).toEqual(["< 1 MB", "1 MB", "105 MB"])
+})
+
+describe("memory for an install", () => {
+  it("warns when too little is free, whatever the size of the node", () => {
+    expect(memoryWarning({ totalMemoryGb: 1, memoryPercent: 60 })).toContain(
+      "410 MB of memory free"
+    )
+    expect(memoryWarning({ totalMemoryGb: 8, memoryPercent: 95 })).toContain(
+      "410 MB of memory free"
+    )
+  })
+
+  it("says nothing with enough of it, or before the node reported any", () => {
+    expect(
+      memoryWarning({ totalMemoryGb: 1, memoryPercent: 50 })
+    ).toBeUndefined()
+    expect(
+      memoryWarning({ totalMemoryGb: 0, memoryPercent: 0 })
+    ).toBeUndefined()
+    expect(
+      memoryWarning({ totalMemoryGb: 1, memoryPercent: 0 })
+    ).toBeUndefined()
+  })
 })
 
 describe("requests to the server", () => {

@@ -11,7 +11,7 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { useChangeNodeFugu, useNodeFugu } from "@/hooks/use-fugu"
 import { formatRelativeTime } from "@/lib/adapters"
 import { confirmAction } from "@/lib/confirm"
-import { formatMemory } from "@/lib/fugu"
+import { formatMemory, memoryWarning } from "@/lib/fugu"
 import { blocksNewDomains } from "@/lib/ingress"
 import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
@@ -41,6 +41,7 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
       title: `Install Fugu on ${node.name}?`,
       description:
         "Tako downloads and starts two containers, Fugu and CrowdSec. They use memory all the time, even while no service uses them. CrowdSec downloads its rules from the internet. Requests that Fugu checks take a little longer.",
+      warning: memoryWarning(node),
       label: "Install Fugu",
     })
     if (confirmed) change.mutate("install")

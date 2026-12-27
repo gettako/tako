@@ -30,7 +30,7 @@ export interface FuguExclusion {
 export interface FuguSettings {
   mode: FuguMode
   profile: FuguProfile
-  /** Takes the service offline while Fugu is down. */
+  /** Takes the service offline while Fugu or CrowdSec is down. */
   failClosed: boolean
   /** Such as 30m or 4h. Empty: never. */
   ban: string

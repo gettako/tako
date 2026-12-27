@@ -1,3 +1,4 @@
+import type { ClusterNode } from "@/types/platform"
 import type {
   FuguEvent,
   FuguExclusion,
@@ -32,6 +33,20 @@ export function describeFuguAction(action: string): {
 /** The agent reports whole megabytes, and Fugu often needs less than one. */
 export function formatMemory(mb: number): string {
   return mb < 1 ? "< 1 MB" : `${mb} MB`
+}
+
+/** The free memory Fugu and CrowdSec need, in MB. Measured: docs/TESTING.md in gettako/fugu. */
+const FUGU_MEMORY_MB = 512
+
+/** Says when a node has too little free memory for Fugu. A node that never reported any gets none. */
+export function memoryWarning({
+  totalMemoryGb,
+  memoryPercent,
+}: Pick<ClusterNode, "totalMemoryGb" | "memoryPercent">): string | undefined {
+  if (!totalMemoryGb || !memoryPercent) return undefined
+  const free = Math.round(totalMemoryGb * 1024 * (1 - memoryPercent / 100))
+  if (free >= FUGU_MEMORY_MB) return undefined
+  return `This node has ${free} MB of memory free, and Fugu needs at least ${FUGU_MEMORY_MB} MB. Your services may run out of memory.`
 }
 
 /** "30m" as "30 minutes". */
