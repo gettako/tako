@@ -456,8 +456,16 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 		var healthDesc string
 		healthConfig, healthDesc = buildContainerHealthConfig(targetImage, req.GetEnvVars(), targetPort)
+		var probeBudget time.Duration
 		if healthConfig != nil && healthDesc != "" {
+			probeBudget = healthBudget(healthConfig)
 			sendLog("Health check", healthDesc, false)
+		}
+
+		// Set once the image turns out not to have what the check inside the container needs.
+		var appProbe, agentProbe *httpProbe
+		if healthConfig != nil {
+			appProbe = httpProbeOf(targetImage, req.GetEnvVars(), targetPort, healthConfig.Timeout)
 		}
 
 		logConfig := container.LogConfig{
@@ -526,27 +534,36 @@ func (e *Executor) ExecuteDeployWithCallback(
 				replicaPortBindings = portBindings
 			}
 
-			resp, err := e.dockerCli.ContainerCreate(
-				ctx,
-				&container.Config{
-					Image:        targetImage,
-					Cmd:          containerCmd,
-					Env:          envList,
-					Labels:       replicaLabels,
-					ExposedPorts: exposedPorts,
-					Healthcheck:  healthConfig,
-				},
-				&container.HostConfig{
-					RestartPolicy: container.RestartPolicy{Name: "unless-stopped"},
-					PortBindings:  replicaPortBindings,
-					Resources:     containerResources,
-					Binds:         binds,
-					LogConfig:     logConfig,
-				},
-				networkingConfig,
-				nil,
-				rName,
-			)
+			create := func(ports nat.PortMap) (container.CreateResponse, error) {
+				return e.dockerCli.ContainerCreate(
+					ctx,
+					&container.Config{
+						Image:        targetImage,
+						Cmd:          containerCmd,
+						Env:          envList,
+						Labels:       replicaLabels,
+						ExposedPorts: exposedPorts,
+						Healthcheck:  healthConfig,
+					},
+					&container.HostConfig{
+						RestartPolicy: container.RestartPolicy{Name: "unless-stopped"},
+						PortBindings:  ports,
+						Resources:     containerResources,
+						Binds:         binds,
+						LogConfig:     logConfig,
+					},
+					networkingConfig,
+					nil,
+					rName,
+				)
+			}
+			resp, err := create(replicaPortBindings)
+			if err == nil && idx == 0 && appProbe != nil && e.lacksHTTPProbeTools(ctx, resp.ID, targetImage, req.GetEnvVars()) {
+				sendLog("Health check", "The image has no shell with wget or curl, so the agent makes this check over the network. It runs only during the deployment", false)
+				agentProbe, healthConfig = appProbe, nil
+				_ = e.dockerCli.ContainerRemove(ctx, resp.ID, container.RemoveOptions{Force: true})
+				resp, err = create(replicaPortBindings)
+			}
 			if err == nil {
 				startErr := e.dockerCli.ContainerStart(ctx, resp.ID, container.StartOptions{})
 				// A busy host port must only cost us that one binding: retry without it and keep the rest.
@@ -556,27 +573,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 					sendLog("Deploy", fmt.Sprintf("Notice: host port conflict (%v). Dropping binding(s) %s and keeping %d other port(s).", startErr, strings.Join(dropped, ", "), countBindings(remaining)), false)
 
 					_ = e.dockerCli.ContainerRemove(ctx, resp.ID, container.RemoveOptions{Force: true})
-					respRetry, createRetryErr := e.dockerCli.ContainerCreate(
-						ctx,
-						&container.Config{
-							Image:        targetImage,
-							Cmd:          containerCmd,
-							Env:          envList,
-							Labels:       replicaLabels,
-							ExposedPorts: exposedPorts,
-							Healthcheck:  healthConfig,
-						},
-						&container.HostConfig{
-							RestartPolicy: container.RestartPolicy{Name: "unless-stopped"},
-							PortBindings:  remaining,
-							Resources:     containerResources,
-							Binds:         binds,
-							LogConfig:     logConfig,
-						},
-						networkingConfig,
-						nil,
-						rName,
-					)
+					respRetry, createRetryErr := create(remaining)
 					if createRetryErr != nil {
 						startErr = createRetryErr
 						break
@@ -612,11 +609,13 @@ func (e *Executor) ExecuteDeployWithCallback(
 		maxAttempts := 15
 		if healthConfig != nil {
 			maxAttempts = max(35, int(healthBudget(healthConfig)/time.Second))
+		} else if agentProbe != nil {
+			maxAttempts = max(35, int(probeBudget/time.Second))
 		}
 
 		for _, rName := range replicaNames {
 			healthy := false
-			var lastInspectErr error
+			var lastInspectErr, lastProbeErr error
 
 			for i := 0; i < maxAttempts; i++ {
 				if i > 0 {
@@ -671,6 +670,9 @@ func (e *Executor) ExecuteDeployWithCallback(
 								}
 							}
 						}
+					} else if agentProbe != nil && inspect.State.Running {
+						lastProbeErr = agentProbe.check(ctx, inspect)
+						healthy = lastProbeErr == nil
 					} else if !hasHealthProbe && inspect.State.Running {
 						// Verify container stability on startup
 						if i > 0 {
@@ -688,6 +690,9 @@ func (e *Executor) ExecuteDeployWithCallback(
 				e.sendLastOutput(ctx, rName, sendLog)
 				cleanupReplicas(startedReplicas)
 				errMsg := fmt.Sprintf("Health check FAILED: container %s did not become healthy within timeout", rName)
+				if lastProbeErr != nil {
+					errMsg += fmt.Sprintf(": %v", lastProbeErr)
+				}
 				if lastInspectErr != nil {
 					errMsg = fmt.Sprintf("Health check FAILED: %v", lastInspectErr)
 				}

@@ -23,6 +23,7 @@ import (
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/api/types/volume"
+	"github.com/docker/docker/errdefs"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 )
 
@@ -56,6 +57,7 @@ type fakeDockerEngine struct {
 	volumeErr         error
 	nextContainerSeq  int
 	containerLogs     map[string]string
+	missingPaths      func(path string) bool
 }
 
 func newFakeDockerEngine() *fakeDockerEngine {
@@ -93,6 +95,13 @@ func (f *fakeDockerEngine) ContainerLogs(_ context.Context, containerID string, 
 		return "", fmt.Errorf("no such container: %s", containerID)
 	}
 	return out, nil
+}
+
+func (f *fakeDockerEngine) ContainerStatPath(_ context.Context, _, path string) (container.PathStat, error) {
+	if f.missingPaths != nil && f.missingPaths(path) {
+		return container.PathStat{}, errdefs.NotFound(errors.New("no such file"))
+	}
+	return container.PathStat{Name: path}, nil
 }
 
 func (f *fakeDockerEngine) VolumeList(_ context.Context, options volume.ListOptions) (volume.ListResponse, error) {

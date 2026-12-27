@@ -84,6 +84,10 @@ the container as an HTTP probe. During a deployment, traffic only
 switches to the new container after the check passes; if it never
 passes, the deployment fails and the previous release keeps serving.
 
+An image without a shell, or with neither `wget` nor `curl`, cannot run
+that probe. The agent then makes the same request over the network during
+the deployment. After it, Tako only sees whether the container runs.
+
 Without a health check path, a container that starts is treated as
 healthy — set one for anything you care about.
 
