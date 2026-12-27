@@ -130,6 +130,25 @@ func TestOfflineNodeFiresOnceForTheNode(t *testing.T) {
 	}
 }
 
+func TestLostProtectionIsReported(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p1', 'p', 'p')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, type, status, maintenance_mode) VALUES ('s1', 'p1', 'n1', 'shop', 'shop', 'docker-image', 'healthy', 1)`)
+	rig.exec(`INSERT INTO node_fugu (node_id, status) VALUES ('n1', 'fugu is not running')`)
+	rig.expect(rig.run(20)) // nothing goes through it
+	rig.exec(`INSERT INTO service_fugu (service_id, settings) VALUES ('s1', '{"mode":"block"}')`)
+	got := rig.run(20)
+	rig.expect(got, "Fugu does not work on node alpha")
+	if !strings.Contains(got[0], "fugu is not running. Services without protection: shop.") {
+		t.Errorf("the message says %q", got[0])
+	}
+	rig.exec(`UPDATE node_fugu SET status = 'running'`)
+	rig.expect(rig.run(5), "Fugu works again on node alpha")
+	rig.exec(`UPDATE node_fugu SET engine_down = 'standard'`)
+	rig.now = rig.now.Add(2 * time.Hour)
+	rig.expect(rig.run(20), "Fugu does not work on node alpha")
+}
+
 func TestServiceDownAlert(t *testing.T) {
 	rig := newAlertRig(t)
 	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)

@@ -880,6 +880,90 @@ paths:
                   $ref: '#/components/schemas/TraefikAccessLogEntry'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/nodes/{id}/fugu:
+    get:
+      summary: Get how Fugu does on a node
+      description: Experimental. Says whether Fugu is installed, whether a change is under way and what is wrong.
+      operationId: getNodeFugu
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The state of Fugu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguNode'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    post:
+      summary: Install Fugu on a node
+      description: Experimental. Starts Fugu and its CrowdSec engine in the background; `applying` is true until that is done. Services go through Fugu once their own mode is not `off`. Requires admin.
+      operationId: installNodeFugu
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguNode'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+    delete:
+      summary: Remove Fugu from a node
+      description: Experimental. First leads all routes of the node past Fugu, then removes it and CrowdSec. Settings, events and the data of CrowdSec stay for a later installation unless `purge` is true. Answers 502 when the node did not do it. Requires admin.
+      operationId: removeNodeFugu
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: purge
+        in: query
+        description: Also deletes the images and volumes, and the Fugu settings and events of all services on the node.
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: Fugu is gone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguNode'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/nodes/{id}/retention:
     get:
       summary: Get node image retention policy
@@ -2273,6 +2357,321 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ServiceHealthHistory'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/fugu:
+    get:
+      summary: Get whether Fugu is in use
+      description: Experimental. True while a node has Fugu or events of one are left.
+      operationId: getFugu
+      tags:
+      - Services
+      responses:
+        '200':
+          description: Whether there is anything of Fugu to show
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguOverview'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/fugu/events:
+    get:
+      summary: List what Fugu found in the requests of all services
+      description: Experimental. Newest first, 50 at a time.
+      operationId: listFuguEvents
+      tags:
+      - Services
+      parameters:
+      - name: service
+        in: query
+        description: The ID of one service
+        schema:
+          type: string
+      - name: before
+        in: query
+        description: The `seq` of the last event of the page before
+        schema:
+          type: integer
+      - name: result
+        in: query
+        description: Which requests to list. Without it, all.
+        schema:
+          type: string
+          enum: [blocked, banned, passed]
+      - name: search
+        in: query
+        description: Part of a client address, of a host with its path, or of a rule
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FuguEvent'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/fugu/pro:
+    get:
+      summary: Get how Tako Pro is doing
+      description: Experimental. Tako Pro is an optional program beside the master. The protection never depends on it.
+      operationId: getFuguPro
+      tags:
+      - Services
+      responses:
+        '200':
+          description: Whether it is installed, and its own report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguPro'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    post:
+      summary: Install Tako Pro beside the master
+      description: Experimental. For administrators. It starts in the background.
+      operationId: installFuguPro
+      tags:
+      - Services
+      responses:
+        '202':
+          description: It is being installed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguPro'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+    delete:
+      summary: Remove Tako Pro
+      description: Experimental. For administrators. The licence and the statistics stay, unless `purge` is true.
+      operationId: removeFuguPro
+      tags:
+      - Services
+      parameters:
+      - name: purge
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: It is removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguPro'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+  /api/v1/fugu/pro/api/{path}:
+    get:
+      summary: Read from Tako Pro
+      description: Experimental. The master passes the request on, so what is behind it belongs to Tako Pro and can change with it.
+      operationId: readFuguPro
+      tags:
+      - Services
+      parameters:
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The answer of Tako Pro
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    post:
+      summary: Send to Tako Pro
+      description: Experimental. For administrators.
+      operationId: sendToFuguPro
+      tags:
+      - Services
+      parameters:
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: The answer of Tako Pro
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    put:
+      summary: Change something in Tako Pro
+      description: Experimental. For administrators.
+      operationId: changeFuguPro
+      tags:
+      - Services
+      parameters:
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: The answer of Tako Pro
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/fugu:
+    get:
+      summary: Get how Fugu treats a service
+      description: Experimental. A service that never used Fugu has the mode `off`.
+      operationId: getServiceFugu
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The settings, and how Fugu does on the node of the service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceFugu'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    put:
+      summary: Set how Fugu treats a service
+      description: Experimental. Replaces all settings and brings them to the node in the background; `node` tells how that goes. Requires admin.
+      operationId: setServiceFugu
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FuguSettings'
+      responses:
+        '200':
+          description: The stored settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceFugu'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/fugu/events:
+    get:
+      summary: List what Fugu found in the requests of a service
+      description: Experimental. Newest first, 50 at a time. Events are kept for 14 days. They never hold a body, a query, a cookie or a password.
+      operationId: listServiceFuguEvents
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: before
+        in: query
+        description: The `seq` of the last event of the page before
+        schema:
+          type: integer
+      - name: result
+        in: query
+        description: Which requests to list. Without it, all.
+        schema:
+          type: string
+          enum: [blocked, banned, passed]
+      - name: search
+        in: query
+        description: Part of a client address, of a host with its path, or of a rule
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FuguEvent'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -7057,6 +7456,7 @@ components:
           - node_memory
           - node_offline
           - service_down
+          - fugu_down
           - backup_failed
           - backup_overdue
         enabled:
@@ -7297,6 +7697,211 @@ components:
           type: string
           format: date-time
           description: When the schedule was last set or turned on or off. Set by the server, like the last backup.
+    FuguOverview:
+      type: object
+      required:
+      - inUse
+      properties:
+        inUse:
+          type: boolean
+    FuguPro:
+      type: object
+      required:
+      - installed
+      - applying
+      - error
+      - installationId
+      properties:
+        installed:
+          type: boolean
+        applying:
+          type: boolean
+          description: True while it is installed or updated
+        error:
+          type: string
+          description: What is wrong now, empty while everything works
+        installationId:
+          type: string
+          description: What a licence is made out to. It stays the same after a restore from a snapshot.
+        status:
+          type: object
+          additionalProperties: true
+          description: Its own report, with the licence. Missing until the first one.
+    FuguUsage:
+      type: object
+      required:
+      - cpuPercent
+      - memoryUsedMb
+      properties:
+        cpuPercent:
+          type: number
+          description: 100 is one core.
+        memoryUsedMb:
+          type: integer
+    FuguNode:
+      type: object
+      required:
+      - installed
+      - applying
+      - error
+      - usage
+      - rules
+      properties:
+        installed:
+          type: boolean
+        applying:
+          type: boolean
+          description: Whether the node is changing to what is stored.
+        error:
+          type: string
+          description: What is wrong now, empty while everything works.
+        usage:
+          type: object
+          description: What the containers use now, by `fugu` and `crowdsec`. One without a recent sample is missing.
+          additionalProperties:
+            $ref: '#/components/schemas/FuguUsage'
+        rules:
+          type: object
+          description: The daily look for new detection rules.
+          properties:
+            checkedAt:
+              type: string
+              format: date-time
+              description: The last time it worked, missing until then.
+            error:
+              type: string
+              description: Why the last try failed.
+    FuguExclusion:
+      type: object
+      required:
+      - path
+      - rule
+      properties:
+        path:
+          type: string
+          description: One path, or all below it when it ends in `/*`.
+          example: /notes/*
+        rule:
+          type: string
+          example: native_rule:942100
+    FuguSettings:
+      type: object
+      required:
+      - mode
+      - profile
+      properties:
+        mode:
+          type: string
+          enum: ['off', monitor, block]
+        profile:
+          type: string
+          enum: [standard, strict]
+        failClosed:
+          type: boolean
+          description: Whether requests are refused while Fugu or, in block mode, CrowdSec is down.
+        ban:
+          type: string
+          description: How long an address stays out after repeated attacks. Empty means never.
+          example: 30m
+        allow:
+          type: array
+          description: Addresses and networks that are not checked.
+          items:
+            type: string
+        exclusions:
+          type: array
+          items:
+            $ref: '#/components/schemas/FuguExclusion'
+    ServiceFugu:
+      type: object
+      required:
+      - mode
+      - profile
+      - failClosed
+      - ban
+      - allow
+      - exclusions
+      - node
+      properties:
+        mode:
+          type: string
+          enum: ['off', monitor, block]
+        profile:
+          type: string
+          enum: [standard, strict]
+        failClosed:
+          type: boolean
+          description: Whether requests are refused while Fugu or, in block mode, CrowdSec is down.
+        ban:
+          type: string
+          description: How long an address stays out after repeated attacks. Empty means never.
+          example: 30m
+        allow:
+          type: array
+          description: Addresses and networks that are not checked.
+          items:
+            type: string
+        exclusions:
+          type: array
+          items:
+            $ref: '#/components/schemas/FuguExclusion'
+        node:
+          $ref: '#/components/schemas/FuguNode'
+    FuguEvent:
+      type: object
+      required:
+      - seq
+      - id
+      - serviceId
+      - serviceName
+      - projectId
+      - at
+      - action
+      - clientIp
+      - method
+      - host
+      - path
+      - rules
+      properties:
+        seq:
+          type: integer
+        id:
+          type: string
+          description: The number the visitor sees on the block page.
+        serviceId:
+          type: string
+        serviceName:
+          type: string
+        projectId:
+          type: string
+        at:
+          type: string
+          format: date-time
+        action:
+          type: string
+          example: blocked
+        clientIp:
+          type: string
+        method:
+          type: string
+        host:
+          type: string
+        path:
+          type: string
+        rules:
+          type: array
+          items:
+            type: object
+            required:
+            - name
+            - variables
+            properties:
+              name:
+                type: string
+              variables:
+                type: array
+                items:
+                  type: string
     ServiceHealthHistory:
       type: object
       required:

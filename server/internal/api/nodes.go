@@ -362,6 +362,10 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.Get("/{id}/traefik/access-logs", handleGetNodeTraefikAccessLogs(orch))
 
 		// Image retention policy & disk cleanup
+		r.Get("/{id}/fugu", handleGetNodeFugu(orch))
+		r.With(RequireAdmin).Post("/{id}/fugu", handleInstallNodeFugu(orch))
+		r.With(RequireAdmin).Delete("/{id}/fugu", handleRemoveNodeFugu(orch))
+
 		r.Get("/{id}/retention", handleGetNodeRetention(orch))
 		r.With(RequireAdmin).Put("/{id}/retention", handleUpdateNodeRetention(orch))
 		r.With(RequireAdmin).Post("/{id}/prune", handlePruneNodeDisk(orch))

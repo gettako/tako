@@ -21,6 +21,7 @@ const RULE_NAMES: Record<ApiAlertRule["id"], string> = {
   node_memory: "Node memory is full",
   node_offline: "Node is offline",
   service_down: "Service is down",
+  fugu_down: "Fugu does not protect",
   backup_failed: "Backup failed",
   backup_overdue: "Backup is overdue",
 }

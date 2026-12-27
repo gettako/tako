@@ -25,6 +25,7 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Flag } from "@/components/ui/flag"
 import { ServiceCronsTab } from "@/components/services/service-crons-tab"
 import { ServiceDeploymentsTab } from "@/components/services/service-deployments-tab"
+import { ServiceFuguTab } from "@/components/services/service-fugu-tab"
 import { ServiceLogsTab } from "@/components/services/service-logs-tab"
 import { ServiceOverviewTab } from "@/components/services/service-overview-tab"
 import { ServiceSettingsView } from "@/components/services/service-settings-view"
@@ -32,6 +33,7 @@ import { ServiceTerminalTab } from "@/components/services/service-terminal-tab"
 import { ServiceVolumeBackupsTab } from "@/components/services/service-volume-backups-tab"
 import { serviceStatusReason } from "@/lib/service-status"
 import { usePlatformData } from "@/context/platform-data-context"
+import { useServiceFugu } from "@/hooks/use-fugu"
 import { statusDotClass } from "@/lib/status"
 import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
@@ -47,6 +49,7 @@ export const SERVICE_DETAIL_TAB = {
   CRONS: "crons",
   VOLUME_BACKUPS: "volume-backups",
   CONFIG: "config",
+  FUGU: "fugu",
   SETTINGS: "settings",
 } as const
 
@@ -107,10 +110,22 @@ export function ServiceDetailView({
     }
   }
 
+  // A database has no web requests to check.
+  const canUseFugu = Boolean(service && !service.databaseType)
+  const { data: fugu } = useServiceFugu(serviceId, canUseFugu)
+  const fuguInUse = fugu && fugu.mode !== "off"
+  // Fugu is optional: without it on the node, only a service that was set up for it shows the tab.
+  const showFugu =
+    canUseFugu &&
+    (fugu
+      ? fugu.node.installed || fuguInUse
+      : activeTab === SERVICE_DETAIL_TAB.FUGU)
+
   // Derive active tab to prevent invalid config tab state on Dockerfile services
   const currentTab =
-    service?.type !== SERVICE_TYPE.COMPOSE &&
-    activeTab === SERVICE_DETAIL_TAB.CONFIG
+    (service?.type !== SERVICE_TYPE.COMPOSE &&
+      activeTab === SERVICE_DETAIL_TAB.CONFIG) ||
+    (!showFugu && activeTab === SERVICE_DETAIL_TAB.FUGU)
       ? SERVICE_DETAIL_TAB.OVERVIEW
       : activeTab
 
@@ -256,6 +271,7 @@ export function ServiceDetailView({
     ...(service.type === SERVICE_TYPE.COMPOSE
       ? [{ id: SERVICE_DETAIL_TAB.CONFIG, label: "Docker Compose" }]
       : []),
+    ...(showFugu ? [{ id: SERVICE_DETAIL_TAB.FUGU, label: "Fugu" }] : []),
     { id: SERVICE_DETAIL_TAB.SETTINGS, label: "Service Settings" },
   ]
 
@@ -330,6 +346,23 @@ export function ServiceDetailView({
           {statusReason && (
             <p className="mt-2 text-sm text-destructive">{statusReason}</p>
           )}
+
+          {targetNode &&
+            fuguInUse &&
+            !fugu.node.applying &&
+            (!fugu.node.installed || fugu.node.error) && (
+              <p className="mt-2 text-sm text-destructive">
+                {fugu.node.installed
+                  ? "Fugu does not work on this node."
+                  : "Requests are not checked, because this node has no Fugu."}{" "}
+                <Link
+                  href={`/nodes/${targetNode.id}?tab=fugu`}
+                  className="tk-hit underline underline-offset-4"
+                >
+                  Open Fugu on {targetNode.name}
+                </Link>
+              </p>
+            )}
 
           {actionError && (
             <p role="alert" className="mt-2 text-sm text-destructive">
@@ -476,6 +509,10 @@ export function ServiceDetailView({
             service={service}
             onNavigateSettings={() => setActiveTab(SERVICE_DETAIL_TAB.SETTINGS)}
           />
+        )}
+
+        {currentTab === SERVICE_DETAIL_TAB.FUGU && (
+          <ServiceFuguTab service={service} />
         )}
 
         {/* View 6: Docker Compose Manifest Editor (Only for compose services) */}

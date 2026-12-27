@@ -23,6 +23,8 @@ services:
       - TAKO_BOOTSTRAP_DIR=/bootstrap
       - TAKO_NODE_NAME=${TAKO_NODE_NAME:-tako-master-01}
       - TAKO_TRUSTED_PROXIES=${TAKO_TRUSTED_PROXIES:-}
+      - TAKO_FUGU_EVENT_DAYS=${TAKO_FUGU_EVENT_DAYS:-}
+      - TAKO_FUGU_TRUSTED_PROXIES=${TAKO_FUGU_TRUSTED_PROXIES:-}
     networks:
       - tako-network
 

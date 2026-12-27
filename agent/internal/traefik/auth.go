@@ -106,6 +106,10 @@ var (
 // SyncPreviews rewrites the per-commit preview files of serviceName, whose hostnames only the
 // node knows, so they ask for the same credentials as the service and follow its maintenance mode.
 func SyncPreviews(dir, serviceName string, auth DomainAuth, maintenance bool) error {
+	protection, err := readProtection(dir)
+	if err != nil {
+		return err
+	}
 	name := SanitizeName(serviceName)
 	paths, _ := filepath.Glob(filepath.Join(dir, name+"-*.yml"))
 	for _, path := range paths {
@@ -122,7 +126,8 @@ func SyncPreviews(dir, serviceName string, auth DomainAuth, maintenance bool) er
 		if !strings.HasPrefix(content, generatedFor+serviceName+"\n") {
 			continue
 		}
-		if len(auth) == 0 && !strings.Contains(content, "basicAuth:") && maintenance == strings.Contains(content, "servers: []") {
+		if len(auth) == 0 && !strings.Contains(content, "basicAuth:") && maintenance == strings.Contains(content, "servers: []") &&
+			routeMarker(content) == protection.marker(serviceName) {
 			continue
 		}
 		cfg := RouteConfig{

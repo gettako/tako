@@ -1,0 +1,771 @@
+package orchestrator
+
+import (
+	"cmp"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"net/netip"
+	"os"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"gettako.dev/tako/internal/store/db"
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+)
+
+const (
+	defaultFuguImage = "ghcr.io/gettako/fugu:0.1.0"
+	// Straight from CrowdSec, never a copy of ours. The digest is the version that was tested.
+	defaultFuguEngineImage = "docker.io/crowdsecurity/crowdsec:v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42"
+
+	// The first start downloads two images and the rules.
+	fuguApplyTimeout = 10 * time.Minute
+	fuguEventDays    = 14
+	// An attack must not fill the disk before the days are over, nor push out what happened to the
+	// other services.
+	fuguMaxEvents           = 100_000
+	fuguMaxEventsPerService = 20_000
+
+	fuguPending = "The node has not taken the last change yet."
+)
+
+// FuguSettings is how Fugu treats one service.
+type FuguSettings struct {
+	Mode    string `json:"mode"`    // off, monitor or block
+	Profile string `json:"profile"` // standard or strict
+	// FailClosed refuses requests while Fugu or, in block mode, CrowdSec is down.
+	FailClosed bool `json:"failClosed"`
+	// Ban is how long an address stays out after repeated attacks, such as 30m or 4h. Empty: never.
+	Ban        string          `json:"ban"`
+	Allow      []string        `json:"allow"`
+	Exclusions []FuguExclusion `json:"exclusions"`
+}
+
+// FuguExclusion switches a rule off for a path, or for all below it when the path ends in /*.
+type FuguExclusion struct {
+	Path string `json:"path"`
+	Rule string `json:"rule"`
+}
+
+var (
+	fuguBan  = regexp.MustCompile(`^([1-9][0-9]{0,4})[mh]$`)
+	fuguRule = regexp.MustCompile(`^(native_rule:[0-9]{1,9}|[A-Za-z0-9_./-]+)$`)
+)
+
+// Check refuses what Fugu would refuse, because one mistake there keeps the policy of the whole
+// node from changing. It writes single addresses as networks.
+func (s *FuguSettings) Check() error {
+	if !slices.Contains([]string{"off", "monitor", "block"}, s.Mode) {
+		return errors.New("mode must be off, monitor or block")
+	}
+	if !slices.Contains([]string{"standard", "strict"}, s.Profile) {
+		return errors.New("profile must be standard or strict")
+	}
+	if s.Ban != "" {
+		m := fuguBan.FindStringSubmatch(s.Ban)
+		if m == nil {
+			return errors.New("ban must look like 30m or 4h")
+		}
+		if n, _ := strconv.Atoi(m[1]); n > 65535 {
+			return errors.New("ban is too long")
+		}
+	}
+	allow := []string{}
+	for _, text := range s.Allow {
+		network, err := fuguNetwork(strings.TrimSpace(text))
+		if err != nil {
+			return err
+		}
+		allow = append(allow, network)
+	}
+	s.Allow = allow
+	if s.Exclusions == nil {
+		s.Exclusions = []FuguExclusion{}
+	}
+	for _, e := range s.Exclusions {
+		path := e.Path
+		if strings.HasSuffix(path, "/*") {
+			path = strings.TrimSuffix(path, "*")
+		}
+		if !strings.HasPrefix(path, "/") || strings.ContainsAny(path, "*?#") {
+			return fmt.Errorf("path %q must look like /notes or /notes/*", e.Path)
+		}
+		if !fuguRule.MatchString(e.Rule) {
+			return fmt.Errorf("rule %q is not a name from an event", e.Rule)
+		}
+	}
+	return nil
+}
+
+// FuguSettings returns the settings of a service, and false when it never had any.
+func (o *Orchestrator) FuguSettings(ctx context.Context, serviceID string) (FuguSettings, bool, error) {
+	s := FuguSettings{Mode: "off", Profile: "standard", Allow: []string{}, Exclusions: []FuguExclusion{}}
+	var raw string
+	err := o.db.QueryRowContext(ctx, "SELECT settings FROM service_fugu WHERE service_id = ?", serviceID).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return s, false, nil
+	}
+	if err != nil {
+		return s, false, err
+	}
+	return s, true, json.Unmarshal([]byte(raw), &s)
+}
+
+// SetFuguSettings stores checked settings. RequestFuguSync brings them to the node.
+func (o *Orchestrator) SetFuguSettings(ctx context.Context, serviceID string, s FuguSettings) error {
+	raw, err := json.Marshal(s)
+	if err != nil {
+		return err
+	}
+	_, err = o.db.ExecContext(ctx, `INSERT INTO service_fugu (service_id, settings) VALUES (?, ?)
+		ON CONFLICT(service_id) DO UPDATE SET settings = excluded.settings`, serviceID, string(raw))
+	return err
+}
+
+// FuguNode is how Fugu is doing on a node.
+type FuguNode struct {
+	Installed bool `json:"installed"`
+	// Applying is true while the node changes to what is stored here.
+	Applying bool `json:"applying"`
+	// Error is what is wrong now, empty while everything works.
+	Error string `json:"error"`
+	// Usage is what the containers use now, by "fugu" and "crowdsec". One without a recent sample is
+	// missing.
+	Usage map[string]FuguUsage `json:"usage"`
+	Rules FuguRules            `json:"rules"`
+	// Pending means that the first try to bring the last change to the node is not over.
+	Pending bool `json:"-"`
+}
+
+// FuguRules says how the node's daily look for new detection rules went.
+type FuguRules struct {
+	// CheckedAt is the last time it worked, missing until then.
+	CheckedAt *time.Time `json:"checkedAt,omitempty"`
+	Error     string     `json:"error,omitempty"`
+}
+
+// FuguUsage is what one container uses. 100 percent is one core.
+type FuguUsage struct {
+	CPUPercent   float64 `json:"cpuPercent"`
+	MemoryUsedMB int64   `json:"memoryUsedMb"`
+	at           time.Time
+}
+
+func (o *Orchestrator) FuguNode(ctx context.Context, nodeID string) (FuguNode, error) {
+	n := FuguNode{Usage: map[string]FuguUsage{}}
+	var applied, status, engine string
+	err := o.db.QueryRowContext(ctx, "SELECT error, status, engine_down FROM node_fugu WHERE node_id = ?", nodeID).Scan(&applied, &status, &engine)
+	if errors.Is(err, sql.ErrNoRows) {
+		return n, nil
+	}
+	if err != nil {
+		return n, err
+	}
+	n.Installed, n.Applying = true, o.fuguSync(nodeID).running.Load() > 0
+	if status != "running" && status != "" {
+		status = "On the node, " + status + "."
+	} else {
+		status = ""
+	}
+	if engine != "" {
+		engine = "Fugu cannot reach CrowdSec, so requests pass without a check."
+	}
+	n.Error, n.Pending = cmp.Or(applied, status, engine), applied == fuguPending && n.Applying
+	if rules := o.fuguSync(nodeID).rules.Load(); rules != nil {
+		n.Rules = *rules
+	}
+	if last := o.fuguSync(nodeID).usage.Load(); last != nil {
+		for name, u := range *last {
+			if time.Since(u.at) <= TelemetryFreshness {
+				n.Usage[name] = u
+			}
+		}
+	}
+	return n, nil
+}
+
+// InstallFugu notes that a node runs Fugu, and starts it there in the background.
+func (o *Orchestrator) InstallFugu(ctx context.Context, nodeID string) error {
+	if _, err := o.db.ExecContext(ctx, "INSERT OR IGNORE INTO node_fugu (node_id) VALUES (?)", nodeID); err != nil {
+		return err
+	}
+	o.RequestFuguSync(nodeID)
+	return nil
+}
+
+// RemoveFugu leads every route of the node past Fugu, and then removes it and CrowdSec. Unless
+// purged, the services keep their settings and events, and the node keeps CrowdSec's data.
+func (o *Orchestrator) RemoveFugu(ctx context.Context, nodeID string, purge bool) (err error) {
+	defer o.fuguSync(nodeID).start()()
+	defer func() {
+		if err != nil {
+			o.RequestFuguSync(nodeID) // some routes may be past Fugu already
+		}
+	}()
+	req := newFuguRequest()
+	req.Remove, req.Purge = true, purge
+	var stale []string
+	for range 2 {
+		if stale, err = o.sendFugu(ctx, nodeID, req); err != nil {
+			return err
+		}
+		if len(stale) == 0 {
+			return o.forgetFugu(ctx, nodeID, purge)
+		}
+		if err := o.sendFuguRoutes(ctx, nodeID, stale); err != nil {
+			return err
+		}
+	}
+	return fmt.Errorf("these services still go through Fugu: %s", strings.Join(stale, ", "))
+}
+
+func (o *Orchestrator) forgetFugu(ctx context.Context, nodeID string, purge bool) error {
+	tx, err := o.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	statements := []string{"DELETE FROM node_fugu WHERE node_id = ?"}
+	if purge {
+		statements = append(statements,
+			"DELETE FROM service_fugu WHERE service_id IN (SELECT id FROM services WHERE node_id = ?)",
+			"DELETE FROM fugu_events WHERE service_id IN (SELECT id FROM services WHERE node_id = ?)")
+	}
+	for _, s := range statements {
+		if _, err := tx.ExecContext(ctx, s, nodeID); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// fuguRequest is what the agent takes after "fugu:".
+type fuguRequest struct {
+	Remove bool `json:"remove,omitempty"`
+	// Purge also removes the volumes and images.
+	Purge       bool            `json:"purge,omitempty"`
+	Image       string          `json:"image"`
+	EngineImage string          `json:"engineImage"`
+	Strict      bool            `json:"strict"`
+	Revision    int64           `json:"revision"`
+	Policy      json.RawMessage `json:"policy,omitempty"`
+	// Protection names the services whose routes go through Fugu, and whether they fail closed.
+	Protection map[string]bool `json:"protection"`
+}
+
+func newFuguRequest() fuguRequest {
+	return fuguRequest{
+		Image:       cmp.Or(os.Getenv("TAKO_FUGU_IMAGE"), defaultFuguImage),
+		EngineImage: cmp.Or(os.Getenv("TAKO_FUGU_CROWDSEC_IMAGE"), defaultFuguEngineImage),
+	}
+}
+
+// fuguPolicy is the file Fugu reads. The addresses of the services are in their routes.
+type fuguPolicy struct {
+	Revision int64 `json:"revision"`
+	// TrustedProxies stand in front of Traefik, such as a CDN.
+	TrustedProxies []string               `json:"trusted_proxies,omitempty"`
+	Services       map[string]fuguService `json:"services"`
+}
+
+type fuguService struct {
+	Mode       string          `json:"mode"`
+	Profile    string          `json:"profile"`
+	Allow      []string        `json:"allow,omitempty"`
+	Exclusions []FuguExclusion `json:"exclusions,omitempty"`
+	Ban        string          `json:"ban,omitempty"`
+	FailClosed bool            `json:"fail_closed,omitempty"`
+}
+
+// fuguSync makes changes on one node follow each other.
+type fuguSync struct {
+	mu      sync.Mutex
+	running atomic.Int32 // with those that wait
+	ended   atomic.Int64 // Unix seconds
+	worked  atomic.Int64 // the end of the last change that worked, in Unix milliseconds
+	usage   atomic.Pointer[map[string]FuguUsage]
+	rules   atomic.Pointer[FuguRules]
+}
+
+func (o *Orchestrator) fuguSync(nodeID string) *fuguSync {
+	v, _ := o.fuguSyncs.LoadOrStore(nodeID, &fuguSync{})
+	return v.(*fuguSync)
+}
+
+func (s *fuguSync) start() (end func()) {
+	s.running.Add(1)
+	s.mu.Lock()
+	return func() {
+		s.ended.Store(time.Now().Unix())
+		s.mu.Unlock()
+		s.running.Add(-1)
+	}
+}
+
+// RequestFuguSync brings a node to what is stored, in the background. FuguNode tells how it went.
+func (o *Orchestrator) RequestFuguSync(nodeID string) {
+	s := o.fuguSync(nodeID)
+	s.running.Add(1) // from now on, not only once the goroutine runs
+	go func() {
+		defer s.running.Add(-1)
+		if err := o.syncFugu(context.Background(), nodeID, true); err != nil {
+			log.Printf("[orchestrator] could not bring Fugu on %s up to date: %v", nodeID, err)
+		}
+	}()
+}
+
+// syncFugu does nothing on a node without Fugu. Unless forced, it also skips a node that was sent
+// this policy before, and returns what came of that.
+func (o *Orchestrator) syncFugu(ctx context.Context, nodeID string, force bool) error {
+	defer o.fuguSync(nodeID).start()()
+	var stored, before string
+	req := newFuguRequest()
+	err := o.db.QueryRowContext(ctx, "SELECT revision, policy, error FROM node_fugu WHERE node_id = ?", nodeID).Scan(&req.Revision, &stored, &before)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	services, err := o.fuguServices(ctx, nodeID)
+	if err != nil {
+		return err
+	}
+	policy := fuguPolicy{Services: map[string]fuguService{}}
+	if policy.TrustedProxies, err = fuguTrustedProxies(); err != nil {
+		return err
+	}
+	req.Protection = map[string]bool{}
+	for slug, s := range services {
+		policy.Services[slug] = fuguService{Mode: s.Mode, Profile: s.Profile, Allow: s.Allow, Exclusions: s.Exclusions, Ban: s.Ban, FailClosed: s.FailClosed}
+		if s.Mode != "off" {
+			req.Protection[slug] = s.FailClosed
+			req.Strict = req.Strict || s.Profile == "strict"
+		}
+	}
+	// What is stored covers the protection too, which is not in the policy.
+	content, err := json.Marshal([]any{policy, req.Protection})
+	if err != nil {
+		return err
+	}
+	if string(content) != stored {
+		req.Revision++
+		if _, err := o.db.ExecContext(ctx, "UPDATE node_fugu SET revision = ?, policy = ?, error = ? WHERE node_id = ?",
+			req.Revision, string(content), fuguPending, nodeID); err != nil {
+			return err
+		}
+	} else if !force {
+		if before != "" {
+			return errors.New(before)
+		}
+		return nil
+	}
+	policy.Revision = req.Revision
+	if req.Policy, err = json.Marshal(policy); err != nil {
+		return err
+	}
+
+	stale, err := o.sendFugu(ctx, nodeID, req)
+	if err == nil {
+		err = o.sendFuguRoutes(ctx, nodeID, stale)
+	}
+	// The last report is from before this change.
+	note := ""
+	if err != nil {
+		note = err.Error()
+	}
+	if _, dbErr := o.db.ExecContext(context.WithoutCancel(ctx), "UPDATE node_fugu SET error = ?, status = '' WHERE node_id = ?", note, nodeID); dbErr != nil {
+		return errors.Join(err, dbErr)
+	}
+	if err != nil {
+		return err
+	}
+	// The agent reached CrowdSec just now. Fugu notices only with the next request to it.
+	o.fuguSync(nodeID).worked.Store(time.Now().UnixMilli())
+	_, err = o.db.ExecContext(context.WithoutCancel(ctx), "UPDATE node_fugu SET engine_down = '' WHERE node_id = ?", nodeID)
+	return err
+}
+
+// fuguTrustedProxies reads TAKO_FUGU_TRUSTED_PROXIES, networks separated by commas. Without it a CDN
+// counts as one visitor, and a ban shuts out everybody behind it.
+func fuguTrustedProxies() ([]string, error) {
+	var out []string
+	for text := range strings.SplitSeq(os.Getenv("TAKO_FUGU_TRUSTED_PROXIES"), ",") {
+		if text = strings.TrimSpace(text); text == "" {
+			continue
+		}
+		network, err := fuguNetwork(text)
+		if err != nil {
+			return nil, fmt.Errorf("TAKO_FUGU_TRUSTED_PROXIES: %w", err)
+		}
+		out = append(out, network)
+	}
+	return out, nil
+}
+
+// fuguNetwork writes a single address as a network, which is all Fugu reads.
+func fuguNetwork(text string) (string, error) {
+	if addr, err := netip.ParseAddr(text); err == nil && addr.Zone() == "" {
+		text = netip.PrefixFrom(addr, addr.BitLen()).String()
+	}
+	if _, err := netip.ParsePrefix(text); err != nil {
+		return "", fmt.Errorf("%q is not an address or network", text)
+	}
+	return text, nil
+}
+
+// fuguBeforeDeploy has the node know the service before a route to it is written. Trouble only stops
+// the deployment of a service that must not run without Fugu.
+func (o *Orchestrator) fuguBeforeDeploy(ctx context.Context, srv db.Service) error {
+	err := o.syncFugu(ctx, srv.NodeID, false)
+	missing, missErr := o.fuguMissing(ctx, srv.ID, srv.NodeID)
+	if missErr != nil {
+		return missErr
+	}
+	if missing {
+		return errors.New("Fugu is not installed there")
+	}
+	if s, _, setErr := o.FuguSettings(ctx, srv.ID); setErr != nil || err == nil || s.Mode == "off" || !s.FailClosed {
+		return setErr
+	}
+	return o.syncFugu(ctx, srv.NodeID, true)
+}
+
+// fuguServices returns the settings of the services on a node, and of those that move there.
+func (o *Orchestrator) fuguServices(ctx context.Context, nodeID string) (map[string]FuguSettings, error) {
+	rows, err := o.db.QueryContext(ctx, `SELECT s.slug, f.settings FROM services s JOIN service_fugu f ON f.service_id = s.id
+		WHERE s.node_id = ?1 OR s.id IN (
+			SELECT service_id FROM deployments WHERE move_to = ?1 AND status IN ('queued', 'building', 'deploying'))`, nodeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]FuguSettings{}
+	for rows.Next() {
+		var slug, raw string
+		var s FuguSettings
+		if err := rows.Scan(&slug, &raw); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(raw), &s); err != nil {
+			return nil, fmt.Errorf("the Fugu settings of %s: %w", slug, err)
+		}
+		out[slug] = s
+	}
+	return out, rows.Err()
+}
+
+func (o *Orchestrator) sendFugu(ctx context.Context, nodeID string, req fuguRequest) (stale []string, err error) {
+	raw, err := json.Marshal(req)
+	if err != nil {
+		return nil, err
+	}
+	msg, err := o.DispatchContainerActionWithResult(ctx, nodeID, "tako-fugu", "fugu:"+string(raw), fuguApplyTimeout)
+	if err != nil {
+		if strings.HasPrefix(err.Error(), "unsupported action") {
+			return nil, errors.New("the agent of this node is too old for Fugu. Update it first")
+		}
+		return nil, err
+	}
+	var res struct{ Stale []string }
+	if err := json.Unmarshal([]byte(msg), &res); err != nil {
+		return nil, fmt.Errorf("unexpected answer from the agent: %w", err)
+	}
+	return res.Stale, nil
+}
+
+// fuguRoutesTake is how long Traefik may need to use new routes. It reads files that change shortly
+// after each other only every 2 seconds.
+var fuguRoutesTake = 3 * time.Second
+
+// sendFuguRoutes has the node write the routes of these services again, and returns once they are
+// in use.
+func (o *Orchestrator) sendFuguRoutes(ctx context.Context, nodeID string, slugs []string) error {
+	var errs []error
+	written := false
+	for _, slug := range slugs {
+		var id string
+		err := o.db.QueryRowContext(ctx, "SELECT id FROM services WHERE node_id = ? AND slug = ? AND status != 'stopped'", nodeID, slug).Scan(&id)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue // it is moving here or gone; its deploy or removal writes the route
+		}
+		if err == nil {
+			err = o.SyncServiceRoutes(ctx, id)
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("the routes of %s: %w", slug, err))
+			continue
+		}
+		written = true
+	}
+	if written {
+		select {
+		case <-ctx.Done():
+			errs = append(errs, ctx.Err())
+		case <-time.After(fuguRoutesTake):
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// FuguProtected returns the names of the services that Fugu watches or protects, by node.
+func (o *Orchestrator) FuguProtected(ctx context.Context) (map[string][]string, error) {
+	rows, err := o.db.QueryContext(ctx, `SELECT s.node_id, s.name FROM services s JOIN service_fugu f ON f.service_id = s.id
+		WHERE json_extract(f.settings, '$.mode') != 'off' ORDER BY s.name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]string{}
+	for rows.Next() {
+		var node, name string
+		if err := rows.Scan(&node, &name); err != nil {
+			return nil, err
+		}
+		out[node] = append(out[node], name)
+	}
+	return out, rows.Err()
+}
+
+// fuguMissing says whether a service would stand without the Fugu it must not run without.
+func (o *Orchestrator) fuguMissing(ctx context.Context, serviceID, nodeID string) (bool, error) {
+	s, _, err := o.FuguSettings(ctx, serviceID)
+	if err != nil || s.Mode == "off" || !s.FailClosed {
+		return false, err
+	}
+	node, err := o.FuguNode(ctx, nodeID)
+	return !node.Installed, err
+}
+
+// takeFuguUsage notes what Fugu's containers use, and returns the containers of the services.
+func (o *Orchestrator) takeFuguUsage(nodeID string, all []*takov1.ContainerTelemetry) []*takov1.ContainerTelemetry {
+	usage := map[string]FuguUsage{}
+	rest := slices.DeleteFunc(slices.Clone(all), func(c *takov1.ContainerTelemetry) bool {
+		name, ours := fuguContainers[c.GetName()]
+		if ours && name != "" {
+			usage[name] = FuguUsage{CPUPercent: c.GetCpuPercent(), MemoryUsedMB: c.GetMemoryUsedMb(), at: time.Now()}
+		}
+		return ours
+	})
+	if len(usage) > 0 {
+		o.fuguSync(nodeID).usage.Store(&usage)
+	}
+	return rest
+}
+
+var fuguContainers = map[string]string{"tako-fugu": "fugu", "tako-fugu-crowdsec": "crowdsec", fuguProName: ""}
+
+// fuguLine is a line of Fugu's log.
+type fuguLine struct {
+	ID       string          `json:"id"`
+	TS       time.Time       `json:"ts"`
+	Action   string          `json:"action"`
+	Service  string          `json:"service"`
+	ClientIP string          `json:"client_ip"`
+	Method   string          `json:"method"`
+	Host     string          `json:"host"`
+	Path     string          `json:"path"`
+	Rules    json.RawMessage `json:"rules"`
+	Detail   string          `json:"detail"`
+}
+
+// recordFugu stores what an agent reports about Fugu. A line may come twice.
+func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov1.HeartbeatRequest) error {
+	if _, err := o.db.ExecContext(ctx, "UPDATE node_fugu SET status = ?1 WHERE node_id = ?2 AND status != ?1", req.GetFuguStatus(), nodeID); err != nil {
+		return err
+	}
+	rules := FuguRules{Error: req.GetFuguRulesError()}
+	if at := req.GetFuguRulesAt(); at > 0 {
+		t := time.Unix(at, 0).UTC()
+		rules.CheckedAt = &t
+	}
+	o.fuguSync(nodeID).rules.Store(&rules)
+	if err := o.repairFugu(ctx, nodeID); err != nil {
+		return err
+	}
+	if len(req.GetFuguLog()) == 0 {
+		return nil
+	}
+	tx, err := o.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	services := map[string]string{}
+	for _, raw := range req.GetFuguLog() {
+		var l fuguLine
+		if json.Unmarshal(raw, &l) != nil {
+			continue
+		}
+		if l.Action == "engine_down" || l.Action == "engine_up" || l.Action == "started" {
+			down := ""
+			if l.Action == "engine_down" && l.TS.UnixMilli() > o.fuguSync(nodeID).worked.Load() {
+				down = l.Detail
+			}
+			if _, err := tx.ExecContext(ctx, "UPDATE node_fugu SET engine_down = ? WHERE node_id = ?", down, nodeID); err != nil {
+				return err
+			}
+		}
+		if l.ID == "" || l.Service == "" {
+			continue
+		}
+		service, known := services[l.Service]
+		if !known {
+			err := tx.QueryRowContext(ctx, "SELECT id FROM services WHERE node_id = ? AND slug = ?", nodeID, l.Service).Scan(&service)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+			services[l.Service] = service
+		}
+		if service == "" {
+			continue // it was removed since
+		}
+		if len(l.Rules) == 0 {
+			l.Rules = json.RawMessage("[]")
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO fugu_events (id, service_id, at, action, client_ip, method, host, path, rules)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, l.ID, service, l.TS.UnixMilli(), l.Action, l.ClientIP, l.Method, l.Host, l.Path, string(l.Rules)); err != nil {
+			return err
+		}
+	}
+	for _, service := range services {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM fugu_events WHERE service_id = ?1 AND seq <= (
+			SELECT seq FROM fugu_events WHERE service_id = ?1 ORDER BY seq DESC LIMIT 1 OFFSET ?2)`, service, fuguMaxEventsPerService); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM fugu_events WHERE seq <= (SELECT MAX(seq) FROM fugu_events) - ?", fuguMaxEvents); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// fuguRepairAfter is how long a node with trouble is left alone between two attempts.
+var fuguRepairAfter = time.Minute
+
+// repairFugu tries again when the last change failed or a container is gone.
+func (o *Orchestrator) repairFugu(ctx context.Context, nodeID string) error {
+	var broken bool
+	err := o.db.QueryRowContext(ctx, "SELECT error != '' OR status != 'running' FROM node_fugu WHERE node_id = ?", nodeID).Scan(&broken)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	s := o.fuguSync(nodeID)
+	if broken && s.running.Load() == 0 && time.Since(time.Unix(s.ended.Load(), 0)) >= fuguRepairAfter {
+		o.RequestFuguSync(nodeID)
+	}
+	return nil
+}
+
+// FuguEvent is a request Fugu stopped or would have stopped.
+type FuguEvent struct {
+	Seq int64  `json:"seq"`
+	ID  string `json:"id"`
+	// The service and its project, for a list of several services.
+	ServiceID   string `json:"serviceId"`
+	ServiceName string `json:"serviceName"`
+	ProjectID   string `json:"projectId"`
+
+	At       time.Time `json:"at"`
+	Action   string    `json:"action"`
+	ClientIP string    `json:"clientIp"`
+	Method   string    `json:"method"`
+	Host     string    `json:"host"`
+	Path     string    `json:"path"`
+	// Rules are what matched, with the names of the fields and never their content.
+	Rules []FuguMatch `json:"rules"`
+}
+
+type FuguMatch struct {
+	Name      string   `json:"name"`
+	Variables []string `json:"variables"`
+}
+
+// FuguFilter chooses events. Its zero value takes the newest of all services.
+type FuguFilter struct {
+	ServiceID string
+	// Result is "blocked", "banned", "passed" or empty for all.
+	Result string
+	// Search is part of an address, a host with its path, or a rule.
+	Search string
+	// Before is the seq of the oldest event the caller has.
+	Before int64
+}
+
+// Check refuses a result that does not exist.
+func (f FuguFilter) Check() error {
+	if _, ok := fuguResults[f.Result]; !ok {
+		return errors.New("result must be blocked, banned or passed")
+	}
+	return nil
+}
+
+const fuguBlocked = "'blocked', 'engine_timeout_blocked', 'engine_unavailable_blocked', 'memory_full_blocked'"
+
+var fuguResults = map[string]string{
+	"":        "1",
+	"blocked": "e.action IN (" + fuguBlocked + ")",
+	"banned":  "e.action = 'banned'",
+	"passed":  "e.action NOT IN (" + fuguBlocked + ", 'banned')",
+}
+
+const selectFuguEvents = `SELECT e.seq, e.id, s.id, s.name, s.project_id, e.at, e.action, e.client_ip, e.method, e.host, e.path, e.rules
+	FROM fugu_events e JOIN services s ON s.id = e.service_id`
+
+// FuguEvents returns the newest events that match.
+func (o *Orchestrator) FuguEvents(ctx context.Context, f FuguFilter, limit int) ([]FuguEvent, error) {
+	if err := f.Check(); err != nil {
+		return nil, err
+	}
+	rows, err := o.db.QueryContext(ctx, selectFuguEvents+` WHERE (?1 = '' OR e.service_id = ?1) AND (?2 = 0 OR e.seq < ?2)
+			AND (?3 = '' OR instr(lower(e.client_ip || char(10) || e.host || e.path || char(10) || e.rules), lower(?3)) > 0)
+			AND `+fuguResults[f.Result]+` ORDER BY e.seq DESC LIMIT ?4`, f.ServiceID, f.Before, f.Search, limit)
+	if err != nil {
+		return nil, err
+	}
+	return scanFuguEvents(rows)
+}
+
+func scanFuguEvents(rows *sql.Rows) ([]FuguEvent, error) {
+	defer rows.Close()
+	out := []FuguEvent{}
+	for rows.Next() {
+		var e FuguEvent
+		var at int64
+		var rules string
+		if err := rows.Scan(&e.Seq, &e.ID, &e.ServiceID, &e.ServiceName, &e.ProjectID, &at, &e.Action, &e.ClientIP, &e.Method, &e.Host, &e.Path, &rules); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(rules), &e.Rules); err != nil {
+			return nil, err
+		}
+		e.At = time.UnixMilli(at).UTC()
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+// FuguInUse says whether a node has Fugu, or events of one are left.
+func (o *Orchestrator) FuguInUse(ctx context.Context) (used bool, err error) {
+	err = o.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM node_fugu) OR EXISTS (SELECT 1 FROM fugu_events)").Scan(&used)
+	return used, err
+}
+
+// pruneFugu drops events after 14 days, or after TAKO_FUGU_EVENT_DAYS.
+func (c *RetentionCleaner) pruneFugu(ctx context.Context, now time.Time) error {
+	days := fuguEventDays
+	if n, err := strconv.Atoi(os.Getenv("TAKO_FUGU_EVENT_DAYS")); err == nil && n > 0 {
+		days = n
+	}
+	_, err := c.db.ExecContext(ctx, "DELETE FROM fugu_events WHERE at < ?", now.AddDate(0, 0, -days).UnixMilli())
+	return err
+}

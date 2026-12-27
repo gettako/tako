@@ -1,0 +1,6 @@
+source: appsec
+name: strict
+listen_addr: 0.0.0.0:7423
+appsec_configs: [crowdsecurity/appsec-default, crowdsecurity/crs-inband, fugu/bridge]
+routines: 4
+labels: {type: appsec}

@@ -1,0 +1,26 @@
+# Connects CrowdSec AppSec to Fugu. Goes to /etc/crowdsec/appsec-configs/ and into the
+# appsec_configs of each listener. It blocks nothing itself. Without it Fugu still blocks, but
+# events name no rule and exclusions have no effect.
+name: fugu/bridge
+
+on_load:
+  # The core rule set allows only GET, HEAD, POST and OPTIONS, which breaks every REST API. The
+  # methods a service answers are its own business.
+  - apply:
+      - RemoveInBandRuleByID(911100)
+
+pre_eval:
+  # Fugu sends the rules to skip for this one request. It never passes on this header from a visitor.
+  - filter: IsInBand && req.Header.Get("X-Fugu-Exclude") != ""
+    apply:
+      - >-
+        map(split(req.Header.Get("X-Fugu-Exclude"), ","), # startsWith "native_rule:"
+        ? RemoveInBandRuleByID(int(trimPrefix(#, "native_rule:"))) : RemoveInBandRuleByName(#))
+
+on_match:
+  # Rules without a severity only keep the score.
+  - filter: IsInBand
+    apply:
+      - >-
+        SetRemediation("fugu:" + toJSON(map(filter(evt.Appsec.MatchedRules, .severity != "unknown"),
+        {{"name": .name, "variables": .matched_zones}})))

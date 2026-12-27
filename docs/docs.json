@@ -101,6 +101,12 @@
             ]
           },
           {
+            "group": "Tako Pro",
+            "tag": "Planned",
+            "icon": "star",
+            "pages": ["tako-pro"]
+          },
+          {
             "group": "API",
             "icon": "code",
             "pages": ["api-reference/overview"]

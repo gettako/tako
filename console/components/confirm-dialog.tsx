@@ -57,6 +57,18 @@ export function ConfirmDialog() {
           </DialogTitle>
           <DialogDescription>{options?.description}</DialogDescription>
         </DialogHeader>
+        {options?.warning && (
+          <p
+            role="alert"
+            className="flex items-start gap-2 border border-border p-3 text-sm text-foreground"
+          >
+            <WarningIcon
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+            />
+            {options.warning}
+          </p>
+        )}
         <DialogFooter>
           <Button
             type="button"

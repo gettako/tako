@@ -44,6 +44,7 @@ async function mockServer(page: Page, status = "running") {
   )
   await page.route(`**/api/v1/services/${MOCK_SERVICE.id}**`, (route) => {
     const request = route.request()
+    if (request.url().endsWith("/fugu")) return route.fallback()
     if (request.method() === "GET")
       return route.fulfill({ json: state.service })
     const body = request.postDataJSON()

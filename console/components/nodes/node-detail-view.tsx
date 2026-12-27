@@ -44,6 +44,7 @@ import {
   TimeRangePicker,
   type TimeRange,
 } from "@/components/nodes/node-metrics-charts"
+import { NodeFuguTab } from "@/components/nodes/node-fugu-tab"
 import { NodeTraefikConfigView } from "@/components/nodes/node-traefik-config-view"
 import {
   DropdownMenu,
@@ -60,6 +61,7 @@ import {
   useRestartNodeAgent,
   usePruneNodeDisk,
 } from "@/hooks/use-nodes"
+import { useUrlParam } from "@/hooks/use-url-param"
 import { copyToClipboard } from "@/lib/clipboard"
 import { failureMessage } from "@/lib/failure"
 import { activeStatusDotClass, statusDotClass } from "@/lib/status"
@@ -80,9 +82,10 @@ export const NODE_DETAIL_TAB = {
   METRICS: "metrics",
   CONTAINERS: "containers",
   TRAEFIK: "traefik",
+  FUGU: "fugu",
 } as const
 
-type TabType = (typeof NODE_DETAIL_TAB)[keyof typeof NODE_DETAIL_TAB]
+const TAB_IDS = Object.values(NODE_DETAIL_TAB)
 
 interface NodeContainer {
   key: string
@@ -130,7 +133,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     usePlatformData()
   const node = nodeQuery || nodes.find((n) => n.id === nodeId)
 
-  const [activeTab, setActiveTab] = React.useState<TabType>("metrics")
+  const [activeTab, setActiveTab] = useUrlParam("tab", TAB_IDS)
   const [copiedIp, setCopiedIp] = React.useState(false)
   const [isRestartingAgent, setIsRestartingAgent] = React.useState(false)
   const [agentRestartSuccess, setAgentRestartSuccess] = React.useState(false)
@@ -643,6 +646,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               ),
             },
             { id: NODE_DETAIL_TAB.TRAEFIK, label: "Traefik Config" },
+            { id: NODE_DETAIL_TAB.FUGU, label: "Fugu" },
           ]}
         />
         {activeTab === NODE_DETAIL_TAB.METRICS && (
@@ -826,6 +830,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         {activeTab === NODE_DETAIL_TAB.TRAEFIK && (
           <NodeTraefikConfigView node={node} />
         )}
+
+        {activeTab === NODE_DETAIL_TAB.FUGU && <NodeFuguTab node={node} />}
       </motion.div>
 
       <NodeLocationDialog

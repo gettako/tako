@@ -126,6 +126,15 @@ message HeartbeatRequest {
   repeated ContainerEvent container_events = 17;
   // True once deployment_containers also covers Docker Compose stacks.
   bool reports_compose_deployments = 18;
+  // Lines of Fugu's log, oldest first. Sent again until a heartbeat with them is acknowledged, so
+  // the master may see one twice.
+  repeated bytes fugu_log = 19;
+  // How Fugu runs on this node: empty when it is not installed, "running", or what is wrong.
+  string fugu_status = 20;
+  // The last time the node looked for new detection rules with success, in Unix seconds, and why the
+  // last try failed. 0 and empty when it never did.
+  int64 fugu_rules_at = 21;
+  string fugu_rules_error = 22;
 }
 
 message ContainerEvent {

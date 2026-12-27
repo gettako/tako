@@ -146,6 +146,10 @@ export function buildBreadcrumbs(
     return [{ label: "Monitor", href: "/monitor", isCurrent: true }]
   }
 
+  if (section === "fugu") {
+    return [{ label: "Fugu", href: "/fugu", isCurrent: true }]
+  }
+
   if (section === "audit-logs") {
     return [{ label: "Audit log", href: "/audit-logs", isCurrent: true }]
   }

@@ -79,6 +79,10 @@ func (c *RetentionCleaner) Prune(ctx context.Context, retentionDays int) {
 		log.Printf("[orchestrator] retention cleanup service_health error: %v", err)
 	}
 
+	if err := c.pruneFugu(ctx, time.Now()); err != nil {
+		log.Printf("[orchestrator] retention cleanup fugu_events error: %v", err)
+	}
+
 	if c.sessions != nil {
 		if pruned := c.sessions.PruneExpired(); pruned > 0 {
 			log.Printf("[orchestrator] pruned %d expired user sessions", pruned)
