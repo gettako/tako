@@ -1,0 +1,70 @@
+---
+title: "Caught requests"
+description: "Find out what Fugu caught, and switch off a rule that is wrong."
+---
+
+import FuguExperimental from "/snippets/fugu-experimental.mdx"
+
+<FuguExperimental />
+
+The **Fugu** tab of a service lists its caught requests. The **Fugu** page in
+the menu shows those of all services, with a search and filters.
+
+Requests that no rule matches are not listed.
+
+## Results
+
+| Result                          | Reached the service |
+| :------------------------------ | :------------------ |
+| Blocked                         | No                  |
+| Would be blocked                | Yes, Monitor mode   |
+| Address banned                  | No                  |
+| Address would be banned         | Yes, Monitor mode   |
+| Refused, check timed out        | No                  |
+| Passed, check timed out         | Yes, Monitor mode   |
+| Refused, CrowdSec not reachable | No                  |
+| Passed, CrowdSec not reachable  | Yes                 |
+| Refused, Fugu was full          | No                  |
+| Passed, Fugu was full           | Yes, Monitor mode   |
+| Passed, body checked in part    | Yes                 |
+
+A ban is listed once, when it begins. The requests it refuses are not.
+
+During an outage of CrowdSec only the first requests are listed, not each one.
+
+## What a visitor sees
+
+A short page that says the request was blocked, or could not be checked, in
+Indonesian and English. It never says which rule matched. The code on it is
+the ID of the entry in the log of Fugu.
+
+## Skip a rule
+
+When a rule matches an honest request, open **Skip rule** at that request.
+
+1. Choose the rules. One request can match several, and each one that stays on
+   can still block it.
+2. Check the path. `/notes` is only that page. `/notes/*` is everything below
+   it, but not `/notes` itself.
+3. Choose **Skip rule**.
+
+All other rules still apply to the path, and the rule still applies to all
+other paths. You can take it back in the **Fugu** tab of the service.
+
+Refusals by CrowdSec itself, named `protocol error`, are not rules and cannot
+be skipped. See [Limitations](/fugu/limitations#honest-requests-it-refuses).
+
+## What is stored
+
+| Stored                                                    | Never stored                          |
+| :-------------------------------------------------------- | :------------------------------------ |
+| Time, address of the visitor, method, host and path       | Bodies, query values                  |
+| The rules that matched, with the names of the fields      | What the fields contained             |
+| The result                                                | Cookies and auth headers              |
+
+This is personal data: an address, and a path that can contain a name. The
+master deletes it after 14 days. You can change the number of days, see
+[Reference](/fugu/reference).
+
+CrowdSec keeps alerts of its own on the node for 7 days. Those **do** hold
+query values and the text that matched.

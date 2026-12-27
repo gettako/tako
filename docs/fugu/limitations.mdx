@@ -1,0 +1,63 @@
+---
+title: "Limitations of Fugu"
+sidebarTitle: "Limitations"
+description: "What Fugu lets through, and which honest requests it refuses."
+---
+
+import FuguExperimental from "/snippets/fugu-experimental.mdx"
+
+<FuguExperimental />
+
+Fugu lowers the risk from common attacks. This is what we know it does not do,
+or does wrong. It has never stood in front of real visitors, so there will be
+more.
+
+## Honest requests it refuses
+
+Start in Monitor, and look at the list before you choose Block.
+
+| Request                                                                                                                                | Rules    | What you can do                                              |
+| :------------------------------------------------------------------------------------------------------------------------------------- | :------- | :----------------------------------------------------------- |
+| More than 10,000 fields in one JSON body or form                                                                                       | Standard | Send smaller parts. It cannot be skipped                     |
+| More than 1,000 fields                                                                                                                 | Strict   | Send smaller parts, or use Standard. It cannot be skipped    |
+| Bodies of types such as `text/plain`, `application/octet-stream`, `application/vnd.api+json`, `application/graphql` or `application/x-protobuf` | Strict   | Skip rule `native_rule:920420` for the path                  |
+| Bodies sent with `Content-Encoding: gzip`                                                                                              | Strict   | Send them uncompressed                                       |
+| Text that contains SQL or HTML, as in a blog editor                                                                                    | Strict   | Skip the rules that matched, for that path                   |
+| Long texts of about 100 KB                                                                                                             | Strict   | Use Standard for that service                                |
+
+## Attacks it lets through
+
+- **Ordinary SQL injection and cross-site scripting with Standard.** Choose
+  Strict for those.
+- **Flaws in your own code.** Reading the order of somebody else by changing
+  its number looks like an ordinary request.
+- **Guessed passwords.** Fugu does not limit attempts to sign in.
+- **Encoded attacks,** for example in Base64.
+- **Attacks in headers of your own,** such as `X-Custom`.
+- **Everything after the first 128 KB of a body.** The list shows such
+  requests as checked in part.
+- **A body without a `Content-Type`.**
+- **Harmful files.** Fugu is no virus scanner.
+- **Messages in a WebSocket.** Only the request that opens it is checked.
+- **Leaked data in the answers of your service.**
+- **Denial of service.** That needs a network in front of your server.
+
+## When nothing is checked
+
+- While Fugu or CrowdSec is down, unless you chose to refuse requests.
+- For a few seconds when CrowdSec loads new rules.
+- When a request reaches the container without Traefik, for example through a
+  port you published.
+
+Bans are kept in memory. They end when Fugu restarts, and each node counts on
+its own.
+
+## What it does not work with
+
+- **gRPC,** because Fugu speaks HTTP/1.1 to your service.
+- **Anything but HTTP,** such as the port of a database.
+- **Upgrades other than WebSocket.**
+
+Found a way around Fugu that is not on this page? Please report it privately,
+as described in the
+[security policy](https://github.com/gettako/tako/blob/main/SECURITY.md).
