@@ -380,43 +380,41 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         </div>
 
         {/* Platform Version & Updates Banner */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-foreground">
-                  Tako {systemVersion?.currentVersion || "unknown"}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1 basis-72">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-xs font-semibold text-foreground">
+                Tako {systemVersion?.currentVersion || "unknown"}
+              </span>
+              {systemVersion?.updateAvailable ? (
+                <span className="border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
+                  {commitsBehind
+                    ? `${commitsBehind} commit${commitsBehind === 1 ? "" : "s"} behind`
+                    : `${systemVersion.latestVersion} available`}
                 </span>
-                {systemVersion?.updateAvailable ? (
-                  <span className="border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
-                    {commitsBehind
-                      ? `${commitsBehind} commit${commitsBehind === 1 ? "" : "s"} behind`
-                      : `${systemVersion.latestVersion} available`}
-                  </span>
-                ) : systemVersion?.updateStatus === "up_to_date" ? (
-                  <span className="border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-500">
-                    Up to date
-                  </span>
-                ) : (
-                  <span className="border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
-                    Update status unknown
-                  </span>
-                )}
-              </div>
-              {updateCheckError ? (
-                <p role="alert" className="text-xs text-destructive">
-                  {updateCheckError}
-                </p>
-              ) : showsNote ? (
-                <p className="text-xs text-muted-foreground">
-                  {systemVersion?.releaseNotes ||
-                    "Check for updates to compare this build with main."}
-                </p>
-              ) : null}
+              ) : systemVersion?.updateStatus === "up_to_date" ? (
+                <span className="border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-500">
+                  Up to date
+                </span>
+              ) : (
+                <span className="border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
+                  Update status unknown
+                </span>
+              )}
             </div>
+            {updateCheckError ? (
+              <p role="alert" className="text-xs text-destructive">
+                {updateCheckError}
+              </p>
+            ) : showsNote ? (
+              <p className="text-xs text-muted-foreground">
+                {systemVersion?.releaseNotes ||
+                  "Check for updates to compare this build with main."}
+              </p>
+            ) : null}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
