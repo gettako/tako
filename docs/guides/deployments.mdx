@@ -130,6 +130,27 @@ Tako drops only that binding, keeps the other published ports, and names
 the dropped binding in the deploy log. HTTP and HTTPS traffic is routed
 by domain name, so web services do not need host ports at all.
 
+### What visitors see when Tako answers
+
+When no service answers for a domain, Tako shows a page that says why. None of them names your
+node, project or container.
+
+| Page | Status | When |
+| --- | --- | --- |
+| This domain is not in use | `404` | The domain points to the node, but no service has it |
+| Nothing is here yet | `503` | The service was never deployed, or its first deployment failed |
+| This site is being deployed | `503` | The first deployment is running. Later ones keep the old version online |
+| This site has been stopped | `503` | You stopped the service |
+| This site is under maintenance | `503` | Maintenance mode is on |
+| This site needs a password | `401` | The visitor cancelled the [password](#password-protect-a-domain) |
+
+A program that asks for `application/json` gets the same as JSON, with `status`, `state`, `error`
+and `domain`. To leave the name Tako off, turn off **Show Tako on the pages for visitors** in the
+domain settings. This covers the pages of [Fugu](/fugu) too.
+
+Errors of your app are never replaced. A container that does not answer still gives Traefik's plain
+`502`, because it looks the same as a `502` that your app sent.
+
 ### Password-protect a domain
 
 An admin can put a username and password in front of a domain: open
@@ -146,6 +167,9 @@ redeploy.
 - `sslip.io` addresses and domains without TLS are plain HTTP, so the
   password travels unencrypted there.
 - A published host port bypasses Traefik, and the password with it.
+- A visitor who cancels gets a page that says a password is needed. After a wrong password it is the
+  plain text `401 Unauthorized`. A domain that already had a password gets the page with the next
+  deploy, or when you change its users.
 - The node's agent must be up to date. Tako refuses to protect a domain on a
   node that would leave it open.
 

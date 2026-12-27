@@ -49,6 +49,20 @@ func TestWriteDynamicConfig_ProtectsOnlyListedHosts(t *testing.T) {
 	if a, s := strings.Index(path, "- web-auth0"), strings.Index(path, "- web-path0"); a < 0 || s < a {
 		t.Errorf("path router must authenticate before rewriting:\n%s", path)
 	}
+	// Only a request without credentials gets Tako's page, so the service keeps its own 401.
+	for _, name := range []string{"web-secure-auth0", "web-preview-auth0", "web-path0-secure"} {
+		signedIn, ask := routerBlock(t, out, name), routerBlock(t, out, name+"-ask")
+		if !strings.Contains(signedIn, "&& HeaderRegexp(`Authorization`") || strings.Contains(signedIn, "web_ask") {
+			t.Errorf("%s:\n%s", name, signedIn)
+		}
+		page, auth := strings.Index(ask, "- web_ask_page"), strings.Index(ask, "- web-auth0")
+		if !strings.Contains(ask, "&& !HeaderRegexp(`Authorization`") || page < 0 || auth < page {
+			t.Errorf("%s-ask:\n%s", name, ask)
+		}
+	}
+	if !strings.Contains(out, `WWW-Authenticate: 'Basic realm="traefik"'`) {
+		t.Errorf("the browser would not ask:\n%s", out)
+	}
 	if strings.Count(out, "basicAuth:") != 1 || !strings.Contains(out, "removeHeader: true") || !strings.Contains(out, testUser) {
 		t.Errorf("want one shared middleware:\n%s", out)
 	}

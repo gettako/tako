@@ -325,8 +325,10 @@ func newFuguRequest() fuguRequest {
 type fuguPolicy struct {
 	Revision int64 `json:"revision"`
 	// TrustedProxies stand in front of Traefik, such as a CDN.
-	TrustedProxies []string               `json:"trusted_proxies,omitempty"`
-	Services       map[string]fuguService `json:"services"`
+	TrustedProxies []string `json:"trusted_proxies,omitempty"`
+	// Branding is only sent when it is off, so that a Fugu from before it keeps accepting the policy.
+	Branding *bool                  `json:"branding,omitempty"`
+	Services map[string]fuguService `json:"services"`
 }
 
 type fuguService struct {
@@ -376,6 +378,27 @@ func (o *Orchestrator) RequestFuguSync(nodeID string) {
 	}()
 }
 
+// SyncFuguBranding brings every node with Fugu in line with the setting, in the background.
+func (o *Orchestrator) SyncFuguBranding(ctx context.Context) error {
+	rows, err := o.db.QueryContext(ctx, "SELECT node_id FROM node_fugu")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var nodeID string
+		if err := rows.Scan(&nodeID); err != nil {
+			return err
+		}
+		go func() {
+			if err := o.syncFugu(context.Background(), nodeID, false); err != nil {
+				log.Printf("[orchestrator] could not bring Fugu on %s up to date: %v", nodeID, err)
+			}
+		}()
+	}
+	return rows.Err()
+}
+
 // syncFugu does nothing on a node without Fugu. Unless forced, it also skips a node that was sent
 // this policy before, and returns what came of that.
 func (o *Orchestrator) syncFugu(ctx context.Context, nodeID string, force bool) error {
@@ -400,6 +423,9 @@ func (o *Orchestrator) syncFuguLocked(ctx context.Context, nodeID string, force 
 	policy := fuguPolicy{Services: map[string]fuguService{}}
 	if policy.TrustedProxies, err = fuguTrustedProxies(); err != nil {
 		return err
+	}
+	if branding := o.pageBranding(ctx); !branding {
+		policy.Branding = &branding
 	}
 	req.Protection = map[string]bool{}
 	for slug, s := range services {

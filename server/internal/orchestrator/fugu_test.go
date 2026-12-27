@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"gettako.dev/tako/internal/buildinfo"
+	"gettako.dev/tako/internal/store/db"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -157,6 +158,24 @@ func TestAServiceGoesThroughFuguOnlyWhenAsked(t *testing.T) {
 	if got := r.policy("a"); !strings.Contains(got, `"web":{"mode":"off"`) || r.route("a web") != "direct" {
 		t.Errorf("policy %s, route %s", got, r.route("a web"))
 	}
+}
+
+func TestFuguFollowsTheBrandingOfThePages(t *testing.T) {
+	r := newFuguRig(t)
+	r.set("block", nil)
+	r.install("a")
+	r.settle("a")
+	if got := r.policy("a"); strings.Contains(got, "branding") {
+		t.Errorf("a Fugu from before the setting refuses it: %s", got)
+	}
+	ctx := context.Background()
+	if _, err := r.orch.queries.SetSetting(ctx, db.SetSettingParams{Key: "platform_settings", Value: `{"placeholderBranding":false}`}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.orch.SyncFuguBranding(ctx); err != nil {
+		t.Fatal(err)
+	}
+	r.wait("the policy keeps the names", func() bool { return strings.Contains(r.policy("a"), `"branding":false`) })
 }
 
 func TestTheSamePolicyKeepsItsRevision(t *testing.T) {

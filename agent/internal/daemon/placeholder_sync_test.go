@@ -45,8 +45,16 @@ func TestApplyPlaceholderSyncWritesAndClears(t *testing.T) {
 	if err := applyPlaceholderSync(page, dir, "http://tako-agent:8088", SyncPlaceholdersActionPrefix+`{"domains":[]}`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(file); !os.IsNotExist(err) {
-		t.Fatalf("an empty list must remove the file: %v", err)
+	if cfg, err = os.ReadFile(file); err != nil || strings.Contains(string(cfg), "example.com") {
+		t.Fatalf("an empty list must leave no domain: %v\n%s", err, cfg)
+	}
+
+	if err := applyPlaceholderSync(page, dir, "http://tako-agent:8088", SyncPlaceholdersActionPrefix+`{"domains":["a.example.com"],"deploying":["a.example.com"]}`); err != nil {
+		t.Fatal(err)
+	}
+	cfg, _ = os.ReadFile(file)
+	if strings.Count(string(cfg), "        - tako-placeholder-deploying\n") != 2 {
+		t.Fatalf("the first deployment is not named:\n%s", cfg)
 	}
 }
 

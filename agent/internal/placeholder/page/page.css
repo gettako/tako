@@ -1,0 +1,44 @@
+/* No preflight and no default theme: the page needs neither, and every visitor waits for it. */
+@layer theme, base, utilities;
+@import "tailwindcss/theme" layer(theme) theme(reference);
+@import "tailwindcss/utilities" layer(utilities) source(none);
+@source "./page.html";
+
+/* Trimmed to the characters the page uses: letters, and what an address or an id is made of. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-weight: 400 600;
+  src: url("{plus-jakarta-sans}");
+}
+@font-face {
+  font-family: "Iosevka";
+  src: url("{iosevka}");
+}
+
+/* The brand's themes "shallows" and "deep". */
+@theme static {
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "Iosevka", ui-monospace, Menlo, Consolas, monospace;
+  --color-sea: #eef3f4;
+  --color-ink: #0f2433;
+  --color-soft: #4f6670;
+  --color-arch: #4a2420;
+  --color-arms: #c25a3c;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    border: 0 solid;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-sea: #0f2433;
+      --color-ink: #e6f0f3;
+      --color-soft: #9fb7c1;
+      --color-arch: #f4e7e1;
+      --color-arms: #e8805f;
+    }
+  }
+}

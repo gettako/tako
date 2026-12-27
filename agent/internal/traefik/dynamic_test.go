@@ -93,7 +93,7 @@ func TestWriteDynamicConfig_MixedDomains(t *testing.T) {
 func TestWriteDynamicConfig_MaintenanceModeStopsTrafficWith503(t *testing.T) {
 	tempDir := t.TempDir()
 
-	// Enable maintenance mode -> empty servers list (Traefik returns 503 Service Unavailable)
+	// In maintenance the page of the agent answers, with 503.
 	cfgMaint := traefik.RouteConfig{
 		ServiceName:     "maint-svc",
 		ContainerName:   "tako-app-maint-svc-12345678",
@@ -110,8 +110,8 @@ func TestWriteDynamicConfig_MaintenanceModeStopsTrafficWith503(t *testing.T) {
 		t.Fatalf("failed to read maint-svc.yml: %v", err)
 	}
 	sMaint := string(rawMaint)
-	if !strings.Contains(sMaint, "servers: []") {
-		t.Fatalf("expected empty servers list (503) in maintenance mode, got:\n%s", sMaint)
+	if !strings.Contains(sMaint, "- url: 'http://tako-agent:8088'") || !strings.Contains(sMaint, "X-Tako-Placeholder: maintenance") {
+		t.Fatalf("expected the maintenance page, got:\n%s", sMaint)
 	}
 	if strings.Contains(sMaint, "http://tako-app-maint-svc-12345678:8080") {
 		t.Fatalf("maintenance mode must NOT forward traffic to container backend:\n%s", sMaint)
@@ -127,8 +127,8 @@ func TestWriteDynamicConfig_MaintenanceModeStopsTrafficWith503(t *testing.T) {
 		t.Fatalf("failed to read maint-svc.yml after restore: %v", err)
 	}
 	sNormal := string(rawNormal)
-	if strings.Contains(sNormal, "servers: []") {
-		t.Fatalf("restored config must not have empty servers list:\n%s", sNormal)
+	if strings.Contains(sNormal, "tako-agent") || strings.Contains(sNormal, "maintenance") {
+		t.Fatalf("the maintenance page is still there:\n%s", sNormal)
 	}
 	if !strings.Contains(sNormal, "http://tako-app-maint-svc-12345678:8080") {
 		t.Fatalf("expected restored backend URL in Traefik config, got:\n%s", sNormal)

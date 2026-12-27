@@ -1085,7 +1085,7 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 		if strings.HasPrefix(action, SyncPlaceholdersActionPrefix) {
 			var syncErr error
 			if os.Getenv("TAKO_INGRESS") != "disabled" {
-				syncErr = applyPlaceholderSync(d.placeholder, traefikDynamicDir(), placeholderBackendURL(), action)
+				syncErr = applyPlaceholderSync(d.placeholder, traefikDynamicDir(), traefik.PlaceholderURL(), action)
 			}
 			msg := "placeholder routes synchronized"
 			if syncErr != nil {

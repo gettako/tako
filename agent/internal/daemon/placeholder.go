@@ -25,6 +25,8 @@ type placeholderSyncPayload struct {
 	// Stopped are the domains whose service was stopped by an operator; the rest have nothing
 	// deployed.
 	Stopped []string `json:"stopped,omitempty"`
+	// Deploying are the domains whose service is being deployed for the first time.
+	Deploying []string `json:"deploying,omitempty"`
 	// Branding shows the small Tako credit on the page. Absent means keep the current setting.
 	Branding *bool `json:"branding,omitempty"`
 }
@@ -37,14 +39,6 @@ func placeholderAddr() string {
 	return ":8088"
 }
 
-// placeholderBackendURL is how Traefik reaches the page: over tako-network, by container name.
-func placeholderBackendURL() string {
-	if v := strings.TrimSpace(os.Getenv("TAKO_PLACEHOLDER_URL")); v != "" {
-		return v
-	}
-	return "http://tako-agent:8088"
-}
-
 // applyPlaceholderSync decodes a sync-placeholders payload and rewrites the placeholder routes.
 func applyPlaceholderSync(page *placeholder.Page, dynamicDir, backend, action string) error {
 	var payload placeholderSyncPayload
@@ -54,11 +48,13 @@ func applyPlaceholderSync(page *placeholder.Page, dynamicDir, backend, action st
 	if payload.Branding != nil && page != nil {
 		page.SetBranding(*payload.Branding)
 	}
-	stopped := make(map[string]bool, len(payload.Stopped))
-	for _, d := range payload.Stopped {
-		stopped[strings.ToLower(strings.TrimSpace(d))] = true
+	states := map[string]string{}
+	for state, domains := range map[string][]string{"stopped": payload.Stopped, "deploying": payload.Deploying} {
+		for _, d := range domains {
+			states[strings.ToLower(strings.TrimSpace(d))] = state
+		}
 	}
-	return traefik.WritePlaceholderConfig(dynamicDir, payload.Domains, stopped, backend)
+	return traefik.WritePlaceholderConfig(dynamicDir, payload.Domains, states, backend)
 }
 
 // servePlaceholder runs the placeholder page until ctx ends.
