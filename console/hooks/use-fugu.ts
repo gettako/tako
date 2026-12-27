@@ -158,3 +158,27 @@ export function useFuguHours(filters: FuguEventFilters, days: number) {
     refetchInterval: 30_000,
   })
 }
+
+/** How often to ask for an event that the node has not reported yet. */
+const EVENT_TRIES = 10
+
+/** One event. A new one is there only after the next heartbeat of its node. */
+export function useFuguEvent(id: string) {
+  const queryClient = useQueryClient()
+  const queryKey = fuguKeys.events({ id })
+  const { data, isError } = useQuery({
+    queryKey,
+    queryFn: () => getFuguEvents({ id }),
+    refetchInterval: (query) =>
+      query.state.data?.length === 0 &&
+      query.state.dataUpdateCount < EVENT_TRIES
+        ? 1000
+        : false,
+  })
+  const tries = queryClient.getQueryState(queryKey)?.dataUpdateCount ?? 0
+  return {
+    data: data?.[0],
+    isError,
+    isMissing: data?.length === 0 && tries >= EVENT_TRIES,
+  }
+}

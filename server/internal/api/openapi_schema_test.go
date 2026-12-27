@@ -84,6 +84,7 @@ var specResponses = map[string]any{
 	"SystemUpdateResponse":      SystemUpdateResponse{},
 	"SystemVersion":             SystemVersionResponse{},
 	"TraefikAccessLogEntry":     TraefikAccessLogEntry{},
+	"AccessLogAttack":           AccessLogAttack{},
 	"TraefikConfigFile":         TraefikConfigFile{},
 	"TraefikConfigFileContent":  TraefikConfigFileContent{},
 	"UpdateRun":                 OTARun{},

@@ -710,5 +710,10 @@ export interface HttpTrafficEvent {
   host?: string
   /** ISO country code of the visitor, when visitor countries are on. */
   country?: string
+  /** Set when Fugu took the request for an attack. */
+  fugu?: {
+    id: string
+    result: "blocked" | "passed" | "banned" | "unclear"
+  }
   sourcePoint?: { x: number; y: number }
 }

@@ -94,9 +94,12 @@ healthy — set one for anything you care about.
 ## Live map and visitor countries
 
 **Live** shows each node where you placed it (drag its pin, or set latitude
-and longitude on the node page) and a pulse for every request the node
-serves, taken from the real Traefik access log. Nothing on the page is
-simulated.
+and longitude on the node page) and pulses for the requests the node serves,
+taken from the real Traefik access log. Nothing on the page is simulated. Of
+many requests in one second the map shows a few. Errors pulse yellow.
+
+With [Fugu](/fugu), attacks pulse red and have a shield in the log, see
+[Caught requests](/fugu/requests#on-the-live-page).
 
 <img
   className="block dark:hidden"

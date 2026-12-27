@@ -94,6 +94,8 @@ export interface FuguEventFilters {
   grouped?: boolean
   /** Only the events of this group. */
   group?: string
+  /** Only this event. */
+  id?: string
 }
 
 /** How many events the server returns at once. */

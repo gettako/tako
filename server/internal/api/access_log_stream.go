@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -58,12 +59,16 @@ func (c accessLogCursor) next(ctx context.Context, orch *orchestrator.Orchestrat
 	for i, n := range nodes {
 		since, known := c[n.ID]
 		wg.Go(func() {
-			entries, read := readTraefikAccessLogs(ctx, orch, n, accessLogStreamTail)
+			tail := accessLogStreamTail
+			entries, read := readTraefikAccessLogs(ctx, orch, n, tail)
 			// The last line sent is not among them, so there may be more before these.
 			if known && read && len(entries) > 0 && oldestLine(entries).After(since) {
 				if more, ok := readTraefikAccessLogs(ctx, orch, n, maxAccessLogTail); ok {
-					entries = more
+					entries, tail = more, maxAccessLogTail
 				}
+			}
+			if slices.ContainsFunc(entries, func(e TraefikAccessLogEntry) bool { return e.LoggedAt.After(since) }) {
+				markAttacks(ctx, orch, n, entries, tail)
 			}
 			answers[i] = answer{entries, read}
 		})

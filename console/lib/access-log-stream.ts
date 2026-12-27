@@ -48,6 +48,7 @@ export function takeNewEvents(
       nodeName: raw.nodeName,
       host: raw.host,
       country: raw.country,
+      fugu: raw.fugu,
     })
   }
   if (seen.size > MAX_SEEN) {
@@ -56,6 +57,30 @@ export function takeNewEvents(
     for (const key of keep) seen.add(key)
   }
   return fresh.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
+}
+
+/**
+ * The requests of a second that the map shows. More would only blur it, so attacks are chosen
+ * first. They come last, because pulses at one node cover each other.
+ */
+export function pickForMap(
+  events: HttpTrafficEvent[],
+  max = 4
+): HttpTrafficEvent[] {
+  const attacks = events.filter((ev) => ev.fugu)
+  const others = events.filter((ev) => !ev.fugu)
+  return [...others, ...attacks].slice(-max)
+}
+
+/** Red is for attacks alone, also for one that may be. */
+export function pulseColor({
+  fugu,
+  statusCode,
+}: Pick<HttpTrafficEvent, "fugu" | "statusCode">): string {
+  if (fugu) return "var(--tk-danger)"
+  if (statusCode >= 400) return "var(--tk-warn)"
+  if (statusCode >= 300) return "var(--tk-fg-muted)"
+  return "var(--tk-ok)"
 }
 
 function inWindow(events: HttpTrafficEvent[], now: number, windowMs: number) {

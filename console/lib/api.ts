@@ -587,6 +587,11 @@ export interface ApiAccessLog {
   host?: string
   /** Visitor country code, only when the admin turned visitor countries on. */
   country?: string
+  /** Set when Fugu took the request for an attack. */
+  fugu?: {
+    id: string
+    result: "blocked" | "passed" | "banned" | "unclear"
+  }
 }
 
 export interface ApiErrorBody {

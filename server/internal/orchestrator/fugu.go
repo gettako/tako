@@ -853,6 +853,8 @@ type FuguFilter struct {
 	Search string
 	// Before is the seq of the oldest event the caller has.
 	Before int64
+	// ID takes only this event.
+	ID string
 	// GroupID takes only the events of a group.
 	GroupID string
 	// Grouped takes only the newest event of each group, with its count.
@@ -881,9 +883,9 @@ const selectFuguEvents = `SELECT e.seq, e.id, s.id, s.name, s.project_id, e.at, 
 
 // where is the condition for all of the filter but Before.
 func (f FuguFilter) where() (string, []any) {
-	return `(?1 = '' OR e.service_id = ?1) AND (?2 = '' OR e.group_id = ?2)
+	return `(?1 = '' OR e.service_id = ?1) AND (?2 = '' OR e.group_id = ?2) AND (?4 = '' OR e.id = ?4)
 		AND (?3 = '' OR instr(lower(e.client_ip || char(10) || e.host || e.path || iif(e.query = '', '', '?' || e.query) || char(10) || e.user_agent || char(10) || e.rules), lower(?3)) > 0)
-		AND ` + fuguResults[f.Result], []any{f.ServiceID, f.GroupID, f.Search}
+		AND ` + fuguResults[f.Result], []any{f.ServiceID, f.GroupID, f.Search, f.ID}
 }
 
 // FuguEvents returns the newest events that match.
@@ -894,7 +896,7 @@ func (o *Orchestrator) FuguEvents(ctx context.Context, f FuguFilter, limit int) 
 	where, args := f.where()
 	args = append(args, f.Before, limit)
 	if !f.Grouped {
-		rows, err := o.db.QueryContext(ctx, selectFuguEvents+" WHERE "+where+" AND (?4 = 0 OR e.seq < ?4) ORDER BY e.seq DESC LIMIT ?5", args...)
+		rows, err := o.db.QueryContext(ctx, selectFuguEvents+" WHERE "+where+" AND (?5 = 0 OR e.seq < ?5) ORDER BY e.seq DESC LIMIT ?6", args...)
 		if err != nil {
 			return nil, err
 		}
@@ -910,7 +912,7 @@ func (o *Orchestrator) fuguGroups(ctx context.Context, where string, args []any)
 	}
 	groups := map[int64]group{}
 	newest := `SELECT MAX(e.seq) AS seq, COUNT(*) AS n, MIN(e.at) AS since FROM fugu_events e WHERE ` + where + `
-		GROUP BY e.group_id HAVING ?4 = 0 OR MAX(e.seq) < ?4 ORDER BY 1 DESC LIMIT ?5`
+		GROUP BY e.group_id HAVING ?5 = 0 OR MAX(e.seq) < ?5 ORDER BY 1 DESC LIMIT ?6`
 	rows, err := o.db.QueryContext(ctx, newest, args...)
 	if err != nil {
 		return nil, err
@@ -953,8 +955,8 @@ func (o *Orchestrator) FuguHours(ctx context.Context, f FuguFilter, since time.T
 	}
 	const hour = int64(time.Hour / time.Millisecond)
 	where, args := f.where()
-	rows, err := o.db.QueryContext(ctx, `SELECT e.at / ?4, COUNT(*), COALESCE(SUM(`+fuguResults["passed"]+`), 0) FROM fugu_events e
-		WHERE `+where+` AND e.at >= ?5 GROUP BY 1 ORDER BY 1`, append(args, hour, since.UnixMilli())...)
+	rows, err := o.db.QueryContext(ctx, `SELECT e.at / ?5, COUNT(*), COALESCE(SUM(`+fuguResults["passed"]+`), 0) FROM fugu_events e
+		WHERE `+where+` AND e.at >= ?6 GROUP BY 1 ORDER BY 1`, append(args, hour, since.UnixMilli())...)
 	if err != nil {
 		return nil, err
 	}
