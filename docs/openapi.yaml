@@ -2419,6 +2419,162 @@ paths:
           $ref: '#/components/responses/BadRequestError'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/fugu/pro:
+    get:
+      summary: Get how Fugu Pro is doing
+      description: Experimental. Fugu Pro is an optional program beside the master. The protection never depends on it.
+      operationId: getFuguPro
+      tags:
+      - Services
+      responses:
+        '200':
+          description: Whether it is installed, and its own report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguPro'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    post:
+      summary: Install Fugu Pro beside the master
+      description: Experimental. For administrators. It starts in the background.
+      operationId: installFuguPro
+      tags:
+      - Services
+      responses:
+        '202':
+          description: It is being installed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguPro'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+    delete:
+      summary: Remove Fugu Pro
+      description: Experimental. For administrators. The licence and the statistics stay, unless `purge` is true.
+      operationId: removeFuguPro
+      tags:
+      - Services
+      parameters:
+      - name: purge
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: It is removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguPro'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+  /api/v1/fugu/pro/api/{path}:
+    get:
+      summary: Read from Fugu Pro
+      description: Experimental. The master passes the request on, so what is behind it belongs to Fugu Pro and can change with it.
+      operationId: readFuguPro
+      tags:
+      - Services
+      parameters:
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The answer of Fugu Pro
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    post:
+      summary: Send to Fugu Pro
+      description: Experimental. For administrators.
+      operationId: sendToFuguPro
+      tags:
+      - Services
+      parameters:
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: The answer of Fugu Pro
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    put:
+      summary: Change something in Fugu Pro
+      description: Experimental. For administrators.
+      operationId: changeFuguPro
+      tags:
+      - Services
+      parameters:
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: The answer of Fugu Pro
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/fugu:
     get:
       summary: Get how Fugu treats a service
@@ -7548,6 +7704,29 @@ components:
       properties:
         inUse:
           type: boolean
+    FuguPro:
+      type: object
+      required:
+      - installed
+      - applying
+      - error
+      - installationId
+      properties:
+        installed:
+          type: boolean
+        applying:
+          type: boolean
+          description: True while it is installed or updated
+        error:
+          type: string
+          description: What is wrong now, empty while everything works
+        installationId:
+          type: string
+          description: What a licence is made out to. It stays the same after a restore from a snapshot.
+        status:
+          type: object
+          additionalProperties: true
+          description: Its own report, with the licence. Missing until the first one.
     FuguUsage:
       type: object
       required:

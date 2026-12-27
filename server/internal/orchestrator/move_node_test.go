@@ -84,7 +84,7 @@ func (r *moveRig) connect(node string) {
 					r.mu.Lock()
 					refuse, fugu := r.refuse == name, r.fugu
 					r.mu.Unlock()
-					if fugu != nil && (name == "fugu" || name == "sync-routes") {
+					if fugu != nil && (name == "fugu" || name == "fugu-pro" || name == "sync-routes") {
 						var ok bool
 						name, ok = fugu(node, act.GetAction())
 						refuse = !ok

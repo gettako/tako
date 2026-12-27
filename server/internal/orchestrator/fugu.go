@@ -549,7 +549,7 @@ func (o *Orchestrator) takeFuguUsage(nodeID string, all []*takov1.ContainerTelem
 	usage := map[string]FuguUsage{}
 	rest := slices.DeleteFunc(slices.Clone(all), func(c *takov1.ContainerTelemetry) bool {
 		name, ours := fuguContainers[c.GetName()]
-		if ours {
+		if ours && name != "" {
 			usage[name] = FuguUsage{CPUPercent: c.GetCpuPercent(), MemoryUsedMB: c.GetMemoryUsedMb(), at: time.Now()}
 		}
 		return ours
@@ -560,7 +560,7 @@ func (o *Orchestrator) takeFuguUsage(nodeID string, all []*takov1.ContainerTelem
 	return rest
 }
 
-var fuguContainers = map[string]string{"tako-fugu": "fugu", "tako-fugu-crowdsec": "crowdsec"}
+var fuguContainers = map[string]string{"tako-fugu": "fugu", "tako-fugu-crowdsec": "crowdsec", fuguProName: ""}
 
 // fuguLine is a line of Fugu's log.
 type fuguLine struct {
@@ -716,19 +716,24 @@ var fuguResults = map[string]string{
 	"passed":  "e.action NOT IN (" + fuguBlocked + ", 'banned')",
 }
 
+const selectFuguEvents = `SELECT e.seq, e.id, s.id, s.name, s.project_id, e.at, e.action, e.client_ip, e.method, e.host, e.path, e.rules
+	FROM fugu_events e JOIN services s ON s.id = e.service_id`
+
 // FuguEvents returns the newest events that match.
 func (o *Orchestrator) FuguEvents(ctx context.Context, f FuguFilter, limit int) ([]FuguEvent, error) {
 	if err := f.Check(); err != nil {
 		return nil, err
 	}
-	rows, err := o.db.QueryContext(ctx, `SELECT e.seq, e.id, s.id, s.name, s.project_id, e.at, e.action, e.client_ip, e.method, e.host, e.path, e.rules
-		FROM fugu_events e JOIN services s ON s.id = e.service_id
-		WHERE (?1 = '' OR e.service_id = ?1) AND (?2 = 0 OR e.seq < ?2)
+	rows, err := o.db.QueryContext(ctx, selectFuguEvents+` WHERE (?1 = '' OR e.service_id = ?1) AND (?2 = 0 OR e.seq < ?2)
 			AND (?3 = '' OR instr(lower(e.client_ip || char(10) || e.host || e.path || char(10) || e.rules), lower(?3)) > 0)
 			AND `+fuguResults[f.Result]+` ORDER BY e.seq DESC LIMIT ?4`, f.ServiceID, f.Before, f.Search, limit)
 	if err != nil {
 		return nil, err
 	}
+	return scanFuguEvents(rows)
+}
+
+func scanFuguEvents(rows *sql.Rows) ([]FuguEvent, error) {
 	defer rows.Close()
 	out := []FuguEvent{}
 	for rows.Next() {

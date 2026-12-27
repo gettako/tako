@@ -57,6 +57,7 @@ type Orchestrator struct {
 	placeholderSyncs  sync.Map // nodeID -> *placeholderSyncState
 	reconciler        deployReconciler
 	fuguSyncs         sync.Map // nodeID -> *fuguSync
+	fuguPro           fuguPro
 }
 
 // New initializes an Orchestrator with database, event bus, and session stores.

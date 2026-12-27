@@ -15,7 +15,6 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -82,8 +81,8 @@ type Result struct {
 	Stale []string `json:"stale"`
 }
 
-// Owns says whether a container is one of the two.
-func Owns(name string) bool { return name == proxyName || name == engineName }
+// Owns says whether a container is one of Fugu.
+func Owns(name string) bool { return name == proxyName || name == engineName || name == proName }
 
 // Manager keeps the two containers as the master wants them.
 type Manager struct {
@@ -375,7 +374,7 @@ func (m *Manager) ensure(ctx context.Context, name string, spec container.Config
 		RestartPolicy:  container.RestartPolicy{Name: container.RestartPolicyUnlessStopped},
 		Binds:          []string{volume},
 		LogConfig:      container.LogConfig{Type: "json-file", Config: map[string]string{"max-size": "10m", "max-file": "3"}},
-		ReadonlyRootfs: name == proxyName,
+		ReadonlyRootfs: name != engineName,
 		CapDrop:        []string{"ALL"},
 		SecurityOpt:    []string{"no-new-privileges"},
 		Resources: container.Resources{
@@ -501,15 +500,7 @@ func address(info types.ContainerJSON) string {
 }
 
 func healthy(ip string) error {
-	res, err := (&http.Client{Timeout: time.Second}).Get("http://" + net.JoinHostPort(ip, "8480") + "/healthz")
-	if err != nil {
-		return err
-	}
-	_ = res.Body.Close()
-	if res.StatusCode != http.StatusNoContent {
-		return errors.New(res.Status)
-	}
-	return nil
+	return healthyAt("http://" + net.JoinHostPort(ip, "8480") + "/healthz")
 }
 
 var errDone = errors.New("done")

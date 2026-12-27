@@ -1120,10 +1120,14 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
-		if payload, ok := strings.CutPrefix(action, fugu.ActionPrefix); ok {
+		forFugu, isFugu := strings.CutPrefix(action, fugu.ActionPrefix)
+		forPro, isPro := strings.CutPrefix(action, fugu.ProActionPrefix)
+		if isFugu || isPro {
 			msg, err := "", errors.New("docker client not available")
-			if d.fugu != nil {
-				msg, err = d.fugu.Handle(ctx, payload)
+			if d.fugu != nil && isFugu {
+				msg, err = d.fugu.Handle(ctx, forFugu)
+			} else if d.fugu != nil {
+				err = d.fugu.HandlePro(ctx, forPro)
 			}
 			if err != nil {
 				msg = err.Error()
