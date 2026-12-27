@@ -130,7 +130,7 @@ func TestComposeDomainWithoutSSLStaysOnHTTP(t *testing.T) {
 		Domains: []string{"secure.example.com", "plain.example.com"},
 		Hosts:   map[string]HostRoute{"plain.example.com": {Plain: true}},
 	}}
-	if err := WriteComposeRoutes(dir, "stack", "tako-app-stack", routes, false, nil, func(string) []string { return []string{"app-1"} }); err != nil {
+	if err := WriteComposeRoutes(dir, "stack", "tako-app-stack", routes, false, nil, RateLimit{}, func(string) []string { return []string{"app-1"} }); err != nil {
 		t.Fatal(err)
 	}
 	f := readRoutes(t, filepath.Join(dir, "stack-app-3000.yml"))

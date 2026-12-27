@@ -1113,7 +1113,7 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
-		if action == DomainAuthProbeAction {
+		if action == DomainAuthProbeAction || action == RateLimitProbeAction {
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
 				TaskId: taskID,
 				NodeId: nodeID,
@@ -1454,6 +1454,9 @@ const SyncRoutesActionPrefix = "sync-routes:"
 // agent without it would write the same routes open.
 const DomainAuthProbeAction = "domain-auth-probe"
 
+// RateLimitProbeAction is the same for rate limits.
+const RateLimitProbeAction = "rate-limit-probe"
+
 type routeSyncPayload struct {
 	ServiceName     string   `json:"serviceName"`
 	Domains         []string `json:"domains"`
@@ -1466,8 +1469,9 @@ type routeSyncPayload struct {
 	// PathRoutes are domains restricted to a path prefix, kept out of Domains.
 	PathRoutes []traefik.PathRoute `json:"pathRoutes,omitempty"`
 	// Hosts holds what single domains set apart from TargetPort and EnableTLS.
-	Hosts map[string]traefik.HostRoute `json:"hosts,omitempty"`
-	Auth  traefik.DomainAuth           `json:"auth,omitempty"`
+	Hosts     map[string]traefik.HostRoute `json:"hosts,omitempty"`
+	Auth      traefik.DomainAuth           `json:"auth,omitempty"`
+	RateLimit traefik.RateLimit            `json:"rateLimit,omitzero"`
 }
 
 // ApplyRouteSyncAction decodes a sync-routes action payload and writes or removes the
@@ -1504,7 +1508,7 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 	}
 
 	if len(payload.Routes) > 0 {
-		return deploy.NewExecutor(dockerCli).RouteCompose(ctx, dynamicDir, serviceName, payload.Routes, payload.MaintenanceMode, payload.Auth, containerHosts,
+		return deploy.NewExecutor(dockerCli).RouteCompose(ctx, dynamicDir, serviceName, payload.Routes, payload.MaintenanceMode, payload.Auth, payload.RateLimit, containerHosts,
 			func(_, msg string, _ bool) { log.Printf("[agent] %s: %s", serviceName, msg) })
 	}
 
@@ -1522,8 +1526,9 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 		HealthCheckPath: payload.HealthCheckPath,
 		MaintenanceMode: payload.MaintenanceMode,
 		Auth:            payload.Auth,
+		RateLimit:       payload.RateLimit,
 	}
-	if err := traefik.SyncPreviews(dynamicDir, serviceName, payload.Auth, payload.MaintenanceMode); err != nil {
+	if err := traefik.SyncPreviews(dynamicDir, serviceName, payload.Auth, payload.MaintenanceMode, payload.RateLimit); err != nil {
 		return err
 	}
 	return traefik.WriteDynamicConfig(dynamicDir, cfg)

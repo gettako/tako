@@ -145,6 +145,24 @@ func TestTheAnswerFollowsTheState(t *testing.T) {
 	}
 }
 
+func TestARateLimitedVisitorSeesTheAddressThatWasCounted(t *testing.T) {
+	for sent, want := range map[string]string{"192.0.2.7": "192.0.2.7", "2001:db8::1": "2001:db8::1", "<b>x</b>": "", "fe80::1%<b>": "", "": ""} {
+		for _, accept := range []string{"text/html", "application/json"} {
+			r := httptest.NewRequest(http.MethodGet, "http://a.example.com/", nil)
+			r.Header.Set("Accept", accept)
+			r.Header.Set("X-Tako-Placeholder", "rate_limited")
+			r.Header.Set("X-Real-Ip", sent)
+			w := httptest.NewRecorder()
+			New().ServeHTTP(w, r)
+			body := w.Body.String()
+			if w.Code != 429 || w.Header().Get("Retry-After") != "1" || !strings.Contains(body, "Too many requests") ||
+				!strings.Contains(body, want) || strings.Contains(body, "<b>") || strings.Contains(body, "Your IP") != (want != "" && accept == "text/html") {
+				t.Errorf("%q %s: %d %v\n%s", sent, accept, w.Code, w.Header(), body[max(0, len(body)-600):])
+			}
+		}
+	}
+}
+
 func TestPageLoadsNothing(t *testing.T) {
 	body := get(New(), "a.example.com", "text/html", http.MethodGet).Body.String()
 	for _, banned := range []string{"<script", "<link", "src=", "@import", "<form", "{title}", "{hint}", "{rows}", "{style}"} {

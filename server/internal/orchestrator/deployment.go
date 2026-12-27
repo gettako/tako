@@ -970,7 +970,8 @@ type ServiceRouteSyncPayload struct {
 	// Hosts holds what single domains set apart from TargetPort and EnableTLS.
 	Hosts map[string]HostRoute `json:"hosts,omitempty"`
 	// Auth maps hosts to basic auth credentials; "*" covers the hosts Tako adds itself.
-	Auth map[string][]string `json:"auth,omitempty"`
+	Auth      map[string][]string `json:"auth,omitempty"`
+	RateLimit RateLimit           `json:"rateLimit,omitzero"`
 }
 
 // SyncServiceRoutes pushes the service's current domains and maintenance state directly to the
@@ -1030,8 +1031,13 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 	if err != nil {
 		return err
 	}
+	limit, err := o.RateLimit(ctx, srv.ID)
+	if err != nil {
+		return fmt.Errorf("reading the rate limit failed: %w", err)
+	}
 	payload := ServiceRouteSyncPayload{
 		Auth:            auth,
+		RateLimit:       limit,
 		ServiceName:     srv.Slug,
 		Domains:         domainList,
 		PathRoutes:      pathRoutes,
@@ -1651,6 +1657,15 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		if auth != nil {
 			b, _ := json.Marshal(auth)
 			envMap["_TAKO_DOMAIN_AUTH"] = string(b)
+		}
+		limit, limitErr := o.RateLimit(pipeCtx, srv.ID)
+		if limitErr != nil {
+			fail("Reading the rate limit failed: " + limitErr.Error())
+			return
+		}
+		if limit != (RateLimit{}) {
+			b, _ := json.Marshal(limit)
+			envMap["_TAKO_RATE_LIMIT"] = string(b)
 		}
 		replicas := srv.Replicas
 		if replicas < 1 {

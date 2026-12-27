@@ -66,6 +66,7 @@ var specResponses = map[string]any{
 	"Project":                   ProjectResponse{},
 	"ProjectEnvVar":             ProjectEnvVarResponse{},
 	"PruneNodeResult":           PruneNodeDiskResponse{},
+	"RateLimit":                 orchestrator.RateLimit{},
 	"Registry":                  RegistryResponse{},
 	"S3TestResult":              TestS3Response{},
 	"Server":                    NodeResponse{},

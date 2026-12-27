@@ -30,6 +30,8 @@ type RouteConfig struct {
 	Hosts map[string]HostRoute
 	// Auth protects hosts with HTTP basic auth.
 	Auth DomainAuth
+	// RateLimit holds back an address that sends too much.
+	RateLimit RateLimit
 	// Priority ranks the plain HTTP router when several files claim the same host. 0 means
 	// DefaultPriority; per-commit preview files use PreviewPriority so they never outrank the
 	// canonical file of the live deployment.

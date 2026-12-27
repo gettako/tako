@@ -2575,6 +2575,65 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/rate-limit:
+    get:
+      summary: Get the rate limit of a service
+      description: A service without a limit has 0 for both numbers.
+      operationId: getServiceRateLimit
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The stored limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimit'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    put:
+      summary: Set the rate limit of a service
+      description: Applies at once, without a redeploy. Send 0 for both numbers to turn it off. Requires admin.
+      operationId: setServiceRateLimit
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RateLimit'
+      responses:
+        '200':
+          description: The stored limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimit'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '502':
+          description: The node did not apply it, so nothing was changed
   /api/v1/services/{id}/fugu:
     get:
       summary: Get how Fugu treats a service
@@ -7788,6 +7847,20 @@ components:
         rule:
           type: string
           example: native_rule:942100
+    RateLimit:
+      type: object
+      required:
+      - average
+      - burst
+      properties:
+        average:
+          type: integer
+          description: Requests one address may send per second. 0 means no limit.
+          example: 50
+        burst:
+          type: integer
+          description: How many of them may come at once.
+          example: 100
     FuguSettings:
       type: object
       required:

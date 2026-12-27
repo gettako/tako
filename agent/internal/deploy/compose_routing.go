@@ -17,7 +17,7 @@ import (
 // RouteCompose writes the domain routes of a Compose service, each to the containers of its target.
 // fallback is where a route without a known target goes: the container names of the service, or none
 // for the name of the project.
-func (e *Executor) RouteCompose(ctx context.Context, dynamicDir, serviceName string, routes []traefik.ComposeRoute, maintenance bool, auth traefik.DomainAuth, fallback []string, sendLog func(step, msg string, isError bool)) error {
+func (e *Executor) RouteCompose(ctx context.Context, dynamicDir, serviceName string, routes []traefik.ComposeRoute, maintenance bool, auth traefik.DomainAuth, limit traefik.RateLimit, fallback []string, sendLog func(step, msg string, isError bool)) error {
 	projectName := composeProjectName(serviceName)
 	resolve := func(service string) []string {
 		if service == "" {
@@ -50,7 +50,7 @@ func (e *Executor) RouteCompose(ctx context.Context, dynamicDir, serviceName str
 	if err := e.attachRouteTargets(ctx, routes, projectName, sendLog); err != nil {
 		return err
 	}
-	return traefik.WriteComposeRoutes(dynamicDir, serviceName, projectName, routes, maintenance, auth, resolve)
+	return traefik.WriteComposeRoutes(dynamicDir, serviceName, projectName, routes, maintenance, auth, limit, resolve)
 }
 
 // withComposeTargets gives each route without a target the compose service that answers on its port.
