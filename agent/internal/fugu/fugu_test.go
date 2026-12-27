@@ -344,3 +344,68 @@ func TestWithDocker(t *testing.T) {
 		t.Errorf("the key is still there: %v", err)
 	}
 }
+
+// Runs the real image in TAKO_FUGU_TEST_PRO_IMAGE, best named by its digest.
+func TestProWithDocker(t *testing.T) {
+	img := os.Getenv("TAKO_FUGU_TEST_PRO_IMAGE")
+	if img == "" {
+		t.Skip("no image given")
+	}
+	ctx := t.Context()
+	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cli.ContainerInspect(ctx, proName); !client.IsErrNotFound(err) {
+		t.Fatalf("%s exists on this machine", proName)
+	}
+	if _, err := cli.NetworkInspect(ctx, networkName, network.InspectOptions{}); client.IsErrNotFound(err) {
+		if _, err := cli.NetworkCreate(ctx, networkName, network.CreateOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = cli.NetworkRemove(context.Background(), networkName) })
+	}
+	m := New(cli, t.TempDir(), t.TempDir())
+	do := func(req ProRequest) error {
+		req.Image = img
+		raw, _ := json.Marshal(req)
+		return m.HandlePro(ctx, string(raw))
+	}
+	t.Cleanup(func() { _ = m.removePro(context.Background(), ProRequest{Purge: true, Image: img}) })
+	id := func() string {
+		info, err := cli.ContainerInspect(ctx, proName)
+		if err != nil {
+			return ""
+		}
+		return info.ID
+	}
+	token := strings.Repeat("t", 40)
+	if err := do(ProRequest{Token: token}); err != nil {
+		t.Fatal(err)
+	}
+	first := id()
+	if err := do(ProRequest{Token: token}); err != nil || id() != first {
+		t.Errorf("the same again: %v, another container: %v", err, id() != first)
+	}
+	if err := cli.ContainerStop(ctx, proName, container.StopOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := do(ProRequest{Token: token}); err != nil || id() != first {
+		t.Errorf("after a stop: %v", err)
+	}
+	if err := do(ProRequest{Token: token + "2"}); err != nil || id() == first {
+		t.Errorf("a new token: %v", err)
+	}
+	if err := do(ProRequest{Remove: true}); err != nil || id() != "" {
+		t.Errorf("remove: %v", err)
+	}
+	if _, err := cli.VolumeInspect(ctx, proVolume); err != nil {
+		t.Errorf("the statistics are gone: %v", err)
+	}
+	if err := do(ProRequest{Remove: true, Purge: true}); err != nil {
+		t.Errorf("purge: %v", err)
+	}
+	if _, err := cli.VolumeInspect(ctx, proVolume); !client.IsErrNotFound(err) {
+		t.Errorf("the statistics stayed: %v", err)
+	}
+}
