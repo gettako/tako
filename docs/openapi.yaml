@@ -7896,6 +7896,10 @@ components:
           type: string
           description: What follows the question mark, for a request that matched a rule. Values that look like credentials are replaced by `***`.
           example: id=1%27%20OR%201=1
+        userAgent:
+          type: string
+          description: For a request that matched a rule.
+          example: sqlmap/1.9
         rules:
           type: array
           items:

@@ -1,8 +1,12 @@
-import type * as React from "react"
+"use client"
+
+import * as React from "react"
 import Link from "next/link"
 
+import { InspectEventDialog } from "@/components/fugu/inspect-event-dialog"
+import { Button } from "@/components/ui/button"
 import { formatDateTime, formatRelativeTime } from "@/lib/adapters"
-import { describeFuguAction } from "@/lib/fugu"
+import { describeFuguAction, eventUrl } from "@/lib/fugu"
 import { cn } from "@/lib/utils"
 import type { FuguEvent } from "@/services/fugu.service"
 
@@ -11,11 +15,15 @@ export function FuguEventRow({
   event,
   showService = false,
   action,
+  onSearch,
 }: {
   event: FuguEvent
   showService?: boolean
   action?: React.ReactNode
+  /** Lists the events that contain a text. */
+  onSearch?: (text: string) => void
 }) {
+  const [inspecting, setInspecting] = React.useState(false)
   const { label, refused } = describeFuguAction(event.action)
 
   return (
@@ -23,7 +31,7 @@ export function FuguEventRow({
       className={cn(
         "flex flex-col gap-2 px-5 py-4 text-[13px] leading-5 sm:px-6 md:grid md:gap-4 md:py-3",
         showService
-          ? "md:grid-cols-[11rem_minmax(0,1fr)_minmax(0,8rem)_4.5rem]"
+          ? "md:grid-cols-[11rem_minmax(0,1fr)_minmax(0,8rem)_4.5rem_6rem]"
           : "md:grid-cols-[11rem_minmax(0,1fr)_4.5rem_6rem]"
       )}
     >
@@ -38,9 +46,7 @@ export function FuguEventRow({
       </p>
       <div className="font-mono wrap-anywhere text-muted-foreground">
         <p className="text-foreground">
-          {event.method} {event.host}
-          {event.path}
-          {event.query && `?${event.query}`}
+          {event.method} {eventUrl(event)}
         </p>
         <p>From {event.clientIp}</p>
         {event.rules.map((rule, i) => (
@@ -64,7 +70,25 @@ export function FuguEventRow({
       >
         {formatRelativeTime(event.at)}
       </time>
-      {action}
+      <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-end">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="max-md:min-h-11"
+          onClick={() => setInspecting(true)}
+        >
+          Inspect
+        </Button>
+        {action}
+      </div>
+      {inspecting && (
+        <InspectEventDialog
+          event={event}
+          onSearch={onSearch}
+          onClose={() => setInspecting(false)}
+        />
+      )}
     </li>
   )
 }

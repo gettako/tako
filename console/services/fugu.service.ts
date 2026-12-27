@@ -56,6 +56,7 @@ export interface FuguEvent {
   path: string
   /** Of a request that matched a rule, without credentials. */
   query?: string
+  userAgent?: string
   /** The names of the fields that matched, never their content. */
   rules: { name: string; variables: string[] }[]
 }
@@ -66,7 +67,7 @@ export interface FuguEventFilters {
   /** The ID of a service. */
   service?: string
   result?: FuguResult
-  /** Part of an address, a host with its path and query, or a rule. */
+  /** Part of an address, a host with its path and query, a user agent or a rule. */
   search?: string
 }
 
