@@ -21,6 +21,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Area | What is left | Issue |
 |---|---|---|
 | Nodes | Enrolling a worker again with a released version: passed on a local cluster with the code of the fix | #489 |
+| Nodes | `install.sh --expose-grpc` on an installed master, then a worker that joins; and the error on a worker while the port is closed. The installer passed in a container without a real Docker (2026-12-27) | #511 |
 | Nodes | Removing a worker with uninstall: the node and its routes are gone | |
 | Nodes | A host reboot with the current agent | |
 | Nodes | An ARM64 worker, and an IPv6-only or dual-stack host | |

@@ -12,8 +12,8 @@ description: "Install the Tako master, add an agent node, and deploy your first 
 - Ports:
   - `80/tcp` and `443/tcp` on every node that serves traffic (Traefik). An agent node can
     join without them using `--no-traefik`; see [Managing Nodes](/guides/nodes).
-  - `50051/tcp` on the master for agents. The connection is mutual TLS,
-    but limit it to your agent node IPs or a private network where you can.
+  - `50051/tcp` on the master, only if you add agent nodes. It is closed until
+    you [open it](#3-add-an-agent-node-optional).
 
 Docker does not need to be pre-installed; the installer sets it up.
 
@@ -52,8 +52,17 @@ live CPU, RAM and network metrics.
 
 ## 3. Add an agent node (optional)
 
-One server is enough to start. To spread workloads across more machines,
-open **Nodes → Connect node** in the console and run the command it gives
+One server is enough to start. A new master accepts agents only from itself,
+so to spread workloads across more machines, first run this on the master:
+
+```bash
+curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc
+```
+
+Then allow `50051/tcp` in its firewall. The connection is mutual TLS, but limit
+it to your agent node IPs or a private network where you can.
+
+Open **Nodes → Connect node** in the console and run the command it gives
 you on the new server. It looks like this:
 
 ```bash
