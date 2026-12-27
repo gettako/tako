@@ -1,17 +1,26 @@
 "use client"
 
 import * as React from "react"
-import { CheckIcon, CircleNotchIcon, CopyIcon } from "@phosphor-icons/react"
+import {
+  BellIcon,
+  ChartBarIcon,
+  FileTextIcon,
+  ListChecksIcon,
+  UserCheckIcon,
+} from "@phosphor-icons/react"
 
 import { UninstallDialog } from "@/components/nodes/uninstall-fugu-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
+import {
+  LicenceListDialog,
+  TakoProLicenceDialog,
+  Working,
+} from "@/components/settings/tako-pro-licence-dialog"
 import { TakoProTrialDialog } from "@/components/settings/tako-pro-trial-dialog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { LoadError } from "@/components/ui/load-error"
-import { Textarea } from "@/components/ui/textarea"
 import {
   useActivateTakoPro,
   useTakoPro,
@@ -21,27 +30,32 @@ import {
 } from "@/hooks/use-tako-pro"
 import { usePlatformData } from "@/context/platform-data-context"
 import { formatRelativeTime } from "@/lib/adapters"
-import { copyToClipboard } from "@/lib/clipboard"
-import { describeLicence, describeNodes } from "@/lib/tako-pro"
+import { describeLicence, type LicenceFacts } from "@/lib/tako-pro"
 import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
-import type { TakoPro, TakoProStatus } from "@/services/tako-pro.service"
+import type { TakoProStatus } from "@/services/tako-pro.service"
 
 const FEATURES = [
-  "A weekly and monthly PDF report for each project, with your own name on it",
-  "Rules that stop honest visitors by mistake, found for you",
-  "A message when attacks peak",
-  "Statistics for 13 months, without visitor addresses",
-  "One skipped rule for many services at once",
-]
+  [
+    FileTextIcon,
+    "A weekly and monthly PDF report for each project, with your own name on it",
+  ],
+  [UserCheckIcon, "Rules that stop honest visitors by mistake, found for you"],
+  [BellIcon, "A message when attacks peak"],
+  [ChartBarIcon, "Statistics for 13 months, without visitor addresses"],
+  [ListChecksIcon, "One skipped rule for many services at once"],
+] as const
+
+const BUTTON = "max-sm:min-h-11"
 
 export function TakoProPanel() {
   const query = useTakoPro()
   const activate = useActivateTakoPro()
   const remove = useRemoveTakoPro()
   const isAdmin = isAdminRole(usePlatformData().currentUser.role)
-  const [uninstalling, setUninstalling] = React.useState(false)
-  const [asking, setAsking] = React.useState(false)
+  const [dialog, setDialog] = React.useState<
+    "trial" | "licence" | "uninstall" | null
+  >(null)
   const pro = query.data
 
   if (!pro) {
@@ -53,91 +67,147 @@ export function TakoProPanel() {
   }
 
   const { status } = pro
-  const starting = pro.installed && !status && !pro.error
-  const error = remove.error?.message ?? (activate.isPending ? "" : pro.error)
+  const licence = isAdmin && status ? describeLicence(status) : undefined
+  const working =
+    activate.isPending || (pro.installed && !status && !pro.error)
+      ? status
+        ? "Checking the licence..."
+        : "Installing Tako Pro..."
+      : ""
+  // The dialog shows its own error while it is open.
+  const error =
+    remove.error?.message ??
+    (activate.isPending
+      ? ""
+      : (dialog === "licence" ? "" : activate.error?.message) ||
+        pro.error ||
+        (isAdmin && !licence ? status?.error : "") ||
+        (status?.phase === "revoked" ? "The licence was revoked." : ""))
+
+  const openLicence = () => {
+    if (!activate.isPending) activate.reset()
+    setDialog("licence")
+  }
+  const uninstall = isAdmin && pro.installed && (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className={cn(BUTTON, "text-destructive hover:text-destructive")}
+      disabled={activate.isPending || remove.isPending}
+      onClick={() => setDialog("uninstall")}
+    >
+      {remove.isPending ? "Uninstalling..." : "Uninstall Tako Pro"}
+    </Button>
+  )
+  const scope = (
+    <p className="text-xs text-muted-foreground">
+      The licence covers Tako and Fugu, not CrowdSec or its blocklists.
+    </p>
+  )
+  const messages = (
+    <>
+      {error && (
+        <p role="alert" className="text-xs wrap-anywhere text-destructive">
+          {error}
+        </p>
+      )}
+      {working && dialog !== "licence" && <Working>{working}</Working>}
+    </>
+  )
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 border border-border bg-card p-5 sm:p-6">
-        <SettingsSectionHeader
-          title="Tako Pro"
-          description="Unlocks features that save work on the nodes your licence covers, without changing Tako's free features or Fugu's basic protection."
-          action={
-            isAdmin &&
-            pro.installed && (
+      {licence ? (
+        <section className="border border-border bg-card">
+          <h2 className="sr-only">Tako Pro</h2>
+          <Figures licence={licence} />
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-border p-5 sm:px-6">
+            <div className="min-w-0 space-y-1.5">
+              {licence.notes.map((note) => (
+                <p key={note} className="text-sm text-foreground">
+                  {note}
+                </p>
+              ))}
+              {scope}
+              {messages}
+            </div>
+            <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                className="text-destructive hover:text-destructive max-sm:min-h-11 max-sm:w-full"
-                disabled={activate.isPending || remove.isPending}
-                onClick={() => setUninstalling(true)}
+                className={BUTTON}
+                onClick={openLicence}
               >
-                {remove.isPending ? "Uninstalling..." : "Uninstall Tako Pro"}
+                Replace licence
               </Button>
-            )
-          }
-        />
-
-        {!status?.pro && (
-          <ul className="space-y-2 text-sm text-foreground">
-            {FEATURES.map((text) => (
-              <li key={text} className="flex items-start gap-2">
-                <CheckIcon
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-primary"
-                />
-                {text}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {!status?.pro && (
-          <p className="text-sm text-muted-foreground">
-            For now all of them are for Fugu. Without Fugu, Pro mainly supports
-            the project. Business adds support by a person, for Tako and Fugu.
-          </p>
-        )}
-
-        <p className="text-sm text-muted-foreground">
-          The licence covers Tako and Fugu only. It does not cover CrowdSec, its
-          blocklists, its Premium services or official CrowdSec support.
-        </p>
-
-        {!pro.available && !pro.installed && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 text-sm text-foreground">
-            {isAdmin ? (
-              <Button
-                type="button"
-                size="sm"
-                className="max-sm:min-h-11 max-sm:w-full"
-                onClick={() => setAsking(true)}
-              >
-                Get a licence
-              </Button>
-            ) : (
-              <span>Tako Pro cannot be bought yet.</span>
-            )}
-            <a
-              href="https://docs.gettako.dev/tako-pro"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline underline-offset-4"
-            >
-              See what is planned
-            </a>
+              {uninstall}
+            </div>
           </div>
-        )}
+        </section>
+      ) : (
+        <section className="grid border border-border bg-card lg:grid-cols-[3fr_2fr]">
+          <div className="space-y-4 p-5 sm:p-6">
+            <h2 className="text-sm font-semibold text-foreground">Tako Pro</h2>
+            <ul className="space-y-3 text-sm text-foreground">
+              {FEATURES.map(([Icon, text]) => (
+                <li key={text} className="flex items-start gap-3">
+                  <Icon
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  />
+                  {text}
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-foreground">
+              For now all of them are for Fugu.{" "}
+              <a
+                href="https://docs.gettako.dev/tako-pro"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-4"
+              >
+                See what is planned
+              </a>
+            </p>
+          </div>
+          <div className="flex flex-col justify-center gap-3 border-t border-border p-5 sm:p-6 lg:border-t-0 lg:border-l">
+            {isAdmin ? (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  className={BUTTON}
+                  onClick={() => setDialog("trial")}
+                >
+                  Get a licence
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className={BUTTON}
+                  onClick={openLicence}
+                >
+                  I have a licence
+                </Button>
+                {uninstall}
+              </>
+            ) : (
+              <p className="text-sm text-foreground">
+                {status?.pro
+                  ? "Tako Pro is active here."
+                  : "An admin can add a licence here."}
+              </p>
+            )}
+            {messages}
+            {scope}
+          </div>
+        </section>
+      )}
 
-        {error && (
-          <p role="alert" className="text-xs wrap-anywhere text-destructive">
-            {error}
-          </p>
-        )}
-      </section>
-
-      {isAdmin && <Licence pro={pro} activate={activate} starting={starting} />}
       {isAdmin && status?.licenseId && (
         <Settings
           // Fresh fields when someone else saved other settings.
@@ -150,152 +220,57 @@ export function TakoProPanel() {
         />
       )}
 
-      {asking && (
+      {dialog === "trial" && (
         <TakoProTrialDialog
           installationId={pro.installationId}
-          onClose={() => setAsking(false)}
+          onClose={() => setDialog(null)}
         />
       )}
-
-      {uninstalling && (
+      {dialog === "licence" && (
+        <TakoProLicenceDialog
+          pro={pro}
+          activate={activate}
+          working={working}
+          replace={!!licence}
+          // It can succeed after another dialog took its place.
+          onClose={() => setDialog((now) => (now === "licence" ? null : now))}
+        />
+      )}
+      {dialog === "uninstall" && (
         <UninstallDialog
           title="Uninstall Tako Pro?"
           description="Reports, the review and alerts end. Fugu keeps protecting your services."
           keep="The reports and the statistics stay. They are back when you activate a licence again."
           purge="Also deletes the licence, the reports, the statistics and the image. This cannot be undone."
           onConfirm={(choice) => remove.mutate(choice === "purge")}
-          onClose={() => setUninstalling(false)}
+          onClose={() => setDialog(null)}
         />
       )}
     </div>
   )
 }
 
-function Licence({
-  pro,
-  activate,
-  starting,
-}: {
-  pro: TakoPro
-  activate: ReturnType<typeof useActivateTakoPro>
-  starting: boolean
-}) {
-  const [text, setText] = React.useState("")
-  const [copied, setCopied] = React.useState(false)
-  const id = React.useId()
-  const { status } = pro
-  const now = status && describeLicence(status)
-  const licensed = status?.phase === "active" || status?.phase === "grace"
-  const canActivate = pro.available || pro.installed
-
-  const handleCopy = async () => {
-    if (!(await copyToClipboard(pro.installationId))) return
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
+function Figures({ licence }: { licence: LicenceFacts }) {
   return (
-    <section className="space-y-5 border border-border bg-card p-5 sm:p-6">
-      <SettingsSectionHeader title="Licence" />
-
-      {now && (
-        <div className="space-y-1 text-sm">
-          <p
+    <dl className="tk-metrics grid sm:grid-cols-3">
+      {[
+        { label: "Plan", value: licence.plan },
+        { label: licence.dateLabel, value: licence.date, warn: licence.warn },
+        { label: "Nodes in use", value: licence.nodes },
+      ].map(({ label, value, warn }) => (
+        <div key={label} className="space-y-2 p-5 sm:px-6">
+          <dt className="text-xs font-medium text-foreground">{label}</dt>
+          <dd
             className={cn(
-              "wrap-anywhere",
-              now.warn ? "text-destructive" : "text-foreground"
+              "font-heading text-xl font-bold tabular-nums",
+              warn ? "text-destructive" : "text-foreground"
             )}
           >
-            {now.text}
-          </p>
-          {licensed && (
-            <p className="text-muted-foreground">{describeNodes(status)}</p>
-          )}
+            {value}
+          </dd>
         </div>
-      )}
-
-      <div className="space-y-2">
-        <h3 className="text-sm font-medium text-foreground">Installation ID</h3>
-        <div className="flex flex-wrap items-center gap-2">
-          <code className="font-mono text-[13px] wrap-anywhere text-foreground">
-            {pro.installationId}
-          </code>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="max-sm:min-h-11"
-            onClick={() => void handleCopy()}
-          >
-            {copied ? <CheckIcon /> : <CopyIcon />}
-            {copied ? "Copied" : "Copy"}
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Send this ID with your order. The licence works only on this
-          installation.
-        </p>
-      </div>
-
-      <form
-        className="space-y-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          activate.mutate(text.trim(), { onSuccess: () => setText("") })
-        }}
-      >
-        <Label htmlFor={id}>
-          {licensed ? "Paste a new licence" : "Paste your licence"}
-        </Label>
-        <Textarea
-          id={id}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="fugu1."
-          rows={3}
-          spellCheck={false}
-          autoCapitalize="none"
-          autoComplete="off"
-          disabled={activate.isPending}
-          aria-invalid={activate.error ? true : undefined}
-          aria-describedby={activate.error ? `${id}-error` : `${id}-hint`}
-          className="font-mono text-xs break-all"
-        />
-        {activate.error && (
-          <p
-            id={`${id}-error`}
-            role="alert"
-            className="text-xs wrap-anywhere text-destructive"
-          >
-            {activate.error.message}
-          </p>
-        )}
-        {!pro.installed && !activate.isPending && (
-          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-            {canActivate
-              ? "Activating downloads one container, which runs beside the Tako master and checks the licence there."
-              : "This version of Tako cannot activate a licence yet, because Tako Pro has no public download."}
-          </p>
-        )}
-        {(activate.isPending || starting) && (
-          <output className="flex items-center gap-2 text-sm text-foreground">
-            <CircleNotchIcon
-              aria-hidden="true"
-              className="size-3.5 animate-spin text-muted-foreground"
-            />
-            {status ? "Checking the licence..." : "Installing Tako Pro..."}
-          </output>
-        )}
-        <Button
-          type="submit"
-          size="sm"
-          className="max-sm:min-h-11 max-sm:w-full"
-          disabled={!canActivate || !text.trim() || activate.isPending}
-        >
-          {licensed ? "Replace licence" : "Activate"}
-        </Button>
-      </form>
-    </section>
+      ))}
+    </dl>
   )
 }
 
@@ -306,20 +281,21 @@ function Settings({ status }: { status: TakoProStatus }) {
   const [weekly, setWeekly] = React.useState(!status.weeklyOff)
   const [look, setLook] = React.useState(!status.listOff)
   const [pasting, setPasting] = React.useState(false)
-  const [pasted, setPasted] = React.useState("")
   const id = React.useId()
   const changed =
     name.trim() !== status.reportName ||
     weekly === status.weeklyOff ||
     look === status.listOff
   const listError = list.error?.message ?? status.listError
+  const row =
+    "flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 text-sm text-foreground"
 
   return (
-    <section className="space-y-5 border border-border bg-card p-5 sm:p-6">
+    <section className="border border-border bg-card p-5 sm:p-6">
       <SettingsSectionHeader title="Settings" />
 
       <form
-        className="space-y-5"
+        className="divide-y divide-border"
         onSubmit={(e) => {
           e.preventDefault()
           save.mutate({
@@ -329,143 +305,93 @@ function Settings({ status }: { status: TakoProStatus }) {
           })
         }}
       >
-        <div className="max-w-sm space-y-2">
-          <Label htmlFor={`${id}-name`}>Your name on reports</Label>
+        <div className={row}>
+          <label htmlFor={`${id}-name`}>Your name on reports</label>
           <Input
             id={`${id}-name`}
+            className="sm:w-64"
             value={name}
             maxLength={80}
             onChange={(e) => setName(e.target.value)}
           />
         </div>
 
-        <div className="space-y-1">
-          <Choice checked={weekly} onChange={setWeekly}>
-            Send a summary every Monday to the notification channels
-          </Choice>
-          <Choice
-            checked={look}
-            onChange={setLook}
-            hint="Loads a public list from gettako.dev. The request carries no licence and no ID."
-          >
+        <label className={cn(row, "cursor-pointer flex-nowrap")}>
+          Send a summary every Monday to the notification channels
+          <Checkbox
+            checked={weekly}
+            onChange={(e) => setWeekly(e.target.checked)}
+          />
+        </label>
+
+        <div className="space-y-3 py-4">
+          <label className="flex cursor-pointer items-center justify-between gap-6 text-sm text-foreground">
             Check once a week for revoked licences
-          </Choice>
+            <Checkbox
+              aria-describedby={`${id}-list`}
+              checked={look}
+              onChange={(e) => setLook(e.target.checked)}
+            />
+          </label>
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <p id={`${id}-list`} className="text-xs text-muted-foreground">
+              Loads a public list from gettako.dev, without your licence or ID.{" "}
+              {status.listCheckedAt
+                ? `Last checked ${formatRelativeTime(status.listCheckedAt).toLowerCase()}.`
+                : "Not checked yet."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className={BUTTON}
+                disabled={list.isPending}
+                onClick={() => list.mutate("")}
+              >
+                {list.isPending ? "Checking..." : "Check now"}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className={BUTTON}
+                onClick={() => {
+                  if (!list.isPending) list.reset()
+                  setPasting(true)
+                }}
+              >
+                Paste a list
+              </Button>
+            </div>
+          </div>
+          {listError && !list.isPending && !pasting && (
+            <p role="alert" className="text-xs wrap-anywhere text-destructive">
+              {listError} Tako Pro keeps working.
+            </p>
+          )}
         </div>
 
-        {save.error && (
-          <p role="alert" className="text-xs text-destructive">
-            {save.error.message}
-          </p>
-        )}
-        <Button
-          type="submit"
-          size="sm"
-          className="max-sm:min-h-11 max-sm:w-full"
-          disabled={!changed || save.isPending}
-        >
-          {save.isPending ? "Saving..." : "Save"}
-        </Button>
+        <div className="space-y-3 pt-4">
+          {save.error && (
+            <p role="alert" className="text-xs text-destructive">
+              {save.error.message}
+            </p>
+          )}
+          <Button
+            type="submit"
+            size="sm"
+            className="max-sm:min-h-11 max-sm:w-full"
+            disabled={!changed || save.isPending}
+          >
+            {save.isPending ? "Saving..." : "Save"}
+          </Button>
+        </div>
       </form>
 
-      <div className="space-y-3 border-t border-border pt-5">
-        <h3 className="text-sm font-medium text-foreground">Licence list</h3>
-        <p className="text-xs text-muted-foreground">
-          {status.listCheckedAt
-            ? `Last checked ${formatRelativeTime(status.listCheckedAt).toLowerCase()}`
-            : "Not checked yet"}
-        </p>
-        {listError && !list.isPending && (
-          <p role="alert" className="text-xs wrap-anywhere text-destructive">
-            {listError} Tako Pro keeps working.
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="max-sm:min-h-11"
-            disabled={list.isPending}
-            onClick={() => list.mutate("")}
-          >
-            {list.isPending ? "Checking..." : "Check now"}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="max-sm:min-h-11"
-            aria-expanded={pasting}
-            onClick={() => setPasting(!pasting)}
-          >
-            Paste a list
-          </Button>
-        </div>
-        {pasting && (
-          <form
-            className="space-y-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              list.mutate(pasted, {
-                onSuccess: () => {
-                  setPasted("")
-                  setPasting(false)
-                },
-              })
-            }}
-          >
-            <Label htmlFor={`${id}-list`}>
-              For a server without internet: the content of license.json
-            </Label>
-            <Textarea
-              id={`${id}-list`}
-              value={pasted}
-              onChange={(e) => setPasted(e.target.value)}
-              rows={3}
-              spellCheck={false}
-              autoComplete="off"
-              className="font-mono text-xs break-all"
-            />
-            <Button
-              type="submit"
-              size="sm"
-              variant="outline"
-              className="max-sm:min-h-11"
-              disabled={!pasted.trim() || list.isPending}
-            >
-              Save list
-            </Button>
-          </form>
-        )}
-      </div>
+      {pasting && (
+        <LicenceListDialog list={list} onClose={() => setPasting(false)} />
+      )}
     </section>
-  )
-}
-
-function Choice({
-  checked,
-  onChange,
-  hint,
-  children,
-}: {
-  checked: boolean
-  onChange: (checked: boolean) => void
-  hint?: string
-  children: React.ReactNode
-}) {
-  return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-2 py-1.5 text-sm text-foreground sm:min-h-8">
-      <Checkbox
-        className="mt-0.5"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      <span className="space-y-0.5">
-        <span className="block">{children}</span>
-        {hint && (
-          <span className="block text-xs text-muted-foreground">{hint}</span>
-        )}
-      </span>
-    </label>
   )
 }
