@@ -137,9 +137,7 @@ export function TakoProPanel() {
         )}
       </section>
 
-      {isAdmin && (pro.available || pro.installed) && (
-        <Licence pro={pro} activate={activate} starting={starting} />
-      )}
+      {isAdmin && <Licence pro={pro} activate={activate} starting={starting} />}
       {isAdmin && status?.licenseId && (
         <Settings
           // Fresh fields when someone else saved other settings.
@@ -188,6 +186,7 @@ function Licence({
   const { status } = pro
   const now = status && describeLicence(status)
   const licensed = status?.phase === "active" || status?.phase === "grace"
+  const canActivate = pro.available || pro.installed
 
   const handleCopy = async () => {
     if (!(await copyToClipboard(pro.installationId))) return
@@ -273,8 +272,9 @@ function Licence({
         )}
         {!pro.installed && !activate.isPending && (
           <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-            Activating downloads one container, which runs beside the Tako
-            master and checks the licence there.
+            {canActivate
+              ? "Activating downloads one container, which runs beside the Tako master and checks the licence there."
+              : "This version of Tako cannot activate a licence yet, because Tako Pro has no public download."}
           </p>
         )}
         {(activate.isPending || starting) && (
@@ -290,7 +290,7 @@ function Licence({
           type="submit"
           size="sm"
           className="max-sm:min-h-11 max-sm:w-full"
-          disabled={!text.trim() || activate.isPending}
+          disabled={!canActivate || !text.trim() || activate.isPending}
         >
           {licensed ? "Replace licence" : "Activate"}
         </Button>
