@@ -1,21 +1,17 @@
 "use client"
 
 import { FuguEventsView } from "@/components/fugu/fugu-events-view"
-import { FuguProTab } from "@/components/fugu/fugu-pro-tab"
 import { FuguReportsTab } from "@/components/fugu/fugu-reports-tab"
 import { FuguReviewTab } from "@/components/fugu/fugu-review-tab"
 import { PageHeader } from "@/components/layout/page-header"
 import { TabBar } from "@/components/ui/tab-bar"
-import { usePlatformData } from "@/context/platform-data-context"
 import { useFuguPro } from "@/hooks/use-fugu-pro"
 import { useUrlParam } from "@/hooks/use-url-param"
-import { isAdminRole } from "@/lib/roles"
 
-type Tab = "requests" | "review" | "reports" | "pro"
+type Tab = "requests" | "review" | "reports"
 
-/** Fugu for all services. Without Tako Pro there is the list of requests, and for an admin the offer. */
+/** Fugu for all services. Without Tako Pro there is only the list of requests. */
 export function FuguView() {
-  const isAdmin = isAdminRole(usePlatformData().currentUser.role)
   const { data: pro } = useFuguPro()
   const status = pro?.installed ? pro.status : undefined
 
@@ -26,7 +22,6 @@ export function FuguView() {
     ...(status?.licenseId
       ? [{ id: "reports" as const, label: "Reports" }]
       : []),
-    ...(isAdmin ? [{ id: "pro" as const, label: "Pro" }] : []),
   ]
   const [tab, setTab] = useUrlParam(
     "tab",
@@ -44,7 +39,6 @@ export function FuguView() {
       {bar}
       {tab === "review" && <FuguReviewTab />}
       {tab === "reports" && <FuguReportsTab />}
-      {tab === "pro" && <FuguProTab />}
     </div>
   )
 }

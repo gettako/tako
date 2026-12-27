@@ -100,7 +100,8 @@ on using Tako and Fugu for free.
 
 ## The licence
 
-- **It is for one Tako installation.**
+- **It is for one Tako installation.** An admin pastes it under **Settings** →
+  **Tako Pro**, where the ID of the installation is too.
 - **It is checked on your server,** without activation and without telemetry.
 - **Once a week your server loads a public list of revoked licences** from
   gettako.dev. The request carries no licence and no ID, and you can turn it
@@ -113,7 +114,7 @@ download old reports.
 ## How it runs
 
 Tako Pro is one container beside the Tako master, and unlike Tako it is not
-open source. It works on the caught requests the master already has, and never
+open source. Tako downloads it when you activate a licence. It works on the caught requests the master already has, and never
 sees a request to your services. Fugu does not depend on it.
 
 It stores the number of requests for each day, service, rule and result for 13

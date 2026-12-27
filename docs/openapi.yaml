@@ -7707,11 +7707,15 @@ components:
     FuguPro:
       type: object
       required:
+      - available
       - installed
       - applying
       - error
       - installationId
       properties:
+        available:
+          type: boolean
+          description: Whether there is an image to install
         installed:
           type: boolean
         applying:
