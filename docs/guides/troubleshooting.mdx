@@ -24,7 +24,7 @@ The master marks a node offline after about 15 seconds without a heartbeat. Runn
 
 1. Check the agent is running: `docker ps --filter name=tako-agent`.
 2. Read its log: `docker logs --tail 100 tako-agent`.
-3. Check the node can reach the master on `50051`: `timeout 5 bash -c '</dev/tcp/<MASTER_IP>/50051' && echo open`. If not, [open the port on the master](/guides/nodes#add-an-agent-node) and in its firewall.
+3. Check the node can reach the master on `50051`: `timeout 5 bash -c '</dev/tcp/<MASTER_IP>/50051' && echo open`. If not, [open the port on the master](/guides/nodes#add-an-agent-node) and in the firewall of your provider.
 4. If the log says the certificate is rejected, the node was removed or its certificate expired. Re-enroll it: [Managing Nodes](/guides/nodes#re-enroll-a-node).
 
 ## The agent loops with "CA fingerprint missing"

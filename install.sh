@@ -121,7 +121,7 @@ check_master_reachable() {
   echo -e "${RED}[ERROR] This server cannot connect to the master on ${host}:${port}.${NC}" >&2
   echo "A master accepts connections only from itself until you open that port. On the master, run:" >&2
   echo "  curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc" >&2
-  echo "Then allow ${port}/tcp from this server in its firewall, and run this command again." >&2
+  echo "If the provider of the master has a firewall, allow ${port}/tcp there. Then run this command again." >&2
   return 1
 }
 
@@ -924,7 +924,8 @@ fi
 if [[ $EXPOSE_GRPC -eq 1 && $IS_AGENT -ne 1 && "$SKIP_PORT_CHECK" != "1" ]] && grep -qs 'container_name: tako-server' "${TAKO_DIR}/docker-compose.yml"; then
   set_grpc_bind "$TAKO_DIR" "$GRPC_BIND"
   (cd "${TAKO_DIR}" && docker compose up -d --no-deps server)
-  echo -e "${GREEN}${BOLD}✓ Agents can connect to this master on ${GRPC_BIND}.${NC} Allow ${GRPC_PORT}/tcp in the firewall, only from your agent nodes."
+  echo -e "${GREEN}${BOLD}✓ Agents can connect to this master on ${GRPC_BIND}.${NC} If your provider has a firewall, allow ${GRPC_PORT}/tcp there."
+  echo "Mutual TLS protects the port. To limit who can connect as well: https://docs.gettako.dev/guides/security#the-agent-port"
   exit 0
 fi
 
@@ -1230,7 +1231,7 @@ write_console_route /etc/tako/traefik/tako.yml
 write_server_env "${TAKO_DIR}/.env"
 
 if [[ $EXPOSE_GRPC -eq 1 || "${GRPC_BIND}" == 0.0.0.0:* ]]; then
-  echo -e "${YELLOW}[WARN] gRPC port (${GRPC_BIND}) is exposed publicly for worker node enrollment. Restrict TCP port ${GRPC_PORT} via firewall (UFW / Security Group) to trusted worker IPs.${NC}"
+  echo -e "${YELLOW}Agents on other servers can connect on ${GRPC_BIND}.${NC} Mutual TLS protects the port. To limit who can connect as well: https://docs.gettako.dev/guides/security#the-agent-port"
 fi
 
 write_server_compose "${TAKO_DIR}/docker-compose.yml"
@@ -1262,7 +1263,7 @@ echo -e "  Logs   : ${BOLD}cd ${TAKO_DIR} && docker compose logs -f${NC}"
 echo -e "--------------------------------------------------"
 if [[ "${GRPC_BIND}" == 127.0.0.1:* ]]; then
   echo -e "${YELLOW}Note (Multi-Node Workers):${NC} Console (${CONSOLE_BIND}), HTTP API (${HTTP_BIND}), and gRPC (${GRPC_BIND}) are bound to localhost by default."
-  echo -e "Before you add a worker node, run ${BOLD}curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc${NC} here and allow port ${GRPC_PORT} in your firewall."
+  echo -e "Before you add a worker node, run ${BOLD}curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc${NC} here."
 fi
 echo -e "To add a Worker Node, open the console (Nodes > Add node) and run the generated install command on the worker."
 echo -e "Agent traffic is mutual TLS; the install command pins this master's CA fingerprint, so serve the console over HTTPS before using it from a public network."
