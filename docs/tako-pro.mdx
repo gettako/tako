@@ -1,0 +1,121 @@
+---
+title: "Tako Pro"
+description: "An extra licence for features that save work, and for support."
+---
+
+<Warning>
+  Tako Pro cannot be bought yet. This page describes what is planned, and
+  details can change.
+</Warning>
+
+Tako stays completely free. Tako Pro is an extra licence that today gives the
+advanced features of [Fugu](/fugu), and Business adds support for Tako and
+Fugu.
+
+It is not a fuller version of Tako. It is for people who want to save work or
+get support, and it helps to pay for the development.
+
+## What each has
+
+| Feature                                                    | Free | Pro | Business |
+| :--------------------------------------------------------- | :--: | :-: | :------: |
+| Price                                                      | Free | TBA |   TBA    |
+| Every feature Tako has today                               | Yes  | Yes |   Yes    |
+| Fugu with Monitor and Block, Standard and Strict, and bans | Yes  | Yes |   Yes    |
+| Skipping a rule of Fugu for one service                    | Yes  | Yes |   Yes    |
+| An alert when Fugu stops protecting                        | Yes  | Yes |   Yes    |
+| Weekly and monthly PDF report for each project             |      | Yes |   Yes    |
+| Finding rules that stop honest visitors                    |      | Yes |   Yes    |
+| A message when attacks peak                                |      | Yes |   Yes    |
+| Statistics for 13 months, without addresses                |      | Yes |   Yes    |
+| Skipping a rule for many services at once                  |      | Yes |   Yes    |
+| Support by a person, for Tako and Fugu                     |      |     |   Yes    |
+
+## What the licence covers
+
+<Note>
+  The Tako Pro licence covers Tako and Fugu only. CrowdSec is a third-party
+  product with its own account, terms and services. The Tako Pro licence does
+  not cover CrowdSec, its blocklists, its Premium services or official
+  CrowdSec support.
+</Note>
+
+Covered are Tako, Fugu, how the two work together, and Fugu's side of its
+integration with CrowdSec.
+
+[CrowdSec](https://www.crowdsec.net) is the engine Fugu uses to judge
+requests. No plan includes:
+
+- a CrowdSec account, the CrowdSec Console, CrowdSec Premium or another paid
+  service of CrowdSec
+- the Community Blocklist, the Premium Blocklist or other CrowdSec data
+- official support from CrowdSec
+- a promise that CrowdSec and its services stay available, or keep their
+  prices, features and terms
+
+The engine runs on your own server. Fugu needs no CrowdSec account. If you
+want one, it is yours, and its data comes straight from CrowdSec to you. If you
+look after servers for clients, [read their terms
+first](/fugu/how-it-works#crowdsec-is-a-third-party): the free plan of CrowdSec
+may not be enough.
+
+## What Business support covers
+
+The use of Tako and Fugu on the installation and nodes your licence covers.
+
+| The problem comes from                                      | Support                                                      |
+| :---------------------------------------------------------- | :----------------------------------------------------------- |
+| Tako, Fugu, or Fugu's integration with CrowdSec             | Yes                                                          |
+| CrowdSec itself                                             | We look at the symptoms and at the side of Tako and Fugu only |
+| A bug, an outage or an account of CrowdSec                  | No                                                           |
+| Your own application                                        | No                                                           |
+| Your server, beyond the use of Tako and Fugu                | No                                                           |
+| Services of other third parties                             | No                                                           |
+
+## If you do not use Fugu
+
+Then Pro mainly supports the maintainer and the project for now. You may use
+all Pro features while your licence runs, but today they are all for Fugu.
+Business also gives you support for Tako itself.
+
+## What will never be paid
+
+- Nothing in Tako that is free today moves to Pro.
+- Deploying, domains, HTTPS and basic node management.
+- Fugu in Monitor and Block, all its rules, skipping a rule for one service,
+  and bans.
+- The alert when Fugu stops protecting.
+- Basic backups, restores and security updates.
+- Logs and the current state of your services.
+- Getting your own data out in a basic form.
+
+A licence does not limit how many nodes, services and domains you use for
+free. What you need to run, protect and restore an application is free.
+
+## Which nodes count
+
+Only the nodes you choose to cover. A master that runs no services does not
+count; one that does counts like any other node. Nodes that are not covered go
+on using Tako and Fugu for free.
+
+## The licence
+
+- **It is for one Tako installation.**
+- **It is checked on your server,** without activation and without telemetry.
+- **Once a week your server loads a public list of revoked licences** from
+  gettako.dev. The request carries no licence and no ID, and you can turn it
+  off.
+
+When it ends, your applications and their protection go on as before. Reports,
+the review and messages stop after a grace period. You can still read and
+download old reports.
+
+## How it runs
+
+Tako Pro is one container beside the Tako master, and unlike Tako it is not
+open source. It works on the caught requests the master already has, and never
+sees a request to your services. Fugu does not depend on it.
+
+It stores the number of requests for each day, service, rule and result for 13
+months, and for 14 days who matched what, with a code in place of the address.
+This stays on your server and is not part of the backups of the master.

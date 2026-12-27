@@ -1,0 +1,102 @@
+import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api"
+
+/** Fugu on a node. */
+export interface FuguNode {
+  installed: boolean
+  /** A change is on its way to the node. */
+  applying: boolean
+  error: string
+  /** What the containers use now. One without a recent sample is missing. */
+  usage: { fugu?: FuguUsage; crowdsec?: FuguUsage }
+  /** The daily look for new detection rules. */
+  rules: { checkedAt?: string; error?: string }
+}
+
+export interface FuguUsage {
+  /** 100 is one core. */
+  cpuPercent: number
+  memoryUsedMb: number
+}
+
+export type FuguMode = "off" | "monitor" | "block"
+export type FuguProfile = "standard" | "strict"
+
+/** Switches a rule off for a path, or for all below it when the path ends in /*. */
+export interface FuguExclusion {
+  path: string
+  rule: string
+}
+
+export interface FuguSettings {
+  mode: FuguMode
+  profile: FuguProfile
+  /** Takes the service offline while Fugu or CrowdSec is down. */
+  failClosed: boolean
+  /** Such as 30m or 4h. Empty: never. */
+  ban: string
+  allow: string[]
+  exclusions: FuguExclusion[]
+}
+
+export interface ServiceFugu extends FuguSettings {
+  node: FuguNode
+}
+
+export interface FuguEvent {
+  seq: number
+  id: string
+  serviceId: string
+  serviceName: string
+  projectId: string
+  at: string
+  action: string
+  clientIp: string
+  method: string
+  host: string
+  path: string
+  /** The names of the fields that matched, never their content. */
+  rules: { name: string; variables: string[] }[]
+}
+
+export type FuguResult = "blocked" | "banned" | "passed"
+
+export interface FuguEventFilters {
+  /** The ID of a service. */
+  service?: string
+  result?: FuguResult
+  /** Part of an address, a host with its path, or a rule. */
+  search?: string
+}
+
+/** How many events the server returns at once. */
+export const FUGU_EVENTS_PAGE = 50
+
+const nodePath = (id: string) => `/nodes/${encodeURIComponent(id)}/fugu`
+const servicePath = (id: string) => `/services/${encodeURIComponent(id)}/fugu`
+
+export const getNodeFugu = (id: string) => apiGet<FuguNode>(nodePath(id))
+
+export const installNodeFugu = (id: string) => apiPost<FuguNode>(nodePath(id))
+
+/** Removes CrowdSec too. `purge` also deletes the settings, the events and the data on the node. */
+export const removeNodeFugu = (id: string, purge: boolean) =>
+  apiDelete<FuguNode>(`${nodePath(id)}?purge=${purge}`)
+
+/** Whether a node has Fugu, or events of one are left. */
+export const getFugu = () => apiGet<{ inUse: boolean }>("/fugu")
+
+export const getServiceFugu = (id: string) =>
+  apiGet<ServiceFugu>(servicePath(id))
+
+/** Replaces all settings. */
+export const saveServiceFugu = (id: string, settings: FuguSettings) =>
+  apiPut<ServiceFugu>(servicePath(id), settings)
+
+/** Newest first. `before` is the seq of the oldest event already loaded. */
+export const getFuguEvents = (filters: FuguEventFilters, before?: number) => {
+  const params = new URLSearchParams()
+  for (const [name, value] of Object.entries({ ...filters, before })) {
+    if (value) params.set(name, String(value))
+  }
+  return apiGet<FuguEvent[]>(`/fugu/events?${params}`)
+}

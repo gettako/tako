@@ -98,6 +98,9 @@ func NewRouter(db *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 				registerRegistryRoutes(r, orch)
 				registerCronRoutes(r, orch)
 				registerIngressRoutes(r, orch)
+				r.Get("/fugu", handleGetFugu(orch))
+				r.Get("/fugu/events", handleListFuguEvents(orch))
+				registerFuguProRoutes(r, orch)
 			})
 		}
 	})

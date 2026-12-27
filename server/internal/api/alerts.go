@@ -21,6 +21,7 @@ const (
 	ruleMemory        = "node_memory"
 	ruleNodeOffline   = "node_offline"
 	ruleServiceDown   = "service_down"
+	ruleFuguDown      = "fugu_down"
 	ruleBackupFailed  = "backup_failed"
 	ruleBackupOverdue = "backup_overdue"
 
@@ -43,6 +44,7 @@ var defaultAlertRules = []AlertRule{
 	{ID: ruleMemory, Enabled: true, Threshold: 90, Minutes: 10},
 	{ID: ruleNodeOffline, Enabled: true, Minutes: 5},
 	{ID: ruleServiceDown, Enabled: true, Minutes: 5},
+	{ID: ruleFuguDown, Enabled: true, Minutes: 5},
 	{ID: ruleBackupFailed, Enabled: true},
 	{ID: ruleBackupOverdue, Enabled: true},
 }
@@ -124,6 +126,31 @@ func collectAlertSamples(ctx context.Context, orch *orchestrator.Orchestrator, r
 				detail:    fmt.Sprintf("Above the threshold of %.0f%% for more than %d minutes.", limit, rules[m.rule].Minutes),
 			})
 		}
+	}
+
+	protected, err := orch.FuguProtected(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	for id, names := range protected {
+		state, err := orch.FuguNode(ctx, id)
+		if err != nil {
+			return nil, nil, err
+		}
+		if offline[id] || state.Pending {
+			unknown[[2]string{ruleFuguDown, id}] = true
+			continue
+		}
+		problem := state.Error
+		if !state.Installed {
+			problem = "Fugu is not installed there."
+		}
+		samples = append(samples, alertSample{
+			rule: ruleFuguDown, target: id, name: nodeName[id], bad: problem != "",
+			fired:     fmt.Sprintf("Fugu does not work on node %s", nodeName[id]),
+			recovered: fmt.Sprintf("Fugu works again on node %s", nodeName[id]),
+			detail:    fmt.Sprintf("%s Services without protection: %s.", strings.TrimSuffix(problem, ".")+".", strings.Join(names, ", ")),
+		})
 	}
 
 	for _, s := range services {

@@ -18,6 +18,7 @@ import (
 	"gettako.dev/tako/agent/internal/client"
 	"gettako.dev/tako/agent/internal/deploy"
 	"gettako.dev/tako/agent/internal/docker"
+	"gettako.dev/tako/agent/internal/fugu"
 	"gettako.dev/tako/agent/internal/metrics"
 	"gettako.dev/tako/agent/internal/placeholder"
 	"gettako.dev/tako/agent/internal/traefik"
@@ -71,6 +72,7 @@ type Daemon struct {
 	activeDeploys   map[string]context.CancelFunc
 	state           State
 	containerEvents containerEventQueue
+	fugu            *fugu.Manager // nil without Docker
 	placeholder     *placeholder.Page
 	restoring       sync.Map // containerID -> true while a volume of it is written
 }
@@ -192,6 +194,10 @@ func New(cfg Config) (*Daemon, error) {
 		executor:      deploy.NewExecutor(dockerCli),
 		placeholder:   placeholder.New(),
 		activeDeploys: make(map[string]context.CancelFunc),
+	}
+
+	if dockerCli != nil {
+		d.fugu = fugu.New(dockerCli.RawClient(), filepath.Join(filepath.Dir(cfg.StateFile), "fugu"), traefikDynamicDir())
 	}
 
 	d.loadState()
@@ -324,6 +330,8 @@ func (d *Daemon) Run(ctx context.Context) error {
 		go d.watchDockerEvents(ctx)
 		go d.pollTelemetry(ctx)
 		go d.startPeriodicPruner(ctx)
+		go d.fugu.FollowLog(ctx)
+		go d.keepFugu(ctx)
 	}
 
 	if os.Getenv("TAKO_INGRESS") != "disabled" {
@@ -428,6 +436,20 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 	}
 
 	pendingEvents := d.containerEvents.drain()
+	var fuguLog [][]byte
+	fuguStatus := ""
+	var fuguRules fugu.Rules
+	if d.fugu != nil {
+		fuguLog, fuguRules = d.fugu.Lines(), d.fugu.Rules()
+		if all, err := d.dockerCli.ListContainers(ctx, true); err == nil {
+			fuguStatus = fugu.Status(all)
+		}
+	}
+
+	var fuguRulesAt int64
+	if !fuguRules.CheckedAt.IsZero() {
+		fuguRulesAt = fuguRules.CheckedAt.Unix()
+	}
 
 	req := &takov1.HeartbeatRequest{
 		NodeId:        nodeID,
@@ -446,6 +468,10 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 		AgentBuildTime: buildinfo.BuildTime,
 
 		ContainerEvents: pendingEvents,
+		FuguLog:         fuguLog,
+		FuguStatus:      fuguStatus,
+		FuguRulesAt:     fuguRulesAt,
+		FuguRulesError:  fuguRules.Error,
 
 		ReportsDeployments:        reportsDeployments,
 		ReportsComposeDeployments: reportsDeployments,
@@ -475,7 +501,30 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 		log.Printf("[tako-agent] warning: heartbeat not acknowledged by master")
 		return
 	}
+	if d.fugu != nil {
+		d.fugu.Stored()
+	}
 	d.confirmBuild(ctx)
+}
+
+// keepFugu repairs Fugu within half a minute, and looks for new detection rules once a day.
+func (d *Daemon) keepFugu(ctx context.Context) {
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := d.fugu.Repair(ctx); err != nil && ctx.Err() == nil {
+				log.Printf("[tako-agent] warning: repairing Fugu: %v", err)
+				continue
+			}
+			if err := d.fugu.UpdateRules(ctx, d.dockerCli.Exec); err != nil && ctx.Err() == nil {
+				log.Printf("[tako-agent] warning: updating the rules of Fugu: %v", err)
+			}
+		}
+	}
 }
 
 // confirmBuild leaves a note on the host that this build reached the master. The node's updater
@@ -1066,6 +1115,28 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 				NodeId: nodeID,
 				Result: &takov1.AgentTaskResult_ContainerActionResult{
 					ContainerActionResult: &takov1.ContainerActionResponse{Success: true, Message: "supported"},
+				},
+			})
+			return
+		}
+
+		forFugu, isFugu := strings.CutPrefix(action, fugu.ActionPrefix)
+		forPro, isPro := strings.CutPrefix(action, fugu.ProActionPrefix)
+		if isFugu || isPro {
+			msg, err := "", errors.New("docker client not available")
+			if d.fugu != nil && isFugu {
+				msg, err = d.fugu.Handle(ctx, forFugu)
+			} else if d.fugu != nil {
+				err = d.fugu.HandlePro(ctx, forPro)
+			}
+			if err != nil {
+				msg = err.Error()
+			}
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: err == nil, Message: msg},
 				},
 			})
 			return

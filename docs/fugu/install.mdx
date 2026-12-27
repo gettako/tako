@@ -12,9 +12,22 @@ import FuguExperimental from "/snippets/fugu-experimental.mdx"
 
 - The node is online and runs the Traefik of Tako.
 - You are an admin of the console.
-- There is memory to spare. Fugu and CrowdSec run all the time, even while no
-  service uses them. There are no measured minimum requirements yet, so do not
-  try it on a server that is already short of memory.
+- The node has enough free memory and disk.
+
+|             | Minimum | Recommended |
+| :---------- | :------ | :---------- |
+| Free memory | 512 MB  | 2 GB        |
+| Free disk   | 1 GB    | 2 GB        |
+
+Free means what is left while your services run, not the size of the server.
+Tako warns you before the installation when less than 512 MB of memory is
+free. You can go on, but your services may run out of memory.
+
+Fugu and CrowdSec run all the time, even while no service uses them. In our
+test with ordinary requests they used up to 165 MB together with Standard and
+up to 325 MB with Strict. Under attack they need more, so Tako limits Fugu to
+1 GB, and CrowdSec to 512 MB, or 768 MB with Strict. A container that reaches
+its limit starts again instead of taking the memory of your services.
 
 ## Install it on a node
 

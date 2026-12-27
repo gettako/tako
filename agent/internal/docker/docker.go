@@ -25,6 +25,7 @@ import (
 	"github.com/docker/docker/client"
 	"github.com/docker/docker/pkg/stdcopy"
 
+	"gettako.dev/tako/agent/internal/fugu"
 	"gettako.dev/tako/agent/internal/traefik"
 )
 
@@ -90,7 +91,7 @@ func (c *Client) Events(ctx context.Context) (<-chan events.Message, <-chan erro
 // containers (such as the Traefik ingress proxy).
 func isTakoSystemContainer(name string) bool {
 	switch strings.TrimPrefix(name, "/") {
-	case "tako-traefik", "tako-server", "tako-console", "tako-agent":
+	case "tako-traefik", "tako-server", "tako-console", "tako-agent", "tako-fugu", "tako-fugu-crowdsec", "tako-fugu-pro":
 		return true
 	default:
 		return false
@@ -764,8 +765,8 @@ func (c *Client) CollectContainersTelemetry(ctx context.Context) ([]*takov1.Cont
 			serviceSlug = composeProjectSlug(cont.Labels)
 		}
 
-		// Only monitor Tako application and database containers
-		isTakoContainer := serviceID != "" || serviceSlug != "" || strings.HasPrefix(strings.TrimPrefix(cName, "/"), "tako-app-")
+		// Only monitor Tako application and database containers, and Fugu
+		isTakoContainer := fugu.Owns(strings.TrimPrefix(cName, "/")) || serviceID != "" || serviceSlug != "" || strings.HasPrefix(strings.TrimPrefix(cName, "/"), "tako-app-")
 		if !isTakoContainer {
 			continue
 		}

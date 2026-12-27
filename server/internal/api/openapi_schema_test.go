@@ -45,6 +45,11 @@ var specResponses = map[string]any{
 	"EnvVar":                    ServiceEnvVarResponse{},
 	"GitHubApp":                 github.AppPublicResponse{},
 	"GitHubManifest":            github.Manifest{},
+	"FuguEvent":                 orchestrator.FuguEvent{},
+	"FuguNode":                  orchestrator.FuguNode{},
+	"FuguOverview":              FuguOverview{},
+	"FuguPro":                   orchestrator.FuguPro{},
+	"FuguUsage":                 orchestrator.FuguUsage{},
 	"HealthChange":              orchestrator.HealthChange{},
 	"ImageCheck":                orchestrator.ImageCheck{},
 	"LoginResponse":             LoginResponse{},
@@ -67,6 +72,7 @@ var specResponses = map[string]any{
 	"Service":                   ServiceResponse{},
 	"ServiceBackupConfig":       ServiceBackupConfig{},
 	"ServiceBackupHealth":       ServiceBackupHealth{},
+	"ServiceFugu":               ServiceFugu{},
 	"ServiceHealthHistory":      ServiceHealthHistory{},
 	"ServiceIcon":               orchestrator.ServiceIcon{},
 	"Session":                   SessionItem{},
@@ -85,6 +91,8 @@ var specResponses = map[string]any{
 }
 
 var specRequests = map[string]any{
+	"FuguExclusion":          orchestrator.FuguExclusion{},
+	"FuguSettings":           orchestrator.FuguSettings{},
 	"AlertRule":              AlertRule{},
 	"ChangePasswordRequest":  ChangePasswordRequest{},
 	"CreateProjectRequest":   CreateProjectRequest{},

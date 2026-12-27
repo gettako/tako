@@ -21,11 +21,13 @@ import {
 import { navigationGroups } from "@/config/navigation"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useCommandPalette } from "@/hooks/use-command-palette"
+import { useNavigationGroups } from "@/hooks/use-navigation-groups"
 
 export function GlobalCommandPalette() {
   const router = useRouter()
   const { resolvedTheme, setTheme } = useTheme()
   const { open, setOpen } = useCommandPalette()
+  const groups = useNavigationGroups(navigationGroups)
   const { nodes, projects, services } = usePlatformData()
 
   const isDark = resolvedTheme === "dark"
@@ -109,7 +111,7 @@ export function GlobalCommandPalette() {
             </CommandItem>
           </CommandGroup>
 
-          {navigationGroups.map((group) => (
+          {groups.map((group) => (
             <React.Fragment key={group.title}>
               <CommandSeparator className="my-1.5" />
               <CommandGroup heading={group.title}>

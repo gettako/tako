@@ -161,6 +161,9 @@ func Fingerprint(der []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// CAPublicKey is the public key as DER SubjectPublicKeyInfo. It stays when the certificate is renewed.
+func (a *Authority) CAPublicKey() []byte { return a.caCert.RawSubjectPublicKeyInfo }
+
 // CAPEM returns the public CA certificate.
 func (a *Authority) CAPEM() []byte { return a.caPEM }
 

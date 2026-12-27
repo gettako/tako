@@ -23,6 +23,8 @@ type moveRig struct {
 	log    []string
 	// deploy answers a deploy task; nil leaves it running.
 	deploy func(depID string) []*takov1.DeployLogChunk
+	// fugu answers what is sent to Fugu and the routes.
+	fugu func(node, action string) (string, bool)
 }
 
 func newMoveRig(t *testing.T) *moveRig {
@@ -80,8 +82,13 @@ func (r *moveRig) connect(node string) {
 						r.note(node + " " + name)
 					}
 					r.mu.Lock()
-					refuse := r.refuse == name
+					refuse, fugu := r.refuse == name, r.fugu
 					r.mu.Unlock()
+					if fugu != nil && (name == "fugu" || name == "fugu-pro" || name == "sync-routes") {
+						var ok bool
+						name, ok = fugu(node, act.GetAction())
+						refuse = !ok
+					}
 					sess.HandleResult(&takov1.AgentTaskResult{TaskId: task.GetTaskId(), Result: &takov1.AgentTaskResult_ContainerActionResult{
 						ContainerActionResult: &takov1.ContainerActionResponse{Success: !refuse, Message: name},
 					}})

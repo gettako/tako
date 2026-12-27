@@ -56,6 +56,8 @@ type Orchestrator struct {
 	countryOf         atomic.Pointer[func(ip string) string]
 	placeholderSyncs  sync.Map // nodeID -> *placeholderSyncState
 	reconciler        deployReconciler
+	fuguSyncs         sync.Map // nodeID -> *fuguSync
+	fuguPro           fuguPro
 }
 
 // New initializes an Orchestrator with database, event bus, and session stores.
@@ -264,6 +266,8 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 		NetworkTxKbps: req.GetNetworkTxKbps(),
 	})
 
+	req.Containers = o.takeFuguUsage(nodeID, req.GetContainers())
+
 	// Process container-level real-time telemetry from agent
 	containersPayload := make([]map[string]any, 0, len(req.GetContainers()))
 	reportingIDs := make(map[string]bool)
@@ -300,6 +304,9 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 
 	o.recoverServicesWithLiveContainers(ctx, nodeID, reportingIDs, reportingSlugs, reportingNames)
 	o.recordContainerEvents(ctx, nodeID, req.GetContainerEvents())
+	if err := o.recordFugu(ctx, nodeID, req); err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to store the log of Fugu: %v", err) // the agent sends it again
+	}
 
 	o.bus.Publish(events.Event{
 		Type: events.EventNodeMetrics,

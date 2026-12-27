@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { NavBranch } from "@/components/layout/nav-branch"
 import { sidebarNavigationGroups } from "@/config/navigation"
 import { TakoLockup } from "@/components/ui/tako-lockup"
+import { useNavigationGroups } from "@/hooks/use-navigation-groups"
 import { isNavigationItemActive } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
@@ -29,6 +30,7 @@ export function MobileNavigation({
   navBadges,
 }: MobileNavigationProps) {
   const pathname = usePathname()
+  const groups = useNavigationGroups(sidebarNavigationGroups)
 
   if (!open) return null
 
@@ -61,7 +63,7 @@ export function MobileNavigation({
         </div>
 
         <nav className="mt-4 space-y-4">
-          {sidebarNavigationGroups.map((group) => (
+          {groups.map((group) => (
             <div key={group.title} className="space-y-1">
               <div className="px-3 pb-1 tk-label text-muted-foreground">
                 {group.title}

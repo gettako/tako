@@ -354,6 +354,7 @@ export interface ApiAlertRule {
     | "node_memory"
     | "node_offline"
     | "service_down"
+    | "fugu_down"
     | "backup_failed"
     | "backup_overdue"
   enabled: boolean

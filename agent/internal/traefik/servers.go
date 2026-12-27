@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -71,7 +72,10 @@ func SyncServerHosts(dir, configName string, candidates []string, running func(h
 	inList := false
 	for _, l := range lines {
 		m := serverURLLine.FindStringSubmatch(l)
-		if m == nil {
+		if f := fuguBackend.FindStringSubmatch(l); f != nil {
+			port, _ := strconv.Atoi(f[2])
+			out = append(out, fuguBackendLine(f[1], want, port))
+		} else if m == nil {
 			out = append(out, l)
 		} else if !inList {
 			for _, h := range want {

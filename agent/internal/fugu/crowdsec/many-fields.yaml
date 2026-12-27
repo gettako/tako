@@ -1,0 +1,9 @@
+# Checks all fields of a request. Goes to /etc/crowdsec/appsec-configs/ and into the appsec_configs
+# of the standard listener. Without it CrowdSec refuses every request with more than 1,000 fields.
+# Only for the standard listener, never together with the core rule set.
+name: fugu/many-fields
+
+on_load:
+  # Needs CrowdSec v1.8.3 or newer. An older one does not start with it.
+  - apply:
+      - SetArgumentsLimit(10000)

@@ -117,6 +117,7 @@ func main() {
 	api.StartVolumeBackupScheduler(ctx, orch, 1*time.Minute)
 	api.StartServiceBackupScheduler(ctx, orch, 1*time.Minute)
 	api.StartAlertWatcher(ctx, orch, time.Minute)
+	orch.StartFuguPro(ctx, 15*time.Second)
 	api.StartConsoleDomainWatcher(ctx, orch, 10*time.Second)
 	cronScheduler := orchestrator.NewCronScheduler(orch)
 	cronScheduler.StartScheduler(ctx, 15*time.Second)

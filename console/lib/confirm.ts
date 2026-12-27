@@ -1,6 +1,8 @@
 export interface ConfirmOptions {
   title: string
   description: string
+  /** What speaks against it here. */
+  warning?: string
   /** The button that goes ahead. */
   label: string
   destructive?: boolean
