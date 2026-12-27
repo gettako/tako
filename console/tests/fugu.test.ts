@@ -5,11 +5,13 @@ import {
   activeRules,
   banOptions,
   describeFuguAction,
+  describeRule,
   formatMemory,
   fuguSettings,
   isExcluded,
   memoryWarning,
   parseAllowList,
+  readableUrl,
 } from "@/lib/fugu"
 import {
   getFuguEvents,
@@ -47,6 +49,23 @@ const saved: ServiceFugu = {
   exclusions: [],
   node: { installed: true, applying: false, error: "", usage: {}, rules: {} },
 }
+
+describe("an attack", () => {
+  it("can be read as it was meant", () => {
+    expect(readableUrl("a.test/x+y?id=1%27+OR+%271%27%3D%271")).toBe(
+      "a.test/x+y?id=1' OR '1'='1"
+    )
+    expect(readableUrl("a.test/?a=%ff&b=%C3%A9&c=100%")).toBe(
+      "a.test/?a=%ff&b=\u00e9&c=100%"
+    )
+  })
+
+  it("has the kind its rule looks for", () => {
+    expect(describeRule("native_rule:942100")).toBe("SQL injection")
+    expect(describeRule("crowdsecurity/vpatch-env-access")).toBe("Known hole")
+    expect(describeRule("native_rule:200002")).toBeUndefined()
+  })
+})
 
 describe("skipped rules", () => {
   it("cover one path, or all below it but not the path itself", () => {

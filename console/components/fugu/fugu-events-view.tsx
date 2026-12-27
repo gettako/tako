@@ -85,7 +85,7 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
       {tabs}
 
       <FilterBar
-        searchLabel="Search by address, path or rule"
+        searchLabel="Search by IP, address or rule"
         search={typed}
         onSearch={setTyped}
         activeCount={
@@ -129,7 +129,12 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
       ) : events.length > 0 ? (
         <ul className="tk-enter divide-y divide-border overflow-hidden border border-border bg-card">
           {events.map((event) => (
-            <FuguEventRow key={event.seq} event={event} showService />
+            <FuguEventRow
+              key={event.seq}
+              event={event}
+              showService
+              onSearch={setTyped}
+            />
           ))}
         </ul>
       ) : query.error ? null : isFiltered ? (
