@@ -19,6 +19,7 @@ import (
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/client"
+	"github.com/docker/docker/pkg/stdcopy"
 )
 
 func TestTheLogStaysUntilTheMasterHasIt(t *testing.T) {
@@ -78,6 +79,44 @@ func TestStatus(t *testing.T) {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	}
+}
+
+func TestWhenToLookForNewRules(t *testing.T) {
+	now := time.Now()
+	for name, c := range map[string]struct {
+		rules Rules
+		want  bool
+	}{
+		"never":                   {Rules{}, true},
+		"a new container":         {Rules{Engine: "old", CheckedAt: now, TriedAt: now}, true},
+		"an hour ago":             {Rules{Engine: "e", CheckedAt: now.Add(-time.Hour), TriedAt: now.Add(-time.Hour)}, false},
+		"yesterday":               {Rules{Engine: "e", CheckedAt: now.Add(-25 * time.Hour), TriedAt: now.Add(-25 * time.Hour)}, true},
+		"it failed a minute ago":  {Rules{Engine: "e", CheckedAt: now.Add(-25 * time.Hour), TriedAt: now.Add(-time.Minute)}, false},
+		"it failed two hours ago": {Rules{Engine: "e", TriedAt: now.Add(-2 * time.Hour)}, true},
+	} {
+		if got := c.rules.due("e", now); got != c.want {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+}
+
+// run is what docker.Client.Exec does.
+func run(ctx context.Context, cli *client.Client, name, cmd string) (string, int, error) {
+	made, err := cli.ContainerExecCreate(ctx, name, container.ExecOptions{Cmd: []string{"sh", "-c", cmd}, AttachStdout: true, AttachStderr: true})
+	if err != nil {
+		return "", 0, err
+	}
+	conn, err := cli.ContainerExecAttach(ctx, made.ID, container.ExecAttachOptions{})
+	if err != nil {
+		return "", 0, err
+	}
+	defer conn.Close()
+	var out strings.Builder
+	if _, err := stdcopy.StdCopy(&out, &out, conn.Reader); err != nil {
+		return "", 0, err
+	}
+	info, err := cli.ContainerExecInspect(ctx, made.ID)
+	return out.String(), info.ExitCode, err
 }
 
 // Runs the real images: TAKO_FUGU_TEST_IMAGE and TAKO_FUGU_TEST_ENGINE_IMAGE.
@@ -203,6 +242,65 @@ func TestWithDocker(t *testing.T) {
 		t.Errorf("after healing it answers %d", got)
 	}
 	expect(`"action":"blocked"`)
+
+	for name, limit := range map[string]int64{proxyName: proxyMemory, engineName: engineMemory} {
+		info, err := cli.ContainerInspect(ctx, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.HostConfig.Memory != limit<<20 || !slices.Contains(info.HostConfig.CapDrop, "ALL") {
+			t.Errorf("%s runs with %d bytes and without %v", name, info.HostConfig.Memory, info.HostConfig.CapDrop)
+		}
+	}
+
+	// Without the master.
+	if err := cli.ContainerRemove(ctx, engineName, container.RemoveOptions{Force: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := cli.ContainerStop(ctx, proxyName, container.StopOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Repair(ctx); err != nil {
+		t.Fatalf("repair: %v", err)
+	}
+	if got := attack(); got != http.StatusForbidden {
+		t.Errorf("after the repair it answers %d", got)
+	}
+
+	proxy, eng = id(proxyName), id(engineName)
+	spoil := func(ctx context.Context, name, cmd string) (string, int, error) {
+		return run(ctx, cli, name, strings.Replace(cmd, "cscli hub update && cscli hub upgrade",
+			`echo "downloading a rule" && echo "rules: [ {" >> $(readlink -f $(ls /etc/crowdsec/appsec-rules/*.yaml | head -n 1))`, 1))
+	}
+	if err := m.UpdateRules(ctx, spoil); err == nil || !strings.Contains(err.Error(), "do not load") {
+		t.Errorf("broken rules: %v", err)
+	}
+	if id(engineName) != eng {
+		t.Error("the engine started again for rules that do not load")
+	}
+	if err := cli.ContainerRestart(ctx, engineName, container.StopOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.engineReady(ctx, false); err != nil {
+		t.Errorf("the old rules are not back: %v", err)
+	}
+	if r := New(cli, m.stateDir, dynamic).Rules(); r.Error == "" || !r.CheckedAt.IsZero() {
+		t.Errorf("a new agent knows %+v", r)
+	}
+	m.rules.Store(&Rules{})
+	if err := m.UpdateRules(ctx, func(ctx context.Context, name, cmd string) (string, int, error) { return run(ctx, cli, name, cmd) }); err != nil {
+		t.Errorf("new rules: %v", err)
+	}
+	if r := m.Rules(); r.Error != "" || time.Since(r.CheckedAt) > time.Minute*5 {
+		t.Errorf("after new rules: %+v", r)
+	}
+	if got := attack(); got != http.StatusForbidden {
+		t.Errorf("after new rules it answers %d", got)
+	}
+	if err := m.Repair(ctx); err != nil || id(proxyName) != proxy {
+		t.Errorf("a repair touched what works: %v", err)
+	}
+
 	if _, err := handle(Request{Remove: true}); err != nil {
 		t.Fatalf("no route goes through Fugu, but: %v", err)
 	}
@@ -210,6 +308,12 @@ func TestWithDocker(t *testing.T) {
 		if _, err := cli.ContainerInspect(ctx, name); !client.IsErrNotFound(err) {
 			t.Errorf("%s is still there: %v", name, err)
 		}
+	}
+	if err := m.Repair(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cli.ContainerInspect(ctx, proxyName); !client.IsErrNotFound(err) {
+		t.Error("the repair installed what was removed")
 	}
 	// What was kept has to work with a new installation.
 	if _, err := handle(req(2, "block")); err != nil {

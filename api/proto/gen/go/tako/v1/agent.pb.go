@@ -665,9 +665,13 @@ type HeartbeatRequest struct {
 	// the master may see one twice.
 	FuguLog [][]byte `protobuf:"bytes,19,rep,name=fugu_log,json=fuguLog,proto3" json:"fugu_log,omitempty"`
 	// How Fugu runs on this node: empty when it is not installed, "running", or what is wrong.
-	FuguStatus    string `protobuf:"bytes,20,opt,name=fugu_status,json=fuguStatus,proto3" json:"fugu_status,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	FuguStatus string `protobuf:"bytes,20,opt,name=fugu_status,json=fuguStatus,proto3" json:"fugu_status,omitempty"`
+	// The last time the node looked for new detection rules with success, in Unix seconds, and why the
+	// last try failed. 0 and empty when it never did.
+	FuguRulesAt    int64  `protobuf:"varint,21,opt,name=fugu_rules_at,json=fuguRulesAt,proto3" json:"fugu_rules_at,omitempty"`
+	FuguRulesError string `protobuf:"bytes,22,opt,name=fugu_rules_error,json=fuguRulesError,proto3" json:"fugu_rules_error,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *HeartbeatRequest) Reset() {
@@ -836,6 +840,20 @@ func (x *HeartbeatRequest) GetFuguLog() [][]byte {
 func (x *HeartbeatRequest) GetFuguStatus() string {
 	if x != nil {
 		return x.FuguStatus
+	}
+	return ""
+}
+
+func (x *HeartbeatRequest) GetFuguRulesAt() int64 {
+	if x != nil {
+		return x.FuguRulesAt
+	}
+	return 0
+}
+
+func (x *HeartbeatRequest) GetFuguRulesError() string {
+	if x != nil {
+		return x.FuguRulesError
 	}
 	return ""
 }
@@ -1395,7 +1413,7 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"stableHost\x12'\n" +
 	"\x0fpublished_ports\x18\x14 \x03(\tR\x0epublishedPorts\x12'\n" +
 	"\x0fcompose_service\x18\x15 \x01(\tR\x0ecomposeService\x12#\n" +
-	"\rexposed_ports\x18\x16 \x03(\x05R\fexposedPorts\"\xfc\x06\n" +
+	"\rexposed_ports\x18\x16 \x03(\x05R\fexposedPorts\"\xca\a\n" +
 	"\x10HeartbeatRequest\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x1f\n" +
 	"\vcpu_percent\x18\x02 \x01(\x01R\n" +
@@ -1422,7 +1440,9 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\x1breports_compose_deployments\x18\x12 \x01(\bR\x19reportsComposeDeployments\x12\x19\n" +
 	"\bfugu_log\x18\x13 \x03(\fR\afuguLog\x12\x1f\n" +
 	"\vfugu_status\x18\x14 \x01(\tR\n" +
-	"fuguStatus\"i\n" +
+	"fuguStatus\x12\"\n" +
+	"\rfugu_rules_at\x18\x15 \x01(\x03R\vfuguRulesAt\x12(\n" +
+	"\x10fugu_rules_error\x18\x16 \x01(\tR\x0efuguRulesError\"i\n" +
 	"\x0eContainerEvent\x12%\n" +
 	"\x0econtainer_name\x18\x01 \x01(\tR\rcontainerName\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x1c\n" +

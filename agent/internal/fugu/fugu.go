@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"gettako.dev/tako/agent/internal/traefik"
@@ -53,6 +54,14 @@ var (
 	policyWait  = 10 * time.Second
 )
 
+// The most memory each may use, in MB. Measured under a flood of large bodies: docs/TESTING.md in
+// gettako/fugu. Beyond it the container starts again instead of taking the memory of the services.
+const (
+	proxyMemory        = 1024
+	engineMemory       = 512
+	engineMemoryStrict = 768
+)
+
 // Request is what the master wants this node to run.
 type Request struct {
 	Remove bool `json:"remove,omitempty"`
@@ -79,10 +88,11 @@ func Owns(name string) bool { return name == proxyName || name == engineName }
 // Manager keeps the two containers as the master wants them.
 type Manager struct {
 	docker     *client.Client
-	stateDir   string // the key, the policy in force and how far the log was read
+	stateDir   string // the key, the last request and policy, and how far the log was read
 	dynamicDir string
 	mu         sync.Mutex
 	log        logQueue
+	rules      atomic.Pointer[Rules]
 }
 
 func New(docker *client.Client, stateDir, dynamicDir string) *Manager {
@@ -132,7 +142,47 @@ func (m *Manager) apply(ctx context.Context, req Request) ([]string, error) {
 	if err := traefik.SetProtection(m.dynamicDir, req.Protection); err != nil {
 		return nil, err
 	}
+	raw, err := json.Marshal(req)
+	if err != nil {
+		return nil, err
+	}
+	if err := writeFile(m.requestPath(), raw); err != nil {
+		return nil, err
+	}
 	return traefik.StaleRoutes(m.dynamicDir)
+}
+
+func (m *Manager) requestPath() string { return filepath.Join(m.stateDir, "request.json") }
+
+// last returns the request in force, and false when Fugu is not installed.
+func (m *Manager) last() (req Request, ok bool, err error) {
+	raw, err := os.ReadFile(m.requestPath())
+	if errors.Is(err, os.ErrNotExist) {
+		return req, false, nil
+	}
+	if err != nil {
+		return req, false, err
+	}
+	return req, true, json.Unmarshal(raw, &req)
+}
+
+// Repair brings back what stopped or is gone, also while the master is away. Docker itself only
+// starts a container again that crashed.
+func (m *Manager) Repair(ctx context.Context) error {
+	if !m.mu.TryLock() {
+		return nil // the master's request or the new rules come first
+	}
+	defer m.mu.Unlock()
+	req, ok, err := m.last()
+	if err != nil || !ok {
+		return err
+	}
+	all, err := m.docker.ContainerList(ctx, container.ListOptions{All: true})
+	if err != nil || Status(all) == "running" {
+		return err
+	}
+	_, err = m.apply(ctx, req)
+	return err
 }
 
 // remove leaves everything running while a route still leads through Fugu, because that service
@@ -143,6 +193,9 @@ func (m *Manager) remove(ctx context.Context, req Request) ([]string, error) {
 	}
 	if stale, err := traefik.StaleRoutes(m.dynamicDir); err != nil || len(stale) > 0 {
 		return stale, err
+	}
+	if err := os.Remove(m.requestPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
 	}
 	// Traefik may not have read the last routes yet. A clean stop gives it the time.
 	if err := m.docker.ContainerStop(ctx, proxyName, container.StopOptions{}); err != nil && !client.IsErrNotFound(err) {
@@ -192,12 +245,25 @@ func (m *Manager) key() (string, error) {
 }
 
 func (m *Manager) runEngine(ctx context.Context, req Request, key string) error {
-	spec := container.Config{Image: req.EngineImage, Env: []string{"BOUNCER_KEY_fugu=" + key, fmt.Sprintf("FUGU_STRICT=%v", req.Strict)}}
-	if _, err := m.ensure(ctx, engineName, spec, engineVolume+":/var/lib/crowdsec/data", nil); err != nil {
+	memory := int64(engineMemory)
+	if req.Strict {
+		memory = engineMemoryStrict
+	}
+	spec := container.Config{Image: req.EngineImage, Env: []string{
+		"BOUNCER_KEY_fugu=" + key,
+		fmt.Sprintf("FUGU_STRICT=%v", req.Strict),
+		// CrowdSec is written in Go and only cleans up early when it knows its limit.
+		fmt.Sprintf("GOMEMLIMIT=%dMiB", memory*78/100),
+	}}
+	if _, err := m.ensure(ctx, engineName, spec, engineVolume+":/var/lib/crowdsec/data", memory, nil); err != nil {
 		return err
 	}
+	return m.engineReady(ctx, req.Strict)
+}
+
+func (m *Manager) engineReady(ctx context.Context, strict bool) error {
 	ports := []string{"7422"}
-	if req.Strict {
+	if strict {
 		ports = append(ports, "7423")
 	}
 	return m.wait(ctx, engineName, engineStart, func(ip string) error {
@@ -223,7 +289,7 @@ func (m *Manager) runProxy(ctx context.Context, req Request, key string) error {
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	started, err := m.ensure(ctx, proxyName, spec, proxyVolume+":"+policyDir, func() error {
+	started, err := m.ensure(ctx, proxyName, spec, proxyVolume+":"+policyDir, proxyMemory, func() error {
 		return m.copyPolicy(ctx, req.Policy)
 	})
 	if err != nil {
@@ -297,7 +363,7 @@ func (m *Manager) answer(ctx context.Context, since time.Time, revision uint64) 
 
 // ensure has the container run with exactly this spec. before runs ahead of its start. It reports
 // whether the container was started now.
-func (m *Manager) ensure(ctx context.Context, name string, spec container.Config, volume string, before func() error) (bool, error) {
+func (m *Manager) ensure(ctx context.Context, name string, spec container.Config, volume string, memoryMB int64, before func() error) (bool, error) {
 	if err := m.pull(ctx, spec.Image); err != nil {
 		return false, err
 	}
@@ -305,8 +371,25 @@ func (m *Manager) ensure(ctx context.Context, name string, spec container.Config
 	if err != nil {
 		return false, err
 	}
+	host := &container.HostConfig{
+		RestartPolicy:  container.RestartPolicy{Name: container.RestartPolicyUnlessStopped},
+		Binds:          []string{volume},
+		LogConfig:      container.LogConfig{Type: "json-file", Config: map[string]string{"max-size": "10m", "max-file": "3"}},
+		ReadonlyRootfs: name == proxyName,
+		CapDrop:        []string{"ALL"},
+		SecurityOpt:    []string{"no-new-privileges"},
+		Resources: container.Resources{
+			Memory: memoryMB << 20, MemorySwap: memoryMB << 20,
+			// A request through Fugu takes two. The usual 1024 are gone at about 500 visitors at once.
+			Ulimits: []*container.Ulimit{{Name: "nofile", Soft: 65536, Hard: 65536}},
+		},
+	}
 	// The ID, because a tag can come to mean another image.
-	sum := sha256.Sum256([]byte(strings.Join(append(spec.Env, img.ID, volume), "\n")))
+	raw, err := json.Marshal([]any{spec.Env, img.ID, host})
+	if err != nil {
+		return false, err
+	}
+	sum := sha256.Sum256(raw)
 	want := hex.EncodeToString(sum[:])
 
 	old, err := m.docker.ContainerInspect(ctx, name)
@@ -335,14 +418,6 @@ func (m *Manager) ensure(ctx context.Context, name string, spec container.Config
 	}
 
 	spec.Labels = map[string]string{specLabel: want}
-	host := &container.HostConfig{
-		RestartPolicy: container.RestartPolicy{Name: container.RestartPolicyUnlessStopped},
-		Binds:         []string{volume},
-		LogConfig:     container.LogConfig{Type: "json-file", Config: map[string]string{"max-size": "10m", "max-file": "3"}},
-	}
-	if name == proxyName {
-		host.ReadonlyRootfs, host.CapDrop, host.SecurityOpt = true, []string{"ALL"}, []string{"no-new-privileges"}
-	}
 	nets := &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{networkName: {}}}
 	if _, err := m.docker.ContainerCreate(ctx, &spec, host, nets, nil, name); err != nil {
 		return false, err
@@ -498,29 +573,6 @@ func Status(all []types.Container) string {
 		return "crowdsec is not running"
 	}
 	return "running"
-}
-
-// UpdateRules brings the engine's rules up to date once a day. Requests pass unchecked for the
-// seconds the engine takes to restart, so it only does when there is something new.
-func (m *Manager) UpdateRules(ctx context.Context, exec func(ctx context.Context, name, cmd string) (string, int, error)) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if info, err := m.docker.ContainerInspect(ctx, engineName); client.IsErrNotFound(err) || err == nil && !info.State.Running {
-		return nil
-	} else if err != nil {
-		return err
-	}
-	out, code, err := exec(ctx, engineName, "cscli hub update && cscli hub upgrade")
-	if err != nil {
-		return err
-	}
-	if code != 0 {
-		return fmt.Errorf("cscli exited with %d: %s", code, strings.TrimSpace(out))
-	}
-	if !strings.Contains(out, "downloading ") {
-		return nil
-	}
-	return m.docker.ContainerRestart(ctx, engineName, container.StopOptions{})
 }
 
 func writeFile(path string, content []byte) error {

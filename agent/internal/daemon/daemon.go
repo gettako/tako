@@ -331,7 +331,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 		go d.pollTelemetry(ctx)
 		go d.startPeriodicPruner(ctx)
 		go d.fugu.FollowLog(ctx)
-		go d.updateFuguRules(ctx)
+		go d.keepFugu(ctx)
 	}
 
 	if os.Getenv("TAKO_INGRESS") != "disabled" {
@@ -438,11 +438,17 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 	pendingEvents := d.containerEvents.drain()
 	var fuguLog [][]byte
 	fuguStatus := ""
+	var fuguRules fugu.Rules
 	if d.fugu != nil {
-		fuguLog = d.fugu.Lines()
+		fuguLog, fuguRules = d.fugu.Lines(), d.fugu.Rules()
 		if all, err := d.dockerCli.ListContainers(ctx, true); err == nil {
 			fuguStatus = fugu.Status(all)
 		}
+	}
+
+	var fuguRulesAt int64
+	if !fuguRules.CheckedAt.IsZero() {
+		fuguRulesAt = fuguRules.CheckedAt.Unix()
 	}
 
 	req := &takov1.HeartbeatRequest{
@@ -464,6 +470,8 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 		ContainerEvents: pendingEvents,
 		FuguLog:         fuguLog,
 		FuguStatus:      fuguStatus,
+		FuguRulesAt:     fuguRulesAt,
+		FuguRulesError:  fuguRules.Error,
 
 		ReportsDeployments:        reportsDeployments,
 		ReportsComposeDeployments: reportsDeployments,
@@ -499,16 +507,20 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 	d.confirmBuild(ctx)
 }
 
-// updateFuguRules asks for new detection rules once a day.
-func (d *Daemon) updateFuguRules(ctx context.Context) {
-	ticker := time.NewTicker(24 * time.Hour)
+// keepFugu repairs Fugu within half a minute, and looks for new detection rules once a day.
+func (d *Daemon) keepFugu(ctx context.Context) {
+	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if err := d.fugu.UpdateRules(ctx, d.dockerCli.Exec); err != nil {
+			if err := d.fugu.Repair(ctx); err != nil && ctx.Err() == nil {
+				log.Printf("[tako-agent] warning: repairing Fugu: %v", err)
+				continue
+			}
+			if err := d.fugu.UpdateRules(ctx, d.dockerCli.Exec); err != nil && ctx.Err() == nil {
 				log.Printf("[tako-agent] warning: updating the rules of Fugu: %v", err)
 			}
 		}
