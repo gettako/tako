@@ -52,6 +52,8 @@
 - **Keeps your data:** managed databases, encrypted environment variables and
   backups to S3-compatible storage.
 - **Works for a team:** roles, invites, passkeys, 2FA and an audit log.
+- **Blocks attacks, if you want it:** [Fugu](https://github.com/gettako/fugu), an
+  optional web application firewall. Experimental, on the nightly channel.
 
 ## The console
 
