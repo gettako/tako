@@ -8,6 +8,10 @@ import {
 } from "@phosphor-icons/react"
 
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
+import {
+  FuguHoursChart,
+  type FuguPeriod,
+} from "@/components/fugu/fugu-hours-chart"
 import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -15,7 +19,7 @@ import { FilterBar } from "@/components/ui/filter-bar"
 import { LoadError } from "@/components/ui/load-error"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
-import { useFuguEvents } from "@/hooks/use-fugu"
+import { useFuguEvents, useFuguHours } from "@/hooks/use-fugu"
 import type { FuguResult } from "@/services/fugu.service"
 
 const RESULTS: { value: FuguResult | "all"; label: string }[] = [
@@ -46,6 +50,8 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
   }
   const isFiltered = Object.values(filters).some(Boolean)
   const query = useFuguEvents(filters)
+  const [period, setPeriod] = React.useState<FuguPeriod>("1")
+  const hours = useFuguHours(filters, Number(period))
   const events = query.data?.pages.flat() ?? []
 
   const projectNames = new Map(projects.map((p) => [p.id, p.name]))
@@ -77,7 +83,10 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
           icon: ArrowClockwiseIcon,
           iconClassName: query.isRefetching ? "animate-spin" : undefined,
           variant: "outline",
-          onClick: () => void query.refetch(),
+          onClick: () => {
+            void query.refetch()
+            void hours.refetch()
+          },
           disabled: query.isFetching,
         }}
       />
@@ -121,6 +130,16 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
       </FilterBar>
 
       <LoadError what="the requests" query={query} />
+      <LoadError what="the chart" query={hours} />
+
+      {hours.data && events.length > 0 && (
+        <FuguHoursChart
+          hours={hours.data}
+          until={hours.dataUpdatedAt}
+          period={period}
+          onPeriod={setPeriod}
+        />
+      )}
 
       {query.isPending ? (
         <p className="border border-border bg-card p-5 text-xs text-muted-foreground">
@@ -128,7 +147,12 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
         </p>
       ) : events.length > 0 ? (
         <div className="tk-enter border border-border bg-card">
-          <FuguEventTable events={events} showService onSearch={setTyped} />
+          <FuguEventTable
+            events={events}
+            filters={filters}
+            showService
+            onSearch={setTyped}
+          />
         </div>
       ) : query.error ? null : isFiltered ? (
         <EmptyState

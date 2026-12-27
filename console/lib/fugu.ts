@@ -1,7 +1,9 @@
+import { formatSpan } from "@/lib/health-history"
 import type { ClusterNode } from "@/types/platform"
 import type {
   FuguEvent,
   FuguExclusion,
+  FuguHour,
   FuguSettings,
 } from "@/services/fugu.service"
 
@@ -64,6 +66,45 @@ export function attackKinds(rules: FuguEvent["rules"]): string[] {
   const known = rules.flatMap((rule) => describeRule(rule.name) ?? [])
   const names = known.length > 0 ? known : rules.map((rule) => rule.name)
   return [...new Set(names)]
+}
+
+const compact = new Intl.NumberFormat("en", { notation: "compact" })
+
+/** How often an attack came, such as "38× in 4m" or "12K× in 1d". */
+export function describeRepeats({
+  count = 1,
+  since,
+  at,
+}: Pick<FuguEvent, "count" | "since" | "at">): string {
+  const ms = since ? Date.parse(at) - Date.parse(since) : 0
+  const times = `${compact.format(count)}×`
+  return count > 1 && ms >= 1000
+    ? `${times} in ${formatSpan(ms).split(" ")[0]}`
+    : times
+}
+
+const HOUR = 3_600_000
+
+/** Every hour of the last days, up to and with the current one. */
+export function fillHours(
+  hours: FuguHour[],
+  days: number,
+  now: Date
+): { at: Date; stopped: number; passed: number }[] {
+  const known = new Map(hours.map((hour) => [Date.parse(hour.at), hour]))
+  const first = Math.floor(now.getTime() / HOUR) - days * 24 + 1
+  return Array.from({ length: days * 24 }, (_, i) => {
+    const at = (first + i) * HOUR
+    const { stopped = 0, passed = 0 } = known.get(at) ?? {}
+    return { at: new Date(at), stopped, passed }
+  })
+}
+
+/** The next round number, for the top of an axis: 1, 2, 5, 10, 20, 50, ... */
+export function axisTop(max: number): number {
+  if (max <= 1) return 1
+  const power = 10 ** Math.floor(Math.log10(max))
+  return [1, 2, 5, 10].map((step) => step * power).find((n) => n >= max)!
 }
 
 export const eventUrl = (event: FuguEvent): string =>

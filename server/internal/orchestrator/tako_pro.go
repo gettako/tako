@@ -366,7 +366,8 @@ func (o *Orchestrator) fillTakoProTick(ctx context.Context, t *takoProTick) erro
 	}
 	t.Events, err = scanFuguEvents(rows)
 	for i := range t.Events {
-		t.Events[i].Query, t.Events[i].UserAgent = "", "" // it has no use for them
+		e := &t.Events[i]
+		e.Query, e.UserAgent, e.EngineMs, e.GroupID = "", "", nil, "" // it has no use for them
 	}
 	return err
 }

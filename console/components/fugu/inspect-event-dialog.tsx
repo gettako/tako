@@ -12,6 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { LoadError } from "@/components/ui/load-error"
+import { useFuguRepeats } from "@/hooks/use-fugu"
 import { formatDateTime } from "@/lib/adapters"
 import { copyToClipboard } from "@/lib/clipboard"
 import {
@@ -21,20 +23,41 @@ import {
   fuguReport,
   readableUrl,
 } from "@/lib/fugu"
-import type { FuguEvent } from "@/services/fugu.service"
+import type { FuguEvent, FuguEventFilters } from "@/services/fugu.service"
 
-/** All that is known about a caught request. */
+/** All that is known about a caught request, and about each of its repeats. */
 export function InspectEventDialog({
-  event,
+  event: newest,
+  filters,
   onSearch,
   onClose,
 }: {
   event: FuguEvent
+  /** What the list with this event was chosen by. */
+  filters: FuguEventFilters
   /** Lists the events that contain a text. */
   onSearch?: (text: string) => void
   onClose: () => void
 }) {
   const [copied, setCopied] = React.useState(false)
+  const [index, setIndex] = React.useState(0)
+  const count = newest.count ?? 1
+  const repeats = useFuguRepeats(
+    { ...filters, group: newest.groupId },
+    count > 1
+  )
+  // Those that came after the list was made are left out.
+  const events = (repeats.data?.pages.flat() ?? []).filter(
+    ({ seq }) => seq <= newest.seq
+  )
+  const event = events[index] ?? newest
+  const showOlder = async () => {
+    if (index + 1 >= events.length && repeats.hasNextPage) {
+      const { isError } = await repeats.fetchNextPage()
+      if (isError) return
+    }
+    setIndex(index + 1)
+  }
   const url = eventUrl(event)
   const readable = readableUrl(url)
 
@@ -56,6 +79,41 @@ export function InspectEventDialog({
             {event.serviceName}, {formatDateTime(event.at)}
           </DialogDescription>
         </DialogHeader>
+
+        {count > 1 && (
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <p className="text-muted-foreground tabular-nums">
+              {(index + 1).toLocaleString()} of {count.toLocaleString()}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="max-sm:min-h-11"
+                disabled={index === 0}
+                onClick={() => setIndex(index - 1)}
+              >
+                Newer
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="max-sm:min-h-11"
+                disabled={
+                  index + 1 >= count ||
+                  repeats.isFetching ||
+                  (index + 1 >= events.length && !repeats.hasNextPage)
+                }
+                onClick={() => void showOlder()}
+              >
+                Older
+              </Button>
+            </div>
+          </div>
+        )}
+        <LoadError what="the repeats" query={repeats} />
 
         <dl className="space-y-4 text-sm">
           <Item label="Request">
@@ -110,6 +168,11 @@ export function InspectEventDialog({
               <span className="font-mono text-[13px] wrap-anywhere">
                 {event.userAgent}
               </span>
+            </Item>
+          )}
+          {event.engineMs !== undefined && (
+            <Item label="Check took">
+              {event.engineMs < 1 ? "< 1 ms" : `${event.engineMs} ms`}
             </Item>
           )}
           <Item label="Code on the block page">

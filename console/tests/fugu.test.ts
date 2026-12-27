@@ -3,10 +3,13 @@ import { afterEach, describe, expect, it, mock } from "bun:test"
 import { actionMessage } from "@/lib/action-messages"
 import {
   activeRules,
+  axisTop,
   banOptions,
   describeFuguAction,
   attackKinds,
+  describeRepeats,
   describeRule,
+  fillHours,
   formatMemory,
   fuguSettings,
   isExcluded,
@@ -68,6 +71,42 @@ describe("an attack", () => {
       "CVE-2017-9841 (known hole)"
     )
     expect(describeRule("native_rule:200002")).toBeUndefined()
+  })
+
+  it("says how often it came, and in what time", () => {
+    const at = "2026-12-28T10:04:00Z"
+    expect(describeRepeats({ at })).toBe("1×")
+    expect(describeRepeats({ at, since: at, count: 3 })).toBe("3×")
+    expect(
+      describeRepeats({ at, since: "2026-12-28T10:00:00Z", count: 38 })
+    ).toBe("38× in 4m")
+    expect(
+      describeRepeats({ at, since: "2026-12-27T08:00:00Z", count: 12_480 })
+    ).toBe("12K× in 1d")
+  })
+
+  it("is counted in every hour up to now, also in those without any", () => {
+    const now = new Date("2026-12-28T10:30:00Z")
+    const hours = fillHours(
+      [
+        { at: "2026-12-26T00:00:00Z", stopped: 9, passed: 9 },
+        { at: "2026-12-27T11:00:00Z", stopped: 1, passed: 0 },
+        { at: "2026-12-28T10:00:00Z", stopped: 2, passed: 3 },
+      ],
+      1,
+      now
+    )
+    expect(hours).toHaveLength(24)
+    expect(hours[0]).toMatchObject({ stopped: 1, passed: 0 })
+    expect(hours[1]).toMatchObject({ stopped: 0, passed: 0 })
+    expect(hours[23]).toEqual({
+      at: new Date("2026-12-28T10:00:00Z"),
+      stopped: 2,
+      passed: 3,
+    })
+    expect([0, 1, 3, 10, 11, 60, 5000].map(axisTop)).toEqual([
+      1, 1, 5, 10, 20, 100, 5000,
+    ])
   })
 
   it("names each kind once, and an unknown rule only when there is no kind", () => {

@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  infiniteQueryOptions,
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
@@ -13,6 +14,7 @@ import {
   FUGU_EVENTS_PAGE,
   getFugu,
   getFuguEvents,
+  getFuguHours,
   getNodeFugu,
   getServiceFugu,
   installNodeFugu,
@@ -29,6 +31,8 @@ const fuguKeys = {
   service: (id: string) => [...fuguKeys.all, "service", id] as const,
   events: (filters: FuguEventFilters) =>
     [...fuguKeys.all, "events", filters] as const,
+  hours: (filters: FuguEventFilters, days: number) =>
+    [...fuguKeys.all, "hours", filters, days] as const,
 }
 
 /** Fast while something is about to change: also until a Fugu that just started has its first figures. */
@@ -110,14 +114,38 @@ export function useSkipRules() {
   })
 }
 
-export function useFuguEvents(filters: FuguEventFilters) {
-  return useInfiniteQuery({
+const eventPages = (filters: FuguEventFilters) =>
+  infiniteQueryOptions({
     queryKey: fuguKeys.events(filters),
     queryFn: ({ pageParam }) => getFuguEvents(filters, pageParam),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (page) =>
       page.length < FUGU_EVENTS_PAGE ? undefined : page.at(-1)?.seq,
+  })
+
+/** Attacks, each with its repeats as one. */
+export function useFuguEvents(filters: FuguEventFilters) {
+  return useInfiniteQuery({
+    ...eventPages({ ...filters, grouped: true }),
     placeholderData: keepPreviousData,
     refetchInterval: 10_000,
+  })
+}
+
+/** The repeats of an attack. They stand still while someone reads them. */
+export function useFuguRepeats(filters: FuguEventFilters, enabled: boolean) {
+  return useInfiniteQuery({
+    ...eventPages(filters),
+    enabled,
+    refetchOnWindowFocus: false,
+  })
+}
+
+export function useFuguHours(filters: FuguEventFilters, days: number) {
+  return useQuery({
+    queryKey: fuguKeys.hours(filters, days),
+    queryFn: () => getFuguHours(filters, days),
+    placeholderData: keepPreviousData,
+    refetchInterval: 30_000,
   })
 }

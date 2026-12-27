@@ -46,6 +46,7 @@ var specResponses = map[string]any{
 	"GitHubApp":                 github.AppPublicResponse{},
 	"GitHubManifest":            github.Manifest{},
 	"FuguEvent":                 orchestrator.FuguEvent{},
+	"FuguHour":                  orchestrator.FuguHour{},
 	"FuguNode":                  orchestrator.FuguNode{},
 	"FuguOverview":              FuguOverview{},
 	"TakoPro":                   orchestrator.TakoPro{},

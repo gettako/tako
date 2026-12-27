@@ -205,6 +205,7 @@ function SettingsPanel({ serviceId, saved, canEdit }: PanelProps) {
           canEdit && (
             <Button
               type="submit"
+              variant="outline"
               size="sm"
               disabled={!dirty || locked}
               className="max-sm:min-h-11 max-sm:w-full"
@@ -347,7 +348,8 @@ function SkippedRulesPanel({ serviceId, saved, canEdit }: PanelProps) {
 }
 
 function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
-  const query = useFuguEvents({ service: serviceId })
+  const filters = { service: serviceId }
+  const query = useFuguEvents(filters)
   const [skipping, setSkipping] = React.useState<FuguEvent | null>(null)
   const events = query.data?.pages.flat() ?? []
 
@@ -403,6 +405,7 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
       {events.length > 0 && (
         <FuguEventTable
           events={events}
+          filters={filters}
           action={(event) =>
             canEdit &&
             event.rules.length > 0 &&

@@ -660,7 +660,31 @@ type fuguLine struct {
 	Query     string          `json:"query"`
 	UserAgent string          `json:"user_agent"`
 	Rules     json.RawMessage `json:"rules"`
+	EngineMs  *int64          `json:"engine_ms"`
 	Detail    string          `json:"detail"`
+}
+
+// fuguGroupPause is how long a visitor has to stop before the same attack counts as a new one.
+const fuguGroupPause = 30 * time.Minute
+
+// The rules of the OWASP Core Rule Set that look for an attack. The first three digits are its kind.
+var fuguCoreRule = regexp.MustCompile(`^(native_rule:9[1-4][0-4])\d{3}$`)
+
+// fuguAttack is the kind of attack that events are grouped by, from the first rule that tells it.
+func fuguAttack(raw json.RawMessage) string {
+	var rules []FuguMatch
+	if json.Unmarshal(raw, &rules) != nil || len(rules) == 0 {
+		return ""
+	}
+	for _, r := range rules {
+		if m := fuguCoreRule.FindStringSubmatch(r.Name); m != nil {
+			return m[1]
+		}
+		if strings.HasPrefix(r.Name, "crowdsecurity/vpatch-") {
+			return r.Name
+		}
+	}
+	return rules[0].Name
 }
 
 // recordFugu stores what an agent reports about Fugu. A line may come twice.
@@ -717,8 +741,12 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 		if len(l.Rules) == 0 {
 			l.Rules = json.RawMessage("[]")
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO fugu_events (id, service_id, at, action, client_ip, method, host, path, query, user_agent, rules)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, l.ID, service, l.TS.UnixMilli(), l.Action, l.ClientIP, l.Method, l.Host, l.Path, l.Query, l.UserAgent, string(l.Rules)); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO fugu_events (id, service_id, at, action, client_ip, method, host, path, query, user_agent, rules, engine_ms, attack, group_id)
+			VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, COALESCE((
+				SELECT iif(at >= ?3 - ?14, group_id, NULL) FROM fugu_events
+				WHERE service_id = ?2 AND client_ip = ?5 AND action = ?4 AND attack = ?13 ORDER BY seq DESC LIMIT 1), ?1))`,
+			l.ID, service, l.TS.UnixMilli(), l.Action, l.ClientIP, l.Method, l.Host, l.Path, l.Query, l.UserAgent, string(l.Rules), l.EngineMs,
+			fuguAttack(l.Rules), fuguGroupPause.Milliseconds()); err != nil {
 			return err
 		}
 	}
@@ -771,6 +799,21 @@ type FuguEvent struct {
 	UserAgent string `json:"userAgent,omitempty"`
 	// Rules are what matched, with the names of the fields and never their content.
 	Rules []FuguMatch `json:"rules"`
+	// EngineMs is how long the check took.
+	EngineMs *int64 `json:"engineMs,omitempty"`
+	// GroupID is the same for repeats of an attack: one visitor, service, result and kind, without a long pause.
+	GroupID string `json:"groupId,omitempty"`
+	// Count and Since are of the group, in a grouped list. Since is the time of its first event.
+	Count int        `json:"count,omitempty"`
+	Since *time.Time `json:"since,omitempty"`
+}
+
+// FuguHour counts the events of an hour.
+type FuguHour struct {
+	At time.Time `json:"at"`
+	// Stopped requests did not reach the service, the others did.
+	Stopped int `json:"stopped"`
+	Passed  int `json:"passed"`
 }
 
 type FuguMatch struct {
@@ -787,6 +830,10 @@ type FuguFilter struct {
 	Search string
 	// Before is the seq of the oldest event the caller has.
 	Before int64
+	// GroupID takes only the events of a group.
+	GroupID string
+	// Grouped takes only the newest event of each group, with its count.
+	Grouped bool
 }
 
 // Check refuses a result that does not exist.
@@ -806,21 +853,101 @@ var fuguResults = map[string]string{
 	"passed":  "e.action NOT IN (" + fuguBlocked + ", 'banned')",
 }
 
-const selectFuguEvents = `SELECT e.seq, e.id, s.id, s.name, s.project_id, e.at, e.action, e.client_ip, e.method, e.host, e.path, e.query, e.user_agent, e.rules
+const selectFuguEvents = `SELECT e.seq, e.id, s.id, s.name, s.project_id, e.at, e.action, e.client_ip, e.method, e.host, e.path, e.query, e.user_agent, e.rules, e.engine_ms, e.group_id
 	FROM fugu_events e JOIN services s ON s.id = e.service_id`
+
+// where is the condition for all of the filter but Before.
+func (f FuguFilter) where() (string, []any) {
+	return `(?1 = '' OR e.service_id = ?1) AND (?2 = '' OR e.group_id = ?2)
+		AND (?3 = '' OR instr(lower(e.client_ip || char(10) || e.host || e.path || iif(e.query = '', '', '?' || e.query) || char(10) || e.user_agent || char(10) || e.rules), lower(?3)) > 0)
+		AND ` + fuguResults[f.Result], []any{f.ServiceID, f.GroupID, f.Search}
+}
 
 // FuguEvents returns the newest events that match.
 func (o *Orchestrator) FuguEvents(ctx context.Context, f FuguFilter, limit int) ([]FuguEvent, error) {
 	if err := f.Check(); err != nil {
 		return nil, err
 	}
-	rows, err := o.db.QueryContext(ctx, selectFuguEvents+` WHERE (?1 = '' OR e.service_id = ?1) AND (?2 = 0 OR e.seq < ?2)
-			AND (?3 = '' OR instr(lower(e.client_ip || char(10) || e.host || e.path || iif(e.query = '', '', '?' || e.query) || char(10) || e.user_agent || char(10) || e.rules), lower(?3)) > 0)
-			AND `+fuguResults[f.Result]+` ORDER BY e.seq DESC LIMIT ?4`, f.ServiceID, f.Before, f.Search, limit)
+	where, args := f.where()
+	args = append(args, f.Before, limit)
+	if !f.Grouped {
+		rows, err := o.db.QueryContext(ctx, selectFuguEvents+" WHERE "+where+" AND (?4 = 0 OR e.seq < ?4) ORDER BY e.seq DESC LIMIT ?5", args...)
+		if err != nil {
+			return nil, err
+		}
+		return scanFuguEvents(rows)
+	}
+	return o.fuguGroups(ctx, where, args)
+}
+
+func (o *Orchestrator) fuguGroups(ctx context.Context, where string, args []any) ([]FuguEvent, error) {
+	type group struct {
+		count int
+		since time.Time
+	}
+	groups := map[int64]group{}
+	newest := `SELECT MAX(e.seq) AS seq, COUNT(*) AS n, MIN(e.at) AS since FROM fugu_events e WHERE ` + where + `
+		GROUP BY e.group_id HAVING ?4 = 0 OR MAX(e.seq) < ?4 ORDER BY 1 DESC LIMIT ?5`
+	rows, err := o.db.QueryContext(ctx, newest, args...)
 	if err != nil {
 		return nil, err
 	}
-	return scanFuguEvents(rows)
+	defer rows.Close()
+	seqs := []int64{}
+	for rows.Next() {
+		var seq, since int64
+		var g group
+		if err := rows.Scan(&seq, &g.count, &since); err != nil {
+			return nil, err
+		}
+		g.since = time.UnixMilli(since).UTC()
+		groups[seq] = g
+		seqs = append(seqs, seq)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	list, err := json.Marshal(seqs)
+	if err != nil {
+		return nil, err
+	}
+	events, err := o.db.QueryContext(ctx, selectFuguEvents+" WHERE e.seq IN (SELECT value FROM json_each(?)) ORDER BY e.seq DESC", string(list))
+	if err != nil {
+		return nil, err
+	}
+	out, err := scanFuguEvents(events)
+	for i := range out {
+		g := groups[out[i].Seq]
+		out[i].Count, out[i].Since = g.count, &g.since
+	}
+	return out, err
+}
+
+// FuguHours counts the events that match in each hour since a time. An hour without any is left out.
+func (o *Orchestrator) FuguHours(ctx context.Context, f FuguFilter, since time.Time) ([]FuguHour, error) {
+	if err := f.Check(); err != nil {
+		return nil, err
+	}
+	const hour = int64(time.Hour / time.Millisecond)
+	where, args := f.where()
+	rows, err := o.db.QueryContext(ctx, `SELECT e.at / ?4, COUNT(*), COALESCE(SUM(`+fuguResults["passed"]+`), 0) FROM fugu_events e
+		WHERE `+where+` AND e.at >= ?5 GROUP BY 1 ORDER BY 1`, append(args, hour, since.UnixMilli())...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []FuguHour{}
+	for rows.Next() {
+		var at int64
+		var all int
+		var h FuguHour
+		if err := rows.Scan(&at, &all, &h.Passed); err != nil {
+			return nil, err
+		}
+		h.At, h.Stopped = time.UnixMilli(at*hour).UTC(), all-h.Passed
+		out = append(out, h)
+	}
+	return out, rows.Err()
 }
 
 func scanFuguEvents(rows *sql.Rows) ([]FuguEvent, error) {
@@ -830,7 +957,7 @@ func scanFuguEvents(rows *sql.Rows) ([]FuguEvent, error) {
 		var e FuguEvent
 		var at int64
 		var rules string
-		if err := rows.Scan(&e.Seq, &e.ID, &e.ServiceID, &e.ServiceName, &e.ProjectID, &at, &e.Action, &e.ClientIP, &e.Method, &e.Host, &e.Path, &e.Query, &e.UserAgent, &rules); err != nil {
+		if err := rows.Scan(&e.Seq, &e.ID, &e.ServiceID, &e.ServiceName, &e.ProjectID, &at, &e.Action, &e.ClientIP, &e.Method, &e.Host, &e.Path, &e.Query, &e.UserAgent, &rules, &e.EngineMs, &e.GroupID); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal([]byte(rules), &e.Rules); err != nil {
