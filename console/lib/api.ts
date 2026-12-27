@@ -69,6 +69,7 @@ export interface ApiNode {
   ingressStatus?: "active" | "disabled" | "degraded"
   draining?: boolean
   drained?: boolean
+  fugu?: "running" | "applying" | "problem" | "unknown"
   agentVersion?: string
   agentCommit?: string
   agentChannel?: string

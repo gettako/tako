@@ -86,6 +86,9 @@ func TestNodeFuguAPI(t *testing.T) {
 	if rec := rig.request("GET", "/fugu", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"inUse":false`) {
 		t.Errorf("nobody uses it = %d %s", rec.Code, rec.Body)
 	}
+	if rec := rig.request("GET", "/nodes", ""); rec.Code != 200 || strings.Contains(rec.Body.String(), `"fugu"`) {
+		t.Errorf("a node without Fugu = %d %s", rec.Code, rec.Body)
+	}
 	if rec := rig.request("GET", "/nodes/n1/fugu", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"installed":false`) {
 		t.Errorf("%d %s", rec.Code, rec.Body)
 	}

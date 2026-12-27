@@ -10,6 +10,7 @@ import {
   type NodeActions,
 } from "@/components/nodes/node-actions-menu"
 import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
+import { NodeFuguShield } from "@/components/nodes/node-fugu-shield"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import { NodeLoad } from "@/components/nodes/node-load"
 import { NodeRoleBadge } from "@/components/nodes/node-role-badge"
@@ -84,6 +85,7 @@ export function NodeCard({ node, actions, updating }: NodeCardProps) {
               >
                 {node.name}
               </Link>
+              <NodeFuguShield state={node.fugu} />
               <NodeRoleBadge role={node.role} />
               <NodeIngressBadge status={node.ingressStatus} />
               <NodeDrainBadge node={node} />

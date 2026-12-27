@@ -200,6 +200,26 @@ func (o *Orchestrator) FuguNode(ctx context.Context, nodeID string) (FuguNode, e
 	return n, nil
 }
 
+// FuguState is what the list of nodes shows: "running", "applying", "problem", "unknown" while the
+// node does not answer, and empty without Fugu.
+func (o *Orchestrator) FuguState(ctx context.Context, nodeID string) string {
+	n, err := o.FuguNode(ctx, nodeID)
+	switch {
+	case err != nil:
+		log.Printf("[orchestrator] could not read the state of Fugu on %s: %v", nodeID, err)
+		return "unknown"
+	case !n.Installed:
+		return ""
+	case o.GetAgentSession(nodeID) == nil:
+		return "unknown"
+	case n.Pending:
+		return "applying"
+	case n.Error != "":
+		return "problem"
+	}
+	return "running"
+}
+
 // InstallFugu notes that a node runs Fugu, and starts it there in the background. FuguNode tells how
 // it went.
 func (o *Orchestrator) InstallFugu(ctx context.Context, nodeID string) error {

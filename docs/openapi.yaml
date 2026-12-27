@@ -6532,6 +6532,14 @@ components:
         drained:
           type: boolean
           description: Draining, and nothing is left on it.
+        fugu:
+          type: string
+          enum:
+          - running
+          - applying
+          - problem
+          - unknown
+          description: The state of Fugu. Absent on a node without it, `unknown` while the node is offline.
         location:
           $ref: '#/components/schemas/NodeLocation'
         label:

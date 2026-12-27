@@ -273,6 +273,34 @@ func TestFuguUsageIsNotThatOfAService(t *testing.T) {
 	}
 }
 
+func TestFuguState(t *testing.T) {
+	r := newFuguRig(t)
+	ctx := context.Background()
+	check := func(want string) {
+		t.Helper()
+		if got := r.orch.FuguState(ctx, "a"); got != want {
+			t.Errorf("state %q, want %q", got, want)
+		}
+	}
+	check("")
+	r.install("a")
+	r.settle("a")
+	check("running")
+	for _, change := range []string{"error = 'x'", "status = 'exited'", "engine_down = 'x'"} {
+		r.exec("UPDATE node_fugu SET error = '', status = 'running', engine_down = ''")
+		check("running")
+		r.exec("UPDATE node_fugu SET " + change)
+		check("problem")
+	}
+	r.exec("UPDATE node_fugu SET error = ?, status = '', engine_down = ''", fuguPending)
+	r.orch.fuguSync("a").running.Add(1)
+	check("applying")
+	r.orch.fuguSync("a").running.Add(-1)
+	check("problem") // the server stopped in the middle
+	r.orch.UnregisterAgentSession("a")
+	check("unknown")
+}
+
 func TestAFailureShowsAndIsTriedAgain(t *testing.T) {
 	r := newFuguRig(t)
 	r.fail = "Fugu: the policy was refused"

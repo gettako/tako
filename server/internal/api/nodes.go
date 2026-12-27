@@ -47,6 +47,8 @@ type NodeResponse struct {
 	// Draining nodes take no new deployments. Drained is set once such a node is empty.
 	Draining bool `json:"draining"`
 	Drained  bool `json:"drained"`
+	// Fugu is running, applying, problem or unknown; absent on a node without it.
+	Fugu string `json:"fugu,omitempty"`
 	// Location is where the user placed the node on the map; absent until then.
 	Location *NodeLocationJSON `json:"location,omitempty"`
 	// Label is the name shown for the node on the map. It needs no position.
@@ -139,6 +141,7 @@ func mapNodeToResponseEnriched(n db.Node, servicesCount int, agentConnected bool
 func nodeResponse(ctx context.Context, orch *orchestrator.Orchestrator, n db.Node, servicesCount int) NodeResponse {
 	res := mapNodeToResponseEnriched(n, servicesCount, orch.GetAgentSession(n.ID) != nil)
 	res.Drained = orch.NodeDrained(ctx, n)
+	res.Fugu = orch.FuguState(ctx, n.ID)
 	return res
 }
 
