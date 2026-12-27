@@ -39,7 +39,11 @@ test("a caught request can be inspected", async ({ page }) => {
           path: "/login",
           query: "id=1%27%20OR%201=1&token=***",
           userAgent: "sqlmap/1.9",
-          rules: [{ name: "native_rule:942100", variables: ["ARGS.id"] }],
+          rules: [
+            { name: "native_rule:942100", variables: ["ARGS.id"] },
+            { name: "native_rule:942190", variables: ["ARGS.id"] },
+            { name: "native_rule:932100", variables: ["ARGS.id"] },
+          ],
         },
       ],
     })
@@ -50,7 +54,7 @@ test("a caught request can be inspected", async ({ page }) => {
   ).toBeVisible()
   for (const cell of [
     "Blocked",
-    "SQL injection",
+    "SQL injection +1 more",
     "GET /login?id=1%27%20OR%201=1&token=***",
     "192.0.2.7",
     "Shop",
@@ -66,8 +70,8 @@ test("a caught request can be inspected", async ({ page }) => {
   const dialog = page.getByRole("dialog")
   for (const text of [
     "shop.example.com/login?id=1' OR 1=1&token=***",
-    "SQL injection",
     "native_rule:942100, ARGS.id",
+    "Running commands",
     "sqlmap/1.9",
     "01TEST",
   ]) {
