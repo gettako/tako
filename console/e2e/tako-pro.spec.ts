@@ -112,12 +112,48 @@ test("a refused licence keeps a Tako Pro that was there", async ({ page }) => {
 })
 
 for (const { name, options, planned } of [
-  { name: "without an image", options: { available: false }, planned: 1 },
   { name: "for a member", options: { role: "member" }, planned: 0 },
+  {
+    name: "for a member without an image",
+    options: { available: false, role: "member" },
+    planned: 1,
+  },
 ]) {
   test(`there is no form ${name}`, async ({ page }) => {
     await mockPro(page, options)
+    await expect(
+      page.getByRole("button", { name: "Get a licence" })
+    ).toHaveCount(0)
     await expect(page.getByText("cannot be bought yet")).toHaveCount(planned)
     await expect(page.getByRole("textbox")).toHaveCount(0)
   })
 }
+
+test("without an image the form says why it cannot activate", async ({
+  page,
+}) => {
+  const calls = await mockPro(page, { available: false })
+  await expect(page.getByText("0123456789abcdef0123456789abcdef")).toBeVisible()
+  await page.getByLabel("Paste your licence").fill("good")
+  await expect(page.getByText("cannot activate a licence yet")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Activate" })).toBeDisabled()
+  expect(calls).toEqual([])
+})
+
+test("an admin can ask for a trial while there is nothing to buy", async ({
+  page,
+}) => {
+  const calls = await mockPro(page, { available: false })
+  await page.getByRole("button", { name: "Get a licence" }).click()
+
+  const dialog = page.getByRole("dialog")
+  await expect(dialog.getByText("not available to everyone yet")).toBeVisible()
+  await expect(dialog.getByText("license@octopy.dev")).toBeVisible()
+  await expect(
+    dialog.getByRole("link", { name: "Request a trial by email" })
+  ).toHaveAttribute(
+    "href",
+    /^mailto:license@octopy\.dev\?subject=Tako%20Pro%20trial%20request&body=.*0123456789abcdef0123456789abcdef/
+  )
+  expect(calls).toEqual([])
+})

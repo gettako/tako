@@ -22,6 +22,23 @@ export function describePeriod({ first, end }: FuguPeriod): string {
   return `${from.slice(0, same).join(" ")} to ${to.join(" ")}`
 }
 
+export const LICENCE_EMAIL = "license@octopy.dev"
+
+/** Opens an email that the person completes and sends. */
+export function trialRequestUrl(installationId: string): string {
+  const body = [
+    "Hello,",
+    "",
+    "I would like to try Tako Pro for 14 days.",
+    "",
+    `Installation ID: ${installationId}`,
+    "Name or organisation:",
+    "Number of nodes:",
+    "What I would like to try:",
+  ].join("\r\n")
+  return `mailto:${LICENCE_EMAIL}?subject=${encodeURIComponent("Tako Pro trial request")}&body=${encodeURIComponent(body)}`
+}
+
 const PLANS: Record<string, string> = { pro: "Pro", business: "Business" }
 
 /** What the licence means today. */
