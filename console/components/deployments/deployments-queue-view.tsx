@@ -39,7 +39,7 @@ export function DeploymentsQueueView() {
   const [actionError, setActionError] = React.useState<string | null>(null)
 
   const queueQuery = useDeploymentQueue()
-  const recentQuery = useRecentDeployments({ limit: 50 })
+  const recentQuery = useRecentDeployments()
   const queue = React.useMemo(() => queueQuery.data ?? [], [queueQuery.data])
   const recent = recentQuery.data ?? []
   const isRefreshing = queueQuery.isFetching || recentQuery.isFetching
@@ -118,7 +118,7 @@ export function DeploymentsQueueView() {
       />
 
       {/* Summary Stats */}
-      <div className="tk-metrics grid grid-cols-3 border border-border bg-card">
+      <div className="tk-metrics grid grid-cols-2 border border-border bg-card">
         <div className="bg-card p-3 sm:p-4">
           <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
             <span>Building</span>
@@ -140,18 +140,6 @@ export function DeploymentsQueueView() {
           </div>
           <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
             Waiting for a build slot on target nodes
-          </p>
-        </div>
-
-        <div className="bg-card p-3 sm:p-4">
-          <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-            <span>Recent</span>
-          </div>
-          <div className="mt-2 font-heading text-2xl font-bold text-foreground tabular-nums">
-            {count(recentQuery, recent.length)}
-          </div>
-          <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
-            Latest 50 deployments across all projects
           </p>
         </div>
       </div>
@@ -434,6 +422,21 @@ export function DeploymentsQueueView() {
           </tbody>
         </table>
       </div>
+
+      {recentQuery.hasNextPage && (
+        <div className="text-center">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="max-sm:min-h-11"
+            disabled={recentQuery.isFetchingNextPage}
+            onClick={() => void recentQuery.fetchNextPage()}
+          >
+            {recentQuery.isFetchingNextPage ? "Loading..." : "Show older"}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

@@ -191,6 +191,15 @@ for (const view of ["grid", "table"]) {
       await expect(page.getByText(text)).toHaveCount(1)
     }
     await expect(page.getByText(/^Fugu WAF/)).toHaveCount(4)
+    await expect(page.getByRole("columnheader", { name: "WAF" })).toHaveCount(
+      view === "table" ? 1 : 0
+    )
+    // Nothing is pushed out of the page or the table at the usual width of a laptop.
+    await expect(
+      page.getByRole("button", {
+        name: /^(Actions for|Edit location of) node-0$/,
+      })
+    ).toBeInViewport({ ratio: 1 })
     // A card that still moves into place takes the pointer off the shield.
     await expect(async () => {
       await page.mouse.move(0, 0)
@@ -204,3 +213,12 @@ for (const view of ["grid", "table"]) {
     }).toPass({ timeout: 10_000 })
   })
 }
+
+test("there is no WAF column while no node has Fugu", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("tako_view_mode_nodes", "table")
+  )
+  await page.goto("/nodes")
+  await expect(page.getByRole("columnheader", { name: "Status" })).toBeVisible()
+  await expect(page.getByRole("columnheader", { name: "WAF" })).toHaveCount(0)
+})

@@ -13,6 +13,7 @@ import {
   getDeploymentQueue,
   getRecentDeployments,
   DEPLOYMENT_PAGE_SIZE,
+  RECENT_DEPLOYMENTS_PAGE_SIZE,
   getServiceDeployments,
   getServiceLogs,
   triggerDeploy,
@@ -39,6 +40,11 @@ const isActive = (d: DeploymentRecord) =>
   d.status === DEPLOYMENT_STATUS.PENDING ||
   d.status === DEPLOYMENT_STATUS.BUILDING
 
+/** A deployment that starts between two pages moves the last one to the next page as well. */
+const withoutRepeats = (data: { pages: DeploymentRecord[][] }) => [
+  ...new Map(data.pages.flat().map((d) => [d.id, d])).values(),
+]
+
 export function useServiceDeployments(serviceId: string, enabled = true) {
   return useInfiniteQuery({
     queryKey: deploymentKeys.byService(serviceId),
@@ -46,10 +52,7 @@ export function useServiceDeployments(serviceId: string, enabled = true) {
     initialPageParam: 0,
     getNextPageParam: (lastPage, pages) =>
       lastPage.length === DEPLOYMENT_PAGE_SIZE ? pages.length : undefined,
-    // A deployment that starts between two pages moves the last one to the next page as well.
-    select: (data) => [
-      ...new Map(data.pages.flat().map((d) => [d.id, d])).values(),
-    ],
+    select: withoutRepeats,
     enabled: Boolean(serviceId) && enabled,
     refetchInterval: (query) =>
       query.state.data?.pages.flat().some(isActive) ? 2000 : false,
@@ -130,14 +133,21 @@ export function useDeploymentQueue(enabled = true) {
   })
 }
 
-export function useRecentDeployments(
-  options?: { status?: string; limit?: number },
-  enabled = true
-) {
-  return useQuery({
-    queryKey: deploymentKeys.recent(options),
-    queryFn: () => getRecentDeployments(options),
-    enabled,
+/** Of all services, newest first. */
+export function useRecentDeployments() {
+  return useInfiniteQuery({
+    queryKey: deploymentKeys.recent(),
+    queryFn: ({ pageParam }) =>
+      getRecentDeployments({
+        limit: RECENT_DEPLOYMENTS_PAGE_SIZE,
+        offset: pageParam * RECENT_DEPLOYMENTS_PAGE_SIZE,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, pages) =>
+      lastPage.length === RECENT_DEPLOYMENTS_PAGE_SIZE
+        ? pages.length
+        : undefined,
+    select: withoutRepeats,
   })
 }
 

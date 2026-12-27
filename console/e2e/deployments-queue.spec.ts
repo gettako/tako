@@ -111,3 +111,43 @@ test.describe("Deployment cancellation & global queue (#31)", () => {
     await expect(page.getByText("222bbbb")).toHaveCount(0)
   })
 })
+
+test("older deployments of all services can be loaded", async ({ page }) => {
+  await mockApi(page, { authenticated: true })
+  const all = Array.from({ length: 70 }, (_, i) => ({
+    id: `d${i}`,
+    serviceId: MOCK_SERVICE.id,
+    serviceName: `service-${i}`,
+    projectId: MOCK_PROJECT.id,
+    projectName: MOCK_PROJECT.name,
+    nodeId: MOCK_NODE.id,
+    nodeName: MOCK_NODE.name,
+    status: "success",
+    commitHash: "111aaaa",
+    commitMessage: "feat: change",
+    branch: "main",
+    author: "",
+    url: "",
+    steps: [],
+    durationMs: 1000,
+    startedAt: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+  }))
+  await page.route("**/api/v1/deployments/queue", (route) =>
+    route.fulfill({ json: [] })
+  )
+  await page.route("**/api/v1/deployments?*", (route) => {
+    const params = new URL(route.request().url()).searchParams
+    // One deployment started in between, so the last of the first page comes again.
+    const offset = Math.max(0, Number(params.get("offset") ?? 0) - 1)
+    return route.fulfill({
+      json: all.slice(offset, offset + Number(params.get("limit"))),
+    })
+  })
+  await page.goto("/deployments")
+  const rows = page.getByRole("link", { name: /^service-\d+$/ })
+  await expect(rows).toHaveCount(50)
+  await page.getByRole("button", { name: "Show older" }).click()
+  await expect(rows).toHaveCount(70)
+  await expect(page.getByRole("button", { name: "Show older" })).toHaveCount(0)
+})

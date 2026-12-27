@@ -3,6 +3,7 @@ import { adaptDeployment } from "@/lib/adapters"
 import type { DeploymentLogEntry, DeploymentRecord } from "@/types/platform"
 
 export const DEPLOYMENT_PAGE_SIZE = 20
+export const RECENT_DEPLOYMENTS_PAGE_SIZE = 50
 
 /** Newest first, without logs: those come with a single deployment. */
 export async function getServiceDeployments(
@@ -30,6 +31,7 @@ export async function getDeploymentQueue(): Promise<DeploymentRecord[]> {
 export async function getRecentDeployments(options?: {
   status?: string
   limit?: number
+  offset?: number
 }): Promise<DeploymentRecord[]> {
   const params = new URLSearchParams()
   if (options?.status && options.status !== "all") {
@@ -37,6 +39,9 @@ export async function getRecentDeployments(options?: {
   }
   if (options?.limit) {
     params.set("limit", String(options.limit))
+  }
+  if (options?.offset) {
+    params.set("offset", String(options.offset))
   }
   const qs = params.toString()
   const data = await apiGet<ApiDeployment[]>(
