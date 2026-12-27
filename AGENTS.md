@@ -19,9 +19,7 @@ To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` a
 - **Create registers a service, deploy is a separate step.** A new service has no container and no route until someone clicks Deploy. Auto-deploy waits for that first deploy. No "Create & Deploy". (#397)
 - **The create modal asks only for what is mandatory:** type, source, name and node. Everything else is set on the page of the service. (#397)
 - **Simplicity wins over completeness.**
-- **Features are frozen until v1.0.** Only bug fixes, security fixes and stability work go in. Ideas become issues for after v1.0.
-- **v1.0 needs 14 days without a serious bug.** Serious means: data is lost, someone gets access they should not have, a running service goes down, or a node or the cluster cannot be brought back by following the docs. A serious bug starts the count again on the day its fix is tested live. The count runs since 2026-12-26, when the fixes of #489 and #493 passed on the local Incus cluster, so v1.0 is possible from 2027-01-09.
-- **The look is frozen too, until v1.0.** Small fixes stay allowed: a border in the wrong color, uneven spacing, a layout that breaks on a phone. No redesign, no new theme, no overhaul of a page.
+- **Enhancements are allowed, within scope.** Bug fixes, enhancements and modules such as the Fugu WAF addon may be added. Tako is not a super app: no application template catalog, no ads, and no features outside deployment and fleet operations. Simplicity and stability still win over completeness.
 
 ## Engineering Standards
 
@@ -49,7 +47,6 @@ Canonical five-role triage labels (`needs-triage`, `needs-info`, `ready-for-agen
 ### Release titles
 
 - Every release, minor ones too: `Tako vX.Y.Z`, nothing else.
-- One exception: `Tako v0.6.0 — feature freeze` keeps its text, as a reminder of the freeze.
 - Write "Tako", not "TAKO". Details go in the body.
 
 ### Domain docs
