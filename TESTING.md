@@ -22,7 +22,6 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Area | What is left | Issue |
 |---|---|---|
 | Nodes | Enrolling a worker again with a released version: passed on a local cluster with the code of the fix | #489 |
-| Nodes | `install.sh --expose-grpc` on an installed master, then a worker that joins; and the error on a worker while the port is closed. The installer passed in a container without a real Docker (2026-12-27) | #511 |
 | Nodes | Removing a worker with uninstall: the node and its routes are gone | |
 | Nodes | A host reboot with the current agent | |
 | Nodes | An ARM64 worker, and an IPv6-only or dual-stack host | |
@@ -49,7 +48,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Pages | The pages for visitors on a cluster: unknown domain, first deployment, stopped, maintenance, cancelled password, and the new pages of Fugu. They passed with a real Traefik on one machine; partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
 | Fugu | Real visitors in Monitor: which honest requests match a rule | |
 | Fugu | The daily rule update over several days, and 10,000 connections at once | |
-| Tako Pro | A licence that ends on a running cluster. Installing, a licence, its revocation and removal passed with a test key (2026-12-27) | |
+| Tako Pro | A licence that ends on a running cluster. Installing, a licence, its revocation and removal passed with a test key (2026-12-27). The console page showed the trial as a 30-day email request and Activate disabled, with no active trial or Pro status (2026-12-28, `nightly+d7a69ce`, #508) | |
 
 ## Not clicked through in a browser
 

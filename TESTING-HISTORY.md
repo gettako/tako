@@ -15,6 +15,14 @@ production cluster, 24 services.
 - ⚠️ The pages for visitors (#512): partial pass
 - ⚠️ The usage figures of Fugu soon after it started (#513): partial pass
 - ⬜ Not tested: the full address of an attack and Inspect (#509)
+- ✅ The Tako Pro page in the console: the trial is a 30-day email request,
+  Activate is disabled with a note that this version cannot activate a
+  licence yet, and there is no active trial or Pro status (#508)
+- ✅ A worker joining a fresh master (#511), on two disposable hourly
+  servers, `nightly+aa76f4b`: with the agent port closed the worker stopped
+  and named the command to run on the master; after
+  `install.sh --expose-grpc` on the installed master the same join
+  succeeded and the worker came Online
 
 Previous partial pass: 2026-12-27, Fugu on two real servers with
 `nightly+2169abc`: a master with 2 vCPU and 4 GB, and a worker with 1 vCPU
