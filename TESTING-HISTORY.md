@@ -7,7 +7,16 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest partial pass: 2026-12-27, Fugu on two real servers with
+Latest partial pass: 2026-12-28, `nightly+d7a69ce` on the five-node
+production cluster, 24 services.
+
+- ✅ An image without a shell deploys with the console defaults (#510, PR #515)
+- ✅ The rate limit of a service (#514)
+- ⚠️ The pages for visitors (#512): partial pass
+- ⚠️ The usage figures of Fugu soon after it started (#513): partial pass
+- ⬜ Not tested: the full address of an attack and Inspect (#509)
+
+Previous partial pass: 2026-12-27, Fugu on two real servers with
 `nightly+2169abc`: a master with 2 vCPU and 4 GB, and a worker with 1 vCPU
 and 2 GB. Each node built Fugu from its source. CrowdSec was v1.8.3.
 

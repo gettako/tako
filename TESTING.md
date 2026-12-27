@@ -10,6 +10,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 
 | Last live test | Version | Where |
 |---|---|---|
+| 2026-12-28 | `nightly+d7a69ce` | Five-node production cluster, 24 services |
 | 2026-12-27 | `nightly+2169abc` | Two servers, a master with 2 vCPU and 4 GB and a worker with 1 vCPU and 2 GB: Fugu |
 | 2026-12-26 | v0.6.5 | Local three-node cluster in Incus, updated from an install of 2026-12-16 |
 | 2026-12-26 | v0.6.5 | Fresh single-node cluster, installed with `install.sh` |
@@ -31,7 +32,6 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Updates | Rolling back an update by hand | |
 | Traefik | Moving HTTPS routes and their certificates from another Traefik to a worker; plain HTTP passed on a local cluster | |
 | Deployments | A rollback that fails itself, and a failed deployment with auto-rollback off | #408 |
-| Deployments | An image without a shell on a cluster, with the console defaults: `traefik/whoami`. The agent code passed with a real Docker on one machine (2026-12-27) | #510 |
 | Deployments | Two overlapping deployments, and the stop after 15 minutes | #253 |
 | Deployments | A full disk during a build: it is reported and other services keep running | |
 | Deployments | Compose services with `./` paths after an update to a released version: the first deploy moves their data out of `/tmp`, and with a large folder. Passed on a worker of a local cluster; a new stack on the production master wrote `./data` under the agent data folder on the host, not `/tmp` (2026-12-26, `nightly+4243513`) | #493 |
@@ -44,10 +44,9 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Accounts | A password reset from the command line removes the passkeys | #441 |
 | Accounts | A two-factor code that is used twice | #418 |
 | Notifications | Delivery to a real Discord and Telegram channel | #179 |
-| Fugu | The figures of Fugu on the node page right after an installation. They said "Unknown" for up to 30 seconds (2026-12-27, `nightly+2169abc`); fixed after it | |
+| Fugu | The figures of Fugu on the node page right after an installation. They said "Unknown" for up to 30 seconds (2026-12-27, `nightly+2169abc`); fixed after it, partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
 | Fugu | The full address of an attack, and Inspect | |
-| Rate limit | On a cluster: an app, a Compose service and a preview, over HTTPS, and off again. It passed with a real Traefik on one machine (2026-12-27) | |
-| Pages | The pages for visitors on a cluster: unknown domain, first deployment, stopped, maintenance, cancelled password, and the new pages of Fugu. They passed with a real Traefik on one machine | |
+| Pages | The pages for visitors on a cluster: unknown domain, first deployment, stopped, maintenance, cancelled password, and the new pages of Fugu. They passed with a real Traefik on one machine; partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
 | Fugu | Real visitors in Monitor: which honest requests match a rule | |
 | Fugu | The daily rule update over several days, and 10,000 connections at once | |
 | Tako Pro | A licence that ends on a running cluster. Installing, a licence, its revocation and removal passed with a test key (2026-12-27) | |
