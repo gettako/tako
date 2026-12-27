@@ -16,6 +16,7 @@ import {
   SettingsNav,
   SettingsSection,
 } from "@/components/settings/settings-nav"
+import { TakoProPanel } from "@/components/settings/tako-pro-panel"
 import { UsersPanel } from "@/components/settings/users-panel"
 import { LoadError } from "@/components/ui/load-error"
 import { siteConfig } from "@/config/site"
@@ -98,6 +99,7 @@ export function SettingsView() {
       [SETTINGS_SECTION.BACKUPS]: "Backups",
       [SETTINGS_SECTION.DOMAIN]: "Domains",
       [SETTINGS_SECTION.NOTIFICATIONS]: "Notifications",
+      [SETTINGS_SECTION.PRO]: "Tako Pro",
     }
     const sectionName = sectionTitles[activeSection]
     const titlePrefix =
@@ -176,6 +178,8 @@ export function SettingsView() {
             )}
 
             {activeSection === SETTINGS_SECTION.GIT && <GitPanel />}
+
+            {activeSection === SETTINGS_SECTION.PRO && <TakoProPanel />}
 
             {SECTIONS_WITH_STORED_FORM.includes(activeSection) &&
               !settingsQuery.data &&

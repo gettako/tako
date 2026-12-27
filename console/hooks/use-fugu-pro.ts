@@ -3,14 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
+  activateFuguPro,
   dismissFuguFinding,
   getFuguPro,
   getFuguReport,
   getFuguReports,
   getFuguReview,
-  installFuguPro,
   removeFuguPro,
-  saveFuguLicence,
   saveFuguProSettings,
   updateFuguLicenceList,
 } from "@/services/fugu-pro.service"
@@ -41,9 +40,8 @@ function useProChange<T>(mutationFn: (value: T) => Promise<unknown>) {
   })
 }
 
-export const useInstallFuguPro = () => useProChange<void>(installFuguPro)
+export const useActivateFuguPro = () => useProChange(activateFuguPro)
 export const useRemoveFuguPro = () => useProChange(removeFuguPro)
-export const useSaveFuguLicence = () => useProChange(saveFuguLicence)
 export const useSaveFuguProSettings = () => useProChange(saveFuguProSettings)
 export const useUpdateFuguLicenceList = () =>
   useProChange((list: string) => updateFuguLicenceList(list))
