@@ -1,0 +1,68 @@
+---
+title: "How Fugu works"
+sidebarTitle: "How it works"
+description: "The way of a request, and what happens when a part is down."
+---
+
+import FuguExperimental from "/snippets/fugu-experimental.mdx"
+
+<FuguExperimental />
+
+```mermaid
+flowchart LR
+    Visitor --> Traefik
+    subgraph Node["Tako node"]
+        Traefik -->|protected service| Fugu
+        Fugu <-->|verdict| CrowdSec["CrowdSec AppSec"]
+        Fugu -->|allowed| App["Your service"]
+        Traefik -.->|Fugu is down| App
+    end
+    Agent["Tako agent"] -->|settings| Fugu
+    Fugu -->|caught requests| Agent
+    Master["Tako master"] <--> Agent
+```
+
+Fugu and CrowdSec run as two containers on each node where you install them.
+Services without Fugu keep their direct route from Traefik.
+
+## The way of a request
+
+1. Traefik ends HTTPS and passes the request to Fugu, with the name of the
+   service.
+2. Fugu reads the headers and up to 128 KB of the body, and asks CrowdSec on
+   the same node.
+3. CrowdSec compares the request with its rules and answers.
+4. Fugu forwards the request to your service, or answers `403` itself.
+
+The rules belong to CrowdSec. Fugu writes none of its own.
+
+## Who does what
+
+| Part         | Does                                                       |
+| :----------- | :--------------------------------------------------------- |
+| **CrowdSec** | Holds the detection rules and gives the verdict            |
+| **Fugu**     | Enforces it, counts repeat attackers and logs              |
+| **Agent**    | Runs both containers, brings them settings and new rules   |
+| **Master**   | Stores your settings and the caught requests               |
+
+Requests never pass through the agent or the master. Protection goes on while
+the master is offline.
+
+## When something is down
+
+| What is down                       | A service that passes requests | A service that refuses them |
+| :--------------------------------- | :----------------------------- | :-------------------------- |
+| Fugu                               | Works, unchecked               | `503`                       |
+| CrowdSec, in Block mode            | Works, unchecked               | `503`                       |
+| CrowdSec, in Monitor mode          | Works, unchecked               | Works, unchecked            |
+| CrowdSec does not answer in 150 ms | `503` in Block mode            | `503` in Block mode         |
+
+A slow verdict is refused in Block mode on purpose. Otherwise an attacker
+could get in by making the check slow.
+
+The agent looks after both containers and starts them again when they stop.
+
+## What stays on your server
+
+CrowdSec downloads its rules from the internet. Its online service is switched
+off, so nothing about your visitors leaves the server.

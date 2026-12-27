@@ -86,9 +86,19 @@
             "pages": ["faq", "limitations", "comparison", "benchmark"]
           },
           {
-            "group": "Add-ons",
-            "icon": "puzzle-piece",
-            "pages": ["fugu"]
+            "group": "Fugu",
+            "tag": "Experimental",
+            "icon": "shield",
+            "pages": [
+              "fugu",
+              "fugu/how-it-works",
+              "fugu/install",
+              "fugu/protect",
+              "fugu/requests",
+              "fugu/limitations",
+              "fugu/troubleshooting",
+              "fugu/reference"
+            ]
           },
           {
             "group": "API",

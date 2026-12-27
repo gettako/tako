@@ -30,8 +30,8 @@
 > updates can bring breaking changes. Take a snapshot and read the
 > [changelog](CHANGELOG.md) before you update.
 >
-> New features are frozen until 1.0, which follows once Tako has run on a real
-> cluster for a while without a serious bug.
+> Tako stays focused on deployment and fleet operations. It is not a
+> super app: no template catalog, no ads, and no unrelated features.
 
 <p align="center">
   <picture>

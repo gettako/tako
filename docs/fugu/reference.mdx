@@ -1,0 +1,50 @@
+---
+title: "Fugu reference"
+sidebarTitle: "Reference"
+description: "Environment variables, limits and containers."
+---
+
+import FuguExperimental from "/snippets/fugu-experimental.mdx"
+
+<FuguExperimental />
+
+## Environment of the master
+
+Add these to `/opt/tako/.env` on the master and restart it.
+
+| Variable                       | Default | Meaning                                                                            |
+| :----------------------------- | :------ | :--------------------------------------------------------------------------------- |
+| `TAKO_FUGU_EVENT_DAYS`         | `14`    | Days the master keeps caught requests                                              |
+| `TAKO_FUGU_TRUSTED_PROXIES`    |         | Networks of a CDN or proxy in front of Traefik, separated by commas                |
+
+The master keeps 100,000 caught requests at most, and 20,000 for each service.
+
+## Behind a CDN
+
+A CDN such as Cloudflare hides the address of the visitor. Two settings bring
+it back:
+
+1. Traefik has to trust the CDN, so that it passes `X-Forwarded-For` on:
+   [`forwardedHeaders.trustedIPs`](https://doc.traefik.io/traefik/routing/entrypoints/#forwarded-headers).
+2. `TAKO_FUGU_TRUSTED_PROXIES` names the same networks for Fugu.
+
+Until both are set, Fugu takes the CDN for one visitor. Do not use bans then.
+
+## Fixed limits
+
+| What                                | Limit                   | Beyond it                              |
+| :---------------------------------- | :---------------------- | :------------------------------------- |
+| Checked part of a body              | 128 KB                  | The rest passes unchecked              |
+| Headers of a request                | 32 KB                   | `431`                                  |
+| Fields in a request                 | 10,000, or 1,000 with Strict | `403`                             |
+| Time for a verdict                  | 150 ms                  | `503` in Block mode                    |
+| Requests at CrowdSec at once        | 16, and 3 per visitor   | They wait, within the time for a verdict |
+
+## Containers
+
+| Container            | Role                                  |
+| :------------------- | :------------------------------------ |
+| `tako-fugu`          | Checks and forwards requests          |
+| `tako-fugu-crowdsec` | Holds the rules and gives the verdict |
+
+Neither publishes a port on the server.
