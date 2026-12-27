@@ -40,6 +40,11 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Accounts | A password reset from the command line removes the passkeys | #441 |
 | Accounts | A two-factor code that is used twice | #418 |
 | Notifications | Delivery to a real Discord and Telegram channel | #179 |
+| Fugu | Installing it from published images on a real cluster, with certificates from Let's Encrypt. Two nodes, Compose, HTTPS with a test authority, moves and removal passed on one machine (2026-12-27) | |
+| Fugu | Real visitors in Monitor: which honest requests match a rule | |
+| Fugu | Refusing requests while CrowdSec is down, set in the console. The program itself passed with a real Traefik and CrowdSec | |
+| Fugu | The daily rule update over several days, and 10,000 connections at once | |
+| Fugu Pro | A licence that ends on a running cluster. Installing, a licence, its revocation and removal passed with a test key (2026-12-27) | |
 
 ## Not clicked through in a browser
 
