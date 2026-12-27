@@ -1,13 +1,12 @@
 ---
 title: "Fugu"
+sidebarTitle: "Overview"
 description: "An optional web application firewall for Tako, in development."
-tag: "Experimental"
 ---
 
-<Warning>
-  Fugu is in development. It has no release yet, and Tako cannot install it
-  yet.
-</Warning>
+import FuguExperimental from "/snippets/fugu-experimental.mdx"
+
+<FuguExperimental />
 
 Fugu checks requests before they reach your service. It stands between
 Traefik and the service, asks
@@ -27,30 +26,43 @@ request, then lets it through or blocks it.
 
 ## What it does
 
-- **Watches first.** A new service only logs what Fugu would have blocked,
-  until you switch it to block mode.
+- **Watches first.** In Monitor mode it only lists what it would have
+  blocked, until you switch the service to Block.
 - **Keeps your service up.** When Fugu or CrowdSec is down, requests go
-  through unchecked. You can choose to refuse them while Fugu is down instead.
+  through unchecked. You can choose to refuse them instead.
 - **Can be corrected.** You can switch a single rule off for one path of one
   service.
 - **Shuts out repeat attackers,** if you turn that on for a service.
 - **Logs little.** Its log never contains request bodies, query values,
   cookies or auth headers.
 
+## What it does not do
+
+It does not make an unsafe application safe, and it does not replace updates
+of your software. It stops attacks that CrowdSec has a rule for, and no
+others. Read the [limitations](/fugu/limitations) before you rely on it.
+
+Fugu stays optional. Tako works the same without it.
+
 ## Where it stands
 
-| Part | State |
-| :--- | :--- |
-| Checking, blocking and logging requests | Works in tests, not yet used with real visitors |
-| Switching rules off, and shutting out attackers | Works in tests, not yet used with real visitors |
-| Installing and setting it up in the console | Planned |
-| First release | After Tako 1.0 |
+| Part                                           | State                                           |
+| :--------------------------------------------- | :---------------------------------------------- |
+| Checking, blocking and logging requests        | Works in tests, not yet used with real visitors |
+| Skipping rules and shutting out attackers      | Works in tests, not yet used with real visitors |
+| Installing it and setting it up in the console | Built, not part of a Tako release yet           |
+| First release                                  | After Tako 1.0                                  |
 
-## Good to know
+## Read on
 
-- Fugu stays optional. Tako works the same without it.
-- It does not replace updates of your application. It blocks attacks that
-  CrowdSec has a rule for, and no others.
+<CardGroup cols={2}>
+  <Card title="How it works" icon="route" href="/fugu/how-it-works" />
+  <Card title="Install" icon="download" href="/fugu/install" />
+  <Card title="Protect a service" icon="shield" href="/fugu/protect" />
+  <Card title="Caught requests" icon="list" href="/fugu/requests" />
+  <Card title="Limitations" icon="scale-balanced" href="/fugu/limitations" />
+  <Card title="Troubleshooting" icon="wrench" href="/fugu/troubleshooting" />
+</CardGroup>
 
 News about Fugu will be in the
 [Tako releases](https://github.com/gettako/tako/releases).

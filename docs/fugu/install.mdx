@@ -1,0 +1,60 @@
+---
+title: "Install Fugu"
+sidebarTitle: "Install"
+description: "Install Fugu on a node, keep its rules up to date, and remove it."
+---
+
+import FuguExperimental from "/snippets/fugu-experimental.mdx"
+
+<FuguExperimental />
+
+## Before you start
+
+- The node is online and runs the Traefik of Tako.
+- You are an admin of the console.
+- There is memory to spare. Fugu and CrowdSec run all the time, even while no
+  service uses them. There are no measured minimum requirements yet, so do not
+  try it on a server that is already short of memory.
+
+## Install it on a node
+
+<Steps>
+  <Step title="Open the node">
+    Go to **Nodes**, open the node and choose the **Fugu** tab.
+  </Step>
+  <Step title="Install">
+    Choose **Install Fugu**. The agent downloads and starts the two containers.
+  </Step>
+  <Step title="Wait for Running">
+    The tab then shows the CPU and memory both containers use.
+  </Step>
+</Steps>
+
+Nothing is checked yet. Turn Fugu on for each service, see
+[Protect a service](/fugu/protect). Install it on every node that runs a
+service you want to protect.
+
+## Rules
+
+The agent looks for new CrowdSec rules once a day. It tries them first and
+keeps the ones in use when the new ones do not work. The **Fugu** tab of the
+node shows when it last checked, and the error if an update failed.
+
+CrowdSec needs a few seconds to load new rules. During that time requests pass
+unchecked, or are refused if the service is set to refuse them.
+
+## Alerts
+
+Tako can tell you when a node with Fugu does not protect its services. Turn on
+**Fugu does not protect** under **Settings → Notifications → Alert Rules**.
+
+## Uninstall it
+
+Open the **Fugu** tab of the node and choose **Uninstall Fugu**. This also
+uninstalls CrowdSec. Your services stay online, but their requests are no
+longer checked.
+
+| Option                     | What happens                                                                                                                            |
+| :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
+| **Keep settings and data** | Installing Fugu again brings back the settings of each service                                                                          |
+| **Delete everything**      | Also deletes the settings and caught requests of all services on the node, the CrowdSec data and both images. This cannot be undone |

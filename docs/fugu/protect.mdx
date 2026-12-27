@@ -1,0 +1,69 @@
+---
+title: "Protect a service"
+description: "Modes, rules, outages, bans and addresses that are never checked."
+---
+
+import FuguExperimental from "/snippets/fugu-experimental.mdx"
+
+<FuguExperimental />
+
+Open the service and choose the **Fugu** tab. Every service has its own
+settings, and only admins can change them. This works for single containers
+and for the web services of a Compose stack.
+
+## Start with Monitor
+
+| Mode        | Requests                                                          |
+| :---------- | :---------------------------------------------------------------- |
+| **Off**     | Not checked                                                       |
+| **Monitor** | All pass. The list shows what Block would stop                    |
+| **Block**   | Attacks get a `403` page                                          |
+
+<Steps>
+  <Step title="Choose Monitor">
+    Leave it on while your visitors do everything they usually do: sign in,
+    save, upload.
+  </Step>
+  <Step title="Look at the list">
+    Skip the rules that match honest requests, see
+    [Caught requests](/fugu/requests#skip-a-rule).
+  </Step>
+  <Step title="Choose Block">
+    Once only attacks are left in the list.
+  </Step>
+</Steps>
+
+## Rules
+
+| Rules        | Stops                                                                                                                                               |
+| :----------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Standard** | Attacks on known holes in popular software. It makes few mistakes, but does **not** stop ordinary SQL injection or cross-site scripting             |
+| **Strict**   | Also those, with the [OWASP Core Rule Set](https://coreruleset.org/). It uses more memory and time, and takes more honest requests for attacks |
+
+Strict does not suit services that receive long texts or large JSON.
+
+## While Fugu or CrowdSec is down
+
+- **Pass requests** keeps the service online, without a check.
+- **Refuse them** answers `503` until both run again. Choose it for a service
+  that must never answer an unchecked request. New rules cause a few seconds
+  of this. In Monitor mode only Fugu itself being down has this effect.
+
+## Bans
+
+An address whose requests match a rule 10 times within a minute can be shut
+out from the service for a time you choose. This is off at first.
+
+- **An address can belong to many people,** such as an office or a mobile
+  network. A ban shuts out all of them.
+- **Behind a CDN such as Cloudflare, leave it on Never,** or tell Tako the
+  addresses of the CDN first, see [Reference](/fugu/reference#behind-a-cdn).
+- An IPv6 address is banned with its whole `/64` network.
+- Changing the choice ends all current bans of the service. So does a restart
+  of Fugu.
+
+## Addresses that are never checked
+
+List single addresses or networks, such as `203.0.113.7` or
+`198.51.100.0/24`. Their requests always pass, attacks included. Use it for
+your own systems, not for visitors.
