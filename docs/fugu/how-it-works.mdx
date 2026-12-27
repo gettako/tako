@@ -62,13 +62,33 @@ could get in by making the check slow.
 
 The agent looks after both containers and starts them again when they stop.
 
-## What stays on your server
+## What leaves your server
 
-CrowdSec downloads its rules from the internet. Its online service is switched
-off, so nothing about your visitors leaves the server.
+| Goes to                                                       | When                                      | What they learn                              |
+| :------------------------------------------------------------ | :---------------------------------------- | :------------------------------------------- |
+| CrowdSec, at `cdn-hub.crowdsec.net`, `hub-data.crowdsec.net` and `version.crowdsec.net` | At the first start, then once a day       | The address of your server, the version of CrowdSec and which rules it loads |
+| Docker Hub, and GitHub for Fugu                               | When an image is downloaded               | The address of your server                   |
+
+**Nothing about your visitors is sent.** CrowdSec has an online service that
+receives the addresses of attackers from its users. Tako switches it off,
+creates no account there and registers your server nowhere.
+
+You cannot switch off the daily download of rules while Fugu is installed. If
+you do not want your server to contact CrowdSec at all, do not install Fugu.
 
 ## CrowdSec is a third party
 
 CrowdSec has its own account, terms and services. Fugu needs no CrowdSec
 account and uses none of its blocklists. Those, the CrowdSec Console and
 CrowdSec Premium are not part of Fugu or of a [Tako Pro](/tako-pro) licence.
+
+Tako downloads CrowdSec's own image straight from them and adds only its
+configuration. The engine is open source under the MIT licence. The Console,
+the blocklists and other CrowdSec data have
+[terms of their own](https://booking.crowdsec.net/crowdsec-eula).
+
+<Note>
+  Do you run servers or sites for clients, and want to use the CrowdSec
+  Console or its blocklists for them? Then read those terms first. You may
+  need a paid plan from CrowdSec, and the free one may not be enough.
+</Note>

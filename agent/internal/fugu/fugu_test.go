@@ -65,6 +65,24 @@ func TestABatchFitsAMessageAndAFullQueueWaits(t *testing.T) {
 	}
 }
 
+func TestEveryEngineFileHasAPlace(t *testing.T) {
+	files, err := engineFiles.ReadDir("crowdsec")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if enginePaths[f.Name()] == "" {
+			t.Errorf("%s is not copied into the container", f.Name())
+		}
+	}
+	if len(files) != len(enginePaths) {
+		t.Errorf("%d files for %d places", len(files), len(enginePaths))
+	}
+	if _, err := engineTar(); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestStatus(t *testing.T) {
 	c := func(name, state string) types.Container {
 		return types.Container{Names: []string{"/" + name}, State: state}
@@ -119,7 +137,8 @@ func run(ctx context.Context, cli *client.Client, name, cmd string) (string, int
 	return out.String(), info.ExitCode, err
 }
 
-// Runs the real images: TAKO_FUGU_TEST_IMAGE and TAKO_FUGU_TEST_ENGINE_IMAGE.
+// Runs the real images: TAKO_FUGU_TEST_IMAGE and TAKO_FUGU_TEST_ENGINE_IMAGE. With
+// TAKO_FUGU_TEST_OLD_ENGINE_IMAGE it also updates CrowdSec from that version, v1.8.3 or newer.
 func TestWithDocker(t *testing.T) {
 	img, engine := os.Getenv("TAKO_FUGU_TEST_IMAGE"), os.Getenv("TAKO_FUGU_TEST_ENGINE_IMAGE")
 	if img == "" || engine == "" {
@@ -190,6 +209,43 @@ func TestWithDocker(t *testing.T) {
 
 	if err := traefik.WriteDynamicConfig(dynamic, traefik.RouteConfig{ServiceName: "shop", ContainerNames: []string{"shop"}, TargetPort: 80, Domains: []string{"shop.test"}}); err != nil {
 		t.Fatal(err)
+	}
+	missing := req(1, "monitor")
+	missing.EngineImage = "docker.io/crowdsecurity/crowdsec:v0.0.0-not-there"
+	if _, err := handle(missing); err == nil || !strings.Contains(err.Error(), "could not download "+missing.EngineImage) {
+		t.Errorf("an image that is not there: %v", err)
+	}
+	for _, name := range []string{proxyName, engineName} {
+		if _, err := cli.ContainerInspect(ctx, name); !client.IsErrNotFound(err) {
+			t.Errorf("%s was installed without CrowdSec: %v", name, err)
+		}
+	}
+	if _, ok, err := m.last(); ok || err != nil {
+		t.Errorf("a failed installation counts as installed: %v", err)
+	}
+	if old := os.Getenv("TAKO_FUGU_TEST_OLD_ENGINE_IMAGE"); old != "" {
+		r := req(1, "block")
+		r.EngineImage = old
+		if _, err := handle(r); err != nil {
+			t.Fatalf("the old version: %v", err)
+		}
+		before := id(engineName)
+		if got := attack(); got != http.StatusForbidden {
+			t.Errorf("the old version answers %d", got)
+		}
+		r.EngineImage = missing.EngineImage
+		if _, err := handle(r); err == nil || id(engineName) != before {
+			t.Errorf("a failed update touched what works: %v", err)
+		}
+		if _, err := handle(req(1, "block")); err != nil {
+			t.Fatalf("the update: %v", err)
+		}
+		if id(engineName) == before {
+			t.Error("the old version still runs")
+		}
+		if got := attack(); got != http.StatusForbidden {
+			t.Errorf("after the update it answers %d", got)
+		}
 	}
 	out, err := handle(req(1, "monitor"))
 	if err != nil || out != `{"stale":["shop"]}` {
@@ -283,6 +339,9 @@ func TestWithDocker(t *testing.T) {
 	}
 	if err := m.engineReady(ctx, false); err != nil {
 		t.Errorf("the old rules are not back: %v", err)
+	}
+	if got := attack(); got != http.StatusForbidden {
+		t.Errorf("after a restart it answers %d", got)
 	}
 	if r := New(cli, m.stateDir, dynamic).Rules(); r.Error == "" || !r.CheckedAt.IsZero() {
 		t.Errorf("a new agent knows %+v", r)

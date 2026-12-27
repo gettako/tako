@@ -23,8 +23,9 @@ import (
 )
 
 const (
-	defaultFuguImage       = "ghcr.io/gettako/fugu:0.1.0"
-	defaultFuguEngineImage = "ghcr.io/gettako/fugu-crowdsec:0.1.0"
+	defaultFuguImage = "ghcr.io/gettako/fugu:0.1.0"
+	// Straight from CrowdSec, never a copy of ours. The digest is the version that was tested.
+	defaultFuguEngineImage = "docker.io/crowdsecurity/crowdsec:v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42"
 
 	// The first start downloads two images and the rules.
 	fuguApplyTimeout = 10 * time.Minute

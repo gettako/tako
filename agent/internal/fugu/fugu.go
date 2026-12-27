@@ -9,14 +9,17 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -44,6 +47,21 @@ const (
 	specLabel    = "tako.fugu.spec"
 	policyDir    = "/etc/fugu"
 )
+
+// What CrowdSec needs to work with Fugu. The image is CrowdSec's own, straight from them, and Tako
+// only copies these files into the container. fugu.yaml and many-fields.yaml come from gettako/fugu.
+//
+//go:embed crowdsec
+var engineFiles embed.FS
+
+// Where each file goes in the container.
+var enginePaths = map[string]string{
+	"fugu.yaml":        "etc/crowdsec/appsec-configs/fugu.yaml",
+	"many-fields.yaml": "etc/crowdsec/appsec-configs/many-fields.yaml",
+	"standard.yaml":    "etc/crowdsec/acquis.d/standard.yaml",
+	"strict.yaml":      "fugu/strict.yaml",
+	"start.sh":         "fugu/start.sh",
+}
 
 // How long each step may take. Variables for tests.
 var (
@@ -248,16 +266,45 @@ func (m *Manager) runEngine(ctx context.Context, req Request, key string) error 
 	if req.Strict {
 		memory = engineMemoryStrict
 	}
-	spec := container.Config{Image: req.EngineImage, Env: []string{
+	files, err := engineTar()
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(files)
+	spec := container.Config{Image: req.EngineImage, Entrypoint: []string{"/bin/bash", "/fugu/start.sh"}, Env: []string{
 		"BOUNCER_KEY_fugu=" + key,
 		fmt.Sprintf("FUGU_STRICT=%v", req.Strict),
 		// CrowdSec is written in Go and only cleans up early when it knows its limit.
 		fmt.Sprintf("GOMEMLIMIT=%dMiB", memory*78/100),
+		// Other files need a new container.
+		"FUGU_FILES=" + hex.EncodeToString(sum[:8]),
 	}}
-	if _, err := m.ensure(ctx, engineName, spec, engineVolume+":/var/lib/crowdsec/data", memory, nil); err != nil {
+	if _, err := m.ensure(ctx, engineName, spec, engineVolume+":/var/lib/crowdsec/data", memory, func() error {
+		return m.docker.CopyToContainer(ctx, engineName, "/", bytes.NewReader(files), container.CopyToContainerOptions{})
+	}); err != nil {
 		return err
 	}
 	return m.engineReady(ctx, req.Strict)
+}
+
+// engineTar holds the files of the engine at their places.
+func engineTar() ([]byte, error) {
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	for _, name := range slices.Sorted(maps.Keys(enginePaths)) {
+		raw, err := engineFiles.ReadFile("crowdsec/" + name)
+		if err != nil {
+			return nil, err
+		}
+		if err := tw.WriteHeader(&tar.Header{Name: enginePaths[name], Mode: 0o644, Size: int64(len(raw))}); err != nil {
+			return nil, err
+		}
+		if _, err := tw.Write(raw); err != nil {
+			return nil, err
+		}
+	}
+	err := tw.Close()
+	return buf.Bytes(), err
 }
 
 func (m *Manager) engineReady(ctx context.Context, strict bool) error {
@@ -384,7 +431,7 @@ func (m *Manager) ensure(ctx context.Context, name string, spec container.Config
 		},
 	}
 	// The ID, because a tag can come to mean another image.
-	raw, err := json.Marshal([]any{spec.Env, img.ID, host})
+	raw, err := json.Marshal([]any{spec.Env, spec.Entrypoint, img.ID, host})
 	if err != nil {
 		return false, err
 	}
