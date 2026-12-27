@@ -31,7 +31,11 @@ const fuguKeys = {
     [...fuguKeys.all, "events", filters] as const,
 }
 
-const pollInterval = (node?: FuguNode) => (node?.applying ? 2_000 : 30_000)
+/** Fast while something is about to change: also until a Fugu that just started has its first figures. */
+const pollInterval = (node?: FuguNode) => {
+  if (node?.applying) return 2_000
+  return node?.installed && !node.error && !node.usage.fugu ? 5_000 : 30_000
+}
 
 /** False until the server says otherwise. */
 export function useFuguInUse(): boolean {

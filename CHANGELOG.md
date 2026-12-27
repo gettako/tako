@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Enhancements and modules such as the Fugu WAF addon may be added. Tako stays focused on deployment and fleet operations: no template catalog, no ads, and no unrelated super-app features.
 
 ### Fixed
+- The page of a node shows the CPU and memory of Fugu a few seconds after it started, instead of "Unknown" for up to 30 seconds.
 - **A compose file stored in Tako finds the files of its repository.** For a Compose service with a repository that has no compose file, `build: .` and `./file` started in a folder without the source, so the build did not find the Dockerfile. They now start in the root of the repository. The next deploy moves what the stack wrote to a relative folder there, and stops the stack for that. A stored file that worked around this with `./src/...` has to drop the `src/`. (#499)
 - **A deployment that fails before it touches the running version no longer marks the service as error.** With a missing env file, a failed build or an image that could not be pulled, the old version kept answering while the console showed error, and it stayed that way when the automatic rollback failed too. Now only the deployment is shown as failed. The log no longer blames a health check that never ran. Nodes need the new agent for this. (#498)
 - The menu of the settings on a phone, and small selects in dark mode, have the same thin line as the cards and search fields around them.
