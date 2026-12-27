@@ -7,7 +7,27 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest partial pass: 2026-12-26, the fixes of #493, #496, #498 and #499
+Latest partial pass: 2026-12-27, Fugu on two real servers with
+`nightly+2169abc`: a master with 2 vCPU and 4 GB, and a worker with 1 vCPU
+and 2 GB. Each node built Fugu from its source. CrowdSec was v1.8.3.
+
+- ✅ Standard and Strict, Monitor and Block, and a skipped rule
+- ✅ Failing open and failing closed, with CrowdSec and with Fugu stopped
+- ✅ A restart of the servers, and an update over the air
+- ✅ A ban
+- ✅ Uninstalling with the data kept, and with everything deleted
+- ✅ The console, and HTTPS with a certificate from Let's Encrypt
+- ✅ Real scanners from the internet attacked the test domain. All of the
+  attacks that were seen were blocked
+- ⚠️ The node page said "Unknown" for the CPU and memory of Fugu, while
+  CrowdSec had figures. The console looked again only after 30 seconds, and
+  Fugu starts last. Fixed after this test
+- ⚠️ A new domain got its certificate only after Traefik was restarted, about
+  10 minutes later. Seen once, cause unknown
+- ⬜ Not tested: the full address of an attack, Inspect and the new pages for
+  visitors, which came after this build
+
+Previous partial pass: 2026-12-26, the fixes of #493, #496, #498 and #499
 after their merge, on the five-node production cluster updated over the air
 from `nightly+a772448` to `nightly+4243513`. A snapshot was taken first, all
 five nodes came back online on the new build, and the service count was the

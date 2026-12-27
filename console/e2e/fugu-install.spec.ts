@@ -72,3 +72,34 @@ test("a failed installation says why and can be tried again", async ({
     page.getByRole("main").getByRole("button", { name: "Install Fugu" })
   ).toBeEnabled()
 })
+
+test("the usage of Fugu shows soon after it started", async ({ page }) => {
+  await mockApi(page, { authenticated: true })
+  const crowdsec = { cpuPercent: 0.4, memoryUsedMb: 105 }
+  let asked = 0
+  await page.route("**/api/v1/nodes", (route) =>
+    route.fulfill({ json: [MOCK_NODE] })
+  )
+  await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, (route) =>
+    route.fulfill({ json: MOCK_NODE })
+  )
+  // CrowdSec starts first, so its figures are there before those of Fugu.
+  await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/fugu`, (route) =>
+    route.fulfill({
+      json: {
+        installed: true,
+        applying: false,
+        error: "",
+        usage:
+          asked++ === 0
+            ? { crowdsec }
+            : { crowdsec, fugu: { cpuPercent: 0, memoryUsedMb: 0 } },
+        rules: {},
+      },
+    })
+  )
+  await page.goto(`/nodes/${MOCK_NODE.id}?tab=fugu`)
+  await expect(page.getByText("Unknown")).toHaveCount(2)
+  await expect(page.getByText("< 1 MB")).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText("Unknown")).toHaveCount(0)
+})
