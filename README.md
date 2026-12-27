@@ -133,6 +133,16 @@ console, or [uninstall it](https://docs.gettako.dev/guides/uninstall).
 
 ## How it works
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/how-it-works/how-it-works-dark.gif" />
+    <img src="docs/assets/how-it-works/how-it-works-light.gif" width="806" alt="Animation: the agent on each node dials out to the master over mTLS, so no SSH is needed. A deploy from the console goes to node 1, which builds the app, passes the health check and switches traffic to the new container. When the master is down, visitors still reach the apps on both nodes through Traefik." />
+  </picture>
+</p>
+
+<details>
+<summary>The same flow as a diagram</summary>
+
 ```mermaid
 flowchart LR
     Operator["Operator"] -->|HTTPS| Master
@@ -144,6 +154,8 @@ flowchart LR
     A1 --> D1["Docker + Traefik"]
     A2 --> D2["Docker + Traefik"]
 ```
+
+</details>
 
 The master holds the state and the console. Each node runs its own containers
 and its own Traefik, so apps on the other nodes keep serving when the master is
