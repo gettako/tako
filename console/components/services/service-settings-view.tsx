@@ -53,6 +53,7 @@ import { SettingsSectionHeader } from "@/components/settings/settings-section-he
 import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
 import { DomainAuthDialog } from "@/components/services/domain-auth-dialog"
+import { RateLimitPanel } from "@/components/services/rate-limit-panel"
 import { MoveNodeDialog } from "@/components/services/move-node-dialog"
 import { MoveServiceDialog } from "@/components/services/move-service-dialog"
 import { PasteEnvDialog } from "@/components/services/paste-env-dialog"
@@ -1301,6 +1302,14 @@ export function ServiceSettingsView({
                 />
               )}
             </div>
+          )}
+
+          {activeSection === "domains" && !service.databaseType && (
+            <RateLimitPanel
+              key={service.id}
+              serviceId={service.id}
+              canEdit={isAdminRole(currentUser.role)}
+            />
           )}
 
           {/* Panel 3: Compute & Resources (Spec CPU & RAM per container) */}

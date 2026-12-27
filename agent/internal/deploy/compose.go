@@ -403,6 +403,11 @@ func (e *Executor) executeComposeDeploy(
 		sendLog("Routing", err.Error(), true)
 		return err
 	}
+	rateLimit, err := parseRateLimit(req.GetEnvVars())
+	if err != nil {
+		sendLog("Routing", err.Error(), true)
+		return err
+	}
 	// Per-domain compose targets (one route per target service and port).
 	if raw := strings.TrimSpace(req.GetEnvVars()["_TAKO_DOMAIN_ROUTES"]); raw != "" {
 		var routes []traefik.ComposeRoute
@@ -411,7 +416,7 @@ func (e *Executor) executeComposeDeploy(
 			return fmt.Errorf("invalid _TAKO_DOMAIN_ROUTES: %w", err)
 		}
 		maintenance := req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true"
-		if err := e.RouteCompose(finishCtx, dynamicDir, serviceName, routes, maintenance, domainAuth, nil, sendLog); err != nil {
+		if err := e.RouteCompose(finishCtx, dynamicDir, serviceName, routes, maintenance, domainAuth, rateLimit, nil, sendLog); err != nil {
 			// A target that crashed has no running container to route to: say that instead.
 			if settleErr := settle(); settleErr != nil {
 				return settleErr
@@ -441,6 +446,7 @@ func (e *Executor) executeComposeDeploy(
 			Network:         "tako-network",
 			MaintenanceMode: req.GetEnvVars()["TAKO_MAINTENANCE_MODE"] == "true",
 			Auth:            domainAuth,
+			RateLimit:       rateLimit,
 		}); err != nil {
 			sendLog("Routing", fmt.Sprintf("Domain routing failed: %v", err), true)
 			return fmt.Errorf("compose domain routing failed: %w", err)

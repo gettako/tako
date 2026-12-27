@@ -321,6 +321,7 @@ export async function mockApi(
     ["**/api/v1/services/*/metrics?*", metrics],
     ["**/api/v1/services/*/health-history", { changes: [] }],
     ["**/api/v1/services/*/backup", []],
+    ["**/api/v1/services/*/rate-limit", { average: 0, burst: 0 }],
     ["**/api/v1/deployments/queue", []],
     ["**/api/v1/fugu", { inUse: false }],
     [

@@ -44,6 +44,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Notifications | Delivery to a real Discord and Telegram channel | #179 |
 | Fugu | The figures of Fugu on the node page right after an installation. They said "Unknown" for up to 30 seconds (2026-12-27, `nightly+2169abc`); fixed after it | |
 | Fugu | The full address of an attack, and Inspect | |
+| Rate limit | On a cluster: an app, a Compose service and a preview, over HTTPS, and off again. It passed with a real Traefik on one machine (2026-12-27) | |
 | Pages | The pages for visitors on a cluster: unknown domain, first deployment, stopped, maintenance, cancelled password, and the new pages of Fugu. They passed with a real Traefik on one machine | |
 | Fugu | Real visitors in Monitor: which honest requests match a rule | |
 | Fugu | The daily rule update over several days, and 10,000 connections at once | |

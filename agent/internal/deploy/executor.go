@@ -277,6 +277,11 @@ func (e *Executor) ExecuteDeployWithCallback(
 		return err
 	}
 
+	rateLimit, err := parseRateLimit(req.GetEnvVars())
+	if err != nil {
+		return err
+	}
+
 	// Separate preview domain (sslip.io / nip.io / xip.io) from canonical/custom domains
 	var previewDomains []string
 	var canonicalDomains []string
@@ -358,6 +363,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 			Network:        "tako-network",
 			Priority:       traefik.PreviewPriority,
 			Auth:           domainAuth,
+			RateLimit:      rateLimit,
 
 			MaintenanceMode: maintenance,
 		}
@@ -366,7 +372,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 			return fmt.Errorf("failed to write preview route: %w", err)
 		}
 	}
-	if err := traefik.SyncPreviews(dynamicDir, serviceName, domainAuth, maintenance); err != nil {
+	if err := traefik.SyncPreviews(dynamicDir, serviceName, domainAuth, maintenance, rateLimit); err != nil {
 		return fmt.Errorf("updating preview routes failed: %w", err)
 	}
 
@@ -714,6 +720,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 				Network:         "tako-network",
 				MaintenanceMode: maintenance,
 				Auth:            domainAuth,
+				RateLimit:       rateLimit,
 			}
 			touched.Store(true)
 			if err := traefik.WriteDynamicConfig(dynamicDir, canonicalCfg); err != nil {
@@ -778,6 +785,19 @@ func parseDomainAuth(env map[string]string) (traefik.DomainAuth, error) {
 		return nil, fmt.Errorf("invalid _TAKO_DOMAIN_AUTH: %w", err)
 	}
 	return auth, nil
+}
+
+// parseRateLimit reads the rate limit the server sends with a deploy.
+func parseRateLimit(env map[string]string) (traefik.RateLimit, error) {
+	var limit traefik.RateLimit
+	raw := env["_TAKO_RATE_LIMIT"]
+	if raw == "" {
+		return limit, nil
+	}
+	if err := json.Unmarshal([]byte(raw), &limit); err != nil {
+		return limit, fmt.Errorf("invalid _TAKO_RATE_LIMIT: %w", err)
+	}
+	return limit, nil
 }
 
 // healthBudget is how long Docker can take to settle on healthy or unhealthy: the initial delay,

@@ -8,10 +8,12 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"net/netip"
 	"regexp"
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"time"
 )
 
 // stateHeader is set by Traefik on every request to the page, replacing what a client sent.
@@ -38,6 +40,7 @@ var states = map[string]text{
 	"deploying":      {http.StatusServiceUnavailable, "This site is being deployed", "Try again in a few minutes."},
 	"stopped":        {http.StatusServiceUnavailable, "This site has been stopped", "Its owner has switched it off."},
 	"maintenance":    {http.StatusServiceUnavailable, "This site is under maintenance", "Try again later."},
+	"rate_limited":   {http.StatusTooManyRequests, "Too many requests", "Wait a moment, then try again."},
 	"password":       {http.StatusUnauthorized, "This site needs a password", "Reload the page to enter it."},
 }
 
@@ -83,8 +86,19 @@ func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		page = states[state]
 	}
 	h := w.Header()
-	if page.status == http.StatusServiceUnavailable {
+	switch page.status {
+	case http.StatusServiceUnavailable:
 		h.Set("Retry-After", retryAfterSeconds)
+	case http.StatusTooManyRequests:
+		h.Set("Retry-After", "1")
+	}
+	// Whom the limit counted, and when: what an owner needs to find it.
+	ip, at := "", ""
+	if page.status == http.StatusTooManyRequests {
+		if addr, err := netip.ParseAddr(r.Header.Get("X-Real-Ip")); err == nil && addr.Zone() == "" {
+			ip = addr.String()
+		}
+		domain, at = "", time.Now().UTC().Format(time.RFC3339)
 	}
 	h.Set("X-Robots-Tag", "noindex, nofollow")
 	h.Set("Cache-Control", "no-store")
@@ -98,8 +112,10 @@ func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				Status int    `json:"status"`
 				State  string `json:"state"`
 				Error  string `json:"error"`
-				Domain string `json:"domain"`
-			}{page.status, state, page.title + ". " + page.hint, domain})
+				Domain string `json:"domain,omitempty"`
+				IP     string `json:"ip,omitempty"`
+				Time   string `json:"time,omitempty"`
+			}{page.status, state, page.title + ". " + page.hint, domain, ip, at})
 		}
 		return
 	}
@@ -114,6 +130,12 @@ func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rows := "<div><dt>Status</dt><dd>" + strconv.Itoa(page.status) + "</dd></div>"
 	if domain != "" {
 		rows += "<div><dt>Domain</dt><dd>" + domain + "</dd></div>"
+	}
+	if ip != "" {
+		rows += "<div><dt>Your IP</dt><dd>" + ip + "</dd></div>"
+	}
+	if at != "" {
+		rows += "<div><dt>Time</dt><dd>" + at + "</dd></div>"
 	}
 	out := pageHTML
 	if p.hideBrand.Load() {

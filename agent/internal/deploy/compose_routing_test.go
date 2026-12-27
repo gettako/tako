@@ -98,7 +98,7 @@ func TestRouteComposeAfterTheDeploy(t *testing.T) {
 	ex := &Executor{dockerCli: eng}
 	route := func(service string, port int) (string, error) {
 		// The newest container of the stack is what an unknown target falls back to.
-		err := ex.RouteCompose(context.Background(), dynDir, "league", routesFor(service, port), false, nil, []string{"tako-app-league-worker-1"}, func(string, string, bool) {})
+		err := ex.RouteCompose(context.Background(), dynDir, "league", routesFor(service, port), false, nil, traefik.RateLimit{}, []string{"tako-app-league-worker-1"}, func(string, string, bool) {})
 		files, _ := filepath.Glob(filepath.Join(dynDir, "*.yml"))
 		if len(files) != 1 {
 			t.Fatalf("route files = %v", files)

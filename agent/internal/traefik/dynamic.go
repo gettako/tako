@@ -117,7 +117,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 					b.WriteString("      priority: 100\n")
 					b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
 					b.WriteString(fmt.Sprintf("      service: %s\n", fugu.target(p.service)))
-					writeMiddlewares(&b, fugu.middlewares(p.service, r.middlewares))
+					writeMiddlewares(&b, cfg.RateLimit.middlewares(configName, fugu.middlewares(p.service, r.middlewares)))
 				}
 			}
 		}
@@ -144,7 +144,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 				b.WriteString("      entryPoints:\n        - web\n")
 				b.WriteString(fmt.Sprintf("      priority: %d\n", priority))
 				b.WriteString(fmt.Sprintf("      service: %s\n", fugu.target(p.service)))
-				writeMiddlewares(&b, fugu.middlewares(p.service, r.middlewares))
+				writeMiddlewares(&b, cfg.RateLimit.middlewares(configName, fugu.middlewares(p.service, r.middlewares)))
 			}
 		}
 	}
@@ -182,7 +182,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 					b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
 				}
 				b.WriteString(fmt.Sprintf("      service: %s\n", fugu.target(service)))
-				writeMiddlewares(&b, fugu.middlewares(service, r.middlewares))
+				writeMiddlewares(&b, cfg.RateLimit.middlewares(configName, fugu.middlewares(service, r.middlewares)))
 			}
 		}
 		if pr.EnableTLS && cfg.EnableTLS && !IsWildcardDomain(host) {
@@ -195,7 +195,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 	}
 
 	// Middleware definitions (must be after all routers)
-	if needsRedirect || pathMiddlewares.Len() > 0 || auth.yaml.Len() > 0 || fugu.on || cfg.MaintenanceMode {
+	if needsRedirect || pathMiddlewares.Len() > 0 || auth.yaml.Len() > 0 || fugu.on || cfg.MaintenanceMode || cfg.RateLimit.on() {
 		b.WriteString("  middlewares:\n")
 		if needsRedirect {
 			b.WriteString(fmt.Sprintf("    %s-redirect-ssl:\n", configName))
@@ -203,6 +203,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		}
 		b.WriteString(auth.yaml.String())
 		auth.writeAsk(&b)
+		cfg.RateLimit.write(&b, configName)
 		if cfg.MaintenanceMode {
 			b.WriteString(fmt.Sprintf("    %s_maintenance:\n      headers:\n        customRequestHeaders:\n          %s: maintenance\n", configName, PlaceholderStateHeader))
 		}
@@ -214,7 +215,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 
 	// Service backend — MUST use the actual Docker container hostname
 	b.WriteString("  services:\n")
-	if auth.asks {
+	if auth.asks || cfg.RateLimit.on() {
 		b.WriteString(fmt.Sprintf("    %s_page:\n      loadBalancer:\n        servers:\n%s", configName, pageServer()))
 	}
 	// Only the service's own port, the first one, is known to answer its health check.
