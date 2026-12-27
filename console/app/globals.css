@@ -50,7 +50,7 @@
 }
 
 /* One background per theme: white, and the Night page of the brand (tokens/colors.css in
-   gettako/tako-brand). A thin line separates things. The one tint marks what is selected or pointed at.
+   tako/ of gettako/brand). A thin line separates things. The one tint marks what is selected or pointed at.
    A card stands like the arch of the mark, round at the top and close to square at its feet. */
 :root {
   --tk-page: #ffffff;

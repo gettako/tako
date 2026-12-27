@@ -205,7 +205,7 @@ components:
 
 ## Overview
 
-The console follows the Tako brand (gettako/tako-brand). Each theme has one background: the sidebar, the page and the cards share it, and a thin line sets them apart. One tint marks what is selected or pointed at. The logo is the strongest color on the screen.
+The console follows the Tako brand (tako/ in gettako/brand). Each theme has one background: the sidebar, the page and the cards share it, and a thin line sets them apart. One tint marks what is selected or pointed at. The logo is the strongest color on the screen.
 
 A card stands like the arch of the mark, round at the top and close to square at its feet. In the navigation a rust line branches from the title of a group to the open page, like an arm of the mark.
 
