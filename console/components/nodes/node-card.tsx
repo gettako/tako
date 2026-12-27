@@ -85,7 +85,6 @@ export function NodeCard({ node, actions, updating }: NodeCardProps) {
               >
                 {node.name}
               </Link>
-              <NodeFuguShield state={node.fugu} />
               <NodeRoleBadge role={node.role} />
               <NodeIngressBadge status={node.ingressStatus} />
               <NodeDrainBadge node={node} />
@@ -108,14 +107,17 @@ export function NodeCard({ node, actions, updating }: NodeCardProps) {
           </div>
         </div>
 
-        {actions && (
-          <NodeActionsMenu
-            {...actions}
-            node={node}
-            busy={busy}
-            onUpdate={() => void handleUpdate()}
-          />
-        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <NodeFuguShield state={node.fugu} />
+          {actions && (
+            <NodeActionsMenu
+              {...actions}
+              node={node}
+              busy={busy}
+              onUpdate={() => void handleUpdate()}
+            />
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">

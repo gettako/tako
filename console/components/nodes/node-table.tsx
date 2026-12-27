@@ -67,6 +67,13 @@ export function NodeTable({
     }
   }
 
+  const hasFugu = nodes.some((node) => node.fugu)
+  // With the WAF column there is no room for this one on a laptop: it would push the actions out.
+  const containersClass = cn(
+    "hidden px-2.5 py-3",
+    hasFugu ? "2xl:table-cell" : "lg:table-cell"
+  )
+
   return (
     <div className="tk-enter overflow-x-auto border border-border bg-card">
       <table className="w-full text-left text-xs whitespace-nowrap">
@@ -75,12 +82,13 @@ export function NodeTable({
             <th className="px-2.5 py-3">Node</th>
             <th className="hidden px-2.5 py-3 lg:table-cell">Role</th>
             <th className="px-2.5 py-3">Status</th>
+            {hasFugu && <th className="px-2.5 py-3">WAF</th>}
             <th className="hidden px-2.5 py-3 md:table-cell">IP Address</th>
             <th className="hidden px-2.5 py-3 lg:table-cell">Agent</th>
             <th className="px-2.5 py-3">CPU</th>
             <th className="hidden px-2.5 py-3 sm:table-cell">Memory</th>
             <th className="hidden px-2.5 py-3 md:table-cell">Disk</th>
-            <th className="hidden px-2.5 py-3 lg:table-cell">Containers</th>
+            <th className={containersClass}>Containers</th>
             {actions && <th className="px-2.5 py-3">Actions</th>}
           </tr>
         </thead>
@@ -99,15 +107,12 @@ export function NodeTable({
                       <OsIcon os={node.os} className="size-3.5" />
                     </div>
                     <div>
-                      <div className="flex items-center gap-1.5">
-                        <Link
-                          href={`/nodes/${node.id}`}
-                          className="font-semibold text-foreground transition-colors hover:text-primary hover:underline"
-                        >
-                          {node.name}
-                        </Link>
-                        <NodeFuguShield state={node.fugu} />
-                      </div>
+                      <Link
+                        href={`/nodes/${node.id}`}
+                        className="font-semibold text-foreground transition-colors hover:text-primary hover:underline"
+                      >
+                        {node.name}
+                      </Link>
                       {loc.display && (
                         <div className="font-mono text-xs text-muted-foreground">
                           {loc.display}
@@ -136,6 +141,21 @@ export function NodeTable({
                     <span className="capitalize">{node.status}</span>
                   </div>
                 </td>
+
+                {hasFugu && (
+                  <td className="px-2.5 py-3">
+                    {node.fugu ? (
+                      <NodeFuguShield state={node.fugu} />
+                    ) : (
+                      <span
+                        className="text-muted-foreground"
+                        title="Fugu WAF is not installed"
+                      >
+                        -
+                      </span>
+                    )}
+                  </td>
+                )}
 
                 <td
                   className="hidden px-2.5 py-3 font-mono text-muted-foreground md:table-cell"
@@ -260,7 +280,9 @@ export function NodeTable({
                   </div>
                 </td>
 
-                <td className="hidden px-2.5 py-3 font-mono text-foreground lg:table-cell">
+                <td
+                  className={cn(containersClass, "font-mono text-foreground")}
+                >
                   {node.servicesCount}
                 </td>
 
