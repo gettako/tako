@@ -880,6 +880,32 @@ paths:
                   $ref: '#/components/schemas/TraefikAccessLogEntry'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/nodes/{id}/fugu/usage:
+    get:
+      summary: Get what Fugu used on a node in the last day
+      description: Experimental. One point for every five minutes, with the highest figures in that time. Oldest first. They are kept in memory, so they start again when the server restarts.
+      operationId: getNodeFuguUsage
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FuguUsagePoint'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/nodes/{id}/fugu:
     get:
       summary: Get how Fugu does on a node
@@ -7866,6 +7892,21 @@ components:
           description: 100 is one core.
         memoryUsedMb:
           type: integer
+    FuguUsagePoint:
+      type: object
+      required:
+      - at
+      - fugu
+      - crowdsec
+      properties:
+        at:
+          type: string
+          format: date-time
+          description: The start of the five minutes
+        fugu:
+          $ref: '#/components/schemas/FuguUsage'
+        crowdsec:
+          $ref: '#/components/schemas/FuguUsage'
     FuguNode:
       type: object
       required:

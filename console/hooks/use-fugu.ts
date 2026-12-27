@@ -16,6 +16,7 @@ import {
   getFuguEvents,
   getFuguHours,
   getNodeFugu,
+  getNodeFuguUsage,
   getServiceFugu,
   installNodeFugu,
   removeNodeFugu,
@@ -56,6 +57,14 @@ export function useNodeFugu(nodeId: string) {
     queryKey: fuguKeys.node(nodeId),
     queryFn: () => getNodeFugu(nodeId),
     refetchInterval: ({ state }) => pollInterval(state.data),
+  })
+}
+
+export function useNodeFuguUsage(nodeId: string) {
+  return useQuery({
+    queryKey: [...fuguKeys.node(nodeId), "usage"],
+    queryFn: () => getNodeFuguUsage(nodeId),
+    refetchInterval: 60_000,
   })
 }
 

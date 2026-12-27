@@ -44,6 +44,14 @@ func handleGetNodeFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
+func handleGetNodeFuguUsage(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if node, ok := fuguNode(w, r, orch); ok {
+			RespondJSON(w, http.StatusOK, orch.FuguUsageHistory(node.ID))
+		}
+	}
+}
+
 func handleInstallNodeFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		node, ok := fuguNode(w, r, orch)
