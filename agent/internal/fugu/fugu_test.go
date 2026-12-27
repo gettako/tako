@@ -210,14 +210,17 @@ func TestWithDocker(t *testing.T) {
 	if err := traefik.WriteDynamicConfig(dynamic, traefik.RouteConfig{ServiceName: "shop", ContainerNames: []string{"shop"}, TargetPort: 80, Domains: []string{"shop.test"}}); err != nil {
 		t.Fatal(err)
 	}
-	missing := req(1, "monitor")
-	missing.EngineImage = "docker.io/crowdsecurity/crowdsec:v0.0.0-not-there"
-	if _, err := handle(missing); err == nil || !strings.Contains(err.Error(), "could not download "+missing.EngineImage) {
-		t.Errorf("an image that is not there: %v", err)
-	}
-	for _, name := range []string{proxyName, engineName} {
-		if _, err := cli.ContainerInspect(ctx, name); !client.IsErrNotFound(err) {
-			t.Errorf("%s was installed without CrowdSec: %v", name, err)
+	const missing = "docker.io/crowdsecurity/crowdsec:v0.0.0-not-there"
+	noEngine, noProxy := req(1, "monitor"), req(1, "monitor")
+	noEngine.EngineImage, noProxy.Image = missing, missing
+	for _, r := range []Request{noEngine, noProxy} {
+		if _, err := handle(r); err == nil || !strings.Contains(err.Error(), "could not download "+missing) {
+			t.Errorf("an image that is not there: %v", err)
+		}
+		for _, name := range []string{proxyName, engineName} {
+			if _, err := cli.ContainerInspect(ctx, name); !client.IsErrNotFound(err) {
+				t.Errorf("%s was installed without the other: %v", name, err)
+			}
 		}
 	}
 	if _, ok, err := m.last(); ok || err != nil {
@@ -233,7 +236,7 @@ func TestWithDocker(t *testing.T) {
 		if got := attack(); got != http.StatusForbidden {
 			t.Errorf("the old version answers %d", got)
 		}
-		r.EngineImage = missing.EngineImage
+		r.EngineImage = missing
 		if _, err := handle(r); err == nil || id(engineName) != before {
 			t.Errorf("a failed update touched what works: %v", err)
 		}
