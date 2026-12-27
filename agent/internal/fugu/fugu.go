@@ -409,7 +409,14 @@ func (m *Manager) takeOver(ctx context.Context) error {
 	if err := m.docker.ContainerStop(ctx, formerEngine, container.StopOptions{}); err != nil {
 		return err
 	}
-	return m.discard(ctx, formerEngine)
+	if err := m.discard(ctx, formerEngine); err != nil {
+		return err
+	}
+	// Only the first time after an update from such an installation.
+	if err := m.docker.VolumeRemove(ctx, engineVolume, false); err != nil && !client.IsErrNotFound(err) {
+		return err
+	}
+	return nil
 }
 
 // engineTar holds the files of the engine at their places.

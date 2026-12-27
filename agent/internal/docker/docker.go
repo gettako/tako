@@ -90,11 +90,11 @@ func (c *Client) Events(ctx context.Context) (<-chan events.Message, <-chan erro
 // isTakoSystemContainer reports whether name is one of Tako's own platform infrastructure
 // containers (such as the Traefik ingress proxy).
 func isTakoSystemContainer(name string) bool {
-	switch strings.TrimPrefix(name, "/") {
-	case "tako-traefik", "tako-server", "tako-console", "tako-agent", "tako-fugu", "tako-fugu-crowdsec", "tako-pro":
+	switch name = strings.TrimPrefix(name, "/"); name {
+	case "tako-traefik", "tako-server", "tako-console", "tako-agent":
 		return true
 	default:
-		return false
+		return fugu.Owns(name)
 	}
 }
 
