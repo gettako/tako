@@ -147,6 +147,13 @@ func (m *Manager) apply(ctx context.Context, req Request) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Both before anything starts, so a failed download changes nothing.
+	if err := m.pull(ctx, req.EngineImage); err != nil {
+		return nil, fmt.Errorf("CrowdSec: %w", err)
+	}
+	if err := m.pull(ctx, req.Image); err != nil {
+		return nil, fmt.Errorf("Fugu: %w", err)
+	}
 	if err := m.runEngine(ctx, req, key); err != nil {
 		return nil, fmt.Errorf("CrowdSec: %w", err)
 	}

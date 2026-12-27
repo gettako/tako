@@ -906,7 +906,7 @@ paths:
           $ref: '#/components/responses/NotFoundError'
     post:
       summary: Install Fugu on a node
-      description: Experimental. Starts Fugu and its CrowdSec engine in the background; `applying` is true until that is done. Services go through Fugu once their own mode is not `off`. Requires admin.
+      description: Experimental. Starts Fugu and its CrowdSec engine in the background; `applying` is true until that is done. If the first start fails, it is removed again and `error` says why. Services go through Fugu once their own mode is not `off`. Requires admin.
       operationId: installNodeFugu
       tags:
       - Nodes
@@ -7758,7 +7758,7 @@ components:
           description: Whether the node is changing to what is stored.
         error:
           type: string
-          description: What is wrong now, empty while everything works.
+          description: What is wrong now, or why the installation failed. Empty while everything works.
         usage:
           type: object
           description: What the containers use now, by `fugu` and `crowdsec`. One without a recent sample is missing.

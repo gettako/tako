@@ -136,7 +136,7 @@ type FuguNode struct {
 	Installed bool `json:"installed"`
 	// Applying is true while the node changes to what is stored here.
 	Applying bool `json:"applying"`
-	// Error is what is wrong now, empty while everything works.
+	// Error is what is wrong now, or why the installation failed. Empty while everything works.
 	Error string `json:"error"`
 	// Usage is what the containers use now, by "fugu" and "crowdsec". One without a recent sample is
 	// missing.
@@ -165,6 +165,9 @@ func (o *Orchestrator) FuguNode(ctx context.Context, nodeID string) (FuguNode, e
 	var applied, status, engine string
 	err := o.db.QueryRowContext(ctx, "SELECT error, status, engine_down FROM node_fugu WHERE node_id = ?", nodeID).Scan(&applied, &status, &engine)
 	if errors.Is(err, sql.ErrNoRows) {
+		if failed := o.fuguSync(nodeID).failed.Load(); failed != nil {
+			n.Error = "Fugu was not installed: " + *failed
+		}
 		return n, nil
 	}
 	if err != nil {
@@ -193,13 +196,45 @@ func (o *Orchestrator) FuguNode(ctx context.Context, nodeID string) (FuguNode, e
 	return n, nil
 }
 
-// InstallFugu notes that a node runs Fugu, and starts it there in the background.
+// InstallFugu notes that a node runs Fugu, and starts it there in the background. FuguNode tells how
+// it went.
 func (o *Orchestrator) InstallFugu(ctx context.Context, nodeID string) error {
-	if _, err := o.db.ExecContext(ctx, "INSERT OR IGNORE INTO node_fugu (node_id) VALUES (?)", nodeID); err != nil {
+	res, err := o.db.ExecContext(ctx, "INSERT OR IGNORE INTO node_fugu (node_id) VALUES (?)", nodeID)
+	if err != nil {
 		return err
 	}
-	o.RequestFuguSync(nodeID)
+	if added, err := res.RowsAffected(); err != nil || added == 0 {
+		o.RequestFuguSync(nodeID)
+		return err
+	}
+	s := o.fuguSync(nodeID)
+	s.failed.Store(nil)
+	s.running.Add(1)
+	go func() {
+		defer s.running.Add(-1)
+		if err := o.firstFuguSync(context.Background(), nodeID); err != nil {
+			log.Printf("[orchestrator] could not install Fugu on %s: %v", nodeID, err)
+		}
+	}()
 	return nil
+}
+
+// firstFuguSync takes everything back when it fails. A node that cannot do that keeps what it has,
+// and is tried again.
+func (o *Orchestrator) firstFuguSync(ctx context.Context, nodeID string) error {
+	s := o.fuguSync(nodeID)
+	defer s.start()()
+	err := o.syncFuguLocked(ctx, nodeID, true)
+	if err == nil {
+		return nil
+	}
+	why := err.Error()
+	s.failed.Store(&why)
+	if back := o.removeFuguLocked(ctx, nodeID, false); back != nil {
+		s.failed.Store(nil)
+		return fmt.Errorf("%w, and it could not be taken back: %w", err, back)
+	}
+	return err
 }
 
 // RemoveFugu leads every route of the node past Fugu, and then removes it and CrowdSec. Unless
@@ -211,6 +246,10 @@ func (o *Orchestrator) RemoveFugu(ctx context.Context, nodeID string, purge bool
 			o.RequestFuguSync(nodeID) // some routes may be past Fugu already
 		}
 	}()
+	return o.removeFuguLocked(ctx, nodeID, purge)
+}
+
+func (o *Orchestrator) removeFuguLocked(ctx context.Context, nodeID string, purge bool) (err error) {
 	req := newFuguRequest()
 	req.Remove, req.Purge = true, purge
 	var stale []string
@@ -294,6 +333,7 @@ type fuguSync struct {
 	worked  atomic.Int64 // the end of the last change that worked, in Unix milliseconds
 	usage   atomic.Pointer[map[string]FuguUsage]
 	rules   atomic.Pointer[FuguRules]
+	failed  atomic.Pointer[string] // why the installation was taken back
 }
 
 func (o *Orchestrator) fuguSync(nodeID string) *fuguSync {
@@ -327,6 +367,10 @@ func (o *Orchestrator) RequestFuguSync(nodeID string) {
 // this policy before, and returns what came of that.
 func (o *Orchestrator) syncFugu(ctx context.Context, nodeID string, force bool) error {
 	defer o.fuguSync(nodeID).start()()
+	return o.syncFuguLocked(ctx, nodeID, force)
+}
+
+func (o *Orchestrator) syncFuguLocked(ctx context.Context, nodeID string, force bool) error {
 	var stored, before string
 	req := newFuguRequest()
 	err := o.db.QueryRowContext(ctx, "SELECT revision, policy, error FROM node_fugu WHERE node_id = ?", nodeID).Scan(&req.Revision, &stored, &before)
