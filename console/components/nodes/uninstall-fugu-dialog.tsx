@@ -29,8 +29,8 @@ export function UninstallFuguDialog({
     <UninstallDialog
       title={`Uninstall Fugu from ${nodeName}?`}
       description="This also uninstalls CrowdSec. The services stay online, but their requests are no longer checked."
-      keep="A later installation continues with the settings of each service, the caught requests and the CrowdSec data."
-      purge="Also deletes the Fugu settings and caught requests of all services on this node, the CrowdSec data and both images. This cannot be undone."
+      keep="A later installation continues with the settings of each service and the caught requests. Services in Block mode block attacks again at once."
+      purge="Also deletes the Fugu settings and caught requests of all services on this node, and both images. This cannot be undone."
       onConfirm={onConfirm}
       onClose={onClose}
     />

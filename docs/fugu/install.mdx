@@ -91,7 +91,11 @@ Open the **Fugu** tab of the node and choose **Uninstall Fugu**. This also
 uninstalls CrowdSec. Your services stay online, but their requests are no
 longer checked.
 
+This can take a minute, also when you close the page. Until the tab says **Not
+installed**, requests are still checked and bans hold. Bans end with it and do
+not come back with a new installation.
+
 | Option                     | What happens                                                                                                                            |
 | :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| **Keep settings and data** | Installing Fugu again brings back the settings of each service                                                                          |
-| **Delete everything**      | Also deletes the settings and caught requests of all services on the node, the CrowdSec data and both images. This cannot be undone |
+| **Keep settings and data** | Installing Fugu again brings back the settings of each service, so those in Block mode block attacks again at once                       |
+| **Delete everything**      | Also deletes the settings and caught requests of all services on the node, and both images. This cannot be undone                   |

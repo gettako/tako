@@ -59,8 +59,20 @@ out from the service for a time you choose. This is off at first.
 - **Behind a CDN such as Cloudflare, leave it on Never,** or tell Tako the
   addresses of the CDN first, see [Reference](/fugu/reference#behind-a-cdn).
 - An IPv6 address is banned with its whole `/64` network.
-- Changing the choice ends all current bans of the service. So does a restart
-  of Fugu.
+- Changing the choice or the mode ends all current bans of the service. So does
+  a restart of Fugu, and uninstalling it.
+
+The **Fugu** tab of the service lists the banned addresses and the time each
+has left. A banned visitor gets `403` for every page, with the title "Your
+address is blocked for now". The page of a single blocked request says "This
+request was blocked" instead.
+
+## While a change is applied
+
+Between Standard and Strict, another CrowdSec container takes over. The old one
+checks requests until the new one is ready, which can take a minute or two. Both
+use memory during that time. Changes you save meanwhile wait and are applied
+together.
 
 ## Addresses that are never checked
 
