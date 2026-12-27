@@ -83,8 +83,10 @@ const (
 type Request struct {
 	Remove bool `json:"remove,omitempty"`
 	// Purge also removes the volumes, the images and what is kept beside them.
-	Purge       bool   `json:"purge,omitempty"`
-	Image       string `json:"image"`
+	Purge bool   `json:"purge,omitempty"`
+	Image string `json:"image"`
+	// Source is the Git repository to build Image from. Without it, Image is downloaded.
+	Source      string `json:"source,omitempty"`
 	EngineImage string `json:"engineImage"`
 	// Strict adds the engine's second listener, which needs more memory.
 	Strict   bool   `json:"strict"`
@@ -110,6 +112,7 @@ type Manager struct {
 	mu         sync.Mutex
 	log        logQueue
 	rules      atomic.Pointer[Rules]
+	buildTried time.Time // only for Update
 }
 
 func New(docker *client.Client, stateDir, dynamicDir string) *Manager {
@@ -147,11 +150,11 @@ func (m *Manager) apply(ctx context.Context, req Request) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Both before anything starts, so a failed download changes nothing.
+	// Both before anything starts, so a failure here changes nothing.
 	if err := m.pull(ctx, req.EngineImage); err != nil {
 		return nil, fmt.Errorf("CrowdSec: %w", err)
 	}
-	if err := m.pull(ctx, req.Image); err != nil {
+	if err := m.image(ctx, req); err != nil {
 		return nil, fmt.Errorf("Fugu: %w", err)
 	}
 	if err := m.runEngine(ctx, req, key); err != nil {
@@ -230,6 +233,11 @@ func (m *Manager) remove(ctx context.Context, req Request) ([]string, error) {
 	}
 	for _, name := range []string{proxyName, engineName} {
 		if err := m.docker.ContainerRemove(ctx, name, container.RemoveOptions{Force: true, RemoveVolumes: true}); err != nil && !client.IsErrNotFound(err) {
+			return nil, err
+		}
+	}
+	if req.Source != "" { // so that the next installation builds the newest
+		if _, err := m.docker.ImageRemove(ctx, req.Image, image.RemoveOptions{PruneChildren: true}); err != nil && !client.IsErrNotFound(err) && !errdefs.IsConflict(err) {
 			return nil, err
 		}
 	}
@@ -492,8 +500,15 @@ func (m *Manager) pull(ctx context.Context, ref string) error {
 		return fmt.Errorf("could not download %s: %w", ref, err)
 	}
 	defer rc.Close()
-	// A failure in the middle is only told in the stream.
-	dec := json.NewDecoder(rc)
+	if err := streamError(rc); err != nil {
+		return fmt.Errorf("could not download %s: %w", ref, err)
+	}
+	return nil
+}
+
+// streamError reads what Docker says to the end. A failure in the middle is only told in there.
+func streamError(r io.Reader) error {
+	dec := json.NewDecoder(r)
 	for {
 		var msg struct{ Error string }
 		if err := dec.Decode(&msg); errors.Is(err, io.EOF) {
@@ -502,7 +517,7 @@ func (m *Manager) pull(ctx context.Context, ref string) error {
 			return err
 		}
 		if msg.Error != "" {
-			return fmt.Errorf("could not download %s: %s", ref, msg.Error)
+			return errors.New(msg.Error)
 		}
 	}
 }
