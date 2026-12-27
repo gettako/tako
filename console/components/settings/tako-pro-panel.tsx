@@ -13,19 +13,19 @@ import { Label } from "@/components/ui/label"
 import { LoadError } from "@/components/ui/load-error"
 import { Textarea } from "@/components/ui/textarea"
 import {
-  useActivateFuguPro,
-  useFuguPro,
-  useRemoveFuguPro,
-  useSaveFuguProSettings,
+  useActivateTakoPro,
+  useTakoPro,
+  useRemoveTakoPro,
+  useSaveTakoProSettings,
   useUpdateFuguLicenceList,
-} from "@/hooks/use-fugu-pro"
+} from "@/hooks/use-tako-pro"
 import { usePlatformData } from "@/context/platform-data-context"
 import { formatRelativeTime } from "@/lib/adapters"
 import { copyToClipboard } from "@/lib/clipboard"
-import { describeLicence, describeNodes } from "@/lib/fugu-pro"
+import { describeLicence, describeNodes } from "@/lib/tako-pro"
 import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
-import type { FuguPro, FuguProStatus } from "@/services/fugu-pro.service"
+import type { TakoPro, TakoProStatus } from "@/services/tako-pro.service"
 
 const FEATURES = [
   "A weekly and monthly PDF report for each project, with your own name on it",
@@ -36,9 +36,9 @@ const FEATURES = [
 ]
 
 export function TakoProPanel() {
-  const query = useFuguPro()
-  const activate = useActivateFuguPro()
-  const remove = useRemoveFuguPro()
+  const query = useTakoPro()
+  const activate = useActivateTakoPro()
+  const remove = useRemoveTakoPro()
   const isAdmin = isAdminRole(usePlatformData().currentUser.role)
   const [uninstalling, setUninstalling] = React.useState(false)
   const [asking, setAsking] = React.useState(false)
@@ -176,8 +176,8 @@ function Licence({
   activate,
   starting,
 }: {
-  pro: FuguPro
-  activate: ReturnType<typeof useActivateFuguPro>
+  pro: TakoPro
+  activate: ReturnType<typeof useActivateTakoPro>
   starting: boolean
 }) {
   const [text, setText] = React.useState("")
@@ -299,8 +299,8 @@ function Licence({
   )
 }
 
-function Settings({ status }: { status: FuguProStatus }) {
-  const save = useSaveFuguProSettings()
+function Settings({ status }: { status: TakoProStatus }) {
+  const save = useSaveTakoProSettings()
   const list = useUpdateFuguLicenceList()
   const [name, setName] = React.useState(status.reportName)
   const [weekly, setWeekly] = React.useState(!status.weeklyOff)

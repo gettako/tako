@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { LICENCE_EMAIL, trialRequestUrl } from "@/lib/fugu-pro"
+import { LICENCE_EMAIL, trialRequestUrl } from "@/lib/tako-pro"
 import { cn } from "@/lib/utils"
 
 /** Tako sends nothing itself: the person reads and sends the email. */

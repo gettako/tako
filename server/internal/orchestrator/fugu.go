@@ -645,7 +645,7 @@ func (o *Orchestrator) takeFuguUsage(nodeID string, all []*takov1.ContainerTelem
 	return rest
 }
 
-var fuguContainers = map[string]string{"tako-fugu": "fugu", "tako-fugu-crowdsec": "crowdsec", fuguProName: ""}
+var fuguContainers = map[string]string{"tako-fugu": "fugu", "tako-fugu-crowdsec": "crowdsec", takoProName: ""}
 
 // fuguLine is a line of Fugu's log.
 type fuguLine struct {

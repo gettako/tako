@@ -2423,7 +2423,7 @@ paths:
     get:
       summary: Get how Tako Pro is doing
       description: Experimental. Tako Pro is an optional program beside the master. The protection never depends on it.
-      operationId: getFuguPro
+      operationId: getTakoPro
       tags:
       - Services
       responses:
@@ -2432,13 +2432,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FuguPro'
+                $ref: '#/components/schemas/TakoPro'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
     post:
       summary: Install Tako Pro beside the master
       description: Experimental. For administrators. It starts in the background.
-      operationId: installFuguPro
+      operationId: installTakoPro
       tags:
       - Services
       responses:
@@ -2447,7 +2447,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FuguPro'
+                $ref: '#/components/schemas/TakoPro'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '403':
@@ -2455,7 +2455,7 @@ paths:
     delete:
       summary: Remove Tako Pro
       description: Experimental. For administrators. The licence and the statistics stay, unless `purge` is true.
-      operationId: removeFuguPro
+      operationId: removeTakoPro
       tags:
       - Services
       parameters:
@@ -2469,7 +2469,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FuguPro'
+                $ref: '#/components/schemas/TakoPro'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '403':
@@ -2478,7 +2478,7 @@ paths:
     get:
       summary: Read from Tako Pro
       description: Experimental. The master passes the request on, so what is behind it belongs to Tako Pro and can change with it.
-      operationId: readFuguPro
+      operationId: readTakoPro
       tags:
       - Services
       parameters:
@@ -2506,7 +2506,7 @@ paths:
     post:
       summary: Send to Tako Pro
       description: Experimental. For administrators.
-      operationId: sendToFuguPro
+      operationId: sendToTakoPro
       tags:
       - Services
       parameters:
@@ -2542,7 +2542,7 @@ paths:
     put:
       summary: Change something in Tako Pro
       description: Experimental. For administrators.
-      operationId: changeFuguPro
+      operationId: changeTakoPro
       tags:
       - Services
       parameters:
@@ -7763,7 +7763,7 @@ components:
       properties:
         inUse:
           type: boolean
-    FuguPro:
+    TakoPro:
       type: object
       required:
       - available

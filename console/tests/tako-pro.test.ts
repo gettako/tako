@@ -6,10 +6,10 @@ import {
   describeNodes,
   describePeriod,
   trialRequestUrl,
-} from "@/lib/fugu-pro"
-import { fuguReportUrl, type FuguProStatus } from "@/services/fugu-pro.service"
+} from "@/lib/tako-pro"
+import { fuguReportUrl, type TakoProStatus } from "@/services/tako-pro.service"
 
-const status: FuguProStatus = {
+const status: TakoProStatus = {
   phase: "active",
   pro: true,
   plan: "pro",
@@ -34,7 +34,7 @@ describe("a trial request", () => {
 })
 
 describe("a licence", () => {
-  const at = (day: string, change: Partial<FuguProStatus> = {}) =>
+  const at = (day: string, change: Partial<TakoProStatus> = {}) =>
     describeLicence({ ...status, ...change }, new Date(day))
 
   it("says what holds today", () => {

@@ -15,11 +15,11 @@ import (
 )
 
 // ProActionPrefix identifies the ContainerAction that carries a ProRequest.
-const ProActionPrefix = "fugu-pro:"
+const ProActionPrefix = "tako-pro:"
 
 const (
-	proName   = "tako-fugu-pro"
-	proVolume = "tako-fugu-pro"
+	proName   = "tako-pro"
+	proVolume = "tako-pro"
 	proStart  = 30 * time.Second
 	proMemory = 512 // MB
 )
@@ -39,14 +39,14 @@ type ProRequest struct {
 func (m *Manager) HandlePro(ctx context.Context, payload string) error {
 	var req ProRequest
 	if err := json.Unmarshal([]byte(payload), &req); err != nil {
-		return errors.New("invalid fugu pro payload")
+		return errors.New("invalid tako pro payload")
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if req.Remove {
 		return m.removePro(ctx, req)
 	}
-	spec := container.Config{Image: req.Image, Env: []string{"FUGU_PRO_TOKEN=" + req.Token}}
+	spec := container.Config{Image: req.Image, Env: []string{"TAKO_PRO_TOKEN=" + req.Token}}
 	if _, err := m.ensure(ctx, proName, spec, proVolume+":/data", proMemory, nil); err != nil {
 		return err
 	}

@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useSkipRules } from "@/hooks/use-fugu"
-import { useFuguPro } from "@/hooks/use-fugu-pro"
+import { useTakoPro } from "@/hooks/use-tako-pro"
 
 /**
  * Lets honest requests through, by switching rules off for a path. With Tako Pro it does so for
@@ -41,7 +41,7 @@ export function SkipRuleDialog({
   const [others, setOthers] = React.useState<string[]>([])
   const pathId = React.useId()
   const save = useSkipRules()
-  const isPro = useFuguPro().data?.status?.pro
+  const isPro = useTakoPro().data?.status?.pro
   const services = usePlatformData().services.filter(
     (s) => isPro && !s.databaseType && s.id !== serviceId
   )

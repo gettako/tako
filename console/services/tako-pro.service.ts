@@ -1,6 +1,6 @@
 import { API_BASE, apiDelete, apiGet, apiPost, apiPut } from "@/lib/api"
 
-export type FuguProPhase =
+export type TakoProPhase =
   | "none"
   | "active"
   | "grace"
@@ -8,7 +8,7 @@ export type FuguProPhase =
   | "revoked"
   | "invalid"
 
-export interface FuguProSettings {
+export interface TakoProSettings {
   /** Stands above each report, such as the name of an agency. */
   reportName: string
   weeklyOff: boolean
@@ -16,8 +16,8 @@ export interface FuguProSettings {
   listOff: boolean
 }
 
-export interface FuguProStatus extends FuguProSettings {
-  phase: FuguProPhase
+export interface TakoProStatus extends TakoProSettings {
+  phase: TakoProPhase
   pro: boolean
   licenseId?: string
   plan?: string
@@ -34,7 +34,7 @@ export interface FuguProStatus extends FuguProSettings {
   listError?: string
 }
 
-export interface FuguPro {
+export interface TakoPro {
   /** Whether there is an image to install. */
   available: boolean
   installed: boolean
@@ -42,7 +42,7 @@ export interface FuguPro {
   error: string
   installationId: string
   /** Its own report, missing until the first one. */
-  status?: FuguProStatus
+  status?: TakoProStatus
 }
 
 /** A place of a service where rules seem to match honest visitors. */
@@ -89,47 +89,47 @@ export interface FuguReports {
 
 const PATH = "/fugu/pro"
 
-export const getFuguPro = () => apiGet<FuguPro>(PATH)
-export const installFuguPro = () => apiPost<FuguPro>(PATH)
+export const getTakoPro = () => apiGet<TakoPro>(PATH)
+export const installTakoPro = () => apiPost<TakoPro>(PATH)
 
 /** `purge` also deletes the licence and the statistics. */
-export const removeFuguPro = (purge: boolean) =>
-  apiDelete<FuguPro>(`${PATH}?purge=${purge}`)
+export const removeTakoPro = (purge: boolean) =>
+  apiDelete<TakoPro>(`${PATH}?purge=${purge}`)
 
 const saveLicence = (text: string) =>
-  apiPut<FuguProStatus>(`${PATH}/api/licence`, { text })
+  apiPut<TakoProStatus>(`${PATH}/api/licence`, { text })
 
 /**
  * Only the program can check a licence, so this installs it first. When the licence is refused, a
  * program that was not there before is removed again. What it stored earlier stays.
  */
-export async function activateFuguPro(text: string) {
-  let pro = await getFuguPro()
+export async function activateTakoPro(text: string) {
+  let pro = await getTakoPro()
   if (pro.installed && pro.status) return saveLicence(text)
 
   const isNew = !pro.installed
-  if (isNew) pro = await installFuguPro()
+  if (isNew) pro = await installTakoPro()
   try {
     while (!pro.status) {
       if (!pro.applying && pro.error) throw new Error(pro.error)
       await new Promise((resolve) => setTimeout(resolve, 1_000))
-      pro = await getFuguPro()
+      pro = await getTakoPro()
       if (!pro.installed) throw new Error("Tako Pro was uninstalled meanwhile.")
     }
     return await saveLicence(text)
   } catch (error) {
     // Why it failed matters more than a failed removal. The page shows what is still installed.
-    if (isNew) await removeFuguPro(false).catch(() => {})
+    if (isNew) await removeTakoPro(false).catch(() => {})
     throw error
   }
 }
 
-export const saveFuguProSettings = (settings: FuguProSettings) =>
-  apiPut<FuguProStatus>(`${PATH}/api/settings`, settings)
+export const saveTakoProSettings = (settings: TakoProSettings) =>
+  apiPut<TakoProStatus>(`${PATH}/api/settings`, settings)
 
 /** Without a list, the server loads the newest one. */
 export const updateFuguLicenceList = (list = "") =>
-  apiPost<FuguProStatus>(`${PATH}/api/list`, { list })
+  apiPost<TakoProStatus>(`${PATH}/api/list`, { list })
 
 export const getFuguReview = () =>
   apiGet<{ findings: FuguFinding[] }>(`${PATH}/api/review`)

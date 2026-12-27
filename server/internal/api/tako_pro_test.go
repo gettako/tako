@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestFuguProAPI(t *testing.T) {
+func TestTakoProAPI(t *testing.T) {
 	rig := newAlertRig(t)
 	if rec := rig.request("GET", "/fugu/pro", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"installed":false`) {
 		t.Errorf("%d %s", rec.Code, rec.Body)
