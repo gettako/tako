@@ -23,7 +23,8 @@ Start in Monitor, and look at the list before you choose Block.
 | Bodies of types such as `text/plain`, `application/octet-stream`, `application/vnd.api+json`, `application/graphql` or `application/x-protobuf` | Strict   | Skip rule `native_rule:920420` for the path                  |
 | Bodies sent with `Content-Encoding: gzip`                                                                                              | Strict   | Send them uncompressed                                       |
 | Text that contains SQL or HTML, as in a blog editor                                                                                    | Strict   | Skip the rules that matched, for that path                   |
-| Long texts of about 100 KB                                                                                                             | Strict   | Use Standard for that service                                |
+| Text, a form, JSON or XML of more than 32 KB                                                                                           | Strict   | Use Standard for that service. File uploads may be larger    |
+| An upload with a long text field                                                                                                       | Strict   | Use Standard for that service                                |
 
 ## Attacks it lets through
 
