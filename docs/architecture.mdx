@@ -7,6 +7,17 @@ description: "How the master, agents and Traefik routing fit together."
 
 Tako splits into a **master** (`tako-server`) and an **agent** on every node, including the master itself.
 
+<img
+  className="block dark:hidden"
+  src="/assets/how-it-works/how-it-works-light.gif"
+  alt="Animation: the agent on each node dials out to the master over mTLS, so no SSH is needed. A deploy from the console goes to node 1, which builds the app, passes the health check and switches traffic to the new container. When the master is down, visitors still reach the apps on both nodes through Traefik."
+/>
+<img
+  className="hidden dark:block"
+  src="/assets/how-it-works/how-it-works-dark.gif"
+  alt="Animation: the agent on each node dials out to the master over mTLS, so no SSH is needed. A deploy from the console goes to node 1, which builds the app, passes the health check and switches traffic to the new container. When the master is down, visitors still reach the apps on both nodes through Traefik."
+/>
+
 ```mermaid
 flowchart TD
     Browser["Operator Browser"]
