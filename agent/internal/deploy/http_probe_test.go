@@ -1,0 +1,87 @@
+package deploy
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strconv"
+	"strings"
+	"testing"
+
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+	"github.com/docker/docker/api/types"
+	"github.com/docker/docker/api/types/network"
+)
+
+// #510: traefik/whoami has no shell, so the check inside the container could never pass.
+func TestImageWithoutProbeToolsIsCheckedByTheAgent(t *testing.T) {
+	noShell := func(string) bool { return true }
+	noClient := func(p string) bool { return strings.HasSuffix(p, "/wget") || strings.HasSuffix(p, "/curl") }
+	for _, tc := range []struct {
+		name      string
+		missing   func(string) bool
+		status    int
+		env       map[string]string
+		inside    bool
+		wantError string
+	}{
+		{name: "no shell", missing: noShell, status: 200},
+		{name: "a shell without wget and curl", missing: noClient, status: 302},
+		{name: "the app answers an error", missing: noShell, status: 500, wantError: "GET /up on port"},
+		{name: "only curl", missing: func(p string) bool { return p != "/bin/sh" && p != "/usr/bin/curl" }, status: 500, inside: true},
+		{name: "wget in a folder of PATH", missing: func(p string) bool { return p != "/bin/sh" && p != "/tools/wget" }, status: 500, env: map[string]string{"PATH": "/tools"}, inside: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+			var gotHost string
+			app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gotHost = r.Host
+				w.WriteHeader(tc.status)
+			}))
+			defer app.Close()
+			u, _ := url.Parse(app.URL)
+			port, _ := strconv.Atoi(u.Port())
+
+			eng := newFakeDockerEngine()
+			eng.missingPaths = tc.missing
+			eng.inspectFn = func(id string, _ int) (types.ContainerJSON, error) {
+				state := &types.ContainerState{Running: true}
+				if tc.inside {
+					state.Health = &types.Health{Status: "healthy"}
+				}
+				return types.ContainerJSON{
+					ContainerJSONBase: &types.ContainerJSONBase{ID: id, State: state},
+					NetworkSettings: &types.NetworkSettings{Networks: map[string]*network.EndpointSettings{
+						"tako-network": {IPAddress: u.Hostname()},
+					}},
+				}, nil
+			}
+			env := map[string]string{"TAKO_HEALTHCHECK_PATH": "/up", "_TAKO_REPLICAS": "2"}
+			for k, v := range tc.env {
+				env[k] = v
+			}
+			err := newTestExecutor(eng).ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
+				DeploymentId: "dep-1", ServiceId: "srv-1", ServiceName: "web", CommitHash: "11223344",
+				Image: "traefik/whoami", Ports: []int32{int32(port)}, EnvVars: env,
+			}, nil)
+			if tc.wantError == "" && err != nil || tc.wantError != "" && (err == nil || !strings.Contains(err.Error(), tc.wantError)) {
+				t.Fatalf("err = %v, want %q", err, tc.wantError)
+			}
+			last := eng.createdConfigs[len(eng.createdConfigs)-1]
+			if inside := last.Healthcheck != nil; inside != tc.inside {
+				t.Errorf("check inside the container = %v, want %v", inside, tc.inside)
+			}
+			wantCreates := 3 // the first one again, without the check that cannot run
+			if tc.inside {
+				wantCreates = 2
+			}
+			if len(eng.createdConfigs) != wantCreates {
+				t.Errorf("created %d containers, want %d", len(eng.createdConfigs), wantCreates)
+			}
+			if !tc.inside && gotHost != "127.0.0.1:"+u.Port() {
+				t.Errorf("host = %q", gotHost)
+			}
+		})
+	}
+}

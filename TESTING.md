@@ -30,6 +30,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Updates | Rolling back an update by hand | |
 | Traefik | Moving HTTPS routes and their certificates from another Traefik to a worker; plain HTTP passed on a local cluster | |
 | Deployments | A rollback that fails itself, and a failed deployment with auto-rollback off | #408 |
+| Deployments | An image without a shell on a cluster, with the console defaults: `traefik/whoami`. The agent code passed with a real Docker on one machine (2026-12-27) | #510 |
 | Deployments | Two overlapping deployments, and the stop after 15 minutes | #253 |
 | Deployments | A full disk during a build: it is reported and other services keep running | |
 | Deployments | Compose services with `./` paths after an update to a released version: the first deploy moves their data out of `/tmp`, and with a large folder. Passed on a worker of a local cluster; a new stack on the production master wrote `./data` under the agent data folder on the host, not `/tmp` (2026-12-26, `nightly+4243513`) | #493 |

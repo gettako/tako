@@ -214,7 +214,7 @@ upload a logo.
 Every deployment executes an automated verification routine:
 
 1. **Isolated Preview**: The new container starts on an internal port and generates a temporary dynamic preview route.
-2. **Probing**: The container's health check runs inside the container (an HTTP probe of your configured path, e.g. `/health`). Configure the path, interval and timeout in the service settings; without a health check path, a started container is treated as healthy.
+2. **Probing**: The container's health check runs inside the container (an HTTP probe of your configured path, e.g. `/health`). If the image has no shell with `wget` or `curl`, the agent makes the request over the network instead. Configure the path, interval and timeout in the service settings; without a health check path, a started container is treated as healthy.
 3. **Switchover**: Once the health check passes, the agent updates the Traefik route so the domain points at the new container.
 4. **Automatic Rollback**: If the new container fails health verification within the configurable timeout period, the preview container is terminated, the previous healthy container continues serving traffic, and the deployment is marked as `FAILED`.
 
