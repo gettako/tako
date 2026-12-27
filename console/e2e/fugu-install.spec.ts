@@ -73,6 +73,48 @@ test("a failed installation says why and can be tried again", async ({
   ).toBeEnabled()
 })
 
+test("a rise in what CrowdSec used can be read from the chart", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  await page.route("**/api/v1/nodes", (route) =>
+    route.fulfill({ json: [MOCK_NODE] })
+  )
+  await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, (route) =>
+    route.fulfill({ json: MOCK_NODE })
+  )
+  const usage = (cpuPercent: number, memoryUsedMb: number) => ({
+    cpuPercent,
+    memoryUsedMb,
+  })
+  await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/fugu`, (route) =>
+    route.fulfill({
+      json: {
+        installed: true,
+        applying: false,
+        error: "",
+        usage: { fugu: usage(0.1, 3), crowdsec: usage(0.4, 105) },
+        rules: {},
+      },
+    })
+  )
+  await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/fugu/usage`, (route) =>
+    route.fulfill({
+      json: [0, 1, 2].map((i) => ({
+        at: new Date(Date.now() - (3 - i) * 300_000).toISOString(),
+        fugu: usage(1, 3),
+        crowdsec: i === 1 ? usage(87.5, 310) : usage(0.4, 105),
+      })),
+    })
+  )
+  await page.goto(`/nodes/${MOCK_NODE.id}?tab=fugu`)
+  await expect(page.getByText("CrowdSec 0.4%")).toBeVisible()
+  const charts = page.getByRole("region", { name: "Usage", exact: true })
+  await charts.locator("svg").first().hover()
+  await expect(charts.getByText("CrowdSec 87.5%")).toBeVisible()
+  await expect(page.getByText("CrowdSec 310 MB")).toBeVisible()
+})
+
 test("the usage of Fugu shows soon after it started", async ({ page }) => {
   await mockApi(page, { authenticated: true })
   const crowdsec = { cpuPercent: 0.4, memoryUsedMb: 105 }
@@ -102,4 +144,7 @@ test("the usage of Fugu shows soon after it started", async ({ page }) => {
   await expect(page.getByText("Unknown")).toHaveCount(2)
   await expect(page.getByText("< 1 MB")).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText("Unknown")).toHaveCount(0)
+  await expect(page.getByText("The chart starts in a few minutes")).toHaveCount(
+    2
+  )
 })

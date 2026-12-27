@@ -347,6 +347,7 @@ type fuguSync struct {
 	ended   atomic.Int64 // Unix seconds
 	worked  atomic.Int64 // the end of the last change that worked, in Unix milliseconds
 	usage   atomic.Pointer[map[string]FuguUsage]
+	history fuguUsageHistory
 	rules   atomic.Pointer[FuguRules]
 	failed  atomic.Pointer[string] // why the installation was taken back
 }
@@ -640,7 +641,9 @@ func (o *Orchestrator) takeFuguUsage(nodeID string, all []*takov1.ContainerTelem
 		return ours
 	})
 	if len(usage) > 0 {
-		o.fuguSync(nodeID).usage.Store(&usage)
+		s := o.fuguSync(nodeID)
+		s.usage.Store(&usage)
+		s.history.add(time.Now(), usage)
 	}
 	return rest
 }

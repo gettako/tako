@@ -89,6 +89,12 @@ func TestNodeFuguAPI(t *testing.T) {
 	if rec := rig.request("GET", "/nodes/n1/fugu", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"installed":false`) {
 		t.Errorf("%d %s", rec.Code, rec.Body)
 	}
+	if rec := rig.request("GET", "/nodes/n1/fugu/usage", ""); rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != "[]" {
+		t.Errorf("no usage yet = %d %s", rec.Code, rec.Body)
+	}
+	if rec := rig.request("GET", "/nodes/none/fugu/usage", ""); rec.Code != 404 {
+		t.Errorf("the usage of no node = %d", rec.Code)
+	}
 	if rec := rig.request("POST", "/nodes/n1/fugu", ""); rec.Code != 409 {
 		t.Errorf("an offline node = %d", rec.Code)
 	}

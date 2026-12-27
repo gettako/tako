@@ -18,6 +18,13 @@ export interface FuguUsage {
   memoryUsedMb: number
 }
 
+/** The most both used in five minutes. */
+export interface FuguUsagePoint {
+  at: string
+  fugu: FuguUsage
+  crowdsec: FuguUsage
+}
+
 export type FuguMode = "off" | "monitor" | "block"
 export type FuguProfile = "standard" | "strict"
 
@@ -96,6 +103,10 @@ const nodePath = (id: string) => `/nodes/${encodeURIComponent(id)}/fugu`
 const servicePath = (id: string) => `/services/${encodeURIComponent(id)}/fugu`
 
 export const getNodeFugu = (id: string) => apiGet<FuguNode>(nodePath(id))
+
+/** Of the last day, oldest first. */
+export const getNodeFuguUsage = (id: string) =>
+  apiGet<FuguUsagePoint[]>(`${nodePath(id)}/usage`)
 
 export const installNodeFugu = (id: string) => apiPost<FuguNode>(nodePath(id))
 

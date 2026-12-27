@@ -363,6 +363,7 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 		// Image retention policy & disk cleanup
 		r.Get("/{id}/fugu", handleGetNodeFugu(orch))
+		r.Get("/{id}/fugu/usage", handleGetNodeFuguUsage(orch))
 		r.With(RequireAdmin).Post("/{id}/fugu", handleInstallNodeFugu(orch))
 		r.With(RequireAdmin).Delete("/{id}/fugu", handleRemoveNodeFugu(orch))
 

@@ -3,6 +3,7 @@
 import * as React from "react"
 import { CircleNotchIcon } from "@phosphor-icons/react"
 
+import { FuguUsageCharts } from "@/components/nodes/fugu-usage-charts"
 import { UninstallFuguDialog } from "@/components/nodes/uninstall-fugu-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
@@ -11,7 +12,7 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { useChangeNodeFugu, useNodeFugu } from "@/hooks/use-fugu"
 import { formatRelativeTime } from "@/lib/adapters"
 import { confirmAction } from "@/lib/confirm"
-import { formatMemory, memoryWarning } from "@/lib/fugu"
+import { memoryWarning } from "@/lib/fugu"
 import { blocksNewDomains } from "@/lib/ingress"
 import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
@@ -119,7 +120,7 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
         {status}
       </output>
 
-      {running && fugu && <Usage usage={fugu.usage} />}
+      {running && fugu && <FuguUsageCharts nodeId={node.id} now={fugu.usage} />}
 
       {running && fugu && <Rules rules={fugu.rules} />}
 
@@ -166,38 +167,5 @@ function Rules({ rules }: Pick<FuguNode, "rules">) {
         </p>
       )}
     </div>
-  )
-}
-
-function Usage({ usage }: Pick<FuguNode, "usage">) {
-  const rows = [
-    { name: "Fugu", now: usage.fugu },
-    { name: "CrowdSec", now: usage.crowdsec },
-  ]
-  if (!rows.some(({ now }) => now)) return null
-
-  return (
-    <table className="w-full max-w-sm text-left text-[13px] tabular-nums">
-      <thead className="text-xs text-muted-foreground">
-        <tr>
-          <th className="py-1 font-normal">Container</th>
-          <th className="py-1 text-right font-normal">CPU</th>
-          <th className="py-1 text-right font-normal">Memory</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-border border-t border-border">
-        {rows.map(({ name, now }) => (
-          <tr key={name}>
-            <th className="py-2 font-normal text-foreground">{name}</th>
-            <td className="py-2 text-right text-foreground">
-              {now ? `${now.cpuPercent}%` : "Unknown"}
-            </td>
-            <td className="py-2 text-right text-foreground">
-              {now ? formatMemory(now.memoryUsedMb) : "Unknown"}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   )
 }
