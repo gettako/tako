@@ -128,7 +128,7 @@ func TestUninstallWorkerWithoutTraefik(t *testing.T) {
 		t.Fatalf("uninstall failed: %v\n%s", err, out)
 	}
 	calls := e.dockerCalls()
-	if !strings.Contains(out, "Tako worker uninstall") || !strings.Contains(calls, "down --remove-orphans") || !strings.Contains(calls, "rm -f tako-agent") {
+	if !strings.Contains(out, "Tako worker uninstall") || !strings.Contains(calls, "down --remove-orphans") || !strings.Contains(calls, "rm -f -v tako-agent") {
 		t.Errorf("worker without Traefik must uninstall cleanly:\n%s\n%s", out, calls)
 	}
 	if exists(filepath.Join(e.tako, "docker-compose.yml")) {

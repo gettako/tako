@@ -23,7 +23,7 @@ import (
 )
 
 func TestTheLogStaysUntilTheMasterHasIt(t *testing.T) {
-	m := New(nil, t.TempDir(), t.TempDir())
+	m := New(nil, nil, t.TempDir(), t.TempDir())
 	for i := range 3 {
 		m.log.push(logLine{fmt.Sprintf("2026-01-01T00:00:0%dZ", i), fmt.Sprintf("{%d}", i)})
 	}
@@ -40,14 +40,14 @@ func TestTheLogStaysUntilTheMasterHasIt(t *testing.T) {
 	if got := m.Lines(); len(got) != 1 || string(got[0]) != "{4}" {
 		t.Fatalf("a line that was not sent is gone: %s", got)
 	}
-	again := New(nil, m.stateDir, t.TempDir())
+	again := New(nil, nil, m.stateDir, t.TempDir())
 	if from, _ := again.log.position(); from != "2026-01-01T00:00:03Z" {
 		t.Errorf("a new agent reads on from %q", from)
 	}
 }
 
 func TestABatchFitsAMessageAndAFullQueueWaits(t *testing.T) {
-	m := New(nil, t.TempDir(), t.TempDir())
+	m := New(nil, nil, t.TempDir(), t.TempDir())
 	line := strings.Repeat("x", 200<<10)
 	n := 0
 	for m.log.push(logLine{fmt.Sprint(n), line}) {
@@ -162,10 +162,11 @@ func TestWithDocker(t *testing.T) {
 		t.Cleanup(func() { _ = cli.NetworkRemove(context.Background(), networkName) })
 	}
 	dynamic := t.TempDir()
-	m := New(cli, filepath.Join(t.TempDir(), "fugu"), dynamic)
+	exec := func(ctx context.Context, name, cmd string) (string, int, error) { return run(ctx, cli, name, cmd) }
+	m := New(cli, exec, filepath.Join(t.TempDir(), "fugu"), dynamic)
 	t.Cleanup(func() {
-		for _, name := range []string{proxyName, engineName} {
-			_ = cli.ContainerRemove(context.Background(), name, container.RemoveOptions{Force: true})
+		for _, name := range []string{proxyName, engineName, nextEngine, formerEngine} {
+			_ = cli.ContainerRemove(context.Background(), name, container.RemoveOptions{Force: true, RemoveVolumes: true})
 		}
 		_ = cli.VolumeRemove(context.Background(), proxyVolume, true)
 		_ = cli.VolumeRemove(context.Background(), engineVolume, true)
@@ -290,6 +291,49 @@ func TestWithDocker(t *testing.T) {
 		t.Errorf("want %q, the log has:\n%s", want, log)
 	}
 	expect("would_block", `"action":"blocked"`, "vpatch-env-access", "policy_refused")
+
+	// Another engine takes over without a request that nobody checked.
+	profile := func(revision uint64, name string) Request {
+		r := req(revision, "block")
+		r.Strict = name == "strict"
+		r.Policy = json.RawMessage(fmt.Sprintf(`{"revision":%d,"services":{"shop":{"mode":"block","profile":"%s"}}}`, revision, name))
+		return r
+	}
+	for i, name := range []string{"strict", "standard"} {
+		eng = id(engineName)
+		stop, counted := make(chan struct{}), make(chan [2]int)
+		go func() {
+			var n [2]int
+			for {
+				select {
+				case <-stop:
+					counted <- n
+					return
+				case <-time.After(10 * time.Millisecond):
+					if n[0]++; attack() != http.StatusForbidden {
+						n[1]++
+					}
+				}
+			}
+		}()
+		begin := time.Now()
+		_, err := handle(profile(uint64(4+i), name))
+		took := time.Since(begin)
+		time.Sleep(time.Second)
+		close(stop)
+		n := <-counted
+		t.Logf("to %s in %v: %d of %d attacks passed", name, took, n[1], n[0])
+		if err != nil || n[1] > 0 {
+			t.Errorf("to %s: %d of %d attacks passed, %v", name, n[1], n[0], err)
+		}
+		if id(engineName) == eng {
+			t.Errorf("to %s: the engine is the old one", name)
+		}
+		if r := m.Rules(); r.Error != "" || !strings.HasPrefix(id(engineName), r.Engine) || r.Engine == "" {
+			t.Errorf("to %s: the new engine began without the newest rules: %+v", name, r)
+		}
+	}
+	proxy, eng = id(proxyName), id(engineName)
 	// It must also start again with the policy that was put back.
 	if err := cli.ContainerRemove(ctx, proxyName, container.RemoveOptions{Force: true}); err != nil {
 		t.Fatal(err)
@@ -301,6 +345,24 @@ func TestWithDocker(t *testing.T) {
 		t.Errorf("after healing it answers %d", got)
 	}
 	expect(`"action":"blocked"`)
+
+	// Without one that starts, the old engine goes on.
+	eng = id(engineName)
+	m.exec = func(context.Context, string, string) (string, int, error) {
+		return "", 0, cli.ContainerKill(ctx, nextEngine, "KILL")
+	}
+	if _, err := handle(profile(6, "strict")); err == nil || id(engineName) != eng {
+		t.Errorf("an engine that does not start: %v", err)
+	}
+	m.exec = exec
+	for _, name := range []string{nextEngine, formerEngine} {
+		if _, err := cli.ContainerInspect(ctx, name); !client.IsErrNotFound(err) {
+			t.Errorf("%s is still there: %v", name, err)
+		}
+	}
+	if got := attack(); got != http.StatusForbidden {
+		t.Errorf("after an engine that does not start it answers %d", got)
+	}
 
 	for name, limit := range map[string]int64{proxyName: proxyMemory, engineName: engineMemory} {
 		info, err := cli.ContainerInspect(ctx, name)
@@ -328,10 +390,12 @@ func TestWithDocker(t *testing.T) {
 
 	proxy, eng = id(proxyName), id(engineName)
 	spoil := func(ctx context.Context, name, cmd string) (string, int, error) {
-		return run(ctx, cli, name, strings.Replace(cmd, "cscli hub update && cscli hub upgrade",
+		return run(ctx, cli, name, strings.Replace(cmd, "timeout 60 cscli hub update && timeout 300 cscli hub upgrade",
 			`echo "downloading a rule" && echo "rules: [ {" >> $(readlink -f $(ls /etc/crowdsec/appsec-rules/*.yaml | head -n 1))`, 1))
 	}
-	if err := m.UpdateRules(ctx, spoil); err == nil || !strings.Contains(err.Error(), "do not load") {
+	m.exec = spoil
+	m.rules.Store(&Rules{}) // the engine looked for them before it took over
+	if err := m.UpdateRules(ctx); err == nil || !strings.Contains(err.Error(), "do not load") {
 		t.Errorf("broken rules: %v", err)
 	}
 	if id(engineName) != eng {
@@ -340,17 +404,18 @@ func TestWithDocker(t *testing.T) {
 	if err := cli.ContainerRestart(ctx, engineName, container.StopOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.engineReady(ctx, false); err != nil {
+	if err := m.engineReady(ctx, engineName, false); err != nil {
 		t.Errorf("the old rules are not back: %v", err)
 	}
 	if got := attack(); got != http.StatusForbidden {
 		t.Errorf("after a restart it answers %d", got)
 	}
-	if r := New(cli, m.stateDir, dynamic).Rules(); r.Error == "" || !r.CheckedAt.IsZero() {
+	if r := New(cli, exec, m.stateDir, dynamic).Rules(); r.Error == "" || !r.CheckedAt.IsZero() {
 		t.Errorf("a new agent knows %+v", r)
 	}
+	m.exec = exec
 	m.rules.Store(&Rules{})
-	if err := m.UpdateRules(ctx, func(ctx context.Context, name, cmd string) (string, int, error) { return run(ctx, cli, name, cmd) }); err != nil {
+	if err := m.UpdateRules(ctx); err != nil {
 		t.Errorf("new rules: %v", err)
 	}
 	if r := m.Rules(); r.Error != "" || time.Since(r.CheckedAt) > time.Minute*5 {
@@ -427,7 +492,7 @@ func TestProWithDocker(t *testing.T) {
 		}
 		t.Cleanup(func() { _ = cli.NetworkRemove(context.Background(), networkName) })
 	}
-	m := New(cli, t.TempDir(), t.TempDir())
+	m := New(cli, nil, t.TempDir(), t.TempDir())
 	do := func(req ProRequest) error {
 		req.Image = img
 		raw, _ := json.Marshal(req)

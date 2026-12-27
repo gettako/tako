@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -15,7 +16,8 @@ import (
 // ServiceFugu is how Fugu treats a service, and how it does on the service's node.
 type ServiceFugu struct {
 	orchestrator.FuguSettings
-	Node orchestrator.FuguNode `json:"node"`
+	Node orchestrator.FuguNode     `json:"node"`
+	Bans []orchestrator.FuguBanned `json:"bans"`
 }
 
 func fuguNode(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator) (db.Node, bool) {
@@ -81,6 +83,8 @@ func handleRemoveNodeFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		if !ok {
 			return
 		}
+		// It goes on when the browser is closed. Stopped halfway, Fugu would be brought back.
+		r = r.WithContext(context.WithoutCancel(r.Context()))
 		purge := r.URL.Query().Get("purge") == "true"
 		if err := orch.RemoveFugu(r.Context(), node.ID, purge); err != nil {
 			RespondError(w, http.StatusBadGateway, "Fugu was not removed: "+err.Error())
@@ -115,7 +119,12 @@ func respondServiceFugu(w http.ResponseWriter, r *http.Request, orch *orchestrat
 		RespondError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	RespondJSON(w, http.StatusOK, ServiceFugu{FuguSettings: settings, Node: node})
+	bans, err := orch.ServiceFuguBans(r.Context(), srv.NodeID, srv.ID)
+	if err != nil {
+		RespondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	RespondJSON(w, http.StatusOK, ServiceFugu{FuguSettings: settings, Node: node, Bans: bans})
 }
 
 func handleGetServiceFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
@@ -150,7 +159,7 @@ func handleSetServiceFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 		auditFugu(r, orch, "update_service_fugu", "service", srv.ID, srv.Name, map[string]any{"mode": s.Mode, "profile": s.Profile, "failClosed": s.FailClosed})
-		orch.RequestFuguSync(srv.NodeID)
+		orch.RequestFuguChange(srv.NodeID)
 		respondServiceFugu(w, r, orch, srv)
 	}
 }

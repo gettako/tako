@@ -1,10 +1,54 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
+	"net/http/httptest"
 	"strings"
 	"testing"
+
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
+
+// Fugu came back after its removal when the browser did not wait for the end.
+func TestARemovalOutlivesItsRequest(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.exec(`INSERT INTO node_fugu (node_id) VALUES ('n1')`)
+	tasks := make(chan *takov1.MasterTask, 4)
+	session := rig.orch.RegisterAgentSession("n1", tasks)
+	t.Cleanup(func() { rig.orch.UnregisterAgentSession("n1") })
+	ctx, leave := context.WithCancel(t.Context())
+	sent := make(chan string, 8)
+	go func() {
+		for task := range tasks {
+			action := task.GetContainerAction()
+			if action == nil {
+				continue
+			}
+			leave()
+			sent <- action.GetAction()
+			if n, err := rig.orch.FuguNode(context.Background(), "n1"); err != nil || !n.Removing {
+				t.Errorf("while it is removed: %+v %v", n, err)
+			}
+			session.HandleResult(&takov1.AgentTaskResult{TaskId: task.GetTaskId(), Result: &takov1.AgentTaskResult_ContainerActionResult{
+				ContainerActionResult: &takov1.ContainerActionResponse{Success: true, Message: `{"stale":[]}`},
+			}})
+		}
+	}()
+	req := httptest.NewRequest("DELETE", "/api/v1/nodes/n1/fugu", nil).WithContext(ctx)
+	rec := httptest.NewRecorder()
+	rig.router.ServeHTTP(rec, req)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"installed":false`) {
+		t.Errorf("%d %s", rec.Code, rec.Body)
+	}
+	if len(sent) != 1 || !strings.Contains(<-sent, `"remove":true`) {
+		t.Errorf("the node was asked %d more times", len(sent))
+	}
+	var audited int
+	if err := rig.orch.DB().QueryRow(`SELECT COUNT(*) FROM audit_logs WHERE action = 'remove_fugu'`).Scan(&audited); err != nil || audited != 1 {
+		t.Errorf("audited %d times, %v", audited, err)
+	}
+}
 
 func TestServiceFuguAPI(t *testing.T) {
 	rig := newAlertRig(t)

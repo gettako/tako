@@ -12,7 +12,7 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { useChangeNodeFugu, useNodeFugu } from "@/hooks/use-fugu"
 import { formatRelativeTime } from "@/lib/adapters"
 import { confirmAction } from "@/lib/confirm"
-import { memoryWarning } from "@/lib/fugu"
+import { describeApplying, memoryWarning } from "@/lib/fugu"
 import { blocksNewDomains } from "@/lib/ingress"
 import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
@@ -56,11 +56,11 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
     : change.isPending
       ? change.variables === "install"
         ? "Installing..."
-        : "Uninstalling..."
+        : describeApplying({ queued: false, removing: true })
       : !fugu.installed
         ? "Not installed"
         : fugu.applying
-          ? "Applying changes..."
+          ? describeApplying(fugu)
           : fugu.error
             ? "Not working"
             : running

@@ -29,6 +29,7 @@ import (
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/image"
+	"github.com/docker/docker/api/types/mount"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/client"
 	"github.com/docker/docker/errdefs"
@@ -42,7 +43,10 @@ const (
 	proxyName    = "tako-fugu"
 	engineName   = "tako-fugu-crowdsec"
 	proxyVolume  = "tako-fugu-policy"
-	engineVolume = "tako-fugu-crowdsec"
+	engineVolume = "tako-fugu-crowdsec" // of installations from before 2026-12-28
+	// The names of an engine that is about to take over, and of the one it takes over from.
+	nextEngine   = engineName + "-next"
+	formerEngine = engineName + "-former"
 	networkName  = "tako-network"
 	specLabel    = "tako.fugu.spec"
 	policyDir    = "/etc/fugu"
@@ -102,11 +106,17 @@ type Result struct {
 }
 
 // Owns says whether a container is one of Fugu.
-func Owns(name string) bool { return name == proxyName || name == engineName || name == proName }
+func Owns(name string) bool {
+	return slices.Contains([]string{proxyName, engineName, nextEngine, formerEngine, proName}, name)
+}
+
+// Exec runs a command in a container and returns what it printed and its exit code.
+type Exec func(ctx context.Context, name, cmd string) (string, int, error)
 
 // Manager keeps the two containers as the master wants them.
 type Manager struct {
 	docker     *client.Client
+	exec       Exec
 	stateDir   string // the key, the last request and policy, and how far the log was read
 	dynamicDir string
 	mu         sync.Mutex
@@ -115,8 +125,8 @@ type Manager struct {
 	buildTried time.Time // only for Update
 }
 
-func New(docker *client.Client, stateDir, dynamicDir string) *Manager {
-	m := &Manager{docker: docker, stateDir: stateDir, dynamicDir: dynamicDir}
+func New(docker *client.Client, exec Exec, stateDir, dynamicDir string) *Manager {
+	m := &Manager{docker: docker, exec: exec, stateDir: stateDir, dynamicDir: dynamicDir}
 	m.log.init(filepath.Join(stateDir, "log-read"))
 	return m
 }
@@ -157,11 +167,27 @@ func (m *Manager) apply(ctx context.Context, req Request) ([]string, error) {
 	if err := m.image(ctx, req); err != nil {
 		return nil, fmt.Errorf("Fugu: %w", err)
 	}
-	if err := m.runEngine(ctx, req, key); err != nil {
-		return nil, fmt.Errorf("CrowdSec: %w", err)
+	engine := func() error {
+		if err := m.runEngine(ctx, req, key); err != nil {
+			return fmt.Errorf("CrowdSec: %w", err)
+		}
+		return nil
 	}
-	if err := m.runProxy(ctx, req, key); err != nil {
-		return nil, fmt.Errorf("Fugu: %w", err)
+	proxy := func() error {
+		if err := m.runProxy(ctx, req, key); err != nil {
+			return fmt.Errorf("Fugu: %w", err)
+		}
+		return nil
+	}
+	// Fugu must never ask for the strict profile while the engine does not have it.
+	steps := []func() error{proxy, engine}
+	if req.Strict {
+		steps = []func() error{engine, proxy}
+	}
+	for _, step := range steps {
+		if err := step(); err != nil {
+			return nil, err
+		}
 	}
 	if err := traefik.WriteFuguConfig(m.dynamicDir, "http://"+proxyName+":8480"); err != nil {
 		return nil, err
@@ -231,10 +257,8 @@ func (m *Manager) remove(ctx context.Context, req Request) ([]string, error) {
 	if err := traefik.WriteFuguConfig(m.dynamicDir, ""); err != nil {
 		return nil, err
 	}
-	for _, name := range []string{proxyName, engineName} {
-		if err := m.docker.ContainerRemove(ctx, name, container.RemoveOptions{Force: true, RemoveVolumes: true}); err != nil && !client.IsErrNotFound(err) {
-			return nil, err
-		}
+	if err := m.discard(ctx, proxyName, engineName, nextEngine, formerEngine); err != nil {
+		return nil, err
 	}
 	if req.Source != "" { // so that the next installation builds the newest
 		if _, err := m.docker.ImageRemove(ctx, req.Image, image.RemoveOptions{PruneChildren: true}); err != nil && !client.IsErrNotFound(err) && !errdefs.IsConflict(err) {
@@ -242,7 +266,7 @@ func (m *Manager) remove(ctx context.Context, req Request) ([]string, error) {
 		}
 	}
 	if !req.Purge {
-		return nil, nil // the engine's database only knows the key that is kept with it
+		return nil, nil
 	}
 	for _, ref := range []string{req.Image, req.EngineImage} {
 		_, err := m.docker.ImageRemove(ctx, ref, image.RemoveOptions{PruneChildren: true})
@@ -276,6 +300,18 @@ func (m *Manager) key() (string, error) {
 	return key, writeFile(path, []byte(key))
 }
 
+// discard removes these containers with the volumes that are only theirs. They may be gone already.
+func (m *Manager) discard(ctx context.Context, names ...string) error {
+	for _, name := range names {
+		if err := m.docker.ContainerRemove(ctx, name, container.RemoveOptions{Force: true, RemoveVolumes: true}); err != nil && !client.IsErrNotFound(err) {
+			return err
+		}
+	}
+	return nil
+}
+
+// runEngine has the engine run as the request needs it. When that takes another container, the old
+// one answers until the new one is ready, so that no request passes unchecked.
 func (m *Manager) runEngine(ctx context.Context, req Request, key string) error {
 	memory := int64(engineMemory)
 	if req.Strict {
@@ -294,12 +330,86 @@ func (m *Manager) runEngine(ctx context.Context, req Request, key string) error 
 		// Other files need a new container.
 		"FUGU_FILES=" + hex.EncodeToString(sum[:8]),
 	}}
-	if _, err := m.ensure(ctx, engineName, spec, engineVolume+":/var/lib/crowdsec/data", memory, func() error {
-		return m.docker.CopyToContainer(ctx, engineName, "/", bytes.NewReader(files), container.CopyToContainerOptions{})
-	}); err != nil {
+	host, err := m.plan(ctx, engineName, &spec, "", memory)
+	if err != nil {
 		return err
 	}
-	return m.engineReady(ctx, req.Strict)
+	// The agent may have stopped in the middle of an earlier change.
+	if err := m.discard(ctx, nextEngine, formerEngine); err != nil {
+		return err
+	}
+	old, err := m.docker.ContainerInspect(ctx, engineName)
+	if err != nil && !client.IsErrNotFound(err) {
+		return err
+	}
+	if err == nil && old.Config.Labels[specLabel] == spec.Labels[specLabel] {
+		if !old.State.Running || old.State.Restarting {
+			if err := m.docker.ContainerRestart(ctx, engineName, container.StopOptions{}); err != nil {
+				return err
+			}
+		}
+		return m.engineReady(ctx, engineName, req.Strict)
+	}
+
+	rules, err := m.startNext(ctx, spec, host, files, req.Strict)
+	if err == nil {
+		err = m.takeOver(ctx)
+	}
+	if err != nil {
+		return errors.Join(err, m.discard(context.WithoutCancel(ctx), nextEngine))
+	}
+	return m.keepRules(rules)
+}
+
+// startNext returns once the next engine has the newest rules and answers. Without new rules it
+// goes on with those of its image, as the daily look for them does.
+func (m *Manager) startNext(ctx context.Context, spec container.Config, host *container.HostConfig, files []byte, strict bool) (Rules, error) {
+	if err := m.create(ctx, nextEngine, spec, host, func() error {
+		return m.docker.CopyToContainer(ctx, nextEngine, "/", bytes.NewReader(files), container.CopyToContainerOptions{})
+	}); err != nil {
+		return Rules{}, err
+	}
+	if err := m.engineReady(ctx, nextEngine, strict); err != nil {
+		return Rules{}, err
+	}
+	info, err := m.docker.ContainerInspect(ctx, nextEngine)
+	if err != nil {
+		return Rules{}, err
+	}
+	rules := m.lookForRules(ctx, nextEngine, Rules{Engine: info.ID}, strict)
+	return rules, m.engineReady(ctx, nextEngine, strict)
+}
+
+// takeOver gives the next engine the name that Fugu asks for, and then stops the old one.
+func (m *Manager) takeOver(ctx context.Context) error {
+	ctx = context.WithoutCancel(ctx) // no stop halfway
+	// Both answer to the name before the old one loses it. Otherwise nobody does for a moment, and
+	// after three failures Fugu does not ask for a whole second.
+	if err := m.docker.NetworkDisconnect(ctx, networkName, nextEngine, false); err != nil {
+		return err
+	}
+	if err := m.docker.NetworkConnect(ctx, networkName, nextEngine, &network.EndpointSettings{Aliases: []string{engineName}}); err != nil {
+		return err
+	}
+	err := m.docker.ContainerRename(ctx, engineName, formerEngine)
+	if err != nil && !client.IsErrNotFound(err) {
+		return err
+	}
+	replaces := err == nil
+	if err := m.docker.ContainerRename(ctx, nextEngine, engineName); err != nil {
+		if replaces {
+			err = errors.Join(err, m.docker.ContainerRename(ctx, formerEngine, engineName))
+		}
+		return err
+	}
+	if !replaces {
+		return nil
+	}
+	// A clean stop lets it answer what it was asked.
+	if err := m.docker.ContainerStop(ctx, formerEngine, container.StopOptions{}); err != nil {
+		return err
+	}
+	return m.discard(ctx, formerEngine)
 }
 
 // engineTar holds the files of the engine at their places.
@@ -322,12 +432,12 @@ func engineTar() ([]byte, error) {
 	return buf.Bytes(), err
 }
 
-func (m *Manager) engineReady(ctx context.Context, strict bool) error {
+func (m *Manager) engineReady(ctx context.Context, name string, strict bool) error {
 	ports := []string{"7422"}
 	if strict {
 		ports = append(ports, "7423")
 	}
-	return m.wait(ctx, engineName, engineStart, func(ip string) error {
+	return m.wait(ctx, name, engineStart, func(ip string) error {
 		for _, port := range ports {
 			conn, err := net.DialTimeout("tcp", net.JoinHostPort(ip, port), time.Second)
 			if err != nil {
@@ -422,19 +532,17 @@ func (m *Manager) answer(ctx context.Context, since time.Time, revision uint64) 
 	return fmt.Errorf("the policy was refused: %w", err)
 }
 
-// ensure has the container run with exactly this spec. before runs ahead of its start. It reports
-// whether the container was started now.
-func (m *Manager) ensure(ctx context.Context, name string, spec container.Config, volume string, memoryMB int64, before func() error) (bool, error) {
+// plan completes the spec with its label, and returns how the container is run.
+func (m *Manager) plan(ctx context.Context, name string, spec *container.Config, volume string, memoryMB int64) (*container.HostConfig, error) {
 	if err := m.pull(ctx, spec.Image); err != nil {
-		return false, err
+		return nil, err
 	}
 	img, err := m.docker.ImageInspect(ctx, spec.Image)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	host := &container.HostConfig{
 		RestartPolicy:  container.RestartPolicy{Name: container.RestartPolicyUnlessStopped},
-		Binds:          []string{volume},
 		LogConfig:      container.LogConfig{Type: "json-file", Config: map[string]string{"max-size": "10m", "max-file": "3"}},
 		ReadonlyRootfs: name != engineName,
 		CapDrop:        []string{"ALL"},
@@ -445,20 +553,36 @@ func (m *Manager) ensure(ctx context.Context, name string, spec container.Config
 			Ulimits: []*container.Ulimit{{Name: "nofile", Soft: 65536, Hard: 65536}},
 		},
 	}
+	if volume != "" {
+		host.Binds = []string{volume}
+	} else {
+		// A volume of the engine's container alone, because two run while one takes over. It holds
+		// nothing to keep: the engine is told the key at each start.
+		host.Mounts = []mount.Mount{{Type: mount.TypeVolume, Target: "/var/lib/crowdsec/data"}}
+	}
 	// The ID, because a tag can come to mean another image.
 	raw, err := json.Marshal([]any{spec.Env, spec.Entrypoint, img.ID, host})
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	sum := sha256.Sum256(raw)
-	want := hex.EncodeToString(sum[:])
+	spec.Labels = map[string]string{specLabel: hex.EncodeToString(sum[:])}
+	return host, nil
+}
 
+// ensure has the container run with exactly this spec. before runs ahead of its start. It reports
+// whether the container was started now.
+func (m *Manager) ensure(ctx context.Context, name string, spec container.Config, volume string, memoryMB int64, before func() error) (bool, error) {
+	host, err := m.plan(ctx, name, &spec, volume, memoryMB)
+	if err != nil {
+		return false, err
+	}
 	old, err := m.docker.ContainerInspect(ctx, name)
 	switch {
 	case client.IsErrNotFound(err):
 	case err != nil:
 		return false, err
-	case old.Config.Labels[specLabel] == want:
+	case old.Config.Labels[specLabel] == spec.Labels[specLabel]:
 		if old.State.Running && !old.State.Restarting {
 			return false, nil
 		}
@@ -477,18 +601,21 @@ func (m *Manager) ensure(ctx context.Context, name string, spec container.Config
 			return false, err
 		}
 	}
+	return true, m.create(ctx, name, spec, host, before)
+}
 
-	spec.Labels = map[string]string{specLabel: want}
+// create starts a new container. before runs ahead of the start.
+func (m *Manager) create(ctx context.Context, name string, spec container.Config, host *container.HostConfig, before func() error) error {
 	nets := &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{networkName: {}}}
 	if _, err := m.docker.ContainerCreate(ctx, &spec, host, nets, nil, name); err != nil {
-		return false, err
+		return err
 	}
 	if before != nil {
 		if err := before(); err != nil {
-			return false, err
+			return err
 		}
 	}
-	return true, m.docker.ContainerStart(ctx, name, container.StartOptions{})
+	return m.docker.ContainerStart(ctx, name, container.StartOptions{})
 }
 
 func (m *Manager) pull(ctx context.Context, ref string) error {

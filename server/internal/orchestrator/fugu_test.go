@@ -24,6 +24,7 @@ type fuguRig struct {
 	fail   string
 	remove bool // removing works although the rest fails
 	sent   int
+	hold   chan struct{} // the node answers once it is closed
 }
 
 func newFuguRig(t *testing.T) *fuguRig {
@@ -33,6 +34,11 @@ func newFuguRig(t *testing.T) *fuguRig {
 	r := &fuguRig{moveRig: newMoveRig(t), nodes: map[string]*fuguRequest{}, routes: map[string]string{"a web": "direct"}}
 	r.moveRig.fugu = func(node, action string) (string, bool) {
 		r.mu.Lock()
+		if hold := r.hold; hold != nil && strings.HasPrefix(action, "fugu:") {
+			r.mu.Unlock()
+			<-hold
+			r.mu.Lock()
+		}
 		defer r.mu.Unlock()
 		if raw, ok := strings.CutPrefix(action, "sync-routes:"); ok {
 			var p ServiceRouteSyncPayload
@@ -88,6 +94,7 @@ func (r *fuguRig) policy(node string) string {
 	return string(r.nodes[node].Policy)
 }
 
+// set saves the settings as the console does.
 func (r *fuguRig) set(mode string, change func(*FuguSettings)) {
 	r.t.Helper()
 	s := FuguSettings{Mode: mode, Profile: "standard"}
@@ -100,7 +107,7 @@ func (r *fuguRig) set(mode string, change func(*FuguSettings)) {
 	if err := r.orch.SetFuguSettings(context.Background(), "s", s); err != nil {
 		r.t.Fatal(err)
 	}
-	r.orch.RequestFuguSync("a")
+	r.orch.RequestFuguChange("a")
 }
 
 func (r *fuguRig) addService(node, slug string) string {
@@ -193,6 +200,48 @@ func TestTheSamePolicyKeepsItsRevision(t *testing.T) {
 	}
 }
 
+func TestSavesWhileTheNodeIsBusyBecomeOne(t *testing.T) {
+	r := newFuguRig(t)
+	r.install("a")
+	r.set("block", nil)
+	r.settle("a")
+
+	hold := make(chan struct{})
+	r.mu.Lock()
+	r.hold, r.sent = hold, 0
+	r.mu.Unlock()
+	r.set("monitor", nil)
+	r.wait("the first change is not sent", func() bool { return r.orch.fuguSync("a").busy.Load() })
+	for i := range 8 {
+		r.set("block", func(s *FuguSettings) { s.Profile = []string{"standard", "strict"}[i%2] })
+	}
+	if n, err := r.orch.FuguNode(context.Background(), "a"); err != nil || !n.Applying || !n.Queued {
+		t.Errorf("while it waits: %+v %v", n, err)
+	}
+	r.mu.Lock()
+	r.hold = nil
+	r.mu.Unlock()
+	close(hold)
+	if n := r.settle("a"); n.Error != "" || n.Applying || n.Queued {
+		t.Errorf("at the end: %+v", n)
+	}
+	if r.sent != 2 || !strings.Contains(r.policy("a"), `"profile":"strict"`) {
+		t.Errorf("sent %d times, the last is %s", r.sent, r.policy("a"))
+	}
+
+	// Nothing changed, so there is nothing to send. After a failure there is.
+	r.set("block", func(s *FuguSettings) { s.Profile = "strict" })
+	r.settle("a")
+	if r.sent != 2 {
+		t.Error("the same settings were sent again")
+	}
+	r.exec(`UPDATE node_fugu SET error = 'it failed'`)
+	r.set("block", func(s *FuguSettings) { s.Profile = "strict" })
+	if n := r.settle("a"); r.sent != 3 || n.Error != "" {
+		t.Errorf("after a failure: sent %d times, %+v", r.sent, n)
+	}
+}
+
 func TestRemovingFuguLeadsRoutesPastItFirst(t *testing.T) {
 	r := newFuguRig(t)
 	r.set("block", nil)
@@ -246,6 +295,80 @@ func TestAChangeIsAppliedOnceTraefikUsesIt(t *testing.T) {
 		t.Errorf("done before Traefik had the time to read the route: %+v %v", n, err)
 	}
 	r.settle("a")
+}
+
+func TestTheBansOfAService(t *testing.T) {
+	r := newFuguRig(t)
+	ctx := context.Background()
+	r.install("a")
+	long := func(s *FuguSettings) { s.Ban = "30m" }
+	r.set("block", long)
+	r.settle("a")
+	log := func(action, ip string, at time.Time) {
+		t.Helper()
+		line := fmt.Sprintf(`{"id":%q,"ts":%q,"action":%q,"service":"web","client_ip":%q}`, action+ip, at.Format(time.RFC3339Nano), action, ip)
+		if action == "started" {
+			line = fmt.Sprintf(`{"ts":%q,"action":"started"}`, at.Format(time.RFC3339Nano))
+		}
+		if _, err := r.orch.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: "a", FuguStatus: "running", FuguLog: [][]byte{[]byte(line)}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(when string, want ...string) {
+		t.Helper()
+		bans, err := r.orch.ServiceFuguBans(ctx, "a", "s")
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := []string{}
+		for _, b := range bans {
+			got = append(got, b.Address)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: %v, want %v", when, got, want)
+		}
+	}
+	// All settings and starts so far were a while ago.
+	past := func() {
+		r.exec(`UPDATE service_fugu SET bans_from = 1`)
+		r.exec(`UPDATE node_fugu SET started_at = 1`)
+	}
+	past()
+	now := time.Now().UTC().Truncate(time.Millisecond)
+	log("banned", "203.0.113.1", now.Add(-31*time.Minute))
+	check("one that is over")
+	log("banned", "203.0.113.7", now.Add(-20*time.Minute))
+	log("banned", "2001:db8::5", now.Add(-10*time.Minute))
+	log("blocked", "203.0.113.9", now)
+	check("two that last", "2001:db8::/64", "203.0.113.7")
+	if bans, _ := r.orch.ServiceFuguBans(ctx, "a", "s"); len(bans) != 2 || !bans[1].Until.Equal(now.Add(10*time.Minute)) {
+		t.Errorf("they end at another time: %v", bans)
+	}
+
+	r.set("block", func(s *FuguSettings) { long(s); s.Profile = "strict" })
+	check("after another change", "2001:db8::/64", "203.0.113.7")
+	r.set("block", func(s *FuguSettings) { long(s); s.Allow = []string{"203.0.113.7"} })
+	check("one address is not checked any more", "2001:db8::/64")
+	r.set("block", func(s *FuguSettings) { s.Ban = "1h" })
+	check("after another length")
+	past()
+	r.set("block", long)
+	past()
+	check("again", "2001:db8::/64", "203.0.113.7")
+	r.set("monitor", long)
+	check("in monitor mode")
+	r.set("block", long)
+	past()
+	log("started", "", now.Add(-15*time.Minute))
+	check("one from before Fugu started again", "2001:db8::/64")
+
+	r.settle("a")
+	if err := r.orch.RemoveFugu(ctx, "a", false); err != nil {
+		t.Fatal(err)
+	}
+	check("without Fugu")
+	r.install("a")
+	check("installed again")
 }
 
 func TestFuguUsageIsNotThatOfAService(t *testing.T) {

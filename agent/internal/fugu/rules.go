@@ -55,13 +55,13 @@ func (m *Manager) Rules() Rules {
 // back when they do not load.
 const updateRules = `cp -a /etc/crowdsec /tmp/fugu-rules || exit 1
 undo() { rm -rf /etc/crowdsec/*; cp -a /tmp/fugu-rules/. /etc/crowdsec/; rm -rf /tmp/fugu-rules; exit 1; }
-cscli hub update && cscli hub upgrade || undo
+timeout 60 cscli hub update && timeout 300 cscli hub upgrade || undo
 crowdsec -t >/tmp/fugu-check 2>&1 || { echo "the new rules do not load:"; tail -n 1 /tmp/fugu-check; undo; }
 rm -rf /tmp/fugu-rules`
 
 // UpdateRules looks for new rules once a day. Requests pass unchecked for the seconds the engine
 // takes to reload, so it only does when there is something new.
-func (m *Manager) UpdateRules(ctx context.Context, exec func(ctx context.Context, name, cmd string) (string, int, error)) error {
+func (m *Manager) UpdateRules(ctx context.Context) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	req, installed, err := m.last()
@@ -82,22 +82,38 @@ func (m *Manager) UpdateRules(ctx context.Context, exec func(ctx context.Context
 	if state.Engine != info.ID {
 		state = Rules{Engine: info.ID}
 	}
+	state = m.lookForRules(ctx, engineName, state, req.Strict)
+	if err := m.keepRules(state); err != nil {
+		return err
+	}
+	if state.Error != "" {
+		return errors.New(state.Error)
+	}
+	return nil
+}
+
+func (m *Manager) keepRules(state Rules) error {
+	m.rules.Store(&state)
+	raw, err := json.Marshal(state)
+	if err != nil {
+		return err
+	}
+	return writeFile(m.rulesPath(), raw)
+}
+
+// lookForRules returns the state with how it went.
+func (m *Manager) lookForRules(ctx context.Context, engine string, state Rules, strict bool) Rules {
 	state.TriedAt, state.Error = time.Now().UTC(), ""
-	if err = m.tryRules(ctx, exec, req.Strict); err != nil {
+	if err := m.tryRules(ctx, engine, strict); err != nil {
 		state.Error = err.Error()
 	} else {
 		state.CheckedAt = state.TriedAt
 	}
-	m.rules.Store(&state)
-	raw, marshalErr := json.Marshal(state)
-	if marshalErr != nil {
-		return errors.Join(err, marshalErr)
-	}
-	return errors.Join(err, writeFile(m.rulesPath(), raw))
+	return state
 }
 
-func (m *Manager) tryRules(ctx context.Context, exec func(ctx context.Context, name, cmd string) (string, int, error), strict bool) error {
-	out, code, err := exec(ctx, engineName, updateRules)
+func (m *Manager) tryRules(ctx context.Context, engine string, strict bool) error {
+	out, code, err := m.exec(ctx, engine, updateRules)
 	if err != nil {
 		return err
 	}
@@ -107,10 +123,10 @@ func (m *Manager) tryRules(ctx context.Context, exec func(ctx context.Context, n
 	if !strings.Contains(out, "downloading ") {
 		return nil
 	}
-	if err := m.reloadEngine(ctx); err != nil {
+	if err := m.reloadEngine(ctx, engine); err != nil {
 		return err
 	}
-	if err := m.engineReady(ctx, strict); err != nil {
+	if err := m.engineReady(ctx, engine, strict); err != nil {
 		return fmt.Errorf("CrowdSec did not come back with the new rules: %w", err)
 	}
 	return nil
@@ -118,14 +134,14 @@ func (m *Manager) tryRules(ctx context.Context, exec func(ctx context.Context, n
 
 // reloadEngine returns once the engine has closed its old listener, or should have. A reload takes
 // 3 seconds where a new start of the container took 19.
-func (m *Manager) reloadEngine(ctx context.Context) error {
-	if err := m.docker.ContainerKill(ctx, engineName, "SIGHUP"); err != nil {
+func (m *Manager) reloadEngine(ctx context.Context, engine string) error {
+	if err := m.docker.ContainerKill(ctx, engine, "SIGHUP"); err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	for {
-		info, err := m.docker.ContainerInspect(ctx, engineName)
+		info, err := m.docker.ContainerInspect(ctx, engine)
 		if err != nil {
 			return nil // engineReady tells
 		}

@@ -337,10 +337,13 @@ export async function mockApi(
         node: {
           installed: false,
           applying: false,
+          queued: false,
+          removing: false,
           error: "",
           usage: {},
           rules: {},
         },
+        bans: [],
       },
     ],
     ["**/api/v1/system/database", { available: false }],

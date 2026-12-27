@@ -4,6 +4,7 @@ import type {
   FuguEvent,
   FuguExclusion,
   FuguHour,
+  FuguNode,
   FuguSettings,
 } from "@/services/fugu.service"
 
@@ -81,6 +82,16 @@ export function describeRepeats({
   return count > 1 && ms >= 1000
     ? `${times} in ${formatSpan(ms).split(" ")[0]}`
     : times
+}
+
+/** What a node does while a change is on its way to it. */
+export function describeApplying(
+  node: Pick<FuguNode, "queued" | "removing">
+): string {
+  if (node.removing) return "Uninstalling, requests are checked until then..."
+  return node.queued
+    ? "Applying changes, the next ones wait..."
+    : "Applying changes..."
 }
 
 const HOUR = 3_600_000

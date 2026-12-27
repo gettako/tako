@@ -5,6 +5,10 @@ export interface FuguNode {
   installed: boolean
   /** A change is on its way to the node. */
   applying: boolean
+  /** Another change waits for the end of that one. */
+  queued: boolean
+  /** Fugu is on its way out. Until then it checks requests and holds bans. */
+  removing: boolean
   error: string
   /** What the containers use now. One without a recent sample is missing. */
   usage: { fugu?: FuguUsage; crowdsec?: FuguUsage }
@@ -47,6 +51,14 @@ export interface FuguSettings {
 
 export interface ServiceFugu extends FuguSettings {
   node: FuguNode
+  /** The addresses that the service refuses now. */
+  bans: FuguBanned[]
+}
+
+export interface FuguBanned {
+  /** One address, or a whole /64 network for IPv6. */
+  address: string
+  until: string
 }
 
 export interface FuguEvent {

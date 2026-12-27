@@ -86,7 +86,12 @@ export function useServiceFugu(serviceId: string, enabled = true) {
     queryKey: fuguKeys.service(serviceId),
     queryFn: () => getServiceFugu(serviceId),
     enabled,
-    refetchInterval: ({ state }) => pollInterval(state.data?.node),
+    refetchInterval: ({ state }) =>
+      // A new ban should show about when its event does.
+      Math.min(
+        pollInterval(state.data?.node),
+        state.data?.ban ? 10_000 : Infinity
+      ),
   })
 }
 

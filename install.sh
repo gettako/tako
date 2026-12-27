@@ -342,7 +342,7 @@ PURGE=0
 ASSUME_YES=0
 DRY_RUN=0
 TAKO_TRAEFIK_ROOT="${TAKO_TRAEFIK_ROOT:-/etc/tako/traefik}"
-TAKO_CONTAINERS=(tako-server tako-console tako-agent tako-traefik tako-fugu tako-fugu-crowdsec)
+TAKO_CONTAINERS=(tako-server tako-console tako-agent tako-traefik tako-fugu tako-fugu-crowdsec tako-fugu-crowdsec-next tako-fugu-crowdsec-former)
 
 uninstall_run() {
   if [[ "$DRY_RUN" == "1" ]]; then
@@ -456,7 +456,7 @@ tako_uninstall() {
     uninstall_run docker compose -f "${TAKO_DIR}/docker-compose.yml" --project-directory "${TAKO_DIR}" down --remove-orphans || true
   fi
   for c in "${present[@]}"; do
-    uninstall_run docker rm -f "$c" >/dev/null 2>&1 || true
+    uninstall_run docker rm -f -v "$c" >/dev/null 2>&1 || true
   done
   uninstall_run docker network rm tako-network >/dev/null 2>&1 || true
   for c in tako-server tako-console tako-agent; do
