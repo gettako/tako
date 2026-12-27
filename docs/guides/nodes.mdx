@@ -18,7 +18,15 @@ The **Topology** view of the **Nodes** page shows the master, its workers and th
 
 ## Add an agent node
 
-Open **Nodes → Connect node** and run the command on the new server:
+A new master accepts agents only from itself. Before the first agent node, run this on the master:
+
+```bash
+curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc
+```
+
+It opens port `50051` on all addresses and restarts only `tako-server`; your services keep running. Allow `50051/tcp` in the firewall, only from your agent nodes where you can. To open it on one private address instead, put `TAKO_GRPC_BIND=<PRIVATE_IP>:50051` after `sudo`. You can also add `--expose-grpc` when you install the master.
+
+Then open **Nodes → Connect node** and run the command on the new server:
 
 ```bash
 curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent \
@@ -82,7 +90,7 @@ These apps are not in the console. To deploy and update them with Tako, create a
 
 ## What a node needs
 
-- Docker (the installer sets it up) and outbound access to the master on `50051`.
+- Docker (the installer sets it up) and outbound access to the master on `50051`, which you [open on the master](#add-an-agent-node) first.
 - `80` and `443` free and open if the node serves web traffic. If another proxy owns them, join the node [without Traefik](#join-an-agent-node-without-traefik).
 - No inbound management port and no SSH key on the master.
 

@@ -17,6 +17,9 @@
 #   Worker Node:
 #     curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent --token <TOKEN> --ca-fingerprint <SHA256> --master <MASTER_IP:50051>
 #
+#   Let agents on other servers connect to an installed master:
+#     curl -fsSL https://gettako.dev/install.sh | bash -s -- --expose-grpc
+#
 #   Uninstall (master or worker, auto-detected; keeps data unless --purge):
 #     curl -fsSL https://gettako.dev/install.sh | bash -s -- --uninstall [--purge] [--yes] [--dry-run]
 # ==============================================================================
@@ -101,6 +104,32 @@ preflight_port_check() {
     return 1
   fi
   return 0
+}
+
+# A worker that cannot open the gRPC port of the master never enrolls, so say why before anything starts.
+check_master_reachable() {
+  local spec="${1#*://}" host port
+  spec="${spec%%/*}"
+  port="$(extract_bind_port "$spec" 50051)"
+  host="${spec%:"$port"}"
+  host="${host#[}"
+  host="${host%]}"
+  # shellcheck disable=SC2016
+  if timeout 5 bash -c 'exec 3<>"/dev/tcp/$1/$2"' _ "$host" "$port" 2>/dev/null; then
+    return 0
+  fi
+  echo -e "${RED}[ERROR] This server cannot connect to the master on ${host}:${port}.${NC}" >&2
+  echo "A master accepts connections only from itself until you open that port. On the master, run:" >&2
+  echo "  curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc" >&2
+  echo "Then allow ${port}/tcp from this server in its firewall, and run this command again." >&2
+  return 1
+}
+
+# Changes the address of the gRPC port in the compose file and the .env of an installed master.
+set_grpc_bind() {
+  local dir="$1" bind="$2"
+  sed "s|^\( *- \"\).*:50051\"\$|\1${bind}:50051\"|" "${dir}/docker-compose.yml" | write_private "${dir}/docker-compose.yml"
+  { grep -v '^TAKO_GRPC_BIND=' "${dir}/.env" || true; env_line TAKO_GRPC_BIND "$bind"; } | write_private "${dir}/.env"
 }
 
 # Traefik service of a worker compose file (indented for the top-level services: map).
@@ -665,7 +694,7 @@ ADMIN_EMAIL="${TAKO_EMAIL:-}"
 ADMIN_PASSWORD="${TAKO_PASSWORD:-}"
 TAKO_CONSOLE_BIND="${TAKO_CONSOLE_BIND:-127.0.0.1:3000}"
 TAKO_HTTP_BIND="${TAKO_HTTP_BIND:-127.0.0.1:8080}"
-TAKO_GRPC_BIND="${TAKO_GRPC_BIND:-127.0.0.1:50051}"
+TAKO_GRPC_BIND="${TAKO_GRPC_BIND:-}"
 EXPOSE_GRPC=0
 SKIP_PORT_CHECK="${TAKO_SKIP_PORT_CHECK:-0}"
 NO_TRAEFIK="${TAKO_NO_TRAEFIK:-0}"
@@ -723,7 +752,6 @@ while [[ $# -gt 0 ]]; do
       ;;
     --expose-grpc)
       EXPOSE_GRPC=1
-      TAKO_GRPC_BIND="0.0.0.0:50051"
       shift
       ;;
     --skip-port-check)
@@ -820,7 +848,12 @@ fi
 
 CONSOLE_BIND="$(normalize_bind_spec "$TAKO_CONSOLE_BIND" 3000)"
 HTTP_BIND="$(normalize_bind_spec "$TAKO_HTTP_BIND" 8080)"
-GRPC_BIND="$(normalize_bind_spec "$TAKO_GRPC_BIND" 50051)"
+# Installing again must not close the port that the workers use.
+TAKO_GRPC_BIND="${TAKO_GRPC_BIND:-$(env_value "${TAKO_DIR}/.env" TAKO_GRPC_BIND)}"
+GRPC_BIND="$(normalize_bind_spec "${TAKO_GRPC_BIND:-127.0.0.1:50051}" 50051)"
+if [[ $EXPOSE_GRPC -eq 1 && "$GRPC_BIND" == 127.* ]]; then
+  GRPC_BIND="0.0.0.0:${GRPC_BIND##*:}"
+fi
 CONSOLE_PORT="$(extract_bind_port "$CONSOLE_BIND" 3000)"
 HTTP_PORT="$(extract_bind_port "$HTTP_BIND" 8080)"
 GRPC_PORT="$(extract_bind_port "$GRPC_BIND" 50051)"
@@ -887,7 +920,15 @@ if [[ "$ENABLE_TRAEFIK" == "1" ]]; then
   exit 0
 fi
 
-# 1b. Early Port Preflight Check (before installing/building/starting containers)
+# 1b. Open the gRPC port of a master that is already installed.
+if [[ $EXPOSE_GRPC -eq 1 && $IS_AGENT -ne 1 && "$SKIP_PORT_CHECK" != "1" ]] && grep -qs 'container_name: tako-server' "${TAKO_DIR}/docker-compose.yml"; then
+  set_grpc_bind "$TAKO_DIR" "$GRPC_BIND"
+  (cd "${TAKO_DIR}" && docker compose up -d --no-deps server)
+  echo -e "${GREEN}${BOLD}✓ Agents can connect to this master on ${GRPC_BIND}.${NC} Allow ${GRPC_PORT}/tcp in the firewall, only from your agent nodes."
+  exit 0
+fi
+
+# 1c. Early Port Preflight Check (before installing/building/starting containers)
 if [[ "$SKIP_PORT_CHECK" != "1" && "$NO_TRAEFIK" != "1" ]]; then
   if [[ $IS_AGENT -eq 1 ]]; then
     preflight_port_check 80 443 || exit 1
@@ -1103,6 +1144,10 @@ if [[ $IS_AGENT -eq 1 ]]; then
     exit 1
   fi
 
+  if [[ "$SKIP_PORT_CHECK" != "1" ]]; then
+    check_master_reachable "$MASTER_URL" || exit 1
+  fi
+
   if [[ -z "${TAKO_PUBLIC_IP:-}" ]]; then
     prompt_input "Enter Node Public IP" "$NODE_IP" NODE_IP
   fi
@@ -1217,7 +1262,7 @@ echo -e "  Logs   : ${BOLD}cd ${TAKO_DIR} && docker compose logs -f${NC}"
 echo -e "--------------------------------------------------"
 if [[ "${GRPC_BIND}" == 127.0.0.1:* ]]; then
   echo -e "${YELLOW}Note (Multi-Node Workers):${NC} Console (${CONSOLE_BIND}), HTTP API (${HTTP_BIND}), and gRPC (${GRPC_BIND}) are bound to localhost by default."
-  echo -e "To enroll remote worker nodes, re-run with ${BOLD}--expose-grpc${NC} or set ${BOLD}TAKO_GRPC_BIND=<private-ip>:50051${NC} and allow port ${GRPC_PORT} in your firewall."
+  echo -e "Before you add a worker node, run ${BOLD}curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc${NC} here and allow port ${GRPC_PORT} in your firewall."
 fi
 echo -e "To add a Worker Node, open the console (Nodes > Add node) and run the generated install command on the worker."
 echo -e "Agent traffic is mutual TLS; the install command pins this master's CA fingerprint, so serve the console over HTTPS before using it from a public network."
