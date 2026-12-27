@@ -1,7 +1,12 @@
 import { describe, expect, it } from "bun:test"
 
 import { withoutRules } from "@/lib/fugu"
-import { describeLicence, describeNodes, describePeriod } from "@/lib/fugu-pro"
+import {
+  describeLicence,
+  describeNodes,
+  describePeriod,
+  trialRequestUrl,
+} from "@/lib/fugu-pro"
 import { fuguReportUrl, type FuguProStatus } from "@/services/fugu-pro.service"
 
 const status: FuguProStatus = {
@@ -15,6 +20,18 @@ const status: FuguProStatus = {
   weeklyOff: false,
   listOff: false,
 }
+
+describe("a trial request", () => {
+  it("is an email with the subject and the installation", () => {
+    const url = trialRequestUrl("0123abcd")
+    // Mail apps show a plus sign as it is.
+    expect(url).toStartWith(
+      "mailto:license@octopy.dev?subject=Tako%20Pro%20trial%20request&body="
+    )
+    const body = decodeURIComponent(url.split("&body=")[1])
+    expect(body.split("\r\n")).toContain("Installation ID: 0123abcd")
+  })
+})
 
 describe("a licence", () => {
   const at = (day: string, change: Partial<FuguProStatus> = {}) =>
