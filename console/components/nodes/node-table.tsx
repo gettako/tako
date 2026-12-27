@@ -19,6 +19,7 @@ import {
 } from "@/components/nodes/node-actions-menu"
 import { Meter } from "@/components/nodes/node-load"
 import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
+import { NodeFuguShield } from "@/components/nodes/node-fugu-shield"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import { NodeRoleBadge } from "@/components/nodes/node-role-badge"
 import { NODE_STATUS, type ClusterNode } from "@/types/platform"
@@ -98,12 +99,15 @@ export function NodeTable({
                       <OsIcon os={node.os} className="size-3.5" />
                     </div>
                     <div>
-                      <Link
-                        href={`/nodes/${node.id}`}
-                        className="font-semibold text-foreground transition-colors hover:text-primary hover:underline"
-                      >
-                        {node.name}
-                      </Link>
+                      <div className="flex items-center gap-1.5">
+                        <Link
+                          href={`/nodes/${node.id}`}
+                          className="font-semibold text-foreground transition-colors hover:text-primary hover:underline"
+                        >
+                          {node.name}
+                        </Link>
+                        <NodeFuguShield state={node.fugu} />
+                      </div>
                       {loc.display && (
                         <div className="font-mono text-xs text-muted-foreground">
                           {loc.display}

@@ -155,3 +155,52 @@ for (const mode of ["grid", "table"]) {
     ).toHaveCount(0)
   })
 }
+
+for (const view of ["grid", "table"]) {
+  test(`a shield tells how Fugu is doing on each node, as a ${view}`, async ({
+    page,
+  }) => {
+    await page.addInitScript(
+      (mode) => localStorage.setItem("tako_view_mode_nodes", mode),
+      view
+    )
+    const states = ["running", "problem", "applying", "unknown", undefined]
+    const nodes = states.map((fugu, i) => ({
+      ...MOCK_NODE,
+      id: `f${i}`,
+      name: `node-${i}`,
+      fugu,
+    }))
+    await page.route("**/api/v1/nodes", (route) =>
+      route.fulfill({ json: nodes })
+    )
+    await page.route("**/api/v1/events/nodes", (route) =>
+      route.fulfill({
+        contentType: "text/event-stream",
+        body: `data: ${JSON.stringify(nodes)}\n\n`,
+      })
+    )
+    await page.goto("/nodes")
+    await expect(page.getByRole("link", { name: "node-4" })).toBeVisible()
+    for (const text of [
+      "Fugu WAF is running",
+      "Fugu WAF has a problem",
+      "Fugu WAF is being set up",
+      "Fugu WAF state unknown",
+    ]) {
+      await expect(page.getByText(text)).toHaveCount(1)
+    }
+    await expect(page.getByText(/^Fugu WAF/)).toHaveCount(4)
+    // A card that still moves into place takes the pointer off the shield.
+    await expect(async () => {
+      await page.mouse.move(0, 0)
+      await page
+        .locator("span:has(> .sr-only)", { hasText: "is running" })
+        .hover()
+      await expect(page.locator("[data-slot=tooltip-content]")).toContainText(
+        "Fugu WAF is running",
+        { timeout: 1000 }
+      )
+    }).toPass({ timeout: 10_000 })
+  })
+}

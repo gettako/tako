@@ -40,6 +40,8 @@ export interface ClusterNode {
   /** Nothing new is deployed to the node. Drained once it is empty as well. */
   draining?: boolean
   drained?: boolean
+  /** Unset without Fugu. */
+  fugu?: "running" | "applying" | "problem" | "unknown"
   cpuPercent: number
   memoryPercent: number
   diskPercent: number
