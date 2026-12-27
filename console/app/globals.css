@@ -65,7 +65,6 @@
   --tk-brand: #c25a3c;
   --tk-float: #ffffff;
   --tk-chip: #ffffff;
-  --tk-line-strong: #718099;
   --tk-primary: #1d293d;
   --tk-on-primary: #ffffff;
   --tk-ring: #1d293d;
@@ -95,7 +94,6 @@
   --tk-brand: #e8805f;
   --tk-float: #111a2c;
   --tk-chip: #34435c;
-  --tk-line-strong: #74839e;
   --tk-primary: #f1f5f9;
   --tk-on-primary: #111a2c;
   --tk-ring: #f1f5f9;
@@ -124,7 +122,7 @@
   --accent: var(--tk-surface);
   --accent-foreground: var(--tk-fg);
   --border: var(--tk-line);
-  --input: var(--tk-line-strong);
+  --input: var(--tk-line);
   --ring: var(--tk-ring);
   --primary: var(--tk-primary);
   --primary-foreground: var(--tk-on-primary);

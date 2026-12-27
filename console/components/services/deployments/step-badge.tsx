@@ -95,9 +95,9 @@ export function StepBadge({ step, isActive = false, onClick }: StepBadgeProps) {
                   step.status === DEPLOYMENT_STEP_STATUS.PENDING ||
                     step.status === DEPLOYMENT_STEP_STATUS.SKIPPED
                     ? "cursor-default opacity-60"
-                    : "cursor-pointer hover:bg-border dark:hover:bg-input",
+                    : "cursor-pointer hover:bg-border dark:hover:bg-(--tk-chip)",
                   step.status === DEPLOYMENT_STEP_STATUS.RUNNING &&
-                    "bg-border dark:bg-input",
+                    "bg-border dark:bg-(--tk-chip)",
                   step.status === DEPLOYMENT_STEP_STATUS.FAILED &&
                     "bg-rose-500/10 dark:bg-rose-500/20",
                   isActive && "ring-1 ring-primary"
