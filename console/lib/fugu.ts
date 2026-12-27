@@ -54,7 +54,16 @@ const ATTACKS: Record<string, string> = {
 export function describeRule(name: string): string | undefined {
   const id = /^native_rule:(\d{3})\d{3}$/.exec(name)?.[1]
   if (id) return ATTACKS[id]
-  return name.startsWith("crowdsecurity/vpatch-") ? "Known hole" : undefined
+  if (!name.startsWith("crowdsecurity/vpatch-")) return undefined
+  const cve = /CVE-\d+-\d+/i.exec(name)?.[0].toUpperCase()
+  return cve ? `Known hole (${cve})` : "Known hole"
+}
+
+/** What an attack tried, in a few words. A rule this console does not know keeps its own name. */
+export function describeAttack(rules: FuguEvent["rules"]): string {
+  const known = rules.map((rule) => describeRule(rule.name)).filter(Boolean)
+  const names = known.length > 0 ? known : rules.map((rule) => rule.name)
+  return [...new Set(names)].join(", ")
 }
 
 export const eventUrl = (event: FuguEvent): string =>

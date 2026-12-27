@@ -75,7 +75,7 @@ export const navigationGroups: NavigationGroup[] = [
         commandLabel: "Cluster Monitoring",
       },
       {
-        name: "Fugu",
+        name: "Fugu WAF",
         href: "/fugu",
         icon: ShieldCheckIcon,
         commandLabel: "Fugu WAF: Caught Requests",

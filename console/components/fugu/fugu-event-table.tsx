@@ -1,0 +1,151 @@
+"use client"
+
+import * as React from "react"
+import Link from "next/link"
+
+import { InspectEventDialog } from "@/components/fugu/inspect-event-dialog"
+import { Button } from "@/components/ui/button"
+import { formatDateTime, formatRelativeTime } from "@/lib/adapters"
+import { describeAttack, describeFuguAction, eventUrl } from "@/lib/fugu"
+import { cn } from "@/lib/utils"
+import type { FuguEvent } from "@/services/fugu.service"
+
+/** Requests Fugu caught, one line each, of one service or of all. Inspect has the rest. */
+export function FuguEventTable({
+  events,
+  showService = false,
+  action,
+  onSearch,
+}: {
+  events: FuguEvent[]
+  showService?: boolean
+  action?: (event: FuguEvent) => React.ReactNode
+  /** Lists the events that contain a text. */
+  onSearch?: (text: string) => void
+}) {
+  const [inspecting, setInspecting] = React.useState<FuguEvent | null>(null)
+
+  return (
+    <div className="@container">
+      <table className="w-full table-fixed text-left text-[13px]">
+        <thead className="border-b border-border tk-label text-muted-foreground @max-2xl:sr-only">
+          <tr>
+            <th className="w-24 py-2.5 pr-3 pl-6">Time</th>
+            <th className="w-32 px-3 py-2.5 @4xl:w-40 @5xl:w-48">Result</th>
+            <th className="w-36 px-3 py-2.5 @4xl:w-40 @5xl:w-48">Attack</th>
+            <th className="px-3 py-2.5">Request</th>
+            <th className="w-40 px-3 py-2.5 @max-4xl:hidden">IP address</th>
+            {showService && (
+              <th className="w-32 px-3 py-2.5 @4xl:w-40">Service</th>
+            )}
+            <th className={cn("py-2.5 pr-6 pl-3", action ? "w-52" : "w-28")}>
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {events.map((event) => (
+            <EventRow
+              key={event.seq}
+              event={event}
+              showService={showService}
+              action={action?.(event)}
+              onInspect={() => setInspecting(event)}
+            />
+          ))}
+        </tbody>
+      </table>
+      {inspecting && (
+        <InspectEventDialog
+          event={inspecting}
+          onSearch={onSearch}
+          onClose={() => setInspecting(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+function EventRow({
+  event,
+  showService,
+  action,
+  onInspect,
+}: {
+  event: FuguEvent
+  showService: boolean
+  action?: React.ReactNode
+  onInspect: () => void
+}) {
+  const { label, refused } = describeFuguAction(event.action)
+  const attack = describeAttack(event.rules)
+  const path = event.path + (event.query ? `?${event.query}` : "")
+
+  // Without room for columns a row is a block with one line for each cell.
+  return (
+    <tr className="transition-colors hover:bg-muted/30 @max-2xl:grid @max-2xl:grid-cols-[minmax(0,1fr)_auto] @max-2xl:gap-x-3 @max-2xl:gap-y-1 @max-2xl:px-5 @max-2xl:py-4 @2xl:[&>td]:py-2">
+      <td className="whitespace-nowrap text-muted-foreground @max-2xl:order-2 @max-2xl:text-right @2xl:pr-3 @2xl:pl-6">
+        <time dateTime={event.at} title={formatDateTime(event.at)}>
+          {formatRelativeTime(event.at)}
+        </time>
+      </td>
+      <td className="text-foreground @max-2xl:order-1 @2xl:px-3">
+        <span
+          className={cn(
+            "mr-2 inline-block size-2",
+            refused ? "bg-destructive" : "bg-amber-500"
+          )}
+        />
+        {label}
+      </td>
+      <td
+        title={event.rules.map((rule) => rule.name).join(", ") || undefined}
+        className="wrap-anywhere text-foreground @max-2xl:order-3 @max-2xl:col-span-2 @max-2xl:empty:hidden @2xl:px-3"
+      >
+        {attack}
+      </td>
+      <td
+        title={`${event.method} ${eventUrl(event)}`}
+        className="truncate font-mono text-foreground @max-2xl:order-4 @max-2xl:col-span-2 @2xl:px-3"
+      >
+        {event.method} {path}
+      </td>
+      <td
+        title={event.clientIp}
+        className="truncate font-mono text-muted-foreground @max-2xl:order-5 @max-2xl:col-span-2 @2xl:px-3 @2xl:@max-4xl:hidden"
+      >
+        {event.clientIp}
+      </td>
+      {showService && (
+        <td className="@max-2xl:order-6 @max-2xl:self-center @2xl:truncate @2xl:px-3">
+          <Link
+            href={`/projects/${event.projectId}/services/${event.serviceId}?tab=fugu`}
+            title={event.serviceName}
+            className="wrap-anywhere text-foreground underline underline-offset-4 hover:text-primary max-md:min-h-11 @max-2xl:flex @max-2xl:items-center"
+          >
+            {event.serviceName}
+          </Link>
+        </td>
+      )}
+      <td
+        className={cn(
+          "@max-2xl:order-7 @2xl:pr-6 @2xl:pl-3",
+          !showService && "@max-2xl:col-span-2"
+        )}
+      >
+        <div className="flex items-center gap-2 @2xl:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="max-md:min-h-11"
+            onClick={onInspect}
+          >
+            Inspect
+          </Button>
+          {action}
+        </div>
+      </td>
+    </tr>
+  )
+}

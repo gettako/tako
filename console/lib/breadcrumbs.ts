@@ -147,7 +147,7 @@ export function buildBreadcrumbs(
   }
 
   if (section === "fugu") {
-    return [{ label: "Fugu", href: "/fugu", isCurrent: true }]
+    return [{ label: "Fugu WAF", href: "/fugu", isCurrent: true }]
   }
 
   if (section === "audit-logs") {
