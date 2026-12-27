@@ -44,7 +44,7 @@ const ATTACKS: Record<string, string> = {
   "932": "Running commands",
   "933": "PHP injection",
   "934": "Code injection",
-  "941": "Cross-site scripting (XSS)",
+  "941": "XSS (cross-site scripting)",
   "942": "SQL injection",
   "943": "Session fixation",
   "944": "Java attack",
@@ -56,14 +56,14 @@ export function describeRule(name: string): string | undefined {
   if (id) return ATTACKS[id]
   if (!name.startsWith("crowdsecurity/vpatch-")) return undefined
   const cve = /CVE-\d+-\d+/i.exec(name)?.[0].toUpperCase()
-  return cve ? `Known hole (${cve})` : "Known hole"
+  return cve ? `${cve} (known hole)` : "Known hole"
 }
 
-/** What an attack tried, in a few words. A rule this console does not know keeps its own name. */
-export function describeAttack(rules: FuguEvent["rules"]): string {
-  const known = rules.map((rule) => describeRule(rule.name)).filter(Boolean)
+/** The kinds of attack in a request, each once. A rule this console does not know keeps its own name. */
+export function attackKinds(rules: FuguEvent["rules"]): string[] {
+  const known = rules.flatMap((rule) => describeRule(rule.name) ?? [])
   const names = known.length > 0 ? known : rules.map((rule) => rule.name)
-  return [...new Set(names)].join(", ")
+  return [...new Set(names)]
 }
 
 export const eventUrl = (event: FuguEvent): string =>

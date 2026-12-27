@@ -5,7 +5,7 @@ import {
   activeRules,
   banOptions,
   describeFuguAction,
-  describeAttack,
+  attackKinds,
   describeRule,
   formatMemory,
   fuguSettings,
@@ -65,7 +65,7 @@ describe("an attack", () => {
     expect(describeRule("native_rule:942100")).toBe("SQL injection")
     expect(describeRule("crowdsecurity/vpatch-env-access")).toBe("Known hole")
     expect(describeRule("crowdsecurity/vpatch-CVE-2017-9841")).toBe(
-      "Known hole (CVE-2017-9841)"
+      "CVE-2017-9841 (known hole)"
     )
     expect(describeRule("native_rule:200002")).toBeUndefined()
   })
@@ -74,7 +74,7 @@ describe("an attack", () => {
     const rules = (...names: string[]) =>
       names.map((name) => ({ name, variables: [] }))
     expect(
-      describeAttack(
+      attackKinds(
         rules(
           "native_rule:942100",
           "native_rule:942190",
@@ -82,9 +82,9 @@ describe("an attack", () => {
           "native_rule:200002"
         )
       )
-    ).toBe("SQL injection, Cross-site scripting (XSS)")
-    expect(describeAttack(rules("protocol error"))).toBe("protocol error")
-    expect(describeAttack([])).toBe("")
+    ).toEqual(["SQL injection", "XSS (cross-site scripting)"])
+    expect(attackKinds(rules("protocol error"))).toEqual(["protocol error"])
+    expect(attackKinds([])).toEqual([])
   })
 })
 

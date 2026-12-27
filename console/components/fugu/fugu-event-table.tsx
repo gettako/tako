@@ -6,7 +6,7 @@ import Link from "next/link"
 import { InspectEventDialog } from "@/components/fugu/inspect-event-dialog"
 import { Button } from "@/components/ui/button"
 import { formatDateTime, formatRelativeTime } from "@/lib/adapters"
-import { describeAttack, describeFuguAction, eventUrl } from "@/lib/fugu"
+import { attackKinds, describeFuguAction, eventUrl } from "@/lib/fugu"
 import { cn } from "@/lib/utils"
 import type { FuguEvent } from "@/services/fugu.service"
 
@@ -32,7 +32,7 @@ export function FuguEventTable({
           <tr>
             <th className="w-24 py-2.5 pr-3 pl-6">Time</th>
             <th className="w-32 px-3 py-2.5 @4xl:w-40 @5xl:w-48">Result</th>
-            <th className="w-36 px-3 py-2.5 @4xl:w-40 @5xl:w-48">Attack</th>
+            <th className="w-40 px-3 py-2.5 @4xl:w-48 @5xl:w-60">Attack</th>
             <th className="px-3 py-2.5">Request</th>
             <th className="w-40 px-3 py-2.5 @max-4xl:hidden">IP address</th>
             {showService && (
@@ -78,7 +78,7 @@ function EventRow({
   onInspect: () => void
 }) {
   const { label, refused } = describeFuguAction(event.action)
-  const attack = describeAttack(event.rules)
+  const kinds = attackKinds(event.rules)
   const path = event.path + (event.query ? `?${event.query}` : "")
 
   // Without room for columns a row is a block with one line for each cell.
@@ -89,7 +89,10 @@ function EventRow({
           {formatRelativeTime(event.at)}
         </time>
       </td>
-      <td className="text-foreground @max-2xl:order-1 @2xl:px-3">
+      <td
+        title={label}
+        className="text-foreground @max-2xl:order-1 @2xl:truncate @2xl:px-3"
+      >
         <span
           className={cn(
             "mr-2 inline-block size-2",
@@ -99,10 +102,19 @@ function EventRow({
         {label}
       </td>
       <td
-        title={event.rules.map((rule) => rule.name).join(", ") || undefined}
-        className="wrap-anywhere text-foreground @max-2xl:order-3 @max-2xl:col-span-2 @max-2xl:empty:hidden @2xl:px-3"
+        title={kinds.join(", ") || undefined}
+        className="text-foreground @max-2xl:order-3 @max-2xl:col-span-2 @max-2xl:empty:hidden @2xl:px-3"
       >
-        {attack}
+        {kinds.length > 0 && (
+          <span className="flex gap-1.5">
+            <span className="truncate">{kinds[0]}</span>
+            {kinds.length > 1 && (
+              <span className="shrink-0 text-muted-foreground">
+                +{kinds.length - 1} more
+              </span>
+            )}
+          </span>
+        )}
       </td>
       <td
         title={`${event.method} ${eventUrl(event)}`}
