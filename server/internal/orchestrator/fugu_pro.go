@@ -365,6 +365,9 @@ func (o *Orchestrator) fillFuguProTick(ctx context.Context, t *fuguProTick) erro
 		return err
 	}
 	t.Events, err = scanFuguEvents(rows)
+	for i := range t.Events {
+		t.Events[i].Query = "" // it has no use for it
+	}
 	return err
 }
 

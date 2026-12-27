@@ -631,6 +631,7 @@ type fuguLine struct {
 	Method   string          `json:"method"`
 	Host     string          `json:"host"`
 	Path     string          `json:"path"`
+	Query    string          `json:"query"`
 	Rules    json.RawMessage `json:"rules"`
 	Detail   string          `json:"detail"`
 }
@@ -689,8 +690,8 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 		if len(l.Rules) == 0 {
 			l.Rules = json.RawMessage("[]")
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO fugu_events (id, service_id, at, action, client_ip, method, host, path, rules)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, l.ID, service, l.TS.UnixMilli(), l.Action, l.ClientIP, l.Method, l.Host, l.Path, string(l.Rules)); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO fugu_events (id, service_id, at, action, client_ip, method, host, path, query, rules)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, l.ID, service, l.TS.UnixMilli(), l.Action, l.ClientIP, l.Method, l.Host, l.Path, l.Query, string(l.Rules)); err != nil {
 			return err
 		}
 	}
@@ -738,6 +739,8 @@ type FuguEvent struct {
 	Method   string    `json:"method"`
 	Host     string    `json:"host"`
 	Path     string    `json:"path"`
+	// Query is there when a rule matched. Fugu leaves credentials out of it.
+	Query string `json:"query,omitempty"`
 	// Rules are what matched, with the names of the fields and never their content.
 	Rules []FuguMatch `json:"rules"`
 }
@@ -752,7 +755,7 @@ type FuguFilter struct {
 	ServiceID string
 	// Result is "blocked", "banned", "passed" or empty for all.
 	Result string
-	// Search is part of an address, a host with its path, or a rule.
+	// Search is part of an address, a host with its path and query, or a rule.
 	Search string
 	// Before is the seq of the oldest event the caller has.
 	Before int64
@@ -775,7 +778,7 @@ var fuguResults = map[string]string{
 	"passed":  "e.action NOT IN (" + fuguBlocked + ", 'banned')",
 }
 
-const selectFuguEvents = `SELECT e.seq, e.id, s.id, s.name, s.project_id, e.at, e.action, e.client_ip, e.method, e.host, e.path, e.rules
+const selectFuguEvents = `SELECT e.seq, e.id, s.id, s.name, s.project_id, e.at, e.action, e.client_ip, e.method, e.host, e.path, e.query, e.rules
 	FROM fugu_events e JOIN services s ON s.id = e.service_id`
 
 // FuguEvents returns the newest events that match.
@@ -784,7 +787,7 @@ func (o *Orchestrator) FuguEvents(ctx context.Context, f FuguFilter, limit int) 
 		return nil, err
 	}
 	rows, err := o.db.QueryContext(ctx, selectFuguEvents+` WHERE (?1 = '' OR e.service_id = ?1) AND (?2 = 0 OR e.seq < ?2)
-			AND (?3 = '' OR instr(lower(e.client_ip || char(10) || e.host || e.path || char(10) || e.rules), lower(?3)) > 0)
+			AND (?3 = '' OR instr(lower(e.client_ip || char(10) || e.host || e.path || iif(e.query = '', '', '?' || e.query) || char(10) || e.rules), lower(?3)) > 0)
 			AND `+fuguResults[f.Result]+` ORDER BY e.seq DESC LIMIT ?4`, f.ServiceID, f.Before, f.Search, limit)
 	if err != nil {
 		return nil, err
@@ -799,7 +802,7 @@ func scanFuguEvents(rows *sql.Rows) ([]FuguEvent, error) {
 		var e FuguEvent
 		var at int64
 		var rules string
-		if err := rows.Scan(&e.Seq, &e.ID, &e.ServiceID, &e.ServiceName, &e.ProjectID, &at, &e.Action, &e.ClientIP, &e.Method, &e.Host, &e.Path, &rules); err != nil {
+		if err := rows.Scan(&e.Seq, &e.ID, &e.ServiceID, &e.ServiceName, &e.ProjectID, &at, &e.Action, &e.ClientIP, &e.Method, &e.Host, &e.Path, &e.Query, &rules); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal([]byte(rules), &e.Rules); err != nil {

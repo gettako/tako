@@ -40,6 +40,7 @@ export function FuguEventRow({
         <p className="text-foreground">
           {event.method} {event.host}
           {event.path}
+          {event.query && `?${event.query}`}
         </p>
         <p>From {event.clientIp}</p>
         {event.rules.map((rule, i) => (

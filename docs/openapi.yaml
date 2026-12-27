@@ -7892,6 +7892,10 @@ components:
           type: string
         path:
           type: string
+        query:
+          type: string
+          description: What follows the question mark, for a request that matched a rule. Values that look like credentials are replaced by `***`.
+          example: id=1%27%20OR%201=1
         rules:
           type: array
           items:
