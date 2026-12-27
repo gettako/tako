@@ -8,10 +8,10 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { LoadError } from "@/components/ui/load-error"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Segmented } from "@/components/ui/segmented"
-import { useFuguReport, useFuguReports } from "@/hooks/use-fugu-pro"
-import { describePeriod } from "@/lib/fugu-pro"
+import { useFuguReport, useFuguReports } from "@/hooks/use-tako-pro"
+import { describePeriod } from "@/lib/tako-pro"
 import { cn } from "@/lib/utils"
-import { fuguReportUrl, type FuguReport } from "@/services/fugu-pro.service"
+import { fuguReportUrl, type FuguReport } from "@/services/tako-pro.service"
 
 const number = (n: number) => n.toLocaleString("en-US")
 

@@ -1,4 +1,4 @@
-import type { FuguPeriod, FuguProStatus } from "@/services/fugu-pro.service"
+import type { FuguPeriod, TakoProStatus } from "@/services/tako-pro.service"
 
 const day = (value: string | Date, options?: Intl.DateTimeFormatOptions) =>
   new Date(value).toLocaleDateString("en-GB", {
@@ -43,7 +43,7 @@ const PLANS: Record<string, string> = { pro: "Pro", business: "Business" }
 
 /** What the licence means today. */
 export function describeLicence(
-  status: FuguProStatus,
+  status: TakoProStatus,
   now = new Date()
 ): { text: string; warn?: boolean } {
   const { phase, expiresAt } = status
@@ -80,7 +80,7 @@ export function describeLicence(
 export function describeNodes({
   nodesInUse: used,
   maxNodes: max = 0,
-}: FuguProStatus): string {
+}: TakoProStatus): string {
   const nodes = (n: number) => `${n} ${n === 1 ? "node" : "nodes"}`
   return used > max
     ? `${nodes(used)} in use, ${max} licensed. Everything keeps working. Please add them at your next renewal.`

@@ -3,27 +3,27 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
-  activateFuguPro,
+  activateTakoPro,
   dismissFuguFinding,
-  getFuguPro,
+  getTakoPro,
   getFuguReport,
   getFuguReports,
   getFuguReview,
-  removeFuguPro,
-  saveFuguProSettings,
+  removeTakoPro,
+  saveTakoProSettings,
   updateFuguLicenceList,
-} from "@/services/fugu-pro.service"
+} from "@/services/tako-pro.service"
 
 const proKeys = {
-  all: ["fugu-pro"] as const,
-  state: ["fugu-pro", "state"] as const,
-  review: ["fugu-pro", "review"] as const,
+  all: ["tako-pro"] as const,
+  state: ["tako-pro", "state"] as const,
+  review: ["tako-pro", "review"] as const,
 }
 
-export function useFuguPro() {
+export function useTakoPro() {
   return useQuery({
     queryKey: proKeys.state,
-    queryFn: getFuguPro,
+    queryFn: getTakoPro,
     refetchInterval: ({ state: { data } }) =>
       data?.applying || (data?.installed && !data.status && !data.error)
         ? 2_000
@@ -40,9 +40,9 @@ function useProChange<T>(mutationFn: (value: T) => Promise<unknown>) {
   })
 }
 
-export const useActivateFuguPro = () => useProChange(activateFuguPro)
-export const useRemoveFuguPro = () => useProChange(removeFuguPro)
-export const useSaveFuguProSettings = () => useProChange(saveFuguProSettings)
+export const useActivateTakoPro = () => useProChange(activateTakoPro)
+export const useRemoveTakoPro = () => useProChange(removeTakoPro)
+export const useSaveTakoProSettings = () => useProChange(saveTakoProSettings)
 export const useUpdateFuguLicenceList = () =>
   useProChange((list: string) => updateFuguLicenceList(list))
 export const useDismissFuguFinding = () => useProChange(dismissFuguFinding)

@@ -24,7 +24,7 @@ type proRig struct {
 	wants    bool
 	started  int
 	token    string
-	ticks    []fuguProTick
+	ticks    []takoProTick
 	cursor   int64
 	messages []string
 	seen     []string // the IDs of the events
@@ -41,11 +41,11 @@ func newProRig(t *testing.T) *proRig {
 	r.orch.masterNodeID = "a"
 	before := r.moveRig.fugu
 	r.moveRig.fugu = func(node, action string) (string, bool) {
-		raw, ok := strings.CutPrefix(action, "fugu-pro:")
+		raw, ok := strings.CutPrefix(action, "tako-pro:")
 		if !ok {
 			return before(node, action)
 		}
-		var req fuguProRequest
+		var req takoProRequest
 		_ = json.Unmarshal([]byte(raw), &req)
 		r.mu.Lock()
 		defer r.mu.Unlock()
@@ -77,7 +77,7 @@ func newProRig(t *testing.T) *proRig {
 			_, _ = fmt.Fprintf(w, `{"path":%q}`, q.URL.RequestURI())
 			return
 		}
-		var tick fuguProTick
+		var tick takoProTick
 		if err := json.NewDecoder(q.Body).Decode(&tick); err != nil {
 			t.Error(err)
 		}
@@ -101,17 +101,17 @@ func newProRig(t *testing.T) *proRig {
 		_ = json.NewEncoder(w).Encode(a)
 	}))
 	t.Cleanup(srv.Close)
-	r.orch.fuguPro.url = srv.URL
+	r.orch.takoPro.url = srv.URL
 	return r
 }
 
 func (r *proRig) install() {
 	r.t.Helper()
-	if err := r.orch.InstallFuguPro(context.Background()); err != nil {
+	if err := r.orch.InstallTakoPro(context.Background()); err != nil {
 		r.t.Fatal(err)
 	}
 	for range 200 {
-		if p, _ := r.orch.FuguPro(context.Background()); !p.Applying {
+		if p, _ := r.orch.TakoPro(context.Background()); !p.Applying {
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
@@ -124,10 +124,10 @@ func (r *proRig) event(n int) {
 		VALUES ('e%d', 's', 1000, 'blocked', '192.0.2.1', 'GET', 'web.test', '/', '[{"name":"native_rule:1"}]')`, n))
 }
 
-func TestFuguProGetsEachEvent(t *testing.T) {
+func TestTakoProGetsEachEvent(t *testing.T) {
 	r := newProRig(t)
 	ctx := context.Background()
-	r.orch.tickFuguPro(ctx)
+	r.orch.tickTakoPro(ctx)
 	if len(r.ticks) != 0 || r.started != 0 {
 		t.Fatal("it was asked before it was installed")
 	}
@@ -145,39 +145,39 @@ func TestFuguProGetsEachEvent(t *testing.T) {
 		t.Errorf("%+v", first)
 	}
 	r.event(7)
-	r.orch.tickFuguPro(ctx)
+	r.orch.tickTakoPro(ctx)
 	if len(r.seen) != 8 || r.started != 1 {
 		t.Errorf("events %v, started %d times", r.seen, r.started)
 	}
-	p, err := r.orch.FuguPro(ctx)
+	p, err := r.orch.TakoPro(ctx)
 	if err != nil || !p.Installed || p.Error != "" || p.Status["pro"] != true || p.InstallationID != first.InstallationID {
 		t.Errorf("%+v %v", p, err)
 	}
 }
 
 // Without a licence it takes no events, and they are not sent either.
-func TestFuguProWithoutALicenceGetsNoEvents(t *testing.T) {
+func TestTakoProWithoutALicenceGetsNoEvents(t *testing.T) {
 	r := newProRig(t)
 	r.wants = false
 	r.event(1)
 	r.install()
-	r.orch.tickFuguPro(context.Background())
+	r.orch.tickTakoPro(context.Background())
 	if n := len(r.ticks); n != 2 || len(r.ticks[1].Events) != 0 {
 		t.Errorf("%d ticks, %+v", n, r.ticks[n-1])
 	}
 	r.wants = true // licensed since
-	r.orch.tickFuguPro(context.Background())
-	r.orch.tickFuguPro(context.Background())
+	r.orch.tickTakoPro(context.Background())
+	r.orch.tickTakoPro(context.Background())
 	if !slices.Equal(r.seen, []string{"e1"}) {
 		t.Errorf("events %v", r.seen)
 	}
 }
 
-func TestFuguProStateSurvives(t *testing.T) {
+func TestTakoProStateSurvives(t *testing.T) {
 	r := newProRig(t)
 	ctx := context.Background()
 	r.install()
-	res, err := r.orch.AskFuguPro(ctx, "PUT", "/api/licence?x=1", strings.NewReader("L1"))
+	res, err := r.orch.AskTakoPro(ctx, "PUT", "/api/licence?x=1", strings.NewReader("L1"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,48 +186,48 @@ func TestFuguProStateSurvives(t *testing.T) {
 	if string(body) != `{"path":"/api/licence?x=1"}` {
 		t.Errorf("%s", body)
 	}
-	if got, _ := r.orch.setting(ctx, fuguProStateKey); got != `{"licence":"L1"}` {
+	if got, _ := r.orch.setting(ctx, takoProStateKey); got != `{"licence":"L1"}` {
 		t.Errorf("stored %s", got)
 	}
 	// Removed and installed again, and restored with another key: the licence is still there.
-	if err := r.orch.RemoveFuguPro(ctx, false); err != nil {
+	if err := r.orch.RemoveTakoPro(ctx, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.orch.AskFuguPro(ctx, "GET", "/api/status", strings.NewReader("")); err != ErrNoFuguPro {
+	if _, err := r.orch.AskTakoPro(ctx, "GET", "/api/status", strings.NewReader("")); err != ErrNoTakoPro {
 		t.Errorf("after the removal: %v", err)
 	}
-	r.exec(`INSERT INTO cluster_settings (key, value) VALUES ('fugu_pro', '{"token":"enc:v1:b2YgYW5vdGhlciBrZXkgYW5kIGxvbmcgZW5vdWdo"}')`)
-	r.orch.tickFuguPro(ctx)
+	r.exec(`INSERT INTO cluster_settings (key, value) VALUES ('tako_pro', '{"token":"enc:v1:b2YgYW5vdGhlciBrZXkgYW5kIGxvbmcgZW5vdWdo"}')`)
+	r.orch.tickTakoPro(ctx)
 	if last := r.ticks[len(r.ticks)-1]; string(last.State) != `{"licence":"L1"}` || len(r.token) < 32 || strings.HasPrefix(r.token, "enc:") {
 		t.Errorf("state %s", last.State)
 	}
-	if err := r.orch.RemoveFuguPro(ctx, true); err != nil {
+	if err := r.orch.RemoveTakoPro(ctx, true); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := r.orch.setting(ctx, fuguProStateKey); got != "" {
+	if got, _ := r.orch.setting(ctx, takoProStateKey); got != "" {
 		t.Errorf("after the purge %s", got)
 	}
 }
 
-func TestFuguProIsStartedAgain(t *testing.T) {
+func TestTakoProIsStartedAgain(t *testing.T) {
 	r := newProRig(t)
 	ctx := context.Background()
 	r.install()
 	r.mu.Lock()
 	r.down = true
 	r.mu.Unlock()
-	r.orch.tickFuguPro(ctx)
-	if p, _ := r.orch.FuguPro(ctx); !strings.Contains(p.Error, "502") || p.Status["pro"] != true || r.started != 1 {
+	r.orch.tickTakoPro(ctx)
+	if p, _ := r.orch.TakoPro(ctx); !strings.Contains(p.Error, "502") || p.Status["pro"] != true || r.started != 1 {
 		t.Errorf("%+v, started %d times", p, r.started)
 	}
-	r.orch.fuguPro.sent = time.Now().Add(-2 * time.Minute)
-	r.orch.tickFuguPro(ctx)
-	if p, _ := r.orch.FuguPro(ctx); p.Error != "" || r.started != 2 {
+	r.orch.takoPro.sent = time.Now().Add(-2 * time.Minute)
+	r.orch.tickTakoPro(ctx)
+	if p, _ := r.orch.TakoPro(ctx); p.Error != "" || r.started != 2 {
 		t.Errorf("%+v, started %d times", p, r.started)
 	}
 }
 
-func TestFuguProMessagesReachEachChannelOnce(t *testing.T) {
+func TestTakoProMessagesReachEachChannelOnce(t *testing.T) {
 	r := newProRig(t)
 	ctx := context.Background()
 	got := map[string][]string{}
@@ -244,33 +244,33 @@ func TestFuguProMessagesReachEachChannelOnce(t *testing.T) {
 	r.exec(`INSERT INTO cluster_settings (key, value) VALUES ('platform_settings', '{"notificationsEnabled":true,"webhookUrl":"` + hook.URL + `/discord","slackWebhook":"` + hook.URL + `/slack"}')`)
 	r.messages = []string{"m1"}
 	r.install()
-	r.orch.tickFuguPro(ctx)
+	r.orch.tickTakoPro(ctx)
 	if len(got["/discord"]) != 1 || len(got["/slack"]) != 0 || len(r.messages) != 1 {
 		t.Fatalf("%v, open %v", got, r.messages)
 	}
 	refuse = false
 	r.exec(`DELETE FROM notification_failures`) // the pause is over
-	r.orch.tickFuguPro(ctx)
-	r.orch.tickFuguPro(ctx)
+	r.orch.tickTakoPro(ctx)
+	r.orch.tickTakoPro(ctx)
 	if len(got["/discord"]) != 1 || len(got["/slack"]) != 1 || len(r.messages) != 0 {
 		t.Errorf("%v, open %v", got, r.messages)
 	}
 }
 
 // It runs on, whatever became of the agent or of the notification channels.
-func TestFuguProGoesOnWithoutTheAgent(t *testing.T) {
+func TestTakoProGoesOnWithoutTheAgent(t *testing.T) {
 	r := newProRig(t)
 	ctx := context.Background()
 	r.install()
-	r.orch.fuguPro.sent, r.orch.fuguPro.cursor = time.Time{}, 0 // the master started again
+	r.orch.takoPro.sent, r.orch.takoPro.cursor = time.Time{}, 0 // the master started again
 	r.orch.masterNodeID = "gone"
 	for n := range 7 {
 		r.event(n)
 	}
 	r.exec(`INSERT INTO cluster_settings (key, value) VALUES ('platform_settings', '"nonsense"')`)
 	r.messages = []string{"m1"}
-	r.orch.tickFuguPro(ctx)
-	if p, _ := r.orch.FuguPro(ctx); len(r.seen) != 7 || p.Status["pro"] != true || p.Error == "" || len(r.messages) != 1 {
+	r.orch.tickTakoPro(ctx)
+	if p, _ := r.orch.TakoPro(ctx); len(r.seen) != 7 || p.Status["pro"] != true || p.Error == "" || len(r.messages) != 1 {
 		t.Errorf("events %v, %+v, messages %v", r.seen, p, r.messages)
 	}
 }

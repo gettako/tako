@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { LoadError } from "@/components/ui/load-error"
 import { usePlatformData } from "@/context/platform-data-context"
-import { useDismissFuguFinding, useFuguReview } from "@/hooks/use-fugu-pro"
+import { useDismissFuguFinding, useFuguReview } from "@/hooks/use-tako-pro"
 import { isAdminRole } from "@/lib/roles"
-import type { FuguFinding } from "@/services/fugu-pro.service"
+import type { FuguFinding } from "@/services/tako-pro.service"
 
 const keyOf = (f: FuguFinding) => [f.serviceId, f.path, ...f.rules].join("\n")
 
