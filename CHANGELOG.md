@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-New features are frozen until 1.0. Only bug fixes, security fixes and stability work go in.
+Enhancements and modules such as the Fugu WAF addon may be added. Tako stays focused on deployment and fleet operations: no template catalog, no ads, and no unrelated super-app features.
 
 ### Fixed
 - **A compose file stored in Tako finds the files of its repository.** For a Compose service with a repository that has no compose file, `build: .` and `./file` started in a folder without the source, so the build did not find the Dockerfile. They now start in the root of the repository. The next deploy moves what the stack wrote to a relative folder there, and stops the stack for that. A stored file that worked around this with `./src/...` has to drop the `src/`. (#499)
