@@ -3,7 +3,6 @@ import { describe, expect, it } from "bun:test"
 import { withoutRules } from "@/lib/fugu"
 import {
   describeLicence,
-  describeNodes,
   describePeriod,
   trialRequestUrl,
 } from "@/lib/tako-pro"
@@ -38,34 +37,39 @@ describe("a licence", () => {
     describeLicence({ ...status, ...change }, new Date(day))
 
   it("says what holds today", () => {
-    expect(at("2027-06-01")).toEqual({ text: "Pro, until 15 January 2028" })
-    expect(at("2027-12-20").text).toBe("Pro, ends on 15 January 2028")
+    expect(at("2027-06-01")).toEqual({
+      plan: "Pro",
+      dateLabel: "Valid until",
+      date: "15 Jan 2028",
+      nodes: "3 of 3",
+      warn: false,
+      notes: [],
+    })
+    expect(at("2027-12-20")).toMatchObject({ dateLabel: "Ends on", warn: true })
     expect(
-      at("2028-01-20", { phase: "grace", until: "2028-02-15T00:00:00Z" }).text
-    ).toBe(
-      "Pro ended on 15 January 2028. Reports and alerts go on until 14 February 2028."
-    )
-    expect(at("2028-03-01", { phase: "ended", pro: false }).text).toContain(
-      "still protects"
-    )
+      at("2028-01-20", { phase: "grace", until: "2028-02-15T00:00:00Z" })
+    ).toMatchObject({
+      dateLabel: "Ended on",
+      warn: true,
+      notes: ["Reports and alerts go on until 14 February 2028."],
+    })
+    expect(
+      at("2028-03-01", { phase: "ended", pro: false })?.notes[0]
+    ).toContain("still protects")
   })
 
-  it("gives the reason when it does not count", () => {
-    expect(at("2027-06-01", { phase: "invalid", error: "Why." })).toEqual({
-      text: "Why.",
-      warn: true,
-    })
-    expect(at("2027-06-01", { phase: "none", expiresAt: undefined })).toEqual({
-      text: "No licence yet",
-      warn: false,
-    })
+  it("has no figures when it does not count", () => {
+    expect(at("2027-06-01", { phase: "invalid" })).toBeUndefined()
+    expect(at("2027-06-01", { phase: "revoked" })).toBeUndefined()
+    expect(
+      at("2027-06-01", { phase: "none", expiresAt: undefined })
+    ).toBeUndefined()
   })
 
   it("never threatens over nodes", () => {
-    expect(describeNodes(status)).toBe("3 of 3 nodes in use")
-    expect(describeNodes({ ...status, nodesInUse: 5 })).toStartWith(
-      "5 nodes in use, 3 licensed. Everything keeps working."
-    )
+    const more = at("2027-06-01", { nodesInUse: 5 })
+    expect(more).toMatchObject({ nodes: "5 of 3", warn: false })
+    expect(more?.notes[0]).toContain("Everything keeps working.")
   })
 })
 

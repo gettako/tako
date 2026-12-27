@@ -41,48 +41,46 @@ export function trialRequestUrl(installationId: string): string {
 
 const PLANS: Record<string, string> = { pro: "Pro", business: "Business" }
 
-/** What the licence means today. */
+export interface LicenceFacts {
+  plan: string
+  dateLabel: string
+  date: string
+  nodes: string
+  /** The end is near or past. */
+  warn: boolean
+  /** What the end or too many nodes mean. */
+  notes: string[]
+}
+
+/** The figures of a licence that counts or did, none for one that never counted or was revoked. */
 export function describeLicence(
   status: TakoProStatus,
   now = new Date()
-): { text: string; warn?: boolean } {
-  const { phase, expiresAt } = status
-  const plan = PLANS[status.plan ?? ""] ?? status.plan ?? "Pro"
-  if (phase === "invalid" || phase === "revoked") {
-    return {
-      text: status.error || "The licence was revoked.",
-      warn: true,
-    }
-  }
-  if (phase === "none" || !expiresAt) {
-    return { text: status.error || "No licence yet", warn: !!status.error }
-  }
+): LicenceFacts | undefined {
+  const { phase, expiresAt, nodesInUse: used, maxNodes: max = 0 } = status
+  if (!expiresAt || !["active", "grace", "ended"].includes(phase)) return
+  const over = phase !== "active"
+  const soon =
+    new Date(expiresAt).getTime() + DAY - now.getTime() <= 30 * DAY || over
+  const notes: string[] = []
   if (phase === "ended") {
-    return {
-      text: `${plan} ended on ${day(expiresAt)}. Old reports stay, and Fugu still protects your services.`,
-      warn: true,
-    }
-  }
-  if (phase === "grace" && status.until) {
+    notes.push("Old reports stay, and Fugu still protects your services.")
+  } else if (phase === "grace" && status.until) {
     const last = new Date(new Date(status.until).getTime() - DAY)
-    return {
-      text: `${plan} ended on ${day(expiresAt)}. Reports and alerts go on until ${day(last)}.`,
-      warn: true,
-    }
+    notes.push(`Reports and alerts go on until ${day(last)}.`)
   }
-  const left = new Date(expiresAt).getTime() + DAY - now.getTime()
-  return left <= 30 * DAY
-    ? { text: `${plan}, ends on ${day(expiresAt)}`, warn: true }
-    : { text: `${plan}, until ${day(expiresAt)}` }
-}
-
-/** The nodes are never enforced. */
-export function describeNodes({
-  nodesInUse: used,
-  maxNodes: max = 0,
-}: TakoProStatus): string {
-  const nodes = (n: number) => `${n} ${n === 1 ? "node" : "nodes"}`
-  return used > max
-    ? `${nodes(used)} in use, ${max} licensed. Everything keeps working. Please add them at your next renewal.`
-    : `${used} of ${nodes(max)} in use`
+  // The nodes are never enforced.
+  if (phase !== "ended" && used > max) {
+    notes.push(
+      "More nodes are in use than licensed. Everything keeps working. Please add them at your next renewal."
+    )
+  }
+  return {
+    plan: PLANS[status.plan ?? ""] ?? status.plan ?? "Pro",
+    dateLabel: over ? "Ended on" : soon ? "Ends on" : "Valid until",
+    date: day(expiresAt, { month: "short" }),
+    nodes: `${used} of ${max}`,
+    warn: soon,
+    notes,
+  }
 }

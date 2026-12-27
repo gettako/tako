@@ -74,19 +74,21 @@ async function mockPro(page: Page, { available = true, role = "admin" } = {}) {
 
 test("a licence installs Tako Pro and is then checked", async ({ page }) => {
   const calls = await mockPro(page)
+  await page.getByRole("button", { name: "I have a licence" }).click()
   await expect(page.getByText("0123456789abcdef0123456789abcdef")).toBeVisible()
   await page.getByLabel("Paste your licence").fill(" good\n")
   await page.getByRole("button", { name: "Activate" }).click()
 
-  await expect(page.getByText("Pro, until 15 January 2099")).toBeVisible()
-  await expect(page.getByText("1 of 3 nodes in use")).toBeVisible()
-  await expect(page.getByLabel("Paste a new licence")).toHaveValue("")
+  await expect(page.getByText("15 Jan 2099")).toBeVisible()
+  await expect(page.getByText("1 of 3")).toBeVisible()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
   await expect(page.getByLabel("Your name on reports")).toBeVisible()
   expect(calls).toEqual(["POST ", "PUT good"])
 })
 
 test("a refused licence leaves nothing installed", async ({ page }) => {
   const calls = await mockPro(page)
+  await page.getByRole("button", { name: "I have a licence" }).click()
   await page.getByLabel("Paste your licence").fill("bad")
   await page.getByRole("button", { name: "Activate" }).click()
 
@@ -95,45 +97,71 @@ test("a refused licence leaves nothing installed", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Uninstall Tako Pro" })
   ).toHaveCount(0)
+  await page.getByRole("button", { name: "Close" }).first().click()
+  await expect(page.getByText("it is cut short")).toBeVisible()
   // What an earlier installation stored must survive.
   expect(calls).toEqual(["POST ", "PUT bad", "DELETE ?purge=false"])
 })
 
 test("a refused licence keeps a Tako Pro that was there", async ({ page }) => {
   const calls = await mockPro(page)
+  await page.getByRole("button", { name: "I have a licence" }).click()
   await page.getByLabel("Paste your licence").fill("good")
   await page.getByRole("button", { name: "Activate" }).click()
-  await page.getByLabel("Paste a new licence").fill("bad")
   await page.getByRole("button", { name: "Replace licence" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("Paste your licence").fill("bad")
+  await dialog.getByRole("button", { name: "Replace licence" }).click()
 
   await expect(page.getByText("it is cut short")).toBeVisible()
-  await expect(page.getByText("Pro, until 15 January 2099")).toBeVisible()
+  await expect(page.getByText("15 Jan 2099")).toBeVisible()
   expect(calls).toEqual(["POST ", "PUT good", "PUT bad"])
 })
 
-for (const { name, options, planned } of [
-  { name: "for a member", options: { role: "member" }, planned: 0 },
-  {
-    name: "for a member without an image",
-    options: { available: false, role: "member" },
-    planned: 1,
-  },
-]) {
-  test(`there is no form ${name}`, async ({ page }) => {
-    await mockPro(page, options)
-    await expect(
-      page.getByRole("button", { name: "Get a licence" })
-    ).toHaveCount(0)
-    await expect(page.getByText("cannot be bought yet")).toHaveCount(planned)
-    await expect(page.getByRole("textbox")).toHaveCount(0)
+test("a member cannot ask for or add a licence", async ({ page }) => {
+  await mockPro(page, { role: "member" })
+  await expect(page.getByText("An admin can add a licence here")).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: /a licence|Uninstall/ })
+  ).toHaveCount(0)
+})
+
+test("the settings are saved together", async ({ page }) => {
+  await mockPro(page)
+  await page.getByRole("button", { name: "I have a licence" }).click()
+  await page.getByLabel("Paste your licence").fill("good")
+  await page.getByRole("button", { name: "Activate" }).click()
+  let saved: unknown
+  await page.route("**/api/v1/fugu/pro/api/settings", (route) => {
+    saved = route.request().postDataJSON()
+    return route.fulfill({ json: {} })
   })
-}
+  let list: unknown
+  await page.route("**/api/v1/fugu/pro/api/list", (route) => {
+    list = route.request().postDataJSON()
+    return route.fulfill({ json: {} })
+  })
+
+  await page.getByRole("button", { name: "Paste a list" }).click()
+  await page.getByLabel("Content of license.json").fill("{}")
+  await page.getByRole("button", { name: "Save list" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  expect(list).toBeDefined()
+  expect(saved).toBeUndefined()
+
+  await page.getByLabel("Your name on reports").fill("Example Studio")
+  await page.getByText("Send a summary every Monday").click()
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect
+    .poll(() => saved)
+    .toEqual({ reportName: "Example Studio", weeklyOff: true, listOff: false })
+})
 
 test("without an image the form says why it cannot activate", async ({
   page,
 }) => {
   const calls = await mockPro(page, { available: false })
-  await expect(page.getByText("0123456789abcdef0123456789abcdef")).toBeVisible()
+  await page.getByRole("button", { name: "I have a licence" }).click()
   await page.getByLabel("Paste your licence").fill("good")
   await expect(page.getByText("cannot activate a licence yet")).toBeVisible()
   await expect(page.getByRole("button", { name: "Activate" })).toBeDisabled()
