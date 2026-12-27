@@ -59,8 +59,9 @@ so to spread workloads across more machines, first run this on the master:
 curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc
 ```
 
-Then allow `50051/tcp` in its firewall. The connection is mutual TLS, but limit
-it to your agent node IPs or a private network where you can.
+If your provider has a firewall, allow `50051/tcp` there. Mutual TLS protects
+the port; to limit who can connect as well, see
+[Security](/guides/security#the-agent-port).
 
 Open **Nodes → Connect node** in the console and run the command it gives
 you on the new server. It looks like this:

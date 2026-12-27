@@ -24,7 +24,7 @@ A new master accepts agents only from itself. Before the first agent node, run t
 curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc
 ```
 
-It opens port `50051` on all addresses and restarts only `tako-server`; your services keep running. Allow `50051/tcp` in the firewall, only from your agent nodes where you can. To open it on one private address instead, put `TAKO_GRPC_BIND=<PRIVATE_IP>:50051` after `sudo`. You can also add `--expose-grpc` when you install the master.
+It opens port `50051` on all addresses and restarts only `tako-server`; your services keep running. If your provider has a firewall, allow `50051/tcp` there. Mutual TLS protects the port; to limit who can connect as well, see [Security](/guides/security#the-agent-port). You can also add `--expose-grpc` when you install the master.
 
 Then open **Nodes → Connect node** and run the command on the new server:
 

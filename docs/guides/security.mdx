@@ -43,9 +43,41 @@ The server does not start when the secret is missing or is a value from an examp
 | `80`, `443` | Every node that serves traffic | Open. Traefik terminates HTTPS here. |
 | `3000` | Master | Open only until the console has a domain, then close it. |
 | `8080` | Master | Keep closed. The console proxies the API. |
-| `50051` | Master | Mutual TLS protects it, but allow only your agent nodes where you can. |
+| `50051` | Master | Closed on a new master. Open it only to [add agent nodes](#the-agent-port). |
 
 Agent nodes need no inbound management ports.
+
+### The agent port
+
+**One server:** there is nothing to do. The port listens on `127.0.0.1` only.
+
+**With agent nodes:** [open it](/guides/nodes#add-an-agent-node). It is safe to leave it open to the internet: mutual TLS protects it, and a new node needs a token that works once. You can still limit who can connect, as an extra layer. Use the first of these that fits:
+
+1. **A private network.** When all servers share one, open the port only on the private address of the master, and use that address in the install command of the node:
+
+   ```bash
+   curl -fsSL https://gettako.dev/install.sh | sudo TAKO_GRPC_BIND=<PRIVATE_IP>:50051 bash -s -- --expose-grpc
+   ```
+
+2. **The firewall of your provider.** Allow `50051/tcp` only from the addresses of your agent nodes.
+3. **iptables on the master.** Block the port, then allow each agent node. Replace `eth0` with the interface that has the public address, which `ip route get 1.1.1.1` shows after `dev`:
+
+   ```bash
+   sudo iptables -I DOCKER-USER -i eth0 -p tcp -m conntrack --ctorigdstport 50051 --ctdir ORIGINAL -j DROP
+   sudo iptables -I DOCKER-USER -i eth0 -s <NODE_IP> -p tcp -m conntrack --ctorigdstport 50051 --ctdir ORIGINAL -j RETURN
+   ```
+
+   Run the second command once for each node. The rules are gone after a reboot, so run them again at every start, after Docker.
+
+<Warning>
+  UFW and rules in the `INPUT` chain do not block this port. Docker forwards the ports of containers past them, so the port stays open although the firewall lists it as closed. That is why the rules above use `DOCKER-USER`.
+</Warning>
+
+Afterwards, check from a server that is not a node that the port is closed:
+
+```bash
+timeout 5 bash -c '</dev/tcp/<MASTER_IP>/50051' && echo open || echo closed
+```
 
 ## Recovery
 
