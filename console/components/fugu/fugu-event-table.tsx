@@ -6,18 +6,26 @@ import Link from "next/link"
 import { InspectEventDialog } from "@/components/fugu/inspect-event-dialog"
 import { Button } from "@/components/ui/button"
 import { formatDateTime, formatRelativeTime } from "@/lib/adapters"
-import { attackKinds, describeFuguAction, eventUrl } from "@/lib/fugu"
+import {
+  attackKinds,
+  describeFuguAction,
+  describeRepeats,
+  eventUrl,
+} from "@/lib/fugu"
 import { cn } from "@/lib/utils"
-import type { FuguEvent } from "@/services/fugu.service"
+import type { FuguEvent, FuguEventFilters } from "@/services/fugu.service"
 
-/** Requests Fugu caught, one line each, of one service or of all. Inspect has the rest. */
+/** Attacks Fugu caught, one line for all repeats, of one service or of all. Inspect has the rest. */
 export function FuguEventTable({
   events,
+  filters,
   showService = false,
   action,
   onSearch,
 }: {
   events: FuguEvent[]
+  /** What the events were chosen by. */
+  filters: FuguEventFilters
   showService?: boolean
   action?: (event: FuguEvent) => React.ReactNode
   /** Lists the events that contain a text. */
@@ -31,12 +39,13 @@ export function FuguEventTable({
         <thead className="border-b border-border tk-label text-muted-foreground @max-2xl:sr-only">
           <tr>
             <th className="w-24 py-2.5 pr-3 pl-6">Time</th>
-            <th className="w-32 px-3 py-2.5 @4xl:w-40 @5xl:w-48">Result</th>
-            <th className="w-40 px-3 py-2.5 @4xl:w-48 @5xl:w-60">Attack</th>
+            <th className="w-32 px-3 py-2.5 @4xl:w-40">Result</th>
+            <th className="w-36 px-3 py-2.5 @4xl:w-40 @5xl:w-44">Attack</th>
+            <th className="w-18 px-3 py-2.5 @5xl:w-28">Count</th>
             <th className="px-3 py-2.5">Request</th>
-            <th className="w-40 px-3 py-2.5 @max-4xl:hidden">IP address</th>
+            <th className="w-36 px-3 py-2.5 @max-4xl:hidden">IP address</th>
             {showService && (
-              <th className="w-32 px-3 py-2.5 @4xl:w-40">Service</th>
+              <th className="w-36 px-3 py-2.5 @max-4xl:hidden">Service</th>
             )}
             <th className={cn("py-2.5 pr-6 pl-3", action ? "w-52" : "w-28")}>
               <span className="sr-only">Actions</span>
@@ -58,6 +67,7 @@ export function FuguEventTable({
       {inspecting && (
         <InspectEventDialog
           event={inspecting}
+          filters={filters}
           onSearch={onSearch}
           onClose={() => setInspecting(null)}
         />
@@ -79,6 +89,7 @@ function EventRow({
 }) {
   const { label, refused } = describeFuguAction(event.action)
   const kinds = attackKinds(event.rules)
+  const repeats = describeRepeats(event)
   const path = event.path + (event.query ? `?${event.query}` : "")
 
   // Without room for columns a row is a block with one line for each cell.
@@ -117,6 +128,18 @@ function EventRow({
         )}
       </td>
       <td
+        title={repeats}
+        className="truncate text-foreground tabular-nums @max-2xl:order-6 @max-2xl:text-right @2xl:px-3"
+      >
+        {repeats.split(" in ")[0]}
+        {repeats.includes(" in ") && (
+          <span className="text-muted-foreground @2xl:@max-5xl:hidden">
+            {" "}
+            in {repeats.split(" in ")[1]}
+          </span>
+        )}
+      </td>
+      <td
         title={`${event.method} ${eventUrl(event)}`}
         className="truncate font-mono text-foreground @max-2xl:order-4 @max-2xl:col-span-2 @2xl:px-3"
       >
@@ -124,12 +147,12 @@ function EventRow({
       </td>
       <td
         title={event.clientIp}
-        className="truncate font-mono text-muted-foreground @max-2xl:order-5 @max-2xl:col-span-2 @2xl:px-3 @2xl:@max-4xl:hidden"
+        className="truncate font-mono text-muted-foreground @max-2xl:order-5 @2xl:px-3 @2xl:@max-4xl:hidden"
       >
         {event.clientIp}
       </td>
       {showService && (
-        <td className="@max-2xl:order-6 @max-2xl:self-center @2xl:truncate @2xl:px-3">
+        <td className="@max-2xl:order-7 @max-2xl:self-center @2xl:truncate @2xl:px-3 @2xl:@max-4xl:hidden">
           <Link
             href={`/projects/${event.projectId}/services/${event.serviceId}?tab=fugu`}
             title={event.serviceName}
@@ -141,11 +164,16 @@ function EventRow({
       )}
       <td
         className={cn(
-          "@max-2xl:order-7 @2xl:pr-6 @2xl:pl-3",
+          "@max-2xl:order-8 @2xl:pr-6 @2xl:pl-3",
           !showService && "@max-2xl:col-span-2"
         )}
       >
-        <div className="flex items-center gap-2 @2xl:justify-end">
+        <div
+          className={cn(
+            "flex items-center gap-2 @2xl:justify-end",
+            showService && "justify-end"
+          )}
+        >
           <Button
             type="button"
             variant="outline"

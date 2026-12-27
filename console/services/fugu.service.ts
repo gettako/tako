@@ -59,6 +59,20 @@ export interface FuguEvent {
   userAgent?: string
   /** The names of the fields that matched, never their content. */
   rules: { name: string; variables: string[] }[]
+  /** How long the check took. */
+  engineMs?: number
+  /** The same for all repeats of an attack. */
+  groupId?: string
+  /** In a grouped list, the number of repeats and the time of the first. */
+  count?: number
+  since?: string
+}
+
+/** The events of an hour, by whether they reached the service. */
+export interface FuguHour {
+  at: string
+  stopped: number
+  passed: number
 }
 
 export type FuguResult = "blocked" | "banned" | "passed"
@@ -69,6 +83,10 @@ export interface FuguEventFilters {
   result?: FuguResult
   /** Part of an address, a host with its path and query, a user agent or a rule. */
   search?: string
+  /** Only the newest event of each group. */
+  grouped?: boolean
+  /** Only the events of this group. */
+  group?: string
 }
 
 /** How many events the server returns at once. */
@@ -96,10 +114,17 @@ export const saveServiceFugu = (id: string, settings: FuguSettings) =>
   apiPut<ServiceFugu>(servicePath(id), settings)
 
 /** Newest first. `before` is the seq of the oldest event already loaded. */
-export const getFuguEvents = (filters: FuguEventFilters, before?: number) => {
+export const getFuguEvents = (filters: FuguEventFilters, before?: number) =>
+  apiGet<FuguEvent[]>(`/fugu/events?${toParams({ ...filters, before })}`)
+
+/** Oldest first. An hour without events is left out. */
+export const getFuguHours = (filters: FuguEventFilters, days: number) =>
+  apiGet<FuguHour[]>(`/fugu/hours?${toParams({ ...filters, days })}`)
+
+function toParams(values: object): URLSearchParams {
   const params = new URLSearchParams()
-  for (const [name, value] of Object.entries({ ...filters, before })) {
+  for (const [name, value] of Object.entries(values)) {
     if (value) params.set(name, String(value))
   }
-  return apiGet<FuguEvent[]>(`/fugu/events?${params}`)
+  return params
 }

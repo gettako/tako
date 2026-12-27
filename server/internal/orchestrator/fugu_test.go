@@ -502,6 +502,92 @@ func TestFuguEvents(t *testing.T) {
 	}
 }
 
+func TestFuguGroups(t *testing.T) {
+	r := newFuguRig(t)
+	ctx := context.Background()
+	r.install("a")
+	start := time.Now().UTC().Truncate(time.Hour).Add(-5 * time.Hour)
+	n := 0
+	hit := func(after time.Duration, action, ip, path string, rules ...string) {
+		t.Helper()
+		n++
+		matches := []FuguMatch{}
+		for _, name := range rules {
+			matches = append(matches, FuguMatch{Name: name, Variables: []string{}})
+		}
+		raw, _ := json.Marshal(matches)
+		line := fmt.Appendf(nil, `{"id":"%d","ts":"%s","action":"%s","service":"web","client_ip":"%s","method":"GET","host":"web.test","path":"%s","rules":%s,"engine_ms":%d}`,
+			n, start.Add(after).Format(time.RFC3339Nano), action, ip, path, raw, n)
+		for range 2 { // each comes twice
+			if _, err := r.orch.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: "a", FuguStatus: "running", FuguLog: [][]byte{line}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	const v = "192.0.2.1"
+	hit(0, "blocked", v, "/a", "native_rule:942100")
+	hit(20*time.Minute, "blocked", v, "/b", "native_rule:949110", "native_rule:942190", "native_rule:932100") // the same kind
+	hit(21*time.Minute, "blocked", v, "/b", "native_rule:941100")                                             // another kind
+	hit(22*time.Minute, "blocked", "192.0.2.2", "/b", "native_rule:942100")                                   // another visitor
+	hit(23*time.Minute, "would_block", v, "/b", "native_rule:942100")                                         // another result
+	hit(45*time.Minute, "blocked", v, "/c", "native_rule:942100")                                             // less than 30 minutes after the last
+	hit(76*time.Minute, "blocked", v, "/d", "native_rule:942100")                                             // more
+	hit(77*time.Minute, "engine_unavailable", v, "/e")
+
+	show := func(f FuguFilter, limit int) string {
+		t.Helper()
+		list, err := r.orch.FuguEvents(ctx, f, limit)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, e := range list {
+			text := e.ID
+			if f.Grouped {
+				text += fmt.Sprintf("x%d+%s", e.Count, e.At.Sub(*e.Since))
+			}
+			out = append(out, text)
+		}
+		return strings.Join(out, " ")
+	}
+	for _, c := range []struct {
+		f    FuguFilter
+		want string
+	}{
+		{FuguFilter{Grouped: true}, "8x1+0s 7x1+0s 6x3+45m0s 5x1+0s 4x1+0s 3x1+0s"},
+		{FuguFilter{Grouped: true, Search: "/b"}, "5x1+0s 4x1+0s 3x1+0s 2x1+0s"},
+		{FuguFilter{Grouped: true, Result: "passed"}, "8x1+0s 5x1+0s"},
+		{FuguFilter{Grouped: true, ServiceID: "none"}, ""},
+		{FuguFilter{GroupID: "1"}, "6 2 1"},
+		{FuguFilter{GroupID: "1", Search: "/b"}, "2"},
+	} {
+		if got := show(c.f, 50); got != c.want {
+			t.Errorf("%+v = %q, want %q", c.f, got, c.want)
+		}
+	}
+	first, err := r.orch.FuguEvents(ctx, FuguFilter{Grouped: true}, 3)
+	if err != nil || len(first) != 3 {
+		t.Fatalf("%+v %v", first, err)
+	}
+	if got := show(FuguFilter{Grouped: true, Before: first[2].Seq}, 50); got != "5x1+0s 4x1+0s 3x1+0s" {
+		t.Errorf("the next page is %q", got)
+	}
+	if ms := first[0].EngineMs; ms == nil || *ms != 8 {
+		t.Errorf("the check took %v", ms)
+	}
+
+	hours, err := r.orch.FuguHours(ctx, FuguFilter{}, start)
+	if err != nil || len(hours) != 2 || hours[0] != (FuguHour{At: start, Stopped: 5, Passed: 1}) || hours[1] != (FuguHour{At: start.Add(time.Hour), Stopped: 1, Passed: 1}) {
+		t.Errorf("hours = %+v %v", hours, err)
+	}
+	if hours, _ = r.orch.FuguHours(ctx, FuguFilter{Search: "192.0.2.2"}, start); len(hours) != 1 || hours[0].Stopped != 1 {
+		t.Errorf("of one visitor = %+v", hours)
+	}
+	if hours, _ = r.orch.FuguHours(ctx, FuguFilter{}, start.Add(time.Hour)); len(hours) != 1 {
+		t.Errorf("since later = %+v", hours)
+	}
+}
+
 func TestFuguSettingsAreChecked(t *testing.T) {
 	good := FuguSettings{Mode: "block", Profile: "strict", Ban: "65535h", Allow: []string{" 10.0.0.0/8", "2001:db8::1"},
 		Exclusions: []FuguExclusion{{"/", "a/b-c_d.e"}, {"/*", "native_rule:1"}}}

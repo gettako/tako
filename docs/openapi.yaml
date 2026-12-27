@@ -2406,6 +2406,16 @@ paths:
         description: Part of a client address, of a host with its path, or of a rule
         schema:
           type: string
+      - name: grouped
+        in: query
+        description: With `true`, only the newest event of each group, with `count` and `since`. A group is one attack that repeats, from one address on one service with one result, without a pause of 30 minutes.
+        schema:
+          type: boolean
+      - name: group
+        in: query
+        description: The `groupId` of the group to list
+        schema:
+          type: string
       responses:
         '200':
           description: The events
@@ -2415,6 +2425,51 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/FuguEvent'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/fugu/hours:
+    get:
+      summary: Count what Fugu found in each hour
+      description: Experimental. Oldest first. An hour without events is left out.
+      operationId: listFuguHours
+      tags:
+      - Services
+      parameters:
+      - name: days
+        in: query
+        description: How many days back, up to and with the current hour
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 14
+          default: 1
+      - name: service
+        in: query
+        description: The ID of one service
+        schema:
+          type: string
+      - name: result
+        in: query
+        description: Which requests to count. Without it, all.
+        schema:
+          type: string
+          enum: [blocked, banned, passed]
+      - name: search
+        in: query
+        description: Part of a client address, of a host with its path, or of a rule
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The hours
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FuguHour'
         '400':
           $ref: '#/components/responses/BadRequestError'
         '401':
@@ -2694,7 +2749,7 @@ paths:
   /api/v1/services/{id}/fugu/events:
     get:
       summary: List what Fugu found in the requests of a service
-      description: Experimental. Newest first, 50 at a time. Events are kept for 14 days. They never hold a body, a query, a cookie or a password.
+      description: Experimental. Newest first, 50 at a time. Events are kept for 14 days. They never hold a body, a cookie or a password.
       operationId: listServiceFuguEvents
       tags:
       - Services
@@ -2718,6 +2773,16 @@ paths:
       - name: search
         in: query
         description: Part of a client address, of a host with its path, or of a rule
+        schema:
+          type: string
+      - name: grouped
+        in: query
+        description: With `true`, only the newest event of each group, with `count` and `since`. A group is one attack that repeats, from one address on one service with one result, without a pause of 30 minutes.
+        schema:
+          type: boolean
+      - name: group
+        in: query
+        description: The `groupId` of the group to list
         schema:
           type: string
       responses:
@@ -7924,6 +7989,23 @@ components:
             $ref: '#/components/schemas/FuguExclusion'
         node:
           $ref: '#/components/schemas/FuguNode'
+    FuguHour:
+      type: object
+      required:
+      - at
+      - stopped
+      - passed
+      properties:
+        at:
+          type: string
+          format: date-time
+          description: The start of the hour
+        stopped:
+          type: integer
+          description: Requests that did not reach the service
+        passed:
+          type: integer
+          description: Requests that reached the service
     FuguEvent:
       type: object
       required:
@@ -7973,6 +8055,19 @@ components:
           type: string
           description: For a request that matched a rule.
           example: sqlmap/1.9
+        engineMs:
+          type: integer
+          description: How long the check took, in milliseconds
+        groupId:
+          type: string
+          description: The same for all repeats of an attack
+        count:
+          type: integer
+          description: In a grouped list, how many events the group has
+        since:
+          type: string
+          format: date-time
+          description: In a grouped list, the time of the first event of the group
         rules:
           type: array
           items:

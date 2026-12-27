@@ -100,6 +100,7 @@ func NewRouter(db *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 				registerIngressRoutes(r, orch)
 				r.Get("/fugu", handleGetFugu(orch))
 				r.Get("/fugu/events", handleListFuguEvents(orch))
+				r.Get("/fugu/hours", handleListFuguHours(orch))
 				registerTakoProRoutes(r, orch)
 			})
 		}

@@ -13,6 +13,14 @@ in the menu shows those of all services, with a search and filters.
 Each request has the kind of attack, such as SQL injection. A rule that Tako
 has no kind for shows its own name.
 
+An attack that repeats is one row with a count, such as `38× in 4m`. Repeats
+come from the same address, on the same service, with the same kind of attack
+and the same result. After a pause of 30 minutes a new row begins. The row shows
+the newest request.
+
+The chart on the **Fugu WAF** page counts the caught requests of each hour, of
+the last 24 hours or 7 days. It follows the search and the filters.
+
 Requests that no rule matches are not listed.
 
 ## Study an attack
@@ -22,6 +30,9 @@ Requests that no rule matches are not listed.
 - the full address, as it was sent and in readable form
 - the kind of attack, the rules that matched and the fields they matched in
 - the browser or tool the visitor claims to use
+- how long the check took
+
+At an attack that repeats, **Older** and **Newer** go through its requests.
 
 **Copy report** copies this as JSON, for an abuse report or your own research.
 On the **Fugu WAF** page, **Show all from this address** lists everything else the
@@ -80,7 +91,7 @@ be skipped. See [Limitations](/fugu/limitations#honest-requests-it-refuses).
 | Time, address of the visitor, method, host and path  | Bodies                                                       |
 | The query and user agent, if a rule matched                         | Values of `password`, `token`, `code` and similar parameters |
 | The rules that matched, with the names of the fields | What the fields contained                                    |
-| The result                                           | Cookies and auth headers                                     |
+| The result, and how long the check took              | Cookies and auth headers                                     |
 
 This is personal data: an address, and a path and query that can contain a name
 or an email address, also of an honest visitor who was stopped by mistake. The

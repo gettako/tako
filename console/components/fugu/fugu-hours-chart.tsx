@@ -1,0 +1,183 @@
+"use client"
+
+import * as React from "react"
+
+import { Segmented } from "@/components/ui/segmented"
+import { formatDateTime } from "@/lib/adapters"
+import { axisTop, fillHours } from "@/lib/fugu"
+import { cn } from "@/lib/utils"
+import type { FuguHour } from "@/services/fugu.service"
+
+export type FuguPeriod = "1" | "7"
+
+// The amber of the theme is too close to the red for colour-blind readers in the light theme.
+const PASSED = "bg-[#c48a00] dark:bg-amber-500"
+
+const PERIODS: { id: FuguPeriod; label: string }[] = [
+  { id: "1", label: "24 hours" },
+  { id: "7", label: "7 days" },
+]
+
+/** Caught requests in each hour, split by whether they reached the service. */
+export function FuguHoursChart({
+  hours,
+  until,
+  period,
+  onPeriod,
+}: {
+  hours: FuguHour[]
+  /** When the hours were counted. */
+  until: number
+  period: FuguPeriod
+  onPeriod: (period: FuguPeriod) => void
+}) {
+  const [hovered, setHovered] = React.useState<number | null>(null)
+  const bars = fillHours(hours, Number(period), new Date(until))
+  const top = axisTop(Math.max(...bars.map((h) => h.stopped + h.passed)))
+  const shown = hovered === null ? undefined : bars[hovered]
+  const total = (key: "stopped" | "passed") =>
+    shown ? shown[key] : bars.reduce((sum, hour) => sum + hour[key], 0)
+  const labels = period === "1" ? 4 : 7
+
+  return (
+    <section
+      aria-labelledby="fugu-hours"
+      className="tk-enter relative border border-border bg-card p-5 sm:px-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="space-y-1">
+          <h2 id="fugu-hours" className="text-sm font-medium text-foreground">
+            {shown
+              ? formatDateTime(shown.at.toISOString())
+              : "Caught requests per hour"}
+          </h2>
+          <p className="flex gap-4 text-xs text-muted-foreground tabular-nums">
+            <Key className="bg-destructive" label="Stopped">
+              {total("stopped")}
+            </Key>
+            <Key className={PASSED} label="Passed">
+              {total("passed")}
+            </Key>
+          </p>
+        </div>
+        <Segmented
+          label="Period"
+          size="sm"
+          options={PERIODS}
+          value={period}
+          onChange={(next) => {
+            setHovered(null)
+            onPeriod(next)
+          }}
+        />
+      </div>
+
+      <div aria-hidden="true" className="mt-4 flex gap-2">
+        <div className="flex h-28 flex-col justify-between text-right text-xs leading-none text-muted-foreground tabular-nums">
+          <span>{top.toLocaleString()}</span>
+          <span>0</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div
+            className="flex h-28 border-y border-border"
+            onPointerLeave={() => setHovered(null)}
+          >
+            {bars.map((hour, i) => (
+              <div
+                key={hour.at.getTime()}
+                onPointerEnter={() => setHovered(i)}
+                className={cn(
+                  "flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5 md:px-px",
+                  hovered === i && "bg-muted"
+                )}
+              >
+                <Bar value={hour.passed} top={top} className={PASSED} />
+                <Bar
+                  value={hour.stopped}
+                  top={top}
+                  className="bg-destructive"
+                />
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 flex text-xs text-muted-foreground">
+            {Array.from({ length: labels }, (_, i) => {
+              const at = bars[(i * bars.length) / labels].at
+              return (
+                <span key={i} className="min-w-0 flex-1 truncate">
+                  {period === "1"
+                    ? at.toLocaleTimeString(undefined, {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : at.toLocaleDateString(undefined, { weekday: "short" })}
+                </span>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* A table does not shrink by itself, so what hides it is around it. */}
+      <div className="sr-only">
+        <table>
+          <thead>
+            <tr>
+              <th>Hour</th>
+              <th>Stopped</th>
+              <th>Passed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {hours.map((hour) => (
+              <tr key={hour.at}>
+                <td>{formatDateTime(hour.at)}</td>
+                <td>{hour.stopped}</td>
+                <td>{hour.passed}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+function Key({
+  label,
+  className,
+  children,
+}: {
+  label: string
+  className: string
+  children: number
+}) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className={cn("size-2 shrink-0", className)} />
+      {label}
+      <span className="font-medium text-foreground">
+        {children.toLocaleString()}
+      </span>
+    </span>
+  )
+}
+
+/** One request among thousands still shows. */
+function Bar({
+  value,
+  top,
+  className,
+}: {
+  value: number
+  top: number
+  className: string
+}) {
+  if (value === 0) return null
+  return (
+    <div
+      className={cn("min-h-0.5 w-full max-w-6", className)}
+      style={{ height: `${(value / top) * 100}%` }}
+    />
+  )
+}

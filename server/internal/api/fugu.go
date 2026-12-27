@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -162,7 +163,7 @@ func handleListFuguEvents(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 func respondFuguEvents(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, serviceID string) {
 	q := r.URL.Query()
-	f := orchestrator.FuguFilter{ServiceID: serviceID, Result: q.Get("result"), Search: q.Get("search")}
+	f := orchestrator.FuguFilter{ServiceID: serviceID, Result: q.Get("result"), Search: q.Get("search"), GroupID: q.Get("group"), Grouped: q.Get("grouped") == "true"}
 	if text := q.Get("before"); text != "" {
 		var err error
 		if f.Before, err = strconv.ParseInt(text, 10, 64); err != nil || f.Before < 1 {
@@ -180,6 +181,33 @@ func respondFuguEvents(w http.ResponseWriter, r *http.Request, orch *orchestrato
 		return
 	}
 	RespondJSON(w, http.StatusOK, list)
+}
+
+func handleListFuguHours(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		days := 1
+		if text := q.Get("days"); text != "" {
+			var err error
+			if days, err = strconv.Atoi(text); err != nil || days < 1 || days > 14 {
+				RespondError(w, http.StatusBadRequest, "days must be from 1 to 14")
+				return
+			}
+		}
+		f := orchestrator.FuguFilter{ServiceID: q.Get("service"), Result: q.Get("result"), Search: q.Get("search")}
+		if err := f.Check(); err != nil {
+			RespondError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		// The current hour is the last one.
+		since := time.Now().UTC().Truncate(time.Hour).Add(-time.Duration(days*24-1) * time.Hour)
+		list, err := orch.FuguHours(r.Context(), f, since)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		RespondJSON(w, http.StatusOK, list)
+	}
 }
 
 // FuguOverview says whether there is anything of Fugu to show.

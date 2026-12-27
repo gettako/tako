@@ -2,7 +2,12 @@ import { expect, test } from "@playwright/test"
 
 import { mockApi } from "./fixtures/mock-api"
 
-test("a caught request can be inspected", async ({ page }) => {
+const hourNow = () =>
+  new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000).toISOString()
+
+test("a caught request can be inspected, with its repeats", async ({
+  page,
+}) => {
   await mockApi(page, { authenticated: true })
   await page.route("**/api/v1/fugu", (route) =>
     route.fulfill({ json: { inUse: true } })
@@ -18,34 +23,49 @@ test("a caught request can be inspected", async ({ page }) => {
       },
     })
   )
-  const searches: string[] = []
+  const asked: URLSearchParams[] = []
+  const event = (seq: number) => ({
+    seq,
+    id: `01TEST${seq}`,
+    serviceId: "s",
+    serviceName: "Shop",
+    projectId: "p",
+    at: new Date(Date.now() - (60 - seq) * 60_000).toISOString(),
+    action: "blocked",
+    clientIp: "192.0.2.7",
+    method: "GET",
+    host: "shop.example.com",
+    path: "/login",
+    query: `id=${seq}%27%20OR%201=1&token=***`,
+    userAgent: "sqlmap/1.9",
+    engineMs: seq,
+    groupId: "01TEST1",
+    rules: [
+      { name: "native_rule:942100", variables: ["ARGS.id"] },
+      { name: "native_rule:942190", variables: ["ARGS.id"] },
+      { name: "native_rule:932100", variables: ["ARGS.id"] },
+    ],
+  })
+  await page.route("**/api/v1/fugu/hours*", (route) =>
+    route.fulfill({
+      json: [{ at: hourNow(), stopped: 60, passed: 2 }],
+    })
+  )
+  // 60 repeats, on two pages.
   await page.route("**/api/v1/fugu/events*", (route) => {
-    searches.push(
-      new URL(route.request().url()).searchParams.get("search") ?? ""
-    )
+    const params = new URL(route.request().url()).searchParams
+    asked.push(params)
+    if (params.get("grouped")) {
+      const newest = event(60)
+      return route.fulfill({
+        json: [{ ...newest, count: 60, since: event(1).at }],
+      })
+    }
+    const before = Number(params.get("before") ?? 61)
     return route.fulfill({
-      json: [
-        {
-          seq: 1,
-          id: "01TEST",
-          serviceId: "s",
-          serviceName: "Shop",
-          projectId: "p",
-          at: new Date().toISOString(),
-          action: "blocked",
-          clientIp: "192.0.2.7",
-          method: "GET",
-          host: "shop.example.com",
-          path: "/login",
-          query: "id=1%27%20OR%201=1&token=***",
-          userAgent: "sqlmap/1.9",
-          rules: [
-            { name: "native_rule:942100", variables: ["ARGS.id"] },
-            { name: "native_rule:942190", variables: ["ARGS.id"] },
-            { name: "native_rule:932100", variables: ["ARGS.id"] },
-          ],
-        },
-      ],
+      json: Array.from({ length: Math.min(50, before - 1) }, (_, i) =>
+        event(before - 1 - i)
+      ),
     })
   })
   await page.goto("/fugu")
@@ -55,7 +75,8 @@ test("a caught request can be inspected", async ({ page }) => {
   for (const cell of [
     "Blocked",
     "SQL injection +1 more",
-    "GET /login?id=1%27%20OR%201=1&token=***",
+    "60×",
+    "GET /login?id=60%27%20OR%201=1&token=***",
     "192.0.2.7",
     "Shop",
   ]) {
@@ -65,19 +86,35 @@ test("a caught request can be inspected", async ({ page }) => {
   }
   // The number of the rule and the full address are one step away.
   await expect(page.getByText("native_rule:942100")).toHaveCount(0)
+  await expect(
+    page.getByRole("region", { name: "Caught requests per hour" })
+  ).toContainText("Stopped60Passed2")
+
   await page.getByRole("button", { name: "Inspect" }).click()
 
   const dialog = page.getByRole("dialog")
   for (const text of [
-    "shop.example.com/login?id=1' OR 1=1&token=***",
+    "shop.example.com/login?id=60' OR 1=1&token=***",
     "native_rule:942100, ARGS.id",
     "Running commands",
     "sqlmap/1.9",
-    "01TEST",
+    "60 ms",
+    "01TEST60",
+    "1 of 60",
   ]) {
     await expect(dialog.getByText(text, { exact: true })).toBeVisible()
   }
+  // The repeats are there one by one, also those on the next page.
+  for (let i = 0; i < 50; i++) {
+    await dialog.getByRole("button", { name: "Older" }).click()
+    await expect(dialog.getByText(`${i + 2} of 60`)).toBeVisible()
+  }
+  await expect(dialog.getByText("01TEST10", { exact: true })).toBeVisible()
+  await dialog.getByRole("button", { name: "Newer" }).click()
+  await expect(dialog.getByText("01TEST11", { exact: true })).toBeVisible()
+  expect(asked.some((q) => q.get("group") === "01TEST1")).toBe(true)
+
   await dialog.getByRole("button", { name: "Show all from" }).click()
   await expect(dialog).toBeHidden()
-  await expect.poll(() => searches.at(-1)).toBe("192.0.2.7")
+  await expect.poll(() => asked.at(-1)?.get("search")).toBe("192.0.2.7")
 })
