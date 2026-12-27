@@ -51,6 +51,12 @@ for (const section of [
   }) => {
     await mockApi(page)
     await page.goto(`${SERVICE_URL}?tab=settings&section=${section}`)
+    if (section === "domains") {
+      // It comes after the others, once its settings are there.
+      await expect(
+        page.getByRole("heading", { name: "Rate limit" })
+      ).toBeVisible()
+    }
     await checkHeaders(page)
   })
 }
