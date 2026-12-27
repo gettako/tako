@@ -29,6 +29,10 @@ All code contributions must adhere to the following principles:
 - **Correctness & Testing (TDD):** Non-trivial logic (concurrency, data mutation, auth, parsing, security, routing) must have automated tests validating behavior and edge cases.
 - **Review Gate:** Verify code for safety, race conditions, memory leaks, and bloat before completion.
 
+### Commits
+
+- No AI co-author or attribution trailers in commits or PRs.
+
 ## Agent skills
 
 Read the matching skill file before starting that kind of work:
