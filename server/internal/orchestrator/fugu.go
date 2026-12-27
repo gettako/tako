@@ -709,7 +709,7 @@ func (f FuguFilter) Check() error {
 	return nil
 }
 
-const fuguBlocked = "'blocked', 'engine_timeout_blocked', 'engine_unavailable_blocked', 'memory_full_blocked'"
+const fuguBlocked = "'blocked', 'engine_timeout_blocked', 'engine_unavailable_blocked', 'memory_full_blocked', 'body_too_large_blocked'"
 
 var fuguResults = map[string]string{
 	"":        "1",

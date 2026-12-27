@@ -376,7 +376,7 @@ func TestFuguEvents(t *testing.T) {
 	beat("a", line("2", "would_block", "web")) // sent again
 	beat("b", line("4", "blocked", "web"))     // another service, with the same name on another node
 	r.addService("b", "api")
-	beat("b", line("5", "blocked", "api"))
+	beat("b", line("5", "body_too_large_blocked", "api"))
 	got, err := r.orch.FuguEvents(ctx, FuguFilter{ServiceID: "s"}, 50)
 	if err != nil || len(got) != 2 || got[0].ID != "2" || got[1].Rules[0].Name != "crowdsecurity/vpatch-env-access" || !got[1].At.Equal(now) {
 		t.Fatalf("%+v %v", got, err)

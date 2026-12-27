@@ -96,6 +96,8 @@ describe("settings", () => {
 
 it("an unknown action keeps its name", () => {
   expect(describeFuguAction("blocked").refused).toBe(true)
+  expect(describeFuguAction("body_too_large_blocked").refused).toBe(true)
+  expect(describeFuguAction("body_too_large").refused).toBeUndefined()
   expect(describeFuguAction("new_action")).toEqual({ label: "new_action" })
 })
 

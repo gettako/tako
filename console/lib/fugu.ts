@@ -19,6 +19,8 @@ const EVENT_LABELS: Record<string, { label: string; refused?: boolean }> = {
   engine_unavailable: { label: "Passed, CrowdSec not reachable" },
   memory_full_blocked: { label: "Refused, Fugu was full", refused: true },
   memory_full: { label: "Passed, Fugu was full" },
+  body_too_large_blocked: { label: "Refused, text too long", refused: true },
+  body_too_large: { label: "Passed, text too long to check" },
   body_truncated: { label: "Passed, body checked in part" },
 }
 
