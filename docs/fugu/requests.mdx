@@ -41,6 +41,24 @@ same visitor tried.
 The body is not stored, so for an attack in a form you see the field but not
 what was in it.
 
+## On the Live page
+
+A shield in the access log marks an attack. A click shows what Fugu found.
+
+| Shield                | Meaning                                                    |
+| :-------------------- | :--------------------------------------------------------- |
+| Red                   | An attack, or any request of a banned address, was blocked |
+| Red with a mark       | An attack passed, because the service is in Monitor mode   |
+| Grey                  | May be an attack                                           |
+
+Tako compares the log of Fugu with the log of Traefik. Grey is for requests
+that look the same in both: one address sent several of them at the same moment,
+and Fugu caught only some. The map shows these in red too.
+
+Fugu logs only how a ban begins. When you change the ban of a service, or its
+Fugu restarts, a refusal of the service itself can look like one of an earlier
+ban, until that address gets another answer.
+
 ## Results
 
 | Result                          | Reached the service |

@@ -40,6 +40,8 @@ type TraefikAccessLogEntry struct {
 	// Country is the visitor country code, set only when the admin turned on
 	// visitor countries and a country database is installed.
 	Country string `json:"country,omitempty"`
+	// Fugu is there in the live stream when Fugu took the request for an attack.
+	Fugu *AccessLogAttack `json:"fugu,omitempty"`
 	// RawJSON is the whole Traefik line. It holds headers and backend addresses, so it stays here.
 	RawJSON string `json:"-"`
 	// LoggedAt is when the line was written, which is when the request ended. Timestamp is when it

@@ -25,7 +25,12 @@ import { TakoLogo } from "@/components/ui/tako-logo"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useDomainConfig } from "@/hooks/use-domain"
 import { useSetNodeLocation } from "@/hooks/use-nodes"
-import { p95DurationMs, requestsPerSecond } from "@/lib/access-log-stream"
+import {
+  p95DurationMs,
+  pickForMap,
+  requestsPerSecond,
+} from "@/lib/access-log-stream"
+import { isInternalTraffic } from "@/lib/node-geo"
 import { cn } from "@/lib/utils"
 import { NODE_STATUS, USER_ROLE, type HttpTrafficEvent } from "@/types/platform"
 
@@ -129,9 +134,15 @@ export function LiveTrafficView() {
       return !open
     })
 
-  const handleTrafficEvent = React.useCallback((event: HttpTrafficEvent) => {
-    setTrafficEvents((prev) => [...prev.slice(-15), event])
-  }, [])
+  const handleTraffic = React.useCallback(
+    (events: HttpTrafficEvent[]) => {
+      const visitors = events.filter(
+        (ev) => !isInternalTraffic(ev, consoleHosts)
+      )
+      setTrafficEvents((prev) => [...prev, ...pickForMap(visitors)].slice(-16))
+    },
+    [consoleHosts]
+  )
 
   // The window slides with the clock, so the figures fall back to "no
   // traffic" once requests age out.
@@ -360,7 +371,7 @@ export function LiveTrafficView() {
             onSelectNode={setSelectedNodeId}
             mobileView={mobileView}
             onMobileViewChange={setMobileView}
-            onTrafficEvent={handleTrafficEvent}
+            onTraffic={handleTraffic}
             onEventsChange={setRecentRequests}
           />
         </div>

@@ -2442,6 +2442,11 @@ paths:
         description: The `groupId` of the group to list
         schema:
           type: string
+      - name: id
+        in: query
+        description: The ID of the only event to list. A new event is here with the next heartbeat of the node.
+        schema:
+          type: string
       responses:
         '200':
           description: The events
@@ -2809,6 +2814,11 @@ paths:
       - name: group
         in: query
         description: The `groupId` of the group to list
+        schema:
+          type: string
+      - name: id
+        in: query
+        description: The ID of the only event to list. A new event is here with the next heartbeat of the node.
         schema:
           type: string
       responses:
@@ -6282,6 +6292,22 @@ components:
         country:
           type: string
           description: ISO country code of the visitor. Present only when visitor countries are on and a database is installed.
+        fugu:
+          $ref: '#/components/schemas/AccessLogAttack'
+    AccessLogAttack:
+      type: object
+      description: What Fugu made of the request. Present only in the live stream, and only when Fugu took the request for an attack.
+      required:
+      - id
+      - result
+      properties:
+        id:
+          type: string
+          description: The ID of the event, or of the event that began the ban
+        result:
+          type: string
+          enum: [blocked, passed, banned, unclear]
+          description: "`passed` is an attack in monitor mode. `banned` is any request of an address that is shut out. `unclear` is one of several requests that nothing tells apart, of which Fugu caught some."
     SuccessResponse:
       type: object
       required:

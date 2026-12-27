@@ -42,6 +42,7 @@ import {
   NODE_STATUS,
   type HttpTrafficEvent,
 } from "@/types/platform"
+import { pickForMap, pulseColor } from "@/lib/access-log-stream"
 import { cn } from "@/lib/utils"
 
 export interface LiveTopologyMapProps {
@@ -282,7 +283,7 @@ export function LiveTopologyMap({
     if (newEvents.length === 0) return
 
     // Cap to latest 4 events at a time so animations stay crisp and lightweight
-    for (const ev of newEvents.slice(-4)) {
+    for (const ev of pickForMap(newEvents)) {
       processedTrafficIds.current.add(ev.id)
       if (processedTrafficIds.current.size > 200) {
         const arr = Array.from(processedTrafficIds.current)
@@ -295,10 +296,7 @@ export function LiveTopologyMap({
       const targetItem = nodeGeoList.find((n) => n.node.id === ev.nodeId)
       if (!targetItem) continue
 
-      let color = "var(--tk-ok)"
-      if (ev.statusCode >= 500) color = "var(--tk-danger)"
-      else if (ev.statusCode >= 400) color = "var(--tk-warn)"
-      else if (ev.statusCode >= 300) color = "var(--tk-fg-muted)"
+      const color = pulseColor(ev)
 
       const rippleId = `ripple-${ev.id}`
       setActiveRipples((prev) => [

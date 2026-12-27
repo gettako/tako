@@ -11,6 +11,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react"
 
+import { RequestShield } from "@/components/live/request-shield"
 import { Segmented } from "@/components/ui/segmented"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -47,7 +48,7 @@ export interface LiveAccessLogProps {
   mobileView?: "split" | "map" | "log"
   onMobileViewChange?: (view: "split" | "map" | "log") => void
   /** Called for new requests, never for history. */
-  onTrafficEvent?: (event: HttpTrafficEvent) => void
+  onTraffic?: (events: HttpTrafficEvent[]) => void
   /** Called with every request in the buffer whenever it changes. */
   onEventsChange?: (events: HttpTrafficEvent[]) => void
 }
@@ -74,7 +75,7 @@ export function LiveAccessLog({
   onSelectNode,
   mobileView,
   onMobileViewChange,
-  onTrafficEvent,
+  onTraffic,
   onEventsChange,
 }: LiveAccessLogProps) {
   const [httpLogs, setHttpLogs] = React.useState<HttpTrafficEvent[]>([])
@@ -90,10 +91,10 @@ export function LiveAccessLog({
 
   const seen = React.useRef<Set<string>>(new Set())
   const buffer = React.useRef<HttpTrafficEvent[]>([])
-  const onTrafficEventRef = React.useRef(onTrafficEvent)
+  const onTrafficRef = React.useRef(onTraffic)
   const onEventsChangeRef = React.useRef(onEventsChange)
   React.useEffect(() => {
-    onTrafficEventRef.current = onTrafficEvent
+    onTrafficRef.current = onTraffic
     onEventsChangeRef.current = onEventsChange
   })
 
@@ -122,9 +123,7 @@ export function LiveAccessLog({
         buffer.current = [...buffer.current, ...fresh].slice(-BUFFER_SIZE)
         setHttpLogs(buffer.current)
         onEventsChangeRef.current?.(buffer.current)
-        if (name === "requests") {
-          for (const ev of fresh) onTrafficEventRef.current?.(ev)
-        }
+        if (name === "requests") onTrafficRef.current?.(fresh)
       },
     })
   }, [isStreaming])
@@ -183,7 +182,7 @@ export function LiveAccessLog({
 
   const handleExportLogs = () => {
     const csvHeader =
-      "timestamp,status,method,duration_ms,path,client_ip,node_id,host\n"
+      "timestamp,status,method,duration_ms,path,client_ip,node_id,host,fugu\n"
     const csvRows = filteredHttpLogs
       .map((l) =>
         [
@@ -195,6 +194,7 @@ export function LiveAccessLog({
           `"${l.clientIp}"`,
           `"${l.nodeId}"`,
           `"${(l.host || "").replace(/"/g, '""')}"`,
+          l.fugu?.result ?? "",
         ].join(",")
       )
       .join("\n")
@@ -389,10 +389,13 @@ export function LiveAccessLog({
             {filteredHttpLogs.map((entry) => (
               <li
                 key={entry.id}
-                className="grid grid-cols-[3.75rem_1.75rem_3.25rem_minmax(0,1fr)_auto] items-center gap-x-2 px-3 py-0.5 hover:bg-muted md:grid-cols-[3.75rem_1.75rem_3.75rem_minmax(0,1fr)_minmax(0,9rem)_5.5rem] md:gap-x-4 lg:grid-cols-[3.75rem_1.75rem_3.75rem_minmax(0,1fr)_minmax(0,9rem)_minmax(0,11rem)_5.5rem]"
+                className="grid grid-cols-[3.75rem_0.875rem_1.75rem_3.25rem_minmax(0,1fr)_auto] items-center gap-x-2 px-3 py-0.5 hover:bg-muted md:grid-cols-[3.75rem_0.875rem_1.75rem_3.75rem_minmax(0,1fr)_minmax(0,9rem)_5.5rem] md:gap-x-4 lg:grid-cols-[3.75rem_0.875rem_1.75rem_3.75rem_minmax(0,1fr)_minmax(0,9rem)_minmax(0,11rem)_5.5rem]"
               >
                 <span className="text-muted-foreground">
                   {formatClock(entry.timestamp)}
+                </span>
+                <span className="flex">
+                  {entry.fugu && <RequestShield attack={entry.fugu} />}
                 </span>
                 <span className={statusClass(entry.statusCode)}>
                   {entry.statusCode}
@@ -413,7 +416,7 @@ export function LiveAccessLog({
                   type="button"
                   onClick={() => onSelectNode(entry.nodeId)}
                   title={`Show only ${entry.nodeName || entry.nodeId}`}
-                  className="truncate text-left text-muted-foreground hover:text-foreground hover:underline max-md:col-start-4 max-md:row-start-2"
+                  className="truncate text-left text-muted-foreground hover:text-foreground hover:underline max-md:col-start-5 max-md:row-start-2"
                 >
                   {entry.nodeName || entry.nodeId}
                 </button>
@@ -422,7 +425,7 @@ export function LiveAccessLog({
                 </span>
                 <span
                   className={cn(
-                    "text-right tabular-nums max-md:col-start-5 max-md:row-start-1",
+                    "text-right tabular-nums max-md:col-start-6 max-md:row-start-1",
                     entry.durationMs >= 1000
                       ? "text-destructive"
                       : entry.durationMs >= 350

@@ -171,7 +171,7 @@ func handleListFuguEvents(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 func respondFuguEvents(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, serviceID string) {
 	q := r.URL.Query()
-	f := orchestrator.FuguFilter{ServiceID: serviceID, Result: q.Get("result"), Search: q.Get("search"), GroupID: q.Get("group"), Grouped: q.Get("grouped") == "true"}
+	f := orchestrator.FuguFilter{ServiceID: serviceID, Result: q.Get("result"), Search: q.Get("search"), ID: q.Get("id"), GroupID: q.Get("group"), Grouped: q.Get("grouped") == "true"}
 	if text := q.Get("before"); text != "" {
 		var err error
 		if f.Before, err = strconv.ParseInt(text, 10, 64); err != nil || f.Before < 1 {
