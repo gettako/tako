@@ -19,7 +19,7 @@ HAND = "Caveat"
 
 # Colors from the docs theme (docs/style.css: --tk-page, --tk-fg, --tk-fg-muted, --tk-branch,
 # --tk-tint) so the animation sits on the docs page and the README without a visible box.
-# The mark keeps its brand colors (tako-brand Paper and Night).
+# The mark keeps its brand colors (Paper and Night in tako/ of gettako/brand).
 THEMES = {
     "light": dict(bg="#ffffff", ink="#1d293d", muted="#4f5d73", accent="#c25a3c", fill="#ffffff", soft="#eef2f6", arch="#4a2420"),
     "dark":  dict(bg="#111a2c", ink="#f1f5f9", muted="#a3b0c4", accent="#e8805f", fill="#1a2438", soft="#1f2a40", arch="#f4e7e1"),
