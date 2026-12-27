@@ -46,7 +46,8 @@
   images, on every push if you want.
 - **Checks each release** before it gets traffic, and rolls back when the
   check fails.
-- **Handles domains and HTTPS** with Traefik and Let's Encrypt.
+- **Handles domains and HTTPS** with Traefik and Let's Encrypt, with passwords
+  and rate limits where you want them.
 - **Shows what is going on:** build and runtime logs, metrics, a web terminal,
   and alerts to Discord, Slack and Telegram.
 - **Keeps your data:** managed databases, encrypted environment variables and

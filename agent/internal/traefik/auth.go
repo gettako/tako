@@ -138,8 +138,8 @@ var (
 )
 
 // SyncPreviews rewrites the per-commit preview files of serviceName, whose hostnames only the
-// node knows, so they ask for the same credentials as the service and follow its maintenance mode.
-func SyncPreviews(dir, serviceName string, auth DomainAuth, maintenance bool) error {
+// node knows, so they ask for the same credentials as the service and follow its maintenance mode and rate limit.
+func SyncPreviews(dir, serviceName string, auth DomainAuth, maintenance bool, limit RateLimit) error {
 	protection, err := readProtection(dir)
 	if err != nil {
 		return err
@@ -160,7 +160,7 @@ func SyncPreviews(dir, serviceName string, auth DomainAuth, maintenance bool) er
 		if !strings.HasPrefix(content, generatedFor+serviceName+"\n") {
 			continue
 		}
-		if len(auth) == 0 && !strings.Contains(content, "basicAuth:") && maintenance == strings.Contains(content, maintenanceNote) &&
+		if len(auth) == 0 && !strings.Contains(content, "basicAuth:") && !limit.on() && !strings.Contains(content, "rateLimit:") && maintenance == strings.Contains(content, maintenanceNote) &&
 			routeMarker(content) == protection.marker(serviceName) {
 			continue
 		}
@@ -170,6 +170,7 @@ func SyncPreviews(dir, serviceName string, auth DomainAuth, maintenance bool) er
 			Priority:        PreviewPriority,
 			Auth:            auth,
 			MaintenanceMode: maintenance,
+			RateLimit:       limit,
 		}
 		seen := map[string]bool{}
 		for _, m := range ruleHost.FindAllStringSubmatch(content, -1) {

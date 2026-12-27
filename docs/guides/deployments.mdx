@@ -142,13 +142,14 @@ node, project or container.
 | This site is being deployed | `503` | The first deployment is running. Later ones keep the old version online |
 | This site has been stopped | `503` | You stopped the service |
 | This site is under maintenance | `503` | Maintenance mode is on |
+| Too many requests | `429` | The visitor went over the [rate limit](#limit-requests) |
 | This site needs a password | `401` | The visitor cancelled the [password](#password-protect-a-domain) |
 
 A program that asks for `application/json` gets the same as JSON, with `status`, `state`, `error`
 and `domain`. To leave the name Tako off, turn off **Show Tako on the pages for visitors** in the
 domain settings. This covers the pages of [Fugu](/fugu) too.
 
-Errors of your app are never replaced. A container that does not answer still gives Traefik's plain
+Errors of your app are not replaced, except a `429` while a rate limit is on. A container that does not answer still gives Traefik's plain
 `502`, because it looks the same as a `502` that your app sent.
 
 ### Password-protect a domain
@@ -172,6 +173,26 @@ redeploy.
   deploy, or when you change its users.
 - The node's agent must be up to date. Tako refuses to protect a domain on a
   node that would leave it open.
+
+### Limit requests
+
+An admin can hold back an address that sends too many requests: open
+**Service Settings → Domains & Routing → Rate limit** and turn it on.
+
+- **Requests per second** is what an address may keep sending.
+- **Burst** is how many may come at once, such as a page with its images.
+
+What goes over it gets a `429`, and your app never sees it. The change applies
+without a redeploy, and guessing a password counts too.
+
+- **Behind a CDN such as Cloudflare, leave it off.** Tako sees the addresses of
+  the CDN, so all visitors would share a few limits. Use the limit of the CDN.
+- An office or a mobile network can share one address. An IPv6 address counts
+  with its whole `/64` network.
+- Domains with their own path, port or password count apart from the others.
+- A `429` that your app sends gets the page of Tako while the limit is on, as
+  Traefik cannot tell the two apart.
+- A few addresses are held back this way, not a large attack from many.
 
 ### Service icon
 

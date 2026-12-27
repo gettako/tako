@@ -43,7 +43,8 @@ jobs:
 
       - name: Run Server Tests
         working-directory: server
-        run: go test -v -race ./...
+        # The API tests alone take almost ten minutes with -race, where Go stops them by default.
+        run: go test -v -race -timeout 20m ./...
 
       - name: Build Server Binary
         working-directory: server

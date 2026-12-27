@@ -3,7 +3,6 @@ package orchestrator
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -86,11 +85,16 @@ func (o *Orchestrator) serviceDomainAuth(ctx context.Context, srv db.Service, do
 }
 
 func (o *Orchestrator) requireDomainAuth(ctx context.Context, nodeID string) error {
+	return o.requireAgentAction(ctx, nodeID, "domain-auth-probe", "protect domains")
+}
+
+// requireAgentAction asks the agent of a node whether it knows what probe stands for.
+func (o *Orchestrator) requireAgentAction(ctx context.Context, nodeID, probe, what string) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	_, err := o.DispatchContainerActionWithResult(ctx, nodeID, "", "domain-auth-probe", 10*time.Second)
+	_, err := o.DispatchContainerActionWithResult(ctx, nodeID, "", probe, 10*time.Second)
 	if err != nil && strings.HasPrefix(err.Error(), "unsupported action") {
-		return errors.New("the node's agent is too old to protect domains, update the node first")
+		return fmt.Errorf("the node's agent is too old to %s, update the node first", what)
 	}
 	return err
 }
@@ -113,10 +117,7 @@ func (o *Orchestrator) SetDomainAuth(ctx context.Context, srv db.Service, d db.S
 	if err := store(ctx, value); err != nil {
 		return err
 	}
-	// A failed deploy leaves the previous version serving, so the status alone does not tell.
-	routed := srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" ||
-		(srv.Status != "stopped" && o.HasLiveDeployment(ctx, srv.ID))
-	if !routed {
+	if !o.routed(ctx, srv) {
 		return nil
 	}
 	if err := o.SyncServiceRoutes(ctx, srv.ID); err != nil {
@@ -124,4 +125,11 @@ func (o *Orchestrator) SetDomainAuth(ctx context.Context, srv db.Service, d db.S
 		return err
 	}
 	return nil
+}
+
+// routed reports whether a service has routes on its node. A failed deploy leaves the previous
+// version serving, so the status alone does not tell.
+func (o *Orchestrator) routed(ctx context.Context, srv db.Service) bool {
+	return srv.Status == "healthy" || srv.Status == "running" || srv.Status == "maintenance" ||
+		(srv.Status != "stopped" && o.HasLiveDeployment(ctx, srv.ID))
 }

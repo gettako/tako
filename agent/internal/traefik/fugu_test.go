@@ -148,7 +148,7 @@ func TestStaleRoutesFollowTheProtection(t *testing.T) {
 	auth := DomainAuth{}
 	write := func() {
 		t.Helper()
-		if err := SyncPreviews(dir, "shop", auth, false); err != nil {
+		if err := SyncPreviews(dir, "shop", auth, false, RateLimit{}); err != nil {
 			t.Fatal(err)
 		}
 		if err := WriteDynamicConfig(dir, shop()); err != nil {
