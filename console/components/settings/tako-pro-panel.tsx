@@ -5,6 +5,7 @@ import { CheckIcon, CircleNotchIcon, CopyIcon } from "@phosphor-icons/react"
 
 import { UninstallDialog } from "@/components/nodes/uninstall-fugu-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
+import { TakoProTrialDialog } from "@/components/settings/tako-pro-trial-dialog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -40,6 +41,7 @@ export function TakoProPanel() {
   const remove = useRemoveFuguPro()
   const isAdmin = isAdminRole(usePlatformData().currentUser.role)
   const [uninstalling, setUninstalling] = React.useState(false)
+  const [asking, setAsking] = React.useState(false)
   const pro = query.data
 
   if (!pro) {
@@ -104,8 +106,19 @@ export function TakoProPanel() {
         </p>
 
         {!pro.available && !pro.installed && (
-          <p className="text-sm text-foreground">
-            Tako Pro cannot be bought yet.{" "}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 text-sm text-foreground">
+            {isAdmin ? (
+              <Button
+                type="button"
+                size="sm"
+                className="max-sm:min-h-11 max-sm:w-full"
+                onClick={() => setAsking(true)}
+              >
+                Get a licence
+              </Button>
+            ) : (
+              <span>Tako Pro cannot be bought yet.</span>
+            )}
             <a
               href="https://docs.gettako.dev/tako-pro"
               target="_blank"
@@ -114,7 +127,7 @@ export function TakoProPanel() {
             >
               See what is planned
             </a>
-          </p>
+          </div>
         )}
 
         {error && (
@@ -124,9 +137,7 @@ export function TakoProPanel() {
         )}
       </section>
 
-      {isAdmin && (pro.available || pro.installed) && (
-        <Licence pro={pro} activate={activate} starting={starting} />
-      )}
+      {isAdmin && <Licence pro={pro} activate={activate} starting={starting} />}
       {isAdmin && status?.licenseId && (
         <Settings
           // Fresh fields when someone else saved other settings.
@@ -136,6 +147,13 @@ export function TakoProPanel() {
             status.listOff,
           ])}
           status={status}
+        />
+      )}
+
+      {asking && (
+        <TakoProTrialDialog
+          installationId={pro.installationId}
+          onClose={() => setAsking(false)}
         />
       )}
 
@@ -168,6 +186,7 @@ function Licence({
   const { status } = pro
   const now = status && describeLicence(status)
   const licensed = status?.phase === "active" || status?.phase === "grace"
+  const canActivate = pro.available || pro.installed
 
   const handleCopy = async () => {
     if (!(await copyToClipboard(pro.installationId))) return
@@ -253,8 +272,9 @@ function Licence({
         )}
         {!pro.installed && !activate.isPending && (
           <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-            Activating downloads one container, which runs beside the Tako
-            master and checks the licence there.
+            {canActivate
+              ? "Activating downloads one container, which runs beside the Tako master and checks the licence there."
+              : "This version of Tako cannot activate a licence yet, because Tako Pro has no public download."}
           </p>
         )}
         {(activate.isPending || starting) && (
@@ -270,7 +290,7 @@ function Licence({
           type="submit"
           size="sm"
           className="max-sm:min-h-11 max-sm:w-full"
-          disabled={!text.trim() || activate.isPending}
+          disabled={!canActivate || !text.trim() || activate.isPending}
         >
           {licensed ? "Replace licence" : "Activate"}
         </Button>
