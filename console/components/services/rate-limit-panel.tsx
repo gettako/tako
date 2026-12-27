@@ -69,6 +69,7 @@ export function RateLimitPanel({
           canEdit && (
             <Button
               type="submit"
+              variant="outline"
               size="sm"
               disabled={!dirty || locked}
               className="max-sm:min-h-11 max-sm:w-full"
