@@ -40,7 +40,7 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
     const confirmed = await confirmAction({
       title: `Install Fugu on ${node.name}?`,
       description:
-        "Tako downloads and starts two containers, Fugu and CrowdSec. They use memory all the time, even while no service uses them. CrowdSec is a third party. Its image and, once a day, its rules are downloaded from the internet, which shows CrowdSec the address of this server. Nothing about your visitors is sent. Requests that Fugu checks take a little longer.",
+        "Tako installs two containers, Fugu and CrowdSec. This can take several minutes. They use memory all the time, even while no service uses them. CrowdSec is a third party. Its image and, once a day, its rules are downloaded from the internet, which shows CrowdSec the address of this server. Nothing about your visitors is sent. Requests that Fugu checks take a little longer.",
       warning: memoryWarning(node),
       label: "Install Fugu",
     })

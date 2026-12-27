@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"gettako.dev/tako/internal/buildinfo"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -292,6 +293,23 @@ func TestAFailureShowsAndIsTriedAgain(t *testing.T) {
 	beat()
 	if r.sent != sent {
 		t.Error("a healthy node is sent the policy with each heartbeat")
+	}
+}
+
+func TestTheChannelDecidesWhereFuguComesFrom(t *testing.T) {
+	was := buildinfo.Channel
+	t.Cleanup(func() { buildinfo.Channel = was })
+	for _, c := range []struct{ channel, env, image, source string }{
+		{"stable", "", defaultFuguImage, ""},
+		{"nightly", "", nightlyFuguImage, fuguSource},
+		{"dev", "", nightlyFuguImage, fuguSource},
+		{"nightly", "fugu:mine", "fugu:mine", ""},
+	} {
+		buildinfo.Channel = c.channel
+		t.Setenv("TAKO_FUGU_IMAGE", c.env)
+		if req := newFuguRequest(); req.Image != c.image || req.Source != c.source {
+			t.Errorf("%+v: %s from %q", c, req.Image, req.Source)
+		}
 	}
 }
 

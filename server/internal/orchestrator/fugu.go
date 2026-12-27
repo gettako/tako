@@ -18,17 +18,21 @@ import (
 	"sync/atomic"
 	"time"
 
+	"gettako.dev/tako/internal/buildinfo"
 	"gettako.dev/tako/internal/store/db"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
 const (
 	defaultFuguImage = "ghcr.io/gettako/fugu:0.1.0"
+	// Like the rest of Tako, the nightly channel builds main on each node.
+	nightlyFuguImage = "tako-fugu:nightly"
+	fuguSource       = "https://github.com/gettako/fugu.git"
 	// Straight from CrowdSec, never a copy of ours. The digest is the version that was tested.
 	defaultFuguEngineImage = "docker.io/crowdsecurity/crowdsec:v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42"
 
-	// The first start downloads two images and the rules.
-	fuguApplyTimeout = 10 * time.Minute
+	// The first start downloads two images and the rules, or builds one of the images.
+	fuguApplyTimeout = 30 * time.Minute
 	fuguEventDays    = 14
 	// An attack must not fill the disk before the days are over, nor push out what happened to the
 	// other services.
@@ -293,6 +297,7 @@ type fuguRequest struct {
 	// Purge also removes the volumes and images.
 	Purge       bool            `json:"purge,omitempty"`
 	Image       string          `json:"image"`
+	Source      string          `json:"source,omitempty"` // builds Image from this repository
 	EngineImage string          `json:"engineImage"`
 	Strict      bool            `json:"strict"`
 	Revision    int64           `json:"revision"`
@@ -302,10 +307,18 @@ type fuguRequest struct {
 }
 
 func newFuguRequest() fuguRequest {
-	return fuguRequest{
-		Image:       cmp.Or(os.Getenv("TAKO_FUGU_IMAGE"), defaultFuguImage),
+	req := fuguRequest{
+		Image:       os.Getenv("TAKO_FUGU_IMAGE"),
 		EngineImage: cmp.Or(os.Getenv("TAKO_FUGU_CROWDSEC_IMAGE"), defaultFuguEngineImage),
 	}
+	switch {
+	case req.Image != "":
+	case buildinfo.Channel == "stable":
+		req.Image = defaultFuguImage
+	default:
+		req.Image, req.Source = nightlyFuguImage, fuguSource
+	}
+	return req
 }
 
 // fuguPolicy is the file Fugu reads. The addresses of the services are in their routes.
