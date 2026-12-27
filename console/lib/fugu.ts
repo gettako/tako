@@ -11,6 +11,10 @@ const EVENT_LABELS: Record<string, { label: string; refused?: boolean }> = {
   would_ban: { label: "Address would be banned" },
   engine_timeout_blocked: { label: "Refused, check timed out", refused: true },
   engine_timeout: { label: "Passed, check timed out" },
+  engine_unavailable_blocked: {
+    label: "Refused, CrowdSec not reachable",
+    refused: true,
+  },
   engine_unavailable: { label: "Passed, CrowdSec not reachable" },
   memory_full_blocked: { label: "Refused, Fugu was full", refused: true },
   memory_full: { label: "Passed, Fugu was full" },

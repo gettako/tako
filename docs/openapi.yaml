@@ -7798,7 +7798,7 @@ components:
           enum: [standard, strict]
         failClosed:
           type: boolean
-          description: Whether the service is offline while Fugu is down.
+          description: Whether requests are refused while Fugu or, in block mode, CrowdSec is down.
         ban:
           type: string
           description: How long an address stays out after repeated attacks. Empty means never.
@@ -7831,7 +7831,7 @@ components:
           enum: [standard, strict]
         failClosed:
           type: boolean
-          description: Whether the service is offline while Fugu is down.
+          description: Whether requests are refused while Fugu or, in block mode, CrowdSec is down.
         ban:
           type: string
           description: How long an address stays out after repeated attacks. Empty means never.

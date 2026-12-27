@@ -56,7 +56,7 @@ const PROFILES: { id: FuguProfile; label: string; hint: string }[] = [
   {
     id: "standard",
     label: "Standard",
-    hint: "Known vulnerabilities and common attacks.",
+    hint: "Known holes in popular software. It does not stop ordinary SQL injection.",
   },
   {
     id: "strict",
@@ -74,7 +74,7 @@ const FAIL_POLICIES = [
   {
     id: "closed",
     label: "Refuse them",
-    hint: "The service is offline until Fugu runs again.",
+    hint: "The service is offline until both run again. New rules cause a few seconds of this.",
   },
 ] as const
 
@@ -238,7 +238,7 @@ function SettingsPanel({ serviceId, saved, canEdit }: PanelProps) {
           hint={PROFILES.find((p) => p.id === next.profile)?.hint}
         />
         <Choice
-          label="While Fugu is down"
+          label="While Fugu or CrowdSec is down"
           options={FAIL_POLICIES}
           value={next.failClosed ? "closed" : "open"}
           onChange={(policy) => edit({ failClosed: policy === "closed" })}

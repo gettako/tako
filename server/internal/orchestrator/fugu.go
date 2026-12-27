@@ -41,7 +41,7 @@ const (
 type FuguSettings struct {
 	Mode    string `json:"mode"`    // off, monitor or block
 	Profile string `json:"profile"` // standard or strict
-	// FailClosed takes the service offline while Fugu is down.
+	// FailClosed refuses requests while Fugu or, in block mode, CrowdSec is down.
 	FailClosed bool `json:"failClosed"`
 	// Ban is how long an address stays out after repeated attacks, such as 30m or 4h. Empty: never.
 	Ban        string          `json:"ban"`
@@ -282,6 +282,7 @@ type fuguService struct {
 	Allow      []string        `json:"allow,omitempty"`
 	Exclusions []FuguExclusion `json:"exclusions,omitempty"`
 	Ban        string          `json:"ban,omitempty"`
+	FailClosed bool            `json:"fail_closed,omitempty"`
 }
 
 // fuguSync makes changes on one node follow each other.
@@ -344,7 +345,7 @@ func (o *Orchestrator) syncFugu(ctx context.Context, nodeID string, force bool) 
 	}
 	req.Protection = map[string]bool{}
 	for slug, s := range services {
-		policy.Services[slug] = fuguService{Mode: s.Mode, Profile: s.Profile, Allow: s.Allow, Exclusions: s.Exclusions, Ban: s.Ban}
+		policy.Services[slug] = fuguService{Mode: s.Mode, Profile: s.Profile, Allow: s.Allow, Exclusions: s.Exclusions, Ban: s.Ban, FailClosed: s.FailClosed}
 		if s.Mode != "off" {
 			req.Protection[slug] = s.FailClosed
 			req.Strict = req.Strict || s.Profile == "strict"
@@ -707,7 +708,7 @@ func (f FuguFilter) Check() error {
 	return nil
 }
 
-const fuguBlocked = "'blocked', 'engine_timeout_blocked', 'memory_full_blocked'"
+const fuguBlocked = "'blocked', 'engine_timeout_blocked', 'engine_unavailable_blocked', 'memory_full_blocked'"
 
 var fuguResults = map[string]string{
 	"":        "1",

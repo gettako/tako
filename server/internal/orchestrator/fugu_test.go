@@ -145,7 +145,7 @@ func TestAServiceGoesThroughFuguOnlyWhenAsked(t *testing.T) {
 		s.Exclusions = []FuguExclusion{{"/notes/*", "native_rule:942100"}}
 	})
 	r.settle("a")
-	want := `{"revision":2,"services":{"web":{"mode":"block","profile":"standard","allow":["192.0.2.7/32"],"exclusions":[{"path":"/notes/*","rule":"native_rule:942100"}],"ban":"30m"}}}`
+	want := `{"revision":2,"services":{"web":{"mode":"block","profile":"standard","allow":["192.0.2.7/32"],"exclusions":[{"path":"/notes/*","rule":"native_rule:942100"}],"ban":"30m","fail_closed":true}}}`
 	if got := r.policy("a"); got != want || r.route("a web") != "fugu closed=true" {
 		t.Errorf("policy %s, route %s", got, r.route("a web"))
 	}
