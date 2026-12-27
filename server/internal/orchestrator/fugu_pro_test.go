@@ -256,3 +256,21 @@ func TestFuguProMessagesReachEachChannelOnce(t *testing.T) {
 		t.Errorf("%v, open %v", got, r.messages)
 	}
 }
+
+// It runs on, whatever became of the agent or of the notification channels.
+func TestFuguProGoesOnWithoutTheAgent(t *testing.T) {
+	r := newProRig(t)
+	ctx := context.Background()
+	r.install()
+	r.orch.fuguPro.sent, r.orch.fuguPro.cursor = time.Time{}, 0 // the master started again
+	r.orch.masterNodeID = "gone"
+	for n := range 7 {
+		r.event(n)
+	}
+	r.exec(`INSERT INTO cluster_settings (key, value) VALUES ('platform_settings', '"nonsense"')`)
+	r.messages = []string{"m1"}
+	r.orch.tickFuguPro(ctx)
+	if p, _ := r.orch.FuguPro(ctx); len(r.seen) != 7 || p.Status["pro"] != true || p.Error == "" || len(r.messages) != 1 {
+		t.Errorf("events %v, %+v, messages %v", r.seen, p, r.messages)
+	}
+}

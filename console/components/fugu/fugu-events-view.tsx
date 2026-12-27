@@ -26,7 +26,7 @@ const RESULTS: { value: FuguResult | "all"; label: string }[] = [
 ]
 
 /** The requests Fugu caught, from all services. */
-export function FuguEventsView() {
+export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
   const { services, projects } = usePlatformData()
   const [service, setService] = React.useState("all")
   const [result, setResult] = React.useState<FuguResult | "all">("all")
@@ -81,6 +81,8 @@ export function FuguEventsView() {
           disabled: query.isFetching,
         }}
       />
+
+      {tabs}
 
       <FilterBar
         searchLabel="Search by address, path or rule"

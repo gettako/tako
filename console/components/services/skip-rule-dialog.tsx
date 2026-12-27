@@ -15,42 +15,52 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useSaveServiceFugu } from "@/hooks/use-fugu"
-import { activeRules, fuguSettings, isExcluded } from "@/lib/fugu"
-import type { FuguEvent, ServiceFugu } from "@/services/fugu.service"
+import { usePlatformData } from "@/context/platform-data-context"
+import { useSkipRules } from "@/hooks/use-fugu"
+import { useFuguPro } from "@/hooks/use-fugu-pro"
 
-/** Lets the requests of an event through, by switching its rules off for a path. */
+/**
+ * Lets honest requests through, by switching rules off for a path. With Fugu Pro it does so for
+ * several services at once.
+ */
 export function SkipRuleDialog({
   serviceId,
-  saved,
-  event,
+  path: firstPath,
+  rules,
+  onSaved,
   onClose,
 }: {
   serviceId: string
-  saved: ServiceFugu
-  event: FuguEvent
+  path: string
+  rules: string[]
+  onSaved?: () => void
   onClose: () => void
 }) {
-  const [rules] = React.useState(() => activeRules(event, saved.exclusions))
   const [chosen, setChosen] = React.useState(rules)
-  const [path, setPath] = React.useState(event.path)
+  const [path, setPath] = React.useState(firstPath)
+  const [others, setOthers] = React.useState<string[]>([])
   const pathId = React.useId()
-  const save = useSaveServiceFugu(serviceId)
+  const save = useSkipRules()
+  const isPro = useFuguPro().data?.status?.pro
+  const services = usePlatformData().services.filter(
+    (s) => isPro && !s.databaseType && s.id !== serviceId
+  )
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const target = path.trim()
-    const added = chosen
-      .filter((rule) => !isExcluded(saved.exclusions, target, rule))
-      .map((rule) => ({ path: target, rule }))
     save.mutate(
+      { serviceIds: [serviceId, ...others], path: path.trim(), rules: chosen },
       {
-        ...fuguSettings(saved),
-        exclusions: [...saved.exclusions, ...added],
-      },
-      { onSuccess: onClose }
+        onSuccess: () => {
+          onSaved?.()
+          onClose()
+        },
+      }
     )
   }
+
+  const toggle = (list: string[], id: string, on: boolean) =>
+    on ? [...list, id] : list.filter((other) => other !== id)
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -79,11 +89,7 @@ export function SkipRuleDialog({
                 <Checkbox
                   checked={chosen.includes(rule)}
                   onChange={(e) =>
-                    setChosen(
-                      e.target.checked
-                        ? [...chosen, rule]
-                        : chosen.filter((name) => name !== rule)
-                    )
+                    setChosen(toggle(chosen, rule, e.target.checked))
                   }
                 />
                 <span className="min-w-0">{rule}</span>
@@ -108,6 +114,30 @@ export function SkipRuleDialog({
               End it with /* for everything below it, such as /notes/*.
             </p>
           </div>
+
+          {services.length > 0 && (
+            <fieldset disabled={save.isPending} className="space-y-1">
+              <legend className="mb-1 text-sm font-medium text-foreground">
+                Also for
+              </legend>
+              <div className="max-h-40 overflow-y-auto">
+                {services.map(({ id, name }) => (
+                  <label
+                    key={id}
+                    className="flex min-h-11 cursor-pointer items-center gap-2 text-xs wrap-anywhere text-foreground sm:min-h-7"
+                  >
+                    <Checkbox
+                      checked={others.includes(id)}
+                      onChange={(e) =>
+                        setOthers(toggle(others, id, e.target.checked))
+                      }
+                    />
+                    <span className="min-w-0">{name}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
 
           {save.error && (
             <p role="alert" className="text-xs wrap-anywhere text-destructive">

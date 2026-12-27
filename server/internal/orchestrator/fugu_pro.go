@@ -237,16 +237,21 @@ func (o *Orchestrator) tickFuguPro(ctx context.Context) {
 	if err == nil && token == "" {
 		return
 	}
+	// The first time also brings a new image after an update of Tako.
+	var startErr error
 	if err == nil && p.sent.IsZero() {
-		err = o.startFuguPro(ctx, token) // also brings a new image after an update of Tako
+		startErr = o.startFuguPro(ctx, token)
 	}
 	if err == nil {
-		err = o.exchangeFuguPro(ctx, token)
+		err = o.exchangeFuguPro(ctx, token) // it may run although it could not be updated
 	}
 	if err != nil && ctx.Err() == nil && !p.sent.IsZero() && time.Since(p.sent) >= fuguRepairAfter {
-		if err = o.startFuguPro(ctx, token); err == nil {
+		if startErr = o.startFuguPro(ctx, token); startErr == nil {
 			err = o.exchangeFuguPro(ctx, token)
 		}
+	}
+	if err != nil && startErr != nil {
+		err = startErr
 	}
 	if err == nil || ctx.Err() != nil {
 		return
@@ -313,10 +318,12 @@ func (o *Orchestrator) exchangeFuguPro(ctx context.Context, token string) error 
 		more := a.Cursor >= 0 && a.Cursor < t.LastSeq && a.Cursor != p.cursor
 		p.cursor, p.told = a.Cursor, nil
 		p.report.Store(&fuguProReport{status: a.Status})
+		var alertErr error
 		for _, m := range a.Messages {
 			took, missed, err := o.SendAlert(ctx, time.Now(), m.Title, m.Body, func(channel string) bool { return !slices.Contains(p.took[m.ID], channel) })
 			if err != nil {
-				return err
+				alertErr = err // the events go on, and the message waits
+				continue
 			}
 			if len(missed) == 0 {
 				p.told = append(p.told, m.ID)
@@ -329,7 +336,7 @@ func (o *Orchestrator) exchangeFuguPro(ctx context.Context, token string) error 
 			p.took[m.ID] = append(p.took[m.ID], took...)
 		}
 		if !more {
-			return nil
+			return alertErr
 		}
 	}
 }

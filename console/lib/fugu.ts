@@ -78,3 +78,17 @@ export function fuguSettings(from: FuguSettings): FuguSettings {
   const { mode, profile, failClosed, ban, allow, exclusions } = from
   return { mode, profile, failClosed, ban, allow, exclusions }
 }
+
+/** The settings with these rules off for a path, or null when they are already. */
+export function withoutRules(
+  from: FuguSettings,
+  path: string,
+  rules: string[]
+): FuguSettings | null {
+  const added = rules
+    .filter((rule) => !isExcluded(from.exclusions, path, rule))
+    .map((rule) => ({ path, rule }))
+  return added.length === 0
+    ? null
+    : { ...fuguSettings(from), exclusions: [...from.exclusions, ...added] }
+}

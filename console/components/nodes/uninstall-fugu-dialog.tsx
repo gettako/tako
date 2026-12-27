@@ -16,19 +16,6 @@ import {
 import type { FuguChange } from "@/hooks/use-fugu"
 import { cn } from "@/lib/utils"
 
-const CHOICES = [
-  {
-    id: "remove",
-    label: "Keep settings and data",
-    hint: "A later installation continues with the settings of each service, the caught requests and the CrowdSec data.",
-  },
-  {
-    id: "purge",
-    label: "Delete everything",
-    hint: "Also deletes the Fugu settings and caught requests of all services on this node, the CrowdSec data and both images. This cannot be undone.",
-  },
-] as const satisfies { id: FuguChange; label: string; hint: string }[]
-
 export function UninstallFuguDialog({
   nodeName,
   onConfirm,
@@ -38,7 +25,40 @@ export function UninstallFuguDialog({
   onConfirm: (change: FuguChange) => void
   onClose: () => void
 }) {
-  const [choice, setChoice] = React.useState<FuguChange>("remove")
+  return (
+    <UninstallDialog
+      title={`Uninstall Fugu from ${nodeName}?`}
+      description="This also uninstalls CrowdSec. The services stay online, but their requests are no longer checked."
+      keep="A later installation continues with the settings of each service, the caught requests and the CrowdSec data."
+      purge="Also deletes the Fugu settings and caught requests of all services on this node, the CrowdSec data and both images. This cannot be undone."
+      onConfirm={onConfirm}
+      onClose={onClose}
+    />
+  )
+}
+
+/** Asks whether the data stays. */
+export function UninstallDialog({
+  title,
+  description,
+  keep,
+  purge,
+  onConfirm,
+  onClose,
+}: {
+  title: string
+  description: string
+  /** What stays, and what goes. */
+  keep: string
+  purge: string
+  onConfirm: (change: "remove" | "purge") => void
+  onClose: () => void
+}) {
+  const choices = [
+    { id: "remove", label: "Keep settings and data", hint: keep },
+    { id: "purge", label: "Delete everything", hint: purge },
+  ] as const
+  const [choice, setChoice] = React.useState<"remove" | "purge">("remove")
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -54,17 +74,16 @@ export function UninstallFuguDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <TrashIcon className="size-4 shrink-0" />
-              Uninstall Fugu from {nodeName}?
+              {title}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              This also uninstalls CrowdSec. The services stay online, but their
-              requests are no longer checked.
+              {description}
             </DialogDescription>
           </DialogHeader>
 
           <fieldset className="space-y-2">
             <legend className="sr-only">Settings and data</legend>
-            {CHOICES.map(({ id, label, hint }) => (
+            {choices.map(({ id, label, hint }) => (
               <label
                 key={id}
                 htmlFor={`fugu-${id}`}

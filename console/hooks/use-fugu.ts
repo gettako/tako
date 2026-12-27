@@ -8,6 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 
+import { withoutRules } from "@/lib/fugu"
 import {
   FUGU_EVENTS_PAGE,
   getFugu,
@@ -79,6 +80,29 @@ export function useSaveServiceFugu(serviceId: string) {
       saveServiceFugu(serviceId, settings),
     onSuccess: (saved) =>
       queryClient.setQueryData(fuguKeys.service(serviceId), saved),
+  })
+}
+
+/** Switches rules off for a path of each service, and leaves its other settings as they are. */
+export function useSkipRules() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (skip: {
+      serviceIds: string[]
+      path: string
+      rules: string[]
+    }) => {
+      for (const id of skip.serviceIds) {
+        const now = await getServiceFugu(id)
+        const next = withoutRules(now, skip.path, skip.rules)
+        if (next) {
+          queryClient.setQueryData(
+            fuguKeys.service(id),
+            await saveServiceFugu(id, next)
+          )
+        }
+      }
+    },
   })
 }
 

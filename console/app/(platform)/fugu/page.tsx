@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { FuguEventsView } from "@/components/fugu/fugu-events-view"
+import { FuguView } from "@/components/fugu/fugu-view"
 
 export const metadata: Metadata = {
   title: "Fugu",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 }
 
 export default function FuguPage() {
-  return <FuguEventsView />
+  return <FuguView />
 }

@@ -442,8 +442,8 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
       {skipping && (
         <SkipRuleDialog
           serviceId={serviceId}
-          saved={saved}
-          event={skipping}
+          path={skipping.path}
+          rules={activeRules(skipping, saved.exclusions)}
           onClose={() => setSkipping(null)}
         />
       )}
