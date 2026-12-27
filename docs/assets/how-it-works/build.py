@@ -17,10 +17,12 @@ FPS = 15
 BOIL = 3                # frames per hand-drawn variant; three variants cycle ("line boil")
 HAND = "Caveat"
 
-# Colors from the Tako brand tokens (gettako/tako-brand tokens/colors.json): Cream and Madako.
+# Colors from the docs theme (docs/style.css: --tk-page, --tk-fg, --tk-fg-muted, --tk-branch,
+# --tk-tint) so the animation sits on the docs page and the README without a visible box.
+# The mark keeps its brand colors (tako-brand Paper and Night).
 THEMES = {
-    "light": dict(bg="#f3eee9", ink="#2b1714", muted="#6b5a55", accent="#c25a3c", fill="#ffffff", soft="#e9e4df", arch="#4a2420"),
-    "dark":  dict(bg="#2b1714", ink="#f4e7e1", muted="#c9b3ab", accent="#e8805f", fill="#3a221d", soft="#472c26", arch="#f4e7e1"),
+    "light": dict(bg="#ffffff", ink="#1d293d", muted="#4f5d73", accent="#c25a3c", fill="#ffffff", soft="#eef2f6", arch="#4a2420"),
+    "dark":  dict(bg="#111a2c", ink="#f1f5f9", muted="#a3b0c4", accent="#e8805f", fill="#1a2438", soft="#1f2a40", arch="#f4e7e1"),
 }
 
 # ------------------------------------------------------------------ timeline (seconds)
