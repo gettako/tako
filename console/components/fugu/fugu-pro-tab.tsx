@@ -30,7 +30,7 @@ const FEATURES = [
   "Rules that stop honest visitors by mistake, found for you",
   "A message when attacks peak",
   "Statistics for 13 months, without visitor addresses",
-  "One exclusion for many services at once",
+  "One skipped rule for many services at once",
 ]
 
 export function FuguProTab() {
@@ -42,7 +42,7 @@ export function FuguProTab() {
 
   if (!pro) {
     return query.error ? (
-      <LoadError what="Fugu Pro" query={query} />
+      <LoadError what="Tako Pro" query={query} />
     ) : (
       <p className="border border-border bg-card p-5 text-xs text-muted-foreground">
         Loading...
@@ -58,8 +58,8 @@ export function FuguProTab() {
     <div className="tk-enter space-y-6">
       <section className="space-y-4 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
-          title="Reports and alerts for Fugu"
-          description="Your protection is the same without Fugu Pro."
+          title="Tako Pro"
+          description="Unlocks features that save work on the nodes your licence covers, without changing Tako's free features or Fugu's basic protection."
           action={
             <Button
               type="button"
@@ -74,7 +74,7 @@ export function FuguProTab() {
                 pro.installed ? setUninstalling(true) : install.mutate()
               }
             >
-              {pro.installed ? "Uninstall Fugu Pro" : "Install Fugu Pro"}
+              {pro.installed ? "Uninstall Tako Pro" : "Install Tako Pro"}
             </Button>
           }
         />
@@ -92,6 +92,18 @@ export function FuguProTab() {
             ))}
           </ul>
         )}
+
+        {!pro.status?.pro && (
+          <p className="text-sm text-muted-foreground">
+            For now all of them are for Fugu. Without Fugu, Pro mainly supports
+            the project. Business adds support by a person, for Tako and Fugu.
+          </p>
+        )}
+
+        <p className="text-sm text-muted-foreground">
+          The licence covers Tako and Fugu only. It does not cover CrowdSec, its
+          blocklists, its Premium services or official CrowdSec support.
+        </p>
 
         {!pro.installed && (
           <p className="text-xs text-muted-foreground">
@@ -135,7 +147,7 @@ export function FuguProTab() {
 
       {uninstalling && (
         <UninstallDialog
-          title="Uninstall Fugu Pro?"
+          title="Uninstall Tako Pro?"
           description="Reports, the review and alerts end. Fugu keeps protecting your services."
           keep="A later installation continues with the licence, the reports and the statistics."
           purge="Also deletes the licence, the reports, the statistics and the image. This cannot be undone."
@@ -325,7 +337,7 @@ function Settings({ status }: { status: FuguProStatus }) {
         </p>
         {listError && !list.isPending && (
           <p role="alert" className="text-xs wrap-anywhere text-destructive">
-            {listError} Fugu Pro keeps working.
+            {listError} Tako Pro keeps working.
           </p>
         )}
         <div className="flex flex-wrap gap-2">

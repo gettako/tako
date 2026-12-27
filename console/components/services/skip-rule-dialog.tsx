@@ -20,7 +20,7 @@ import { useSkipRules } from "@/hooks/use-fugu"
 import { useFuguPro } from "@/hooks/use-fugu-pro"
 
 /**
- * Lets honest requests through, by switching rules off for a path. With Fugu Pro it does so for
+ * Lets honest requests through, by switching rules off for a path. With Tako Pro it does so for
  * several services at once.
  */
 export function SkipRuleDialog({

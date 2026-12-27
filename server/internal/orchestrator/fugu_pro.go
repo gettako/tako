@@ -24,7 +24,7 @@ import (
 	"gettako.dev/tako/internal/store/db"
 )
 
-// Fugu Pro is a closed program in a container beside the master. It gets the events that are here
+// Tako Pro is a closed program in a container beside the master. It gets the events that are here
 // anyway and gives reports, a review and alerts. Its licence is its own business: nothing in Tako
 // depends on it, and neither does the protection.
 
@@ -36,10 +36,10 @@ const (
 	fuguProBatch        = 2000
 )
 
-// ErrNoFuguPro means that Fugu Pro is not installed.
-var ErrNoFuguPro = errors.New("Fugu Pro is not installed")
+// ErrNoFuguPro means that Tako Pro is not installed.
+var ErrNoFuguPro = errors.New("Tako Pro is not installed")
 
-// FuguPro is how Fugu Pro is doing.
+// FuguPro is how Tako Pro is doing.
 type FuguPro struct {
 	Installed bool `json:"installed"`
 	// Applying is true while it is installed or updated.
@@ -184,7 +184,7 @@ func (o *Orchestrator) RemoveFuguPro(ctx context.Context, purge bool) error {
 	return nil
 }
 
-// StartFuguPro exchanges news with Fugu Pro while it is installed.
+// StartFuguPro exchanges news with Tako Pro while it is installed.
 func (o *Orchestrator) StartFuguPro(ctx context.Context, every time.Duration) {
 	go func() {
 		ticker := time.NewTicker(every)
@@ -264,7 +264,7 @@ func (o *Orchestrator) tickFuguPro(ctx context.Context) {
 		}
 	}
 	p.report.Store(&next)
-	log.Printf("[orchestrator] Fugu Pro: %v", err)
+	log.Printf("[orchestrator] Tako Pro: %v", err)
 }
 
 func (o *Orchestrator) startFuguPro(ctx context.Context, token string) error {
@@ -302,7 +302,7 @@ func (o *Orchestrator) exchangeFuguPro(ctx context.Context, token string) error 
 		}
 		var a fuguProAnswer
 		if res.StatusCode != http.StatusOK {
-			err = fmt.Errorf("Fugu Pro answers %s", res.Status)
+			err = fmt.Errorf("Tako Pro answers %s", res.Status)
 		} else {
 			err = json.NewDecoder(res.Body).Decode(&a)
 		}
@@ -398,7 +398,7 @@ func (o *Orchestrator) askFuguPro(ctx context.Context, token, method, path strin
 	req.Header.Set("Authorization", "Bearer "+token)
 	res, err := fuguProClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("Fugu Pro does not answer: %w", errors.Unwrap(err))
+		return nil, fmt.Errorf("Tako Pro does not answer: %w", errors.Unwrap(err))
 	}
 	return res, nil
 }

@@ -24,7 +24,7 @@ const (
 	proMemory = 512 // MB
 )
 
-// ProRequest is what the master wants of Fugu Pro, a program beside the master that never sees a
+// ProRequest is what the master wants of Tako Pro, a program beside the master that never sees a
 // request to a service.
 type ProRequest struct {
 	Remove bool `json:"remove,omitempty"`

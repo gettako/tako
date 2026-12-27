@@ -16,7 +16,7 @@ import (
 	"gettako.dev/tako/internal/pki"
 )
 
-// proRig is a master with a Fugu Pro that takes 3 events at once and keeps what it is told.
+// proRig is a master with a Tako Pro that takes 3 events at once and keeps what it is told.
 type proRig struct {
 	*fuguRig
 	mu       sync.Mutex

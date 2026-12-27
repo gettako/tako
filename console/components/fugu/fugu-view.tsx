@@ -13,7 +13,7 @@ import { isAdminRole } from "@/lib/roles"
 
 type Tab = "requests" | "review" | "reports" | "pro"
 
-/** Fugu for all services. Without Fugu Pro there is the list of requests, and for an admin the offer. */
+/** Fugu for all services. Without Tako Pro there is the list of requests, and for an admin the offer. */
 export function FuguView() {
   const isAdmin = isAdminRole(usePlatformData().currentUser.role)
   const { data: pro } = useFuguPro()

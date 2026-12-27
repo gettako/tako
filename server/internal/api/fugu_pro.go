@@ -44,7 +44,7 @@ func handleInstallFuguPro(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-		auditFugu(r, orch, "install_fugu_pro", "cluster", "fugu-pro", "Fugu Pro", nil)
+		auditFugu(r, orch, "install_fugu_pro", "cluster", "fugu-pro", "Tako Pro", nil)
 		respondFuguPro(w, r, orch, http.StatusAccepted)
 	}
 }
@@ -53,15 +53,15 @@ func handleRemoveFuguPro(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		purge := r.URL.Query().Get("purge") == "true"
 		if err := orch.RemoveFuguPro(r.Context(), purge); err != nil {
-			RespondError(w, http.StatusBadGateway, "Fugu Pro was not removed: "+err.Error())
+			RespondError(w, http.StatusBadGateway, "Tako Pro was not removed: "+err.Error())
 			return
 		}
-		auditFugu(r, orch, "remove_fugu_pro", "cluster", "fugu-pro", "Fugu Pro", map[string]any{"purge": purge})
+		auditFugu(r, orch, "remove_fugu_pro", "cluster", "fugu-pro", "Tako Pro", map[string]any{"purge": purge})
 		respondFuguPro(w, r, orch, http.StatusOK)
 	}
 }
 
-// handleAskFuguPro passes everything below /fugu/pro/api on, so a new version of Fugu Pro needs no
+// handleAskFuguPro passes everything below /fugu/pro/api on, so a new version of Tako Pro needs no
 // new version of Tako.
 func handleAskFuguPro(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -80,7 +80,7 @@ func handleAskFuguPro(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		}
 		defer res.Body.Close()
 		if r.Method != http.MethodGet && res.StatusCode < 300 {
-			auditFugu(r, orch, "update_fugu_pro", "cluster", "fugu-pro", "Fugu Pro", map[string]any{"change": chi.URLParam(r, "path")})
+			auditFugu(r, orch, "update_fugu_pro", "cluster", "fugu-pro", "Tako Pro", map[string]any{"change": chi.URLParam(r, "path")})
 		}
 		for _, name := range []string{"Content-Type", "Content-Disposition"} {
 			if v := res.Header.Get(name); v != "" {
