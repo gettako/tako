@@ -12,6 +12,21 @@ the menu shows those of all services, with a search and filters.
 
 Requests that no rule matches are not listed.
 
+## Study an attack
+
+**Inspect** at a request shows all that is known about it:
+
+- the full address, as it was sent and in readable form
+- the kind of attack, the rules that matched and the fields they matched in
+- the browser or tool the visitor claims to use
+
+**Copy report** copies this as JSON, for an abuse report or your own research.
+On the **Fugu** page, **Show all from this address** lists everything else the
+same visitor tried.
+
+The body is not stored, so for an attack in a form you see the field but not
+what was in it.
+
 ## Results
 
 | Result                          | Reached the service |
@@ -34,9 +49,10 @@ During an outage of CrowdSec only the first requests are listed, not each one.
 
 ## What a visitor sees
 
-A short page that says the request was blocked, or could not be checked, in
-Indonesian and English. It never says which rule matched. The code on it is
-the ID of the entry in the log of Fugu.
+A short page that says the request was blocked, or could not be checked. It
+shows the status, the visitor's address and a code, which is the ID of the
+entry in the log of Fugu. It never says which rule matched. A link on it leads
+to the website of Tako.
 
 ## Skip a rule
 
@@ -56,15 +72,17 @@ be skipped. See [Limitations](/fugu/limitations#honest-requests-it-refuses).
 
 ## What is stored
 
-| Stored                                                    | Never stored                          |
-| :-------------------------------------------------------- | :------------------------------------ |
-| Time, address of the visitor, method, host and path       | Bodies, query values                  |
-| The rules that matched, with the names of the fields      | What the fields contained             |
-| The result                                                | Cookies and auth headers              |
+| Stored                                               | Never stored                                                 |
+| :--------------------------------------------------- | :----------------------------------------------------------- |
+| Time, address of the visitor, method, host and path  | Bodies                                                       |
+| The query and user agent, if a rule matched                         | Values of `password`, `token`, `code` and similar parameters |
+| The rules that matched, with the names of the fields | What the fields contained                                    |
+| The result                                           | Cookies and auth headers                                     |
 
-This is personal data: an address, and a path that can contain a name. The
+This is personal data: an address, and a path and query that can contain a name
+or an email address, also of an honest visitor who was stopped by mistake. The
 master deletes it after 14 days. You can change the number of days, see
 [Reference](/fugu/reference).
 
-CrowdSec keeps alerts of its own on the node for 7 days. Those **do** hold
-query values and the text that matched.
+CrowdSec keeps alerts of its own on the node for 7 days. Those hold the whole
+query and the text that matched.

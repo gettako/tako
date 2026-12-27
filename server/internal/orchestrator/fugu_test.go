@@ -409,7 +409,7 @@ func TestFuguEvents(t *testing.T) {
 	r.install("a")
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	line := func(id, action, service string) []byte {
-		return fmt.Appendf(nil, `{"id":"%s","ts":"%s","action":"%s","service":"%s","policy_revision":1,"client_ip":"192.0.2.1","method":"GET","host":"web.test","path":"/.env","status":403,"rules":[{"name":"crowdsecurity/vpatch-env-access","variables":["REQUEST_FILENAME"]}]}`,
+		return fmt.Appendf(nil, `{"id":"%s","ts":"%s","action":"%s","service":"%s","policy_revision":1,"client_ip":"192.0.2.1","method":"GET","host":"web.test","path":"/.env","query":"id=1%%27--","user_agent":"sqlmap/1.9","status":403,"rules":[{"name":"crowdsecurity/vpatch-env-access","variables":["REQUEST_FILENAME"]}]}`,
 			id, now.Format(time.RFC3339Nano), action, service)
 	}
 	down := func(at time.Time) []byte {
@@ -428,7 +428,7 @@ func TestFuguEvents(t *testing.T) {
 	r.addService("b", "api")
 	beat("b", line("5", "body_too_large_blocked", "api"))
 	got, err := r.orch.FuguEvents(ctx, FuguFilter{ServiceID: "s"}, 50)
-	if err != nil || len(got) != 2 || got[0].ID != "2" || got[1].Rules[0].Name != "crowdsecurity/vpatch-env-access" || !got[1].At.Equal(now) {
+	if err != nil || len(got) != 2 || got[0].ID != "2" || got[1].Rules[0].Name != "crowdsecurity/vpatch-env-access" || got[1].Query != "id=1%27--" || got[1].UserAgent != "sqlmap/1.9" || !got[1].At.Equal(now) {
 		t.Fatalf("%+v %v", got, err)
 	}
 	if older, _ := r.orch.FuguEvents(ctx, FuguFilter{ServiceID: "s", Before: got[0].Seq}, 50); len(older) != 1 || older[0].ID != "1" {
@@ -441,8 +441,11 @@ func TestFuguEvents(t *testing.T) {
 		{Result: "banned"}:                    "",
 		{Search: "VPATCH-env"}:                "5 2 1",
 		{Search: "web.test/.env"}:             "5 2 1",
+		{Search: "/.env?ID=1%27"}:             "5 2 1",
 		{Search: "192.0.2.9"}:                 "",
-		{Search: "%"}:                         "",
+		{Search: "SQLmap"}:                    "5 2 1",
+		{Search: "%2"}:                        "5 2 1",
+		{Search: "%3"}:                        "",
 		{Search: "192.0.2.1", ServiceID: "s"}: "2 1",
 	} {
 		list, err := r.orch.FuguEvents(ctx, f, 50)

@@ -32,6 +32,72 @@ export function describeFuguAction(action: string): {
   return EVENT_LABELS[action] ?? { label: action }
 }
 
+/** The groups of the OWASP Core Rule Set, by the first digits of a rule. */
+const ATTACKS: Record<string, string> = {
+  "911": "Method not allowed",
+  "913": "Scanner",
+  "920": "Malformed request",
+  "921": "Protocol attack",
+  "922": "Malformed upload",
+  "930": "Reading files of the server",
+  "931": "Loading a remote file",
+  "932": "Running commands",
+  "933": "PHP injection",
+  "934": "Code injection",
+  "941": "Cross-site scripting (XSS)",
+  "942": "SQL injection",
+  "943": "Session fixation",
+  "944": "Java attack",
+}
+
+/** What a rule looks for, when its name says so. */
+export function describeRule(name: string): string | undefined {
+  const id = /^native_rule:(\d{3})\d{3}$/.exec(name)?.[1]
+  if (id) return ATTACKS[id]
+  return name.startsWith("crowdsecurity/vpatch-") ? "Known hole" : undefined
+}
+
+export const eventUrl = (event: FuguEvent): string =>
+  `${event.host}${event.path}${event.query ? `?${event.query}` : ""}`
+
+/** An address as a person reads it. What is no valid text stays encoded. */
+export function readableUrl(url: string): string {
+  const query = url.indexOf("?")
+  const spaced =
+    query < 0
+      ? url
+      : url.slice(0, query) + url.slice(query).replaceAll("+", " ")
+  return spaced.replace(/(?:%[0-9a-f]{2})+/gi, (part) => {
+    try {
+      return decodeURIComponent(part)
+    } catch {
+      return part
+    }
+  })
+}
+
+/** An event for an abuse report or research. */
+export function fuguReport(event: FuguEvent): string {
+  return JSON.stringify(
+    {
+      id: event.id,
+      time: event.at,
+      result: describeFuguAction(event.action).label,
+      ip: event.clientIp,
+      method: event.method,
+      url: eventUrl(event),
+      userAgent: event.userAgent,
+      rules: event.rules.map((rule) => ({
+        name: rule.name,
+        attack: describeRule(rule.name),
+        fields: rule.variables,
+      })),
+    },
+    null,
+    2
+  )
+}
+
 /** The agent reports whole megabytes, and Fugu often needs less than one. */
 export function formatMemory(mb: number): string {
   return mb < 1 ? "< 1 MB" : `${mb} MB`
