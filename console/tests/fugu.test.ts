@@ -44,7 +44,7 @@ const saved: ServiceFugu = {
   ban: "",
   allow: [],
   exclusions: [],
-  node: { installed: true, applying: false, error: "", usage: {} },
+  node: { installed: true, applying: false, error: "", usage: {}, rules: {} },
 }
 
 describe("skipped rules", () => {

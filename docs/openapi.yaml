@@ -7300,6 +7300,7 @@ components:
           - node_memory
           - node_offline
           - service_down
+          - fugu_down
           - backup_failed
           - backup_overdue
         enabled:
@@ -7565,6 +7566,7 @@ components:
       - applying
       - error
       - usage
+      - rules
       properties:
         installed:
           type: boolean
@@ -7579,6 +7581,17 @@ components:
           description: What the containers use now, by `fugu` and `crowdsec`. One without a recent sample is missing.
           additionalProperties:
             $ref: '#/components/schemas/FuguUsage'
+        rules:
+          type: object
+          description: The daily look for new detection rules.
+          properties:
+            checkedAt:
+              type: string
+              format: date-time
+              description: The last time it worked, missing until then.
+            error:
+              type: string
+              description: Why the last try failed.
     FuguExclusion:
       type: object
       required:

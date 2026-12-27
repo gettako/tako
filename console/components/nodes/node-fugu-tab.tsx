@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { LoadError } from "@/components/ui/load-error"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useChangeNodeFugu, useNodeFugu } from "@/hooks/use-fugu"
+import { formatRelativeTime } from "@/lib/adapters"
 import { confirmAction } from "@/lib/confirm"
 import { formatMemory } from "@/lib/fugu"
 import { blocksNewDomains } from "@/lib/ingress"
@@ -119,6 +120,8 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
 
       {running && fugu && <Usage usage={fugu.usage} />}
 
+      {running && fugu && <Rules rules={fugu.rules} />}
+
       {running && !working && (
         <p className="text-xs text-muted-foreground">
           Turn it on for each service, in the Fugu tab of that service.
@@ -141,6 +144,25 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
           onConfirm={change.mutate}
           onClose={() => setUninstalling(false)}
         />
+      )}
+    </div>
+  )
+}
+
+function Rules({ rules }: Pick<FuguNode, "rules">) {
+  if (!rules.checkedAt && !rules.error) return null
+  return (
+    <div className="space-y-1 text-xs">
+      <p className="text-muted-foreground">
+        {rules.checkedAt
+          ? `Detection rules checked ${formatRelativeTime(rules.checkedAt).toLowerCase()}`
+          : "Detection rules not updated yet"}
+      </p>
+      {rules.error && (
+        <p role="alert" className="wrap-anywhere text-destructive">
+          The last update failed, so the rules before it stay in use:{" "}
+          {rules.error}
+        </p>
       )}
     </div>
   )

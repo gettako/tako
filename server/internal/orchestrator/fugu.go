@@ -29,8 +29,12 @@ const (
 	// The first start downloads two images and the rules.
 	fuguApplyTimeout = 10 * time.Minute
 	fuguEventDays    = 14
-	// An attack must not fill the disk before the days are over.
-	fuguMaxEvents = 100_000
+	// An attack must not fill the disk before the days are over, nor push out what happened to the
+	// other services.
+	fuguMaxEvents           = 100_000
+	fuguMaxEventsPerService = 20_000
+
+	fuguPending = "The node has not taken the last change yet."
 )
 
 // FuguSettings is how Fugu treats one service.
@@ -76,14 +80,11 @@ func (s *FuguSettings) Check() error {
 	}
 	allow := []string{}
 	for _, text := range s.Allow {
-		text = strings.TrimSpace(text)
-		if addr, err := netip.ParseAddr(text); err == nil && addr.Zone() == "" {
-			text = netip.PrefixFrom(addr, addr.BitLen()).String()
+		network, err := fuguNetwork(strings.TrimSpace(text))
+		if err != nil {
+			return err
 		}
-		if _, err := netip.ParsePrefix(text); err != nil {
-			return fmt.Errorf("%q is not an address or network", text)
-		}
-		allow = append(allow, text)
+		allow = append(allow, network)
 	}
 	s.Allow = allow
 	if s.Exclusions == nil {
@@ -139,6 +140,16 @@ type FuguNode struct {
 	// Usage is what the containers use now, by "fugu" and "crowdsec". One without a recent sample is
 	// missing.
 	Usage map[string]FuguUsage `json:"usage"`
+	Rules FuguRules            `json:"rules"`
+	// Pending means that the first try to bring the last change to the node is not over.
+	Pending bool `json:"-"`
+}
+
+// FuguRules says how the node's daily look for new detection rules went.
+type FuguRules struct {
+	// CheckedAt is the last time it worked, missing until then.
+	CheckedAt *time.Time `json:"checkedAt,omitempty"`
+	Error     string     `json:"error,omitempty"`
 }
 
 // FuguUsage is what one container uses. 100 percent is one core.
@@ -167,7 +178,10 @@ func (o *Orchestrator) FuguNode(ctx context.Context, nodeID string) (FuguNode, e
 	if engine != "" {
 		engine = "Fugu cannot reach CrowdSec, so requests pass without a check."
 	}
-	n.Error = cmp.Or(applied, status, engine)
+	n.Error, n.Pending = cmp.Or(applied, status, engine), applied == fuguPending && n.Applying
+	if rules := o.fuguSync(nodeID).rules.Load(); rules != nil {
+		n.Rules = *rules
+	}
 	if last := o.fuguSync(nodeID).usage.Load(); last != nil {
 		for name, u := range *last {
 			if time.Since(u.at) <= TelemetryFreshness {
@@ -256,8 +270,10 @@ func newFuguRequest() fuguRequest {
 
 // fuguPolicy is the file Fugu reads. The addresses of the services are in their routes.
 type fuguPolicy struct {
-	Revision int64                  `json:"revision"`
-	Services map[string]fuguService `json:"services"`
+	Revision int64 `json:"revision"`
+	// TrustedProxies stand in front of Traefik, such as a CDN.
+	TrustedProxies []string               `json:"trusted_proxies,omitempty"`
+	Services       map[string]fuguService `json:"services"`
 }
 
 type fuguService struct {
@@ -275,6 +291,7 @@ type fuguSync struct {
 	ended   atomic.Int64 // Unix seconds
 	worked  atomic.Int64 // the end of the last change that worked, in Unix milliseconds
 	usage   atomic.Pointer[map[string]FuguUsage]
+	rules   atomic.Pointer[FuguRules]
 }
 
 func (o *Orchestrator) fuguSync(nodeID string) *fuguSync {
@@ -322,6 +339,9 @@ func (o *Orchestrator) syncFugu(ctx context.Context, nodeID string, force bool) 
 		return err
 	}
 	policy := fuguPolicy{Services: map[string]fuguService{}}
+	if policy.TrustedProxies, err = fuguTrustedProxies(); err != nil {
+		return err
+	}
 	req.Protection = map[string]bool{}
 	for slug, s := range services {
 		policy.Services[slug] = fuguService{Mode: s.Mode, Profile: s.Profile, Allow: s.Allow, Exclusions: s.Exclusions, Ban: s.Ban}
@@ -338,7 +358,7 @@ func (o *Orchestrator) syncFugu(ctx context.Context, nodeID string, force bool) 
 	if string(content) != stored {
 		req.Revision++
 		if _, err := o.db.ExecContext(ctx, "UPDATE node_fugu SET revision = ?, policy = ?, error = ? WHERE node_id = ?",
-			req.Revision, string(content), "The node has not taken the last change yet.", nodeID); err != nil {
+			req.Revision, string(content), fuguPending, nodeID); err != nil {
 			return err
 		}
 	} else if !force {
@@ -371,6 +391,34 @@ func (o *Orchestrator) syncFugu(ctx context.Context, nodeID string, force bool) 
 	o.fuguSync(nodeID).worked.Store(time.Now().UnixMilli())
 	_, err = o.db.ExecContext(context.WithoutCancel(ctx), "UPDATE node_fugu SET engine_down = '' WHERE node_id = ?", nodeID)
 	return err
+}
+
+// fuguTrustedProxies reads TAKO_FUGU_TRUSTED_PROXIES, networks separated by commas. Without it a CDN
+// counts as one visitor, and a ban shuts out everybody behind it.
+func fuguTrustedProxies() ([]string, error) {
+	var out []string
+	for text := range strings.SplitSeq(os.Getenv("TAKO_FUGU_TRUSTED_PROXIES"), ",") {
+		if text = strings.TrimSpace(text); text == "" {
+			continue
+		}
+		network, err := fuguNetwork(text)
+		if err != nil {
+			return nil, fmt.Errorf("TAKO_FUGU_TRUSTED_PROXIES: %w", err)
+		}
+		out = append(out, network)
+	}
+	return out, nil
+}
+
+// fuguNetwork writes a single address as a network, which is all Fugu reads.
+func fuguNetwork(text string) (string, error) {
+	if addr, err := netip.ParseAddr(text); err == nil && addr.Zone() == "" {
+		text = netip.PrefixFrom(addr, addr.BitLen()).String()
+	}
+	if _, err := netip.ParsePrefix(text); err != nil {
+		return "", fmt.Errorf("%q is not an address or network", text)
+	}
+	return text, nil
 }
 
 // fuguBeforeDeploy has the node know the service before a route to it is written. Trouble only stops
@@ -467,6 +515,25 @@ func (o *Orchestrator) sendFuguRoutes(ctx context.Context, nodeID string, slugs 
 	return errors.Join(errs...)
 }
 
+// FuguProtected returns the names of the services that Fugu watches or protects, by node.
+func (o *Orchestrator) FuguProtected(ctx context.Context) (map[string][]string, error) {
+	rows, err := o.db.QueryContext(ctx, `SELECT s.node_id, s.name FROM services s JOIN service_fugu f ON f.service_id = s.id
+		WHERE json_extract(f.settings, '$.mode') != 'off' ORDER BY s.name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]string{}
+	for rows.Next() {
+		var node, name string
+		if err := rows.Scan(&node, &name); err != nil {
+			return nil, err
+		}
+		out[node] = append(out[node], name)
+	}
+	return out, rows.Err()
+}
+
 // fuguMissing says whether a service would stand without the Fugu it must not run without.
 func (o *Orchestrator) fuguMissing(ctx context.Context, serviceID, nodeID string) (bool, error) {
 	s, _, err := o.FuguSettings(ctx, serviceID)
@@ -514,6 +581,12 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 	if _, err := o.db.ExecContext(ctx, "UPDATE node_fugu SET status = ?1 WHERE node_id = ?2 AND status != ?1", req.GetFuguStatus(), nodeID); err != nil {
 		return err
 	}
+	rules := FuguRules{Error: req.GetFuguRulesError()}
+	if at := req.GetFuguRulesAt(); at > 0 {
+		t := time.Unix(at, 0).UTC()
+		rules.CheckedAt = &t
+	}
+	o.fuguSync(nodeID).rules.Store(&rules)
 	if err := o.repairFugu(ctx, nodeID); err != nil {
 		return err
 	}
@@ -559,6 +632,12 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO fugu_events (id, service_id, at, action, client_ip, method, host, path, rules)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, l.ID, service, l.TS.UnixMilli(), l.Action, l.ClientIP, l.Method, l.Host, l.Path, string(l.Rules)); err != nil {
+			return err
+		}
+	}
+	for _, service := range services {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM fugu_events WHERE service_id = ?1 AND seq <= (
+			SELECT seq FROM fugu_events WHERE service_id = ?1 ORDER BY seq DESC LIMIT 1 OFFSET ?2)`, service, fuguMaxEventsPerService); err != nil {
 			return err
 		}
 	}

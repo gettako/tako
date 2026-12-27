@@ -8,6 +8,8 @@ export interface FuguNode {
   error: string
   /** What the containers use now. One without a recent sample is missing. */
   usage: { fugu?: FuguUsage; crowdsec?: FuguUsage }
+  /** The daily look for new detection rules. */
+  rules: { checkedAt?: string; error?: string }
 }
 
 export interface FuguUsage {

@@ -455,3 +455,58 @@ func TestFuguSettingsAreChecked(t *testing.T) {
 		}
 	}
 }
+
+func TestAFloodedServiceKeepsTheEventsOfOthers(t *testing.T) {
+	r := newFuguRig(t)
+	r.set("monitor", nil)
+	ctx := context.Background()
+	r.addService("a", "quiet")
+	line := func(service string, n int) []byte {
+		return fmt.Appendf(nil, `{"id":"%s-%d","ts":"2026-12-27T00:00:00Z","action":"blocked","service":"%s"}`, service, n, service)
+	}
+	send := func(lines ...[]byte) {
+		t.Helper()
+		if err := r.orch.recordFugu(ctx, "a", &takov1.HeartbeatRequest{FuguLog: lines, FuguStatus: "running"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	send(line("quiet", 1))
+	var flood [][]byte
+	for n := range fuguMaxEventsPerService + 50 {
+		flood = append(flood, line("web", n))
+	}
+	send(flood...)
+	count := func(slug string) (n int) {
+		_ = r.orch.db.QueryRow("SELECT COUNT(*) FROM fugu_events e JOIN services s ON s.id = e.service_id WHERE s.slug = ?", slug).Scan(&n)
+		return n
+	}
+	if web, quiet := count("web"), count("quiet"); web != fuguMaxEventsPerService || quiet != 1 {
+		t.Errorf("%d and %d events are left", web, quiet)
+	}
+}
+
+func TestTrustedProxiesReachThePolicy(t *testing.T) {
+	r := newFuguRig(t)
+	t.Setenv("TAKO_FUGU_TRUSTED_PROXIES", "203.0.113.0/24, 192.0.2.7")
+	r.install("a")
+	if got := r.policy("a"); !strings.Contains(got, `"trusted_proxies":["203.0.113.0/24","192.0.2.7/32"]`) {
+		t.Errorf("policy: %s", got)
+	}
+	t.Setenv("TAKO_FUGU_TRUSTED_PROXIES", "cdn.example")
+	if err := r.orch.syncFugu(context.Background(), "a", true); err == nil {
+		t.Error("a name was taken for a network")
+	}
+}
+
+func TestTheNodeTellsHowOldItsRulesAre(t *testing.T) {
+	r := newFuguRig(t)
+	r.install("a")
+	ctx := context.Background()
+	if err := r.orch.recordFugu(ctx, "a", &takov1.HeartbeatRequest{FuguStatus: "running", FuguRulesAt: 1_800_000_000, FuguRulesError: "no network"}); err != nil {
+		t.Fatal(err)
+	}
+	n, err := r.orch.FuguNode(ctx, "a")
+	if err != nil || n.Rules.CheckedAt == nil || n.Rules.CheckedAt.Unix() != 1_800_000_000 || n.Rules.Error != "no network" {
+		t.Errorf("%+v %v", n.Rules, err)
+	}
+}
