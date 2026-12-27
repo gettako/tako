@@ -7,7 +7,44 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest partial pass: 2026-12-28, `nightly+d7a69ce` on the five-node
+Latest partial pass: 2026-12-28, #523 and #533 before their release, on a
+disposable virtual machine with Ubuntu 24.04, 2 vCPU and 4 GB, installed with
+`install.sh`. All requests were test requests from one fixed address on the
+machine next to it. First with `b3793af`, then with the fixes. CrowdSec was
+v1.8.3.
+
+Eight saves in 24 seconds, Standard and Strict in turn, while `/.env` was
+requested all the time. Both profiles have to answer 403:
+
+| | `b3793af` | with the fixes |
+|---|---|---|
+| Passed unchecked | 2,479 of 6,165, over 32.3 seconds | 0 of 7,552 |
+| `engine_unavailable` events | 64 | 0 |
+| Settled after the last save | 44 seconds | 22 and 61 seconds |
+
+- ✅ Eight full switches between the profiles with a busy CPU: 0 of 28,296
+  attacks passed. One took about 32 seconds to Standard and 62 to Strict. An
+  earlier run let 2 of 15,884 through, sent while the old CrowdSec closed.
+  Fugu asks again since gettako/fugu `7da8359`
+- ✅ A new CrowdSec has the newest rules before it takes over. The first try
+  did not, because the agent looked for a container with another name
+- ✅ A ban ends with Fugu. After 30-minute bans, ordinary requests of the same
+  address got 403 until Fugu stopped, 12 seconds after the uninstallation
+  began with the data kept and 23 with everything deleted, and then 200. No
+  container and no route was left
+- ✅ The ban did not come back with a new installation. An attack was blocked
+  again at once, because the settings of the service were kept
+- ✅ The block page is not cached: `Cache-Control: no-store`, and Chromium got
+  the service with the same address, Back and reload. A tab that stayed open
+  still showed the old page
+- ❌ With `b3793af`, an uninstallation whose request was dropped after
+  4 seconds brought Fugu back: the service blocked again after 26 seconds
+  (#533)
+- ✅ With the fix, the same uninstallation finished on its own
+- ✅ The API lists the banned address with the time its ban ends, also after a
+  change of the profile, and none after uninstalling
+
+Previous partial pass: 2026-12-28, `nightly+d7a69ce` on the five-node
 production cluster, 24 services.
 
 - ✅ An image without a shell deploys with the console defaults (#510, PR #515)

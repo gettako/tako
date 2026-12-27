@@ -10,6 +10,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 
 | Last live test | Version | Where |
 |---|---|---|
+| 2026-12-28 | `b3793af`, then the fixes of #523 and #533 | Disposable virtual machine, 2 vCPU and 4 GB: Fugu settings, bans and uninstalling |
 | 2026-12-28 | `nightly+d7a69ce` | Five-node production cluster, 24 services |
 | 2026-12-27 | `nightly+2169abc` | Two servers, a master with 2 vCPU and 4 GB and a worker with 1 vCPU and 2 GB: Fugu |
 | 2026-12-26 | v0.6.5 | Local three-node cluster in Incus, updated from an install of 2026-12-16 |
@@ -46,6 +47,9 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Fugu | The figures of Fugu on the node page right after an installation. They said "Unknown" for up to 30 seconds (2026-12-27, `nightly+2169abc`); fixed after it, partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
 | Fugu | The full address of an attack, and Inspect | |
 | Pages | The pages for visitors on a cluster: unknown domain, first deployment, stopped, maintenance, cancelled password, and the new pages of Fugu. They passed with a real Traefik on one machine; partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
+| Fugu | Changing settings with real visitors, on a worker with 1 vCPU and 2 GB while two CrowdSec run, and with a service that refuses unchecked requests. Passed on a virtual machine with test requests | #523 |
+| Fugu | The list of banned addresses in a browser on a cluster, and a banned IPv6 network. The API passed on a virtual machine | #523 |
+| Fugu | Closing the tab during an uninstallation on a cluster with several nodes. Passed on a virtual machine by dropping the request | #533 |
 | Fugu | Real visitors in Monitor: which honest requests match a rule | |
 | Fugu | The daily rule update over several days, and 10,000 connections at once | |
 | Tako Pro | A licence that ends on a running cluster. Installing, a licence, its revocation and removal passed with a test key (2026-12-27). The console page showed the trial as a 30-day email request and Activate disabled, with no active trial or Pro status (2026-12-28, `nightly+d7a69ce`, #508) | |
