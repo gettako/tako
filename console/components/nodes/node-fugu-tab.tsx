@@ -69,8 +69,8 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
   return (
     <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
       <SettingsSectionHeader
-        title="Fugu"
-        description="A web application firewall (WAF). Checks the requests to your services with CrowdSec and stops attacks."
+        title="Fugu WAF"
+        description="A web application firewall. Checks the requests to your services with CrowdSec and stops attacks."
         badge={
           <span className="rounded-sm bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
             Experimental

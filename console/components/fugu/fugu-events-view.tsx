@@ -7,7 +7,7 @@ import {
   ShieldCheckIcon,
 } from "@phosphor-icons/react"
 
-import { FuguEventRow } from "@/components/fugu/fugu-event-row"
+import { FuguEventTable } from "@/components/fugu/fugu-event-table"
 import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -70,7 +70,7 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Fugu"
+        title="Fugu WAF"
         description="Requests that Fugu caught, from all services."
         primary={{
           label: "Refresh",
@@ -127,16 +127,9 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
           Loading...
         </p>
       ) : events.length > 0 ? (
-        <ul className="tk-enter divide-y divide-border overflow-hidden border border-border bg-card">
-          {events.map((event) => (
-            <FuguEventRow
-              key={event.seq}
-              event={event}
-              showService
-              onSearch={setTyped}
-            />
-          ))}
-        </ul>
+        <div className="tk-enter border border-border bg-card">
+          <FuguEventTable events={events} showService onSearch={setTyped} />
+        </div>
       ) : query.error ? null : isFiltered ? (
         <EmptyState
           icon={MagnifyingGlassIcon}

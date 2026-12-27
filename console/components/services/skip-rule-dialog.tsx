@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useSkipRules } from "@/hooks/use-fugu"
 import { useTakoPro } from "@/hooks/use-tako-pro"
+import { describeRule } from "@/lib/fugu"
 
 /**
  * Lets honest requests through, by switching rules off for a path. With Tako Pro it does so for
@@ -84,7 +85,7 @@ export function SkipRuleDialog({
             {rules.map((rule) => (
               <label
                 key={rule}
-                className="flex min-h-11 cursor-pointer items-center gap-2 font-mono text-xs wrap-anywhere text-foreground sm:min-h-7"
+                className="flex min-h-11 cursor-pointer items-center gap-2 text-xs wrap-anywhere text-foreground sm:min-h-7"
               >
                 <Checkbox
                   checked={chosen.includes(rule)}
@@ -92,7 +93,12 @@ export function SkipRuleDialog({
                     setChosen(toggle(chosen, rule, e.target.checked))
                   }
                 />
-                <span className="min-w-0">{rule}</span>
+                <span className="min-w-0">
+                  {describeRule(rule)}{" "}
+                  <span className="font-mono text-muted-foreground">
+                    {rule}
+                  </span>
+                </span>
               </label>
             ))}
           </fieldset>

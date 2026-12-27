@@ -46,8 +46,21 @@ test("a caught request can be inspected", async ({ page }) => {
   })
   await page.goto("/fugu")
   await expect(
-    page.getByText("GET shop.example.com/login?id=1%27%20OR%201=1&token=***")
+    page.getByRole("heading", { name: "Fugu WAF", exact: true })
   ).toBeVisible()
+  for (const cell of [
+    "Blocked",
+    "SQL injection",
+    "GET /login?id=1%27%20OR%201=1&token=***",
+    "192.0.2.7",
+    "Shop",
+  ]) {
+    await expect(
+      page.getByRole("cell", { name: cell, exact: true })
+    ).toBeVisible()
+  }
+  // The number of the rule and the full address are one step away.
+  await expect(page.getByText("native_rule:942100")).toHaveCount(0)
   await page.getByRole("button", { name: "Inspect" }).click()
 
   const dialog = page.getByRole("dialog")

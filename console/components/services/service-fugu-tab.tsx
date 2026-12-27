@@ -7,7 +7,7 @@ import {
   ShieldCheckIcon,
 } from "@phosphor-icons/react"
 
-import { FuguEventRow } from "@/components/fugu/fugu-event-row"
+import { FuguEventTable } from "@/components/fugu/fugu-event-table"
 import { SkipRuleDialog } from "@/components/services/skip-rule-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
@@ -27,6 +27,7 @@ import { failureMessage } from "@/lib/failure"
 import {
   activeRules,
   banOptions,
+  describeRule,
   fuguSettings,
   parseAllowList,
 } from "@/lib/fugu"
@@ -316,9 +317,14 @@ function SkippedRulesPanel({ serviceId, saved, canEdit }: PanelProps) {
             key={`${exclusion.rule} ${exclusion.path}`}
             className="flex items-center justify-between gap-3 px-5 py-2 sm:px-6"
           >
-            <div className="min-w-0 font-mono text-xs wrap-anywhere">
-              <p className="text-foreground">{exclusion.rule}</p>
-              <p className="text-muted-foreground">{exclusion.path}</p>
+            <div className="min-w-0 text-xs wrap-anywhere">
+              <p className="text-foreground">
+                {describeRule(exclusion.rule)}{" "}
+                <span className="font-mono text-muted-foreground">
+                  {exclusion.rule}
+                </span>
+              </p>
+              <p className="font-mono text-foreground">{exclusion.path}</p>
             </div>
             {canEdit && (
               <Button
@@ -395,33 +401,28 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
       )}
 
       {events.length > 0 && (
-        <ul className="divide-y divide-border">
-          {events.map((event) => (
-            <FuguEventRow
-              key={event.seq}
-              event={event}
-              action={
-                canEdit &&
-                event.rules.length > 0 &&
-                (activeRules(event, saved.exclusions).length > 0 ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="max-md:min-h-11 md:justify-self-end"
-                    onClick={() => setSkipping(event)}
-                  >
-                    Skip rule
-                  </Button>
-                ) : (
-                  <span className="text-muted-foreground md:text-right">
-                    Rule skipped
-                  </span>
-                ))
-              }
-            />
-          ))}
-        </ul>
+        <FuguEventTable
+          events={events}
+          action={(event) =>
+            canEdit &&
+            event.rules.length > 0 &&
+            (activeRules(event, saved.exclusions).length > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="max-md:min-h-11"
+                onClick={() => setSkipping(event)}
+              >
+                Skip rule
+              </Button>
+            ) : (
+              <span className="whitespace-nowrap text-muted-foreground">
+                Rule skipped
+              </span>
+            ))
+          }
+        />
       )}
 
       {query.hasNextPage && (

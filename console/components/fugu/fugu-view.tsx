@@ -35,7 +35,7 @@ export function FuguView() {
   if (tab === "requests") return <FuguEventsView tabs={bar} />
   return (
     <div className="space-y-6">
-      <PageHeader title="Fugu" />
+      <PageHeader title="Fugu WAF" />
       {bar}
       {tab === "review" && <FuguReviewTab />}
       {tab === "reports" && <FuguReportsTab />}

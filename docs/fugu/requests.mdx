@@ -7,8 +7,11 @@ import FuguExperimental from "/snippets/fugu-experimental.mdx"
 
 <FuguExperimental />
 
-The **Fugu** tab of a service lists its caught requests. The **Fugu** page in
-the menu shows those of all services, with a search and filters.
+The **Fugu** tab of a service lists its caught requests. The **Fugu WAF** page
+in the menu shows those of all services, with a search and filters.
+
+Each request has the kind of attack, such as SQL injection. A rule that Tako
+has no kind for shows its own name.
 
 Requests that no rule matches are not listed.
 
@@ -21,7 +24,7 @@ Requests that no rule matches are not listed.
 - the browser or tool the visitor claims to use
 
 **Copy report** copies this as JSON, for an abuse report or your own research.
-On the **Fugu** page, **Show all from this address** lists everything else the
+On the **Fugu WAF** page, **Show all from this address** lists everything else the
 same visitor tried.
 
 The body is not stored, so for an attack in a form you see the field but not
