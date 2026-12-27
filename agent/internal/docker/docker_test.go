@@ -298,6 +298,10 @@ func TestResolveContainer_AllowsTakoSystemContainers(t *testing.T) {
 	if got := c.ResolveContainer(ctx, "tako-traefik"); got != "tako-traefik" {
 		t.Fatalf("expected ResolveContainer('tako-traefik') to return 'tako-traefik', got %q", got)
 	}
+	// The engine that is about to take over gets its rules by this name.
+	if got := c.ResolveContainer(ctx, "tako-fugu-crowdsec-next"); got != "tako-fugu-crowdsec-next" {
+		t.Errorf("the next engine is looked for as %q", got)
+	}
 
 	logs, err := c.Logs(ctx, "tako-traefik", 100)
 	if err != nil {

@@ -197,7 +197,7 @@ func New(cfg Config) (*Daemon, error) {
 	}
 
 	if dockerCli != nil {
-		d.fugu = fugu.New(dockerCli.RawClient(), filepath.Join(filepath.Dir(cfg.StateFile), "fugu"), traefikDynamicDir())
+		d.fugu = fugu.New(dockerCli.RawClient(), dockerCli.Exec, filepath.Join(filepath.Dir(cfg.StateFile), "fugu"), traefikDynamicDir())
 	}
 
 	d.loadState()
@@ -524,7 +524,7 @@ func (d *Daemon) keepFugu(ctx context.Context) {
 			if err := d.fugu.Update(ctx); err != nil && ctx.Err() == nil {
 				log.Printf("[tako-agent] warning: updating Fugu, the old version keeps running: %v", err)
 			}
-			if err := d.fugu.UpdateRules(ctx, d.dockerCli.Exec); err != nil && ctx.Err() == nil {
+			if err := d.fugu.UpdateRules(ctx); err != nil && ctx.Err() == nil {
 				log.Printf("[tako-agent] warning: updating the rules of Fugu: %v", err)
 			}
 		}

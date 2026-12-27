@@ -27,10 +27,12 @@ import { failureMessage } from "@/lib/failure"
 import {
   activeRules,
   banOptions,
+  describeApplying,
   describeRule,
   fuguSettings,
   parseAllowList,
 } from "@/lib/fugu"
+import { formatSpan } from "@/lib/health-history"
 import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 import type {
@@ -103,6 +105,7 @@ export function ServiceFuguTab({ service }: { service: ProjectService }) {
         saved={query.data}
         canEdit={canEdit}
       />
+      {query.data.bans.length > 0 && <BansPanel bans={query.data.bans} />}
       {query.data.exclusions.length > 0 && (
         <SkippedRulesPanel
           serviceId={service.id}
@@ -197,7 +200,7 @@ function SettingsPanel({ serviceId, saved, canEdit }: PanelProps) {
                 aria-hidden="true"
                 className="size-3.5 animate-spin"
               />
-              Applying changes...
+              {describeApplying(saved.node)}
             </output>
           )
         }
@@ -275,6 +278,49 @@ function SettingsPanel({ serviceId, saved, canEdit }: PanelProps) {
         </div>
       </div>
     </form>
+  )
+}
+
+function BansPanel({ bans }: Pick<ServiceFugu, "bans">) {
+  const [now, setNow] = React.useState(Date.now)
+  React.useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const left = bans.filter((ban) => Date.parse(ban.until) > now)
+  if (left.length === 0) return null
+
+  return (
+    <section
+      aria-labelledby="fugu-bans"
+      className="tk-enter overflow-hidden border border-border bg-card"
+    >
+      <h2
+        id="fugu-bans"
+        className="border-b border-border px-5 py-3 text-sm font-medium text-foreground sm:px-6"
+      >
+        Banned addresses
+      </h2>
+      <ul className="max-h-72 divide-y divide-border overflow-y-auto">
+        {left.map((ban) => (
+          <li
+            key={ban.address}
+            className="flex items-center justify-between gap-3 px-5 py-2.5 text-xs sm:px-6"
+          >
+            <span className="min-w-0 font-mono wrap-anywhere text-foreground">
+              {ban.address}
+            </span>
+            <time
+              dateTime={ban.until}
+              title={new Date(ban.until).toLocaleString()}
+              className="shrink-0 text-muted-foreground tabular-nums"
+            >
+              {formatSpan(Date.parse(ban.until) - now)} left
+            </time>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

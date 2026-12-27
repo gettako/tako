@@ -86,10 +86,10 @@ func TestBuildWithDocker(t *testing.T) {
 	}
 	update := func(tako string) error {
 		buildinfo.Commit = tako
-		return New(cli, filepath.Join(filepath.Dir(repo), "state"), filepath.Dir(repo)).Update(ctx)
+		return New(cli, nil, filepath.Join(filepath.Dir(repo), "state"), filepath.Dir(repo)).Update(ctx)
 	}
 
-	m := New(cli, filepath.Join(filepath.Dir(repo), "state"), filepath.Dir(repo))
+	m := New(cli, nil, filepath.Join(filepath.Dir(repo), "state"), filepath.Dir(repo))
 	handle := func(req Request) error {
 		raw, _ := json.Marshal(req)
 		_, err := m.Handle(ctx, string(raw))

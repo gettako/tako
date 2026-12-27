@@ -7941,11 +7941,26 @@ components:
           $ref: '#/components/schemas/FuguUsage'
         crowdsec:
           $ref: '#/components/schemas/FuguUsage'
+    FuguBanned:
+      type: object
+      required:
+      - address
+      - until
+      properties:
+        address:
+          type: string
+          description: One address, or a whole `/64` network for IPv6.
+          example: 203.0.113.7
+        until:
+          type: string
+          format: date-time
     FuguNode:
       type: object
       required:
       - installed
       - applying
+      - queued
+      - removing
       - error
       - usage
       - rules
@@ -7955,6 +7970,12 @@ components:
         applying:
           type: boolean
           description: Whether the node is changing to what is stored.
+        queued:
+          type: boolean
+          description: Whether another change waits for the end of that one. All changes made until then become one.
+        removing:
+          type: boolean
+          description: Whether Fugu is being removed. Until it is gone, requests are still checked and bans hold.
         error:
           type: string
           description: What is wrong now, or why the installation failed. Empty while everything works.
@@ -8039,6 +8060,7 @@ components:
       - allow
       - exclusions
       - node
+      - bans
       properties:
         mode:
           type: string
@@ -8064,6 +8086,11 @@ components:
             $ref: '#/components/schemas/FuguExclusion'
         node:
           $ref: '#/components/schemas/FuguNode'
+        bans:
+          type: array
+          description: The addresses that the service refuses now, the longest first. A new ban is here after the next heartbeat of the node.
+          items:
+            $ref: '#/components/schemas/FuguBanned'
     FuguHour:
       type: object
       required:

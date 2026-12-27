@@ -51,7 +51,16 @@ const saved: ServiceFugu = {
   ban: "",
   allow: [],
   exclusions: [],
-  node: { installed: true, applying: false, error: "", usage: {}, rules: {} },
+  node: {
+    installed: true,
+    applying: false,
+    queued: false,
+    removing: false,
+    error: "",
+    usage: {},
+    rules: {},
+  },
+  bans: [],
 }
 
 describe("an attack", () => {

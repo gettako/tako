@@ -1,0 +1,88 @@
+import { expect, test } from "@playwright/test"
+
+import {
+  MOCK_NODE,
+  MOCK_PROJECT,
+  MOCK_SERVICE,
+  mockApi,
+} from "./fixtures/mock-api"
+
+test("a service shows who is banned, for how long, and that a change waits", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  const node = {
+    installed: true,
+    applying: true,
+    queued: true,
+    removing: false,
+    error: "",
+    usage: {},
+    rules: {},
+  }
+  const settings = {
+    mode: "block",
+    profile: "strict",
+    failClosed: false,
+    ban: "30m",
+    allow: [],
+    exclusions: [],
+  }
+  const inMs = (ms: number) => new Date(Date.now() + ms).toISOString()
+  let bans = [
+    { address: "2001:db8::/64", until: inMs(90 * 60_000) },
+    { address: "203.0.113.7", until: inMs(3_000) },
+  ]
+  await page.route("**/api/v1/services/*/fugu", (route) =>
+    route.fulfill({ json: { ...settings, node, bans } })
+  )
+  await page.route("**/api/v1/fugu/events*", (route) =>
+    route.fulfill({ json: [] })
+  )
+  await page.goto(
+    `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=fugu`
+  )
+
+  await expect(
+    page.getByText("Applying changes, the next ones wait...")
+  ).toBeVisible()
+  const list = page.getByRole("region", { name: "Banned addresses" })
+  await expect(list.getByRole("listitem")).toHaveText([
+    /^2001:db8::\/641h (30|29)m left$/,
+    /^203\.0\.113\.7\ds left$/,
+  ])
+  // It goes when its time is over, before the server is asked again.
+  await expect(list.getByText("203.0.113.7")).toBeHidden()
+
+  node.applying = node.queued = false
+  bans = []
+  await expect(list).toBeHidden()
+  await expect(page.getByText(/Applying changes/)).toBeHidden()
+})
+
+test("an uninstall that still runs shows after a reload", async ({ page }) => {
+  await mockApi(page, { authenticated: true })
+  let removing = true
+  await page.route("**/api/v1/nodes/*/fugu", (route) =>
+    route.fulfill({
+      json: {
+        installed: removing,
+        applying: removing,
+        queued: false,
+        removing,
+        error: "",
+        usage: {},
+        rules: {},
+      },
+    })
+  )
+  await page.goto(`/nodes/${MOCK_NODE.id}?tab=fugu`)
+  await expect(
+    page.getByText("Uninstalling, requests are checked until then...")
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Uninstall Fugu" })
+  ).toBeDisabled()
+  removing = false
+  await expect(page.getByText("Not installed", { exact: true })).toBeVisible()
+})

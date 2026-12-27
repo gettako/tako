@@ -24,7 +24,15 @@ for (const { memoryUsedMb, warns } of [
     await page.route(`**/api/v1/nodes/${node.id}/fugu`, (route) => {
       if (route.request().method() === "POST") installed = true
       return route.fulfill({
-        json: { installed, applying: false, error: "", usage: {}, rules: {} },
+        json: {
+          installed,
+          applying: false,
+          queued: false,
+          removing: false,
+          error: "",
+          usage: {},
+          rules: {},
+        },
       })
     })
     await page.goto(`/nodes/${node.id}`)
@@ -57,7 +65,15 @@ test("a failed installation says why and can be tried again", async ({
   await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/fugu`, (route) => {
     if (route.request().method() === "POST") error = why
     return route.fulfill({
-      json: { installed: false, applying: false, error, usage: {}, rules: {} },
+      json: {
+        installed: false,
+        applying: false,
+        queued: false,
+        removing: false,
+        error,
+        usage: {},
+        rules: {},
+      },
     })
   })
   await page.goto(`/nodes/${MOCK_NODE.id}?tab=fugu`)

@@ -124,14 +124,17 @@ func (o *Orchestrator) FuguSettings(ctx context.Context, serviceID string) (Fugu
 	return s, true, json.Unmarshal([]byte(raw), &s)
 }
 
-// SetFuguSettings stores checked settings. RequestFuguSync brings them to the node.
+// SetFuguSettings stores checked settings. RequestFuguChange brings them to the node.
 func (o *Orchestrator) SetFuguSettings(ctx context.Context, serviceID string, s FuguSettings) error {
 	raw, err := json.Marshal(s)
 	if err != nil {
 		return err
 	}
-	_, err = o.db.ExecContext(ctx, `INSERT INTO service_fugu (service_id, settings) VALUES (?, ?)
-		ON CONFLICT(service_id) DO UPDATE SET settings = excluded.settings`, serviceID, string(raw))
+	// Fugu forgets the bans of a service when one of these two changes.
+	_, err = o.db.ExecContext(ctx, `INSERT INTO service_fugu (service_id, settings, bans_from) VALUES (?1, ?2, ?3)
+		ON CONFLICT(service_id) DO UPDATE SET settings = excluded.settings, bans_from = iif(
+			settings ->> '$.mode' IS excluded.settings ->> '$.mode' AND settings ->> '$.ban' IS excluded.settings ->> '$.ban', bans_from, excluded.bans_from)`,
+		serviceID, string(raw), time.Now().UnixMilli())
 	return err
 }
 
@@ -140,6 +143,10 @@ type FuguNode struct {
 	Installed bool `json:"installed"`
 	// Applying is true while the node changes to what is stored here.
 	Applying bool `json:"applying"`
+	// Queued is true while another change waits for the end of that one.
+	Queued bool `json:"queued"`
+	// Removing is true until Fugu is gone. Requests are still checked, and bans hold.
+	Removing bool `json:"removing"`
 	// Error is what is wrong now, or why the installation failed. Empty while everything works.
 	Error string `json:"error"`
 	// Usage is what the containers use now, by "fugu" and "crowdsec". One without a recent sample is
@@ -177,7 +184,8 @@ func (o *Orchestrator) FuguNode(ctx context.Context, nodeID string) (FuguNode, e
 	if err != nil {
 		return n, err
 	}
-	n.Installed, n.Applying = true, o.fuguSync(nodeID).running.Load() > 0
+	s := o.fuguSync(nodeID)
+	n.Installed, n.Applying, n.Queued, n.Removing = true, s.running.Load() > 0, s.waits(), s.removes.Load()
 	if status != "running" && status != "" {
 		status = "On the node, " + status + "."
 	} else {
@@ -187,10 +195,10 @@ func (o *Orchestrator) FuguNode(ctx context.Context, nodeID string) (FuguNode, e
 		engine = "Fugu cannot reach CrowdSec, so requests pass without a check."
 	}
 	n.Error, n.Pending = cmp.Or(applied, status, engine), applied == fuguPending && n.Applying
-	if rules := o.fuguSync(nodeID).rules.Load(); rules != nil {
+	if rules := s.rules.Load(); rules != nil {
 		n.Rules = *rules
 	}
-	if last := o.fuguSync(nodeID).usage.Load(); last != nil {
+	if last := s.usage.Load(); last != nil {
 		for name, u := range *last {
 			if time.Since(u.at) <= TelemetryFreshness {
 				n.Usage[name] = u
@@ -223,7 +231,7 @@ func (o *Orchestrator) FuguState(ctx context.Context, nodeID string) string {
 // InstallFugu notes that a node runs Fugu, and starts it there in the background. FuguNode tells how
 // it went.
 func (o *Orchestrator) InstallFugu(ctx context.Context, nodeID string) error {
-	res, err := o.db.ExecContext(ctx, "INSERT OR IGNORE INTO node_fugu (node_id) VALUES (?)", nodeID)
+	res, err := o.db.ExecContext(ctx, "INSERT OR IGNORE INTO node_fugu (node_id, started_at) VALUES (?, ?)", nodeID, time.Now().UnixMilli())
 	if err != nil {
 		return err
 	}
@@ -264,9 +272,13 @@ func (o *Orchestrator) firstFuguSync(ctx context.Context, nodeID string) error {
 // RemoveFugu leads every route of the node past Fugu, and then removes it and CrowdSec. Unless
 // purged, the services keep their settings and events, and the node keeps CrowdSec's data.
 func (o *Orchestrator) RemoveFugu(ctx context.Context, nodeID string, purge bool) (err error) {
-	defer o.fuguSync(nodeID).start()()
+	s := o.fuguSync(nodeID)
+	s.removes.Store(true)
+	defer s.removes.Store(false)
+	defer s.start()()
 	defer func() {
 		if err != nil {
+			log.Printf("[orchestrator] could not remove Fugu from %s: %v", nodeID, err)
 			o.RequestFuguSync(nodeID) // some routes may be past Fugu already
 		}
 	}()
@@ -364,6 +376,13 @@ type fuguService struct {
 type fuguSync struct {
 	mu      sync.Mutex
 	running atomic.Int32 // with those that wait
+	busy    atomic.Bool  // one holds mu
+	removes atomic.Bool  // the last request was to remove Fugu, and it is not over
+	// queued says that a requested change waits for its turn. It reads the settings once it begins,
+	// so it covers all that were saved until then, and no other has to wait.
+	queue   sync.Mutex
+	queued  bool
+	forced  bool
 	ended   atomic.Int64 // Unix seconds
 	worked  atomic.Int64 // the end of the last change that worked, in Unix milliseconds
 	usage   atomic.Pointer[map[string]FuguUsage]
@@ -380,23 +399,62 @@ func (o *Orchestrator) fuguSync(nodeID string) *fuguSync {
 func (s *fuguSync) start() (end func()) {
 	s.running.Add(1)
 	s.mu.Lock()
+	s.busy.Store(true)
 	return func() {
+		s.busy.Store(false)
 		s.ended.Store(time.Now().Unix())
 		s.mu.Unlock()
 		s.running.Add(-1)
 	}
 }
 
-// RequestFuguSync brings a node to what is stored, in the background. FuguNode tells how it went.
-func (o *Orchestrator) RequestFuguSync(nodeID string) {
+// RequestFuguSync brings a node to what is stored, in the background, also when it was sent that
+// before. FuguNode tells how it went.
+func (o *Orchestrator) RequestFuguSync(nodeID string) { o.requestFuguSync(nodeID, true) }
+
+// RequestFuguChange is RequestFuguSync after settings were saved. It leaves a node alone that has
+// them already.
+func (o *Orchestrator) RequestFuguChange(nodeID string) { o.requestFuguSync(nodeID, false) }
+
+func (o *Orchestrator) requestFuguSync(nodeID string, force bool) {
 	s := o.fuguSync(nodeID)
+	s.queue.Lock()
+	defer s.queue.Unlock()
+	s.forced = s.forced || force
+	if s.queued {
+		return
+	}
+	s.queued = true
 	s.running.Add(1) // from now on, not only once the goroutine runs
 	go func() {
 		defer s.running.Add(-1)
-		if err := o.syncFugu(context.Background(), nodeID, true); err != nil {
+		defer s.start()()
+		s.queue.Lock()
+		force := s.forced
+		s.queued, s.forced = false, false
+		s.queue.Unlock()
+		if err := o.syncFuguAgain(context.Background(), nodeID, force); err != nil {
 			log.Printf("[orchestrator] could not bring Fugu on %s up to date: %v", nodeID, err)
 		}
 	}()
+}
+
+// syncFuguAgain also sends what failed before.
+func (o *Orchestrator) syncFuguAgain(ctx context.Context, nodeID string, force bool) error {
+	if !force {
+		err := o.db.QueryRowContext(ctx, "SELECT error != '' FROM node_fugu WHERE node_id = ?", nodeID).Scan(&force)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+	}
+	return o.syncFuguLocked(ctx, nodeID, force)
+}
+
+// waits says whether a change waits for the end of another.
+func (s *fuguSync) waits() bool {
+	s.queue.Lock()
+	defer s.queue.Unlock()
+	return s.queued && s.busy.Load()
 }
 
 // SyncFuguBranding brings every node with Fugu in line with the setting, in the background.
@@ -668,7 +726,11 @@ func (o *Orchestrator) takeFuguUsage(nodeID string, all []*takov1.ContainerTelem
 	return rest
 }
 
-var fuguContainers = map[string]string{"tako-fugu": "fugu", "tako-fugu-crowdsec": "crowdsec", takoProName: ""}
+var fuguContainers = map[string]string{
+	"tako-fugu": "fugu", "tako-fugu-crowdsec": "crowdsec", takoProName: "",
+	// While one engine takes over from another.
+	"tako-fugu-crowdsec-next": "", "tako-fugu-crowdsec-former": "",
+}
 
 // fuguLine is a line of Fugu's log.
 type fuguLine struct {
@@ -744,6 +806,11 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 				down = l.Detail
 			}
 			if _, err := tx.ExecContext(ctx, "UPDATE node_fugu SET engine_down = ? WHERE node_id = ?", down, nodeID); err != nil {
+				return err
+			}
+		}
+		if l.Action == "started" {
+			if _, err := tx.ExecContext(ctx, "UPDATE node_fugu SET started_at = max(started_at, ?) WHERE node_id = ?", l.TS.UnixMilli(), nodeID); err != nil {
 				return err
 			}
 		}
