@@ -10,6 +10,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 
 | Last live test | Version | Where |
 |---|---|---|
+| 2026-12-27 | `nightly+2169abc` | Two servers, a master with 2 vCPU and 4 GB and a worker with 1 vCPU and 2 GB: Fugu |
 | 2026-12-26 | v0.6.5 | Local three-node cluster in Incus, updated from an install of 2026-12-16 |
 | 2026-12-26 | v0.6.5 | Fresh single-node cluster, installed with `install.sh` |
 | 2026-12-26 | `nightly+78e8efa` | Five-node cluster, updated over the air |
@@ -23,6 +24,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Nodes | Removing a worker with uninstall: the node and its routes are gone | |
 | Nodes | A host reboot with the current agent | |
 | Nodes | An ARM64 worker, and an IPv6-only or dual-stack host | |
+| Certificates | A new domain kept Traefik's default certificate for about 10 minutes, with nothing about ACME in its log, until Traefik was restarted. Seen once (2026-12-27, `nightly+2169abc`), cause unknown. Try again with the log level of Traefik on `DEBUG` | |
 | Certificates | A site certificate close to expiry, and recovery after ACME failed | |
 | Updates | Updating a stable cluster from the console to a newer release | #130 |
 | Updates | Rolling back an update by hand | |
@@ -40,9 +42,10 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Accounts | A password reset from the command line removes the passkeys | #441 |
 | Accounts | A two-factor code that is used twice | #418 |
 | Notifications | Delivery to a real Discord and Telegram channel | #179 |
-| Fugu | Installing and updating it on a real nightly cluster, where each node builds it, with certificates from Let's Encrypt. Two nodes, Compose, HTTPS with a test authority, moves and removal passed on one machine (2026-12-27) | |
+| Fugu | The figures of Fugu on the node page right after an installation. They said "Unknown" for up to 30 seconds (2026-12-27, `nightly+2169abc`); fixed after it | |
+| Fugu | The full address of an attack, and Inspect | |
+| Pages | The pages for visitors on a cluster: unknown domain, first deployment, stopped, maintenance, cancelled password, and the new pages of Fugu. They passed with a real Traefik on one machine | |
 | Fugu | Real visitors in Monitor: which honest requests match a rule | |
-| Fugu | Refusing requests while CrowdSec is down, set in the console. The program itself passed with a real Traefik and CrowdSec | |
 | Fugu | The daily rule update over several days, and 10,000 connections at once | |
 | Tako Pro | A licence that ends on a running cluster. Installing, a licence, its revocation and removal passed with a test key (2026-12-27) | |
 
