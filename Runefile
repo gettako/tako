@@ -1,0 +1,84 @@
+#[Run the console with live reload, on port 3000]
+#[dir: console]
+dev:console *args: deps
+    bun run dev {{args}}
+
+#[Run the server, on ports 8080 and 50051, with server/.env]
+#[dir: server]
+dev:server:
+    sh -c "set -a && . ./.env && set +a && exec go run ./cmd/server"
+
+#[Run the agent, with agent/.env]
+#[dir: agent]
+dev:agent:
+    sh -c "set -a && . ./.env && set +a && exec go run ./cmd/agent"
+
+#[Build the console, the server and the agent]
+build: build:console build:server build:agent
+
+#[Build the console for production]
+#[dir: console]
+build:console: deps
+    bun run build
+
+#[Build the server into server/bin]
+#[dir: server]
+build:server:
+    go build -o ./bin/server ./cmd/server
+
+#[Build the agent into agent/bin]
+#[dir: agent]
+build:agent:
+    go build -o ./bin/agent ./cmd/agent
+
+#[Run the tests of the console, the server and the agent]
+test: test:console test:server test:agent
+
+#[Run the unit tests of the console]
+#[dir: console]
+test:console *args: deps
+    bun test {{args}}
+
+#[Run the browser tests of the console]
+#[dir: console]
+test:e2e *args: deps
+    bun run test:e2e {{args}}
+
+#[Run the tests of the server]
+#[dir: server]
+test:server *args:
+    go test ./... {{args}}
+
+#[Run the tests of the agent]
+#[dir: agent]
+test:agent *args:
+    go test ./... {{args}}
+
+#[Check format, lint and types, as CI does]
+check: check:console check:go
+
+#[Check the console]
+#[dir: console]
+check:console: deps
+    bun run lint
+    bun run format:check
+    bun run typecheck
+
+#[Check the format of the Go code]
+check:go:
+    sh -c "files=$(gofmt -l server agent api) && test -z \"$files\" || { echo \"Not formatted, run rune format: $files\"; exit 1; }"
+
+#[Format all code]
+format: deps
+    gofmt -w server agent api
+    sh -c "cd console && bun run format"
+
+#[List dependencies that are behind or have a known hole]
+audit:
+    ./scripts/audit-deps.sh
+
+#[Install the packages of the console]
+#[dir: console]
+#[private]
+deps:
+    bun install --frozen-lockfile

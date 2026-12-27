@@ -47,6 +47,16 @@ Documentation changes go in `docs/` (pages are `.mdx`; navigation is `docs/docs.
 
 ## Local Development Setup
 
+With [Rune](https://github.com/octopyid/rune) 1.6 or later, the commands below have short names, from any folder of the repository. It is optional.
+
+```bash
+rune               # list all tasks
+rune dev:console   # also dev:server and dev:agent, each in its own terminal
+rune build
+rune check         # lint, types and format
+rune test          # test:e2e for the browser tests
+```
+
 ### 1. Clone the Repository
 
 ```bash
@@ -58,7 +68,7 @@ cd tako
 
 ```bash
 cd server
-cp .env.example .env   # then set TAKO_AUTH_SECRET
+cp .env.example .env   # then set TAKO_AUTH_SECRET and TAKO_INITIAL_ADMIN_PASSWORD
 set -a; . ./.env; set +a
 go run ./cmd/server
 ```
