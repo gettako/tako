@@ -22,7 +22,18 @@ const placeholderPriority = 2
 
 var placeholderDomain = regexp.MustCompile(`^(\*\.)?[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$`)
 
-// PlaceholderStateHeader tells the placeholder page why nothing answers: "undeployed" or "stopped".
+// unknownDomainPriority is below every other route, also those an operator wrote.
+const unknownDomainPriority = -1
+
+// PlaceholderURL is how Traefik reaches the page: over tako-network, by container name.
+func PlaceholderURL() string {
+	if v := strings.TrimSpace(os.Getenv("TAKO_PLACEHOLDER_URL")); v != "" {
+		return v
+	}
+	return "http://tako-agent:8088"
+}
+
+// PlaceholderStateHeader tells the placeholder page why it answers, as one of its states.
 // Traefik sets it on every request to the page, replacing whatever the client sent.
 const PlaceholderStateHeader = "X-Tako-Placeholder"
 
@@ -35,13 +46,14 @@ func placeholderRouterName(domain string) string {
 }
 
 // WritePlaceholderConfig writes one low-priority route per domain that sends the domain to the
-// placeholder page at backend, or removes the file when no domain is left.
+// placeholder page at backend, and one below all others for domains nobody attached. states says
+// why a domain is empty; without an entry it is "undeployed".
 //
 // Each custom domain gets its own TLS router, so each asks for its own certificate: one domain
 // that does not resolve to this node yet cannot hold back the others. The plain-HTTP router
 // leaves /.well-known/acme-challenge/ alone so a certificate can issue before the first deploy.
 // Domains that cannot have a certificate (see IsWildcardDomain) are served over HTTP.
-func WritePlaceholderConfig(dir string, domains []string, stopped map[string]bool, backend string) error {
+func WritePlaceholderConfig(dir string, domains []string, states map[string]string, backend string) error {
 	if dir == "" {
 		return nil
 	}
@@ -58,12 +70,6 @@ func WritePlaceholderConfig(dir string, domains []string, stopped map[string]boo
 	sort.Strings(list)
 
 	path := filepath.Join(dir, PlaceholderFile)
-	if len(list) == 0 {
-		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		return nil
-	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("failed to create dynamic config directory: %w", err)
 	}
@@ -80,9 +86,9 @@ func WritePlaceholderConfig(dir string, domains []string, stopped map[string]boo
 			continue
 		}
 		names[name] = true
-		state := "undeployed"
-		if stopped[d] {
-			state = "stopped"
+		state := states[d]
+		if state == "" {
+			state = "undeployed"
 		}
 		stateMW := "tako-placeholder-" + state
 		if IsWildcardDomain(d) {
@@ -96,8 +102,13 @@ func WritePlaceholderConfig(dir string, domains []string, stopped map[string]boo
 		fmt.Fprintf(&b, "    %s-web:\n      rule: \"Host(`%s`) && %s\"\n      entryPoints:\n        - web\n      priority: %d\n      middlewares:\n        - tako-placeholder-redirect-ssl\n        - %s\n      service: tako-placeholder\n",
 			name, d, challenge, placeholderPriority, stateMW)
 	}
+	// Requests to the bare IP address keep Traefik's short 404: those are nearly all scanners.
+	const named = "HostRegexp(`[a-zA-Z]`)"
+	fmt.Fprintf(&b, "    tako-placeholder-unknown-secure:\n      rule: \"%s\"\n      entryPoints:\n        - websecure\n      priority: %d\n      middlewares:\n        - tako-placeholder-unknown_domain\n      tls: {}\n      service: tako-placeholder\n", named, unknownDomainPriority)
+	fmt.Fprintf(&b, "    tako-placeholder-unknown-web:\n      rule: \"%s && %s\"\n      entryPoints:\n        - web\n      priority: %d\n      middlewares:\n        - tako-placeholder-unknown_domain\n      service: tako-placeholder\n", named, challenge, unknownDomainPriority)
+
 	b.WriteString("  middlewares:\n")
-	for _, state := range []string{"undeployed", "stopped"} {
+	for _, state := range []string{"undeployed", "deploying", "stopped", "unknown_domain"} {
 		fmt.Fprintf(&b, "    tako-placeholder-%s:\n      headers:\n        customRequestHeaders:\n          %s: %s\n", state, PlaceholderStateHeader, state)
 	}
 	if needsRedirect {

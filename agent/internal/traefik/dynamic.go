@@ -88,6 +88,10 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 	// In maintenance nothing reaches the service, so there is nothing to check.
 	fugu := fuguRoute{service: cfg.ServiceName, on: protected && !cfg.MaintenanceMode, closed: closed}
 
+	if cfg.MaintenanceMode {
+		cfg.Middlewares = append(slices.Clone(cfg.Middlewares), configName+"_maintenance")
+	}
+
 	auth := &authGroups{auth: cfg.Auth, configName: configName}
 	ports := &portServices{cfg: cfg, configName: configName, ports: []int{cfg.TargetPort}}
 
@@ -106,13 +110,15 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		// HTTPS router
 		for _, p := range ports.split(tlsDomains) {
 			for _, g := range auth.split(p.domains, cfg.Middlewares) {
-				b.WriteString(fmt.Sprintf("    %s-secure%s:\n", p.service, g.suffix))
-				b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", BuildHostRule(g.domains, cfg.PathPrefix)))
-				b.WriteString("      entryPoints:\n        - websecure\n")
-				b.WriteString("      priority: 100\n")
-				b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
-				b.WriteString(fmt.Sprintf("      service: %s\n", fugu.target(p.service)))
-				writeMiddlewares(&b, fugu.middlewares(p.service, g.middlewares))
+				for _, r := range auth.routes(BuildHostRule(g.domains, cfg.PathPrefix), g.middlewares, g.locked) {
+					b.WriteString(fmt.Sprintf("    %s-secure%s%s:\n", p.service, g.suffix, r.suffix))
+					b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", r.rule))
+					b.WriteString("      entryPoints:\n        - websecure\n")
+					b.WriteString("      priority: 100\n")
+					b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
+					b.WriteString(fmt.Sprintf("      service: %s\n", fugu.target(p.service)))
+					writeMiddlewares(&b, fugu.middlewares(p.service, r.middlewares))
+				}
 			}
 		}
 
@@ -128,16 +134,18 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 	// Plain HTTP routers for sslip.io / nip.io preview domains
 	for _, p := range ports.split(httpDomains) {
 		for _, g := range auth.split(p.domains, cfg.Middlewares) {
-			b.WriteString(fmt.Sprintf("    %s-preview%s:\n", p.service, g.suffix))
-			b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", BuildHostRule(g.domains, cfg.PathPrefix)))
-			b.WriteString("      entryPoints:\n        - web\n")
 			priority := cfg.Priority
 			if priority <= 0 {
 				priority = DefaultPriority
 			}
-			b.WriteString(fmt.Sprintf("      priority: %d\n", priority))
-			b.WriteString(fmt.Sprintf("      service: %s\n", fugu.target(p.service)))
-			writeMiddlewares(&b, fugu.middlewares(p.service, g.middlewares))
+			for _, r := range auth.routes(BuildHostRule(g.domains, cfg.PathPrefix), g.middlewares, g.locked) {
+				b.WriteString(fmt.Sprintf("    %s-preview%s%s:\n", p.service, g.suffix, r.suffix))
+				b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", r.rule))
+				b.WriteString("      entryPoints:\n        - web\n")
+				b.WriteString(fmt.Sprintf("      priority: %d\n", priority))
+				b.WriteString(fmt.Sprintf("      service: %s\n", fugu.target(p.service)))
+				writeMiddlewares(&b, fugu.middlewares(p.service, r.middlewares))
+			}
 		}
 	}
 
@@ -152,7 +160,8 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		rule := fmt.Sprintf("Host(`%s`) && PathPrefix(`%s`)", host, path)
 		priority := 200 + len(path)
 		var mws []string
-		if mw := auth.middleware(host); mw != "" {
+		mw := auth.middleware(host)
+		if mw != "" {
 			mws = append(mws, mw)
 		}
 		internal := normalizePath(pr.InternalPath)
@@ -166,13 +175,15 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 			mws = append(mws, mwName)
 		}
 		writeRouter := func(name string, entry string, tls bool, extra []string) {
-			b.WriteString(fmt.Sprintf("    %s:\n      rule: \"%s\"\n      entryPoints:\n        - %s\n      priority: %d\n", name, rule, entry, priority))
-			if tls {
-				b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
-			}
 			service := ports.service(pr.Port)
-			b.WriteString(fmt.Sprintf("      service: %s\n", fugu.target(service)))
-			writeMiddlewares(&b, fugu.middlewares(service, append(append([]string{}, extra...), cfg.Middlewares...)))
+			for _, r := range auth.routes(rule, append(append([]string{}, extra...), cfg.Middlewares...), mw != "") {
+				b.WriteString(fmt.Sprintf("    %s%s:\n      rule: \"%s\"\n      entryPoints:\n        - %s\n      priority: %d\n", name, r.suffix, r.rule, entry, priority))
+				if tls {
+					b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
+				}
+				b.WriteString(fmt.Sprintf("      service: %s\n", fugu.target(service)))
+				writeMiddlewares(&b, fugu.middlewares(service, r.middlewares))
+			}
 		}
 		if pr.EnableTLS && cfg.EnableTLS && !IsWildcardDomain(host) {
 			writeRouter(fmt.Sprintf("%s-path%d-secure", configName, i), "websecure", true, mws)
@@ -184,13 +195,17 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 	}
 
 	// Middleware definitions (must be after all routers)
-	if needsRedirect || pathMiddlewares.Len() > 0 || auth.yaml.Len() > 0 || fugu.on {
+	if needsRedirect || pathMiddlewares.Len() > 0 || auth.yaml.Len() > 0 || fugu.on || cfg.MaintenanceMode {
 		b.WriteString("  middlewares:\n")
 		if needsRedirect {
 			b.WriteString(fmt.Sprintf("    %s-redirect-ssl:\n", configName))
 			b.WriteString("      redirectScheme:\n        scheme: https\n        permanent: true\n")
 		}
 		b.WriteString(auth.yaml.String())
+		auth.writeAsk(&b)
+		if cfg.MaintenanceMode {
+			b.WriteString(fmt.Sprintf("    %s_maintenance:\n      headers:\n        customRequestHeaders:\n          %s: maintenance\n", configName, PlaceholderStateHeader))
+		}
 		b.WriteString(pathMiddlewares.String())
 		for _, port := range ports.ports {
 			fugu.writeMiddleware(&b, ports.service(port), backendHosts(cfg, containerHost), port)
@@ -199,16 +214,17 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 
 	// Service backend — MUST use the actual Docker container hostname
 	b.WriteString("  services:\n")
+	if auth.asks {
+		b.WriteString(fmt.Sprintf("    %s_page:\n      loadBalancer:\n        servers:\n%s", configName, pageServer()))
+	}
 	// Only the service's own port, the first one, is known to answer its health check.
 	for i, port := range ports.ports {
 		fugu.writeService(&b, ports.service(port))
 		b.WriteString(fmt.Sprintf("    %s:\n", ports.service(port)))
 		b.WriteString("      loadBalancer:\n")
 		if cfg.MaintenanceMode {
-			// Empty backend servers cause Traefik v3 to return 503 Service Unavailable immediately
-			// without forwarding traffic to the application container.
-			b.WriteString("        # Maintenance mode active: empty servers list returns HTTP 503 Service Unavailable\n")
-			b.WriteString("        servers: []\n")
+			b.WriteString("        " + maintenanceNote + "\n")
+			b.WriteString("        servers:\n" + pageServer())
 			// SyncPreviews reads these back when maintenance ends.
 			for _, h := range backendHosts(cfg, containerHost) {
 				b.WriteString(fmt.Sprintf("        # paused: %s:%d\n", h, port))
@@ -237,6 +253,15 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 
 	// Replace in one step: a failed write must leave the route that was there working.
 	return replaceFile(filepath.Join(dir, fmt.Sprintf("%s.yml", configName)), []byte(b.String()))
+}
+
+// maintenanceNote marks a route file whose service is in maintenance.
+const maintenanceNote = "# Maintenance mode active"
+
+// pageServer is the placeholder page as a backend. The single quotes keep it from being taken for a
+// container of the service, see serverURLLine.
+func pageServer() string {
+	return fmt.Sprintf("          - url: '%s'\n", PlaceholderURL())
 }
 
 const generatedFor = "# Auto-generated by Tako Agent for "

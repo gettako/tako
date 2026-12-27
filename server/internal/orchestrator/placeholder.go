@@ -17,16 +17,21 @@ type PlaceholderSyncPayload struct {
 	// Stopped are the domains whose every service was stopped by an operator, so the page can
 	// say so instead of "nothing deployed".
 	Stopped []string `json:"stopped"`
+	// Deploying are the domains with a service that is being deployed for the first time.
+	Deploying []string `json:"deploying"`
 	// Branding shows the small Tako credit on the placeholder page.
 	Branding bool `json:"branding"`
 }
+
+// firstDeploy is a service whose first deployment is running.
+const firstDeploy = "first_deploy"
 
 // PlaceholderSync works out what a node's placeholder routes should be right now. Every domain of
 // every non-database service is included, running or not: the service's own route outranks the
 // placeholder, so a live domain never shows it. The console's own domain is left out, and so is
 // anything attached to a database.
 func (o *Orchestrator) PlaceholderSync(ctx context.Context, nodeID string) (PlaceholderSyncPayload, error) {
-	out := PlaceholderSyncPayload{Domains: []string{}, Stopped: []string{}, Branding: true}
+	out := PlaceholderSyncPayload{Domains: []string{}, Stopped: []string{}, Deploying: []string{}, Branding: true}
 
 	services, err := o.queries.ListServicesByNode(ctx, nodeID)
 	if err != nil {
@@ -42,14 +47,18 @@ func (o *Orchestrator) PlaceholderSync(ctx context.Context, nodeID string) (Plac
 	seen := map[string]bool{}
 	running := map[string]bool{} // a domain with any service that is not stopped is not "stopped"
 	stopped := map[string]bool{}
-	add := func(d string, isStopped bool) {
+	deploying := map[string]bool{}
+	add := func(d, status string) {
 		d = strings.ToLower(strings.TrimSpace(d))
 		if d == "" || d == console {
 			return
 		}
-		if isStopped {
+		switch status {
+		case "stopped":
 			stopped[d] = true
-		} else {
+		case firstDeploy:
+			running[d], deploying[d] = true, true
+		default:
 			running[d] = true
 		}
 		if seen[d] {
@@ -62,29 +71,48 @@ func (o *Orchestrator) PlaceholderSync(ctx context.Context, nodeID string) (Plac
 		if srv.Type == "database" {
 			continue
 		}
+		status := srv.Status
+		if status == StatusNotDeployed {
+			if waits, err := o.AwaitsFirstDeploy(ctx, srv); err != nil {
+				return out, err
+			} else if !waits {
+				status = firstDeploy
+			}
+		}
 		domains, _ := o.queries.ListServiceDomains(ctx, srv.ID)
 		for _, d := range domains {
-			add(d.Domain, srv.Status == "stopped")
+			add(d.Domain, status)
 		}
 		if nodeIP != "" {
-			add(fmt.Sprintf("%s-%s.sslip.io", srv.Slug, strings.ReplaceAll(nodeIP, ".", "-")), srv.Status == "stopped")
+			add(fmt.Sprintf("%s-%s.sslip.io", srv.Slug, strings.ReplaceAll(nodeIP, ".", "-")), status)
 		}
 	}
 	for _, d := range out.Domains {
 		if stopped[d] && !running[d] {
 			out.Stopped = append(out.Stopped, d)
 		}
+		if deploying[d] {
+			out.Deploying = append(out.Deploying, d)
+		}
 	}
 
-	if row, err := o.queries.GetSetting(ctx, "platform_settings"); err == nil {
-		var cfg struct {
-			PlaceholderBranding *bool `json:"placeholderBranding"`
-		}
-		if json.Unmarshal([]byte(row.Value), &cfg) == nil && cfg.PlaceholderBranding != nil {
-			out.Branding = *cfg.PlaceholderBranding
-		}
-	}
+	out.Branding = o.pageBranding(ctx)
 	return out, nil
+}
+
+// pageBranding reports whether the pages for visitors, of Tako and of Fugu, name them.
+func (o *Orchestrator) pageBranding(ctx context.Context) bool {
+	row, err := o.queries.GetSetting(ctx, "platform_settings")
+	if err != nil {
+		return true
+	}
+	var cfg struct {
+		PlaceholderBranding *bool `json:"placeholderBranding"`
+	}
+	if json.Unmarshal([]byte(row.Value), &cfg) != nil || cfg.PlaceholderBranding == nil {
+		return true
+	}
+	return *cfg.PlaceholderBranding
 }
 
 func (o *Orchestrator) consoleDomain(ctx context.Context) string {

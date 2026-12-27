@@ -610,7 +610,7 @@ test("the placeholder page setting says when it was not saved", async ({
 }) => {
   await failOn(page, "PUT", "**/api/v1/settings/platform_settings")
   await page.goto("/settings#domain")
-  const box = page.getByLabel("Show Tako on the page for undeployed domains")
+  const box = page.getByLabel("Show Tako on the pages for visitors")
   await box.click()
   await expect(
     alert(page, `Could not save the setting: ${REASON}`)

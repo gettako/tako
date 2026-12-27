@@ -82,6 +82,32 @@ func TestPlaceholderDomainsCoverEveryAttachedDomainExceptTheConsole(t *testing.T
 	}
 }
 
+func TestAFirstDeploymentIsNamedWhileItRuns(t *testing.T) {
+	orch, ctx := newPlaceholderOrch(t)
+	srv := addService(t, orch, ctx, "shop", "app", "shop.example.com")
+	deploying := func() string {
+		got, err := orch.PlaceholderSync(ctx, "n1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(got.Deploying, ",")
+	}
+	if got := deploying(); got != "" {
+		t.Errorf("before: %s", got)
+	}
+	if _, err := orch.Queries().CreateDeployment(ctx, db.CreateDeploymentParams{ID: "dep-1", ServiceID: srv.ID, Status: "building", Steps: "[]"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := deploying(); !strings.Contains(got, "shop.example.com") {
+		t.Errorf("while it runs: %q", got)
+	}
+	// A later deployment keeps the old version online, or replaces one that failed.
+	_ = orch.Queries().UpdateServiceStatus(ctx, db.UpdateServiceStatusParams{ID: srv.ID, Status: "error"})
+	if got := deploying(); got != "" {
+		t.Errorf("after: %s", got)
+	}
+}
+
 func TestPlaceholderBrandingFollowsPlatformSettings(t *testing.T) {
 	orch, ctx := newPlaceholderOrch(t)
 	_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{Key: "platform_settings", Value: `{"placeholderBranding":false}`})

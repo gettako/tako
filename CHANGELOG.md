@@ -28,6 +28,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Tako Pro**, an extra licence that today gives the advanced features of Fugu: reports, a review of false alarms and messages about attacks. Tako stays completely free, and protection does not depend on the licence. Its place is **Settings**, **Tako Pro**. It cannot be bought yet, but an admin can ask for a 14-day trial by email there.
 
 ### Changed
+- **All pages for visitors have one look, and there are more of them.** A domain nobody uses, the first deployment, maintenance and a cancelled password now have a page, next to the two there were. They fit phones, follow the light or dark theme and load nothing. Programs that ask for JSON get JSON. The setting that hides the name Tako covers them all, and those of Fugu. Nodes need the new agent.
 - Fields and selects have the same thin line as the cards and buttons around them.
 
 ## [0.6.5] - 2026-12-26

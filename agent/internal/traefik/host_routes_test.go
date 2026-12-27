@@ -31,7 +31,7 @@ func (f routeFile) answers(t *testing.T, entryPoint, host string) string {
 	t.Helper()
 	got := ""
 	for name, r := range f.HTTP.Routers {
-		if len(r.EntryPoints) != 1 || r.EntryPoints[0] != entryPoint || !strings.Contains(r.Rule, "`"+host+"`") {
+		if len(r.EntryPoints) != 1 || r.EntryPoints[0] != entryPoint || !strings.Contains(r.Rule, "`"+host+"`") || strings.Contains(r.Rule, "!HeaderRegexp") {
 			continue
 		}
 		if got != "" {

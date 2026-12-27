@@ -82,7 +82,8 @@ func TestEveryWayInGoesThroughFugu(t *testing.T) {
 			t.Errorf("router %s tells Fugu %v, its fallback has %v", name, headers, want)
 		}
 	}
-	if len(f.HTTP.Routers) != 6 {
+	// One of them answers admin.shop.test without credentials.
+	if len(f.HTTP.Routers) != 7 {
 		t.Errorf("%d routers:\n%s", len(f.HTTP.Routers), text)
 	}
 }
