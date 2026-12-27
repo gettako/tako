@@ -41,3 +41,34 @@ for (const { memoryUsedMb, warns } of [
     await expect(page.getByText("Running")).toBeVisible()
   })
 }
+
+test("a failed installation says why and can be tried again", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  const why = "Fugu was not installed: Fugu: could not download it"
+  let error = ""
+  await page.route("**/api/v1/nodes", (route) =>
+    route.fulfill({ json: [MOCK_NODE] })
+  )
+  await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, (route) =>
+    route.fulfill({ json: MOCK_NODE })
+  )
+  await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/fugu`, (route) => {
+    if (route.request().method() === "POST") error = why
+    return route.fulfill({
+      json: { installed: false, applying: false, error, usage: {}, rules: {} },
+    })
+  })
+  await page.goto(`/nodes/${MOCK_NODE.id}?tab=fugu`)
+  await page.getByRole("button", { name: "Install Fugu" }).click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Install Fugu" })
+    .click()
+  await expect(page.getByText(why)).toBeVisible()
+  await expect(page.getByText("Not installed", { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole("main").getByRole("button", { name: "Install Fugu" })
+  ).toBeEnabled()
+})

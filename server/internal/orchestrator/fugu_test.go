@@ -20,6 +20,7 @@ type fuguRig struct {
 	nodes  map[string]*fuguRequest // what runs there
 	routes map[string]string       // node and slug -> how the route was written
 	fail   string
+	remove bool // removing works although the rest fails
 	sent   int
 }
 
@@ -42,7 +43,7 @@ func newFuguRig(t *testing.T) *fuguRig {
 			t.Error(err)
 		}
 		r.sent++
-		if r.fail != "" {
+		if r.fail != "" && !(r.remove && req.Remove) {
 			return r.fail, false
 		}
 		r.nodes[node] = &req
@@ -291,6 +292,37 @@ func TestAFailureShowsAndIsTriedAgain(t *testing.T) {
 	beat()
 	if r.sent != sent {
 		t.Error("a healthy node is sent the policy with each heartbeat")
+	}
+}
+
+func TestAFailedInstallationIsTakenBack(t *testing.T) {
+	r := newFuguRig(t)
+	r.set("block", nil)
+	r.fail, r.remove = "Fugu: could not download it", true
+	r.install("a")
+	if n := r.settle("a"); n.Installed || n.Error != "Fugu was not installed: "+r.fail || r.policy("a") != "" || r.route("a web") != "direct" {
+		t.Fatalf("%+v, route %s", n, r.route("a web"))
+	}
+	if s, _, _ := r.orch.FuguSettings(context.Background(), "s"); s.Mode != "block" {
+		t.Errorf("the service lost its settings: %+v", s)
+	}
+	r.fail = ""
+	r.install("a")
+	if n := r.settle("a"); !n.Installed || n.Error != "" || r.route("a web") != "fugu closed=false" {
+		t.Fatalf("%+v, route %s", n, r.route("a web"))
+	}
+	// What worked once stays, also when it is asked to install again.
+	r.fail = "CrowdSec: it stops right after the start"
+	r.install("a")
+	if n := r.settle("a"); !n.Installed || n.Error != r.fail {
+		t.Errorf("%+v", n)
+	}
+	r.fail = ""
+	if err := r.orch.RemoveFugu(context.Background(), "a", false); err != nil {
+		t.Fatal(err)
+	}
+	if n := r.settle("a"); n.Installed || n.Error != "" {
+		t.Errorf("an old failure shows after uninstalling: %+v", n)
 	}
 }
 
