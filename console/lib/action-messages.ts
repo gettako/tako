@@ -43,6 +43,7 @@ const MESSAGES: [method: string, path: RegExp, message: string][] = [
   ["POST", /^\/nodes\/[^/]+\/drain$/, "Drain started"],
   ["DELETE", /^\/nodes\/[^/]+\/drain$/, "Drain ended"],
   ["POST", /^\/nodes\/[^/]+\/prune$/, "Docker cache pruned"],
+  ["PUT", /^\/nodes\/[^/]+\/deploy-limits$/, "Deploy limits saved"],
   ["POST", /^\/nodes\/[^/]+\/fugu$/, "Fugu installation started"],
   ["DELETE", /^\/nodes\/[^/]+\/fugu$/, "Fugu uninstalled"],
   ["PUT", /^\/fugu$/, "Retention saved"],

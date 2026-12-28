@@ -110,6 +110,23 @@ export async function upgradeNodeTraefik(
   )
 }
 
+/** What a node needs free for a deployment to start. 0 is no limit. */
+export interface DeployLimits {
+  minFreeDiskMb: number
+  minFreeMemoryMb: number
+}
+
+export async function getDeployLimits(id: string): Promise<DeployLimits> {
+  return apiGet<DeployLimits>(`/nodes/${id}/deploy-limits`)
+}
+
+export async function setDeployLimits(
+  id: string,
+  limits: DeployLimits
+): Promise<DeployLimits> {
+  return apiPut<DeployLimits>(`/nodes/${id}/deploy-limits`, limits)
+}
+
 export interface PruneNodeDiskResult {
   spaceReclaimedBytes: number
   imagesDeleted: number
