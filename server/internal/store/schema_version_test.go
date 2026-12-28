@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"github.com/pressly/goose/v3"
 	"testing"
 )
 
@@ -48,11 +47,7 @@ func TestAvatarTableExistsWhenVersion18WasSomethingElse(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	goose.SetBaseFS(MigrationFS)
-	if err := goose.SetDialect("sqlite3"); err != nil {
-		t.Fatal(err)
-	}
-	if err := goose.UpTo(db, "migrations", 17); err != nil {
+	if err := MigrateLegacyTo(db, 17); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`INSERT INTO goose_db_version (version_id, is_applied) VALUES (18, 1)`); err != nil {

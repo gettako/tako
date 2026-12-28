@@ -237,7 +237,7 @@ func buildLegacySchemaSnapshotArchive(t *testing.T, workDir string) (string, []b
 	// Execute only migrations 00001 and 00002 to reproduce a 42-column services table
 	// (no volumes, no port_mappings), older deployments table (no config_snapshot, no trigger),
 	// and no enrollment_tokens table.
-	migDir := filepath.Join("..", "store", "migrations")
+	migDir := filepath.Join("..", "store", "migrations_legacy")
 	for _, migFile := range []string{"00001_initial_schema.sql", "00002_core_features.sql"} {
 		raw, err := os.ReadFile(filepath.Join(migDir, migFile))
 		if err != nil {

@@ -3,8 +3,6 @@ package store
 import (
 	"path/filepath"
 	"testing"
-
-	"github.com/pressly/goose/v3"
 )
 
 // Plans without a bucket used to upload to the default one, so the migration writes that down.
@@ -22,10 +20,7 @@ func TestVolumePlansKeepTheBucketTheyUploadedTo(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer database.Close()
-			if err := Migrate(database); err != nil {
-				t.Fatal(err)
-			}
-			if err := goose.DownTo(database, "migrations", 29); err != nil {
+			if err := MigrateLegacyTo(database, 29); err != nil {
 				t.Fatal(err)
 			}
 			for _, q := range []string{

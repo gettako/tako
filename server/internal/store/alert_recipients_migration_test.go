@@ -3,8 +3,6 @@ package store
 import (
 	"path/filepath"
 	"testing"
-
-	"github.com/pressly/goose/v3"
 )
 
 // What was sent before recipients were stored is not sent again, and its end still is.
@@ -14,10 +12,7 @@ func TestAlertsSentBeforeTheUpgradeCountAsTold(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := Migrate(database); err != nil {
-		t.Fatal(err)
-	}
-	if err := goose.DownTo(database, "migrations", 31); err != nil {
+	if err := MigrateLegacyTo(database, 31); err != nil {
 		t.Fatal(err)
 	}
 	for _, q := range []string{
