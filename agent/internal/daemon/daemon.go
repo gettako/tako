@@ -830,7 +830,7 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
-		exitCode, err := d.dockerCli.ExecStream(ctx, execReq.GetContainerId(), execReq.GetCommand(), func(chunk string) {
+		exitCode, err := d.dockerCli.ExecStream(ctx, execReq.GetContainerId(), execReq.GetCommand(), execReq.GetStdin(), func(chunk string) {
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
 				TaskId: taskID,
 				NodeId: nodeID,

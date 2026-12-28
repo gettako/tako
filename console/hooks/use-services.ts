@@ -8,7 +8,9 @@ import {
   deleteServiceCron,
   getComposeVolumes,
   getService,
+  getServiceBackupHistory,
   getServiceBackups,
+  getServiceRestoreTarget,
   getServiceCronRuns,
   getServiceCrons,
   getServiceMetrics,
@@ -24,7 +26,11 @@ import {
   type CreateServiceInput,
 } from "@/services/services.service"
 import type { ApiCronJob } from "@/lib/api"
-import type { ProjectService, ServiceBackupConfig } from "@/types/platform"
+import type {
+  ProjectService,
+  RestoreInto,
+  ServiceBackupConfig,
+} from "@/types/platform"
 
 export const serviceKeys = {
   all: ["services"] as const,
@@ -253,16 +259,34 @@ export function useTriggerServiceBackup(serviceId: string) {
   })
 }
 
+export function useServiceBackupHistory(serviceId: string) {
+  return useQuery({
+    queryKey: [...serviceKeys.backups(serviceId), "history"],
+    queryFn: () => getServiceBackupHistory(serviceId),
+    refetchInterval: ({ state }) =>
+      state.data?.restores.some((r) => r.status === "running") ? 2000 : 30_000,
+  })
+}
+
+/** What a restore would overwrite, read from the backup each time the dialog opens. */
+export function useServiceRestoreTarget(serviceId: string, backupId: string) {
+  return useQuery({
+    queryKey: [...serviceKeys.backups(serviceId), "target", backupId],
+    queryFn: () => getServiceRestoreTarget(serviceId, backupId),
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+  })
+}
+
 export function useRestoreServiceBackup(serviceId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (snapshotId: string) =>
-      restoreServiceBackup(serviceId, snapshotId),
+    mutationFn: ({ backupId, into }: { backupId: string; into: RestoreInto }) =>
+      restoreServiceBackup(serviceId, backupId, into),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: serviceKeys.backups(serviceId),
-      })
+      queryClient.invalidateQueries({ queryKey: serviceKeys.all })
     },
   })
 }

@@ -49,6 +49,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
+import { ServiceBackupHistory } from "@/components/services/service-backup-history"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
@@ -2386,6 +2387,10 @@ export function ServiceSettingsView({
                 </div>
               )}
             </div>
+          )}
+
+          {activeSection === "backups" && (
+            <ServiceBackupHistory service={service} />
           )}
 
           {/* Panel 7: Danger Zone */}

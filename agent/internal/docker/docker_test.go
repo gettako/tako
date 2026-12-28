@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/client"
+	"github.com/docker/docker/pkg/stdcopy"
 )
 
 func TestResolveContainerNilClient(t *testing.T) {
@@ -81,7 +83,7 @@ func TestStreamChunkWriterAndNilClientPaths(t *testing.T) {
 	if err := c.Close(); err != nil {
 		t.Fatalf("Close with nil cli should succeed: %v", err)
 	}
-	if code, err := c.ExecStream(context.Background(), "c1", "echo hi", nil); code != 1 || err == nil {
+	if code, err := c.ExecStream(context.Background(), "c1", "echo hi", nil, nil); code != 1 || err == nil {
 		t.Fatalf("expected ExecStream error with nil cli, got code=%d err=%v", code, err)
 	}
 	if got, err := c.CollectContainersTelemetry(context.Background()); got != nil || err != nil {
@@ -404,5 +406,50 @@ func TestResolveAllContainers_LeavesServicesWithALongerName(t *testing.T) {
 		if got := strings.Join(c.ResolveAllContainers(context.Background(), name), ","); got != want {
 			t.Errorf("%s resolves to %s, want %s", name, got, want)
 		}
+	}
+}
+
+func TestExecStreamHandsStdinToTheCommand(t *testing.T) {
+	var got []byte
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.HasSuffix(r.URL.Path, "c1/json"):
+			_, _ = w.Write([]byte(`{"Id":"c1","Name":"/c1","Config":{}}`))
+		case strings.HasSuffix(r.URL.Path, "/containers/json"):
+			_, _ = w.Write([]byte(`[{"Id":"c1","Names":["/c1"],"State":"running"}]`))
+		case strings.HasSuffix(r.URL.Path, "/containers/tako-app-c1/exec"):
+			body, _ := io.ReadAll(r.Body)
+			if !strings.Contains(string(body), `"AttachStdin":true`) {
+				t.Errorf("exec without stdin: %s", body)
+			}
+			_, _ = w.Write([]byte(`{"Id":"e1"}`))
+		case strings.HasSuffix(r.URL.Path, "/exec/e1/start"):
+			_, _ = io.Copy(io.Discard, r.Body)
+			conn, buf, err := http.NewResponseController(w).Hijack()
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			defer conn.Close()
+			_, _ = conn.Write([]byte("HTTP/1.1 101 UPGRADED\r\nContent-Type: application/vnd.docker.raw-stream\r\nConnection: Upgrade\r\nUpgrade: tcp\r\n\r\n"))
+			got, _ = io.ReadAll(buf) // ends when the client closes its side
+			_, _ = stdcopy.NewStdWriter(conn, stdcopy.Stdout).Write([]byte("read"))
+		case strings.HasSuffix(r.URL.Path, "/exec/e1/json"):
+			_, _ = w.Write([]byte(`{"ExitCode":0}`))
+		default:
+			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer srv.Close()
+	cli, err := client.NewClientWithOpts(client.WithHost("tcp://"+strings.TrimPrefix(srv.URL, "http://")), client.WithVersion("1.44"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := bytes.Repeat([]byte("dump"), 500_000)
+	var out string
+	code, err := (&Client{cli: cli}).ExecStream(context.Background(), "c1", "cat >f", want, func(s string) { out += s })
+	if code != 0 || err != nil || out != "read" || !bytes.Equal(got, want) {
+		t.Fatalf("code %d, %v, out %q, %d of %d bytes", code, err, out, len(got), len(want))
 	}
 }

@@ -75,7 +75,27 @@ Add a plan under **Service Settings → Backups & S3 Storage** of the service. A
 - **Retention**: archives older than the number of days you set are deleted, from the master and from S3. The newest archive of a plan always stays, and so do archives made with v0.6.3 or earlier.
 - **Size**: a dump has to finish within 5 minutes, needs free space in `/tmp` of the container and passes through the memory of the master. For a large database, back up its volume.
 
-A dump that fails or is empty counts as a failed backup and fires the **Backup failed** [alert](/guides/monitoring#alerts). Each archive has the dump and a `service-manifest.json` with the settings of the service. There is no restore button: load the dump with `psql`, `mysql` or `mongorestore --archive`, or start Redis with the `dump.rdb` in its data directory.
+A dump that fails or is empty counts as a failed backup and fires the **Backup failed** [alert](/guides/monitoring#alerts). Each archive has the dump and a `service-manifest.json` with the settings of the service.
+
+### Restore a database
+
+The plans are followed by the list of **Backups**. **Restore** puts one back:
+
+- **This service** overwrites the data of the service. The dialog names the service and the database, and you type the service name to confirm.
+- **New service** creates a copy of the service with the same image and variables, deploys it and loads the backup there. The original is not touched. Volumes, ports and domains are not copied. Use it to check a backup, or to take single rows out of it.
+
+Before anything is written, Tako checks that the archive is undamaged and that its engine fits the service. The restore runs on when you close the page, for up to an hour. When it fails, the message says what state the data is in:
+
+| Database | How it is replaced | After a failure |
+| --- | --- | --- |
+| PostgreSQL | In one transaction. Tables made after the backup stay. | As before the restore |
+| MySQL, MariaDB | Table by table. Tables made after the backup stay. | Part old, part restored |
+| MongoDB | Collection by collection. Collections made after the backup and the database users stay. | Part old, part restored |
+| Redis, Valkey | All keys at once. Needs free memory for a second copy of the data. | As before, unless it stops while copying |
+
+Stop the services that write to the database first, or they write into the middle of the restore. The dump needs free space in `/tmp` of the container, and the node needs an agent as new as the master. A dump of all MySQL databases can only go back into its own service, because it also replaces the users.
+
+Without the console, take the dump out of the archive and load it with `psql`, `mysql` or `mongorestore --archive`, or start Redis with the `dump.rdb` in its data directory.
 
 ---
 

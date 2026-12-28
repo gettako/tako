@@ -31,7 +31,7 @@ const MESSAGES: [method: string, path: RegExp, message: string][] = [
   ["POST", /^\/services\/[^/]+\/crons\/[^/]+\/run$/, "Cron job started"],
   ["PUT", /^\/services\/[^/]+\/backup$/, "Backup plans saved"],
   ["POST", /^\/services\/[^/]+\/backup$/, "Backup started"],
-  ["POST", /^\/services\/[^/]+\/backup\/restore$/, "Restore started"],
+  ["POST", /^\/services\/[^/]+\/backup\/[^/]+\/restore$/, "Restore started"],
   [
     "POST",
     /^\/services\/[^/]+\/volume-backups\/configs$/,

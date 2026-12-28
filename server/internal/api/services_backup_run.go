@@ -132,6 +132,8 @@ func takeServiceBackup(ctx context.Context, orch *orchestrator.Orchestrator, srv
 		"hasDbDump":    res.HasDump,
 		"dbDumpFile":   dumpName,
 		"container":    cfg.TargetContainer,
+		"databaseName": cfg.DatabaseName,
+		"databaseUser": cfg.DatabaseUser,
 	}, "", "  ")
 	if err != nil {
 		return fmt.Errorf("could not write the service metadata: %w", err)
@@ -286,6 +288,7 @@ type serviceBackupScheduler struct {
 // their retention.
 func StartServiceBackupScheduler(ctx context.Context, orch *orchestrator.Orchestrator, checkInterval time.Duration) {
 	failInterruptedServiceBackups(ctx, orch)
+	failInterruptedServiceRestores(ctx, orch)
 	s := &serviceBackupScheduler{orch: orch, due: map[[2]string]bool{}}
 	go func() {
 		ticker := time.NewTicker(checkInterval)

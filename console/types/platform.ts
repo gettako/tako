@@ -656,6 +656,46 @@ export interface ServiceBackupConfig {
   lastBackupStatus?: string
 }
 
+/** One backup of a database. */
+export interface ServiceBackupRun {
+  id: string
+  startedAt: string
+  status: "running" | "completed" | "failed"
+  error?: string
+  sizeBytes: number
+  bucketId?: string
+}
+
+export interface ServiceRestore {
+  id: string
+  backupId: string
+  serviceId: string
+  serviceName: string
+  /** Empty for all databases. */
+  database: string
+  status: "running" | "completed" | "failed"
+  step: string
+  error?: string
+  startedAt: string
+  completedAt?: string
+}
+
+export interface ServiceBackupHistory {
+  backups: ServiceBackupRun[]
+  restores: ServiceRestore[]
+}
+
+export interface ServiceRestoreTarget {
+  service: string
+  database: string
+  newService: boolean
+}
+
+/** The same service only with what the target answer named, so nothing else is overwritten. */
+export type RestoreInto =
+  | { into: "new" }
+  | { into: "same"; service: string; database: string }
+
 export interface ClusterDomainConfig {
   domain: string
   sslActive: boolean

@@ -178,6 +178,10 @@ func (r *AgentRegistry) Get(nodeID string) *AgentSession {
 
 // DispatchExecStream sends a command execution request to a container and invokes onChunk for each output chunk in real time.
 func (r *AgentRegistry) DispatchExecStream(ctx context.Context, nodeID, containerID, cmd string, onChunk func(chunk string)) (int, error) {
+	return r.dispatchExec(ctx, nodeID, containerID, cmd, nil, 5*time.Minute, onChunk)
+}
+
+func (r *AgentRegistry) dispatchExec(ctx context.Context, nodeID, containerID, cmd string, stdin []byte, timeout time.Duration, onChunk func(chunk string)) (int, error) {
 	sess := r.Get(nodeID)
 	if sess == nil {
 		return 1, fmt.Errorf("node agent not connected: %s", nodeID)
@@ -222,6 +226,7 @@ func (r *AgentRegistry) DispatchExecStream(ctx context.Context, nodeID, containe
 			Exec: &takov1.ExecCommandRequest{
 				ContainerId: containerID,
 				Command:     cmd,
+				Stdin:       stdin,
 			},
 		},
 	}:
@@ -232,7 +237,7 @@ func (r *AgentRegistry) DispatchExecStream(ctx context.Context, nodeID, containe
 	select {
 	case result := <-doneCh:
 		return result.exitCode, result.err
-	case <-time.After(5 * time.Minute):
+	case <-time.After(timeout):
 		return 1, fmt.Errorf("exec timed out waiting for process completion")
 	case <-ctx.Done():
 		return 1, ctx.Err()
@@ -247,6 +252,16 @@ func (r *AgentRegistry) DispatchExec(ctx context.Context, nodeID, containerID, c
 	})
 	return buf.String(), code, err
 }
+
+// DispatchExecInput runs a command that reads stdin, at most MaxExecInput of it, and awaits its output.
+func (r *AgentRegistry) DispatchExecInput(ctx context.Context, nodeID, containerID, cmd string, stdin []byte, timeout time.Duration) (string, int, error) {
+	var buf strings.Builder
+	code, err := r.dispatchExec(ctx, nodeID, containerID, cmd, stdin, timeout, func(chunk string) { buf.WriteString(chunk) })
+	return buf.String(), code, err
+}
+
+// MaxExecInput fits into one message to an agent, which takes at most 4 MiB.
+const MaxExecInput = 2 << 20
 
 // DispatchContainerLogs streams recent container logs from a worker node.
 func (r *AgentRegistry) DispatchContainerLogs(ctx context.Context, nodeID, containerID string, tailLines int) (string, error) {
