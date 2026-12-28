@@ -134,8 +134,27 @@ export const installNodeFugu = (id: string) => apiPost<FuguNode>(nodePath(id))
 export const removeNodeFugu = (id: string, purge: boolean) =>
   apiDelete<FuguNode>(`${nodePath(id)}?purge=${purge}`)
 
-/** Whether a node has Fugu, or events of one are left. */
-export const getFugu = () => apiGet<{ inUse: boolean }>("/fugu")
+export interface FuguOverview {
+  /** Whether a node has Fugu, or events of one are left. */
+  inUse: boolean
+  /** How long events are kept. */
+  eventDays: number
+}
+
+export const getFugu = () => apiGet<FuguOverview>("/fugu")
+
+/** Deletes what is older at once. */
+export const setFuguEventDays = (eventDays: number) =>
+  apiPut<FuguOverview>("/fugu", { eventDays })
+
+export interface FuguForgotten {
+  events: number
+  /** The nodes where CrowdSec keeps its alerts of the address. */
+  failed: { node: string; error: string }[]
+}
+
+export const forgetFuguAddress = (address: string) =>
+  apiPost<FuguForgotten>("/fugu/events/forget", { address })
 
 export const getServiceFugu = (id: string) =>
   apiGet<ServiceFugu>(servicePath(id))

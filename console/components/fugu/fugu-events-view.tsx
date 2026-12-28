@@ -12,6 +12,7 @@ import {
   FuguHoursChart,
   type FuguPeriod,
 } from "@/components/fugu/fugu-hours-chart"
+import { FuguRetention } from "@/components/fugu/fugu-retention"
 import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -20,6 +21,7 @@ import { LoadError } from "@/components/ui/load-error"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useFuguEvents, useFuguHours } from "@/hooks/use-fugu"
+import { isAdminRole } from "@/lib/roles"
 import type { FuguResult } from "@/services/fugu.service"
 
 const RESULTS: { value: FuguResult | "all"; label: string }[] = [
@@ -31,7 +33,7 @@ const RESULTS: { value: FuguResult | "all"; label: string }[] = [
 
 /** The requests Fugu caught, from all services. */
 export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
-  const { services, projects } = usePlatformData()
+  const { services, projects, currentUser } = usePlatformData()
   const [service, setService] = React.useState("all")
   const [result, setResult] = React.useState<FuguResult | "all">("all")
   const [typed, setTyped] = React.useState("")
@@ -184,6 +186,8 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
           </Button>
         </div>
       )}
+
+      {isAdminRole(currentUser.role) && <FuguRetention />}
     </div>
   )
 }

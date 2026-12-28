@@ -18,6 +18,7 @@ import {
   memoryWarning,
   parseAllowList,
   readableUrl,
+  retentionOptions,
 } from "@/lib/fugu"
 import {
   getFuguEvents,
@@ -312,5 +313,14 @@ describe("the health of Fugu", () => {
     )
     expect(says({ health: "degraded" })).toContain("CrowdSec was down")
     expect(says({ health: "degraded", error: "x" })).toContain("last change")
+  })
+})
+
+describe("how long caught requests are kept", () => {
+  it("offers the usual times, with another one that is set", () => {
+    const labels = (days: number) => retentionOptions(days).map((o) => o.label)
+    expect(labels(14)[0]).toBe("1 day")
+    expect(labels(14)).toHaveLength(6)
+    expect(labels(10).slice(2, 5)).toEqual(["7 days", "10 days", "14 days"])
   })
 })

@@ -218,6 +218,19 @@ export function memoryWarning({
   return `This node has ${free} MB of memory free, and Fugu needs at least ${FUGU_MEMORY_MB} MB. Your services may run out of memory.`
 }
 
+/** The choices for how long events are kept, with the current one if it is another. */
+export function retentionOptions(
+  current: number
+): { value: string; label: string }[] {
+  const days = [...new Set([1, 3, 7, 14, 30, 90, current])]
+  return days
+    .sort((a, b) => a - b)
+    .map((n) => ({
+      value: String(n),
+      label: n === 1 ? "1 day" : `${n} days`,
+    }))
+}
+
 /** "30m" as "30 minutes". */
 export function describeBan(ban: string): string {
   if (!ban) return "Never"
