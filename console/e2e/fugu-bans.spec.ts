@@ -30,8 +30,20 @@ test("a service shows who is banned, for how long, and that a change waits", asy
   }
   const inMs = (ms: number) => new Date(Date.now() + ms).toISOString()
   let bans = [
-    { address: "2001:db8::/64", until: inMs(90 * 60_000) },
-    { address: "203.0.113.7", until: inMs(3_000) },
+    {
+      id: "B1",
+      address: "2001:db8::/64",
+      since: inMs(-60_000),
+      until: inMs(90 * 60_000),
+      manual: true,
+    },
+    {
+      id: "B2",
+      address: "203.0.113.7",
+      since: inMs(-60_000),
+      until: inMs(3_000),
+      manual: false,
+    },
   ]
   await page.route("**/api/v1/services/*/fugu", (route) =>
     route.fulfill({ json: { ...settings, node, bans } })
@@ -48,14 +60,21 @@ test("a service shows who is banned, for how long, and that a change waits", asy
   ).toBeVisible()
   const list = page.getByRole("region", { name: "Banned addresses" })
   await expect(list.getByRole("listitem")).toHaveText([
-    /^2001:db8::\/641h (30|29)m left$/,
-    /^203\.0\.113\.7\ds left$/,
+    /^2001:db8::\/64 by hand1h (30|29)m leftLift$/,
+    /^203\.0\.113\.7\ds leftLift$/,
   ])
   // It goes when its time is over, before the server is asked again.
   await expect(list.getByText("203.0.113.7")).toBeHidden()
 
   node.applying = node.queued = false
-  bans = []
+  await page.route("**/api/v1/services/*/fugu/bans/B1", (route) => {
+    expect(route.request().method()).toBe("DELETE")
+    bans = []
+    return route.fulfill({ json: { ...settings, node, bans } })
+  })
+  await list
+    .getByRole("button", { name: "Lift the ban of 2001:db8::/64" })
+    .click()
   await expect(list).toBeHidden()
   await expect(page.getByText(/Applying changes/)).toBeHidden()
 })

@@ -99,3 +99,34 @@ test("all from one address can be deleted, and a node that failed is named", asy
   await expect.poll(() => asked).toEqual(["192.0.2.7", "192.0.2.7"])
   await expect(page.getByRole("dialog")).toHaveCount(0)
 })
+
+// #525
+test("an address can be banned from an event, for a chosen time", async ({
+  page,
+}) => {
+  await openFugu(page)
+  const sent: unknown[] = []
+  await page.route("**/api/v1/services/*/fugu/bans", (route) => {
+    sent.push(route.request().postDataJSON())
+    return sent.length === 1
+      ? route.fulfill({
+          status: 400,
+          json: { error: "this service only refuses requests in Block mode" },
+        })
+      : route.fulfill({ json: { bans: [] } })
+  })
+  await page.getByRole("button", { name: "Inspect" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "Ban this address" }).click()
+  await expect(dialog).toContainText("every visitor if it belongs to a CDN")
+  await dialog.getByRole("combobox", { name: "Ban for" }).click()
+  await page.getByRole("option", { name: "7 days", exact: true }).click()
+  await dialog.getByRole("button", { name: "Ban", exact: true }).click()
+  await expect(dialog.getByRole("alert")).toContainText("Block mode")
+  await dialog.getByRole("button", { name: "Ban", exact: true }).click()
+  await expect(page.getByText("Address banned")).toBeVisible()
+  expect(sent).toEqual([
+    { address: "192.0.2.7", minutes: 10080 },
+    { address: "192.0.2.7", minutes: 10080 },
+  ])
+})

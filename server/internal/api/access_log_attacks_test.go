@@ -158,6 +158,8 @@ func TestTheLiveLogTellsAttacks(t *testing.T) {
 	rig.exec(`INSERT INTO service_fugu (service_id, settings) VALUES ('s', '{"mode":"block","ban":"4h"}')`)
 
 	now := time.Now().UTC().Truncate(time.Millisecond)
+	rig.exec(`INSERT OR IGNORE INTO node_fugu (node_id) SELECT node_id FROM services WHERE id = 's'`)
+	rig.exec(`INSERT INTO fugu_bans (id, service_id, address, host, since, until) VALUES ('old-ban', 's', '2001:db8::/64', 'shop.example.com', ?, ?)`, now.Add(-time.Hour).UnixMilli(), now.Add(3*time.Hour).UnixMilli())
 	rig.exec(fmt.Sprintf(`INSERT INTO fugu_events (id, service_id, at, action, client_ip, method, host, path, rules)
 		VALUES ('old-ban', 's', %d, 'banned', '2001:db8::1', 'GET', 'shop.example.com', '/', '[]')`, now.Add(-time.Hour).UnixMilli()))
 	line := func(ago time.Duration, ip, host, path, service string, status int) string {

@@ -62,9 +62,13 @@ export interface ServiceFugu extends FuguSettings {
 }
 
 export interface FuguBanned {
+  id: string
   /** One address, or a whole /64 network for IPv6. */
   address: string
+  since: string
   until: string
+  /** An operator banned it, and not Fugu itself. */
+  manual: boolean
 }
 
 export interface FuguEvent {
@@ -162,6 +166,16 @@ export const getServiceFugu = (id: string) =>
 /** Replaces all settings. */
 export const saveServiceFugu = (id: string, settings: FuguSettings) =>
   apiPut<ServiceFugu>(servicePath(id), settings)
+
+export const banFuguAddress = (
+  serviceId: string,
+  ban: { address: string; minutes: number }
+) => apiPost<ServiceFugu>(`${servicePath(serviceId)}/bans`, ban)
+
+export const liftFuguBan = (serviceId: string, banId: string) =>
+  apiDelete<ServiceFugu>(
+    `${servicePath(serviceId)}/bans/${encodeURIComponent(banId)}`
+  )
 
 /** Newest first. `before` is the seq of the oldest event already loaded. */
 export const getFuguEvents = (filters: FuguEventFilters, before?: number) =>

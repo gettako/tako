@@ -59,6 +59,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Fugu | The levels of health: stop the CrowdSec container on a node, with and without visitors, and start it again | #532 |
 | Pages | The pages for visitors on a cluster: unknown domain, first deployment, stopped, maintenance, cancelled password, and the new pages of Fugu. They passed with a real Traefik on one machine; partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
 | Fugu | Changing settings with real visitors, on a worker with 1 vCPU and 2 GB while two CrowdSec run, and with a service that refuses unchecked requests. Passed on a virtual machine with test requests | #523 |
+| Fugu | Banning an address by hand, lifting a ban that Fugu began, and a ban that holds when the Fugu container restarts and when Tako is updated. Fugu alone passed with a real Traefik and CrowdSec | #525, #547 |
 | Fugu | The list of banned addresses in a browser on a cluster, and a banned IPv6 network. The API passed on a virtual machine | #523 |
 | Fugu | Closing the tab during an uninstallation on a cluster with several nodes. Passed on a virtual machine by dropping the request | #533 |
 | Fugu | Real visitors in Monitor: which honest requests match a rule | |

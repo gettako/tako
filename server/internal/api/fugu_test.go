@@ -230,3 +230,37 @@ func TestHowLongFuguEventsAreKept(t *testing.T) {
 		t.Errorf("audited %d times, %d with the address, %v", audited, named, err)
 	}
 }
+
+func TestBanningAndLiftingAnAddress(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('pb', 'pb', 'pb')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, image) VALUES ('sb', 'pb', 'n1', 'web', 'web', 'web')`)
+	const path = "/services/sb/fugu/bans"
+	is := func(method, path, body string, code int, want string) string {
+		t.Helper()
+		rec := rig.request(method, path, body)
+		if rec.Code != code || !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("%s %s %s = %d %s", method, path, body, rec.Code, rec.Body)
+		}
+		return rec.Body.String()
+	}
+	is("POST", path, `{"address":"192.0.2.1","minutes":60}`, 400, "not installed")
+	rig.exec(`INSERT INTO node_fugu (node_id) VALUES ('n1')`)
+	is("POST", path, `{"address":"192.0.2.1","minutes":60}`, 400, "Block mode")
+	rig.exec(`INSERT INTO service_fugu (service_id, settings) VALUES ('sb', '{"mode":"block","profile":"standard"}')`)
+	for _, bad := range []string{`{`, `{"minutes":60}`, `{"address":"192.0.2.0/24","minutes":60}`, `{"address":"192.0.2.1"}`, `{"address":"192.0.2.1","minutes":-1}`, `{"address":"192.0.2.1","minutes":9000000000000000000}`} {
+		is("POST", path, bad, 400, "")
+	}
+	is("POST", "/services/none/fugu/bans", `{"address":"192.0.2.1","minutes":60}`, 404, "")
+	var out ServiceFugu
+	if err := json.Unmarshal([]byte(is("POST", path, `{"address":"192.0.2.1","minutes":60}`, 200, `"manual":true`)), &out); err != nil || len(out.Bans) != 1 {
+		t.Fatal(err, out.Bans)
+	}
+	is("DELETE", path+"/none", "", 404, "over already")
+	is("DELETE", path+"/"+out.Bans[0].ID, "", 200, `"bans":[]`)
+	is("DELETE", path+"/"+out.Bans[0].ID, "", 404, "over already")
+	var audited, named int
+	if err := rig.orch.DB().QueryRow(`SELECT COUNT(*), COALESCE(SUM(metadata LIKE '%192.0.2%'), 0) FROM audit_logs WHERE action IN ('ban_fugu_address', 'lift_fugu_ban')`).Scan(&audited, &named); err != nil || audited != 2 || named != 0 {
+		t.Errorf("%d audited, %d with the address, %v", audited, named, err)
+	}
+}
