@@ -9,6 +9,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react"
 
+import { OpenPortsWarning } from "@/components/services/open-ports-warning"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -26,11 +27,13 @@ export function DomainAuthDialog({
   serviceId,
   domain,
   authUsers,
+  openPorts,
   onClose,
 }: {
   serviceId: string
   domain: string
   authUsers: string[]
+  openPorts: string[]
   onClose: () => void
 }) {
   const { refreshServices } = usePlatformData()
@@ -87,6 +90,9 @@ export function DomainAuthDialog({
           </DialogHeader>
 
           <div className="-mx-1 max-h-[55vh] space-y-3 overflow-y-auto px-1 py-2">
+            {!opens && (
+              <OpenPortsWarning ports={openPorts} without="the password" />
+            )}
             {rows.map((row, index) => {
               const stored = authUsers.includes(row.username.trim())
               return (

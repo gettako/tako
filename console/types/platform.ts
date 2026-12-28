@@ -366,6 +366,8 @@ export interface ProjectService {
   /** The port the app listens on; the agent uses 80 when it is not set. */
   containerPort?: number
   publishToHost: boolean
+  /** Ports of the node that reach the service without Traefik. */
+  openPorts?: string[]
   containers?: ServiceContainer[]
   envVars: EnvVariable[]
   volumes?: ServiceVolume[]
