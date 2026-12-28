@@ -7022,7 +7022,7 @@ components:
           type: string
         type:
           type: string
-          description: For example github_repo, docker_image, docker_compose or managed_database.
+          description: One of app, image, compose or database. Left out, it follows from the source.
         status:
           type: string
           description: For example running, healthy, unhealthy, deploying or stopped. A service is `not_deployed` until its first deploy.
@@ -7214,7 +7214,7 @@ components:
           type: string
         type:
           type: string
-          description: For example github_repo, docker_image, docker_compose or managed_database.
+          description: One of app, image, compose or database. Left out, it follows from the source.
         repository:
           type: string
           example: acme/web-frontend
