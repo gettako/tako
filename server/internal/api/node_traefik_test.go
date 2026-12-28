@@ -116,18 +116,13 @@ func TestNodeTraefikConfigurationAPI(t *testing.T) {
 		t.Errorf("unexpected updated config: %+v", updatedCfg)
 	}
 
-	// 4. POST /api/v1/nodes/{id}/traefik/reload -> dispatches nothing: the file
-	// provider applies changes on its own, so the route must not claim a reload.
+	// 4. POST /api/v1/nodes/{id}/traefik/reload -> a node without its agent cannot restart Traefik
+	// (TestReloadTraefik covers one that can).
 	reloadReq := httptest.NewRequest(http.MethodPost, "/api/v1/nodes/"+nodeID+"/traefik/reload", nil)
 	reloadW := httptest.NewRecorder()
 	router.ServeHTTP(reloadW, reloadReq)
-	if reloadW.Code != http.StatusOK {
-		t.Fatalf("expected 200 OK for reload traefik, got %d: %s", reloadW.Code, reloadW.Body.String())
-	}
-	var reloadResp map[string]any
-	_ = json.Unmarshal(reloadW.Body.Bytes(), &reloadResp)
-	if reloadResp["reloaded"] != false {
-		t.Errorf("expected reloaded=false, got %v", reloadResp["reloaded"])
+	if reloadW.Code != http.StatusBadGateway || !strings.Contains(reloadW.Body.String(), "offline") {
+		t.Fatalf("reload on an offline node = %d: %s", reloadW.Code, reloadW.Body.String())
 	}
 
 	// 4b. POST /api/v1/nodes/{id}/traefik/upgrade -> dispatches upgrade sequence and returns 200/202

@@ -193,10 +193,35 @@ func TestWorkerTraefikFilesFailClearly(t *testing.T) {
 	}
 
 	_, do := newWorkerFilesTest(t, workerTraefikAgent(map[string]string{}))
-	for _, name := range []string{"traefik.yml", "web.toml", "web.json"} {
+	for _, name := range []string{"web.toml", "web.json"} {
 		if w := do(http.MethodPut, "/"+name, `{"content":"a: 1"}`); w.Code != http.StatusBadRequest {
 			t.Fatalf("saving %s on a worker: %d %s", name, w.Code, w.Body)
 		}
+	}
+	// traefik.yml reaches the host of a worker in a command, which holds 64 KB of it (#393).
+	big, _ := json.Marshal(map[string]string{"content": "a: " + strings.Repeat("x", 64*1024) + "\n"})
+	if w := do(http.MethodPut, "/traefik.yml", string(big)); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "64 KB") {
+		t.Fatalf("saving a large traefik.yml on a worker: %d %s", w.Code, w.Body)
+	}
+
+	// An agent from before #393 refuses to change traefik.yml.
+	_, do = newWorkerFilesTest(t, func(action string) (bool, string) {
+		return false, "traefik.yml can only be changed on the node itself"
+	})
+	if w := do(http.MethodPut, "/traefik.yml", `{"content":"a: 1"}`); w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), "Update the agent") {
+		t.Fatalf("saving traefik.yml with an old agent: %d %s", w.Code, w.Body)
+	}
+}
+
+// #393: traefik.yml of a worker can be changed from the console, like the master's.
+func TestWorkerTraefikYMLIsSaved(t *testing.T) {
+	files := map[string]string{"traefik.yml": "api: {}\n"}
+	_, do := newWorkerFilesTest(t, workerTraefikAgent(files))
+	if w := do(http.MethodPut, "/traefik.yml", `{"content":"api: {}\nlog:\n  level: INFO\n"}`); w.Code != http.StatusOK {
+		t.Fatalf("save = %d %s", w.Code, w.Body)
+	}
+	if files["traefik.yml"] != "api: {}\nlog:\n  level: INFO\n" {
+		t.Fatalf("traefik.yml of the worker = %q", files["traefik.yml"])
 	}
 }
 

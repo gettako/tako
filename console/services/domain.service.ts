@@ -139,8 +139,32 @@ export async function deleteNodeTraefikFile(
   )
 }
 
+/** Restarts Traefik on the node so it reads traefik.yml again; fails when Traefik does not keep running. */
 export async function reloadNodeTraefik(nodeId: string): Promise<void> {
   await apiPost(`/nodes/${nodeId}/traefik/reload`, {})
+}
+
+export interface TraefikAccessLogNode {
+  id: string
+  name: string
+  result: "changed" | "unchanged" | "offline" | "failed"
+  error?: string
+}
+
+export interface TraefikAccessLog {
+  enabled: boolean
+  /** Only in the answer to a change: what it did on each node. */
+  nodes?: TraefikAccessLogNode[]
+}
+
+export async function getTraefikAccessLog(): Promise<TraefikAccessLog> {
+  return apiGet<TraefikAccessLog>("/traefik/access-log")
+}
+
+export async function setTraefikAccessLog(
+  enabled: boolean
+): Promise<TraefikAccessLog> {
+  return apiPut<TraefikAccessLog>("/traefik/access-log", { enabled })
 }
 
 export async function upgradeNodeTraefik(nodeId: string): Promise<void> {

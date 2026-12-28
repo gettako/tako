@@ -76,6 +76,12 @@ The overview of a service shows its last 24 hours and 7 days: the uptime, and ev
   `GET /api/v1/ingress/access-logs`, and as a stream via
   `GET /api/v1/events/access-logs`.
 
+### Turn the access log off
+
+The access log is on until an admin turns it off under **Settings → Overview → Traefik access log**. Off removes the `accessLog` key from `traefik.yml` on every node, an access log you set up there yourself included. On adds `accessLog` with `format: json` where the key is missing, and keeps one that is there. Nothing else in the file changes.
+
+Traefik restarts on each node, one node after the other, and the sites on a node are unreachable for a few seconds. A node that is offline gets the change when it connects again. With the log off, the Live page and the access logs of services show no traffic, and the Live page says so.
+
 ## Health checks
 
 A service can define a health check path (for example `/health`),

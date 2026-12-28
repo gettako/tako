@@ -555,8 +555,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
   /api/v1/nodes/{id}/traefik/reload:
     post:
-      summary: Reload node Traefik proxy
-      description: Triggers dynamic configuration reload on the node Traefik instance.
+      summary: Restart Traefik on a node
+      description: Restarts Traefik on the node so it reads traefik.yml again, then checks that it keeps running for 5 seconds. Sites on the node are unreachable while it restarts, and stay down when Traefik refuses its configuration. Dynamic files need no restart.
       operationId: reloadNodeTraefik
       tags:
       - Nodes
@@ -579,13 +579,59 @@ paths:
                 properties:
                   reloaded:
                     type: boolean
-                    description: 'Always false: Traefik watches its files and applies changes by itself'
+                    description: Traefik restarted and kept running
                   message:
                     type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '502':
+          description: The node is offline, its agent is too old, or Traefik did not keep running; the message says why, with what Traefik said.
+  /api/v1/traefik/access-log:
+    get:
+      summary: Traefik access log setting
+      description: Whether Traefik writes its access log on every node. It is on until an admin turns it off. The Live page and the access logs of services come from it.
+      operationId: getTraefikAccessLog
+      tags:
+      - Nodes
+      responses:
+        '200':
+          description: The setting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraefikAccessLog'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    put:
+      summary: Turn the Traefik access log on or off
+      description: 'Stores the choice, then changes only the top-level accessLog key of traefik.yml on each online node, one node after the other, and restarts Traefik where the file changed. Off removes the key; on adds `accessLog` with `format: json` where it is missing and keeps one that is there. A node that is offline gets the change when it connects again. Admin only.'
+      operationId: setTraefikAccessLog
+      tags:
+      - Nodes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - enabled
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        '200':
+          description: The setting and what it did on each node
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TraefikAccessLog'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
   /api/v1/nodes/{id}/traefik/version:
     get:
       summary: Traefik version on a node
@@ -706,7 +752,7 @@ paths:
           $ref: '#/components/responses/NotFoundError'
     put:
       summary: Write specific Traefik config file
-      description: Atomically writes or overwrites a Traefik dynamic configuration file on the node. A YAML file that does not parse is refused with 400 and the line that breaks it.
+      description: Writes or overwrites a Traefik configuration file on the node. A YAML file that does not parse is refused with 400 and the line that breaks it. traefik.yml takes effect when Traefik restarts (POST /api/v1/nodes/{id}/traefik/reload); on a worker it can be at most 64 KB and needs an agent from this release.
       operationId: saveNodeTraefikFile
       tags:
       - Nodes
@@ -6143,6 +6189,37 @@ components:
           schema:
             $ref: '#/components/schemas/SuccessResponse'
   schemas:
+    TraefikAccessLog:
+      type: object
+      required:
+      - enabled
+      properties:
+        enabled:
+          type: boolean
+        nodes:
+          type: array
+          description: Only in the answer to a change
+          items:
+            type: object
+            required:
+            - id
+            - name
+            - result
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              result:
+                type: string
+                enum:
+                - changed
+                - unchanged
+                - offline
+                - failed
+              error:
+                type: string
+                description: Why the node did not get the change, or when an offline node gets it
     ServiceChange:
       type: object
       description: Something changed on the service. Read it again for its full state.

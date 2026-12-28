@@ -10,6 +10,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 
 | Last live test | Version | Where |
 |---|---|---|
+| 2026-12-28 | #393 before its release | Local three-node cluster in Incus: `traefik.yml` of a worker, Restart Traefik and the access log |
 | 2026-12-28 | `b3793af`, then the fixes of #523 and #533 | Disposable virtual machine, 2 vCPU and 4 GB: Fugu settings, bans and uninstalling |
 | 2026-12-28 | `nightly+d7a69ce` | Five-node production cluster, 24 services |
 | 2026-12-27 | `nightly+2169abc` | Two servers, a master with 2 vCPU and 4 GB and a worker with 1 vCPU and 2 GB: Fugu |
@@ -31,6 +32,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Updates | Updating a stable cluster from the console to a newer release | #130 |
 | Updates | Rolling back an update by hand | |
 | Traefik | Moving HTTPS routes and their certificates from another Traefik to a worker; plain HTTP passed on a local cluster | |
+| Traefik | A worker updated over the air from v0.6.5 changing its `traefik.yml` and restarting Traefik; passed with the agent swapped as an image | #393 |
 | Deployments | A rollback that fails itself, and a failed deployment with auto-rollback off | #408 |
 | Deployments | Two overlapping deployments, and the stop after 15 minutes | #253 |
 | Deployments | A full disk during a build: it is reported and other services keep running | |
@@ -69,6 +71,8 @@ The API or the browser tests passed; the console was not used against a cluster.
 | Live | Access log filter | #414 |
 | Live | Several nodes in one country next to each other on the map | |
 | Traefik editor | Dialogs for changed, broken and deleted files | #426 |
+| Traefik editor | The warning on `traefik.yml` and Restart Traefik, with a Traefik that comes back and one that does not | #393 |
+| Settings | Traefik access log: the dialog, what each node did, and the notice on the Live page | #393 |
 | Settings | Audit export, Git accounts, and the last admin staying an admin | #424 |
 | Dashboard | Requests that an idle tab still sends | #428, #470 |
 

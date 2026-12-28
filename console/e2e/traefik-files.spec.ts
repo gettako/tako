@@ -139,3 +139,60 @@ test("edits are not lost or saved over a newer version without asking", async ({
   await press("Discard changes")
   await expect(editor).toHaveValue("# tako.yml body")
 })
+
+// #393
+test("traefik.yml warns of a mistake, and a restart says whether Traefik came back", async ({
+  page,
+}) => {
+  await openTraefik(page, "worker")
+  let answer: { status: number; json: object } = {
+    status: 200,
+    json: { reloaded: true, message: "Traefik restarted and kept running" },
+  }
+  let restarts = 0
+  await page.route(
+    `**/api/v1/nodes/${MOCK_NODE.id}/traefik/reload`,
+    (route) => {
+      restarts++
+      return route.fulfill(answer)
+    }
+  )
+  const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog"))
+  const restart = page.getByTitle(
+    "Restart Traefik so it reads traefik.yml again"
+  )
+
+  await expect(
+    page.getByText("A mistake here stops Traefik on this node")
+  ).toBeVisible()
+
+  await restart.click()
+  await expect(dialog).toContainText("unreachable for a few seconds")
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click()
+  await expect(dialog).toBeHidden()
+  expect(restarts).toBe(0)
+
+  await restart.click()
+  await dialog
+    .getByRole("button", { name: "Restart Traefik", exact: true })
+    .click()
+  await expect(
+    page.getByRole("button", { name: "Traefik restarted" })
+  ).toBeVisible()
+  expect(restarts).toBe(1)
+
+  answer = {
+    status: 502,
+    json: {
+      error:
+        "Traefik did not keep running after the restart, so sites on this node are down. It said: field not found",
+    },
+  }
+  await restart.click()
+  await dialog
+    .getByRole("button", { name: "Restart Traefik", exact: true })
+    .click()
+  await expect(
+    page.getByRole("alert").filter({ hasText: "sites on this node are down" })
+  ).toBeVisible()
+})

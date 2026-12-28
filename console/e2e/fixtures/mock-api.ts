@@ -323,6 +323,7 @@ export async function mockApi(
     ["**/api/v1/services/*/backup", []],
     ["**/api/v1/services/*/rate-limit", { average: 0, burst: 0 }],
     ["**/api/v1/deployments/queue", []],
+    ["**/api/v1/traefik/access-log", { enabled: true }],
     ["**/api/v1/fugu", { inUse: false }],
     ["**/api/v1/nodes/*/fugu/usage", []],
     [

@@ -7,8 +7,10 @@ import {
   getNodeTraefikFile,
   getNodeTraefikFiles,
   getNodeTraefikVersion,
+  getTraefikAccessLog,
   reloadNodeTraefik,
   saveNodeTraefikFile,
+  setTraefikAccessLog,
   updateDomainConfig,
   upgradeNodeTraefik,
   verifyDomain,
@@ -27,6 +29,7 @@ export const domainKeys = {
     [...domainKeys.all, "traefikVersion", nodeId] as const,
   traefikFile: (nodeId: string, filename: string) =>
     [...domainKeys.all, "traefikFile", nodeId, filename] as const,
+  accessLog: () => [...domainKeys.all, "accessLog"] as const,
 }
 
 export function useDomainConfig() {
@@ -122,6 +125,27 @@ export function useDeleteNodeTraefikFile(nodeId: string) {
 export function useReloadNodeTraefik(nodeId: string) {
   return useMutation({
     mutationFn: () => reloadNodeTraefik(nodeId),
+  })
+}
+
+export function useTraefikAccessLog() {
+  return useQuery({
+    queryKey: domainKeys.accessLog(),
+    queryFn: () => getTraefikAccessLog(),
+  })
+}
+
+export function useSetTraefikAccessLog() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (enabled: boolean) => setTraefikAccessLog(enabled),
+    onSuccess: (answer) => {
+      queryClient.setQueryData(domainKeys.accessLog(), {
+        enabled: answer.enabled,
+      })
+      // traefik.yml changed on the nodes.
+      queryClient.invalidateQueries({ queryKey: domainKeys.all })
+    },
   })
 }
 
