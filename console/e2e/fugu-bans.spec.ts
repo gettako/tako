@@ -46,7 +46,14 @@ test("a service shows who is banned, for how long, and that a change waits", asy
     },
   ]
   await page.route("**/api/v1/services/*/fugu", (route) =>
-    route.fulfill({ json: { ...settings, node, bans } })
+    route.fulfill({
+      json: {
+        ...settings,
+        node,
+        bans,
+        checks: { count: 1234, p50Ms: 5, p95Ms: 250 },
+      },
+    })
   )
   await page.route("**/api/v1/fugu/events*", (route) =>
     route.fulfill({ json: [] })
@@ -57,6 +64,11 @@ test("a service shows who is banned, for how long, and that a change waits", asy
 
   await expect(
     page.getByText("Applying changes, the next ones wait...")
+  ).toBeVisible()
+  await expect(
+    page.getByText(
+      "1,234 checks in the last hour: half took up to 5 ms, 95% up to 250 ms or more."
+    )
   ).toBeVisible()
   const list = page.getByRole("region", { name: "Banned addresses" })
   await expect(list.getByRole("listitem")).toHaveText([
