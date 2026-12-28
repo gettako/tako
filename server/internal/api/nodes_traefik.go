@@ -205,26 +205,6 @@ func handleUpdateNodeTraefik(orch *orchestrator.Orchestrator) http.HandlerFunc {
 // handleReloadNodeTraefik dispatches nothing: Traefik's file provider watches the dynamic
 // config directory and applies changes on its own, so there is no reload to trigger. The
 // route stays for existing callers and says so instead of claiming a reload happened.
-func handleReloadNodeTraefik(orch *orchestrator.Orchestrator) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		id := chi.URLParam(r, "id")
-		node, err := orch.Queries().GetNodeByID(r.Context(), id)
-		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				RespondError(w, http.StatusNotFound, "node not found")
-				return
-			}
-			RespondError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-
-		RespondJSON(w, http.StatusOK, map[string]any{
-			"reloaded": false,
-			"message":  fmt.Sprintf("No reload was dispatched to %s: Traefik's file provider watches the dynamic config directory and applies changes automatically.", node.Name),
-		})
-	}
-}
-
 func handleUpgradeNodeTraefik(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "id")

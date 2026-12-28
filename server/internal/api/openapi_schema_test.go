@@ -63,6 +63,7 @@ var specResponses = map[string]any{
 	"NodeLocation":              NodeLocationJSON{},
 	"NodeRetentionPolicy":       NodeRetentionPolicyResponse{},
 	"NodeTraefikConfig":         NodeTraefikConfig{},
+	"TraefikAccessLog":          TraefikAccessLogResponse{},
 	"NodeUpdateResult":          NodeUpdateResult{},
 	"NotificationChannelResult": NotificationChannelResult{},
 	"Passkey":                   PasskeyItem{},

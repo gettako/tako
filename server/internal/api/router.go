@@ -37,6 +37,7 @@ func clientIPMiddleware(next http.Handler) http.Handler {
 // NewRouter constructs and configures Chi router with middleware, public health checks, and API endpoints.
 func NewRouter(db *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 	r := chi.NewRouter()
+	orch.OnAgentConnect(func(ctx context.Context, nodeID string) { syncTraefikAccessLogOnConnect(ctx, orch, nodeID) })
 
 	r.Use(middleware.RequestID)
 	r.Use(corsMiddleware)
@@ -85,6 +86,7 @@ func NewRouter(db *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 
 				registerNodeRoutes(r, orch)
 				registerYAMLRoutes(r)
+				registerTraefikAccessLogRoutes(r, orch)
 				registerEventsRoutes(r, orch)
 				registerServiceRoutes(r, orch)
 				registerDeploymentRoutes(r, orch)

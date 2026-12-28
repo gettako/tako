@@ -69,8 +69,17 @@ func (d *Daemon) traefikFiles(ctx context.Context, dir string, req traefikFilesR
 		return nil, fmt.Errorf("invalid Traefik file name %q", req.Name)
 	}
 	if req.Name == "traefik.yml" {
-		if req.Op != "read" {
-			return nil, errors.New("traefik.yml can only be changed on the node itself")
+		switch req.Op {
+		case "read":
+		case "write":
+			if d.dockerCli == nil {
+				return nil, errors.New("docker is not available on this node")
+			}
+			if err := d.dockerCli.WriteTraefikStatic(ctx, []byte(req.Content)); err != nil {
+				return nil, err
+			}
+		default:
+			return nil, errors.New("traefik.yml cannot be deleted")
 		}
 		f, err := d.staticTraefikFile(ctx)
 		return []traefikFile{f}, err
@@ -146,7 +155,7 @@ func describeTraefikFile(fi os.FileInfo, content []byte) traefikFile {
 }
 
 // staticTraefikFile reads Traefik's start-up configuration from the Traefik container: the agent
-// only has a mount of the dynamic directory.
+// only has a mount of the dynamic directory. It is written through a helper (WriteTraefikStatic).
 func (d *Daemon) staticTraefikFile(ctx context.Context) (traefikFile, error) {
 	if d.dockerCli == nil {
 		return traefikFile{}, errors.New("docker is not available on this node")

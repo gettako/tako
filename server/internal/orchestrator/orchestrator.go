@@ -54,6 +54,7 @@ type Orchestrator struct {
 	leaving           map[string]map[string]int // node ID -> slug -> moves whose old containers are still there
 	placeholderOn     atomic.Bool
 	countryOf         atomic.Pointer[func(ip string) string]
+	onAgentConnect    atomic.Pointer[func(ctx context.Context, nodeID string)]
 	placeholderSyncs  sync.Map // nodeID -> *placeholderSyncState
 	reconciler        deployReconciler
 	fuguSyncs         sync.Map // nodeID -> *fuguSync

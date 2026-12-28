@@ -346,6 +346,11 @@ func EnsureTraefikAccessLogConfig(ctx context.Context, orch *orchestrator.Orches
 // EnsureTraefikAccessLogConfigAt reconciles the Traefik static config file at staticPath and
 // triggers or schedules a tako-traefik container restart on the leader node if the file changed.
 func EnsureTraefikAccessLogConfigAt(ctx context.Context, orch *orchestrator.Orchestrator, staticPath string) (bool, error) {
+	if orch != nil {
+		if on, chosen, err := traefikAccessLog(ctx, orch.Queries()); err != nil || (chosen && !on) {
+			return false, err // an admin turned the access log off (#393)
+		}
+	}
 	raw, err := os.ReadFile(staticPath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -583,43 +588,41 @@ type traefikFilesRequest struct {
 	Content string `json:"content,omitempty"`
 }
 
-// workerTraefikFiles runs req on the agent of a node other than the master and answers the request
-// itself when that fails. A list has no content in it.
-func workerTraefikFiles(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, nodeID string, req traefikFilesRequest) ([]TraefikConfigFileContent, bool) {
+// errTraefikFileMissing is the answer of an agent for a file that does not exist.
+var errTraefikFileMissing = errors.New("file not found")
+
+// agentTraefikFiles runs req on the agent of a node other than the master. A list has no content in it.
+func agentTraefikFiles(ctx context.Context, orch *orchestrator.Orchestrator, nodeID string, req traefikFilesRequest) ([]TraefikConfigFileContent, error) {
 	if orch.GetAgentSession(nodeID) == nil {
-		RespondError(w, http.StatusBadGateway, "this node is offline, so its Traefik files cannot be reached")
-		return nil, false
+		return nil, errNodeOffline
 	}
 	payload, err := json.Marshal(req)
 	if err != nil {
-		RespondError(w, http.StatusInternalServerError, err.Error())
-		return nil, false
+		return nil, err
 	}
-	msg, err := orch.DispatchContainerActionWithResult(r.Context(), nodeID, "", "traefik-files:"+string(payload), 15*time.Second)
+	msg, err := orch.DispatchContainerActionWithResult(ctx, nodeID, "", "traefik-files:"+string(payload), 15*time.Second)
 	if err != nil {
-		reason := err.Error()
 		// An older agent answers with the whole action, file content included.
-		if strings.HasPrefix(reason, "unsupported action") {
-			reason = "the agent on this node is too old to manage Traefik files. Update the agent first"
+		if strings.HasPrefix(err.Error(), "unsupported action") {
+			return nil, errors.New("the agent on this node is too old to manage Traefik files. Update the agent first")
 		}
-		RespondError(w, http.StatusBadGateway, reason)
-		return nil, false
+		if strings.Contains(err.Error(), "can only be changed on the node itself") {
+			return nil, errors.New("the agent on this node is too old to change traefik.yml. Update the agent first")
+		}
+		return nil, err
 	}
 	var res struct {
 		Files   []TraefikConfigFileContent `json:"files"`
 		Missing bool                       `json:"missing"`
 	}
 	if err := json.Unmarshal([]byte(msg), &res); err != nil {
-		RespondError(w, http.StatusBadGateway, "unexpected answer from the agent on this node")
-		return nil, false
+		return nil, errors.New("unexpected answer from the agent on this node")
 	}
 	if res.Missing {
-		RespondError(w, http.StatusNotFound, "file not found")
-		return nil, false
+		return nil, errTraefikFileMissing
 	}
 	if (req.Op == "read" || req.Op == "write") && len(res.Files) != 1 {
-		RespondError(w, http.StatusBadGateway, "unexpected answer from the agent on this node")
-		return nil, false
+		return nil, errors.New("unexpected answer from the agent on this node")
 	}
 	for i := range res.Files {
 		f := &res.Files[i]
@@ -630,7 +633,24 @@ func workerTraefikFiles(w http.ResponseWriter, r *http.Request, orch *orchestrat
 		f.IsCustom = true
 		f.Type = getTraefikFileType(f.Name)
 	}
-	return res.Files, true
+	return res.Files, nil
+}
+
+var errNodeOffline = errors.New("this node is offline, so its Traefik files cannot be reached")
+
+// workerTraefikFiles runs req on the agent of a node other than the master and answers the request
+// itself when that fails.
+func workerTraefikFiles(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, nodeID string, req traefikFilesRequest) ([]TraefikConfigFileContent, bool) {
+	files, err := agentTraefikFiles(r.Context(), orch, nodeID, req)
+	switch {
+	case errors.Is(err, errTraefikFileMissing):
+		RespondError(w, http.StatusNotFound, err.Error())
+		return nil, false
+	case err != nil:
+		RespondError(w, http.StatusBadGateway, err.Error())
+		return nil, false
+	}
+	return files, true
 }
 
 func auditTraefikFile(ctx context.Context, orch *orchestrator.Orchestrator, node db.Node, action string, metadata map[string]interface{}) {
@@ -770,8 +790,8 @@ func handleSaveNodeTraefikFile(orch *orchestrator.Orchestrator) http.HandlerFunc
 		}
 
 		if !isMasterNode(orch, node) {
-			if filename == "traefik.yml" {
-				RespondError(w, http.StatusBadRequest, "traefik.yml of this node can only be changed on the node itself, in /etc/tako/traefik/traefik.yml")
+			if filename == "traefik.yml" && len(req.Content) > workerTraefikStaticLimit {
+				RespondError(w, http.StatusBadRequest, fmt.Sprintf("traefik.yml of a worker can be at most %d KB", workerTraefikStaticLimit/1024))
 				return
 			}
 			if getTraefikFileType(filename) != "yaml" {
