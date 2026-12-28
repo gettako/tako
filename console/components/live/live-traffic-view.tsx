@@ -11,6 +11,7 @@ import {
   PauseIcon,
   PlayIcon,
   SquareHalfBottomIcon,
+  WarningCircleIcon,
 } from "@phosphor-icons/react"
 
 import { LiveAccessLog } from "@/components/live/live-access-log"
@@ -23,7 +24,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { TakoLogo } from "@/components/ui/tako-logo"
 import { usePlatformData } from "@/context/platform-data-context"
-import { useDomainConfig } from "@/hooks/use-domain"
+import { useDomainConfig, useTraefikAccessLog } from "@/hooks/use-domain"
 import { useSetNodeLocation } from "@/hooks/use-nodes"
 import {
   p95DurationMs,
@@ -53,6 +54,7 @@ export function LiveTrafficView() {
   const setNodeLocation = useSetNodeLocation()
   const visitorCountry = useVisitorCountryStatus()
   const { data: domainConfig } = useDomainConfig()
+  const accessLog = useTraefikAccessLog()
   const consoleHosts = React.useMemo(
     () => [
       typeof window === "undefined" ? "" : window.location.host,
@@ -292,6 +294,21 @@ export function LiveTrafficView() {
           <ThemeToggle />
         </div>
       </header>
+
+      {accessLog.data?.enabled === false && (
+        <output className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-amber-500/10 px-4 py-2 text-xs text-amber-600 dark:text-amber-400">
+          <WarningCircleIcon className="size-3.5 shrink-0" />
+          <span>
+            The Traefik access log is off, so this page shows no traffic.
+          </span>
+          <Link
+            href="/settings"
+            className="font-medium underline underline-offset-4"
+          >
+            Turn it on in Settings
+          </Link>
+        </output>
+      )}
 
       {/* The map takes the height that the log below it leaves. */}
       <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-1.5 sm:p-3 md:gap-4 md:p-4">
