@@ -41,6 +41,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Deployments | A deployment that fails before it starts anything leaves the service healthy, on a released version: an app from Git whose build fails. One that replaced containers and failed shows error. Compose with a missing env file passed on a worker of a local cluster and on the production master with auto-rollback on (2026-12-26, `nightly+4243513`) | #498 |
 | Deployments | A Compose service with a repository but no compose file in it: existing data in `./` moves at the next deploy, and going back when the new stack does not start. `build: .` passed on a worker of a local cluster and on the production master (2026-12-26, `nightly+4243513`) | #499 |
 | Deployments | The log of a build that prints colors. A service log with colors is shown as plain text (2026-12-26, `nightly+4243513`); no colored build log was produced, the agent had no buildx and the classic builder ignored `dockerfile_inline` | #496 |
+| Deployments | A Compose service created through the API with the type `docker_compose` and a repository with a `Dockerfile`: with a stored Compose file, and with the file only in the repository | #551 |
 | Volumes | A volume restore whose stop or start fails | #442 |
 | Backups | The S3 objects of a bucket that was removed from the settings | #446 |
 | Databases | KeyDB and Percona | #391 |

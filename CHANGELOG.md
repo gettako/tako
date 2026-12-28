@@ -15,6 +15,9 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Turn the Traefik access log off.** **Settings → Overview → Traefik access log** turns it on or off on every node. It changes only the `accessLog` key of `traefik.yml` and restarts Traefik one node after the other, after a warning; a node that is offline gets it when it connects. With the log off, the Live page says so. A cluster where nobody chose keeps the log it has. (#393)
 - **`traefik.yml` of a worker can be changed in the console**, like the master's, and **Restart Traefik** applies it. The restart checks that Traefik keeps running and shows what Traefik said when it does not. The editor warns that a mistake in `traefik.yml` takes the sites of the node offline. Workers need the agent of this release.
 
+### Fixed
+- **A Compose service created through the API with the type `docker_compose` deploys its Compose file.** The API reference named that type, but the server did not know it: it built the `Dockerfile` of the repository, or read it as the Compose file and failed. Services that were created this way work from their next deploy. The reference now lists the types the server knows. (#551)
+
 ## [0.7.0] - 2026-12-28
 
 ### Fixed

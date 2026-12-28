@@ -91,6 +91,34 @@ func TestComposeServiceDockerfileField(t *testing.T) {
 		}
 	})
 
+	// The API reference names the type docker_compose (#551).
+	t.Run("docker_compose is a compose service", func(t *testing.T) {
+		id := create("compose-underscore", orchestrator.CreateServiceParams{Type: "docker_compose", ComposeFile: testComposeYAML})
+		if got := stored(id); got != "" {
+			t.Fatalf("stored dockerfile = %q, want empty", got)
+		}
+		if got := deployedDockerfile(t, orch, id, ch, sess); got != "" {
+			t.Fatalf("agent received dockerfile %q, want empty", got)
+		}
+	})
+
+	t.Run("a stored docker_compose service is treated as compose", func(t *testing.T) {
+		id := create("compose-stored", orchestrator.CreateServiceParams{Type: "compose", ComposeFile: testComposeYAML})
+		if _, err := orch.DB().ExecContext(ctx, "UPDATE services SET type = 'docker_compose', dockerfile = 'Dockerfile' WHERE id = ?", id); err != nil {
+			t.Fatal(err)
+		}
+		srv, err := orch.Queries().GetServiceByID(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !orchestrator.IsCompose(srv) {
+			t.Fatal("not recognised as compose")
+		}
+		if got := deployedDockerfile(t, orch, id, ch, sess); got != "" {
+			t.Fatalf("agent received dockerfile %q, want empty", got)
+		}
+	})
+
 	t.Run("compose service with an explicit path keeps it", func(t *testing.T) {
 		id := create("compose-explicit", orchestrator.CreateServiceParams{Type: "compose", ComposeFile: testComposeYAML, Dockerfile: "deploy/stack.yml"})
 		if got := deployedDockerfile(t, orch, id, ch, sess); got != "deploy/stack.yml" {
