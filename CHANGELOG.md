@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Enhancements and modules such as the Fugu WAF addon may be added. Tako stays focused on deployment and fleet operations: no template catalog, no ads, and no unrelated super-app features.
 
+## [0.7.0] - 2026-12-28
+
 ### Fixed
 - **An image without a shell, `wget` or `curl` can be deployed.** Tako ran its health check inside the container with these tools, so images such as `traefik/whoami`, distroless ones and many `-slim` ones never passed it, however healthy the app was. The agent now makes the check over the network for them, during the deployment. Nodes need the new agent for this. (#510)
 - **The guides say how to let another server join.** A new master accepts agents only from itself, and nothing but the end of the install output said so. `install.sh --expose-grpc` now opens the port on a master that is already installed, without installing it again, and a worker that cannot reach the master stops with the command to run there. Installing a master again keeps the port as it was. The security guide says how to limit the port to your nodes, and that UFW does not block it. (#511)
