@@ -30,6 +30,7 @@ import {
   activeRules,
   banOptions,
   describeApplying,
+  describeChecks,
   describeRule,
   fuguSettings,
   parseAllowList,
@@ -236,6 +237,12 @@ function SettingsPanel({
       {save.error && (
         <p role="alert" className="text-xs wrap-anywhere text-destructive">
           {failureMessage("save the Fugu settings", save.error)}
+        </p>
+      )}
+
+      {saved.checks && (
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {describeChecks(saved.checks)}
         </p>
       )}
       {next.mode !== "off" && (

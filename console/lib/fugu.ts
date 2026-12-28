@@ -248,6 +248,17 @@ export function banOptions(current: string): { id: string; label: string }[] {
   return all.map((id) => ({ id, label: describeBan(id) }))
 }
 
+/** What the checks of the last hour added to a request. */
+export function describeChecks({
+  count,
+  p50Ms,
+  p95Ms,
+}: NonNullable<ServiceFugu["checks"]>): string {
+  // The last group of Fugu also holds what was slower.
+  const upTo = (ms: number) => `up to ${ms} ms${ms >= 250 ? " or more" : ""}`
+  return `${count.toLocaleString("en")} ${count === 1 ? "check" : "checks"} in the last hour: half took ${upTo(p50Ms)}, 95% ${upTo(p95Ms)}.`
+}
+
 /** How long an operator can ban an address, in minutes. */
 export const MANUAL_BANS: { value: string; label: string }[] = [
   { value: "60", label: "1 hour" },

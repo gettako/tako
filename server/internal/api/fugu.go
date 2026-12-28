@@ -22,6 +22,8 @@ type ServiceFugu struct {
 	orchestrator.FuguSettings
 	Node orchestrator.FuguNode     `json:"node"`
 	Bans []orchestrator.FuguBanned `json:"bans"`
+	// Checks are of the last hour, and missing without any.
+	Checks *orchestrator.FuguChecks `json:"checks,omitempty"`
 }
 
 func fuguNode(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator) (db.Node, bool) {
@@ -128,7 +130,7 @@ func respondServiceFugu(w http.ResponseWriter, r *http.Request, orch *orchestrat
 		RespondError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	RespondJSON(w, http.StatusOK, ServiceFugu{FuguSettings: settings, Node: node, Bans: bans})
+	RespondJSON(w, http.StatusOK, ServiceFugu{FuguSettings: settings, Node: node, Bans: bans, Checks: orch.FuguCheckTimes(srv.NodeID, srv.Slug)})
 }
 
 func handleGetServiceFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {

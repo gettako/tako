@@ -454,6 +454,7 @@ type fuguSync struct {
 	worked  atomic.Int64 // the end of the last change that worked, in Unix milliseconds
 	usage   atomic.Pointer[map[string]FuguUsage]
 	history fuguUsageHistory
+	checks  fuguCheckHistory
 	rules   atomic.Pointer[FuguRules]
 	failed  atomic.Pointer[string] // why the installation was taken back
 }
@@ -817,6 +818,7 @@ type fuguLine struct {
 	Rules     json.RawMessage `json:"rules"`
 	EngineMs  *int64          `json:"engine_ms"`
 	Detail    string          `json:"detail"`
+	TookMs    fuguTimes       `json:"took_ms"`
 }
 
 // fuguGroupPause is how long a visitor has to stop before the same attack counts as a new one.
@@ -869,6 +871,10 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 	for _, raw := range req.GetFuguLog() {
 		var l fuguLine
 		if json.Unmarshal(raw, &l) != nil {
+			continue
+		}
+		if l.Action == "checks" {
+			o.fuguSync(nodeID).checks.add(time.Now(), l)
 			continue
 		}
 		if l.Action == "engine_up" {
