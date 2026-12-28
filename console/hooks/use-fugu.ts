@@ -28,6 +28,7 @@ import {
   type FuguEventFilters,
   type FuguNode,
   type FuguSettings,
+  type SkippedRule,
 } from "@/services/fugu.service"
 
 const fuguKeys = {
@@ -154,7 +155,7 @@ export function useSkipRules() {
     mutationFn: async (skip: {
       serviceIds: string[]
       path: string
-      rules: string[]
+      rules: SkippedRule[]
     }) => {
       for (const id of skip.serviceIds) {
         const now = await getServiceFugu(id)

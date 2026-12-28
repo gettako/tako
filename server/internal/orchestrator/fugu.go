@@ -58,11 +58,15 @@ type FuguSettings struct {
 type FuguExclusion struct {
 	Path string `json:"path"`
 	Rule string `json:"rule"`
+	// Field limits it to one field, as an event names it, such as ARGS.content.
+	Field string `json:"field,omitempty"`
 }
 
 var (
 	fuguBan  = regexp.MustCompile(`^([1-9][0-9]{0,4})[mh]$`)
 	fuguRule = regexp.MustCompile(`^(native_rule:[0-9]{1,9}|[A-Za-z0-9_./-]+)$`)
+	// ARGS alone stands for a field whose name Fugu does not show, and the names are no fields.
+	fuguField = regexp.MustCompile(`^[A-Z_]+\.[A-Za-z0-9_.\[\]-]{1,64}$`)
 )
 
 // Check refuses what Fugu would refuse, because one mistake there keeps the policy of the whole
@@ -105,6 +109,9 @@ func (s *FuguSettings) Check() error {
 		}
 		if !fuguRule.MatchString(e.Rule) {
 			return fmt.Errorf("rule %q is not a name from an event", e.Rule)
+		}
+		if e.Field != "" && (!fuguField.MatchString(e.Field) || strings.Contains(e.Field, "_NAMES.")) {
+			return fmt.Errorf("field %q must look like ARGS.content", e.Field)
 		}
 	}
 	return nil

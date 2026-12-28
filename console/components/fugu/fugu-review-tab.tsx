@@ -112,7 +112,7 @@ export function FuguReviewTab() {
         <SkipRuleDialog
           serviceId={skipping.serviceId}
           path={skipping.path}
-          rules={skipping.rules}
+          rules={skipping.rules.map((name) => ({ name, variables: [] }))}
           onSaved={() => setDone([...done, keyOf(skipping)])}
           onClose={() => setSkipping(null)}
         />

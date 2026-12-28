@@ -373,14 +373,17 @@ function SkippedRulesPanel({ serviceId, saved, canEdit }: PanelProps) {
   const handleRestore = async (exclusion: FuguExclusion) => {
     const confirmed = await confirmAction({
       title: "Use this rule again?",
-      description: `${exclusion.rule} applies to ${exclusion.path} again.`,
+      description: `${exclusion.rule} applies to ${exclusion.field ? `${exclusion.field} on ` : ""}${exclusion.path} again.`,
       label: "Use rule",
     })
     if (!confirmed) return
     save.mutate({
       ...fuguSettings(saved),
       exclusions: saved.exclusions.filter(
-        (e) => e.rule !== exclusion.rule || e.path !== exclusion.path
+        (e) =>
+          e.rule !== exclusion.rule ||
+          e.path !== exclusion.path ||
+          e.field !== exclusion.field
       ),
     })
   }
@@ -404,7 +407,7 @@ function SkippedRulesPanel({ serviceId, saved, canEdit }: PanelProps) {
       <ul className="divide-y divide-border">
         {saved.exclusions.map((exclusion) => (
           <li
-            key={`${exclusion.rule} ${exclusion.path}`}
+            key={`${exclusion.rule} ${exclusion.path} ${exclusion.field}`}
             className="flex items-center justify-between gap-3 px-5 py-2 sm:px-6"
           >
             <div className="min-w-0 text-xs wrap-anywhere">
@@ -414,7 +417,10 @@ function SkippedRulesPanel({ serviceId, saved, canEdit }: PanelProps) {
                   {exclusion.rule}
                 </span>
               </p>
-              <p className="font-mono text-foreground">{exclusion.path}</p>
+              <p className="font-mono text-foreground">
+                {exclusion.path}
+                {exclusion.field && `, ${exclusion.field}`}
+              </p>
             </div>
             {canEdit && (
               <Button
@@ -424,7 +430,7 @@ function SkippedRulesPanel({ serviceId, saved, canEdit }: PanelProps) {
                 className="shrink-0 max-sm:min-h-11"
                 disabled={save.isPending}
                 onClick={() => void handleRestore(exclusion)}
-                aria-label={`Use again: ${exclusion.rule} on ${exclusion.path}`}
+                aria-label={`Use again: ${exclusion.rule} on ${exclusion.path}${exclusion.field ? ` in ${exclusion.field}` : ""}`}
               >
                 Use again
               </Button>
@@ -506,7 +512,7 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
                 className="max-md:min-h-11"
                 onClick={() => setSkipping(event)}
               >
-                Skip rule
+                Not an attack
               </Button>
             ) : (
               <span className="whitespace-nowrap text-muted-foreground">

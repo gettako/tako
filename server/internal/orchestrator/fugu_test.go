@@ -153,10 +153,10 @@ func TestAServiceGoesThroughFuguOnlyWhenAsked(t *testing.T) {
 	}
 	r.set("block", func(s *FuguSettings) {
 		s.FailClosed, s.Ban, s.Allow = true, "30m", []string{"192.0.2.7"}
-		s.Exclusions = []FuguExclusion{{"/notes/*", "native_rule:942100"}}
+		s.Exclusions = []FuguExclusion{{Path: "/notes/*", Rule: "native_rule:942100"}, {Path: "/edit", Rule: "native_rule:941100", Field: "ARGS.text"}}
 	})
 	r.settle("a")
-	want := `{"revision":2,"services":{"web":{"mode":"block","profile":"standard","allow":["192.0.2.7/32"],"exclusions":[{"path":"/notes/*","rule":"native_rule:942100"}],"ban":"30m","fail_closed":true}}}`
+	want := `{"revision":2,"services":{"web":{"mode":"block","profile":"standard","allow":["192.0.2.7/32"],"exclusions":[{"path":"/notes/*","rule":"native_rule:942100"},{"path":"/edit","rule":"native_rule:941100","field":"ARGS.text"}],"ban":"30m","fail_closed":true}}}`
 	if got := r.policy("a"); got != want || r.route("a web") != "fugu closed=true" {
 		t.Errorf("policy %s, route %s", got, r.route("a web"))
 	}
@@ -880,7 +880,7 @@ func TestFuguGroups(t *testing.T) {
 
 func TestFuguSettingsAreChecked(t *testing.T) {
 	good := FuguSettings{Mode: "block", Profile: "strict", Ban: "65535h", Allow: []string{" 10.0.0.0/8", "2001:db8::1"},
-		Exclusions: []FuguExclusion{{"/", "a/b-c_d.e"}, {"/*", "native_rule:1"}}}
+		Exclusions: []FuguExclusion{{Path: "/", Rule: "a/b-c_d.e"}, {Path: "/*", Rule: "native_rule:1"}, {Path: "/a", Rule: "a", Field: "ARGS.json.a_b.0[]"}}}
 	if err := good.Check(); err != nil || good.Allow[0] != "10.0.0.0/8" || good.Allow[1] != "2001:db8::1/128" {
 		t.Errorf("%+v %v", good, err)
 	}
@@ -890,11 +890,14 @@ func TestFuguSettingsAreChecked(t *testing.T) {
 		"ban 0":        func(s *FuguSettings) { s.Ban = "0h" },
 		"ban too long": func(s *FuguSettings) { s.Ban = "65536m" },
 		"allow":        func(s *FuguSettings) { s.Allow = []string{"example.com"} },
-		"path":         func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{"notes", "a"}} },
-		"star":         func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{"/a*", "a"}} },
-		"query":        func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{"/a?b", "a"}} },
-		"rule":         func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{"/a", "a,b"}} },
-		"no rule":      func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{"/a", ""}} },
+		"path":         func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{Path: "notes", Rule: "a"}} },
+		"star":         func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{Path: "/a*", Rule: "a"}} },
+		"query":        func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{Path: "/a?b", Rule: "a"}} },
+		"rule":         func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{Path: "/a", Rule: "a,b"}} },
+		"any field":    func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{Path: "/a", Rule: "a", Field: "ARGS"}} },
+		"field names":  func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{Path: "/a", Rule: "a", Field: "ARGS_NAMES.a"}} },
+		"field":        func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{Path: "/a", Rule: "a", Field: "ARGS.a b"}} },
+		"no rule":      func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{Path: "/a", Rule: ""}} },
 	} {
 		s := FuguSettings{Mode: "block", Profile: "standard"}
 		change(&s)

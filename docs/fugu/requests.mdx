@@ -88,16 +88,21 @@ to the website of Tako.
 
 ## Skip a rule
 
-When a rule matches an honest request, open **Skip rule** at that request.
+When a rule matches an honest request, choose **Not an attack** at that request.
 
-1. Choose the rules. One request can match several, and each one that stays on
+1. Choose where. **Only where it matched** skips the rule in the fields it
+   matched, such as the text of an editor, and still protects the rest of the
+   page. **Whole path** skips it for everything there. When Fugu did not see
+   single fields, only the whole path is possible.
+2. Choose the rules. One request can match several, and each one that stays on
    can still block it.
-2. Check the path. `/notes` is only that page. `/notes/*` is everything below
+3. Check the path. `/notes` is only that page. `/notes/*` is everything below
    it, but not `/notes` itself.
-3. Choose **Skip rule**.
+4. Choose **Skip rule**.
 
 All other rules still apply to the path, and the rule still applies to all
-other paths. You can take it back in the **Fugu** tab of the service.
+other paths. CrowdSec cannot skip a rule for one field, so Fugu asks it a
+second time for such a request. You can take it back in the **Fugu** tab of the service.
 
 Refusals by CrowdSec itself, named `protocol error`, are not rules and cannot
 be skipped. See [Limitations](/fugu/limitations#honest-requests-it-refuses).
