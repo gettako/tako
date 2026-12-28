@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
+import { ComposeVolumes } from "@/components/services/compose-volumes"
 import { ServiceImageCheck } from "@/components/services/service-image-check"
 import { ServiceHealthHistory } from "@/components/services/service-health-history"
 import { ServiceMetricsChart } from "@/components/services/service-metrics-chart"
@@ -324,6 +325,8 @@ export function ServiceOverviewTab({
           </table>
         </section>
       ) : null}
+
+      {isCompose && <ComposeVolumes serviceId={service.id} />}
 
       <ServiceMetricsChart
         serviceId={service.id}

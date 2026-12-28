@@ -18,6 +18,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **A warning when a protected service can be reached around its protection.** The settings of Fugu, the rate limit and the password of a domain name the published ports that reach the service without Traefik, also before you save. (#541)
 - **Fugu says what is wrong and since when.** A node showed only that Fugu runs or has a problem. It now tells Degraded, CrowdSec down and Fugu down apart, also in the list of nodes, and a service says whether its requests are not checked or refused meanwhile. An outage that was over before you looked shows as Degraded for 5 minutes. (#532)
 - **Choose how long caught requests are kept, and delete all about one visitor.** The number of days is now set below the list of caught requests, without a restart. **Inspect** can delete everything from an address: the caught requests of all services and the alerts CrowdSec keeps on the nodes. Nodes need the agent of this release for the second part. (#548)
+- **A Compose service lists the volumes its containers really mount**, with their size and place, on its overview. A stack that starts on another volume than you expect is visible there, not only in the deployment log. Nodes need the agent of this release. (#358)
 - **Alerts and deployment results to any URL.** A new webhook channel posts JSON, signed when you set a secret, with the same retries and test button as the other channels. (#542)
 
 ### Fixed

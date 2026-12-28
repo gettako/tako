@@ -319,6 +319,7 @@ export async function mockApi(
       { ...traefikFile, content: "ping: {}\n" },
     ],
     ["**/api/v1/services/*/metrics?*", metrics],
+    ["**/api/v1/services/*/volumes", []],
     ["**/api/v1/services/*/health-history", { changes: [] }],
     ["**/api/v1/services/*/backup", []],
     ["**/api/v1/services/*/rate-limit", { average: 0, burst: 0 }],

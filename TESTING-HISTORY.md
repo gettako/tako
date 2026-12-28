@@ -7,7 +7,17 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest partial pass: 2026-12-28, the per-table schema before its release, on a copy of
+Latest pass: 2026-12-29, #399 on the production cluster, by the operator in a
+real browser at the operator's request.
+
+- ✅ The old GitHub App was disconnected in the console and connecting again
+  created a new app, `tako-69324`.
+- ✅ Installing it on gettako, then SIOPENHSS, STAIMuhajirin, octopyid and
+  getpoka, redirected back to the console every time, with no GitHub 500.
+- ✅ The end state matched the state before disconnecting: 5 organisations,
+  89 repositories synced, and the "GitHub App installed" banner shown.
+
+Previous partial pass: 2026-12-28, the per-table schema before its release, on a copy of
 the database of the local cluster's master (schema 35, 32 tables, 38,885 rows), on the host.
 The master itself was not touched and the copy was deleted afterwards.
 

@@ -25,6 +25,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 |---|---|---|
 | Nodes | Enrolling a worker again with a released version: passed on a local cluster with the code of the fix | #489 |
 | Nodes | Removing a worker with uninstall: the node and its routes are gone | |
+| Services | The volumes on the overview of a Compose service, on a cluster and with a volume of many gigabytes. Passed with a real Docker on one machine | #358 |
 | Nodes | A host reboot with the current agent | |
 | Nodes | An ARM64 worker, and an IPv6-only or dual-stack host | |
 | Certificates | A new domain kept Traefik's default certificate for about 10 minutes, with nothing about ACME in its log, until Traefik was restarted. Seen once (2026-12-27, `nightly+2169abc`), cause unknown. Try again with the log level of Traefik on `DEBUG` | |
@@ -87,7 +88,7 @@ The API or the browser tests passed; the console was not used against a cluster.
 | What | Issue |
 |---|---|
 | The console on a real phone: bottom bar, filters, dialogs, terminal and forms | #487 |
-| A new GitHub App from the browser: installed, configured, and a push that deploys | #399, #81 |
+| A new GitHub App from the browser: a push that deploys | #81 |
 | Removing the GitHub App from one of several accounts | #447 |
 | Two-factor sign-in with a real authenticator app, and with a wrong code | |
 | Sign-in with a passkey and with an invite over HTTPS, and removing a passkey | #417, #144 |

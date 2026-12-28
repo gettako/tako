@@ -57,6 +57,7 @@ var specResponses = map[string]any{
 	"HealthChange":              orchestrator.HealthChange{},
 	"ImageCheck":                orchestrator.ImageCheck{},
 	"LoginResponse":             LoginResponse{},
+	"MountedVolume":             orchestrator.MountedVolume{},
 	"MetricPoint":               MetricPointResponse{},
 	"MoveNodeDomain":            MoveNodeDomain{},
 	"MoveNodePreview":           MoveNodePreview{},

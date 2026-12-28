@@ -6,6 +6,7 @@ import {
   createServiceCron,
   deleteService,
   deleteServiceCron,
+  getComposeVolumes,
   getService,
   getServiceBackups,
   getServiceCronRuns,
@@ -39,6 +40,8 @@ export const serviceKeys = {
     [...serviceKeys.all, "health", serviceId] as const,
   backups: (serviceId: string) =>
     [...serviceKeys.all, "backups", serviceId] as const,
+  volumes: (serviceId: string) =>
+    [...serviceKeys.all, "volumes", serviceId] as const,
 }
 
 export function useServices(filters?: object) {
@@ -205,6 +208,16 @@ export function useServiceMetrics(serviceId: string) {
     queryFn: () => getServiceMetrics(serviceId),
     enabled: Boolean(serviceId),
     refetchInterval: 10000,
+  })
+}
+
+/** The node counts the sizes for each answer, so this asks seldom. */
+export function useComposeVolumes(serviceId: string) {
+  return useQuery({
+    queryKey: serviceKeys.volumes(serviceId),
+    queryFn: () => getComposeVolumes(serviceId),
+    staleTime: 60_000,
+    retry: false,
   })
 }
 

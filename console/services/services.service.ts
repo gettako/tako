@@ -139,6 +139,21 @@ export async function checkServiceImage(id: string): Promise<ImageCheck> {
   return apiPost<ImageCheck>(`/services/${encodeURIComponent(id)}/image-check`)
 }
 
+/** What a container of a Compose service mounts. */
+export interface MountedVolume {
+  service: string
+  type: "volume" | "bind"
+  /** Of a bind: the path on the node. */
+  name: string
+  target: string
+  /** Missing for a bind, and when Docker could not tell. */
+  sizeBytes?: number
+}
+
+export async function getComposeVolumes(id: string): Promise<MountedVolume[]> {
+  return apiGet<MountedVolume[]>(`/services/${encodeURIComponent(id)}/volumes`)
+}
+
 /** Uploads a logo that replaces the favicon. */
 export async function uploadServiceIcon(id: string, logo: File): Promise<void> {
   await apiRequest(`/services/${encodeURIComponent(id)}/icon`, {
