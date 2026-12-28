@@ -7,7 +7,35 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest partial pass: 2026-12-28, #523 and #533 before their release, on a
+Latest partial pass: 2026-12-28, #393 before its release, on the local
+three-node cluster in Incus. The master and `tako-worker-1` ran the server, console
+and agent of the branch, built on the host and loaded as images; `tako-worker-2`
+kept the agent of v0.6.5. Afterwards the database of the master, the images, the
+compose files and every `traefik.yml` were put back as they were.
+
+- ✅ The new server and agents changed nothing: `traefik.yml` and the start time of
+  Traefik stayed the same on all three nodes.
+- ✅ `traefik.yml` of a worker saved through the API: written in place (same
+  inode), seen by the Traefik container at once, no temporary file left.
+- ✅ Restart Traefik on the worker: answered in 5.3 seconds, port `80` answered again.
+- ✅ A key Traefik does not know (`notATraefikSetting: true`) does not stop it.
+- ✅ `checkNewVersion: maybe` stops it. The restart answered 502 with
+  `strconv.ParseBool: parsing "maybe": invalid syntax`, and the sites of the
+  node were down until the file was fixed through the API and Traefik restarted.
+  The first try reported a Traefik that came back as down, because Docker sets the
+  restart count back to 0 on a restart; the check compares the start time since.
+- ✅ Access log off: the worker, then the master, each restarted about 5 seconds
+  apart, in 12.8 seconds for the request. Only the two lines of `accessLog`
+  left the files, and a request to the worker was no longer logged. The worker
+  with v0.6.5 answered "too old to change traefik.yml" and kept its file.
+- ✅ Access log on with the worker's agent stopped: the worker was reported
+  offline, and got `accessLog` and a Traefik restart 5 seconds after its agent
+  connected again.
+- ⬜ The console: the setting in Settings, the notice on the Live page, and the
+  warning and Restart Traefik in the editor were not clicked on the cluster.
+- ⬜ A worker updated over the air to this agent; the agent was swapped as an image.
+
+Previous partial pass: 2026-12-28, #523 and #533 before their release, on a
 disposable virtual machine with Ubuntu 24.04, 2 vCPU and 4 GB, installed with
 `install.sh`. All requests were test requests from one fixed address on the
 machine next to it. First with `b3793af`, then with the fixes. CrowdSec was

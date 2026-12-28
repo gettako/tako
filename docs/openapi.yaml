@@ -587,7 +587,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundError'
         '502':
-          description: The node is offline, its agent is too old, or Traefik did not keep running; the message says why and gives the last lines of its log.
+          description: The node is offline, its agent is too old, or Traefik did not keep running; the message says why, with what Traefik said.
   /api/v1/traefik/access-log:
     get:
       summary: Traefik access log setting

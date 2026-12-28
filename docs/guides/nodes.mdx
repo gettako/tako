@@ -93,7 +93,7 @@ These apps are not in the console. To deploy and update them with Tako, create a
 **Traefik Config** on the page of a node edits the Traefik files of that node, a worker's too. A route file in `/etc/tako/traefik/dynamic` takes effect when it is saved. `traefik.yml` is read when Traefik starts: save it, then **Restart Traefik**. The sites on the node are unreachable for a few seconds, and Tako checks that Traefik keeps running.
 
 <Warning>
-A mistake in `traefik.yml` stops Traefik on that node, and every site on it is offline until the file is fixed. **Validate** finds broken YAML, not a setting Traefik does not know. When Traefik does not come back, the restart shows the last lines of its log: fix the file and restart again.
+A mistake in `traefik.yml` stops Traefik on that node, and every site on it is offline until the file is fixed. **Validate** finds broken YAML, not a setting Traefik does not know. When Traefik does not come back, the restart shows what Traefik said: fix the file and restart again.
 </Warning>
 
 On a worker, `traefik.yml` can be at most 64 KB, and the agent needs this release.

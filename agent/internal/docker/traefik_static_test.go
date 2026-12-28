@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/docker/docker/api/types/container"
 )
 
 func TestWriteTraefikStaticCommand(t *testing.T) {
@@ -71,5 +73,39 @@ func TestTraefikStaticSourceIsChecked(t *testing.T) {
 		if got := safeHostPath(source); got != want {
 			t.Errorf("safeHostPath(%q) = %v, want %v", source, got, want)
 		}
+	}
+}
+
+func TestTraefikKeptRunning(t *testing.T) {
+	const started = "2026-12-28T05:19:00.1Z"
+	cases := []struct {
+		name  string
+		state *container.State
+		want  bool
+	}{
+		{"running since the restart", &container.State{Running: true, StartedAt: started}, true},
+		{"started again by its restart policy", &container.State{Running: true, StartedAt: "2026-12-28T05:19:03.5Z"}, false},
+		{"waiting to be started again", &container.State{Running: true, Restarting: true, StartedAt: started}, false},
+		{"stopped", &container.State{StartedAt: started}, false},
+		{"unknown", nil, false},
+	}
+	for _, c := range cases {
+		if got := traefikKeptRunning(started, c.state); got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestLastTraefikLines(t *testing.T) {
+	logs := `{"level":"error","error":"command traefik error: strconv.ParseBool: parsing \"maybe\": invalid syntax","time":"2026-12-28T05:20:07Z","message":"Command error"}
+{"level":"error","error":"command traefik error: strconv.ParseBool: parsing \"maybe\": invalid syntax","time":"2026-12-28T05:20:08Z","message":"Command error"}
+
+`
+	want := `Command error: command traefik error: strconv.ParseBool: parsing "maybe": invalid syntax`
+	if got := lastTraefikLines(logs); got != want {
+		t.Fatalf("lines = %q, want %q", got, want)
+	}
+	if got := lastTraefikLines("a\nb\na\n"); got != "a\nb" {
+		t.Fatalf("lines = %q", got)
 	}
 }
