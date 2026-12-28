@@ -6,11 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -84,64 +82,7 @@ func checkTraefikYAML(name, content string) error {
 	if getTraefikFileType(name) != "yaml" || (name != "traefik.yml" && strings.Contains(content, "{{")) {
 		return nil
 	}
-	var doc yaml.Node
-	if err := yaml.Unmarshal([]byte(content), &doc); err != nil {
-		reason := yamlErrorLine.ReplaceAllString(err.Error(), "")
-		return fmt.Errorf("%s was not saved, its YAML is invalid: line %d: %s", name, brokenYAMLLine(content), reason)
-	}
-	if doc.IsZero() {
-		return nil
-	}
-	// A key that is there twice only shows when the document is decoded.
-	var value any
-	if err := doc.Decode(&value); err != nil {
-		reason := err.Error()
-		var typeErr *yaml.TypeError
-		if errors.As(err, &typeErr) {
-			reason = strings.Join(typeErr.Errors, "; ")
-		}
-		return fmt.Errorf("%s was not saved, its YAML is invalid: %s", name, strings.TrimPrefix(reason, "yaml: "))
-	}
-	return nil
-}
-
-// yamlErrorLine is the start of an error of the YAML parser. The line in it is often the one where the
-// block begins, and the first line has no number.
-var yamlErrorLine = regexp.MustCompile(`^yaml: (?:line \d+: )?`)
-
-// lineReader hands out one line at a time and counts them.
-type lineReader struct {
-	lines []string
-	read  int
-}
-
-func (r *lineReader) Read(p []byte) (int, error) {
-	if r.read == len(r.lines) {
-		return 0, io.EOF
-	}
-	n := copy(p, r.lines[r.read])
-	if r.lines[r.read] = r.lines[r.read][n:]; r.lines[r.read] == "" {
-		r.read++
-	}
-	return n, nil
-}
-
-// brokenYAMLLine returns the line that breaks content: the one after the longest beginning that still
-// parses. It goes back from where the parser gave up, which is seldom more than a line further. For a
-// quote or bracket that is never closed it is the line that opens it.
-func brokenYAMLLine(content string) int {
-	const maxSteps = 50 // so that a large file cannot keep the server busy
-	lines := strings.SplitAfter(strings.TrimSuffix(content, "\n"), "\n")
-	r := &lineReader{lines: slices.Clone(lines)}
-	var doc yaml.Node
-	_ = yaml.NewDecoder(r).Decode(&doc) // only how far it read matters
-	gaveUp := max(r.read, 1)
-	for n := gaveUp; n > max(0, gaveUp-maxSteps); n-- {
-		if yaml.Unmarshal([]byte(strings.Join(lines[:n-1], "")), &doc) == nil {
-			return n
-		}
-	}
-	return gaveUp
+	return orchestrator.CheckYAML(content)
 }
 
 // getAssignedConsoleDomain returns the production custom domain configured for the console.
@@ -824,7 +765,7 @@ func handleSaveNodeTraefikFile(orch *orchestrator.Orchestrator) http.HandlerFunc
 			return
 		}
 		if err := checkTraefikYAML(filename, req.Content); err != nil {
-			RespondError(w, http.StatusBadRequest, err.Error())
+			RespondError(w, http.StatusBadRequest, fmt.Sprintf("%s was not saved, its YAML is invalid: %v", filename, err))
 			return
 		}
 

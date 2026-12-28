@@ -10,7 +10,6 @@ import {
   CircleNotchIcon,
   CopyIcon,
   StackIcon,
-  WarningIcon,
 } from "@phosphor-icons/react"
 
 import {
@@ -38,6 +37,7 @@ import { statusDotClass } from "@/lib/status"
 import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
+import { checkYaml } from "@/services/yaml.service"
 import { cn } from "@/lib/utils"
 import { SERVICE_STATUS, SERVICE_TYPE } from "@/types/platform"
 
@@ -528,16 +528,6 @@ export function ServiceDetailView({
                 </span>
               </div>
 
-              {configError && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-500"
-                >
-                  <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
-                  <span>{configError}</span>
-                </div>
-              )}
-
               <CodeEditor
                 language="yaml"
                 value={configContent}
@@ -552,6 +542,10 @@ export function ServiceDetailView({
                 showSave={true}
                 onSave={() => void handleSaveConfig()}
                 isSaved={configSaved}
+                onValidate={() =>
+                  checkYaml({ kind: "compose", content: configContent })
+                }
+                error={configError}
               />
             </div>
           )}

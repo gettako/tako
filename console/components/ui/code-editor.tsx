@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { CheckIcon, CopyIcon, FloppyDiskIcon } from "@phosphor-icons/react"
+import {
+  CheckIcon,
+  CopyIcon,
+  FloppyDiskIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { copyToClipboard } from "@/lib/clipboard"
@@ -22,6 +27,10 @@ interface CodeEditorProps {
   showSave?: boolean
   onSave?: () => void
   isSaved?: boolean
+  /** Checks the text without saving it, and rejects with the mistake it found. */
+  onValidate?: () => Promise<unknown>
+  /** Why the last save failed. It shows where a check shows its mistake. */
+  error?: string | null
   title?: string
 }
 
@@ -39,9 +48,34 @@ export function CodeEditor({
   showSave = false,
   onSave,
   isSaved = false,
+  onValidate,
+  error,
   title,
 }: CodeEditorProps) {
   const [copied, setCopied] = React.useState(false)
+  const [checking, setChecking] = React.useState(false)
+  // The result is shown while the text is still the one that was checked.
+  const [checked, setChecked] = React.useState<{
+    value: string
+    error: string | null
+  } | null>(null)
+  const result = error ? { error } : checked?.value === value ? checked : null
+
+  const handleValidate = async () => {
+    if (!onValidate) return
+    setChecking(true)
+    try {
+      await onValidate()
+      setChecked({ value, error: null })
+    } catch (err) {
+      setChecked({
+        value,
+        error: err instanceof Error ? err.message : "Could not check the file",
+      })
+    } finally {
+      setChecking(false)
+    }
+  }
 
   const highlightedHtml = React.useMemo(() => {
     try {
@@ -137,6 +171,18 @@ export function CodeEditor({
             </Button>
           )}
 
+          {onValidate && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void handleValidate()}
+              disabled={checking}
+            >
+              {checking ? "Checking..." : "Validate"}
+            </Button>
+          )}
+
           {showSave && onSave && (
             <Button type="button" size="sm" onClick={onSave}>
               {isSaved ? (
@@ -154,6 +200,25 @@ export function CodeEditor({
           )}
         </div>
       </div>
+
+      {result &&
+        (result.error ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 border-b border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-500"
+          >
+            <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
+            <span>{result.error}</span>
+          </div>
+        ) : (
+          <div
+            role="status"
+            className="flex items-center gap-2 border-b border-border px-3.5 py-2 text-xs text-emerald-600 dark:text-emerald-400"
+          >
+            <CheckIcon className="size-3.5 shrink-0" />
+            <span>No mistakes found</span>
+          </div>
+        ))}
 
       {/* Editor Body: one scroll container. The gutter and the highlighted layer
           sit in normal flow, the textarea lies over them at the same size, so

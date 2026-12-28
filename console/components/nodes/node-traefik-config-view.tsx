@@ -38,6 +38,7 @@ import {
   useUpgradeNodeTraefik,
 } from "@/hooks/use-domain"
 import { NEW_FILE_STARTER_TEMPLATE } from "@/services/domain.service"
+import { checkYaml } from "@/services/yaml.service"
 import { confirmAction } from "@/lib/confirm"
 import { cn } from "@/lib/utils"
 
@@ -76,6 +77,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
   } = useNodeTraefikFile(node.id, selectedFileName)
 
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
+  const [saveError, setSaveError] = React.useState<string | null>(null)
 
   // The edits remember the content they started from, to notice a change on the node.
   const [edits, setEdits] = React.useState<{
@@ -87,12 +89,14 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
   const fileContent = openEdits?.content ?? fileData?.content ?? ""
   const isDirty = openEdits !== null && openEdits.content !== openEdits.base
 
-  const handleEdit = (content: string) =>
+  const handleEdit = (content: string) => {
+    setSaveError(null)
     setEdits({
       fileName: selectedFileName,
       base: openEdits?.base ?? fileData?.content ?? "",
       content,
     })
+  }
 
   const canLeaveEdits = async () =>
     !isDirty ||
@@ -107,12 +111,14 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
     if (fileName === selectedFileName || !(await canLeaveEdits())) return
     setEdits(null)
     setErrorMessage(null)
+    setSaveError(null)
     setSelectedFileName(fileName)
   }
 
   const handleRefresh = async () => {
     if (!(await canLeaveEdits())) return
     setErrorMessage(null)
+    setSaveError(null)
     const [, file] = await Promise.all([fetchFiles(), fetchFile()])
     if (!file.error) setEdits(null)
   }
@@ -165,7 +171,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
   const handleSave = async () => {
     if (!openEdits) return
     const { fileName, base, content } = openEdits
-    setErrorMessage(null)
+    setSaveError(null)
     setIsChecking(true)
     try {
       const latest = await fetchFile()
@@ -192,7 +198,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
       setTimeout(() => setSaveSuccess(false), 3000)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save file"
-      setErrorMessage(msg)
+      setSaveError(msg)
     } finally {
       setIsChecking(false)
     }
@@ -554,6 +560,17 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
                 showLineNumbers={true}
                 showCopy={true}
                 showSave={false}
+                error={saveError}
+                onValidate={
+                  selectedFileName.endsWith(".json")
+                    ? undefined
+                    : () =>
+                        checkYaml({
+                          kind: "traefik",
+                          name: selectedFileName,
+                          content: fileContent,
+                        })
+                }
               />
             )}
           </div>
