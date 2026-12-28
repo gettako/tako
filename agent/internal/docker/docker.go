@@ -379,7 +379,7 @@ func (w *streamChunkWriter) Write(p []byte) (n int, err error) {
 }
 
 // ExecStream executes a command inside a container, streaming stdout/stderr chunks in real time.
-func (c *Client) ExecStream(ctx context.Context, containerName string, cmd string, onChunk func(chunk string)) (int, error) {
+func (c *Client) ExecStream(ctx context.Context, containerName string, cmd string, stdin []byte, onChunk func(chunk string)) (int, error) {
 	if c.cli == nil {
 		return 1, fmt.Errorf("docker client not available")
 	}
@@ -390,6 +390,7 @@ func (c *Client) ExecStream(ctx context.Context, containerName string, cmd strin
 	}
 
 	execCfg := container.ExecOptions{
+		AttachStdin:  len(stdin) > 0,
 		AttachStdout: true,
 		AttachStderr: true,
 		Cmd:          []string{"/bin/sh", "-c", cmd},
@@ -406,6 +407,12 @@ func (c *Client) ExecStream(ctx context.Context, containerName string, cmd strin
 	}
 	defer resp.Close()
 
+	if len(stdin) > 0 {
+		go func() { // a command that prints before it has read everything must not block both sides
+			_, _ = resp.Conn.Write(stdin)
+			_ = resp.CloseWrite()
+		}()
+	}
 	writer := &streamChunkWriter{onChunk: onChunk}
 	_, _ = stdcopy.StdCopy(writer, writer, resp.Reader)
 
@@ -421,7 +428,7 @@ func (c *Client) ExecStream(ctx context.Context, containerName string, cmd strin
 // Exec executes a command inside a container and buffers the full output.
 func (c *Client) Exec(ctx context.Context, containerName string, cmd string) (string, int, error) {
 	var buf strings.Builder
-	code, err := c.ExecStream(ctx, containerName, cmd, func(chunk string) {
+	code, err := c.ExecStream(ctx, containerName, cmd, nil, func(chunk string) {
 		buf.WriteString(chunk)
 	})
 	return buf.String(), code, err

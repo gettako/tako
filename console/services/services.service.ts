@@ -19,7 +19,11 @@ import {
   type ImageCheck,
   type PortMapping,
   type ProjectService,
+  type RestoreInto,
   type ServiceBackupConfig,
+  type ServiceBackupHistory,
+  type ServiceRestore,
+  type ServiceRestoreTarget,
   type ServiceVolume,
 } from "@/types/platform"
 
@@ -338,11 +342,25 @@ export async function triggerServiceBackup(
   return apiPost(`/services/${serviceId}/backup`, { backupId: planId })
 }
 
+export async function getServiceBackupHistory(
+  serviceId: string
+): Promise<ServiceBackupHistory> {
+  return apiGet(`/services/${serviceId}/backup/history`)
+}
+
+export async function getServiceRestoreTarget(
+  serviceId: string,
+  backupId: string
+): Promise<ServiceRestoreTarget> {
+  return apiGet(`/services/${serviceId}/backup/${backupId}/restore`)
+}
+
 export async function restoreServiceBackup(
   serviceId: string,
-  snapshotId: string
-): Promise<{ success: boolean; message: string }> {
-  return apiPost(`/services/${serviceId}/backup/restore`, { snapshotId })
+  backupId: string,
+  into: RestoreInto
+): Promise<ServiceRestore> {
+  return apiPost(`/services/${serviceId}/backup/${backupId}/restore`, into)
 }
 
 export async function testServiceHealthCheck(

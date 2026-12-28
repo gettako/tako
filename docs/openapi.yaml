@@ -3512,6 +3512,123 @@ paths:
                   type: string
                 destinationBucketId:
                   type: string
+  /api/v1/services/{id}/backup/history:
+    get:
+      summary: List the database backups of a service
+      description: The newest 200 backups, and the last 20 restores from or into the service.
+      operationId: getServiceBackupHistory
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Backups and restores, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceBackupHistory'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/backup/{backupId}/restore:
+    get:
+      summary: See what a restore would replace
+      description: Reads the backup and compares it with the service. Changes nothing.
+      operationId: getServiceRestoreTarget
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: backupId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: What a restore into the same service replaces
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRestoreTarget'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: The backup does not fit the service, or it is gone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      summary: Restore a database backup
+      description: >-
+        Replaces the data of the service, or fills a new service made from the image and variables of
+        this one. The restore goes on after the answer, the history shows how it ends.
+      operationId: restoreServiceBackup
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: backupId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - into
+              properties:
+                into:
+                  type: string
+                  enum:
+                  - same
+                  - new
+                service:
+                  type: string
+                  description: Needed for `same`. The service the GET answer names.
+                database:
+                  type: string
+                  description: Needed for `same`. The database the GET answer names, empty for all of them.
+      responses:
+        '202':
+          description: The restore started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRestore'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: Not confirmed, does not fit, or the service is busy or offline
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/services/{id}/deployments/{deploymentId}/cancel:
     post:
       summary: Cancel a service deployment
@@ -9584,6 +9701,103 @@ components:
           type: string
         error:
           type: string
+    ServiceBackupHistory:
+      type: object
+      required:
+      - backups
+      - restores
+      properties:
+        backups:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceBackupRun'
+        restores:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceRestore'
+    ServiceBackupRun:
+      type: object
+      required:
+      - id
+      - startedAt
+      - status
+      - sizeBytes
+      properties:
+        id:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - running
+          - completed
+          - failed
+        error:
+          type: string
+        sizeBytes:
+          type: integer
+        bucketId:
+          type: string
+          description: The S3 bucket with a copy, missing without one.
+    ServiceRestore:
+      type: object
+      required:
+      - id
+      - backupId
+      - serviceId
+      - serviceName
+      - database
+      - status
+      - step
+      - startedAt
+      properties:
+        id:
+          type: string
+        backupId:
+          type: string
+        serviceId:
+          type: string
+          description: The service that is restored into.
+        serviceName:
+          type: string
+        database:
+          type: string
+          description: Empty for all databases.
+        status:
+          type: string
+          enum:
+          - running
+          - completed
+          - failed
+        step:
+          type: string
+          description: What the restore is doing, or was doing when it ended.
+        error:
+          type: string
+          description: Why it failed and what state the data is in.
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+    ServiceRestoreTarget:
+      type: object
+      required:
+      - service
+      - database
+      - newService
+      properties:
+        service:
+          type: string
+        database:
+          type: string
+          description: Empty when the restore replaces all databases of the server.
+        newService:
+          type: boolean
+          description: Whether the backup can also go into a new service.
     ServiceBackupHealth:
       type: object
       required:

@@ -365,31 +365,15 @@ func detectDatabaseTypeFromEnv(envVars []db.ServiceEnvVar, containerName string)
 func performDatabaseDump(ctx context.Context, orch *orchestrator.Orchestrator, nodeID, containerName, dbType, dbName, dbUser string, envVars []db.ServiceEnvVar) ([]byte, string, error) {
 	var cmd string
 	var filename string
+	database, user := dumpTarget(dbType, dbName, dbUser, envVars)
 
 	switch dbType {
 	case "postgres":
-		user := dbUser
-		if user == "" {
-			user = findEnvValue(envVars, "POSTGRES_USER", "postgres")
-		}
-		database := dbName
-		if database == "" {
-			database = findEnvValue(envVars, "POSTGRES_DB", user)
-		}
 		cmd = fmt.Sprintf("pg_dump -U %s -d %s --clean --if-exists", shellQuote(user), shellQuote(database))
 		filename = "database_dump.sql"
 
 	case "mysql", "mariadb":
-		user := dbUser
-		if user == "" {
-			user = findEnvValue(envVars, "MYSQL_USER", "root")
-		}
 		pass := findEnvValue(envVars, "MYSQL_PASSWORD", findEnvValue(envVars, "MYSQL_ROOT_PASSWORD", ""))
-		database := dbName
-		if database == "" {
-			database = findEnvValue(envVars, "MYSQL_DATABASE", "")
-		}
-
 		passArg := ""
 		if pass != "" {
 			passArg = "-p" + shellQuote(pass)
@@ -413,10 +397,7 @@ func performDatabaseDump(ctx context.Context, orch *orchestrator.Orchestrator, n
 		filename = "dump.rdb"
 
 	case "mongodb":
-		cmd = "mongodump --archive"
-		if user := findEnvValue(envVars, "MONGO_INITDB_ROOT_USERNAME", ""); user != "" {
-			cmd += fmt.Sprintf(" --authenticationDatabase admin -u %s -p %s", shellQuote(user), shellQuote(findEnvValue(envVars, "MONGO_INITDB_ROOT_PASSWORD", "")))
-		}
+		cmd = "mongodump --archive" + mongoAuth(envVars)
 		filename = "mongo_dump.archive"
 
 	default:

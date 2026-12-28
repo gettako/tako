@@ -445,6 +445,7 @@ var restoredTables = []string{
 	"service_volume_backup_configs",
 	"service_volume_backups",
 	"service_backups",
+	"service_restores",
 	"cron_jobs",
 	"cron_job_runs",
 	"deployments",
@@ -602,6 +603,7 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 
 	failInterruptedVolumeBackups(ctx, orch)
 	failInterruptedServiceBackups(ctx, orch)
+	failInterruptedServiceRestores(ctx, orch)
 
 	// The restored catalog is as old as the snapshot, so the current one stays. The restored one
 	// only adds what it knows about archives this server found in the bucket.

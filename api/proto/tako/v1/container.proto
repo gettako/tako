@@ -41,6 +41,7 @@ message ContainerActionResponse {
 message ExecCommandRequest {
   string container_id = 1;
   string command = 2;
+  bytes stdin = 3; // what the command reads from its standard input
 }
 
 message ExecCommandResponse {

@@ -193,6 +193,11 @@ func (o *Orchestrator) DispatchExec(ctx context.Context, nodeID, containerID, cm
 	return o.agents.DispatchExec(ctx, nodeID, containerID, cmd)
 }
 
+// DispatchExecInput runs a command in a container that reads stdin, and waits at most timeout for it.
+func (o *Orchestrator) DispatchExecInput(ctx context.Context, nodeID, containerID, cmd string, stdin []byte, timeout time.Duration) (string, int, error) {
+	return o.agents.DispatchExecInput(ctx, nodeID, containerID, cmd, stdin, timeout)
+}
+
 // DispatchContainerLogs retrieves stdout/stderr logs from a container via agent stream.
 func (o *Orchestrator) DispatchContainerLogs(ctx context.Context, nodeID, containerID string, tailLines int) (string, error) {
 	return o.agents.DispatchContainerLogs(ctx, nodeID, containerID, tailLines)
