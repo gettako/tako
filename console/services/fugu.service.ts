@@ -42,6 +42,8 @@ export type FuguProfile = "standard" | "strict"
 export interface FuguExclusion {
   path: string
   rule: string
+  /** Only in this field, such as ARGS.content. */
+  field?: string
 }
 
 export interface FuguSettings {
@@ -73,6 +75,14 @@ export interface FuguBanned {
   manual: boolean
 }
 
+export interface FuguRule {
+  name: string
+  variables: string[]
+}
+
+/** A rule to skip, in all of a path or in one field on it. */
+export type SkippedRule = Pick<FuguExclusion, "rule" | "field">
+
 export interface FuguEvent {
   seq: number
   id: string
@@ -89,7 +99,7 @@ export interface FuguEvent {
   query?: string
   userAgent?: string
   /** The names of the fields that matched, never their content. */
-  rules: { name: string; variables: string[] }[]
+  rules: FuguRule[]
   /** How long the check took. */
   engineMs?: number
   /** The same for all repeats of an attack. */

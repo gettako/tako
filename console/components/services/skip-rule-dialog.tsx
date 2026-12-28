@@ -15,14 +15,18 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Segmented } from "@/components/ui/segmented"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useSkipRules } from "@/hooks/use-fugu"
 import { useTakoPro } from "@/hooks/use-tako-pro"
-import { describeRule } from "@/lib/fugu"
+import { describeRule, skippableFields } from "@/lib/fugu"
+import type { FuguRule } from "@/services/fugu.service"
+
+type Scope = "field" | "path"
 
 /**
- * Lets honest requests through, by switching rules off for a path. With Tako Pro it does so for
- * several services at once.
+ * Lets honest requests through, by switching rules off for the fields they matched, or for a whole
+ * path. With Tako Pro it does so for several services at once.
  */
 export function SkipRuleDialog({
   serviceId,
@@ -33,11 +37,15 @@ export function SkipRuleDialog({
 }: {
   serviceId: string
   path: string
-  rules: string[]
+  rules: FuguRule[]
   onSaved?: () => void
   onClose: () => void
 }) {
-  const [chosen, setChosen] = React.useState(rules)
+  const [chosen, setChosen] = React.useState(() => rules.map((r) => r.name))
+  const hasFields = rules.some((rule) => skippableFields(rule).length > 0)
+  const [scope, setScope] = React.useState<Scope>(hasFields ? "field" : "path")
+  const fieldsOf = (rule: FuguRule) =>
+    scope === "field" ? skippableFields(rule) : []
   const [path, setPath] = React.useState(firstPath)
   const [others, setOthers] = React.useState<string[]>([])
   const pathId = React.useId()
@@ -50,7 +58,18 @@ export function SkipRuleDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     save.mutate(
-      { serviceIds: [serviceId, ...others], path: path.trim(), rules: chosen },
+      {
+        serviceIds: [serviceId, ...others],
+        path: path.trim(),
+        rules: rules
+          .filter(({ name }) => chosen.includes(name))
+          .flatMap((rule) => {
+            const fields = fieldsOf(rule)
+            return fields.length > 0
+              ? fields.map((field) => ({ rule: rule.name, field }))
+              : [{ rule: rule.name }]
+          }),
+      },
       {
         onSuccess: () => {
           onSaved?.()
@@ -74,9 +93,30 @@ export function SkipRuleDialog({
             </DialogTitle>
             <DialogDescription className="text-xs">
               For honest requests that Fugu takes for attacks. All other rules
-              still apply to this path.
+              still apply.
             </DialogDescription>
           </DialogHeader>
+
+          {hasFields ? (
+            <Segmented
+              label="Where to skip"
+              options={[
+                { id: "field", label: "Only where it matched" },
+                { id: "path", label: "Whole path" },
+              ]}
+              value={scope}
+              onChange={setScope}
+              disabled={save.isPending}
+              className="w-full max-sm:[&_button]:min-h-11"
+            />
+          ) : (
+            rules.some((rule) => rule.variables.length > 0) && (
+              <p className="text-xs text-muted-foreground">
+                Fugu did not see a single field that matched, so the rule can
+                only be skipped for the whole path.
+              </p>
+            )
+          )}
 
           <fieldset disabled={save.isPending} className="space-y-1">
             <legend className="mb-1 text-sm font-medium text-foreground">
@@ -84,20 +124,27 @@ export function SkipRuleDialog({
             </legend>
             {rules.map((rule) => (
               <label
-                key={rule}
+                key={rule.name}
                 className="flex min-h-11 cursor-pointer items-center gap-2 text-xs wrap-anywhere text-foreground sm:min-h-7"
               >
                 <Checkbox
-                  checked={chosen.includes(rule)}
+                  checked={chosen.includes(rule.name)}
                   onChange={(e) =>
-                    setChosen(toggle(chosen, rule, e.target.checked))
+                    setChosen(toggle(chosen, rule.name, e.target.checked))
                   }
                 />
                 <span className="min-w-0">
-                  {describeRule(rule)}{" "}
+                  {describeRule(rule.name)}{" "}
                   <span className="font-mono text-muted-foreground">
-                    {rule}
+                    {rule.name}
                   </span>
+                  {hasFields && (
+                    <span className="block text-foreground">
+                      {fieldsOf(rule).length > 0
+                        ? `in ${fieldsOf(rule).join(", ")}`
+                        : "on the whole path"}
+                    </span>
+                  )}
                 </span>
               </label>
             ))}

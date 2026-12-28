@@ -6,8 +6,10 @@ import type {
   FuguHealth,
   FuguHour,
   FuguNode,
+  FuguRule,
   FuguSettings,
   ServiceFugu,
+  SkippedRule,
 } from "@/services/fugu.service"
 
 const EVENT_LABELS: Record<string, { label: string; refused?: boolean }> = {
@@ -270,27 +272,47 @@ export function parseAllowList(text: string): string[] {
   return [...new Set(text.split(/[\s,]+/).filter(Boolean))]
 }
 
+/** The fields a rule can be skipped in: all that it matched, or none when it matched more than fields. */
+export function skippableFields({ variables }: FuguRule): string[] {
+  const isField = (v: string) =>
+    /^[A-Z_]+\.[\w.[\]-]{1,64}$/.test(v) && !v.includes("_NAMES.")
+  return variables.every(isField) ? [...new Set(variables)] : []
+}
+
 /** Whether a rule is already off for this path, also through an entry for all paths below it. */
 export function isExcluded(
   exclusions: FuguExclusion[],
   path: string,
-  rule: string
+  rule: string,
+  field?: string
 ): boolean {
   return exclusions.some(
     (e) =>
       e.rule === rule &&
+      (!e.field || e.field === field) &&
       (e.path === path ||
         (e.path.endsWith("/*") && path.startsWith(e.path.slice(0, -1))))
   )
 }
 
-/** The rules of an event that still apply to its path. */
+/** The rules of an event that still apply to it. */
 export function activeRules(
   event: FuguEvent,
   exclusions: FuguExclusion[]
-): string[] {
-  const names = new Set(event.rules.map((rule) => rule.name))
-  return [...names].filter((name) => !isExcluded(exclusions, event.path, name))
+): FuguRule[] {
+  const isOff = (rule: FuguRule) => {
+    const off = (field?: string) =>
+      isExcluded(exclusions, event.path, rule.name, field)
+    const fields = skippableFields(rule)
+    return off() || (fields.length > 0 && fields.every(off))
+  }
+  const fieldsOf = new Map<string, string[]>()
+  for (const { name, variables } of event.rules) {
+    fieldsOf.set(name, [...(fieldsOf.get(name) ?? []), ...variables])
+  }
+  return [...fieldsOf]
+    .map(([name, variables]) => ({ name, variables }))
+    .filter((rule) => !isOff(rule))
 }
 
 /** The settings alone, as the server wants them back. */
@@ -303,11 +325,13 @@ export function fuguSettings(from: FuguSettings): FuguSettings {
 export function withoutRules(
   from: FuguSettings,
   path: string,
-  rules: string[]
+  rules: SkippedRule[]
 ): FuguSettings | null {
   const added = rules
-    .filter((rule) => !isExcluded(from.exclusions, path, rule))
-    .map((rule) => ({ path, rule }))
+    .filter(
+      ({ rule, field }) => !isExcluded(from.exclusions, path, rule, field)
+    )
+    .map((skip) => ({ path, ...skip }))
   return added.length === 0
     ? null
     : { ...fuguSettings(from), exclusions: [...from.exclusions, ...added] }

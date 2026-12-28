@@ -8574,6 +8574,10 @@ components:
         rule:
           type: string
           example: native_rule:942100
+        field:
+          type: string
+          description: Skips the rule in this field only. One of the `variables` of an event that has a dot.
+          example: ARGS.content
     RateLimit:
       type: object
       required:

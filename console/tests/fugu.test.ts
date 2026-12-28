@@ -15,6 +15,7 @@ import {
   formatMemory,
   fuguSettings,
   isExcluded,
+  skippableFields,
   memoryWarning,
   parseAllowList,
   readableUrl,
@@ -25,6 +26,7 @@ import {
   removeNodeFugu,
   saveServiceFugu,
   type FuguEvent,
+  type FuguExclusion,
   type FuguNode,
   type ServiceFugu,
 } from "@/services/fugu.service"
@@ -154,13 +156,45 @@ describe("skipped rules", () => {
   })
 
   it("leave the other rules of an event, each named once", () => {
-    expect(activeRules(event, [])).toEqual([
+    const names = (exclusions: FuguExclusion[]) =>
+      activeRules(event, exclusions).map((rule) => rule.name)
+    expect(names([])).toEqual([
       "native_rule:942100",
       "crowdsecurity/vpatch-git-config",
     ])
-    expect(
-      activeRules(event, [{ path: "/notes/*", rule: "native_rule:942100" }])
-    ).toEqual(["crowdsecurity/vpatch-git-config"])
+    expect(names([{ path: "/notes/*", rule: "native_rule:942100" }])).toEqual([
+      "crowdsecurity/vpatch-git-config",
+    ])
+  })
+})
+
+describe("a rule skipped in one field", () => {
+  const rule = "native_rule:942100"
+  const caught = (...variables: string[]): FuguEvent => ({
+    ...event,
+    path: "/edit",
+    rules: [{ name: rule, variables }],
+  })
+  const off = [{ path: "/edit", rule, field: "ARGS.text" }]
+
+  it("is offered only when it matched nothing but named fields", () => {
+    const fields = (...variables: string[]) =>
+      skippableFields({ name: rule, variables })
+    expect(fields("ARGS.text", "ARGS.json.a.0", "ARGS.text")).toEqual([
+      "ARGS.text",
+      "ARGS.json.a.0",
+    ])
+    expect(fields()).toEqual([])
+    expect(fields("ARGS.text", "ARGS")).toEqual([])
+    expect(fields("REQUEST_FILENAME")).toEqual([])
+  })
+
+  it("still applies to other fields and paths", () => {
+    expect(activeRules(caught("ARGS.text"), off)).toEqual([])
+    expect(activeRules(caught("ARGS.text", "ARGS.id"), off)).toHaveLength(1)
+    expect(activeRules(caught("ARGS"), off)).toHaveLength(1)
+    expect(isExcluded(off, "/edit", rule)).toBe(false)
+    expect(isExcluded(off, "/login", rule, "ARGS.text")).toBe(false)
   })
 })
 

@@ -107,8 +107,10 @@ it("skips a rule once and keeps the other settings", () => {
     allow: ["192.0.2.1/32"],
     exclusions: [{ path: "/notes/*", rule: "a" }],
   }
-  expect(withoutRules(before, "/notes/1", ["a"])).toBeNull()
-  expect(withoutRules(before, "/notes/1", ["a", "b"])).toEqual({
+  expect(withoutRules(before, "/notes/1", [{ rule: "a" }])).toBeNull()
+  expect(
+    withoutRules(before, "/notes/1", [{ rule: "a" }, { rule: "b" }])
+  ).toEqual({
     ...before,
     exclusions: [...before.exclusions, { path: "/notes/1", rule: "b" }],
   })
