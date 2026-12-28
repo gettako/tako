@@ -1683,6 +1683,10 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		if auth := o.registryAuth(bgCtx, srv); auth != "" {
 			envMap["_TAKO_REGISTRY_AUTH"] = auth
 		}
+		if err := o.limitDeploy(bgCtx, srv.NodeID, depTrigger, envMap); err != nil {
+			fail("Reading the deploy limits of the node failed: " + err.Error())
+			return
+		}
 
 		deployReq := &takov1.DeployRequest{
 			DeploymentId:  depID,
@@ -1813,7 +1817,8 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 			}
 
 			// Auto-Rollback
-			if finalStatus == "failed" && moveTo == "" {
+			// Nothing changed when the node had no room, and building an old version would only fill it.
+			if finalStatus == "failed" && moveTo == "" && failedStep != resourcesStep {
 				cause, auditReason := "The deployment failed", "deployment_failed"
 				if failedStep == "Health check" {
 					cause, auditReason = "Health check failure detected", "health_check_failed"

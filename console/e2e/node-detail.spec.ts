@@ -143,6 +143,7 @@ test.describe("Node detail page", () => {
     await page.getByRole("button", { name: "Actions" }).click()
     await expect(page.getByRole("menuitem")).toHaveText([
       "Rename",
+      "Deploy limits",
       "Drain node",
       "Update agent",
     ])
@@ -159,6 +160,7 @@ test.describe("Node detail page", () => {
     await page.getByRole("button", { name: "Actions" }).click()
     await expect(page.getByRole("menuitem")).toHaveText([
       "Rename",
+      "Deploy limits",
       "Drain node",
       "Update agent",
       "Remove Node",

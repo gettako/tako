@@ -1143,6 +1143,63 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/nodes/{id}/deploy-limits:
+    get:
+      summary: Get what a node needs free for a deployment
+      description: The agent measures its node before it builds or downloads anything, and refuses a deployment below these limits. Rollbacks and changes of the number of replicas always start.
+      operationId: getNodeDeployLimits
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The limits
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeployLimits'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    put:
+      summary: Set what a node needs free for a deployment
+      description: Replaces both limits. Admin only.
+      operationId: setNodeDeployLimits
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeployLimits'
+      responses:
+        '200':
+          description: The new limits
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeployLimits'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/nodes/{id}/prune:
     post:
       summary: Prune Docker images and build cache on node
@@ -8055,6 +8112,24 @@ components:
           type: string
           format: date-time
           description: When the schedule was last set or turned on or off. Set by the server, like the last backup.
+    DeployLimits:
+      type: object
+      required:
+      - minFreeDiskMb
+      - minFreeMemoryMb
+      properties:
+        minFreeDiskMb:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1048576
+          description: On the disk of Docker. 0 is no limit.
+        minFreeMemoryMb:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1048576
+          description: Available memory and free swap together. 0 is no limit.
     FuguOverview:
       type: object
       required:

@@ -38,6 +38,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Deployments | A rollback that fails itself, and a failed deployment with auto-rollback off | #408 |
 | Deployments | Two overlapping deployments, and the stop after 15 minutes | #253 |
 | Deployments | A full disk during a build: it is reported and other services keep running | |
+| Deployments | A deployment refused on a node that is really short of disk or memory, and deployed after Deploy limits is lowered | #412 |
 | Deployments | Compose services with `./` paths after an update to a released version: the first deploy moves their data out of `/tmp`, and with a large folder. Passed on a worker of a local cluster; a new stack on the production master wrote `./data` under the agent data folder on the host, not `/tmp` (2026-12-26, `nightly+4243513`) | #493 |
 | Deployments | A deployment that fails before it starts anything leaves the service healthy, on a released version: an app from Git whose build fails. One that replaced containers and failed shows error. Compose with a missing env file passed on a worker of a local cluster and on the production master with auto-rollback on (2026-12-26, `nightly+4243513`) | #498 |
 | Deployments | A Compose service with a repository but no compose file in it: existing data in `./` moves at the next deploy, and going back when the new stack does not start. `build: .` passed on a worker of a local cluster and on the production master (2026-12-26, `nightly+4243513`) | #499 |

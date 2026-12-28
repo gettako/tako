@@ -161,6 +161,10 @@ func (e *Executor) ExecuteDeployWithCallback(
 		return err
 	}
 
+	if err := checkResources(ctx, req.GetEnvVars(), sendLog); err != nil {
+		return err
+	}
+
 	// If a Docker Compose definition was supplied, delegate to the compose runner.
 	if rawCompose := req.GetEnvVars()["_TAKO_COMPOSE_FILE"]; strings.TrimSpace(rawCompose) != "" {
 		return e.executeComposeDeploy(ctx, req, serviceName, rawCompose, sendLog, func() { touched.Store(true) })

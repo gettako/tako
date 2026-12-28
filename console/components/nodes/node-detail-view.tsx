@@ -19,6 +19,7 @@ import {
   CheckIcon,
   CopyIcon,
   FileCodeIcon,
+  GaugeIcon,
   HardDriveIcon,
   HardDrivesIcon,
   PencilSimpleIcon,
@@ -39,6 +40,7 @@ import { DrainNodeDialog } from "@/components/nodes/drain-node-dialog"
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
+import { DeployLimitsDialog } from "@/components/nodes/deploy-limits-dialog"
 import { RenameNodeDialog } from "@/components/nodes/rename-node-dialog"
 import {
   NodeMetricsCharts,
@@ -148,6 +150,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const [range, setRange] = React.useState<TimeRange>("1h")
   const [locationDialogOpen, setLocationDialogOpen] = React.useState(false)
   const [renameDialogOpen, setRenameDialogOpen] = React.useState(false)
+  const [limitsDialogOpen, setLimitsDialogOpen] = React.useState(false)
   const [drainDialogOpen, setDrainDialogOpen] = React.useState(false)
   const queryClient = useQueryClient()
   const refreshNodes = () => {
@@ -416,6 +419,13 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 >
                   <PencilSimpleIcon className="size-3.5 text-muted-foreground" />
                   <span>Rename</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => setLimitsDialogOpen(true)}
+                  className="gap-2 text-xs"
+                >
+                  <GaugeIcon className="size-3.5 text-muted-foreground" />
+                  <span>Deploy limits</span>
                 </DropdownMenuItem>
                 {!node.draining && (
                   <DropdownMenuItem
@@ -852,6 +862,11 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         node={node}
         open={renameDialogOpen}
         onOpenChange={setRenameDialogOpen}
+      />
+      <DeployLimitsDialog
+        node={node}
+        open={limitsDialogOpen}
+        onOpenChange={setLimitsDialogOpen}
       />
       <NodeLocationDialog
         node={node}
