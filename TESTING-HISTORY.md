@@ -7,7 +7,16 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest partial pass: 2026-12-28, #393 before its release, on the local
+Latest partial pass: 2026-12-28, the per-table schema before its release, on a copy of
+the database of the local cluster's master (schema 35, 32 tables, 38,885 rows), on the host.
+The master itself was not touched and the copy was deleted afterwards.
+
+- ✅ `Migrate` ran the old migrations 36 to 41, recorded 42 to 77 without running them, and
+  left goose at 77.
+- ✅ Every table kept its number of rows, and the schema is the same as a new database's.
+- ⬜ The new server on a running cluster, and an update to it through the console.
+
+Previous partial pass: 2026-12-28, #393 before its release, on the local
 three-node cluster in Incus. The master and `tako-worker-1` ran the server, console
 and agent of the branch, built on the host and loaded as images; `tako-worker-2`
 kept the agent of v0.6.5. Afterwards the database of the master, the images, the

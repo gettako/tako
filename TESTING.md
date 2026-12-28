@@ -33,6 +33,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Updates | Rolling back an update by hand | |
 | Traefik | Moving HTTPS routes and their certificates from another Traefik to a worker; plain HTTP passed on a local cluster | |
 | Traefik | A worker updated over the air from v0.6.5 changing its `traefik.yml` and restarting Traefik; passed with the agent swapped as an image | #393 |
+| Updates | A master updated from v0.7.0 and from nightly to the per-table schema, then moved back; passed on a copy of a real database, not on a running cluster | |
 | Deployments | A rollback that fails itself, and a failed deployment with auto-rollback off | #408 |
 | Deployments | Two overlapping deployments, and the stop after 15 minutes | #253 |
 | Deployments | A full disk during a build: it is reported and other services keep running | |

@@ -7,8 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/pressly/goose/v3"
-
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
 )
@@ -140,10 +138,7 @@ func TestMigrationKeepsDeployedServicesAsTheyAre(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := store.Migrate(database); err != nil {
-		t.Fatal(err)
-	}
-	if err := goose.DownTo(database, "migrations", 33); err != nil {
+	if err := store.MigrateLegacyTo(database, 33); err != nil {
 		t.Fatal(err)
 	}
 	mustExec(t, database, `INSERT INTO projects (id, name, slug) VALUES ('p', 'p', 'p')`)
