@@ -21,6 +21,126 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type MaintenanceBypassRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServiceSlug   string                 `protobuf:"bytes,1,opt,name=service_slug,json=serviceSlug,proto3" json:"service_slug,omitempty"`
+	Host          string                 `protobuf:"bytes,2,opt,name=host,proto3" json:"host,omitempty"`
+	Credential    string                 `protobuf:"bytes,3,opt,name=credential,proto3" json:"credential,omitempty"`
+	Redeem        bool                   `protobuf:"varint,4,opt,name=redeem,proto3" json:"redeem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MaintenanceBypassRequest) Reset() {
+	*x = MaintenanceBypassRequest{}
+	mi := &file_tako_v1_agent_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MaintenanceBypassRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MaintenanceBypassRequest) ProtoMessage() {}
+
+func (x *MaintenanceBypassRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tako_v1_agent_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MaintenanceBypassRequest.ProtoReflect.Descriptor instead.
+func (*MaintenanceBypassRequest) Descriptor() ([]byte, []int) {
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *MaintenanceBypassRequest) GetServiceSlug() string {
+	if x != nil {
+		return x.ServiceSlug
+	}
+	return ""
+}
+
+func (x *MaintenanceBypassRequest) GetHost() string {
+	if x != nil {
+		return x.Host
+	}
+	return ""
+}
+
+func (x *MaintenanceBypassRequest) GetCredential() string {
+	if x != nil {
+		return x.Credential
+	}
+	return ""
+}
+
+func (x *MaintenanceBypassRequest) GetRedeem() bool {
+	if x != nil {
+		return x.Redeem
+	}
+	return false
+}
+
+type MaintenanceBypassResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Cookie        string                 `protobuf:"bytes,1,opt,name=cookie,proto3" json:"cookie,omitempty"`
+	ExpiresAt     int64                  `protobuf:"varint,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MaintenanceBypassResponse) Reset() {
+	*x = MaintenanceBypassResponse{}
+	mi := &file_tako_v1_agent_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MaintenanceBypassResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MaintenanceBypassResponse) ProtoMessage() {}
+
+func (x *MaintenanceBypassResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tako_v1_agent_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MaintenanceBypassResponse.ProtoReflect.Descriptor instead.
+func (*MaintenanceBypassResponse) Descriptor() ([]byte, []int) {
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *MaintenanceBypassResponse) GetCookie() string {
+	if x != nil {
+		return x.Cookie
+	}
+	return ""
+}
+
+func (x *MaintenanceBypassResponse) GetExpiresAt() int64 {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return 0
+}
+
 type EnrollRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
@@ -35,7 +155,7 @@ type EnrollRequest struct {
 
 func (x *EnrollRequest) Reset() {
 	*x = EnrollRequest{}
-	mi := &file_tako_v1_agent_proto_msgTypes[0]
+	mi := &file_tako_v1_agent_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -47,7 +167,7 @@ func (x *EnrollRequest) String() string {
 func (*EnrollRequest) ProtoMessage() {}
 
 func (x *EnrollRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tako_v1_agent_proto_msgTypes[0]
+	mi := &file_tako_v1_agent_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -60,7 +180,7 @@ func (x *EnrollRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnrollRequest.ProtoReflect.Descriptor instead.
 func (*EnrollRequest) Descriptor() ([]byte, []int) {
-	return file_tako_v1_agent_proto_rawDescGZIP(), []int{0}
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *EnrollRequest) GetToken() string {
@@ -114,7 +234,7 @@ type RenewCertificateRequest struct {
 
 func (x *RenewCertificateRequest) Reset() {
 	*x = RenewCertificateRequest{}
-	mi := &file_tako_v1_agent_proto_msgTypes[1]
+	mi := &file_tako_v1_agent_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -126,7 +246,7 @@ func (x *RenewCertificateRequest) String() string {
 func (*RenewCertificateRequest) ProtoMessage() {}
 
 func (x *RenewCertificateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tako_v1_agent_proto_msgTypes[1]
+	mi := &file_tako_v1_agent_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -139,7 +259,7 @@ func (x *RenewCertificateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenewCertificateRequest.ProtoReflect.Descriptor instead.
 func (*RenewCertificateRequest) Descriptor() ([]byte, []int) {
-	return file_tako_v1_agent_proto_rawDescGZIP(), []int{1}
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RenewCertificateRequest) GetCsrPem() string {
@@ -161,7 +281,7 @@ type CertificateResponse struct {
 
 func (x *CertificateResponse) Reset() {
 	*x = CertificateResponse{}
-	mi := &file_tako_v1_agent_proto_msgTypes[2]
+	mi := &file_tako_v1_agent_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -173,7 +293,7 @@ func (x *CertificateResponse) String() string {
 func (*CertificateResponse) ProtoMessage() {}
 
 func (x *CertificateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tako_v1_agent_proto_msgTypes[2]
+	mi := &file_tako_v1_agent_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -186,7 +306,7 @@ func (x *CertificateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertificateResponse.ProtoReflect.Descriptor instead.
 func (*CertificateResponse) Descriptor() ([]byte, []int) {
-	return file_tako_v1_agent_proto_rawDescGZIP(), []int{2}
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CertificateResponse) GetNodeId() string {
@@ -238,7 +358,7 @@ type RegisterNodeRequest struct {
 
 func (x *RegisterNodeRequest) Reset() {
 	*x = RegisterNodeRequest{}
-	mi := &file_tako_v1_agent_proto_msgTypes[3]
+	mi := &file_tako_v1_agent_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -250,7 +370,7 @@ func (x *RegisterNodeRequest) String() string {
 func (*RegisterNodeRequest) ProtoMessage() {}
 
 func (x *RegisterNodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tako_v1_agent_proto_msgTypes[3]
+	mi := &file_tako_v1_agent_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -263,7 +383,7 @@ func (x *RegisterNodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterNodeRequest.ProtoReflect.Descriptor instead.
 func (*RegisterNodeRequest) Descriptor() ([]byte, []int) {
-	return file_tako_v1_agent_proto_rawDescGZIP(), []int{3}
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RegisterNodeRequest) GetNodeId() string {
@@ -361,7 +481,7 @@ type RegisterNodeResponse struct {
 
 func (x *RegisterNodeResponse) Reset() {
 	*x = RegisterNodeResponse{}
-	mi := &file_tako_v1_agent_proto_msgTypes[4]
+	mi := &file_tako_v1_agent_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -373,7 +493,7 @@ func (x *RegisterNodeResponse) String() string {
 func (*RegisterNodeResponse) ProtoMessage() {}
 
 func (x *RegisterNodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tako_v1_agent_proto_msgTypes[4]
+	mi := &file_tako_v1_agent_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -386,7 +506,7 @@ func (x *RegisterNodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterNodeResponse.ProtoReflect.Descriptor instead.
 func (*RegisterNodeResponse) Descriptor() ([]byte, []int) {
-	return file_tako_v1_agent_proto_rawDescGZIP(), []int{4}
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RegisterNodeResponse) GetNodeId() string {
@@ -450,7 +570,7 @@ type ContainerTelemetry struct {
 
 func (x *ContainerTelemetry) Reset() {
 	*x = ContainerTelemetry{}
-	mi := &file_tako_v1_agent_proto_msgTypes[5]
+	mi := &file_tako_v1_agent_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -462,7 +582,7 @@ func (x *ContainerTelemetry) String() string {
 func (*ContainerTelemetry) ProtoMessage() {}
 
 func (x *ContainerTelemetry) ProtoReflect() protoreflect.Message {
-	mi := &file_tako_v1_agent_proto_msgTypes[5]
+	mi := &file_tako_v1_agent_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -475,7 +595,7 @@ func (x *ContainerTelemetry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContainerTelemetry.ProtoReflect.Descriptor instead.
 func (*ContainerTelemetry) Descriptor() ([]byte, []int) {
-	return file_tako_v1_agent_proto_rawDescGZIP(), []int{5}
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ContainerTelemetry) GetContainerId() string {
@@ -676,7 +796,7 @@ type HeartbeatRequest struct {
 
 func (x *HeartbeatRequest) Reset() {
 	*x = HeartbeatRequest{}
-	mi := &file_tako_v1_agent_proto_msgTypes[6]
+	mi := &file_tako_v1_agent_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -688,7 +808,7 @@ func (x *HeartbeatRequest) String() string {
 func (*HeartbeatRequest) ProtoMessage() {}
 
 func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tako_v1_agent_proto_msgTypes[6]
+	mi := &file_tako_v1_agent_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -701,7 +821,7 @@ func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeartbeatRequest.ProtoReflect.Descriptor instead.
 func (*HeartbeatRequest) Descriptor() ([]byte, []int) {
-	return file_tako_v1_agent_proto_rawDescGZIP(), []int{6}
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *HeartbeatRequest) GetNodeId() string {
@@ -871,7 +991,7 @@ type ContainerEvent struct {
 
 func (x *ContainerEvent) Reset() {
 	*x = ContainerEvent{}
-	mi := &file_tako_v1_agent_proto_msgTypes[7]
+	mi := &file_tako_v1_agent_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -883,7 +1003,7 @@ func (x *ContainerEvent) String() string {
 func (*ContainerEvent) ProtoMessage() {}
 
 func (x *ContainerEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_tako_v1_agent_proto_msgTypes[7]
+	mi := &file_tako_v1_agent_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -896,7 +1016,7 @@ func (x *ContainerEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContainerEvent.ProtoReflect.Descriptor instead.
 func (*ContainerEvent) Descriptor() ([]byte, []int) {
-	return file_tako_v1_agent_proto_rawDescGZIP(), []int{7}
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ContainerEvent) GetContainerName() string {
@@ -937,7 +1057,7 @@ type DeploymentContainerState struct {
 
 func (x *DeploymentContainerState) Reset() {
 	*x = DeploymentContainerState{}
-	mi := &file_tako_v1_agent_proto_msgTypes[8]
+	mi := &file_tako_v1_agent_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -949,7 +1069,7 @@ func (x *DeploymentContainerState) String() string {
 func (*DeploymentContainerState) ProtoMessage() {}
 
 func (x *DeploymentContainerState) ProtoReflect() protoreflect.Message {
-	mi := &file_tako_v1_agent_proto_msgTypes[8]
+	mi := &file_tako_v1_agent_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -962,7 +1082,7 @@ func (x *DeploymentContainerState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeploymentContainerState.ProtoReflect.Descriptor instead.
 func (*DeploymentContainerState) Descriptor() ([]byte, []int) {
-	return file_tako_v1_agent_proto_rawDescGZIP(), []int{8}
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DeploymentContainerState) GetDeploymentId() string {
@@ -1010,7 +1130,7 @@ type HeartbeatResponse struct {
 
 func (x *HeartbeatResponse) Reset() {
 	*x = HeartbeatResponse{}
-	mi := &file_tako_v1_agent_proto_msgTypes[9]
+	mi := &file_tako_v1_agent_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1022,7 +1142,7 @@ func (x *HeartbeatResponse) String() string {
 func (*HeartbeatResponse) ProtoMessage() {}
 
 func (x *HeartbeatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tako_v1_agent_proto_msgTypes[9]
+	mi := &file_tako_v1_agent_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1035,7 +1155,7 @@ func (x *HeartbeatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeartbeatResponse.ProtoReflect.Descriptor instead.
 func (*HeartbeatResponse) Descriptor() ([]byte, []int) {
-	return file_tako_v1_agent_proto_rawDescGZIP(), []int{9}
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *HeartbeatResponse) GetAcknowledged() bool {
@@ -1070,7 +1190,7 @@ type MasterTask struct {
 
 func (x *MasterTask) Reset() {
 	*x = MasterTask{}
-	mi := &file_tako_v1_agent_proto_msgTypes[10]
+	mi := &file_tako_v1_agent_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1082,7 +1202,7 @@ func (x *MasterTask) String() string {
 func (*MasterTask) ProtoMessage() {}
 
 func (x *MasterTask) ProtoReflect() protoreflect.Message {
-	mi := &file_tako_v1_agent_proto_msgTypes[10]
+	mi := &file_tako_v1_agent_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1095,7 +1215,7 @@ func (x *MasterTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MasterTask.ProtoReflect.Descriptor instead.
 func (*MasterTask) Descriptor() ([]byte, []int) {
-	return file_tako_v1_agent_proto_rawDescGZIP(), []int{10}
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *MasterTask) GetTaskId() string {
@@ -1216,7 +1336,7 @@ type AgentTaskResult struct {
 
 func (x *AgentTaskResult) Reset() {
 	*x = AgentTaskResult{}
-	mi := &file_tako_v1_agent_proto_msgTypes[11]
+	mi := &file_tako_v1_agent_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1228,7 +1348,7 @@ func (x *AgentTaskResult) String() string {
 func (*AgentTaskResult) ProtoMessage() {}
 
 func (x *AgentTaskResult) ProtoReflect() protoreflect.Message {
-	mi := &file_tako_v1_agent_proto_msgTypes[11]
+	mi := &file_tako_v1_agent_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1241,7 +1361,7 @@ func (x *AgentTaskResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentTaskResult.ProtoReflect.Descriptor instead.
 func (*AgentTaskResult) Descriptor() ([]byte, []int) {
-	return file_tako_v1_agent_proto_rawDescGZIP(), []int{11}
+	return file_tako_v1_agent_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *AgentTaskResult) GetTaskId() string {
@@ -1348,7 +1468,18 @@ var File_tako_v1_agent_proto protoreflect.FileDescriptor
 
 const file_tako_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x13tako/v1/agent.proto\x12\atako.v1\x1a\x18tako/v1/deployment.proto\x1a\x17tako/v1/container.proto\"\xa2\x01\n" +
+	"\x13tako/v1/agent.proto\x12\atako.v1\x1a\x18tako/v1/deployment.proto\x1a\x17tako/v1/container.proto\"\x89\x01\n" +
+	"\x18MaintenanceBypassRequest\x12!\n" +
+	"\fservice_slug\x18\x01 \x01(\tR\vserviceSlug\x12\x12\n" +
+	"\x04host\x18\x02 \x01(\tR\x04host\x12\x1e\n" +
+	"\n" +
+	"credential\x18\x03 \x01(\tR\n" +
+	"credential\x12\x16\n" +
+	"\x06redeem\x18\x04 \x01(\bR\x06redeem\"R\n" +
+	"\x19MaintenanceBypassResponse\x12\x16\n" +
+	"\x06cookie\x18\x01 \x01(\tR\x06cookie\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x02 \x01(\x03R\texpiresAt\"\xa2\x01\n" +
 	"\rEnrollRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x17\n" +
 	"\acsr_pem\x18\x02 \x01(\tR\x06csrPem\x12\x12\n" +
@@ -1476,12 +1607,13 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\x17container_action_result\x18\x05 \x01(\v2 .tako.v1.ContainerActionResponseH\x00R\x15containerActionResult\x12T\n" +
 	"\x15container_logs_result\x18\x06 \x01(\v2\x1e.tako.v1.ContainerLogsResponseH\x00R\x13containerLogsResult\x12B\n" +
 	"\x0fterminal_output\x18\a \x01(\v2\x17.tako.v1.TerminalOutputH\x00R\x0eterminalOutputB\b\n" +
-	"\x06result2\xf5\x02\n" +
+	"\x06result2\xd6\x03\n" +
 	"\fAgentService\x12>\n" +
 	"\x06Enroll\x12\x16.tako.v1.EnrollRequest\x1a\x1c.tako.v1.CertificateResponse\x12R\n" +
 	"\x10RenewCertificate\x12 .tako.v1.RenewCertificateRequest\x1a\x1c.tako.v1.CertificateResponse\x12K\n" +
 	"\fRegisterNode\x12\x1c.tako.v1.RegisterNodeRequest\x1a\x1d.tako.v1.RegisterNodeResponse\x12B\n" +
-	"\tHeartbeat\x12\x19.tako.v1.HeartbeatRequest\x1a\x1a.tako.v1.HeartbeatResponse\x12@\n" +
+	"\tHeartbeat\x12\x19.tako.v1.HeartbeatRequest\x1a\x1a.tako.v1.HeartbeatResponse\x12_\n" +
+	"\x16CheckMaintenanceBypass\x12!.tako.v1.MaintenanceBypassRequest\x1a\".tako.v1.MaintenanceBypassResponse\x12@\n" +
 	"\vStreamTasks\x12\x18.tako.v1.AgentTaskResult\x1a\x13.tako.v1.MasterTask(\x010\x01B.Z,gettako.dev/tako/proto/gen/go/tako/v1;takov1b\x06proto3"
 
 var (
@@ -1496,57 +1628,61 @@ func file_tako_v1_agent_proto_rawDescGZIP() []byte {
 	return file_tako_v1_agent_proto_rawDescData
 }
 
-var file_tako_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_tako_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_tako_v1_agent_proto_goTypes = []any{
-	(*EnrollRequest)(nil),            // 0: tako.v1.EnrollRequest
-	(*RenewCertificateRequest)(nil),  // 1: tako.v1.RenewCertificateRequest
-	(*CertificateResponse)(nil),      // 2: tako.v1.CertificateResponse
-	(*RegisterNodeRequest)(nil),      // 3: tako.v1.RegisterNodeRequest
-	(*RegisterNodeResponse)(nil),     // 4: tako.v1.RegisterNodeResponse
-	(*ContainerTelemetry)(nil),       // 5: tako.v1.ContainerTelemetry
-	(*HeartbeatRequest)(nil),         // 6: tako.v1.HeartbeatRequest
-	(*ContainerEvent)(nil),           // 7: tako.v1.ContainerEvent
-	(*DeploymentContainerState)(nil), // 8: tako.v1.DeploymentContainerState
-	(*HeartbeatResponse)(nil),        // 9: tako.v1.HeartbeatResponse
-	(*MasterTask)(nil),               // 10: tako.v1.MasterTask
-	(*AgentTaskResult)(nil),          // 11: tako.v1.AgentTaskResult
-	(*DeployRequest)(nil),            // 12: tako.v1.DeployRequest
-	(*ExecCommandRequest)(nil),       // 13: tako.v1.ExecCommandRequest
-	(*ContainerActionRequest)(nil),   // 14: tako.v1.ContainerActionRequest
-	(*GetContainerLogsRequest)(nil),  // 15: tako.v1.GetContainerLogsRequest
-	(*TerminalInput)(nil),            // 16: tako.v1.TerminalInput
-	(*DeployLogChunk)(nil),           // 17: tako.v1.DeployLogChunk
-	(*ExecCommandResponse)(nil),      // 18: tako.v1.ExecCommandResponse
-	(*ContainerActionResponse)(nil),  // 19: tako.v1.ContainerActionResponse
-	(*ContainerLogsResponse)(nil),    // 20: tako.v1.ContainerLogsResponse
-	(*TerminalOutput)(nil),           // 21: tako.v1.TerminalOutput
+	(*MaintenanceBypassRequest)(nil),  // 0: tako.v1.MaintenanceBypassRequest
+	(*MaintenanceBypassResponse)(nil), // 1: tako.v1.MaintenanceBypassResponse
+	(*EnrollRequest)(nil),             // 2: tako.v1.EnrollRequest
+	(*RenewCertificateRequest)(nil),   // 3: tako.v1.RenewCertificateRequest
+	(*CertificateResponse)(nil),       // 4: tako.v1.CertificateResponse
+	(*RegisterNodeRequest)(nil),       // 5: tako.v1.RegisterNodeRequest
+	(*RegisterNodeResponse)(nil),      // 6: tako.v1.RegisterNodeResponse
+	(*ContainerTelemetry)(nil),        // 7: tako.v1.ContainerTelemetry
+	(*HeartbeatRequest)(nil),          // 8: tako.v1.HeartbeatRequest
+	(*ContainerEvent)(nil),            // 9: tako.v1.ContainerEvent
+	(*DeploymentContainerState)(nil),  // 10: tako.v1.DeploymentContainerState
+	(*HeartbeatResponse)(nil),         // 11: tako.v1.HeartbeatResponse
+	(*MasterTask)(nil),                // 12: tako.v1.MasterTask
+	(*AgentTaskResult)(nil),           // 13: tako.v1.AgentTaskResult
+	(*DeployRequest)(nil),             // 14: tako.v1.DeployRequest
+	(*ExecCommandRequest)(nil),        // 15: tako.v1.ExecCommandRequest
+	(*ContainerActionRequest)(nil),    // 16: tako.v1.ContainerActionRequest
+	(*GetContainerLogsRequest)(nil),   // 17: tako.v1.GetContainerLogsRequest
+	(*TerminalInput)(nil),             // 18: tako.v1.TerminalInput
+	(*DeployLogChunk)(nil),            // 19: tako.v1.DeployLogChunk
+	(*ExecCommandResponse)(nil),       // 20: tako.v1.ExecCommandResponse
+	(*ContainerActionResponse)(nil),   // 21: tako.v1.ContainerActionResponse
+	(*ContainerLogsResponse)(nil),     // 22: tako.v1.ContainerLogsResponse
+	(*TerminalOutput)(nil),            // 23: tako.v1.TerminalOutput
 }
 var file_tako_v1_agent_proto_depIdxs = []int32{
-	5,  // 0: tako.v1.HeartbeatRequest.containers:type_name -> tako.v1.ContainerTelemetry
-	8,  // 1: tako.v1.HeartbeatRequest.deployment_containers:type_name -> tako.v1.DeploymentContainerState
-	7,  // 2: tako.v1.HeartbeatRequest.container_events:type_name -> tako.v1.ContainerEvent
-	12, // 3: tako.v1.MasterTask.deploy:type_name -> tako.v1.DeployRequest
-	13, // 4: tako.v1.MasterTask.exec:type_name -> tako.v1.ExecCommandRequest
-	14, // 5: tako.v1.MasterTask.container_action:type_name -> tako.v1.ContainerActionRequest
-	15, // 6: tako.v1.MasterTask.container_logs:type_name -> tako.v1.GetContainerLogsRequest
-	16, // 7: tako.v1.MasterTask.terminal:type_name -> tako.v1.TerminalInput
-	17, // 8: tako.v1.AgentTaskResult.deploy_log:type_name -> tako.v1.DeployLogChunk
-	18, // 9: tako.v1.AgentTaskResult.exec_result:type_name -> tako.v1.ExecCommandResponse
-	19, // 10: tako.v1.AgentTaskResult.container_action_result:type_name -> tako.v1.ContainerActionResponse
-	20, // 11: tako.v1.AgentTaskResult.container_logs_result:type_name -> tako.v1.ContainerLogsResponse
-	21, // 12: tako.v1.AgentTaskResult.terminal_output:type_name -> tako.v1.TerminalOutput
-	0,  // 13: tako.v1.AgentService.Enroll:input_type -> tako.v1.EnrollRequest
-	1,  // 14: tako.v1.AgentService.RenewCertificate:input_type -> tako.v1.RenewCertificateRequest
-	3,  // 15: tako.v1.AgentService.RegisterNode:input_type -> tako.v1.RegisterNodeRequest
-	6,  // 16: tako.v1.AgentService.Heartbeat:input_type -> tako.v1.HeartbeatRequest
-	11, // 17: tako.v1.AgentService.StreamTasks:input_type -> tako.v1.AgentTaskResult
-	2,  // 18: tako.v1.AgentService.Enroll:output_type -> tako.v1.CertificateResponse
-	2,  // 19: tako.v1.AgentService.RenewCertificate:output_type -> tako.v1.CertificateResponse
-	4,  // 20: tako.v1.AgentService.RegisterNode:output_type -> tako.v1.RegisterNodeResponse
-	9,  // 21: tako.v1.AgentService.Heartbeat:output_type -> tako.v1.HeartbeatResponse
-	10, // 22: tako.v1.AgentService.StreamTasks:output_type -> tako.v1.MasterTask
-	18, // [18:23] is the sub-list for method output_type
-	13, // [13:18] is the sub-list for method input_type
+	7,  // 0: tako.v1.HeartbeatRequest.containers:type_name -> tako.v1.ContainerTelemetry
+	10, // 1: tako.v1.HeartbeatRequest.deployment_containers:type_name -> tako.v1.DeploymentContainerState
+	9,  // 2: tako.v1.HeartbeatRequest.container_events:type_name -> tako.v1.ContainerEvent
+	14, // 3: tako.v1.MasterTask.deploy:type_name -> tako.v1.DeployRequest
+	15, // 4: tako.v1.MasterTask.exec:type_name -> tako.v1.ExecCommandRequest
+	16, // 5: tako.v1.MasterTask.container_action:type_name -> tako.v1.ContainerActionRequest
+	17, // 6: tako.v1.MasterTask.container_logs:type_name -> tako.v1.GetContainerLogsRequest
+	18, // 7: tako.v1.MasterTask.terminal:type_name -> tako.v1.TerminalInput
+	19, // 8: tako.v1.AgentTaskResult.deploy_log:type_name -> tako.v1.DeployLogChunk
+	20, // 9: tako.v1.AgentTaskResult.exec_result:type_name -> tako.v1.ExecCommandResponse
+	21, // 10: tako.v1.AgentTaskResult.container_action_result:type_name -> tako.v1.ContainerActionResponse
+	22, // 11: tako.v1.AgentTaskResult.container_logs_result:type_name -> tako.v1.ContainerLogsResponse
+	23, // 12: tako.v1.AgentTaskResult.terminal_output:type_name -> tako.v1.TerminalOutput
+	2,  // 13: tako.v1.AgentService.Enroll:input_type -> tako.v1.EnrollRequest
+	3,  // 14: tako.v1.AgentService.RenewCertificate:input_type -> tako.v1.RenewCertificateRequest
+	5,  // 15: tako.v1.AgentService.RegisterNode:input_type -> tako.v1.RegisterNodeRequest
+	8,  // 16: tako.v1.AgentService.Heartbeat:input_type -> tako.v1.HeartbeatRequest
+	0,  // 17: tako.v1.AgentService.CheckMaintenanceBypass:input_type -> tako.v1.MaintenanceBypassRequest
+	13, // 18: tako.v1.AgentService.StreamTasks:input_type -> tako.v1.AgentTaskResult
+	4,  // 19: tako.v1.AgentService.Enroll:output_type -> tako.v1.CertificateResponse
+	4,  // 20: tako.v1.AgentService.RenewCertificate:output_type -> tako.v1.CertificateResponse
+	6,  // 21: tako.v1.AgentService.RegisterNode:output_type -> tako.v1.RegisterNodeResponse
+	11, // 22: tako.v1.AgentService.Heartbeat:output_type -> tako.v1.HeartbeatResponse
+	1,  // 23: tako.v1.AgentService.CheckMaintenanceBypass:output_type -> tako.v1.MaintenanceBypassResponse
+	12, // 24: tako.v1.AgentService.StreamTasks:output_type -> tako.v1.MasterTask
+	19, // [19:25] is the sub-list for method output_type
+	13, // [13:19] is the sub-list for method input_type
 	13, // [13:13] is the sub-list for extension type_name
 	13, // [13:13] is the sub-list for extension extendee
 	0,  // [0:13] is the sub-list for field type_name
@@ -1559,14 +1695,14 @@ func file_tako_v1_agent_proto_init() {
 	}
 	file_tako_v1_deployment_proto_init()
 	file_tako_v1_container_proto_init()
-	file_tako_v1_agent_proto_msgTypes[10].OneofWrappers = []any{
+	file_tako_v1_agent_proto_msgTypes[12].OneofWrappers = []any{
 		(*MasterTask_Deploy)(nil),
 		(*MasterTask_Exec)(nil),
 		(*MasterTask_ContainerAction)(nil),
 		(*MasterTask_ContainerLogs)(nil),
 		(*MasterTask_Terminal)(nil),
 	}
-	file_tako_v1_agent_proto_msgTypes[11].OneofWrappers = []any{
+	file_tako_v1_agent_proto_msgTypes[13].OneofWrappers = []any{
 		(*AgentTaskResult_DeployLog)(nil),
 		(*AgentTaskResult_ExecResult)(nil),
 		(*AgentTaskResult_ContainerActionResult)(nil),
@@ -1579,7 +1715,7 @@ func file_tako_v1_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tako_v1_agent_proto_rawDesc), len(file_tako_v1_agent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

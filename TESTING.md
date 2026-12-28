@@ -26,6 +26,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Nodes | Enrolling a worker again with a released version: passed on a local cluster with the code of the fix | #489 |
 | Nodes | Removing a worker with uninstall: the node and its routes are gone | |
 | Services | The volumes on the overview of a Compose service, on a cluster and with a volume of many gigabytes. Passed with a real Docker on one machine | #358 |
+| Services | From the console on a cluster, open a maintenance link on an HTTPS domain, check that visitors still get 503 and that password and Fugu checks still run, then verify expiration, revocation, ending maintenance and the audit log. Check the service actions on desktop and phone widths. | #557 |
 | Nodes | A host reboot with the current agent | |
 | Nodes | Diagnostics of a healthy node, one with a stopped container and one that is offline | #413 |
 | Nodes | An ARM64 worker, and an IPv6-only or dual-stack host | |

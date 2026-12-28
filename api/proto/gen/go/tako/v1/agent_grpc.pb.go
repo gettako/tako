@@ -19,11 +19,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AgentService_Enroll_FullMethodName           = "/tako.v1.AgentService/Enroll"
-	AgentService_RenewCertificate_FullMethodName = "/tako.v1.AgentService/RenewCertificate"
-	AgentService_RegisterNode_FullMethodName     = "/tako.v1.AgentService/RegisterNode"
-	AgentService_Heartbeat_FullMethodName        = "/tako.v1.AgentService/Heartbeat"
-	AgentService_StreamTasks_FullMethodName      = "/tako.v1.AgentService/StreamTasks"
+	AgentService_Enroll_FullMethodName                 = "/tako.v1.AgentService/Enroll"
+	AgentService_RenewCertificate_FullMethodName       = "/tako.v1.AgentService/RenewCertificate"
+	AgentService_RegisterNode_FullMethodName           = "/tako.v1.AgentService/RegisterNode"
+	AgentService_Heartbeat_FullMethodName              = "/tako.v1.AgentService/Heartbeat"
+	AgentService_CheckMaintenanceBypass_FullMethodName = "/tako.v1.AgentService/CheckMaintenanceBypass"
+	AgentService_StreamTasks_FullMethodName            = "/tako.v1.AgentService/StreamTasks"
 )
 
 // AgentServiceClient is the client API for AgentService service.
@@ -36,6 +37,7 @@ type AgentServiceClient interface {
 	RenewCertificate(ctx context.Context, in *RenewCertificateRequest, opts ...grpc.CallOption) (*CertificateResponse, error)
 	RegisterNode(ctx context.Context, in *RegisterNodeRequest, opts ...grpc.CallOption) (*RegisterNodeResponse, error)
 	Heartbeat(ctx context.Context, in *HeartbeatRequest, opts ...grpc.CallOption) (*HeartbeatResponse, error)
+	CheckMaintenanceBypass(ctx context.Context, in *MaintenanceBypassRequest, opts ...grpc.CallOption) (*MaintenanceBypassResponse, error)
 	StreamTasks(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[AgentTaskResult, MasterTask], error)
 }
 
@@ -87,6 +89,16 @@ func (c *agentServiceClient) Heartbeat(ctx context.Context, in *HeartbeatRequest
 	return out, nil
 }
 
+func (c *agentServiceClient) CheckMaintenanceBypass(ctx context.Context, in *MaintenanceBypassRequest, opts ...grpc.CallOption) (*MaintenanceBypassResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MaintenanceBypassResponse)
+	err := c.cc.Invoke(ctx, AgentService_CheckMaintenanceBypass_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *agentServiceClient) StreamTasks(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[AgentTaskResult, MasterTask], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &AgentService_ServiceDesc.Streams[0], AgentService_StreamTasks_FullMethodName, cOpts...)
@@ -110,6 +122,7 @@ type AgentServiceServer interface {
 	RenewCertificate(context.Context, *RenewCertificateRequest) (*CertificateResponse, error)
 	RegisterNode(context.Context, *RegisterNodeRequest) (*RegisterNodeResponse, error)
 	Heartbeat(context.Context, *HeartbeatRequest) (*HeartbeatResponse, error)
+	CheckMaintenanceBypass(context.Context, *MaintenanceBypassRequest) (*MaintenanceBypassResponse, error)
 	StreamTasks(grpc.BidiStreamingServer[AgentTaskResult, MasterTask]) error
 	mustEmbedUnimplementedAgentServiceServer()
 }
@@ -132,6 +145,9 @@ func (UnimplementedAgentServiceServer) RegisterNode(context.Context, *RegisterNo
 }
 func (UnimplementedAgentServiceServer) Heartbeat(context.Context, *HeartbeatRequest) (*HeartbeatResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Heartbeat not implemented")
+}
+func (UnimplementedAgentServiceServer) CheckMaintenanceBypass(context.Context, *MaintenanceBypassRequest) (*MaintenanceBypassResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CheckMaintenanceBypass not implemented")
 }
 func (UnimplementedAgentServiceServer) StreamTasks(grpc.BidiStreamingServer[AgentTaskResult, MasterTask]) error {
 	return status.Error(codes.Unimplemented, "method StreamTasks not implemented")
@@ -229,6 +245,24 @@ func _AgentService_Heartbeat_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AgentService_CheckMaintenanceBypass_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MaintenanceBypassRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServiceServer).CheckMaintenanceBypass(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentService_CheckMaintenanceBypass_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServiceServer).CheckMaintenanceBypass(ctx, req.(*MaintenanceBypassRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AgentService_StreamTasks_Handler(srv interface{}, stream grpc.ServerStream) error {
 	return srv.(AgentServiceServer).StreamTasks(&grpc.GenericServerStream[AgentTaskResult, MasterTask]{ServerStream: stream})
 }
@@ -258,6 +292,10 @@ var AgentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Heartbeat",
 			Handler:    _AgentService_Heartbeat_Handler,
+		},
+		{
+			MethodName: "CheckMaintenanceBypass",
+			Handler:    _AgentService_CheckMaintenanceBypass_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

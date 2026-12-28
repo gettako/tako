@@ -2316,6 +2316,98 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '502':
           description: The node did not apply it, and the service keeps its previous state.
+  /api/v1/services/{id}/maintenance-bypasses:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List active maintenance links
+      description: Admin only. The response omits the link credentials.
+      operationId: listMaintenanceBypasses
+      tags:
+      - Services
+      responses:
+        '200':
+          description: Active maintenance links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MaintenanceBypass'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    post:
+      summary: Create a maintenance link
+      description: Admin only. Returns the signed link once. It expires six hours after creation.
+      operationId: createMaintenanceBypass
+      tags:
+      - Services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - domainId
+              properties:
+                domainId:
+                  type: string
+                  description: An HTTPS domain attached to the service.
+      responses:
+        '201':
+          description: Created link with a one-time view of its URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceBypass'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: The service is not running in maintenance with that HTTPS domain.
+        '502':
+          description: The master or node could not set up the link.
+  /api/v1/services/{id}/maintenance-bypasses/{linkId}:
+    delete:
+      summary: Revoke a maintenance link
+      description: Admin only. A cookie already issued from the link also stops working.
+      operationId: revokeMaintenanceBypass
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: linkId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Revoked
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/move-preview:
     get:
       summary: Preview moving a service to another project
@@ -9787,6 +9879,24 @@ components:
         completedAt:
           type: string
           format: date-time
+    MaintenanceBypass:
+      type: object
+      required:
+      - id
+      - domain
+      - expiresAt
+      properties:
+        id:
+          type: string
+        domain:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        url:
+          type: string
+          format: uri
+          description: Included only on creation. This URL contains a credential.
     ServiceRestoreTarget:
       type: object
       required:

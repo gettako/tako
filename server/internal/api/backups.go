@@ -542,9 +542,8 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		return nil, fmt.Errorf("failed to keep the nodes: %w", err)
 	}
 
-	// Children before their parents, for the foreign keys. Enrollment tokens are cleared and stay out:
-	// one that was spent after the snapshot would work again.
-	cleared := append(slices.Clone(restoredTables), "enrollment_tokens")
+	// Children before parents. A snapshot must not bring back spent or revoked access.
+	cleared := append(slices.Clone(restoredTables), "enrollment_tokens", "maintenance_bypass_links")
 	slices.Reverse(cleared)
 	for _, table := range cleared {
 		if !sqliteTableExists(ctx, tx, "main", table) {
@@ -875,6 +874,9 @@ func scrubSnapshotDB(ctx context.Context, dbPath string) error {
 	// A token that is unused here may be spent by the time the snapshot is restored.
 	if _, err := snapDB.ExecContext(ctx, "DELETE FROM enrollment_tokens"); err != nil {
 		return fmt.Errorf("delete enrollment tokens: %w", err)
+	}
+	if _, err := snapDB.ExecContext(ctx, "DELETE FROM maintenance_bypass_links"); err != nil {
+		return fmt.Errorf("delete maintenance links: %w", err)
 	}
 
 	// Scrub any nested secret fields inside remaining cluster_settings JSON blobs (e.g. domain_settings, platform_settings).
