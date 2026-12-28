@@ -13,9 +13,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { LoadError } from "@/components/ui/load-error"
-import { useFuguRepeats } from "@/hooks/use-fugu"
+import { usePlatformData } from "@/context/platform-data-context"
+import { useForgetFuguAddress, useFuguRepeats } from "@/hooks/use-fugu"
 import { formatDateTime } from "@/lib/adapters"
 import { copyToClipboard } from "@/lib/clipboard"
+import { confirmAction } from "@/lib/confirm"
+import { failureMessage } from "@/lib/failure"
 import {
   describeFuguAction,
   describeRule,
@@ -23,6 +26,7 @@ import {
   fuguReport,
   readableUrl,
 } from "@/lib/fugu"
+import { isAdminRole } from "@/lib/roles"
 import type { FuguEvent, FuguEventFilters } from "@/services/fugu.service"
 
 /** All that is known about a caught request, and about each of its repeats. */
@@ -57,6 +61,34 @@ export function InspectEventDialog({
       if (isError) return
     }
     setIndex(index + 1)
+  }
+  const { currentUser } = usePlatformData()
+  const forget = useForgetFuguAddress()
+  const handleForget = async () => {
+    const address = event.clientIp
+    let confirmed = await confirmAction({
+      title: `Delete all from ${address}?`,
+      description:
+        "Deletes the caught requests of this address from all services, and the alerts of CrowdSec about it on the nodes. This cannot be undone. A ban goes on until it ends.",
+      label: "Delete",
+      destructive: true,
+    })
+    while (confirmed) {
+      let left
+      try {
+        left = (await forget.mutateAsync(address)).failed
+      } catch {
+        return // shown in the dialog
+      }
+      onClose()
+      if (left.length === 0) return
+      // This dialog is gone with the requests, so the page asks.
+      confirmed = await confirmAction({
+        title: "CrowdSec still has alerts of this address",
+        description: `The caught requests are deleted. The alerts end by themselves within 7 days. Not deleted on ${left.map(({ node, error }) => `${node} (${error})`).join(", ")}.`,
+        label: "Try again",
+      })
+    }
   }
   const url = eventUrl(event)
   const readable = readableUrl(url)
@@ -161,7 +193,24 @@ export function InspectEventDialog({
                   Show all from this address
                 </button>
               )}
+              {isAdminRole(currentUser.role) && (
+                <button
+                  type="button"
+                  className="text-destructive underline underline-offset-4 disabled:opacity-50 max-md:min-h-11"
+                  disabled={forget.isPending}
+                  onClick={() => void handleForget()}
+                >
+                  {forget.isPending
+                    ? "Deleting..."
+                    : "Delete all from this address"}
+                </button>
+              )}
             </div>
+            {forget.error && (
+              <p role="alert" className="mt-2 text-xs text-destructive">
+                {failureMessage("delete the requests", forget.error)}
+              </p>
+            )}
           </Item>
           {event.userAgent && (
             <Item label="Browser or tool">

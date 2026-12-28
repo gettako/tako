@@ -1119,12 +1119,99 @@ func (o *Orchestrator) FuguInUse(ctx context.Context) (used bool, err error) {
 	return used, err
 }
 
-// pruneFugu drops events after 14 days, or after TAKO_FUGU_EVENT_DAYS.
-func (c *RetentionCleaner) pruneFugu(ctx context.Context, now time.Time) error {
-	days := fuguEventDays
-	if n, err := strconv.Atoi(os.Getenv("TAKO_FUGU_EVENT_DAYS")); err == nil && n > 0 {
-		days = n
+const fuguEventDaysKey = "fugu_event_days"
+
+// FuguMaxEventDays is the longest that events can be kept.
+const FuguMaxEventDays = 365
+
+// fuguKeeps is the number of days that events are kept: what was set in the console, or else
+// TAKO_FUGU_EVENT_DAYS, or else 14.
+func fuguKeeps(ctx context.Context, conn *sql.DB) (int, error) {
+	var text string
+	err := conn.QueryRowContext(ctx, "SELECT value FROM cluster_settings WHERE key = ?", fuguEventDaysKey).Scan(&text)
+	if errors.Is(err, sql.ErrNoRows) {
+		text, err = os.Getenv("TAKO_FUGU_EVENT_DAYS"), nil
 	}
-	_, err := c.db.ExecContext(ctx, "DELETE FROM fugu_events WHERE at < ?", now.AddDate(0, 0, -days).UnixMilli())
+	if err != nil {
+		return 0, err
+	}
+	if days, err := strconv.Atoi(text); err == nil && days > 0 {
+		return days, nil
+	}
+	return fuguEventDays, nil
+}
+
+// FuguEventDays is the number of days that events are kept.
+func (o *Orchestrator) FuguEventDays(ctx context.Context) (int, error) { return fuguKeeps(ctx, o.db) }
+
+// SetFuguEventDays deletes what is older at once.
+func (o *Orchestrator) SetFuguEventDays(ctx context.Context, days int) error {
+	if _, err := o.Queries().SetSetting(ctx, db.SetSettingParams{Key: fuguEventDaysKey, Value: strconv.Itoa(days)}); err != nil {
+		return err
+	}
+	return NewRetentionCleaner(o.db, nil, nil).pruneFugu(ctx, time.Now())
+}
+
+func (c *RetentionCleaner) pruneFugu(ctx context.Context, now time.Time) error {
+	days, err := fuguKeeps(ctx, c.db)
+	if err != nil {
+		return err
+	}
+	_, err = c.db.ExecContext(ctx, "DELETE FROM fugu_events WHERE at < ?", now.AddDate(0, 0, -days).UnixMilli())
 	return err
+}
+
+// FuguForgotten is how the deletion of all about an address went.
+type FuguForgotten struct {
+	Events int64 `json:"events"`
+	// Failed names the nodes whose CrowdSec still has its alerts of the address.
+	Failed []FuguForgetFailure `json:"failed"`
+}
+
+type FuguForgetFailure struct {
+	Node  string `json:"node"`
+	Error string `json:"error"`
+}
+
+// ForgetFuguAddress deletes the events of an address here, and the alerts of CrowdSec on each node.
+func (o *Orchestrator) ForgetFuguAddress(ctx context.Context, address netip.Addr) (FuguForgotten, error) {
+	out := FuguForgotten{Failed: []FuguForgetFailure{}}
+	res, err := o.db.ExecContext(ctx, "DELETE FROM fugu_events WHERE client_ip = ?", address.String())
+	if err != nil {
+		return out, err
+	}
+	if out.Events, err = res.RowsAffected(); err != nil {
+		return out, err
+	}
+	rows, err := o.db.QueryContext(ctx, "SELECT n.id, n.name FROM node_fugu f JOIN nodes n ON n.id = f.node_id ORDER BY n.name")
+	if err != nil {
+		return out, err
+	}
+	defer rows.Close()
+	var mu sync.Mutex
+	var wait sync.WaitGroup
+	for rows.Next() {
+		var id, name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return out, err
+		}
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			_, err := o.DispatchContainerActionWithResult(ctx, id, "tako-fugu-crowdsec", "fugu-forget:"+address.String(), 30*time.Second)
+			if err == nil {
+				return
+			}
+			text := err.Error()
+			if strings.HasPrefix(text, "unsupported action") {
+				text = "the node's agent is too old for this, update the node first"
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			out.Failed = append(out.Failed, FuguForgetFailure{Node: name, Error: text})
+		}()
+	}
+	wait.Wait()
+	slices.SortFunc(out.Failed, func(a, b FuguForgetFailure) int { return cmp.Compare(a.Node, b.Node) })
+	return out, rows.Err()
 }
