@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -21,8 +22,10 @@ import (
 
 // NodeResponse models a cluster worker or leader node, enriched with live telemetry and connection status.
 type NodeResponse struct {
-	ID             string            `json:"id"`
-	Name           string            `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Hostname is what the agent reports. Name starts as it and an operator may change it.
+	Hostname       string            `json:"hostname,omitempty"`
 	IPAddress      string            `json:"ipAddress"`
 	PublicIP       string            `json:"publicIp,omitempty"`
 	Role           string            `json:"role"`
@@ -101,6 +104,7 @@ func mapNodeToResponseEnriched(n db.Node, servicesCount int, agentConnected bool
 	return NodeResponse{
 		ID:            n.ID,
 		Name:          n.Name,
+		Hostname:      n.Hostname,
 		IPAddress:     n.IpAddress,
 		PublicIP:      n.PublicIp,
 		Role:          n.Role,
@@ -376,6 +380,8 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	})
 }
 
+const maxNodeName = 64
+
 type UpdateNodeRequest struct {
 	Name         *string `json:"name,omitempty"`
 	IPAddress    *string `json:"ip_address,omitempty"`
@@ -404,8 +410,13 @@ func handleUpdateNode(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		}
 
 		newName := node.Name
-		if req.Name != nil && strings.TrimSpace(*req.Name) != "" {
-			newName = strings.TrimSpace(*req.Name)
+		if req.Name != nil {
+			// An empty name gives the node its hostname back.
+			newName = cmp.Or(strings.TrimSpace(*req.Name), node.Hostname, node.ID)
+			if utf8.RuneCountInString(newName) > maxNodeName {
+				RespondError(w, http.StatusBadRequest, fmt.Sprintf("a node name has at most %d characters", maxNodeName))
+				return
+			}
 		}
 
 		newIP := node.IpAddress

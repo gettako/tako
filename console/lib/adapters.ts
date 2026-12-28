@@ -216,6 +216,7 @@ export function adaptNode(node: ApiNode): ClusterNode {
   return {
     id: node.id,
     name: node.name,
+    hostname: node.hostname,
     role:
       node.role === "leader" || node.role === NODE_ROLE.MASTER
         ? NODE_ROLE.MASTER

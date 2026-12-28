@@ -65,3 +65,44 @@ func TestRegisterNodeKeepsOperatorSetName(t *testing.T) {
 		t.Fatalf("after empty name = %q", got)
 	}
 }
+
+// The hostname the agent reports is kept apart from the name, so a renamed node still shows it (#400).
+func TestRegisterNodeKeepsTheHostnameApart(t *testing.T) {
+	orch, _, cleanup := setupTestOrchestrator(t)
+	defer cleanup()
+	ctx := context.Background()
+	get := func(id string) (string, error) {
+		var name, hostname string
+		err := orch.DB().QueryRowContext(ctx, `SELECT name, hostname FROM nodes WHERE id = ?`, id).Scan(&name, &hostname)
+		return name + "|" + hostname, err
+	}
+
+	req := &takov1.RegisterNodeRequest{NodeId: "w8", Name: "w8", IpAddress: "10.0.0.8", Role: "worker"}
+	if _, err := testutil.RegisterNode(orch, ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	if got := nodeName(t, "w8", get); got != "w8|" {
+		t.Fatalf("an id is not a hostname: %q", got)
+	}
+	req.Name = "sby.example.test"
+	if _, err := testutil.RegisterNode(orch, ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := orch.DB().ExecContext(ctx, `UPDATE nodes SET name = 'UKPBJ - SBY' WHERE id = 'w8'`); err != nil {
+		t.Fatal(err)
+	}
+	req.Name = "sby2.example.test"
+	if _, err := testutil.RegisterNode(orch, ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	if got := nodeName(t, "w8", get); got != "UKPBJ - SBY|sby2.example.test" {
+		t.Fatalf("got %q, want the name kept and the hostname refreshed", got)
+	}
+	req.Name = ""
+	if _, err := testutil.RegisterNode(orch, ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	if got := nodeName(t, "w8", get); got != "UKPBJ - SBY|sby2.example.test" {
+		t.Fatalf("an empty report cleared the hostname: %q", got)
+	}
+}

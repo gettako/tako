@@ -14,6 +14,8 @@ export type NodeRole = (typeof NODE_ROLE)[keyof typeof NODE_ROLE]
 export interface ClusterNode {
   id: string
   name: string
+  /** What the agent reports; `name` starts as it and an admin may change it. */
+  hostname?: string
   role: NodeRole
   status: NodeStatus
   ipAddress: string

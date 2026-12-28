@@ -109,6 +109,7 @@ export function NodeTable({
                     <div>
                       <Link
                         href={`/nodes/${node.id}`}
+                        title={node.hostname}
                         className="font-semibold text-foreground transition-colors hover:text-primary hover:underline"
                       >
                         {node.name}

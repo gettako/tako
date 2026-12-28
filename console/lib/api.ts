@@ -56,6 +56,8 @@ export interface ApiNodeUsage {
 export interface ApiNode {
   id: string
   name: string
+  /** What the agent reports; `name` starts as it. */
+  hostname?: string
   ipAddress: string
   publicIp?: string
   role: "leader" | "worker" | string

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Enhancements and modules such as the Fugu WAF addon may be added. Tako stays focused on deployment and fleet operations: no template catalog, no ads, and no unrelated super-app features.
 
+### Added
+- **A node can have a name of its own.** **Rename** in the actions of a node sets the name the console shows instead of the hostname. The hostname stays under the name. An empty name gives the hostname back. Nothing else changes: the node keeps its id, certificate and services. (#400)
+
 ## [0.7.0] - 2026-12-28
 
 ### Fixed
