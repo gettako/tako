@@ -3,8 +3,11 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"net/netip"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -227,9 +230,10 @@ func handleListFuguHours(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
-// FuguOverview says whether there is anything of Fugu to show.
+// FuguOverview says whether there is anything of Fugu to show, and for how long its events are kept.
 type FuguOverview struct {
-	InUse bool `json:"inUse"`
+	InUse     bool `json:"inUse"`
+	EventDays int  `json:"eventDays"`
 }
 
 func handleGetFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
@@ -239,6 +243,61 @@ func handleGetFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-		RespondJSON(w, http.StatusOK, FuguOverview{InUse: used})
+		days, err := orch.FuguEventDays(r.Context())
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		RespondJSON(w, http.StatusOK, FuguOverview{InUse: used, EventDays: days})
+	}
+}
+
+func handleSetFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			EventDays int `json:"eventDays"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+		if in.EventDays < 1 || in.EventDays > orchestrator.FuguMaxEventDays {
+			RespondError(w, http.StatusBadRequest, fmt.Sprintf("eventDays must be from 1 to %d", orchestrator.FuguMaxEventDays))
+			return
+		}
+		if err := orch.SetFuguEventDays(r.Context(), in.EventDays); err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		auditFugu(r, orch, "update_fugu_event_days", "settings", "fugu", "Fugu", map[string]any{"days": in.EventDays})
+		handleGetFugu(orch)(w, r)
+	}
+}
+
+// handleForgetFuguAddress takes the address in the body, so that no access log keeps it. The audit
+// log does not name it either, or it would hold what was to be deleted.
+func handleForgetFuguAddress(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Address string `json:"address"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+		address, err := netip.ParseAddr(strings.TrimSpace(in.Address))
+		if err != nil || address.Zone() != "" {
+			RespondError(w, http.StatusBadRequest, "address must be one IP address")
+			return
+		}
+		// It goes on when the browser is closed.
+		r = r.WithContext(context.WithoutCancel(r.Context()))
+		done, err := orch.ForgetFuguAddress(r.Context(), address.Unmap())
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		auditFugu(r, orch, "delete_fugu_address", "settings", "fugu", "Fugu", map[string]any{"events": done.Events, "failedNodes": len(done.Failed)})
+		RespondJSON(w, http.StatusOK, done)
 	}
 }

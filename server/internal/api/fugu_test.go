@@ -3,10 +3,13 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"gettako.dev/tako/internal/orchestrator"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -154,5 +157,76 @@ func TestNodeFuguAPI(t *testing.T) {
 	}
 	if rec := rig.request("GET", "/nodes/none/fugu", ""); rec.Code != 404 {
 		t.Errorf("no node = %d", rec.Code)
+	}
+}
+
+func TestHowLongFuguEventsAreKept(t *testing.T) {
+	rig := newAlertRig(t)
+	now := time.Now()
+	event := func(id, ip string, age int) {
+		rig.exec(fmt.Sprintf(`INSERT INTO fugu_events (id, service_id, at, action, client_ip, method, host, path, rules) VALUES ('%s', 's', %d, 'blocked', '%s', 'GET', 'a.test', '/', '[]')`,
+			id, now.AddDate(0, 0, -age).UnixMilli(), ip))
+	}
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, type, image, status) VALUES ('s', 'p', 'n1', 'web', 'web', 'image', 'nginx:1', 'healthy')`)
+	event("new", "192.0.2.1", 1)
+	event("old", "192.0.2.1", 5)
+	event("other", "192.0.2.2", 1)
+	count := func() (n int) {
+		if err := rig.orch.DB().QueryRow(`SELECT COUNT(*) FROM fugu_events`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	keeps := func(want string) {
+		t.Helper()
+		if rec := rig.request("GET", "/fugu", ""); !strings.Contains(rec.Body.String(), `"eventDays":`+want+`}`) {
+			t.Errorf("%s, want %s", rec.Body, want)
+		}
+	}
+	keeps("14")
+	t.Setenv("TAKO_FUGU_EVENT_DAYS", "30")
+	keeps("30")
+	for _, bad := range []string{`{"eventDays":0}`, `{"eventDays":366}`, `{`} {
+		if rec := rig.request("PUT", "/fugu", bad); rec.Code != 400 {
+			t.Errorf("%s = %d", bad, rec.Code)
+		}
+	}
+	if rec := rig.request("PUT", "/fugu", `{"eventDays":3}`); rec.Code != 200 || count() != 2 {
+		t.Fatalf("%d %s, %d events", rec.Code, rec.Body, count())
+	}
+	keeps("3") // before the variable
+
+	// The node cannot be asked, and that is said.
+	rig.exec(`INSERT INTO node_fugu (node_id) VALUES ('n1')`)
+	for _, bad := range []string{`{"address":"192.0.2.0/24"}`, `{"address":"x"}`, `{}`} {
+		if rec := rig.request("POST", "/fugu/events/forget", bad); rec.Code != 400 || count() != 2 {
+			t.Errorf("%s = %d", bad, rec.Code)
+		}
+	}
+	rec := rig.request("POST", "/fugu/events/forget", `{"address":"::ffff:192.0.2.1"}`)
+	var done orchestrator.FuguForgotten
+	if err := json.Unmarshal(rec.Body.Bytes(), &done); err != nil || rec.Code != 200 || done.Events != 1 || len(done.Failed) != 1 || done.Failed[0].Error == "" || count() != 1 {
+		t.Errorf("%d %s", rec.Code, rec.Body)
+	}
+
+	tasks := make(chan *takov1.MasterTask, 1)
+	session := rig.orch.RegisterAgentSession("n1", tasks)
+	t.Cleanup(func() { rig.orch.UnregisterAgentSession("n1") })
+	go func() {
+		for task := range tasks {
+			if action := task.GetContainerAction(); action != nil {
+				session.HandleResult(&takov1.AgentTaskResult{TaskId: task.GetTaskId(), Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: action.GetAction() == "fugu-forget:192.0.2.1", Message: action.GetAction()},
+				}})
+			}
+		}
+	}()
+	if rec := rig.request("POST", "/fugu/events/forget", `{"address":"192.0.2.1"}`); rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != `{"events":0,"failed":[]}` {
+		t.Errorf("%d %s", rec.Code, rec.Body)
+	}
+	var audited, named int
+	if err := rig.orch.DB().QueryRow(`SELECT COUNT(*), COALESCE(SUM(metadata LIKE '%192.0.2%'), 0) FROM audit_logs WHERE action = 'delete_fugu_address'`).Scan(&audited, &named); err != nil || audited != 2 || named != 0 {
+		t.Errorf("audited %d times, %d with the address, %v", audited, named, err)
 	}
 }

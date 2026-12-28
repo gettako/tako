@@ -12,6 +12,7 @@ import {
 import { withoutRules } from "@/lib/fugu"
 import {
   FUGU_EVENTS_PAGE,
+  forgetFuguAddress,
   getFugu,
   getFuguEvents,
   getFuguHours,
@@ -21,6 +22,7 @@ import {
   installNodeFugu,
   removeNodeFugu,
   saveServiceFugu,
+  setFuguEventDays,
   type FuguEventFilters,
   type FuguNode,
   type FuguSettings,
@@ -28,6 +30,7 @@ import {
 
 const fuguKeys = {
   all: ["fugu"] as const,
+  overview: () => [...fuguKeys.all, "inUse"] as const,
   node: (id: string) => [...fuguKeys.all, "node", id] as const,
   service: (id: string) => [...fuguKeys.all, "service", id] as const,
   events: (filters: FuguEventFilters) =>
@@ -42,14 +45,31 @@ const pollInterval = (node?: FuguNode) => {
   return node?.installed && !node.error && !node.usage.fugu ? 5_000 : 30_000
 }
 
-/** False until the server says otherwise. */
-export function useFuguInUse(): boolean {
-  const { data } = useQuery({
-    queryKey: [...fuguKeys.all, "inUse"],
+export function useFugu() {
+  return useQuery({
+    queryKey: fuguKeys.overview(),
     queryFn: getFugu,
     staleTime: 60_000,
   })
-  return data?.inUse ?? false
+}
+
+/** False until the server says otherwise. */
+export const useFuguInUse = (): boolean => useFugu().data?.inUse ?? false
+
+export function useSetFuguEventDays() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: setFuguEventDays,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: fuguKeys.all }),
+  })
+}
+
+export function useForgetFuguAddress() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: forgetFuguAddress,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: fuguKeys.all }),
+  })
 }
 
 export function useNodeFugu(nodeId: string) {

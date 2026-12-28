@@ -53,6 +53,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Fugu | The figures of Fugu on the node page right after an installation. They said "Unknown" for up to 30 seconds (2026-12-27, `nightly+2169abc`); fixed after it, partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
 | Fugu | The full address of an attack, and Inspect | |
 | Fugu | The warning about published ports, with an app and a Compose service whose ports answer from outside | #541 |
+| Fugu | Deleting all from one address, with a real alert of CrowdSec and one node offline. The command of CrowdSec v1.8.3 passed in a container by itself | #548 |
 | Fugu | The levels of health: stop the CrowdSec container on a node, with and without visitors, and start it again | #532 |
 | Pages | The pages for visitors on a cluster: unknown domain, first deployment, stopped, maintenance, cancelled password, and the new pages of Fugu. They passed with a real Traefik on one machine; partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
 | Fugu | Changing settings with real visitors, on a worker with 1 vCPU and 2 GB while two CrowdSec run, and with a service that refuses unchecked requests. Passed on a virtual machine with test requests | #523 |

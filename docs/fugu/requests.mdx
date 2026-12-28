@@ -113,8 +113,24 @@ be skipped. See [Limitations](/fugu/limitations#honest-requests-it-refuses).
 
 This is personal data: an address, and a path and query that can contain a name
 or an email address, also of an honest visitor who was stopped by mistake. The
-master deletes it after 14 days. You can change the number of days, see
-[Reference](/fugu/reference).
+master deletes it after 14 days. An admin can change the number of days below
+the list on the **Fugu WAF** page.
 
 CrowdSec keeps alerts of its own on the node for 7 days. Those hold the whole
 query and the text that matched.
+
+### Delete all about one address
+
+When a visitor asks for it, open **Inspect** at one of their requests and choose
+**Delete all from this address**. It deletes:
+
+- the caught requests of that address, from all services
+- the alerts of CrowdSec for it, on every node with Fugu
+
+A node that is offline keeps its alerts, and the console says so. Repeat it when
+the node is back, or wait the 7 days. The audit log notes the deletion without
+the address.
+
+It does not reach the access log of Traefik, the log files of the container
+`tako-fugu` on the node (30 MB at most), or cluster snapshots you made before. A
+ban goes on until it ends.

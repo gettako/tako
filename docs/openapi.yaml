@@ -2478,7 +2478,7 @@ paths:
   /api/v1/fugu:
     get:
       summary: Get whether Fugu is in use
-      description: Experimental. True while a node has Fugu or events of one are left.
+      description: Experimental. Whether a node has Fugu or events of one are left, and for how many days events are kept.
       operationId: getFugu
       tags:
       - Services
@@ -2491,6 +2491,70 @@ paths:
                 $ref: '#/components/schemas/FuguOverview'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+    put:
+      summary: Set how long the events of Fugu are kept
+      description: Experimental. Older events are deleted at once. Goes before `TAKO_FUGU_EVENT_DAYS`. Admin only.
+      operationId: setFugu
+      tags:
+      - Services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - eventDays
+              properties:
+                eventDays:
+                  type: integer
+                  minimum: 1
+                  maximum: 365
+      responses:
+        '200':
+          description: The new state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguOverview'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+  /api/v1/fugu/events/forget:
+    post:
+      summary: Delete what is known about an address
+      description: Experimental. Deletes the events of one address from all services, and the alerts of CrowdSec for it on each node with Fugu. The audit log says that it happened, without the address. Can be repeated for nodes that failed. Admin only.
+      operationId: forgetFuguAddress
+      tags:
+      - Services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - address
+              properties:
+                address:
+                  type: string
+                  description: One IPv4 or IPv6 address.
+      responses:
+        '200':
+          description: The events are deleted. `failed` names the nodes where the alerts of CrowdSec are not.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuguForgotten'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
   /api/v1/fugu/events:
     get:
       summary: List what Fugu found in the requests of all services
@@ -8055,13 +8119,40 @@ components:
           type: string
           format: date-time
           description: When the schedule was last set or turned on or off. Set by the server, like the last backup.
+    FuguForgotten:
+      type: object
+      required:
+      - events
+      - failed
+      properties:
+        events:
+          type: integer
+          format: int64
+          description: The number of deleted events.
+        failed:
+          type: array
+          description: The nodes where CrowdSec keeps its alerts of the address, at most 7 days.
+          items:
+            type: object
+            required:
+            - node
+            - error
+            properties:
+              node:
+                type: string
+              error:
+                type: string
     FuguOverview:
       type: object
       required:
       - inUse
+      - eventDays
       properties:
         inUse:
           type: boolean
+        eventDays:
+          type: integer
+          description: The number of days that events are kept.
     TakoPro:
       type: object
       required:

@@ -14,7 +14,7 @@ Add these to `/opt/tako/.env` on the master and restart it.
 
 | Variable                       | Default | Meaning                                                                            |
 | :----------------------------- | :------ | :--------------------------------------------------------------------------------- |
-| `TAKO_FUGU_EVENT_DAYS`         | `14`    | Days the master keeps caught requests                                              |
+| `TAKO_FUGU_EVENT_DAYS`         | `14`    | Days the master keeps caught requests, until you set it in the console             |
 | `TAKO_FUGU_TRUSTED_PROXIES`    |         | Networks of a CDN or proxy in front of Traefik, separated by commas                |
 
 The master keeps 100,000 caught requests at most, and 20,000 for each service.

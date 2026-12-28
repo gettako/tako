@@ -45,6 +45,8 @@ const MESSAGES: [method: string, path: RegExp, message: string][] = [
   ["POST", /^\/nodes\/[^/]+\/prune$/, "Docker cache pruned"],
   ["POST", /^\/nodes\/[^/]+\/fugu$/, "Fugu installation started"],
   ["DELETE", /^\/nodes\/[^/]+\/fugu$/, "Fugu uninstalled"],
+  ["PUT", /^\/fugu$/, "Retention saved"],
+  ["POST", /^\/fugu\/events\/forget$/, "Caught requests deleted"],
   ["PUT", /^\/fugu\/pro\/api\/licence$/, "Licence saved"],
   ["PUT", /^\/fugu\/pro\/api\/settings$/, "Tako Pro settings saved"],
   ["POST", /^\/fugu\/pro\/api\/list$/, "Licence list updated"],
