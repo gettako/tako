@@ -1071,6 +1071,20 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
+		if action == docker.DiagnosticsAction {
+			readCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+			resBytes, _ := json.Marshal(d.dockerCli.Diagnose(readCtx))
+			cancel()
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: true, Message: string(resBytes)},
+				},
+			})
+			return
+		}
+
 		if action == docker.ComposeVolumesAction {
 			actResp := &takov1.ContainerActionResponse{}
 			listCtx, cancel := context.WithTimeout(ctx, 25*time.Second)

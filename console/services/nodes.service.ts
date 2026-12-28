@@ -127,6 +127,11 @@ export async function setDeployLimits(
   return apiPut<DeployLimits>(`/nodes/${id}/deploy-limits`, limits)
 }
 
+/** A Markdown report about the node. */
+export async function getNodeReport(id: string): Promise<string> {
+  return (await apiGet<{ report: string }>(`/nodes/${id}/diagnostics`)).report
+}
+
 export interface PruneNodeDiskResult {
   spaceReclaimedBytes: number
   imagesDeleted: number

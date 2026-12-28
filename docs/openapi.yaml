@@ -1143,6 +1143,32 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/nodes/{id}/diagnostics:
+    get:
+      summary: Get a report about a node
+      description: The state of a node as Markdown, to paste into an issue. It has the versions, the connection of the agent, disk, memory, Docker, the containers of Tako, certificates, and whether the node reaches the registries and GitHub. It has no environment variables, secrets or logs, and changes nothing on the node. Admin only.
+      operationId: getNodeDiagnostics
+      tags:
+      - Nodes
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The report, also when the node is offline
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeDiagnostics'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/nodes/{id}/deploy-limits:
     get:
       summary: Get what a node needs free for a deployment
@@ -8176,6 +8202,14 @@ components:
           type: string
           format: date-time
           description: When the schedule was last set or turned on or off. Set by the server, like the last backup.
+    NodeDiagnostics:
+      type: object
+      required:
+      - report
+      properties:
+        report:
+          type: string
+          description: Markdown.
     DeployLimits:
       type: object
       required:

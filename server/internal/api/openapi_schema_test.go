@@ -49,6 +49,7 @@ var specResponses = map[string]any{
 	"FuguHour":                  orchestrator.FuguHour{},
 	"FuguBanned":                orchestrator.FuguBanned{},
 	"FuguNode":                  orchestrator.FuguNode{},
+	"NodeDiagnostics":           NodeDiagnostics{},
 	"DeployLimits":              orchestrator.DeployLimits{},
 	"FuguForgotten":             orchestrator.FuguForgotten{},
 	"FuguOverview":              FuguOverview{},

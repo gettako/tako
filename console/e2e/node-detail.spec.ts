@@ -144,6 +144,7 @@ test.describe("Node detail page", () => {
     await expect(page.getByRole("menuitem")).toHaveText([
       "Rename",
       "Deploy limits",
+      "Diagnostics",
       "Drain node",
       "Update agent",
     ])
@@ -161,6 +162,7 @@ test.describe("Node detail page", () => {
     await expect(page.getByRole("menuitem")).toHaveText([
       "Rename",
       "Deploy limits",
+      "Diagnostics",
       "Drain node",
       "Update agent",
       "Remove Node",
