@@ -86,7 +86,7 @@ The API or the browser tests passed; the console was not used against a cluster.
 | What | Issue |
 |---|---|
 | The console on a real phone: bottom bar, filters, dialogs, terminal and forms | #487 |
-| A new GitHub App from the browser: installed, configured, and a push that deploys | #399, #81 |
+| A new GitHub App from the browser: a push that deploys | #81 |
 | Removing the GitHub App from one of several accounts | #447 |
 | Two-factor sign-in with a real authenticator app, and with a wrong code | |
 | Sign-in with a passkey and with an invite over HTTPS, and removing a passkey | #417, #144 |
