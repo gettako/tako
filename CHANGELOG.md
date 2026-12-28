@@ -12,6 +12,8 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 ### Added
 - **A node can have a name of its own.** **Rename** in the actions of a node sets the name the console shows instead of the hostname. The hostname stays under the name. An empty name gives the hostname back. Nothing else changes: the node keeps its id, certificate and services. (#400)
 - **Validate in the Compose and Traefik editors.** It names the first mistake in the YAML and its line, without saving. A save that fails shows the same message in the same place, and a Compose file with a mistake now names its line too. (#481)
+- **Turn the Traefik access log off.** **Settings → Overview → Traefik access log** turns it on or off on every node. It changes only the `accessLog` key of `traefik.yml` and restarts Traefik one node after the other, after a warning; a node that is offline gets it when it connects. With the log off, the Live page says so. A cluster where nobody chose keeps the log it has. (#393)
+- **`traefik.yml` of a worker can be changed in the console**, like the master's, and **Restart Traefik** applies it. The restart checks that Traefik keeps running and shows the last lines of its log when it does not. The editor warns that a mistake in `traefik.yml` takes the sites of the node offline. Workers need the agent of this release.
 
 ## [0.7.0] - 2026-12-28
 

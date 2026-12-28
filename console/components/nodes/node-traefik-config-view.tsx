@@ -13,6 +13,7 @@ import {
   FolderOpenIcon,
   HardDrivesIcon,
   PlusIcon,
+  PowerIcon,
   TrashIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react"
@@ -34,6 +35,7 @@ import {
   useNodeTraefikFile,
   useNodeTraefikFiles,
   useNodeTraefikVersion,
+  useReloadNodeTraefik,
   useSaveNodeTraefikFile,
   useUpgradeNodeTraefik,
 } from "@/hooks/use-domain"
@@ -136,6 +138,33 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
   const [upgradeSuccess, setUpgradeSuccess] = React.useState(false)
   const [upgradeConfirmOpen, setUpgradeConfirmOpen] = React.useState(false)
 
+  // traefik.yml is read when Traefik starts, so a save waits for a restart.
+  const reloadMutation = useReloadNodeTraefik(node.id)
+  const [savedStatic, setSavedStatic] = React.useState(false)
+  const [reloaded, setReloaded] = React.useState(false)
+  const handleReload = async () => {
+    const ok = await confirmAction({
+      title: `Restart Traefik on ${node.name}?`,
+      description:
+        "Traefik reads traefik.yml again. Sites on this node are unreachable for a few seconds. With a mistake in traefik.yml, Traefik does not come back and they stay offline until it is fixed.",
+      label: "Restart Traefik",
+      destructive: true,
+    })
+    if (!ok) return
+    setErrorMessage(null)
+    setReloaded(false)
+    try {
+      await reloadMutation.mutateAsync()
+      setSavedStatic(false)
+      setReloaded(true)
+      setTimeout(() => setReloaded(false), 5000)
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Traefik could not be restarted"
+      )
+    }
+  }
+
   // Dynamic directory collapse toggle
   const [isDynamicOpen, setIsDynamicOpen] = React.useState(true)
 
@@ -189,6 +218,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
         return
       }
       await saveFileMutation.mutateAsync({ fileName, content })
+      if (fileName === "traefik.yml") setSavedStatic(true)
       setEdits((now) =>
         now?.fileName === fileName && now.content !== content
           ? { ...now, base: content }
@@ -275,9 +305,8 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Manage static entrypoints and live dynamic routing configurations
-            deployed on this node. Traefik watches the dynamic directory and
-            applies saved changes on its own.
+            Traefik applies a saved dynamic file on its own, and reads
+            traefik.yml when it restarts.
           </p>
         </div>
 
@@ -294,6 +323,33 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
               className={cn("size-3.5", isFetchingList && "animate-spin")}
             />
             <span>Refresh</span>
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void handleReload()}
+            disabled={reloadMutation.isPending || !node.agentConnected}
+            title={
+              !node.agentConnected
+                ? "The agent on this node is not connected"
+                : "Restart Traefik so it reads traefik.yml again"
+            }
+          >
+            {reloadMutation.isPending ? (
+              <ArrowsClockwiseIcon className="size-3.5 animate-spin text-primary" />
+            ) : reloaded ? (
+              <CheckIcon className="size-3.5 text-emerald-500" />
+            ) : (
+              <PowerIcon className="size-3.5" />
+            )}
+            <span>
+              {reloadMutation.isPending
+                ? "Restarting..."
+                : reloaded
+                  ? "Traefik restarted"
+                  : "Restart Traefik"}
+            </span>
           </Button>
 
           <Button
@@ -353,6 +409,13 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
           <WarningCircleIcon className="size-4 shrink-0" />
           <span>{shownError}</span>
         </div>
+      )}
+
+      {savedStatic && !shownError && (
+        <output className="flex items-center gap-2 border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-400">
+          <WarningCircleIcon className="size-4 shrink-0" />
+          <span>traefik.yml is saved. Traefik reads it when it restarts.</span>
+        </output>
       )}
 
       {/* Main Two-Column File Manager + Editor View */}
@@ -516,6 +579,13 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
                   </>
                 )}
               </div>
+              {selectedFileName === "traefik.yml" && (
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+                  <WarningCircleIcon className="size-3.5 shrink-0" />A mistake
+                  here stops Traefik on this node, and every site on it is
+                  offline until it is fixed.
+                </p>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
