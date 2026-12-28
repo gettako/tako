@@ -604,6 +604,7 @@ export function adaptService(service: ApiService): ProjectService {
     portMappings: fromApiPortMappings(service),
     containerPort: ports[0],
     publishToHost: service.publishToHost,
+    openPorts: service.openPorts,
     envVars: (service.envVars || []).map((item) => ({
       key: item.key,
       value: item.value,

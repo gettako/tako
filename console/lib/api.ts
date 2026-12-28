@@ -243,6 +243,7 @@ export interface ApiService {
   portMappings?: ApiServicePortMapping[]
   domains: string[]
   domainDetails?: ApiDomain[]
+  openPorts?: string[]
   publishToHost: boolean
   autoRollbackEnabled: boolean
   replicas: number

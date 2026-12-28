@@ -271,24 +271,26 @@ type ServiceResponse struct {
 	TagPattern               string                            `json:"tagPattern"`
 	Domains                  []string                          `json:"domains"`
 	DomainDetails            []ServiceDomainResponse           `json:"domainDetails,omitempty"`
-	PublishToHost            bool                              `json:"publishToHost"`
-	AutoRollbackEnabled      bool                              `json:"autoRollbackEnabled"`
-	Replicas                 int64                             `json:"replicas"`
-	Limits                   ServiceLimitsResponse             `json:"limits"`
-	Usage                    *ServiceUsageResponse             `json:"usage,omitempty"`
-	AutoScaling              *ServiceAutoScalingResponse       `json:"autoScaling,omitempty"`
-	EnvVars                  []ServiceEnvVarResponse           `json:"envVars,omitempty"`
-	LastDeployment           *DeploymentResponse               `json:"lastDeployment,omitempty"`
-	MaintenanceMode          bool                              `json:"maintenanceMode"`
-	HealthCheckPath          string                            `json:"healthCheckPath,omitempty"`
-	HealthCheckPort          int32                             `json:"healthCheckPort,omitempty"`
-	HealthCheckInterval      int32                             `json:"healthCheckInterval,omitempty"`
-	HealthCheckTimeout       int32                             `json:"healthCheckTimeout,omitempty"`
-	HealthCheckRetries       int32                             `json:"healthCheckRetries,omitempty"`
-	HealthCheckInitialDelay  int32                             `json:"healthCheckInitialDelay,omitempty"`
-	RegistryID               string                            `json:"registryId,omitempty"`
-	CreatedAt                string                            `json:"createdAt"`
-	UpdatedAt                string                            `json:"updatedAt"`
+	// OpenPorts are the ports of the node that reach the service without Traefik.
+	OpenPorts               []string                    `json:"openPorts,omitempty"`
+	PublishToHost           bool                        `json:"publishToHost"`
+	AutoRollbackEnabled     bool                        `json:"autoRollbackEnabled"`
+	Replicas                int64                       `json:"replicas"`
+	Limits                  ServiceLimitsResponse       `json:"limits"`
+	Usage                   *ServiceUsageResponse       `json:"usage,omitempty"`
+	AutoScaling             *ServiceAutoScalingResponse `json:"autoScaling,omitempty"`
+	EnvVars                 []ServiceEnvVarResponse     `json:"envVars,omitempty"`
+	LastDeployment          *DeploymentResponse         `json:"lastDeployment,omitempty"`
+	MaintenanceMode         bool                        `json:"maintenanceMode"`
+	HealthCheckPath         string                      `json:"healthCheckPath,omitempty"`
+	HealthCheckPort         int32                       `json:"healthCheckPort,omitempty"`
+	HealthCheckInterval     int32                       `json:"healthCheckInterval,omitempty"`
+	HealthCheckTimeout      int32                       `json:"healthCheckTimeout,omitempty"`
+	HealthCheckRetries      int32                       `json:"healthCheckRetries,omitempty"`
+	HealthCheckInitialDelay int32                       `json:"healthCheckInitialDelay,omitempty"`
+	RegistryID              string                      `json:"registryId,omitempty"`
+	CreatedAt               string                      `json:"createdAt"`
+	UpdatedAt               string                      `json:"updatedAt"`
 }
 
 type ServiceEnrichment struct {
@@ -465,6 +467,11 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		}
 	}
 
+	var targets []string
+	for _, d := range details {
+		targets = append(targets, d.TargetService)
+	}
+
 	if orchestrator.IsCompose(s) {
 		// Older rows hold values that no container of the stack ever had.
 		s.CpuLimit, s.MemoryLimitMb, swapMb, s.Replicas = 0, 0, 0, 1
@@ -496,6 +503,7 @@ func mapServiceToResponse(s db.Service, domains []string, envVars []ServiceEnvVa
 		TagPattern:          s.TagPattern,
 		Domains:             domains,
 		DomainDetails:       details,
+		OpenPorts:           orchestrator.OpenPorts(s, targets),
 		PublishToHost:       s.PublishToHost != 0,
 		AutoRollbackEnabled: autoRollbackEnabled,
 		Replicas:            s.Replicas,

@@ -1298,6 +1298,7 @@ export function ServiceSettingsView({
                   serviceId={service.id}
                   domain={authDomain}
                   authUsers={domainAuthUsers(authDomain)}
+                  openPorts={service.openPorts ?? []}
                   onClose={() => setAuthDomain(null)}
                 />
               )}
@@ -1308,6 +1309,7 @@ export function ServiceSettingsView({
             <RateLimitPanel
               key={service.id}
               serviceId={service.id}
+              openPorts={service.openPorts ?? []}
               canEdit={isAdminRole(currentUser.role)}
             />
           )}

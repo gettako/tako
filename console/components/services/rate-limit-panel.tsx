@@ -2,6 +2,7 @@
 
 import * as React from "react"
 
+import { OpenPortsWarning } from "@/components/services/open-ports-warning"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,9 +18,11 @@ const MAX = 100_000
 
 export function RateLimitPanel({
   serviceId,
+  openPorts,
   canEdit,
 }: {
   serviceId: string
+  openPorts: string[]
   canEdit: boolean
 }) {
   const query = useRateLimit(serviceId)
@@ -100,6 +103,7 @@ export function RateLimitPanel({
 
       {on && (
         <>
+          <OpenPortsWarning ports={openPorts} without="this limit" />
           <div className="grid max-w-md grid-cols-2 gap-4">
             <NumberField
               label="Requests per second"

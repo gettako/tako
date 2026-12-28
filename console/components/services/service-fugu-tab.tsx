@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
+import { OpenPortsWarning } from "@/components/services/open-ports-warning"
 import { SkipRuleDialog } from "@/components/services/skip-rule-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
@@ -102,6 +103,7 @@ export function ServiceFuguTab({ service }: { service: ProjectService }) {
       <SettingsPanel
         key={service.id}
         serviceId={service.id}
+        openPorts={service.openPorts ?? []}
         saved={query.data}
         canEdit={canEdit}
       />
@@ -159,7 +161,12 @@ function Choice<T extends string>({
   )
 }
 
-function SettingsPanel({ serviceId, saved, canEdit }: PanelProps) {
+function SettingsPanel({
+  serviceId,
+  openPorts,
+  saved,
+  canEdit,
+}: PanelProps & { openPorts: string[] }) {
   // Only what was touched. The rest follows the server.
   const [edits, setEdits] = React.useState<
     Partial<Omit<FuguSettings, "allow" | "exclusions">> & { allow?: string }
@@ -223,6 +230,9 @@ function SettingsPanel({ serviceId, saved, canEdit }: PanelProps) {
         <p role="alert" className="text-xs wrap-anywhere text-destructive">
           {failureMessage("save the Fugu settings", save.error)}
         </p>
+      )}
+      {next.mode !== "off" && (
+        <OpenPortsWarning ports={openPorts} without="Fugu" />
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">

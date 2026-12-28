@@ -7104,6 +7104,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Domain'
+        openPorts:
+          type: array
+          description: Ports of the node that reach the service without Traefik, so without Fugu, its rate limit and its passwords. Missing when there are none, and for a Compose file that is only in the repository.
+          items:
+            type: string
+          example: ['8080']
         publishToHost:
           type: boolean
         autoRollbackEnabled:
