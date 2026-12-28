@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"slices"
@@ -35,12 +36,44 @@ type DomainCertificate struct {
 	DaysLeft  int    `json:"daysLeft"`
 	Error     string `json:"error,omitempty"`
 	CheckedAt string `json:"checkedAt"`
+	// Reason says why there is no new certificate, and Details is what Traefik logged about it.
+	Reason  string `json:"reason,omitempty"`
+	Details string `json:"details,omitempty"`
+}
+
+// explainACME says in plain words what an error of Traefik about a certificate means.
+func explainACME(details string) string {
+	has := func(parts ...string) bool {
+		return slices.ContainsFunc(parts, func(p string) bool { return strings.Contains(details, p) })
+	}
+	switch {
+	case details == "":
+		return ""
+	case has("error:rateLimited", "too many"):
+		return "Let's Encrypt refuses more tries for now. Only waiting helps: trying again does not"
+	case has("error:caa"):
+		return "A CAA record in the DNS of the domain does not allow Let's Encrypt"
+	case has("error:rejectedIdentifier"):
+		return "Let's Encrypt gives no certificate for this name"
+	case has("error:dns", "NXDOMAIN", "no valid A records", "no such host"):
+		return "The domain has no DNS record that points to this node"
+	case has("error:unauthorized"):
+		return "Another server answered for the domain. Its DNS points elsewhere, or a proxy is in front of this node"
+	case has("error:connection", "error:tls"):
+		return "Let's Encrypt could not reach port 80 of the domain. Its DNS points elsewhere, or a firewall is in the way"
+	case has("error:invalidContact", "error:unsupportedContact"):
+		return "Let's Encrypt does not accept the email address in traefik.yml"
+	case has("cannot get ACME client", "directory", "error:serverInternal", "error:badNonce"):
+		return "Traefik could not talk to Let's Encrypt"
+	}
+	return "Let's Encrypt did not give a certificate"
 }
 
 type certificateRow struct {
 	domain, serviceID, serviceName             string
 	nodeID, ingress                            string
 	issuer, notBefore, notAfter, problem, fail string
+	reason                                     string
 	checkedAt, notified, told                  string
 }
 
@@ -69,6 +102,9 @@ func (r certificateRow) certificate(now time.Time) DomainCertificate {
 	case r.fail == "":
 		c.Status = CertValid
 	}
+	if c.Status != CertValid {
+		c.Reason, c.Details = explainACME(r.reason), r.reason
+	}
 	return c
 }
 
@@ -83,7 +119,7 @@ func (o *Orchestrator) certificateRows(ctx context.Context) ([]certificateRow, e
 	rows, err := o.db.QueryContext(ctx, `
 		SELECT d.domain, d.service_id, s.name, s.node_id, n.ingress_status,
 			COALESCE(c.issuer, ''), COALESCE(c.not_before, ''), COALESCE(c.not_after, ''),
-			COALESCE(c.problem, ''), COALESCE(c.error, ''), COALESCE(c.checked_at, ''), COALESCE(c.notified, ''), COALESCE(c.told, '')
+			COALESCE(c.problem, ''), COALESCE(c.error, ''), COALESCE(c.checked_at, ''), COALESCE(c.notified, ''), COALESCE(c.told, ''), COALESCE(c.reason, '')
 		FROM service_domains d
 		JOIN services s ON s.id = d.service_id
 		JOIN nodes n ON n.id = s.node_id
@@ -97,7 +133,7 @@ func (o *Orchestrator) certificateRows(ctx context.Context) ([]certificateRow, e
 	for rows.Next() {
 		var r certificateRow
 		if err := rows.Scan(&r.domain, &r.serviceID, &r.serviceName, &r.nodeID, &r.ingress, &r.issuer, &r.notBefore, &r.notAfter,
-			&r.problem, &r.fail, &r.checkedAt, &r.notified, &r.told); err != nil {
+			&r.problem, &r.fail, &r.checkedAt, &r.notified, &r.told, &r.reason); err != nil {
 			return nil, err
 		}
 		if IsWildcardDNSHost(r.domain) || strings.HasPrefix(r.domain, "*.") {
@@ -185,6 +221,7 @@ func (o *Orchestrator) checkNodeCertificates(ctx context.Context, nodeID string,
 		NotAfter  time.Time `json:"notAfter"`
 		Problem   string    `json:"problem"`
 		Error     string    `json:"error"`
+		Reason    string    `json:"reason"`
 	}
 	var answers []answer
 	switch {
@@ -206,18 +243,22 @@ func (o *Orchestrator) checkNodeCertificates(ctx context.Context, nodeID string,
 		if ok && a.Error == "" {
 			r.issuer, r.problem, r.fail = a.Issuer, a.Problem, ""
 			r.notBefore, r.notAfter = a.NotBefore.UTC().Format(time.RFC3339), a.NotAfter.UTC().Format(time.RFC3339)
+			// The log no longer has a reason from days ago, but it still holds.
+			if a.Reason != "" || r.certificate(time.Now()).Status == CertValid {
+				r.reason = a.Reason
+			}
 		} else if ok {
 			r.fail = a.Error
 		} else {
 			r.fail = fail
 		}
 		if _, err := o.db.ExecContext(ctx, `
-			INSERT INTO domain_certificates (domain, service_id, issuer, not_before, not_after, problem, error, checked_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+			INSERT INTO domain_certificates (domain, service_id, issuer, not_before, not_after, problem, error, checked_at, reason)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 			ON CONFLICT(domain) DO UPDATE SET service_id = excluded.service_id, issuer = excluded.issuer,
 				not_before = excluded.not_before, not_after = excluded.not_after, problem = excluded.problem,
-				error = excluded.error, checked_at = excluded.checked_at`,
-			r.domain, r.serviceID, r.issuer, r.notBefore, r.notAfter, r.problem, r.fail, checkedAt); err != nil {
+				error = excluded.error, checked_at = excluded.checked_at, reason = excluded.reason`,
+			r.domain, r.serviceID, r.issuer, r.notBefore, r.notAfter, r.problem, r.fail, checkedAt, r.reason); err != nil {
 			log.Printf("[orchestrator] certificate check of %s: %v", r.domain, err)
 		}
 	}
@@ -249,6 +290,9 @@ func (o *Orchestrator) notifyCertificates(ctx context.Context, now time.Time) {
 				told = strings.Split(r.told, ",")
 			}
 			body := fmt.Sprintf("Service: %s\nIssuer: %s\nExpires: %s\nTraefik has not renewed it.", r.serviceName, c.Issuer, c.ExpiresAt)
+			if c.Reason != "" {
+				body += "\n" + c.Reason + "."
+			}
 			took, _, err := o.SendAlert(ctx, now, title, body, func(channel string) bool { return !slices.Contains(told, channel) })
 			if err != nil {
 				log.Printf("[orchestrator] certificate alert for %s: %v", r.domain, err)
@@ -265,4 +309,50 @@ func (o *Orchestrator) notifyCertificates(ctx context.Context, now time.Time) {
 			log.Printf("[orchestrator] could not record the certificate alert for %s: %v", r.domain, err)
 		}
 	}
+}
+
+// CertificateRetry is what a new try for a certificate takes.
+type CertificateRetry struct {
+	NodeID string
+	// Renewal is for a certificate that is there. Traefik tries those again once a day, or when it
+	// starts.
+	Renewal bool
+	row     certificateRow
+}
+
+// ErrCertificateFine is for a domain whose certificate needs no new try, or that gets none.
+var ErrCertificateFine = errors.New("this domain does not wait for a certificate")
+
+// CertificateToRetry tells how to ask for the certificate of a domain again.
+func (o *Orchestrator) CertificateToRetry(ctx context.Context, serviceID, domain string) (CertificateRetry, error) {
+	rows, err := o.certificateRows(ctx)
+	if err != nil {
+		return CertificateRetry{}, err
+	}
+	for _, r := range rows {
+		if r.serviceID != serviceID || r.domain != domain {
+			continue
+		}
+		switch r.certificate(time.Now()).Status {
+		case CertValid:
+			return CertificateRetry{}, ErrCertificateFine
+		case CertExpiring, CertRenewalLate, CertExpired:
+			return CertificateRetry{NodeID: r.nodeID, Renewal: true, row: r}, nil
+		}
+		return CertificateRetry{NodeID: r.nodeID, row: r}, nil
+	}
+	return CertificateRetry{}, ErrCertificateFine
+}
+
+// certificateRetryChecks are when to look for the result of a new try.
+var certificateRetryChecks = []time.Duration{15 * time.Second, 30 * time.Second}
+
+// CheckAfterRetry reads the certificate again soon after a new try, in the background.
+func (o *Orchestrator) CheckAfterRetry(retry CertificateRetry) {
+	go func() {
+		for _, wait := range certificateRetryChecks {
+			time.Sleep(wait)
+			o.checkNodeCertificates(context.Background(), retry.NodeID, []certificateRow{retry.row})
+		}
+	}()
 }

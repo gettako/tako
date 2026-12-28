@@ -13,7 +13,7 @@ import { ComposeVolumes } from "@/components/services/compose-volumes"
 import { ServiceImageCheck } from "@/components/services/service-image-check"
 import { ServiceHealthHistory } from "@/components/services/service-health-history"
 import { ServiceMetricsChart } from "@/components/services/service-metrics-chart"
-import { CERTIFICATE_TONE_CLASS, describeCertificate } from "@/lib/certificate"
+import { CertificateStatus } from "@/components/services/certificate-status"
 import { lastExitLabel, resolveDomainContainer } from "@/lib/container"
 import {
   domainEntryPoint,
@@ -361,7 +361,6 @@ export function ServiceOverviewTab({
                 const targetContainer = resolveDomainContainer(service, dom)
                 const url = domainUrl(dom)
                 const notRouted = domainsNotRouted(targetNode)
-                const certificate = describeCertificate(dom.certificate)
 
                 return (
                   <li
@@ -395,14 +394,12 @@ export function ServiceOverviewTab({
                         {dom.targetPort}/{dom.targetProtocol ?? "tcp"}
                       </p>
                       {secure && !notRouted && (
-                        <p
-                          className={cn(
-                            "mt-1 text-xs",
-                            CERTIFICATE_TONE_CLASS[certificate.tone]
-                          )}
-                        >
-                          {certificate.text}
-                        </p>
+                        <CertificateStatus
+                          serviceId={service.id}
+                          domain={dom.domain}
+                          nodeName={targetNode?.name ?? "the node"}
+                          certificate={dom.certificate}
+                        />
                       )}
                     </div>
 

@@ -14,6 +14,11 @@ const MESSAGES: [method: string, path: RegExp, message: string][] = [
   ["POST", /^\/services\/[^/]+\/move$/, "Service moved"],
   ["POST", /^\/services\/[^/]+\/move-node$/, "Move started"],
   ["PUT", /^\/services\/[^/]+\/domains\/[^/]+\/auth$/, "Domain login saved"],
+  [
+    "POST",
+    /^\/services\/[^/]+\/domains\/[^/]+\/certificate$/,
+    "Asked for the certificate again. The result shows within a minute",
+  ],
   ["PUT", /^\/services\/[^/]+\/fugu$/, "Fugu settings saved"],
   ["POST", /^\/services\/[^/]+\/fugu\/bans$/, "Address banned"],
   ["DELETE", /^\/services\/[^/]+\/fugu\/bans\/[^/]+$/, "Ban lifted"],

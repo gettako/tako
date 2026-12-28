@@ -1653,6 +1653,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.Post("/{id}/domains/dns-check", handleCheckServiceDomainDNS(orch))
 		r.Delete("/{id}/domains/{domainId}", handleDeleteServiceDomain(orch))
 		r.With(RequireAdmin).Put("/{id}/domains/{domainId}/auth", handleSetServiceDomainAuth(orch))
+		r.With(RequireAdmin).Post("/{id}/domains/{domainId}/certificate", handleRetryDomainCertificate(orch))
 		r.Patch("/{id}/domains/{domainId}/primary", handleSetServiceDomainPrimary(orch))
 
 		// POST /api/v1/services/{id}/deploy

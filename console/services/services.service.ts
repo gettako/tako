@@ -393,6 +393,17 @@ export async function setDomainAuth(
   )
 }
 
+/** `restartTraefik` is needed for a certificate that was not renewed. */
+export const retryCertificate = (
+  serviceId: string,
+  domain: string,
+  restartTraefik: boolean
+) =>
+  apiPost<{ success: boolean }>(
+    `/services/${encodeURIComponent(serviceId)}/domains/${encodeURIComponent(domain)}/certificate`,
+    { restartTraefik }
+  )
+
 /** Every change of health in the last seven days, oldest first, and the uptime. */
 export function getHealthHistory(id: string) {
   return apiGet<{
