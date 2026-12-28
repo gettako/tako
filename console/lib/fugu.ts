@@ -246,6 +246,14 @@ export function banOptions(current: string): { id: string; label: string }[] {
   return all.map((id) => ({ id, label: describeBan(id) }))
 }
 
+/** How long an operator can ban an address, in minutes. */
+export const MANUAL_BANS: { value: string; label: string }[] = [
+  { value: "60", label: "1 hour" },
+  { value: "1440", label: "1 day" },
+  { value: "10080", label: "7 days" },
+  { value: "43200", label: "30 days" },
+]
+
 /** One address or network per line; commas and spaces also separate them. */
 export function parseAllowList(text: string): string[] {
   return [...new Set(text.split(/[\s,]+/).filter(Boolean))]

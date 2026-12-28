@@ -68,7 +68,7 @@ Updating Tako also updates Fugu, on the nodes where it is installed. After the
 agent of a node has started again, it builds the newest commit of Fugu. The
 old version keeps running until the new one is ready, and stays when the build
 fails: the reason is then in the log of `tako-agent`, and the agent tries again
-after an hour. The change to the new version ends all bans.
+after an hour. Bans hold, except one that began in the last minute.
 
 A new commit of Fugu alone changes nothing on your nodes. To get it without
 updating Tako, uninstall Fugu, keep the settings and data, and install it

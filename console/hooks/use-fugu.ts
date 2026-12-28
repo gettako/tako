@@ -12,6 +12,7 @@ import {
 import { withoutRules } from "@/lib/fugu"
 import {
   FUGU_EVENTS_PAGE,
+  banFuguAddress,
   forgetFuguAddress,
   getFugu,
   getFuguEvents,
@@ -20,6 +21,7 @@ import {
   getNodeFuguUsage,
   getServiceFugu,
   installNodeFugu,
+  liftFuguBan,
   removeNodeFugu,
   saveServiceFugu,
   setFuguEventDays,
@@ -122,6 +124,26 @@ export function useSaveServiceFugu(serviceId: string) {
       saveServiceFugu(serviceId, settings),
     onSuccess: (saved) =>
       queryClient.setQueryData(fuguKeys.service(serviceId), saved),
+  })
+}
+
+export function useBanFuguAddress(serviceId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (ban: { address: string; minutes: number }) =>
+      banFuguAddress(serviceId, ban),
+    onSuccess: (saved) =>
+      queryClient.setQueryData(fuguKeys.service(serviceId), saved),
+  })
+}
+
+export function useLiftFuguBan(serviceId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (banId: string) => liftFuguBan(serviceId, banId),
+    // It can be over already.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: fuguKeys.service(serviceId) }),
   })
 }
 

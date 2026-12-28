@@ -3012,6 +3012,83 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/fugu/bans:
+    post:
+      summary: Ban an address from a service
+      description: Experimental. Fugu refuses every request of the address, or of its `/64` network for IPv6, until the time is over. The service has to be in `block` mode. Admin only.
+      operationId: banFuguAddress
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - address
+              - minutes
+              properties:
+                address:
+                  type: string
+                  example: 203.0.113.7
+                minutes:
+                  type: integer
+                  minimum: 1
+                  maximum: 43200
+      responses:
+        '200':
+          description: The settings and bans of the service. The node gets the change in the background.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceFugu'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/fugu/bans/{ban}:
+    delete:
+      summary: Lift a ban
+      description: Experimental. Ends all bans of the same address from this service. Admin only.
+      operationId: liftFuguBan
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: ban
+        in: path
+        required: true
+        description: The id of the ban.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The settings and bans of the service. The node gets the change in the background.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceFugu'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/fugu/events:
     get:
       summary: List what Fugu found in the requests of a service
@@ -8318,16 +8395,28 @@ components:
     FuguBanned:
       type: object
       required:
+      - id
       - address
+      - since
       - until
+      - manual
       properties:
+        id:
+          type: string
+          description: The page of a banned visitor shows it.
         address:
           type: string
           description: One address, or a whole `/64` network for IPv6.
           example: 203.0.113.7
+        since:
+          type: string
+          format: date-time
         until:
           type: string
           format: date-time
+        manual:
+          type: boolean
+          description: Whether an operator banned it, and not Fugu itself.
     MountedVolume:
       type: object
       required:

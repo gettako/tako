@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -300,75 +301,161 @@ func TestAChangeIsAppliedOnceTraefikUsesIt(t *testing.T) {
 func TestTheBansOfAService(t *testing.T) {
 	r := newFuguRig(t)
 	ctx := context.Background()
-	r.install("a")
+	carry := fuguCarryAfter
+	t.Cleanup(func() { fuguCarryAfter = carry })
+	fuguCarryAfter = 20 * time.Millisecond
 	long := func(s *FuguSettings) { s.Ban = "30m" }
+	r.install("a")
 	r.set("block", long)
 	r.settle("a")
 	log := func(action, ip string, at time.Time) {
 		t.Helper()
 		line := fmt.Sprintf(`{"id":%q,"ts":%q,"action":%q,"service":"web","client_ip":%q}`, action+ip, at.Format(time.RFC3339Nano), action, ip)
-		if action == "started" {
-			line = fmt.Sprintf(`{"ts":%q,"action":"started"}`, at.Format(time.RFC3339Nano))
-		}
 		if _, err := r.orch.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: "a", FuguStatus: "running", FuguLog: [][]byte{[]byte(line)}}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	check := func(when string, want ...string) {
+	list := func() []FuguBanned {
 		t.Helper()
 		bans, err := r.orch.ServiceFuguBans(ctx, "a", "s")
 		if err != nil {
 			t.Fatal(err)
 		}
+		return bans
+	}
+	check := func(when string, want ...string) {
+		t.Helper()
 		got := []string{}
-		for _, b := range bans {
+		for _, b := range list() {
 			got = append(got, b.Address)
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("%s: %v, want %v", when, got, want)
 		}
 	}
-	// All settings and starts so far were a while ago.
-	past := func() {
-		r.exec(`UPDATE service_fugu SET bans_from = 1`)
-		r.exec(`UPDATE node_fugu SET started_at = 1`)
+	// What Fugu is told, as "address" and "-id" of a lifted one.
+	sent := func(when string, want ...string) {
+		t.Helper()
+		got := []string{}
+		if !waitFor(func() bool {
+			var p fuguPolicy
+			if err := json.Unmarshal([]byte(r.policy("a")), &p); err != nil {
+				t.Fatal(err)
+			}
+			got = got[:0]
+			for _, b := range p.Services["web"].Bans {
+				got = append(got, b.Address)
+			}
+			for _, id := range p.Services["web"].Lifted {
+				got = append(got, "-"+id)
+			}
+			return slices.Equal(got, want)
+		}) {
+			t.Errorf("%s: Fugu knows %v, want %v", when, got, want)
+		}
+		r.settle("a")
 	}
-	past()
+	r.exec(`UPDATE service_fugu SET bans_from = 1`)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	log("banned", "203.0.113.1", now.Add(-31*time.Minute))
 	check("one that is over")
 	log("banned", "203.0.113.7", now.Add(-20*time.Minute))
 	log("banned", "2001:db8::5", now.Add(-10*time.Minute))
+	log("banned", "2001:db8::5", now.Add(-10*time.Minute)) // a line may come twice
 	log("blocked", "203.0.113.9", now)
 	check("two that last", "2001:db8::/64", "203.0.113.7")
-	if bans, _ := r.orch.ServiceFuguBans(ctx, "a", "s"); len(bans) != 2 || !bans[1].Until.Equal(now.Add(10*time.Minute)) {
-		t.Errorf("they end at another time: %v", bans)
+	if bans := list(); len(bans) != 2 || !bans[1].Until.Equal(now.Add(10*time.Minute)) || !bans[1].Since.Equal(now.Add(-20*time.Minute)) || bans[1].Manual {
+		t.Errorf("they begin or end at another time: %v", bans)
 	}
+	sent("both", "2001:db8::", "203.0.113.7")
 
 	r.set("block", func(s *FuguSettings) { long(s); s.Profile = "strict" })
 	check("after another change", "2001:db8::/64", "203.0.113.7")
 	r.set("block", func(s *FuguSettings) { long(s); s.Allow = []string{"203.0.113.7"} })
 	check("one address is not checked any more", "2001:db8::/64")
-	r.set("block", func(s *FuguSettings) { s.Ban = "1h" })
-	check("after another length")
-	past()
 	r.set("block", long)
-	past()
-	check("again", "2001:db8::/64", "203.0.113.7")
+
+	// By hand.
+	ban := func(text string, length time.Duration) error {
+		_, err := r.orch.BanFuguAddress(ctx, "a", "s", netip.MustParseAddr(text), length)
+		return err
+	}
+	if err := ban("::ffff:198.51.100.1", time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	if err := ban("2001:db8::9", 2*time.Hour); err != nil { // longer than the one that goes on
+		t.Fatal(err)
+	}
+	r.orch.RequestFuguChange("a")
+	check("by hand", "2001:db8::/64", "198.51.100.1", "203.0.113.7")
+	bans := list()
+	if !bans[0].Manual || !bans[1].Manual || bans[2].Manual {
+		t.Errorf("who banned them: %+v", bans)
+	}
+	sent("all", "2001:db8::", "198.51.100.1", "2001:db8::", "203.0.113.7")
+	for _, length := range []time.Duration{0, FuguMaxBan + time.Minute} {
+		if ban("198.51.100.2", length) == nil {
+			t.Errorf("banned for %v", length)
+		}
+	}
+	t.Setenv("TAKO_FUGU_TRUSTED_PROXIES", "198.51.100.0/24")
+	if ban("198.51.100.2", time.Hour) == nil {
+		t.Error("banned a proxy")
+	}
+	t.Setenv("TAKO_FUGU_TRUSTED_PROXIES", "")
+
+	// Lifting one ends all of its address, and names the one Fugu began.
+	if ok, err := r.orch.LiftFuguBan(ctx, "s", bans[0].ID); !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if ok, err := r.orch.LiftFuguBan(ctx, "s", bans[0].ID); ok || err != nil {
+		t.Error("lifted twice", err)
+	}
+	if ok, _ := r.orch.LiftFuguBan(ctx, "other", bans[1].ID); ok {
+		t.Error("lifted through another service")
+	}
+	r.orch.RequestFuguChange("a")
+	check("after lifting", "198.51.100.1", "203.0.113.7")
+	sent("after lifting", "198.51.100.1", "203.0.113.7", "-"+bans[0].ID, "-banned2001:db8::5")
+
+	r.set("block", func(s *FuguSettings) { s.Ban = "1h" })
+	check("another length leaves those by hand", "198.51.100.1")
+	log("banned", "203.0.113.8", now.Add(-time.Minute))
+	check("a line from before the change", "198.51.100.1")
 	r.set("monitor", long)
 	check("in monitor mode")
-	r.set("block", long)
-	past()
-	log("started", "", now.Add(-15*time.Minute))
-	check("one from before Fugu started again", "2001:db8::/64")
+	if ban("198.51.100.2", time.Hour) == nil {
+		t.Error("banned in monitor mode")
+	}
+	r.settle("a")
+	if p := r.policy("a"); strings.Contains(p, "bans") || strings.Contains(p, "lifted") {
+		t.Errorf("an older Fugu refuses %s", p)
+	}
+	r.set("block", func(s *FuguSettings) { s.Allow = []string{"198.51.100.2"} })
+	check("in block mode again", "198.51.100.1")
+	if ban("198.51.100.2", time.Hour) == nil {
+		t.Error("banned an address that is never checked")
+	}
 
 	r.settle("a")
 	if err := r.orch.RemoveFugu(ctx, "a", false); err != nil {
 		t.Fatal(err)
 	}
 	check("without Fugu")
+	if ban("198.51.100.3", time.Hour) == nil {
+		t.Error("banned without Fugu")
+	}
 	r.install("a")
 	check("installed again")
+}
+
+func waitFor(ok func() bool) bool {
+	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		if ok() {
+			return true
+		}
+	}
+	return ok()
 }
 
 func TestFuguUsageIsNotThatOfAService(t *testing.T) {

@@ -131,10 +131,16 @@ func (o *Orchestrator) SetFuguSettings(ctx context.Context, serviceID string, s 
 		return err
 	}
 	// Fugu forgets the bans of a service when one of these two changes.
-	_, err = o.db.ExecContext(ctx, `INSERT INTO service_fugu (service_id, settings, bans_from) VALUES (?1, ?2, ?3)
+	now := time.Now().UnixMilli()
+	if _, err = o.db.ExecContext(ctx, `INSERT INTO service_fugu (service_id, settings, bans_from) VALUES (?1, ?2, ?3)
 		ON CONFLICT(service_id) DO UPDATE SET settings = excluded.settings, bans_from = iif(
 			settings ->> '$.mode' IS excluded.settings ->> '$.mode' AND settings ->> '$.ban' IS excluded.settings ->> '$.ban', bans_from, excluded.bans_from)`,
-		serviceID, string(raw), time.Now().UnixMilli())
+		serviceID, string(raw), now); err != nil {
+		return err
+	}
+	// The ones an operator set have nothing to do with these.
+	_, err = o.db.ExecContext(ctx, `UPDATE fugu_bans SET ended_at = ?2 WHERE service_id = ?1 AND ended_at = 0 AND manual = 0 AND until > ?2
+		AND since < (SELECT bans_from FROM service_fugu WHERE service_id = ?1)`, serviceID, now)
 	return err
 }
 
@@ -278,7 +284,7 @@ func (o *Orchestrator) FuguState(ctx context.Context, nodeID string) string {
 // InstallFugu notes that a node runs Fugu, and starts it there in the background. FuguNode tells how
 // it went.
 func (o *Orchestrator) InstallFugu(ctx context.Context, nodeID string) error {
-	res, err := o.db.ExecContext(ctx, "INSERT OR IGNORE INTO node_fugu (node_id, started_at) VALUES (?, ?)", nodeID, time.Now().UnixMilli())
+	res, err := o.db.ExecContext(ctx, "INSERT OR IGNORE INTO node_fugu (node_id) VALUES (?)", nodeID)
 	if err != nil {
 		return err
 	}
@@ -356,7 +362,10 @@ func (o *Orchestrator) forgetFugu(ctx context.Context, nodeID string, purge bool
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	statements := []string{"DELETE FROM node_fugu WHERE node_id = ?"}
+	statements := []string{
+		"DELETE FROM node_fugu WHERE node_id = ?",
+		"DELETE FROM fugu_bans WHERE service_id IN (SELECT id FROM services WHERE node_id = ?)",
+	}
 	if purge {
 		statements = append(statements,
 			"DELETE FROM service_fugu WHERE service_id IN (SELECT id FROM services WHERE node_id = ?)",
@@ -417,6 +426,9 @@ type fuguService struct {
 	Exclusions []FuguExclusion `json:"exclusions,omitempty"`
 	Ban        string          `json:"ban,omitempty"`
 	FailClosed bool            `json:"fail_closed,omitempty"`
+	// A Fugu from before these two keeps accepting the policy while there are none.
+	Bans   []fuguShutOut `json:"bans,omitempty"`
+	Lifted []string      `json:"lifted,omitempty"`
 }
 
 // fuguSync makes changes on one node follow each other.
@@ -424,6 +436,7 @@ type fuguSync struct {
 	mu      sync.Mutex
 	running atomic.Int32 // with those that wait
 	busy    atomic.Bool  // one holds mu
+	carries atomic.Bool  // new bans wait for carryFuguBans
 	removes atomic.Bool  // the last request was to remove Fugu, and it is not over
 	// queued says that a requested change waits for its turn. It reads the settings once it begins,
 	// so it covers all that were saved until then, and no other has to wait.
@@ -560,6 +573,9 @@ func (o *Orchestrator) syncFuguLocked(ctx context.Context, nodeID string, force 
 			req.Protection[slug] = s.FailClosed
 			req.Strict = req.Strict || s.Profile == "strict"
 		}
+	}
+	if err := o.addFuguBans(ctx, services, policy); err != nil {
+		return err
 	}
 	// What is stored covers the protection too, which is not in the policy.
 	content, err := json.Marshal([]any{policy, req.Protection})
@@ -842,6 +858,7 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 	}
 	defer func() { _ = tx.Rollback() }()
 	services := map[string]string{}
+	banned := false
 	for _, raw := range req.GetFuguLog() {
 		var l fuguLine
 		if json.Unmarshal(raw, &l) != nil {
@@ -861,11 +878,6 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 				return err
 			}
 		}
-		if l.Action == "started" {
-			if _, err := tx.ExecContext(ctx, "UPDATE node_fugu SET started_at = max(started_at, ?) WHERE node_id = ?", l.TS.UnixMilli(), nodeID); err != nil {
-				return err
-			}
-		}
 		if l.ID == "" || l.Service == "" {
 			continue
 		}
@@ -879,6 +891,13 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 		}
 		if service == "" {
 			continue // it was removed since
+		}
+		if l.Action == "banned" {
+			added, err := recordFuguBan(ctx, tx, service, l)
+			if err != nil {
+				return err
+			}
+			banned = banned || added
 		}
 		if len(l.Rules) == 0 {
 			l.Rules = json.RawMessage("[]")
@@ -901,7 +920,13 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 	if _, err := tx.ExecContext(ctx, "DELETE FROM fugu_events WHERE seq <= (SELECT MAX(seq) FROM fugu_events) - ?", fuguMaxEvents); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	if banned {
+		o.carryFuguBans(nodeID)
+	}
+	return nil
 }
 
 // fuguRepairAfter is how long a node with trouble is left alone between two attempts.
@@ -1157,7 +1182,11 @@ func (c *RetentionCleaner) pruneFugu(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	_, err = c.db.ExecContext(ctx, "DELETE FROM fugu_events WHERE at < ?", now.AddDate(0, 0, -days).UnixMilli())
+	if _, err := c.db.ExecContext(ctx, "DELETE FROM fugu_events WHERE at < ?", now.AddDate(0, 0, -days).UnixMilli()); err != nil {
+		return err
+	}
+	// The Live page still finds the requests of the last day that a ban refused.
+	_, err = c.db.ExecContext(ctx, "DELETE FROM fugu_bans WHERE until < ?", now.AddDate(0, 0, -1).UnixMilli())
 	return err
 }
 
@@ -1181,6 +1210,11 @@ func (o *Orchestrator) ForgetFuguAddress(ctx context.Context, address netip.Addr
 		return out, err
 	}
 	if out.Events, err = res.RowsAffected(); err != nil {
+		return out, err
+	}
+	// One that goes on needs its address.
+	now := time.Now().UnixMilli()
+	if _, err := o.db.ExecContext(ctx, "DELETE FROM fugu_bans WHERE address = ? AND until <= ?", fuguFrom(address).String(), now); err != nil {
 		return out, err
 	}
 	rows, err := o.db.QueryContext(ctx, "SELECT n.id, n.name FROM node_fugu f JOIN nodes n ON n.id = f.node_id ORDER BY n.name")

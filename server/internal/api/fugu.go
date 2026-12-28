@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/netip"
@@ -162,6 +163,66 @@ func handleSetServiceFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 		auditFugu(r, orch, "update_service_fugu", "service", srv.ID, srv.Name, map[string]any{"mode": s.Mode, "profile": s.Profile, "failClosed": s.FailClosed})
+		orch.RequestFuguChange(srv.NodeID)
+		respondServiceFugu(w, r, orch, srv)
+	}
+}
+
+// handleBanFuguAddress takes the address in the body, so that no access log keeps it. The audit log
+// names the ban instead, as in handleForgetFuguAddress.
+func handleBanFuguAddress(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		srv, ok := fuguService(w, r, orch)
+		if !ok {
+			return
+		}
+		var in struct {
+			Address string `json:"address"`
+			Minutes int    `json:"minutes"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+		address, err := netip.ParseAddr(strings.TrimSpace(in.Address))
+		if err != nil || address.Zone() != "" {
+			RespondError(w, http.StatusBadRequest, "address must be one IP address")
+			return
+		}
+		// More would overflow a duration.
+		minutes := min(max(in.Minutes, 0), int(orchestrator.FuguMaxBan/time.Minute)+1)
+		id, err := orch.BanFuguAddress(r.Context(), srv.NodeID, srv.ID, address, time.Duration(minutes)*time.Minute)
+		if why := orchestrator.ErrFuguBan(""); errors.As(err, &why) {
+			RespondError(w, http.StatusBadRequest, why.Error())
+			return
+		}
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		auditFugu(r, orch, "ban_fugu_address", "service", srv.ID, srv.Name, map[string]any{"ban": id, "minutes": minutes})
+		orch.RequestFuguChange(srv.NodeID)
+		respondServiceFugu(w, r, orch, srv)
+	}
+}
+
+func handleLiftFuguBan(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		srv, ok := fuguService(w, r, orch)
+		if !ok {
+			return
+		}
+		id := chi.URLParam(r, "ban")
+		found, err := orch.LiftFuguBan(r.Context(), srv.ID, id)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if !found {
+			RespondError(w, http.StatusNotFound, "this ban is over already")
+			return
+		}
+		auditFugu(r, orch, "lift_fugu_ban", "service", srv.ID, srv.Name, map[string]any{"ban": id})
 		orch.RequestFuguChange(srv.NodeID)
 		respondServiceFugu(w, r, orch, srv)
 	}

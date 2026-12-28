@@ -59,11 +59,17 @@ out from the service for a time you choose. This is off at first.
 - **Behind a CDN such as Cloudflare, leave it on Never,** or tell Tako the
   addresses of the CDN first, see [Reference](/fugu/reference#behind-a-cdn).
 - An IPv6 address is banned with its whole `/64` network.
-- Changing the choice or the mode ends all current bans of the service. So does
-  a restart of Fugu, and uninstalling it.
+- Changing the choice or the mode ends the bans that Fugu began for the service.
+  Uninstalling Fugu ends all bans.
+- Bans hold when Fugu restarts. A new one is safe from that after about a
+  minute.
+
+You can also ban an address yourself: open **Inspect** on one of its requests,
+then **Ban this address**, for 1 hour to 30 days. The service has to be in Block
+mode, and the address must not be one that is never checked.
 
 The **Fugu** tab of the service lists the banned addresses and the time each
-has left. A banned visitor gets `403` for every page, with the title "Your
+has left. **Lift** ends a ban early. A banned visitor gets `403` for every page, with the title "Your
 address is blocked for now". The page of a single blocked request says "This
 request was blocked" instead.
 

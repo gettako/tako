@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useFuguEvents,
+  useLiftFuguBan,
   useSaveServiceFugu,
   useServiceFugu,
 } from "@/hooks/use-fugu"
@@ -107,7 +108,13 @@ export function ServiceFuguTab({ service }: { service: ProjectService }) {
         saved={query.data}
         canEdit={canEdit}
       />
-      {query.data.bans.length > 0 && <BansPanel bans={query.data.bans} />}
+      {query.data.bans.length > 0 && (
+        <BansPanel
+          serviceId={service.id}
+          bans={query.data.bans}
+          canEdit={canEdit}
+        />
+      )}
       {query.data.exclusions.length > 0 && (
         <SkippedRulesPanel
           serviceId={service.id}
@@ -268,7 +275,7 @@ function SettingsPanel({
           disabled={locked}
           hint={
             next.ban
-              ? "Shuts out everyone behind that address. With a CDN such as Cloudflare that is all visitors, so leave it on Never there. Changing this choice ends all current bans."
+              ? "Shuts out everyone behind that address. With a CDN such as Cloudflare that is all visitors, so leave it on Never there. Changing this choice ends the bans that Fugu began."
               : undefined
           }
         />
@@ -291,7 +298,12 @@ function SettingsPanel({
   )
 }
 
-function BansPanel({ bans }: Pick<ServiceFugu, "bans">) {
+function BansPanel({
+  serviceId,
+  bans,
+  canEdit,
+}: Pick<ServiceFugu, "bans"> & Omit<PanelProps, "saved">) {
+  const lift = useLiftFuguBan(serviceId)
   const [now, setNow] = React.useState(Date.now)
   React.useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
@@ -311,22 +323,43 @@ function BansPanel({ bans }: Pick<ServiceFugu, "bans">) {
       >
         Banned addresses
       </h2>
+      {lift.error && (
+        <p role="alert" className="px-5 py-3 text-xs text-destructive sm:px-6">
+          {failureMessage("lift the ban", lift.error)}
+        </p>
+      )}
       <ul className="max-h-72 divide-y divide-border overflow-y-auto">
         {left.map((ban) => (
           <li
             key={ban.address}
             className="flex items-center justify-between gap-3 px-5 py-2.5 text-xs sm:px-6"
           >
-            <span className="min-w-0 font-mono wrap-anywhere text-foreground">
-              {ban.address}
+            <span className="min-w-0 flex-1 text-muted-foreground">
+              <span className="font-mono wrap-anywhere text-foreground">
+                {ban.address}
+              </span>
+              {ban.manual && " by hand"}
             </span>
             <time
               dateTime={ban.until}
-              title={new Date(ban.until).toLocaleString()}
+              title={`Since ${new Date(ban.since).toLocaleString()}, until ${new Date(ban.until).toLocaleString()}`}
               className="shrink-0 text-muted-foreground tabular-nums"
             >
               {formatSpan(Date.parse(ban.until) - now)} left
             </time>
+            {canEdit && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="max-sm:min-h-11"
+                aria-label={`Lift the ban of ${ban.address}`}
+                disabled={lift.isPending}
+                onClick={() => lift.mutate(ban.id)}
+              >
+                Lift
+              </Button>
+            )}
           </li>
         ))}
       </ul>

@@ -3,6 +3,7 @@
 import * as React from "react"
 import { MagnifyingGlassIcon } from "@phosphor-icons/react"
 
+import { BanAddress } from "@/components/fugu/ban-address"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -64,6 +65,7 @@ export function InspectEventDialog({
   }
   const { currentUser } = usePlatformData()
   const forget = useForgetFuguAddress()
+  const [banning, setBanning] = React.useState(false)
   const handleForget = async () => {
     const address = event.clientIp
     let confirmed = await confirmAction({
@@ -193,6 +195,15 @@ export function InspectEventDialog({
                   Show all from this address
                 </button>
               )}
+              {isAdminRole(currentUser.role) && !banning && (
+                <button
+                  type="button"
+                  className="underline underline-offset-4 hover:text-primary max-md:min-h-11"
+                  onClick={() => setBanning(true)}
+                >
+                  Ban this address
+                </button>
+              )}
               {isAdminRole(currentUser.role) && (
                 <button
                   type="button"
@@ -206,6 +217,15 @@ export function InspectEventDialog({
                 </button>
               )}
             </div>
+            {banning && (
+              <BanAddress
+                key={`${event.serviceId} ${event.clientIp}`}
+                serviceId={event.serviceId}
+                serviceName={event.serviceName}
+                address={event.clientIp}
+                onDone={() => setBanning(false)}
+              />
+            )}
             {forget.error && (
               <p role="alert" className="mt-2 text-xs text-destructive">
                 {failureMessage("delete the requests", forget.error)}
