@@ -1,3 +1,5 @@
+import type { FuguHealth } from "@/services/fugu.service"
+
 export const NODE_STATUS = {
   ONLINE: "online",
   DEGRADED: "degraded",
@@ -43,7 +45,7 @@ export interface ClusterNode {
   draining?: boolean
   drained?: boolean
   /** Unset without Fugu. */
-  fugu?: "running" | "applying" | "problem" | "unknown"
+  fugu?: FuguHealth | "applying" | "unknown"
   cpuPercent: number
   memoryPercent: number
   diskPercent: number

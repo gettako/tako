@@ -6,6 +6,8 @@ import {
   axisTop,
   banOptions,
   describeFuguAction,
+  describeHealth,
+  describeProtection,
   attackKinds,
   describeRepeats,
   describeRule,
@@ -22,6 +24,7 @@ import {
   removeNodeFugu,
   saveServiceFugu,
   type FuguEvent,
+  type FuguNode,
   type ServiceFugu,
 } from "@/services/fugu.service"
 
@@ -250,5 +253,64 @@ describe("requests to the server", () => {
       "DELETE /api/v1/nodes/n/fugu?purge=true",
       `PUT /api/v1/services/s/fugu ${JSON.stringify(settings)}`,
     ])
+  })
+})
+
+describe("the health of Fugu", () => {
+  const now = new Date("2027-01-01T12:00:00Z")
+  const node = (over: Partial<FuguNode> = {}): FuguNode => ({
+    installed: true,
+    applying: false,
+    queued: false,
+    removing: false,
+    error: "",
+    health: "running",
+    healthSince: "2027-01-01T11:48:00Z",
+    usage: {},
+    rules: {},
+    ...over,
+  })
+  const service = (
+    over: Partial<FuguNode>,
+    settings: Partial<ServiceFugu> = {}
+  ): ServiceFugu => ({
+    mode: "block",
+    profile: "standard",
+    failClosed: false,
+    ban: "",
+    allow: [],
+    exclusions: [],
+    bans: [],
+    ...settings,
+    node: node(over),
+  })
+
+  it("says since when something is wrong", () => {
+    expect(describeHealth(node(), now)).toBe("Running")
+    expect(describeHealth(node({ health: "engine_down" }), now)).toBe(
+      "CrowdSec down for 12m"
+    )
+    expect(
+      describeHealth(node({ health: "degraded", healthSince: undefined }), now)
+    ).toBe("Degraded")
+  })
+
+  it("says what it means for the requests of a service", () => {
+    const engine = { health: "engine_down" } as const
+    const down = { health: "down" } as const
+    const says = (...args: Parameters<typeof service>) =>
+      describeProtection(service(...args), now)
+    expect(says({})).toBeUndefined()
+    expect(says({ installed: false, health: undefined })).toContain("no Fugu")
+    expect(says(engine)).toContain("not checked")
+    expect(says(engine, { failClosed: true })).toContain("refused")
+    expect(says(engine, { failClosed: true, mode: "monitor" })).toContain(
+      "not checked"
+    )
+    expect(says(down, { failClosed: true, mode: "monitor" })).toContain(
+      "refused"
+    )
+    expect(says({ health: "degraded" })).toContain("CrowdSec was down")
+    expect(says({ health: "degraded", error: "x" })).toContain("last change")
   })
 })

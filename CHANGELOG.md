@@ -16,6 +16,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **`traefik.yml` of a worker can be changed in the console**, like the master's, and **Restart Traefik** applies it. The restart checks that Traefik keeps running and shows what Traefik said when it does not. The editor warns that a mistake in `traefik.yml` takes the sites of the node offline. Workers need the agent of this release.
 - **A heartbeat for when the master is down.** Alerts run on the master, so it could not report its own failure. **Settings → Notifications → Heartbeat URL** is called every minute while alerts work, and a monitoring service outside the cluster warns you when the calls stop. (#542)
 - **A warning when a protected service can be reached around its protection.** The settings of Fugu, the rate limit and the password of a domain name the published ports that reach the service without Traefik, also before you save. (#541)
+- **Fugu says what is wrong and since when.** A node showed only that Fugu runs or has a problem. It now tells Degraded, CrowdSec down and Fugu down apart, also in the list of nodes, and a service says whether its requests are not checked or refused meanwhile. An outage that was over before you looked shows as Degraded for 5 minutes. (#532)
 - **Alerts and deployment results to any URL.** A new webhook channel posts JSON, signed when you set a secret, with the same retries and test button as the other channels. (#542)
 
 ### Fixed

@@ -1,4 +1,5 @@
 import { actionMessage } from "@/lib/action-messages"
+import type { FuguHealth } from "@/services/fugu.service"
 import type { AuditCategory } from "@/types/platform"
 
 export const DEFAULT_PORTS = {
@@ -71,7 +72,7 @@ export interface ApiNode {
   ingressStatus?: "active" | "disabled" | "degraded"
   draining?: boolean
   drained?: boolean
-  fugu?: "running" | "applying" | "problem" | "unknown"
+  fugu?: FuguHealth | "applying" | "unknown"
   agentVersion?: string
   agentCommit?: string
   agentChannel?: string

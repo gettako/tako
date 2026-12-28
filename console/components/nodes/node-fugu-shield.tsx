@@ -13,9 +13,19 @@ const STATES = {
     text: "Fugu WAF is running",
     className: "text-emerald-600",
   },
-  problem: {
+  degraded: {
     Icon: ShieldWarningIcon,
-    text: "Fugu WAF has a problem",
+    text: "Fugu WAF is degraded",
+    className: "text-amber-600 dark:text-amber-400",
+  },
+  engine_down: {
+    Icon: ShieldWarningIcon,
+    text: "Fugu WAF cannot reach CrowdSec",
+    className: "text-destructive",
+  },
+  down: {
+    Icon: ShieldWarningIcon,
+    text: "Fugu WAF is down",
     className: "text-destructive",
   },
   applying: {

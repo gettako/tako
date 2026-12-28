@@ -3,9 +3,11 @@ import type { ClusterNode } from "@/types/platform"
 import type {
   FuguEvent,
   FuguExclusion,
+  FuguHealth,
   FuguHour,
   FuguNode,
   FuguSettings,
+  ServiceFugu,
 } from "@/services/fugu.service"
 
 const EVENT_LABELS: Record<string, { label: string; refused?: boolean }> = {
@@ -92,6 +94,44 @@ export function describeApplying(
   return node.queued
     ? "Applying changes, the next ones wait..."
     : "Applying changes..."
+}
+
+const HEALTH: Record<FuguHealth, string> = {
+  running: "Running",
+  degraded: "Degraded",
+  engine_down: "CrowdSec down",
+  down: "Fugu down",
+}
+
+/** How Fugu does, and since when if something is wrong: "CrowdSec down for 12m". */
+export function describeHealth(
+  { health = "running", healthSince }: FuguNode,
+  now: Date
+): string {
+  const label = HEALTH[health]
+  return health === "running" || !healthSince
+    ? label
+    : `${label} for ${formatSpan(now.getTime() - Date.parse(healthSince))}`
+}
+
+/** What trouble on the node means for a service. */
+export function describeProtection(
+  { mode, failClosed, node }: ServiceFugu,
+  now: Date
+): string | undefined {
+  if (!node.installed) {
+    return "Requests are not checked, because this node has no Fugu."
+  }
+  const { health = "running", error } = node
+  if (health === "running") return undefined
+  if (health === "degraded") {
+    return error
+      ? "The last change to Fugu did not work on this node."
+      : "CrowdSec was down on this node a few minutes ago."
+  }
+  // In Monitor only Fugu itself stands between a visitor and the service.
+  const refused = failClosed && (health === "down" || mode === "block")
+  return `${describeHealth(node, now)}. Requests are ${refused ? "refused" : "not checked"}.`
 }
 
 const HOUR = 3_600_000

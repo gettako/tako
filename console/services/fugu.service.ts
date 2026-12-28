@@ -1,5 +1,8 @@
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api"
 
+/** Fugu itself is "down", or it runs and cannot reach CrowdSec: "engine_down". */
+export type FuguHealth = "running" | "degraded" | "engine_down" | "down"
+
 /** Fugu on a node. */
 export interface FuguNode {
   installed: boolean
@@ -10,6 +13,9 @@ export interface FuguNode {
   /** Fugu is on its way out. Until then it checks requests and holds bans. */
   removing: boolean
   error: string
+  /** Missing without Fugu. */
+  health?: FuguHealth
+  healthSince?: string
   /** What the containers use now. One without a recent sample is missing. */
   usage: { fugu?: FuguUsage; crowdsec?: FuguUsage }
   /** The daily look for new detection rules. */

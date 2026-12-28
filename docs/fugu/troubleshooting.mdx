@@ -20,7 +20,7 @@ import FuguExperimental from "/snippets/fugu-experimental.mdx"
 | Attacks pass, and the list shows them as "Would be blocked"   | The service is in Monitor mode                                                                                                                                        |
 | Attacks pass, and the list is empty                           | The mode is Off, no rule matches, or the address is on the list that is never checked                                                                                 |
 | "Fugu was not installed"                                      | The message names the cause, such as a build that failed. Nothing is left running. Remove the cause and install it again                                             |
-| The node says **Not working**                                 | The message below it names the cause. The agent keeps trying to repair it                                                                                             |
+| The node says **CrowdSec down**, **Fugu down** or **Degraded** | The message below it names the cause. The agent keeps trying to repair it                                                                                             |
 | "The last update failed, so the rules before it stay in use"  | CrowdSec could not be reached or the new rules did not work. The agent tries again                                                                                    |
 | A service that refuses unchecked requests cannot be moved     | The other node has no Fugu. Install it there first                                                                                                                    |
 

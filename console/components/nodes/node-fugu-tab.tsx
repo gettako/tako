@@ -12,12 +12,19 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { useChangeNodeFugu, useNodeFugu } from "@/hooks/use-fugu"
 import { formatRelativeTime } from "@/lib/adapters"
 import { confirmAction } from "@/lib/confirm"
-import { describeApplying, memoryWarning } from "@/lib/fugu"
+import { describeApplying, describeHealth, memoryWarning } from "@/lib/fugu"
 import { blocksNewDomains } from "@/lib/ingress"
 import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
-import type { FuguNode } from "@/services/fugu.service"
+import type { FuguHealth, FuguNode } from "@/services/fugu.service"
 import type { ClusterNode } from "@/types/platform"
+
+const DOT: Record<FuguHealth, string> = {
+  running: "bg-emerald-500",
+  degraded: "bg-amber-500",
+  engine_down: "bg-destructive",
+  down: "bg-destructive",
+}
 
 export function NodeFuguTab({ node }: { node: ClusterNode }) {
   const { currentUser } = usePlatformData()
@@ -61,11 +68,9 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
         ? "Not installed"
         : fugu.applying
           ? describeApplying(fugu)
-          : fugu.error
-            ? "Not working"
-            : running
-              ? "Running"
-              : "Installed"
+          : node.agentConnected
+            ? describeHealth(fugu, new Date())
+            : "Installed"
 
   return (
     <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
@@ -109,16 +114,20 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
           <span
             className={cn(
               "size-2",
-              running
-                ? "bg-emerald-500"
-                : fugu.installed && fugu.error
-                  ? "bg-destructive"
-                  : "bg-muted-foreground"
+              !fugu.installed || !node.agentConnected
+                ? "bg-muted-foreground"
+                : DOT[fugu.health ?? "running"]
             )}
           />
         )}
         {status}
       </output>
+
+      {running && fugu.health === "degraded" && !working && (
+        <p className="text-xs text-muted-foreground">
+          CrowdSec was down and answers again.
+        </p>
+      )}
 
       {running && fugu && <FuguUsageCharts nodeId={node.id} now={fugu.usage} />}
 
