@@ -28,8 +28,14 @@ type restoreRig struct {
 }
 
 func (r *restoreRig) deploy(d *takov1.DeployRequest) *takov1.AgentTaskResult {
+	log := &takov1.DeployLogChunk{DeploymentId: d.GetDeploymentId(), Step: "Live", Message: "ok"}
+	if r.failDeploy {
+		log.Step = "Error"
+		log.Message = "deployment failed"
+		log.IsError = true
+	}
 	return &takov1.AgentTaskResult{Result: &takov1.AgentTaskResult_DeployLog{
-		DeployLog: &takov1.DeployLogChunk{DeploymentId: d.GetDeploymentId(), Step: "Live", Message: "ok", IsError: r.failDeploy},
+		DeployLog: log,
 	}}
 }
 
