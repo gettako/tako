@@ -26,6 +26,7 @@ type fuguRig struct {
 	remove bool // removing works although the rest fails
 	sent   int
 	hold   chan struct{} // the node answers once it is closed
+	held   bool          // a policy waits for hold
 }
 
 func newFuguRig(t *testing.T) *fuguRig {
@@ -36,6 +37,7 @@ func newFuguRig(t *testing.T) *fuguRig {
 	r.moveRig.fugu = func(node, action string) (string, bool) {
 		r.mu.Lock()
 		if hold := r.hold; hold != nil && strings.HasPrefix(action, "fugu:") {
+			r.held = true
 			r.mu.Unlock()
 			<-hold
 			r.mu.Lock()
@@ -212,7 +214,7 @@ func TestSavesWhileTheNodeIsBusyBecomeOne(t *testing.T) {
 	r.hold, r.sent = hold, 0
 	r.mu.Unlock()
 	r.set("monitor", nil)
-	r.wait("the first change is not sent", func() bool { return r.orch.fuguSync("a").busy.Load() })
+	r.wait("the first change is not sent", func() bool { r.mu.Lock(); defer r.mu.Unlock(); return r.held })
 	for i := range 8 {
 		r.set("block", func(s *FuguSettings) { s.Profile = []string{"standard", "strict"}[i%2] })
 	}
