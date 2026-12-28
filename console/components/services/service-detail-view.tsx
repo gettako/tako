@@ -113,10 +113,12 @@ export function ServiceDetailView({
 
   // A database has no web requests to check.
   const canUseFugu = Boolean(service && !service.databaseType)
-  const { data: fugu } = useServiceFugu(serviceId, canUseFugu)
+  const { data: fugu, dataUpdatedAt } = useServiceFugu(serviceId, canUseFugu)
   const fuguInUse = fugu && fugu.mode !== "off"
   const fuguTrouble =
-    fuguInUse && !fugu.node.applying && describeProtection(fugu, new Date())
+    fuguInUse &&
+    !fugu.node.applying &&
+    describeProtection(fugu, new Date(dataUpdatedAt))
   // Fugu is optional: without it on the node, only a service that was set up for it shows the tab.
   const showFugu =
     canUseFugu &&

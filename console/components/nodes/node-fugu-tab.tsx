@@ -69,7 +69,7 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
         : fugu.applying
           ? describeApplying(fugu)
           : node.agentConnected
-            ? describeHealth(fugu, new Date())
+            ? describeHealth(fugu, new Date(query.dataUpdatedAt))
             : "Installed"
 
   return (
