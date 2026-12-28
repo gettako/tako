@@ -21,6 +21,14 @@ The installer refuses to move an installed node to the other channel; the consol
   can update it.
 </Note>
 
+## Compatibility in v1
+
+- **HTTP API.** Stable v1 releases keep the documented [API under `/api/v1`](/api-reference/overview) compatible. Existing clients can keep sending the same requests and reading the same response fields. Clients should tolerate new optional fields.
+- **Fugu.** Stable v1 releases keep the documented [policy and event formats](https://github.com/gettako/fugu/blob/main/docs/configuration.md) compatible. New Fugu releases accept existing v1 policy files. Event readers can keep using the existing field names, types and meanings, and should tolerate new fields. Tako uses new policy fields only with a Fugu release that understands them.
+- **Upgrade from 0.x.** Tako supports upgrading from the last stable 0.x release to v1.0 using the documented update procedure. Before v1.0 ships, run that upgrade on a cluster with a master and a worker. Check that both nodes return online, existing services and their data are available, and Fugu still applies the service policy where enabled. Record the source and target versions and the result in [the live test history](https://github.com/gettako/tako/blob/main/TESTING-HISTORY.md).
+
+If a breaking change is needed, the [release notes](https://github.com/gettako/tako/releases) announce it before it takes effect. They name the affected API or format, the last compatible release, and what operators and clients need to change.
+
 ## Before you update
 
 1. Create a snapshot under **Settings → Backups & Snapshots** and confirm it uploaded.
