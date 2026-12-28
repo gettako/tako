@@ -142,6 +142,7 @@ test.describe("Node detail page", () => {
     await page.goto(`/nodes/${MOCK_NODE.id}`)
     await page.getByRole("button", { name: "Actions" }).click()
     await expect(page.getByRole("menuitem")).toHaveText([
+      "Rename",
       "Drain node",
       "Update agent",
     ])
@@ -157,10 +158,43 @@ test.describe("Node detail page", () => {
     await page.goto("/nodes/node-2")
     await page.getByRole("button", { name: "Actions" }).click()
     await expect(page.getByRole("menuitem")).toHaveText([
+      "Rename",
       "Drain node",
       "Update agent",
       "Remove Node",
     ])
+  })
+
+  test("a node gets a name of its own and keeps showing its hostname (#400)", async ({
+    page,
+  }) => {
+    await mockApi(page, { authenticated: true })
+    let node = { ...MOCK_NODE, hostname: MOCK_NODE.name }
+    const sent: unknown[] = []
+    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, async (route) => {
+      if (route.request().method() === "PATCH") {
+        const body = route.request().postDataJSON() as { name: string }
+        sent.push(body)
+        node = { ...node, name: body.name || node.hostname }
+      }
+      await route.fulfill({ json: node })
+    })
+    await page.route("**/api/v1/nodes", (route) =>
+      route.fulfill({ json: [node] })
+    )
+
+    await page.goto(`/nodes/${MOCK_NODE.id}`)
+    await page.getByRole("button", { name: "Actions" }).click()
+    await page.getByRole("menuitem", { name: "Rename" }).click()
+    const dialog = page.getByRole("dialog")
+    await dialog.getByLabel("Name").fill("UKPBJ - SBY")
+    await dialog.getByRole("button", { name: "Save" }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(sent).toEqual([{ name: "UKPBJ - SBY" }])
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "UKPBJ - SBY"
+    )
+    await expect(page.getByTitle("Hostname")).toHaveText(MOCK_NODE.name)
   })
 
   for (const [what, agentBuild, updateAvailable, enabled] of [

@@ -39,6 +39,7 @@ import { DrainNodeDialog } from "@/components/nodes/drain-node-dialog"
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
+import { RenameNodeDialog } from "@/components/nodes/rename-node-dialog"
 import {
   NodeMetricsCharts,
   TimeRangePicker,
@@ -146,6 +147,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const [enrollDialogOpen, setEnrollDialogOpen] = React.useState(false)
   const [range, setRange] = React.useState<TimeRange>("1h")
   const [locationDialogOpen, setLocationDialogOpen] = React.useState(false)
+  const [renameDialogOpen, setRenameDialogOpen] = React.useState(false)
   const [drainDialogOpen, setDrainDialogOpen] = React.useState(false)
   const queryClient = useQueryClient()
   const refreshNodes = () => {
@@ -316,6 +318,11 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             </div>
 
             <div className="tk-dotted mt-1.5 gap-y-1 text-xs text-muted-foreground">
+              {node.hostname && node.hostname !== node.name && (
+                <span className="font-mono" title="Hostname">
+                  {node.hostname}
+                </span>
+              )}
               {isAdmin ? (
                 <button
                   type="button"
@@ -403,6 +410,13 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 }
               />
               <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem
+                  onClick={() => setRenameDialogOpen(true)}
+                  className="gap-2 text-xs"
+                >
+                  <PencilSimpleIcon className="size-3.5 text-muted-foreground" />
+                  <span>Rename</span>
+                </DropdownMenuItem>
                 {!node.draining && (
                   <DropdownMenuItem
                     onClick={() => setDrainDialogOpen(true)}
@@ -834,6 +848,11 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         {activeTab === NODE_DETAIL_TAB.FUGU && <NodeFuguTab node={node} />}
       </motion.div>
 
+      <RenameNodeDialog
+        node={node}
+        open={renameDialogOpen}
+        onOpenChange={setRenameDialogOpen}
+      />
       <NodeLocationDialog
         node={node}
         open={locationDialogOpen}

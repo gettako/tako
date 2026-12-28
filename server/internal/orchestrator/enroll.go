@@ -149,7 +149,7 @@ func (o *Orchestrator) EnrollNode(ctx context.Context, req *takov1.EnrollRequest
 		_, err = o.db.ExecContext(ctx, `UPDATE nodes SET cert_serial = ?, cert_previous = '', status = 'online', last_heartbeat = CURRENT_TIMESTAMP WHERE id = ?`, serial, existing.ID)
 	} else {
 		if _, err = o.queries.CreateNode(ctx, nodeParams(nodeID, role, req)); err == nil {
-			_, err = o.db.ExecContext(ctx, `UPDATE nodes SET cert_serial = ?, last_heartbeat = CURRENT_TIMESTAMP WHERE id = ?`, serial, nodeID)
+			_, err = o.db.ExecContext(ctx, `UPDATE nodes SET cert_serial = ?, hostname = CASE WHEN ? <> id THEN ? ELSE '' END, last_heartbeat = CURRENT_TIMESTAMP WHERE id = ?`, serial, req.GetName(), req.GetName(), nodeID)
 		}
 	}
 	if err != nil {
@@ -209,16 +209,17 @@ func (o *Orchestrator) RevokeNode(nodeID string) { o.agents.Revoke(nodeID) }
 
 // RegisterNode refreshes a mutually authenticated node's metadata; nodeID comes from its certificate.
 // The display name is only filled in while the node has none (empty or still its id), so a name an
-// operator set is never overwritten by the agent's own id or hostname.
+// operator set is never overwritten by the agent's own id or hostname. The hostname is kept apart.
 func (o *Orchestrator) RegisterNode(ctx context.Context, nodeID string, req *takov1.RegisterNodeRequest) (*takov1.RegisterNodeResponse, error) {
 	res, err := o.db.ExecContext(ctx, `UPDATE nodes SET
 		name = CASE WHEN (name = '' OR name = id) AND ? <> '' THEN ? ELSE name END,
+		hostname = CASE WHEN ? NOT IN ('', id) THEN ? ELSE hostname END,
 		ip_address = ?, public_ip = ?, status = 'online',
 		cpu_total_cores = ?, memory_total_mb = ?, disk_total_gb = ?,
 		docker_version = ?, os = ?, kernel_version = ?,
 		last_heartbeat = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
 		WHERE id = ?`,
-		req.GetName(), req.GetName(), req.GetIpAddress(), req.GetPublicIp(),
+		req.GetName(), req.GetName(), req.GetName(), req.GetName(), req.GetIpAddress(), req.GetPublicIp(),
 		int64(req.GetCpuTotalCores()), req.GetMemoryTotalMb(), req.GetDiskTotalGb(),
 		req.GetDockerVersion(), req.GetOs(), req.GetKernelVersion(), nodeID)
 	if err != nil {

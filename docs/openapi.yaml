@@ -181,8 +181,8 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundError'
     patch:
-      summary: Update node specification
-      description: Updates operational configuration for a server node such as maximum concurrent deployment builds.
+      summary: Update node
+      description: Changes the name the console shows for a node, or its addresses. An empty name gives the node its hostname back.
       operationId: updateNode
       tags:
       - Nodes
@@ -6482,6 +6482,10 @@ components:
         name:
           type: string
           example: Primary Server
+        hostname:
+          type: string
+          description: What the agent reports. Absent until it reported one.
+          example: sby.example.com
         ipAddress:
           type: string
           example: 10.0.0.5
@@ -6585,6 +6589,8 @@ components:
       properties:
         name:
           type: string
+          maxLength: 64
+          description: Shown in the console instead of the hostname. Empty gives the hostname back.
         ip_address:
           type: string
           description: Another name for `ipAddress`.
