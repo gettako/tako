@@ -84,6 +84,7 @@ func NewRouter(db *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 				r.Use(Authenticate(orch))
 
 				registerNodeRoutes(r, orch)
+				registerYAMLRoutes(r)
 				registerEventsRoutes(r, orch)
 				registerServiceRoutes(r, orch)
 				registerDeploymentRoutes(r, orch)

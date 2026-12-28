@@ -231,6 +231,9 @@ func ValidateComposeFile(raw string) error {
 	if trimmed == "" {
 		return nil
 	}
+	if err := CheckYAML(raw); err != nil {
+		return fmt.Errorf("invalid composeFile YAML: %w", err)
+	}
 	var doc map[string]any
 	if err := yaml.Unmarshal([]byte(trimmed), &doc); err != nil {
 		return fmt.Errorf("invalid composeFile YAML: %w", err)

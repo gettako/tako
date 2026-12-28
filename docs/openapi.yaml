@@ -274,6 +274,48 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/yaml/check:
+    post:
+      summary: Check YAML
+      description: Names the first mistake in a Compose file or a Traefik file, with its line where the parser knows it. The rules are those of the save, and nothing is saved.
+      operationId: checkYAML
+      tags:
+      - Nodes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - kind
+              - content
+              properties:
+                kind:
+                  type: string
+                  enum:
+                  - compose
+                  - traefik
+                name:
+                  type: string
+                  description: The name of the Traefik file. A dynamic file with a template is not checked, as on save.
+                content:
+                  type: string
+                  maxLength: 524288
+      responses:
+        '200':
+          description: The text has no mistake
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
   /api/v1/nodes/{id}/location:
     put:
       summary: Place node on the map

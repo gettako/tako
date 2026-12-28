@@ -11,6 +11,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Added
 - **A node can have a name of its own.** **Rename** in the actions of a node sets the name the console shows instead of the hostname. The hostname stays under the name. An empty name gives the hostname back. Nothing else changes: the node keeps its id, certificate and services. (#400)
+- **Validate in the Compose and Traefik editors.** It names the first mistake in the YAML and its line, without saving. A save that fails shows the same message in the same place, and a Compose file with a mistake now names its line too. (#481)
 
 ## [0.7.0] - 2026-12-28
 
