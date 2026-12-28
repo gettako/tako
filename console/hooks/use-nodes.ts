@@ -9,6 +9,7 @@ import {
   getNodeMetrics,
   getNodes,
   getDeployLimits,
+  getNodeReport,
   pruneNodeDisk,
   setDeployLimits,
   type DeployLimits,
@@ -25,6 +26,7 @@ export const nodeKeys = {
   all: ["nodes"] as const,
   list: (filters?: object) => [...nodeKeys.all, "list", filters] as const,
   detail: (id: string) => [...nodeKeys.all, "detail", id] as const,
+  report: (id: string) => [...nodeKeys.all, "report", id] as const,
   deployLimits: (id: string) => [...nodeKeys.all, "deploy-limits", id] as const,
   metrics: (id: string, range?: string) =>
     [...nodeKeys.all, "metrics", id, range] as const,
@@ -113,6 +115,19 @@ export function useRestartNodeAgent() {
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: nodeKeys.detail(id) })
     },
+  })
+}
+
+/** Measured each time it is opened, and never by itself. */
+export function useNodeReport(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: nodeKeys.report(id),
+    queryFn: () => getNodeReport(id),
+    enabled,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
   })
 }
 

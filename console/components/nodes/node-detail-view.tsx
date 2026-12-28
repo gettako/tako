@@ -19,6 +19,7 @@ import {
   CheckIcon,
   CopyIcon,
   FileCodeIcon,
+  FileTextIcon,
   GaugeIcon,
   HardDriveIcon,
   HardDrivesIcon,
@@ -41,6 +42,7 @@ import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
 import { DeployLimitsDialog } from "@/components/nodes/deploy-limits-dialog"
+import { NodeReportDialog } from "@/components/nodes/node-report-dialog"
 import { RenameNodeDialog } from "@/components/nodes/rename-node-dialog"
 import {
   NodeMetricsCharts,
@@ -150,6 +152,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const [range, setRange] = React.useState<TimeRange>("1h")
   const [locationDialogOpen, setLocationDialogOpen] = React.useState(false)
   const [renameDialogOpen, setRenameDialogOpen] = React.useState(false)
+  const [reportDialogOpen, setReportDialogOpen] = React.useState(false)
   const [limitsDialogOpen, setLimitsDialogOpen] = React.useState(false)
   const [drainDialogOpen, setDrainDialogOpen] = React.useState(false)
   const queryClient = useQueryClient()
@@ -426,6 +429,13 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 >
                   <GaugeIcon className="size-3.5 text-muted-foreground" />
                   <span>Deploy limits</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => setReportDialogOpen(true)}
+                  className="gap-2 text-xs"
+                >
+                  <FileTextIcon className="size-3.5 text-muted-foreground" />
+                  <span>Diagnostics</span>
                 </DropdownMenuItem>
                 {!node.draining && (
                   <DropdownMenuItem
@@ -862,6 +872,11 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         node={node}
         open={renameDialogOpen}
         onOpenChange={setRenameDialogOpen}
+      />
+      <NodeReportDialog
+        node={node}
+        open={reportDialogOpen}
+        onOpenChange={setReportDialogOpen}
       />
       <DeployLimitsDialog
         node={node}

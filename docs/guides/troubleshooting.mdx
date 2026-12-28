@@ -18,6 +18,8 @@ On the master, the server and console logs are in the same compose project:
 cd /opt/tako && docker compose logs -f server
 ```
 
+For an issue on GitHub, open the node in the console and choose **Actions → Diagnostics**. The report has the versions, the connection of the agent, disk, memory, Docker, the containers of Tako, certificates, and whether the node reaches the registries and GitHub. It has no environment variables, secrets or logs, but it does name your containers and domains: read it before you post it.
+
 ## A node shows Offline
 
 The master marks a node offline after about 15 seconds without a heartbeat. Running containers on it keep serving.
