@@ -139,6 +139,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
   if (settings.webhookUrl) activeChannels.push("Discord")
   if (settings.slackWebhookUrl) activeChannels.push("Slack")
   if (settings.telegramEnabled) activeChannels.push("Telegram")
+  if (settings.alertWebhookUrl) activeChannels.push("Webhook")
 
   const handleCheckUpdate = async () => {
     setIsCheckingUpdate(true)

@@ -3,7 +3,10 @@ package orchestrator
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -27,6 +30,10 @@ type NotificationSettings struct {
 	TelegramBotToken string `json:"telegramBotToken"`
 	TelegramChatID   string `json:"telegramChatId"`
 	TelegramEnabled  bool   `json:"telegramEnabled"`
+	// AlertWebhookURL takes any receiver. With a secret, the body is signed.
+	AlertWebhookURL    string `json:"alertWebhookUrl"`
+	AlertWebhookSecret string `json:"alertWebhookSecret"`
+	HeartbeatURL       string `json:"heartbeatUrl"`
 }
 
 // DeploymentNotificationData encapsulates deployment results for outbound webhooks.
@@ -52,7 +59,7 @@ func (o *Orchestrator) notificationConfig(ctx context.Context) (NotificationSett
 	if err == nil {
 		err = json.Unmarshal([]byte(row.Value), &cfg)
 	}
-	if err != nil || !cfg.NotificationsEnabled {
+	if err != nil {
 		return cfg, false, err
 	}
 
@@ -62,16 +69,12 @@ func (o *Orchestrator) notificationConfig(ctx context.Context) (NotificationSett
 	if cfg.SlackWebhook == "" {
 		cfg.SlackWebhook = cfg.SlackWebhookURL
 	}
-	if dec, err := security.Decrypt(cfg.DiscordWebhook); err == nil {
-		cfg.DiscordWebhook = dec
+	for _, field := range []*string{&cfg.DiscordWebhook, &cfg.SlackWebhook, &cfg.TelegramBotToken, &cfg.AlertWebhookURL, &cfg.AlertWebhookSecret, &cfg.HeartbeatURL} {
+		if dec, err := security.Decrypt(*field); err == nil {
+			*field = dec
+		}
 	}
-	if dec, err := security.Decrypt(cfg.SlackWebhook); err == nil {
-		cfg.SlackWebhook = dec
-	}
-	if dec, err := security.Decrypt(cfg.TelegramBotToken); err == nil {
-		cfg.TelegramBotToken = dec
-	}
-	return cfg, true, nil
+	return cfg, cfg.NotificationsEnabled, nil
 }
 
 // SendAlert posts a message to every configured channel that want picks. took lists the channels that
@@ -88,17 +91,22 @@ func (o *Orchestrator) SendAlert(ctx context.Context, now time.Time, title, body
 	type target struct {
 		channel, url string
 		payload      any
+		secret       string
 	}
 	var targets []target
 	if strings.HasPrefix(cfg.DiscordWebhook, "http") {
-		targets = append(targets, target{"Discord", cfg.DiscordWebhook, map[string]any{"content": "**" + title + "**\n" + body}})
+		targets = append(targets, target{"Discord", cfg.DiscordWebhook, map[string]any{"content": "**" + title + "**\n" + body}, ""})
 	}
 	if strings.HasPrefix(cfg.SlackWebhook, "http") {
-		targets = append(targets, target{"Slack", cfg.SlackWebhook, map[string]any{"text": "*" + title + "*\n" + body}})
+		targets = append(targets, target{"Slack", cfg.SlackWebhook, map[string]any{"text": "*" + title + "*\n" + body}, ""})
 	}
 	if cfg.TelegramEnabled && cfg.TelegramBotToken != "" && cfg.TelegramChatID != "" {
 		targets = append(targets, target{"Telegram", "https://api.telegram.org/bot" + cfg.TelegramBotToken + "/sendMessage",
-			map[string]any{"chat_id": cfg.TelegramChatID, "text": title + "\n" + body}})
+			map[string]any{"chat_id": cfg.TelegramChatID, "text": title + "\n" + body}, ""})
+	}
+	if strings.HasPrefix(cfg.AlertWebhookURL, "http") {
+		targets = append(targets, target{"Webhook", cfg.AlertWebhookURL,
+			map[string]any{"event": "alert", "title": title, "body": body, "sentAt": now.UTC().Format(time.RFC3339)}, cfg.AlertWebhookSecret})
 	}
 
 	client := &http.Client{Timeout: 5 * time.Second}
@@ -110,7 +118,7 @@ func (o *Orchestrator) SendAlert(ctx context.Context, now time.Time, title, body
 			missed = append(missed, t.channel)
 			continue
 		}
-		err := postAlert(ctx, client, t.url, t.payload)
+		err := PostWebhook(ctx, client, t.url, t.secret, t.payload)
 		o.recordDelivery(ctx, now, t.channel, title, err)
 		if err != nil {
 			missed = append(missed, t.channel)
@@ -190,12 +198,47 @@ func (o *Orchestrator) recordDelivery(ctx context.Context, now time.Time, channe
 }
 
 func postAlert(ctx context.Context, client *http.Client, target string, payload any) error {
-	raw, _ := json.Marshal(payload)
+	return PostWebhook(ctx, client, target, "", payload)
+}
+
+// PostWebhook posts payload as JSON. With a secret, X-Tako-Signature holds "sha256=" and the
+// HMAC-SHA256 of the body in hex.
+func PostWebhook(ctx context.Context, client *http.Client, target, secret string, payload any) error {
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(raw))
 	if err != nil {
 		return errors.New("invalid webhook URL")
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if secret != "" {
+		mac := hmac.New(sha256.New, []byte(secret))
+		mac.Write(raw)
+		req.Header.Set("X-Tako-Signature", "sha256="+hex.EncodeToString(mac.Sum(nil)))
+	}
+	return send(client, req)
+}
+
+// SendHeartbeat calls the heartbeat URL, if there is one. It does not depend on the channels being on.
+func (o *Orchestrator) SendHeartbeat(ctx context.Context, now time.Time) error {
+	cfg, _, err := o.notificationConfig(ctx)
+	if err != nil {
+		return fmt.Errorf("read the heartbeat URL: %w", err)
+	}
+	if !strings.HasPrefix(cfg.HeartbeatURL, "http") {
+		return nil
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, cfg.HeartbeatURL, nil)
+	if err != nil {
+		return errors.New("invalid heartbeat URL")
+	}
+	o.recordDelivery(ctx, now, "Heartbeat URL", "Heartbeat", send(&http.Client{Timeout: 5 * time.Second}, req))
+	return nil
+}
+
+func send(client *http.Client, req *http.Request) error {
 	resp, err := client.Do(req)
 	if err != nil {
 		// The error repeats the URL, which holds the webhook's secret.
@@ -212,7 +255,7 @@ func postAlert(ctx context.Context, client *http.Client, target string, payload 
 	return nil
 }
 
-// DispatchDeploymentNotification sends rich automated status notifications to configured Discord, Slack, and Telegram webhooks.
+// DispatchDeploymentNotification sends rich automated status notifications to every configured channel.
 func (o *Orchestrator) DispatchDeploymentNotification(ctx context.Context, data DeploymentNotificationData) {
 	cfg, ok, err := o.notificationConfig(ctx)
 	if err != nil {
@@ -243,6 +286,16 @@ func (o *Orchestrator) DispatchDeploymentNotification(ctx context.Context, data 
 	if cfg.TelegramEnabled && cfg.TelegramBotToken != "" && cfg.TelegramChatID != "" {
 		go deliver("Telegram", func() error {
 			return sendTelegramNotification(client, cfg.TelegramBotToken, cfg.TelegramChatID, data)
+		})
+	}
+
+	if strings.HasPrefix(cfg.AlertWebhookURL, "http") {
+		go deliver("Webhook", func() error {
+			return PostWebhook(context.Background(), client, cfg.AlertWebhookURL, cfg.AlertWebhookSecret, map[string]any{
+				"event": "deployment", "title": "Deployment of " + data.ServiceName, "sentAt": time.Now().UTC().Format(time.RFC3339),
+				"service": data.ServiceName, "status": data.Status, "branch": data.Branch, "commit": data.CommitHash,
+				"durationMs": data.DurationMs, "url": data.URL, "error": data.ErrorMsg,
+			})
 		})
 	}
 }

@@ -49,7 +49,7 @@
 - **Handles domains and HTTPS** with Traefik and Let's Encrypt, with passwords
   and rate limits where you want them.
 - **Shows what is going on:** build and runtime logs, metrics, a web terminal,
-  and alerts to Discord, Slack and Telegram.
+  and alerts to Discord, Slack, Telegram or a webhook.
 - **Keeps your data:** managed databases, encrypted environment variables and
   backups to S3-compatible storage.
 - **Works for a team:** roles, invites, passkeys, 2FA and an audit log.

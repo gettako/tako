@@ -5152,7 +5152,7 @@ paths:
   /api/v1/settings/notifications/test:
     post:
       summary: Test notification channel
-      description: Sends a test message to every channel in the body, saved or not. A bot token sent back as the mask is the saved one.
+      description: Sends a test message to every channel in the body, saved or not. A bot token or webhook secret sent back as the mask is the saved one.
       operationId: testNotificationChannel
       tags:
       - Settings
@@ -5172,6 +5172,12 @@ paths:
                   type: string
                 telegramChatId:
                   type: string
+                alertWebhookUrl:
+                  type: string
+                  description: Any URL that takes a JSON POST.
+                alertWebhookSecret:
+                  type: string
+                  description: Signs the body. `X-Tako-Signature` is `sha256=` and the HMAC-SHA256 of the body in hex.
       responses:
         '200':
           description: At least one channel took it. `message` names those that did not.
@@ -7931,6 +7937,7 @@ components:
           - Discord Webhook
           - Slack Webhook
           - Telegram Bot
+          - Webhook
         ok:
           type: boolean
         statusCode:

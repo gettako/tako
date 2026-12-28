@@ -46,6 +46,20 @@ const notificationsSchema = z
       ),
     telegramBotToken: z.string().trim(),
     telegramChatId: z.string().trim(),
+    alertWebhookUrl: z
+      .string()
+      .trim()
+      .refine(
+        (value) => !value || isHttpUrl(value),
+        "Enter a valid webhook URL."
+      ),
+    heartbeatUrl: z
+      .string()
+      .trim()
+      .refine(
+        (value) => !value || isHttpUrl(value),
+        "Enter a valid heartbeat URL."
+      ),
   })
   .superRefine((values, context) => {
     if (!values.notificationsEnabled) return
@@ -91,6 +105,15 @@ export function NotificationsPanel() {
   const [telegramChatId, setTelegramChatId] = React.useState(
     settings.telegramChatId || ""
   )
+  const [alertWebhookUrl, setAlertWebhookUrl] = React.useState(
+    settings.alertWebhookUrl || ""
+  )
+  const [alertWebhookSecret, setAlertWebhookSecret] = React.useState(
+    settings.alertWebhookSecret || ""
+  )
+  const [heartbeatUrl, setHeartbeatUrl] = React.useState(
+    settings.heartbeatUrl || ""
+  )
   const { errors, validate, clearError } = useZodForm(notificationsSchema)
 
   const [testStatus, setTestStatus] = React.useState<string | null>(null)
@@ -106,6 +129,8 @@ export function NotificationsPanel() {
       const res = await testNotifications({
         webhookUrl: discordWebhook.trim(),
         slackWebhookUrl: slackWebhook.trim(),
+        alertWebhookUrl: alertWebhookUrl.trim(),
+        alertWebhookSecret: alertWebhookSecret.trim(),
         ...(telegramEnabled
           ? {
               telegramBotToken: telegramBotToken.trim(),
@@ -136,6 +161,8 @@ export function NotificationsPanel() {
       slackWebhook,
       telegramBotToken,
       telegramChatId,
+      alertWebhookUrl,
+      heartbeatUrl,
     })
     if (!valid) return
 
@@ -149,6 +176,9 @@ export function NotificationsPanel() {
         telegramEnabled,
         telegramBotToken: telegramBotToken.trim(),
         telegramChatId: telegramChatId.trim(),
+        alertWebhookUrl: alertWebhookUrl.trim(),
+        alertWebhookSecret: alertWebhookSecret.trim(),
+        heartbeatUrl: heartbeatUrl.trim(),
       })
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
@@ -165,7 +195,7 @@ export function NotificationsPanel() {
         <SettingsSectionHeader
           icon={BellIcon}
           title="Notification Channels"
-          description="Send deployment results and alerts to Discord, Slack or Telegram."
+          description="Send deployment results and alerts."
           action={
             <Button
               type="button"
@@ -348,7 +378,87 @@ export function NotificationsPanel() {
                   </div>
                 )}
               </div>
+
+              <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-2">
+                <Field data-invalid={Boolean(errors.alertWebhookUrl)}>
+                  <FieldLabel htmlFor="alert-webhook-url" className="text-xs">
+                    Webhook URL
+                  </FieldLabel>
+                  <Input
+                    id="alert-webhook-url"
+                    placeholder="https://example.com/tako"
+                    value={alertWebhookUrl}
+                    onChange={(e) => {
+                      setAlertWebhookUrl(e.target.value)
+                      clearError("alertWebhookUrl")
+                    }}
+                    disabled={!notificationsEnabled}
+                    aria-invalid={Boolean(errors.alertWebhookUrl)}
+                    aria-describedby={
+                      errors.alertWebhookUrl
+                        ? "alert-webhook-url-error"
+                        : undefined
+                    }
+                    className="font-mono"
+                  />
+                  <FieldError id="alert-webhook-url-error" className="text-xs">
+                    {errors.alertWebhookUrl}
+                  </FieldError>
+                </Field>
+                <Field>
+                  <FieldLabel
+                    htmlFor="alert-webhook-secret"
+                    className="text-xs"
+                  >
+                    Signing Secret (optional)
+                  </FieldLabel>
+                  <Input
+                    id="alert-webhook-secret"
+                    type="password"
+                    autoComplete="off"
+                    value={alertWebhookSecret}
+                    onChange={(e) => setAlertWebhookSecret(e.target.value)}
+                    disabled={!notificationsEnabled}
+                    className="font-mono"
+                  />
+                </Field>
+              </div>
             </div>
+
+            <Field
+              data-invalid={Boolean(errors.heartbeatUrl)}
+              className="border-t border-border pt-3"
+            >
+              <FieldLabel htmlFor="heartbeat-url" className="text-xs">
+                Heartbeat URL
+              </FieldLabel>
+              <p
+                id="heartbeat-url-hint"
+                className="text-xs text-muted-foreground"
+              >
+                Tako calls it every minute. Let a monitoring service outside
+                this cluster warn you when the calls stop.
+              </p>
+              <Input
+                id="heartbeat-url"
+                placeholder="https://example.com/ping/..."
+                value={heartbeatUrl}
+                onChange={(e) => {
+                  setHeartbeatUrl(e.target.value)
+                  clearError("heartbeatUrl")
+                }}
+                aria-invalid={Boolean(errors.heartbeatUrl)}
+                aria-describedby={
+                  errors.heartbeatUrl
+                    ? "heartbeat-url-hint heartbeat-url-error"
+                    : "heartbeat-url-hint"
+                }
+                className="font-mono"
+              />
+              <FieldError id="heartbeat-url-error" className="text-xs">
+                {errors.heartbeatUrl}
+              </FieldError>
+            </Field>
 
             {saveError && (
               <p role="alert" className="text-xs text-destructive">

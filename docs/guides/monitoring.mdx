@@ -148,7 +148,7 @@ The dashboard lists every domain in one of these states.
 
 ## Alerts
 
-Tako sends messages to Discord, Slack or Telegram. Configure the channels
+Tako sends messages to Discord, Slack, Telegram or any URL. Configure the channels
 under **Settings → Notifications** and use **Send Test Alert** to check
 them. A test with no channel configured fails instead of reporting success.
 
@@ -177,5 +177,34 @@ service on it. Services in maintenance mode or stopped on purpose do not fire.
 
 If a channel refuses a message, Tako sends it to that channel again, first after
 a minute and then less and less often, up to every 30 minutes. The page shows
-which channel and why until a delivery works again. Alerts run on the master, so nothing is sent while the
-master itself is down.
+which channel and why until a delivery works again.
+
+### Webhook
+
+**Webhook URL** gets a `POST` with JSON for every message:
+
+```json
+{
+  "event": "alert",
+  "title": "Node alpha is offline",
+  "body": "Offline for more than 5 minutes.",
+  "sentAt": "2026-12-29T08:00:00Z"
+}
+```
+
+`event` is `alert`, `deployment` or `test`. A deployment has no `body`, but
+`service`, `status`, `branch`, `commit`, `durationMs`, `url` and `error`. Any
+`2xx` answer counts as delivered.
+
+With a **Signing Secret**, the header `X-Tako-Signature` holds `sha256=` and the
+HMAC-SHA256 of the body in hex. Compute it over the body as it arrived, before
+parsing it, and refuse a message whose signature differs.
+
+### When the master is down
+
+Alerts run on the master, so it cannot report that it is down itself. Enter the
+address of a monitoring service outside the cluster as **Heartbeat URL**. Tako
+calls it with `GET` every minute, and that service warns you when the calls
+stop. They also stop when Tako cannot check the alert rules. The heartbeat does
+not depend on the other channels being on. Let the service wait a few minutes
+before it warns you, because an update restarts the master.
