@@ -173,3 +173,23 @@ func traefikLogText(line string) string {
 	}
 	return text
 }
+
+// TraefikLog returns the end of Traefik's log of a bit more than a day, which is how often Traefik
+// tries a renewal again. The number of lines is limited, as visits can be in the log too.
+func (c *Client) TraefikLog(ctx context.Context) string {
+	if c == nil || c.cli == nil {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	rc, err := c.cli.ContainerLogs(ctx, "tako-traefik", container.LogsOptions{
+		ShowStdout: true, ShowStderr: true, Since: time.Now().Add(-26 * time.Hour).UTC().Format(time.RFC3339), Tail: "20000",
+	})
+	if err != nil {
+		return ""
+	}
+	defer rc.Close()
+	var out bytes.Buffer
+	_, _ = stdcopy.StdCopy(&out, &out, io.LimitReader(rc, 32<<20))
+	return out.String()
+}

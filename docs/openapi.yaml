@@ -1693,6 +1693,65 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/domains/{domainId}/certificate:
+    post:
+      summary: Ask for a certificate again
+      description: >-
+        Makes Traefik on the node of the service ask for the certificate of the domain again. A missing
+        one is asked for without an interruption. One that is there and was not renewed needs a restart
+        of Traefik, which takes all sites of the node offline for a few seconds. Requires an admin. The
+        result is in the certificate of the domain within a minute.
+      operationId: retryDomainCertificate
+      tags:
+      - Domains
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: domainId
+        in: path
+        required: true
+        description: Domain id or domain name.
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                restartTraefik:
+                  type: boolean
+                  description: Needed for a certificate that was not renewed.
+      responses:
+        '202':
+          description: Traefik asks again
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                properties:
+                  success:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: The domain does not wait for a certificate, or Traefik has to restart for it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/v1/services/{id}/domains/{domainId}/auth:
     put:
       summary: Set domain basic auth
@@ -7902,6 +7961,12 @@ components:
               type: string
             checkedAt:
               type: string
+            reason:
+              type: string
+              description: Why Traefik got no new certificate, in plain words.
+            details:
+              type: string
+              description: What Traefik logged about it.
           description: What Traefik served at the last check. Left out before the first one.
         ingress:
           type: string

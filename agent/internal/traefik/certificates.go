@@ -29,7 +29,9 @@ type CertificateInfo struct {
 	// Problem is "default" for Traefik's self-signed fallback, "mismatch" for a certificate issued
 	// to another name, or empty.
 	Problem string `json:"problem,omitempty"`
-	Error   string `json:"error,omitempty"`
+	// Reason is why Traefik could not get or renew it, in its own words.
+	Reason string `json:"reason,omitempty"`
+	Error  string `json:"error,omitempty"`
 }
 
 // CheckCertificates does a TLS handshake with Traefik for each domain. It asks Traefik directly, so

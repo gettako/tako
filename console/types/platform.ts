@@ -269,6 +269,9 @@ export interface DomainCertificate {
   daysLeft: number
   error?: string
   checkedAt: string
+  /** Why there is no new one, in plain words, and what Traefik logged. */
+  reason?: string
+  details?: string
 }
 
 export interface ServiceResourceSpecs {

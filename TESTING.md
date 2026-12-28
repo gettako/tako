@@ -31,6 +31,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Nodes | An ARM64 worker, and an IPv6-only or dual-stack host | |
 | Certificates | A new domain kept Traefik's default certificate for about 10 minutes, with nothing about ACME in its log, until Traefik was restarted. Seen once (2026-12-27, `nightly+2169abc`), cause unknown. Try again with the log level of Traefik on `DEBUG` | |
 | Certificates | A site certificate close to expiry, and recovery after ACME failed | |
+| Certificates | The reason of a failed certificate in the console, and **Try again** for a missing and for a late one. The new try and the format of the log passed with a real Traefik and a test ACME server, without Tako | #543 |
 | Updates | Updating a stable cluster from the console to a newer release | #130 |
 | Updates | Rolling back an update by hand | |
 | Traefik | Moving HTTPS routes and their certificates from another Traefik to a worker; plain HTTP passed on a local cluster | |

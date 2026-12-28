@@ -141,8 +141,19 @@ shows the issuer, the expiry date and the days left, and says so when:
 
 - the certificate has 14 days or less left, or has expired;
 - Traefik should have renewed it already and has not;
-- no certificate was issued, so Traefik serves its default one. Check that
-  the domain's DNS points at the node and that port `80` is open.
+- no certificate was issued, so Traefik serves its default one.
+
+Below that it says why, such as a DNS record that points elsewhere, a closed
+port `80` or a rate limit of Let's Encrypt, with the message from Traefik's log
+of the last day. When you fixed the cause, **Try again** asks for the
+certificate again:
+
+- One that is missing is asked for at once, and nothing goes offline.
+- One that was not renewed needs a restart of Traefik, which takes all sites
+  on the node offline for a few seconds. Without it, Traefik tries once a day.
+
+Let's Encrypt counts failed tries, so fix the cause first. After a rate limit
+only waiting helps.
 
 The dashboard lists every domain in one of these states.
 
@@ -154,7 +165,7 @@ them. A test with no channel configured fails instead of reporting success.
 
 Deployment results (live, failed and rolled back) are always sent. So is a
 certificate that comes within 14 days of expiry, once, and again if it
-expires. The other alerts are rules you can change or turn off on the same
+expires, with the reason when Traefik logged one. The other alerts are rules you can change or turn off on the same
 page:
 
 | Rule                | Fires when                                                                                                         |
