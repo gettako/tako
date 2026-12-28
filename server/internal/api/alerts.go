@@ -308,12 +308,21 @@ func StartAlertWatcher(ctx context.Context, orch *orchestrator.Orchestrator, int
 			case <-ctx.Done():
 				return
 			case now := <-ticker.C:
-				if err := evaluateAlerts(ctx, orch, now.UTC()); err != nil {
-					log.Printf("[tako-alerts] %v", err)
-				}
+				checkAlerts(ctx, orch, now.UTC())
 			}
 		}
 	}()
+}
+
+// checkAlerts sends the heartbeat only after the rules were evaluated, so it stops when alerts do.
+func checkAlerts(ctx context.Context, orch *orchestrator.Orchestrator, now time.Time) {
+	err := evaluateAlerts(ctx, orch, now)
+	if err == nil {
+		err = orch.SendHeartbeat(ctx, now)
+	}
+	if err != nil {
+		log.Printf("[tako-alerts] %v", err)
+	}
 }
 
 func evaluateAlerts(ctx context.Context, orch *orchestrator.Orchestrator, now time.Time) error {

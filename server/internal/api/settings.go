@@ -687,6 +687,7 @@ var sensitiveSettingKeys = map[string]bool{
 	"bot_token":             true,
 	"telegrambottoken":      true,
 	"telegram_bot_token":    true,
+	"alertwebhooksecret":    true,
 	"recoverycodes":         true,
 	"recovery_codes":        true,
 	"secret":                true,
@@ -713,6 +714,8 @@ var encryptedAtRestExtraKeys = map[string]bool{
 	"slack_webhook":     true,
 	"slackwebhookurl":   true,
 	"slack_webhook_url": true,
+	"alertwebhookurl":   true,
+	"heartbeaturl":      true,
 }
 
 func isSensitiveKey(k string) bool {
@@ -1102,6 +1105,9 @@ type TestNotificationRequest struct {
 	SlackWebhookURL  string `json:"slackWebhookUrl,omitempty"`
 	TelegramBotToken string `json:"telegramBotToken,omitempty"`
 	TelegramChatID   string `json:"telegramChatId,omitempty"`
+
+	AlertWebhookURL    string `json:"alertWebhookUrl,omitempty"`
+	AlertWebhookSecret string `json:"alertWebhookSecret,omitempty"`
 }
 
 type NotificationChannelResult struct {
@@ -1116,9 +1122,9 @@ var telegramAPIBase = "https://api.telegram.org"
 
 const redactedSettingValue = "••••••••"
 
-// storedTelegramToken returns the saved bot token when the console sends back the masked
+// storedSecret returns the saved platform setting when the console sends back the masked
 // placeholder it received from the settings API.
-func storedTelegramToken(ctx context.Context, orch *orchestrator.Orchestrator, sent string) string {
+func storedSecret(ctx context.Context, orch *orchestrator.Orchestrator, field, sent string) string {
 	if sent != redactedSettingValue {
 		return sent
 	}
@@ -1126,17 +1132,16 @@ func storedTelegramToken(ctx context.Context, orch *orchestrator.Orchestrator, s
 	if err != nil {
 		return ""
 	}
-	var cfg struct {
-		TelegramBotToken string `json:"telegramBotToken"`
-	}
+	var cfg map[string]any
 	if json.Unmarshal([]byte(row.Value), &cfg) != nil {
 		return ""
 	}
-	token, err := security.Decrypt(cfg.TelegramBotToken)
+	stored, _ := cfg[field].(string)
+	secret, err := security.Decrypt(stored)
 	if err != nil {
-		return cfg.TelegramBotToken
+		return stored
 	}
-	return token
+	return secret
 }
 
 func dispatchTestWebhook(ctx context.Context, client *http.Client, channel, targetURL string, payload any) NotificationChannelResult {
@@ -1216,7 +1221,7 @@ func handleTestNotifications(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			results = append(results, res)
 		}
 
-		telegramToken := storedTelegramToken(r.Context(), orch, strings.TrimSpace(req.TelegramBotToken))
+		telegramToken := storedSecret(r.Context(), orch, "telegramBotToken", strings.TrimSpace(req.TelegramBotToken))
 		if telegramToken != "" && strings.TrimSpace(req.TelegramChatID) != "" {
 			res := dispatchTestWebhook(r.Context(), client, "Telegram Bot", telegramAPIBase+"/bot"+telegramToken+"/sendMessage", map[string]any{
 				"chat_id": strings.TrimSpace(req.TelegramChatID),
@@ -1226,10 +1231,22 @@ func handleTestNotifications(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			results = append(results, res)
 		}
 
+		if target := strings.TrimSpace(req.AlertWebhookURL); target != "" {
+			secret := storedSecret(r.Context(), orch, "alertWebhookSecret", strings.TrimSpace(req.AlertWebhookSecret))
+			res := NotificationChannelResult{Channel: "Webhook", OK: true}
+			if err := orchestrator.PostWebhook(r.Context(), client, target, secret, map[string]any{
+				"event": "test", "title": "Tako test alert", "body": "This URL will receive deployment results and alerts.",
+				"sentAt": time.Now().UTC().Format(time.RFC3339),
+			}); err != nil {
+				res.OK, res.Error = false, err.Error()
+			}
+			results = append(results, res)
+		}
+
 		if len(results) == 0 {
 			RespondJSON(w, http.StatusBadRequest, map[string]any{
 				"ok":    false,
-				"error": "No notification channel is configured. Add a Discord webhook, a Slack webhook or a Telegram bot, then test again.",
+				"error": "No notification channel is configured. Add a Discord webhook, a Slack webhook, a Telegram bot or a webhook, then test again.",
 			})
 			return
 		}

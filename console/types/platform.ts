@@ -452,6 +452,9 @@ export interface PlatformSettings {
   telegramEnabled?: boolean
   telegramBotToken?: string
   telegramChatId?: string
+  alertWebhookUrl?: string
+  alertWebhookSecret?: string
+  heartbeatUrl?: string
   // Domain & Ingress
   clusterDomain?: string
   dnsProvider?: "http01" | "cloudflare"
