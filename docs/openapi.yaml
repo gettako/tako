@@ -8551,6 +8551,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FuguExclusion'
+    FuguChecks:
+      type: object
+      description: How long the checks of the last hour took, those of requests that passed included. Missing without any.
+      required:
+      - count
+      - p50Ms
+      - p95Ms
+      properties:
+        count:
+          type: integer
+          format: int64
+        p50Ms:
+          type: integer
+          description: Half of the checks took at most this many milliseconds. 250 also stands for longer ones.
+        p95Ms:
+          type: integer
+          description: 95 percent of the checks took at most this many milliseconds. 250 also stands for longer ones.
     ServiceFugu:
       type: object
       required:
@@ -8592,6 +8609,8 @@ components:
           description: The addresses that the service refuses now, the longest first. A new ban is here after the next heartbeat of the node.
           items:
             $ref: '#/components/schemas/FuguBanned'
+        checks:
+          $ref: '#/components/schemas/FuguChecks'
     FuguHour:
       type: object
       required:

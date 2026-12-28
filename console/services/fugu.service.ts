@@ -59,6 +59,8 @@ export interface ServiceFugu extends FuguSettings {
   node: FuguNode
   /** The addresses that the service refuses now. */
   bans: FuguBanned[]
+  /** The checks of the last hour, if there were any. */
+  checks?: { count: number; p50Ms: number; p95Ms: number }
 }
 
 export interface FuguBanned {
