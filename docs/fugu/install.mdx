@@ -52,8 +52,11 @@ less CPU than your services when both need it.
 </Steps>
 
 The list of nodes marks a node with Fugu with a shield: green while Fugu runs,
-red when something is wrong, grey while it is being set up or the node is
-offline. Green does not say that every service is protected.
+amber while it is degraded, red while Fugu or CrowdSec is down, grey while it
+is being set up or the node is offline. Green does not say that every service is protected.
+
+The **Fugu** tab of the node says since when. **Degraded** means that the last
+change did not work, or that CrowdSec was down in the last 5 minutes.
 
 Nothing is checked yet. Turn Fugu on for each service, see
 [Protect a service](/fugu/protect). Install it on every node that runs a

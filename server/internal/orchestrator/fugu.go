@@ -149,6 +149,12 @@ type FuguNode struct {
 	Removing bool `json:"removing"`
 	// Error is what is wrong now, or why the installation failed. Empty while everything works.
 	Error string `json:"error"`
+	// Health is "running", "degraded", "engine_down" while Fugu cannot reach CrowdSec, or "down".
+	// Degraded means that the last change did not arrive, or that an outage of CrowdSec ended less
+	// than fuguOutageShows ago. Empty without Fugu.
+	Health string `json:"health,omitempty"`
+	// HealthSince is missing until the next heartbeat after a change.
+	HealthSince *time.Time `json:"healthSince,omitempty"`
 	// Usage is what the containers use now, by "fugu" and "crowdsec". One without a recent sample is
 	// missing.
 	Usage map[string]FuguUsage `json:"usage"`
@@ -171,10 +177,16 @@ type FuguUsage struct {
 	at           time.Time
 }
 
+// fuguOutageShows is how long a node stays degraded after CrowdSec came back. Requests passed
+// unchecked, and one that fails again and again is never down for long.
+const fuguOutageShows = 5 * time.Minute
+
 func (o *Orchestrator) FuguNode(ctx context.Context, nodeID string) (FuguNode, error) {
 	n := FuguNode{Usage: map[string]FuguUsage{}}
-	var applied, status, engine string
-	err := o.db.QueryRowContext(ctx, "SELECT error, status, engine_down FROM node_fugu WHERE node_id = ?", nodeID).Scan(&applied, &status, &engine)
+	var applied, status, engine, health string
+	var since, engineUp int64
+	err := o.db.QueryRowContext(ctx, "SELECT error, status, engine_down, health, health_since, engine_up_at FROM node_fugu WHERE node_id = ?", nodeID).
+		Scan(&applied, &status, &engine, &health, &since, &engineUp)
 	if errors.Is(err, sql.ErrNoRows) {
 		if failed := o.fuguSync(nodeID).failed.Load(); failed != nil {
 			n.Error = "Fugu was not installed: " + *failed
@@ -186,13 +198,29 @@ func (o *Orchestrator) FuguNode(ctx context.Context, nodeID string) (FuguNode, e
 	}
 	s := o.fuguSync(nodeID)
 	n.Installed, n.Applying, n.Queued, n.Removing = true, s.running.Load() > 0, s.waits(), s.removes.Load()
+	switch {
+	case status == "crowdsec is not running":
+		n.Health = "engine_down"
+	case status != "running" && status != "":
+		n.Health = "down"
+	case engine != "":
+		n.Health = "engine_down"
+	case applied != "" || time.Since(time.UnixMilli(engineUp)) < fuguOutageShows:
+		n.Health = "degraded"
+	default:
+		n.Health = "running"
+	}
+	if n.Health == health {
+		at := time.UnixMilli(since).UTC()
+		n.HealthSince = &at
+	}
 	if status != "running" && status != "" {
 		status = "On the node, " + status + "."
 	} else {
 		status = ""
 	}
 	if engine != "" {
-		engine = "Fugu cannot reach CrowdSec, so requests pass without a check."
+		engine = "Fugu cannot reach CrowdSec. Requests pass without a check, or are refused where you chose that."
 	}
 	n.Error, n.Pending = cmp.Or(applied, status, engine), applied == fuguPending && n.Applying
 	if rules := s.rules.Load(); rules != nil {
@@ -208,8 +236,29 @@ func (o *Orchestrator) FuguNode(ctx context.Context, nodeID string) (FuguNode, e
 	return n, nil
 }
 
-// FuguState is what the list of nodes shows: "running", "applying", "problem", "unknown" while the
-// node does not answer, and empty without Fugu.
+// noteFuguHealth remembers since when Fugu is as it is. A change that is under way does not count.
+func (o *Orchestrator) noteFuguHealth(ctx context.Context, nodeID string) error {
+	n, err := o.FuguNode(ctx, nodeID)
+	if err != nil || !n.Installed || n.Pending {
+		return err
+	}
+	now := time.Now().UnixMilli()
+	if n.Health == "running" {
+		// Fugu tells of an outage only when it had something to ask.
+		res, err := o.db.ExecContext(ctx, "UPDATE node_fugu SET engine_up_at = ? WHERE node_id = ? AND health = 'engine_down'", now, nodeID)
+		if err != nil {
+			return err
+		}
+		if ended, _ := res.RowsAffected(); ended > 0 {
+			n.Health = "degraded"
+		}
+	}
+	_, err = o.db.ExecContext(ctx, "UPDATE node_fugu SET health = ?1, health_since = ?2 WHERE node_id = ?3 AND health != ?1", n.Health, now, nodeID)
+	return err
+}
+
+// FuguState is what the list of nodes shows: the health, "applying", "unknown" while the node does
+// not answer, and empty without Fugu.
 func (o *Orchestrator) FuguState(ctx context.Context, nodeID string) string {
 	n, err := o.FuguNode(ctx, nodeID)
 	switch {
@@ -222,10 +271,8 @@ func (o *Orchestrator) FuguState(ctx context.Context, nodeID string) string {
 		return "unknown"
 	case n.Pending:
 		return "applying"
-	case n.Error != "":
-		return "problem"
 	}
-	return "running"
+	return n.Health
 }
 
 // InstallFugu notes that a node runs Fugu, and starts it there in the background. FuguNode tells how
@@ -799,6 +846,11 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 		var l fuguLine
 		if json.Unmarshal(raw, &l) != nil {
 			continue
+		}
+		if l.Action == "engine_up" {
+			if _, err := tx.ExecContext(ctx, "UPDATE node_fugu SET engine_up_at = ? WHERE node_id = ? AND engine_down != ''", min(l.TS.UnixMilli(), time.Now().UnixMilli()), nodeID); err != nil {
+				return err
+			}
 		}
 		if l.Action == "engine_down" || l.Action == "engine_up" || l.Action == "started" {
 			down := ""

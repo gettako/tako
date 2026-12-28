@@ -37,6 +37,7 @@ import { statusDotClass } from "@/lib/status"
 import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
+import { describeProtection } from "@/lib/fugu"
 import { checkYaml } from "@/services/yaml.service"
 import { cn } from "@/lib/utils"
 import { SERVICE_STATUS, SERVICE_TYPE } from "@/types/platform"
@@ -112,8 +113,12 @@ export function ServiceDetailView({
 
   // A database has no web requests to check.
   const canUseFugu = Boolean(service && !service.databaseType)
-  const { data: fugu } = useServiceFugu(serviceId, canUseFugu)
+  const { data: fugu, dataUpdatedAt } = useServiceFugu(serviceId, canUseFugu)
   const fuguInUse = fugu && fugu.mode !== "off"
+  const fuguTrouble =
+    fuguInUse &&
+    !fugu.node.applying &&
+    describeProtection(fugu, new Date(dataUpdatedAt))
   // Fugu is optional: without it on the node, only a service that was set up for it shows the tab.
   const showFugu =
     canUseFugu &&
@@ -347,22 +352,17 @@ export function ServiceDetailView({
             <p className="mt-2 text-sm text-destructive">{statusReason}</p>
           )}
 
-          {targetNode &&
-            fuguInUse &&
-            !fugu.node.applying &&
-            (!fugu.node.installed || fugu.node.error) && (
-              <p className="mt-2 text-sm text-destructive">
-                {fugu.node.installed
-                  ? "Fugu does not work on this node."
-                  : "Requests are not checked, because this node has no Fugu."}{" "}
-                <Link
-                  href={`/nodes/${targetNode.id}?tab=fugu`}
-                  className="tk-hit underline underline-offset-4"
-                >
-                  Open Fugu on {targetNode.name}
-                </Link>
-              </p>
-            )}
+          {targetNode && fuguTrouble && (
+            <p className="mt-2 text-sm text-destructive">
+              {fuguTrouble}{" "}
+              <Link
+                href={`/nodes/${targetNode.id}?tab=fugu`}
+                className="tk-hit underline underline-offset-4"
+              >
+                Open Fugu on {targetNode.name}
+              </Link>
+            </p>
+          )}
 
           {actionError && (
             <p role="alert" className="mt-2 text-sm text-destructive">

@@ -6691,10 +6691,12 @@ components:
           type: string
           enum:
           - running
+          - degraded
+          - engine_down
+          - down
           - applying
-          - problem
           - unknown
-          description: The state of Fugu. Absent on a node without it, `unknown` while the node is offline.
+          description: The state of Fugu, as `health` of the Fugu of a node. Absent on a node without it, `unknown` while the node is offline.
         location:
           $ref: '#/components/schemas/NodeLocation'
         label:
@@ -8117,6 +8119,18 @@ components:
         error:
           type: string
           description: What is wrong now, or why the installation failed. Empty while everything works.
+        health:
+          type: string
+          enum:
+          - running
+          - degraded
+          - engine_down
+          - down
+          description: "`engine_down` while Fugu cannot reach CrowdSec, `down` while Fugu itself does not run. `degraded` when the last change did not arrive, and for 5 minutes after an outage of CrowdSec. Missing without Fugu."
+        healthSince:
+          type: string
+          format: date-time
+          description: Since when the health is so. Missing for a moment after a change.
         usage:
           type: object
           description: What the containers use now, by `fugu` and `crowdsec`. One without a recent sample is missing.

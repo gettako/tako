@@ -409,19 +409,71 @@ func TestFuguState(t *testing.T) {
 	r.install("a")
 	r.settle("a")
 	check("running")
-	for _, change := range []string{"error = 'x'", "status = 'exited'", "engine_down = 'x'"} {
+	for change, want := range map[string]string{
+		"error = 'x'":                        "degraded",
+		"status = 'fugu is not running'":     "down",
+		"status = 'crowdsec is not running'": "engine_down",
+		"engine_down = 'standard'":           "engine_down",
+		"error = 'x', engine_down = 'x'":     "engine_down",
+	} {
 		r.exec("UPDATE node_fugu SET error = '', status = 'running', engine_down = ''")
 		check("running")
 		r.exec("UPDATE node_fugu SET " + change)
-		check("problem")
+		check(want)
 	}
 	r.exec("UPDATE node_fugu SET error = ?, status = '', engine_down = ''", fuguPending)
 	r.orch.fuguSync("a").running.Add(1)
 	check("applying")
 	r.orch.fuguSync("a").running.Add(-1)
-	check("problem") // the server stopped in the middle
+	check("degraded") // the server stopped in the middle
 	r.orch.UnregisterAgentSession("a")
 	check("unknown")
+}
+
+// #532: CrowdSec was created again and again, and the node kept showing Fugu as running.
+func TestAnOutageOfTheEngineShowsForAWhile(t *testing.T) {
+	r := newFuguRig(t)
+	r.install("a")
+	now := time.Now().Add(time.Second) // after the change that installed it
+	line := func(action string, at time.Time) []byte {
+		return fmt.Appendf(nil, `{"ts":"%s","action":"%s","detail":"standard"}`, at.UTC().Format(time.RFC3339Nano), action)
+	}
+	beat := func(status string, lines ...[]byte) FuguNode {
+		t.Helper()
+		if _, err := r.orch.Heartbeat(context.Background(), &takov1.HeartbeatRequest{NodeId: "a", FuguStatus: status, FuguLog: lines}); err != nil {
+			t.Fatal(err)
+		}
+		return r.settle("a")
+	}
+
+	if n := beat("running", line("engine_up", now)); n.Health != "running" {
+		t.Errorf("an end without an outage: %+v", n)
+	}
+	n := beat("running", line("engine_down", now), line("engine_up", now))
+	if n.Health != "degraded" || n.HealthSince == nil || n.Error != "" {
+		t.Errorf("an outage between two heartbeats: %+v", n)
+	}
+	since := *n.HealthSince
+	r.exec("UPDATE node_fugu SET health_since = health_since - 60000")
+	if n = beat("running"); n.HealthSince == nil || !n.HealthSince.Equal(since.Add(-time.Minute)) {
+		t.Errorf("the start moved: %+v", n)
+	}
+	r.exec("UPDATE node_fugu SET engine_up_at = ?", time.Now().Add(-fuguOutageShows).UnixMilli())
+	if n = beat("running"); n.Health != "running" {
+		t.Errorf("it never ends: %+v", n)
+	}
+	if n = beat("running", line("engine_down", now)); n.Health != "engine_down" || n.HealthSince == nil || time.Since(*n.HealthSince) > time.Minute {
+		t.Errorf("an outage: %+v", n)
+	}
+
+	// Without visitors Fugu asks nothing, so only the container tells.
+	r.exec("UPDATE node_fugu SET engine_down = '', health = 'running', engine_up_at = 0")
+	if n = beat("crowdsec is not running"); n.Health != "engine_down" {
+		t.Errorf("a stopped engine: %+v", n)
+	}
+	if n = beat("running"); n.Health != "degraded" || n.HealthSince == nil {
+		t.Errorf("a stopped engine that came back: %+v", n)
+	}
 }
 
 func TestAFailureShowsAndIsTriedAgain(t *testing.T) {

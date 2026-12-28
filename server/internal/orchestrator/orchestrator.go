@@ -308,6 +308,9 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 	if err := o.recordFugu(ctx, nodeID, req); err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to store the log of Fugu: %v", err) // the agent sends it again
 	}
+	if err := o.noteFuguHealth(ctx, nodeID); err != nil {
+		log.Printf("[orchestrator] could not note the health of Fugu on %s: %v", nodeID, err)
+	}
 
 	o.bus.Publish(events.Event{
 		Type: events.EventNodeMetrics,

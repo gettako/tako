@@ -113,7 +113,12 @@ func wantEveryVersion(t *testing.T, db *sql.DB) {
 // The tables written one per file are exactly what the old migrations left.
 func TestPerTableSchemaIsTheLegacySchema(t *testing.T) {
 	fresh := openMemory(t)
-	if err := Migrate(fresh); err != nil {
+	if err := goose.SetDialect("sqlite3"); err != nil {
+		t.Fatal(err)
+	}
+	goose.SetBaseFS(MigrationFS)
+	// Later migrations change the schema on purpose.
+	if err := goose.UpTo(fresh, "migrations", baselineLast); err != nil {
 		t.Fatal(err)
 	}
 	legacy := openMemory(t)

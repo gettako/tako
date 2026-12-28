@@ -164,7 +164,15 @@ for (const view of ["grid", "table"]) {
       (mode) => localStorage.setItem("tako_view_mode_nodes", mode),
       view
     )
-    const states = ["running", "problem", "applying", "unknown", undefined]
+    const states = [
+      "running",
+      "degraded",
+      "engine_down",
+      "down",
+      "applying",
+      "unknown",
+      undefined,
+    ]
     const nodes = states.map((fugu, i) => ({
       ...MOCK_NODE,
       id: `f${i}`,
@@ -181,16 +189,18 @@ for (const view of ["grid", "table"]) {
       })
     )
     await page.goto("/nodes")
-    await expect(page.getByRole("link", { name: "node-4" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "node-6" })).toBeVisible()
     for (const text of [
       "Fugu WAF is running",
-      "Fugu WAF has a problem",
+      "Fugu WAF is degraded",
+      "Fugu WAF cannot reach CrowdSec",
+      "Fugu WAF is down",
       "Fugu WAF is being set up",
       "Fugu WAF state unknown",
     ]) {
       await expect(page.getByText(text)).toHaveCount(1)
     }
-    await expect(page.getByText(/^Fugu WAF/)).toHaveCount(4)
+    await expect(page.getByText(/^Fugu WAF/)).toHaveCount(6)
     await expect(page.getByRole("columnheader", { name: "WAF" })).toHaveCount(
       view === "table" ? 1 : 0
     )
