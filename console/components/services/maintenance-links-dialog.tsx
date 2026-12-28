@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useId, useState } from "react"
+import { LinkIcon } from "@phosphor-icons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -95,7 +96,10 @@ export function MaintenanceLinksDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="gap-4">
         <DialogHeader>
-          <DialogTitle>Maintenance links</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <LinkIcon className="size-4 shrink-0 text-primary" aria-hidden />
+            Maintenance links
+          </DialogTitle>
           <DialogDescription>
             Anyone with a link can preview {service.name} for up to 6 hours.
             Domain passwords and Fugu still apply.
