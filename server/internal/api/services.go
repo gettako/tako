@@ -1602,6 +1602,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.With(RequireAdmin).Post("/{id}/move-node", handleMoveNode(orch))
 		r.With(RequireAdmin).Patch("/{id}/ops", handleUpdateServiceOps(orch))
 		r.Post("/{id}/image-check", handleCheckServiceImage(orch))
+		r.Get("/{id}/volumes", handleListComposeVolumes(orch))
 		r.Get("/{id}/health-history", handleServiceHealthHistory(orch))
 		r.Get("/{id}/fugu", handleGetServiceFugu(orch))
 		r.With(RequireAdmin).Put("/{id}/fugu", handleSetServiceFugu(orch))

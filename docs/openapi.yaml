@@ -2950,6 +2950,40 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+  /api/v1/services/{id}/volumes:
+    get:
+      summary: List what a Compose service mounts
+      description: Asks the node which volumes and folders the containers of the stack mount now, which can differ from the Compose file. Only for Compose services.
+      operationId: listComposeVolumes
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The mounts, by service of the stack. Empty when its containers mount nothing or do not exist.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MountedVolume'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '502':
+          description: The node is offline, its agent is too old or Docker did not answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/services/{id}/ops:
     patch:
       summary: Pin a service or set its operator note
@@ -8094,6 +8128,32 @@ components:
         until:
           type: string
           format: date-time
+    MountedVolume:
+      type: object
+      required:
+      - service
+      - type
+      - name
+      - target
+      properties:
+        service:
+          type: string
+          description: The service in the Compose file.
+        type:
+          type: string
+          enum:
+          - volume
+          - bind
+        name:
+          type: string
+          description: The name of the volume, or the path on the node for a bind.
+        target:
+          type: string
+          description: Where the container sees it.
+        sizeBytes:
+          type: integer
+          format: int64
+          description: Missing for a bind, and when Docker could not tell in time.
     FuguNode:
       type: object
       required:
