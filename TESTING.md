@@ -55,7 +55,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Notifications | A heartbeat to a real monitoring service while the master is stopped, and the webhook to a real receiver | #542 |
 | Fugu | The figures of Fugu on the node page right after an installation. They said "Unknown" for up to 30 seconds (2026-12-27, `nightly+2169abc`); fixed after it, partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
 | Fugu | The full address of an attack, and Inspect | |
-| Fugu | The warning about published ports, with an app and a Compose service whose ports answer from outside | #541 |
+| Fugu | The warning about published ports, with an app and a Compose service whose ports answer from outside. For a Compose file in Git, choose the domain's target and check that its published TCP port appears after the node reports it. | #541 |
 | Fugu | Deleting all from one address, with a real alert of CrowdSec and one node offline. The command of CrowdSec v1.8.3 passed in a container by itself | #548 |
 | Fugu | The levels of health: stop the CrowdSec container on a node, with and without visitors, and start it again | #532 |
 | Pages | The pages for visitors on a cluster: unknown domain, first deployment, stopped, maintenance, cancelled password, and the new pages of Fugu. They passed with a real Traefik on one machine; partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
