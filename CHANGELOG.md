@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Enhancements and modules such as the Fugu WAF addon may be added. Tako stays focused on deployment and fleet operations: no template catalog, no ads, and no unrelated super-app features.
 
 ### Added
+- **Rotate the internal CA from Nodes.** Updated agents reconnect with new certificates. Tako shows which nodes are still waiting before the old CA can be retired. (#545)
 - **Preview a service in maintenance.** An admin can open its HTTPS domain with a six-hour link or revoke the link early. Domain passwords and Fugu still apply. Deploy remains the primary service action, with Stop separated from the other buttons. (#557)
 - **Encrypt cluster snapshots on disk and in S3.** Under **Settings → Backups & Snapshots**, save the private key outside the cluster before turning on encryption. New scheduled snapshots use the saved public recipient. Keep the private key to restore its snapshots. (#544)
 - **A node can have a name of its own.** **Rename** in the actions of a node sets the name the console shows instead of the hostname. The hostname stays under the name. An empty name gives the hostname back. Nothing else changes: the node keeps its id, certificate and services. (#400)

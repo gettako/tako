@@ -82,11 +82,12 @@ func authenticate(ctx context.Context, orch *orchestrator.Orchestrator, fullMeth
 	if !ok || len(info.State.VerifiedChains) == 0 || len(info.State.VerifiedChains[0]) == 0 {
 		return ctx, status.Error(codes.Unauthenticated, "client certificate required")
 	}
-	nodeID, serial, ok := pki.NodeIdentity(info.State.VerifiedChains[0][0])
+	chain := info.State.VerifiedChains[0]
+	nodeID, serial, ok := pki.NodeIdentity(chain[0])
 	if !ok {
 		return ctx, status.Error(codes.Unauthenticated, "certificate has no node identity")
 	}
-	if orch != nil && !orch.VerifyNodeCert(ctx, nodeID, serial) {
+	if orch != nil && !orch.VerifyAgentCertificate(ctx, nodeID, serial, pki.Fingerprint(chain[len(chain)-1].Raw)) {
 		return ctx, status.Error(codes.Unauthenticated, "certificate revoked or superseded")
 	}
 	return context.WithValue(ctx, nodeAuthKey{}, nodeID), nil

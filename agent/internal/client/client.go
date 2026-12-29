@@ -26,7 +26,8 @@ import (
 type Config struct {
 	ServerAddr string
 	// CAFingerprint is the hex SHA-256 of the master CA certificate, from the install command.
-	CAFingerprint string
+	CAFingerprint     string
+	NextCAFingerprint string
 }
 
 // Client wraps a gRPC ClientConn and provides typed RPC wrappers.
@@ -45,13 +46,13 @@ func NormalizeFingerprint(fp string) string {
 
 // pinnedTLS trusts the master only if the CA at the end of its chain matches fingerprint and
 // signed a ServerAuth leaf. Hostname is not checked, so the master's IP/domain can change.
-func (c *Client) pinnedTLS(fingerprint string) *tls.Config {
-	want := NormalizeFingerprint(fingerprint)
+func (c *Client) pinnedTLS(fingerprint, next string) *tls.Config {
+	want, staged := NormalizeFingerprint(fingerprint), NormalizeFingerprint(next)
 	return &tls.Config{
 		MinVersion:         tls.VersionTLS13,
 		InsecureSkipVerify: true, // replaced by VerifyPeerCertificate below
 		VerifyPeerCertificate: func(raw [][]byte, _ [][]*x509.Certificate) error {
-			return verifyPinned(raw, want)
+			return verifyPinned(raw, want, staged)
 		},
 		GetClientCertificate: func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
 			c.mu.RLock()
@@ -64,8 +65,8 @@ func (c *Client) pinnedTLS(fingerprint string) *tls.Config {
 	}
 }
 
-func verifyPinned(raw [][]byte, wantFP string) error {
-	if len(raw) < 2 || wantFP == "" {
+func verifyPinned(raw [][]byte, fingerprints ...string) error {
+	if len(raw) < 2 {
 		return errors.New("master did not present a CA chain or no CA fingerprint configured")
 	}
 	certs := make([]*x509.Certificate, len(raw))
@@ -78,7 +79,11 @@ func verifyPinned(raw [][]byte, wantFP string) error {
 	}
 	ca := certs[len(certs)-1]
 	sum := sha256.Sum256(ca.Raw)
-	if subtle.ConstantTimeCompare([]byte(hex.EncodeToString(sum[:])), []byte(wantFP)) != 1 {
+	matches := 0
+	for _, fingerprint := range fingerprints {
+		matches |= subtle.ConstantTimeCompare([]byte(hex.EncodeToString(sum[:])), []byte(fingerprint))
+	}
+	if matches != 1 {
 		return errors.New("master CA fingerprint does not match the pinned fingerprint")
 	}
 	roots := x509.NewCertPool()
@@ -121,7 +126,7 @@ func dial(addr string, creds credentials.TransportCredentials) (*grpc.ClientConn
 // before the first RPC other than Enroll.
 func New(cfg Config) (*Client, error) {
 	c := &Client{cfg: cfg}
-	conn, err := dial(cfg.ServerAddr, credentials.NewTLS(c.pinnedTLS(cfg.CAFingerprint)))
+	conn, err := dial(cfg.ServerAddr, credentials.NewTLS(c.pinnedTLS(cfg.CAFingerprint, cfg.NextCAFingerprint)))
 	if err != nil {
 		return nil, err
 	}
@@ -133,19 +138,40 @@ func New(cfg Config) (*Client, error) {
 // Reconnect replaces the connection so the next handshake presents the current certificate.
 // Streams on the old connection end and callers re-fetch AgentClient.
 func (c *Client) Reconnect() error {
-	conn, err := dial(c.cfg.ServerAddr, credentials.NewTLS(c.pinnedTLS(c.cfg.CAFingerprint)))
-	if err != nil {
-		return err
-	}
 	c.mu.Lock()
-	old := c.conn
-	c.conn = conn
-	c.agentClient = takov1.NewAgentServiceClient(conn)
+	old, err := c.replaceConnection()
 	c.mu.Unlock()
 	if old != nil {
 		_ = old.Close()
 	}
-	return nil
+	return err
+}
+
+// InstallIdentity applies the persisted certificate and pins to a new connection.
+func (c *Client) InstallIdentity(cert tls.Certificate, current, next string) error {
+	c.mu.Lock()
+	oldCert, oldPins := c.cert, c.cfg
+	c.cert, c.cfg.CAFingerprint, c.cfg.NextCAFingerprint = &cert, current, next
+	old, err := c.replaceConnection()
+	if err != nil {
+		c.cert, c.cfg = oldCert, oldPins
+	}
+	c.mu.Unlock()
+	if old != nil {
+		_ = old.Close()
+	}
+	return err
+}
+
+func (c *Client) replaceConnection() (*grpc.ClientConn, error) {
+	conn, err := dial(c.cfg.ServerAddr, credentials.NewTLS(c.pinnedTLS(c.cfg.CAFingerprint, c.cfg.NextCAFingerprint)))
+	if err != nil {
+		return nil, err
+	}
+	old := c.conn
+	c.conn = conn
+	c.agentClient = takov1.NewAgentServiceClient(conn)
+	return old, nil
 }
 
 func (c *Client) stub() takov1.AgentServiceClient {
@@ -165,7 +191,7 @@ func (c *Client) SetCertificate(cert tls.Certificate) {
 // short-lived certificate-less connection so the main connection never caches a handshake without one.
 func Enroll(ctx context.Context, cfg Config, req *takov1.EnrollRequest) (*takov1.CertificateResponse, error) {
 	tmp := &Client{cfg: cfg}
-	conn, err := dial(cfg.ServerAddr, credentials.NewTLS(tmp.pinnedTLS(cfg.CAFingerprint)))
+	conn, err := dial(cfg.ServerAddr, credentials.NewTLS(tmp.pinnedTLS(cfg.CAFingerprint, "")))
 	if err != nil {
 		return nil, err
 	}
@@ -174,8 +200,8 @@ func Enroll(ctx context.Context, cfg Config, req *takov1.EnrollRequest) (*takov1
 }
 
 // RenewCertificate requests a replacement certificate over the current mTLS connection.
-func (c *Client) RenewCertificate(ctx context.Context, csrPEM string) (*takov1.CertificateResponse, error) {
-	return c.stub().RenewCertificate(ctx, &takov1.RenewCertificateRequest{CsrPem: csrPEM})
+func (c *Client) RenewCertificate(ctx context.Context, csrPEM, nextCA string) (*takov1.CertificateResponse, error) {
+	return c.stub().RenewCertificate(ctx, &takov1.RenewCertificateRequest{CsrPem: csrPEM, NextCaFingerprint: nextCA})
 }
 
 // RegisterNode invokes the RegisterNode RPC to enroll or re-identify the agent with the master server.
@@ -184,8 +210,8 @@ func (c *Client) RegisterNode(ctx context.Context, req *takov1.RegisterNodeReque
 }
 
 // Heartbeat transmits host and container resource metrics to the master server.
-func (c *Client) Heartbeat(ctx context.Context, req *takov1.HeartbeatRequest) (*takov1.HeartbeatResponse, error) {
-	return c.stub().Heartbeat(ctx, req)
+func (c *Client) Heartbeat(ctx context.Context, req *takov1.HeartbeatRequest, opts ...grpc.CallOption) (*takov1.HeartbeatResponse, error) {
+	return c.stub().Heartbeat(ctx, req, opts...)
 }
 
 // AgentClient returns the underlying gRPC generated client stub for streaming tasks.

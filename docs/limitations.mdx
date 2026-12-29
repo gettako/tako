@@ -76,11 +76,12 @@ These work through the [API](/api-reference/overview) only:
   in](/api-reference/overview#authentication) with an account.
 - There is no single sign-on.
 
-## One certificate authority, no rotation
+## Certificate authority and offline nodes
 
-The certificates of all nodes come from one authority on the master. It lasts
-ten years, and there is no command to replace it. If it is lost without a
-snapshot, every node has to be enrolled again.
+The internal CA lasts ten years. An admin can [rotate it](/guides/nodes#rotate-the-internal-ca)
+once the master and agents support rotation. To retire the old CA, every
+enrolled node must reconnect with its new certificate. If the CA is lost
+without a snapshot, every node needs to enroll again.
 
 ## Linux only
 

@@ -226,10 +226,11 @@ func (x *EnrollRequest) GetRole() string {
 }
 
 type RenewCertificateRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CsrPem        string                 `protobuf:"bytes,1,opt,name=csr_pem,json=csrPem,proto3" json:"csr_pem,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	CsrPem            string                 `protobuf:"bytes,1,opt,name=csr_pem,json=csrPem,proto3" json:"csr_pem,omitempty"`
+	NextCaFingerprint string                 `protobuf:"bytes,2,opt,name=next_ca_fingerprint,json=nextCaFingerprint,proto3" json:"next_ca_fingerprint,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *RenewCertificateRequest) Reset() {
@@ -265,6 +266,13 @@ func (*RenewCertificateRequest) Descriptor() ([]byte, []int) {
 func (x *RenewCertificateRequest) GetCsrPem() string {
 	if x != nil {
 		return x.CsrPem
+	}
+	return ""
+}
+
+func (x *RenewCertificateRequest) GetNextCaFingerprint() string {
+	if x != nil {
+		return x.NextCaFingerprint
 	}
 	return ""
 }
@@ -1121,11 +1129,13 @@ func (x *DeploymentContainerState) GetRouted() bool {
 }
 
 type HeartbeatResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Acknowledged  bool                   `protobuf:"varint,1,opt,name=acknowledged,proto3" json:"acknowledged,omitempty"`
-	Timestamp     int64                  `protobuf:"varint,2,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Acknowledged         bool                   `protobuf:"varint,1,opt,name=acknowledged,proto3" json:"acknowledged,omitempty"`
+	Timestamp            int64                  `protobuf:"varint,2,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
+	CurrentCaFingerprint string                 `protobuf:"bytes,3,opt,name=current_ca_fingerprint,json=currentCaFingerprint,proto3" json:"current_ca_fingerprint,omitempty"`
+	NextCaFingerprint    string                 `protobuf:"bytes,4,opt,name=next_ca_fingerprint,json=nextCaFingerprint,proto3" json:"next_ca_fingerprint,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *HeartbeatResponse) Reset() {
@@ -1170,6 +1180,20 @@ func (x *HeartbeatResponse) GetTimestamp() int64 {
 		return x.Timestamp
 	}
 	return 0
+}
+
+func (x *HeartbeatResponse) GetCurrentCaFingerprint() string {
+	if x != nil {
+		return x.CurrentCaFingerprint
+	}
+	return ""
+}
+
+func (x *HeartbeatResponse) GetNextCaFingerprint() string {
+	if x != nil {
+		return x.NextCaFingerprint
+	}
+	return ""
 }
 
 type MasterTask struct {
@@ -1487,9 +1511,10 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\n" +
 	"ip_address\x18\x04 \x01(\tR\tipAddress\x12\x1b\n" +
 	"\tpublic_ip\x18\x05 \x01(\tR\bpublicIp\x12\x12\n" +
-	"\x04role\x18\x06 \x01(\tR\x04role\"2\n" +
+	"\x04role\x18\x06 \x01(\tR\x04role\"b\n" +
 	"\x17RenewCertificateRequest\x12\x17\n" +
-	"\acsr_pem\x18\x01 \x01(\tR\x06csrPem\"}\n" +
+	"\acsr_pem\x18\x01 \x01(\tR\x06csrPem\x12.\n" +
+	"\x13next_ca_fingerprint\x18\x02 \x01(\tR\x11nextCaFingerprint\"}\n" +
 	"\x13CertificateResponse\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x19\n" +
 	"\bcert_pem\x18\x02 \x01(\tR\acertPem\x12\x15\n" +
@@ -1583,10 +1608,12 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\x0econtainer_name\x18\x02 \x01(\tR\rcontainerName\x12\x14\n" +
 	"\x05state\x18\x03 \x01(\tR\x05state\x12\x16\n" +
 	"\x06health\x18\x04 \x01(\tR\x06health\x12\x16\n" +
-	"\x06routed\x18\x05 \x01(\bR\x06routed\"U\n" +
+	"\x06routed\x18\x05 \x01(\bR\x06routed\"\xbb\x01\n" +
 	"\x11HeartbeatResponse\x12\"\n" +
 	"\facknowledged\x18\x01 \x01(\bR\facknowledged\x12\x1c\n" +
-	"\ttimestamp\x18\x02 \x01(\x03R\ttimestamp\"\xfa\x02\n" +
+	"\ttimestamp\x18\x02 \x01(\x03R\ttimestamp\x124\n" +
+	"\x16current_ca_fingerprint\x18\x03 \x01(\tR\x14currentCaFingerprint\x12.\n" +
+	"\x13next_ca_fingerprint\x18\x04 \x01(\tR\x11nextCaFingerprint\"\xfa\x02\n" +
 	"\n" +
 	"MasterTask\x12\x17\n" +
 	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x17\n" +

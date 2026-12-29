@@ -97,6 +97,7 @@ The API or the browser tests passed; the console was not used against a cluster.
 | Removing the GitHub App from one of several accounts | #447 |
 | Restoring a database backup from the console in a browser. Restoring into the same service and into a new copy passed through the API, original untouched (2026-12-29, `nightly+5a942a9`) | #546 |
 | Create an encrypted cluster snapshot on schedule, restore it on a fresh master from the real S3 bucket with the saved key, and restore a previous unencrypted archive. A manual encrypted snapshot, wrong-key refusal, and decrypting it outside passed (2026-12-29, `nightly+5a942a9`) | #544 |
+| Rotate the internal CA on an installed cluster with a worker offline, then reconnect it and retire the old CA | #545 |
 | Two-factor sign-in with a real authenticator app, and with a wrong code | |
 | Sign-in with a passkey and with an invite over HTTPS, and removing a passkey | #417, #144 |
 | Staying signed in through an update, in a browser | #78 |

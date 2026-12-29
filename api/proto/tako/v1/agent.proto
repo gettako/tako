@@ -41,6 +41,7 @@ message EnrollRequest {
 
 message RenewCertificateRequest {
   string csr_pem = 1;
+  string next_ca_fingerprint = 2;
 }
 
 message CertificateResponse {
@@ -173,6 +174,8 @@ message DeploymentContainerState {
 message HeartbeatResponse {
   bool acknowledged = 1;
   int64 timestamp = 2;
+  string current_ca_fingerprint = 3;
+  string next_ca_fingerprint = 4;
 }
 
 message MasterTask {

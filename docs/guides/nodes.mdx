@@ -135,6 +135,24 @@ It needs no token. If Traefik cannot start, the command shows its log, and the
 node shows **Ingress down**. To take routes with you, see [Move from another
 Traefik](/guides/traefik#move-from-another-traefik).
 
+## Rotate the internal CA
+
+Update the master and all agents to a version that supports CA rotation.
+In **Nodes → CA rotation**, choose **Start rotation**. Tako stages a new
+authority alongside the active one. Agents use their existing connection
+to request a new certificate and reconnect. An offline agent can continue
+the rotation when it comes back.
+
+When all enrolled nodes have reconnected, choose **Retire old CA**. This
+switches the master's certificate to the new authority and expires unused
+enrollment tokens. Generate a new install command if you had one waiting.
+Agents keep their node IDs and services.
+
+If you suspect the old CA key was exposed, limit reachability of the
+agent port to your nodes during the transition. The old authority is
+trusted until you retire it. Restoring an older snapshot of the same
+installation keeps the current authority.
+
 ## When the address of the master changes
 
 On each node, change `TAKO_MASTER_URL` in `/opt/tako/.env`, then run:
