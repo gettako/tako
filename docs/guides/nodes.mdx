@@ -117,6 +117,24 @@ If the machine already came back as a second node, use [**Remove node → Detach
 
 Certificates renew automatically at two thirds of their 90 days, as long as the node is online. A node that stayed offline past expiry must be re-enrolled.
 
+## Rotate the internal CA
+
+Update the master and all agents to a version that supports CA rotation.
+In **Nodes → CA rotation**, choose **Start rotation**. Tako stages a new
+authority alongside the active one. Agents use their existing connection
+to request a new certificate and reconnect. An offline agent can continue
+the rotation when it comes back.
+
+When all enrolled nodes have reconnected, choose **Retire old CA**. This
+switches the master's certificate to the new authority and expires unused
+enrollment tokens. Generate a new install command if you had one waiting.
+Agents keep their node IDs and services.
+
+If you suspect the old CA key was exposed, limit reachability of the
+agent port to your nodes during the transition. The old authority is
+trusted until you retire it. Restoring an older snapshot of the same
+installation keeps the current authority.
+
 ## Change the master's address
 
 Agents connect to the address in `TAKO_MASTER_URL`. If the master's IP or DNS name changes, an admin reissues the server certificate with the new name (the API call needs an admin session):

@@ -42,13 +42,12 @@ Load Balancing, DNS round-robin, or your provider's load balancer.
 `tako-server` and `tako-agent` need Linux with cgroups v2 and Docker
 Engine. Nodes cannot run on Windows Server or macOS.
 
-## One internal CA, no rotation yet
+## Internal CA and offline agents
 
-Agent connections use mutual TLS, signed by a single CA on the master. The
-CA lasts ten years and there is no command to rotate it. The server
-certificate can be regenerated through the API
-(`POST /api/v1/nodes/server-cert/regenerate`), but there is no console
-button for it yet.
+Agent connections use mutual TLS. The internal CA lasts ten years. An
+admin can [rotate the CA](/guides/nodes#rotate-the-internal-ca) after
+updating the master and agents. A node that stays offline keeps the
+rotation from finishing until it reconnects or an admin removes it.
 
 If the CA is lost (database gone, no snapshot), every agent node has to be
 enrolled again. If the encryption secret in `.env` changes, the stored CA

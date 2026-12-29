@@ -198,6 +198,9 @@ func getOrCheckSystemVersion(ctx context.Context) SystemVersionResponse {
 func registerSystemRoutes(r chi.Router, db *sql.DB, orch *orchestrator.Orchestrator) {
 	r.Route("/system", func(r chi.Router) {
 		r.Get("/database", systemDatabaseHandler(db))
+		r.With(RequireAdmin).Get("/ca-rotation", handleCARotation(orch, ""))
+		r.With(RequireAdmin).Post("/ca-rotation", handleCARotation(orch, "start"))
+		r.With(RequireAdmin).Post("/ca-rotation/finalize", handleCARotation(orch, "finalize"))
 
 		// GET /api/v1/system/version
 		r.Get("/version", func(w http.ResponseWriter, r *http.Request) {

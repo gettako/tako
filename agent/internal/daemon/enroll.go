@@ -3,8 +3,10 @@ package daemon
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
+	"encoding/pem"
 	"fmt"
 	"log"
 	"os"
@@ -15,6 +17,8 @@ import (
 	"gettako.dev/tako/agent/internal/client"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 )
 
@@ -104,12 +108,9 @@ func (d *Daemon) ensureCertificate(ctx context.Context) error {
 	if len(tokens) == 0 {
 		return fmt.Errorf("no valid node certificate and no enrollment token; generate a new install command in the console")
 	}
-	fp := d.cfg.CAFingerprint
+	fp, _ := d.connectionPins()
 	if fp == "" {
 		fp = d.bootstrapFingerprint()
-	}
-	if fp == "" {
-		fp = d.state.CAFingerprint
 	}
 	if fp == "" {
 		return fmt.Errorf("CA fingerprint missing: pass --ca-fingerprint from the console install command")
@@ -153,12 +154,19 @@ func (d *Daemon) ensureCertificate(ctx context.Context) error {
 	if err := d.saveState(); err != nil {
 		return fmt.Errorf("failed to persist node certificate: %w", err)
 	}
-	d.grpcCli.SetCertificate(pair)
-	if err := d.grpcCli.Reconnect(); err != nil {
+	if err := d.grpcCli.InstallIdentity(pair, d.state.CAFingerprint, ""); err != nil {
 		return err
 	}
 	log.Printf("[tako-agent] enrolled as node %s", resp.GetNodeId())
 	return nil
+}
+
+func (d *Daemon) connectionPins() (active, next string) {
+	configured := client.NormalizeFingerprint(d.cfg.CAFingerprint)
+	if configured != "" && configured != d.state.InitialCAFingerprint && configured != d.state.CAFingerprint {
+		return configured, ""
+	}
+	return d.state.CAFingerprint, d.state.NextCAFingerprint
 }
 
 // renewDue is true once 2/3 of the certificate lifetime has passed, leaving a wide margin for outages and skew.
@@ -178,30 +186,93 @@ func (d *Daemon) renewIfDue(ctx context.Context) error {
 	if !renewDue(leaf, time.Now()) {
 		return nil
 	}
+	return d.renewCertificate(ctx, d.state.NextCAFingerprint)
+}
+
+func (d *Daemon) renewCertificate(ctx context.Context, next string) error {
 	keyPEM, csrPEM, err := client.NewKeyAndCSR(d.state.NodeID)
 	if err != nil {
 		return err
 	}
 	rpcCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	resp, err := d.grpcCli.RenewCertificate(rpcCtx, csrPEM)
+	resp, err := d.grpcCli.RenewCertificate(rpcCtx, csrPEM, next)
 	if err != nil {
 		return err
 	}
-	pair, _, err := client.LoadKeyPair(resp.GetCertPem(), keyPEM)
+	pair, leaf, err := client.LoadKeyPair(resp.GetCertPem(), keyPEM)
 	if err != nil {
 		return err
 	}
+	if next != "" {
+		block, _ := pem.Decode([]byte(resp.GetCaPem()))
+		if block == nil {
+			return fmt.Errorf("the master returned no staged CA certificate")
+		}
+		root, err := x509.ParseCertificate(block.Bytes)
+		if err != nil || client.NormalizeFingerprint(next) != caFingerprint(block.Bytes) || leaf.CheckSignatureFrom(root) != nil {
+			return fmt.Errorf("the new certificate does not match the staged CA")
+		}
+	}
+	state := d.state
+	state.CertPEM, state.KeyPEM, state.NextCAFingerprint = resp.GetCertPem(), keyPEM, next
+	if next != "" && state.InitialCAFingerprint == "" {
+		state.InitialCAFingerprint = state.CAFingerprint
+	}
+	if err := d.saveRotatedIdentity(state, pair); err != nil {
+		return err
+	}
+	log.Printf("[tako-agent] node certificate renewed (expires %s)", time.Unix(resp.GetNotAfter(), 0).UTC().Format(time.RFC3339))
+	return nil
+}
+
+func caFingerprint(raw []byte) string {
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
+}
+
+func (d *Daemon) saveRotatedIdentity(state State, pair tls.Certificate) error {
 	previous := d.state
-	d.state.CertPEM, d.state.KeyPEM = resp.GetCertPem(), keyPEM
+	d.state = state
 	if err := d.saveState(); err != nil {
-		// The master takes the previous one until it sees the new one, so the next try starts over.
 		d.state = previous
 		return err
 	}
-	d.grpcCli.SetCertificate(pair)
-	log.Printf("[tako-agent] node certificate renewed (expires %s)", time.Unix(resp.GetNotAfter(), 0).UTC().Format(time.RFC3339))
-	return nil
+	if state.CAFingerprint == previous.CAFingerprint && state.NextCAFingerprint == "" && previous.NextCAFingerprint == "" {
+		d.grpcCli.SetCertificate(pair)
+		return nil
+	}
+	return d.grpcCli.InstallIdentity(pair, state.CAFingerprint, state.NextCAFingerprint)
+}
+
+func (d *Daemon) syncCARotation(ctx context.Context, resp *takov1.HeartbeatResponse, master peer.Peer) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	next := resp.GetNextCaFingerprint()
+	if next != "" && next != d.state.NextCAFingerprint {
+		if d.cfg.StateFile == "" {
+			return fmt.Errorf("the agent needs a state file to rotate its CA")
+		}
+		return d.renewCertificate(ctx, next)
+	}
+	if d.state.NextCAFingerprint == "" || resp.GetCurrentCaFingerprint() != d.state.NextCAFingerprint {
+		return nil
+	}
+	tlsInfo, ok := master.AuthInfo.(credentials.TLSInfo)
+	if !ok || len(tlsInfo.State.PeerCertificates) < 2 {
+		return fmt.Errorf("master did not present its certificate chain")
+	}
+	chain := tlsInfo.State.PeerCertificates
+	if caFingerprint(chain[len(chain)-1].Raw) != d.state.NextCAFingerprint {
+		return d.grpcCli.Reconnect()
+	}
+	pair, _, err := client.LoadKeyPair(d.state.CertPEM, d.state.KeyPEM)
+	if err != nil {
+		return err
+	}
+	state := d.state
+	state.CAFingerprint, state.NextCAFingerprint = state.NextCAFingerprint, ""
+	return d.saveRotatedIdentity(state, pair)
 }
 
 func (d *Daemon) renewLoop(ctx context.Context) {

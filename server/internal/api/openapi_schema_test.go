@@ -30,6 +30,7 @@ var specResponses = map[string]any{
 	"AlertRuleStatus":           AlertRuleStatus{},
 	"AuditLogEntry":             AuditLogResponse{},
 	"BackupHealth":              BackupHealth{},
+	"CARotation":                orchestrator.CARotation{},
 	"Channel":                   ChannelInfo{},
 	"ChannelOption":             ChannelOption{},
 	"ChannelTarget":             ChannelTarget{},

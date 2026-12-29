@@ -82,7 +82,7 @@ func (o *Orchestrator) FuguInstallationID() string {
 	if o.pki == nil {
 		return ""
 	}
-	sum := sha256.Sum256(o.pki.CAPublicKey())
+	sum := sha256.Sum256(o.pki.InstallationPublicKey())
 	return hex.EncodeToString(sum[:16])
 }
 

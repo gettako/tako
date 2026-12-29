@@ -185,14 +185,14 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					return
 				}
 			}
-			token, err := orch.IssueEnrollToken(r.Context(), orchestrator.EnrollTokenTTL, boundID)
+			token, fingerprint, err := orch.IssueNodeEnrollment(r.Context(), boundID)
 			if err != nil {
 				RespondError(w, http.StatusInternalServerError, "failed to issue enrollment token")
 				return
 			}
 			RespondJSON(w, http.StatusOK, map[string]string{
 				"token":          token,
-				"ca_fingerprint": orch.PKI().Fingerprint(),
+				"ca_fingerprint": fingerprint,
 			})
 		})
 

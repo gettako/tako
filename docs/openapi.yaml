@@ -156,6 +156,49 @@ paths:
                     - regenerated
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/system/ca-rotation:
+    get:
+      summary: Read the agent CA rotation status
+      operationId: getCARotation
+      tags:
+      - Nodes
+      responses:
+        '200':
+          $ref: '#/components/responses/CARotationStatus'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Administrator privileges required
+    post:
+      summary: Stage a new agent CA
+      operationId: startCARotation
+      tags:
+      - Nodes
+      responses:
+        '200':
+          $ref: '#/components/responses/CARotationStatus'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Administrator privileges required
+        '409':
+          description: A CA rotation is already pending
+  /api/v1/system/ca-rotation/finalize:
+    post:
+      summary: Activate the new CA and retire the old CA
+      description: Every enrolled node must have connected with a certificate from the new authority. Unused enrollment tokens from the old CA expire.
+      operationId: finalizeCARotation
+      tags:
+      - Nodes
+      responses:
+        '200':
+          $ref: '#/components/responses/CARotationStatus'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Administrator privileges required
+        '409':
+          description: No rotation is pending, or nodes still need to reconnect
   /api/v1/nodes/{id}:
     get:
       summary: Get node detail
@@ -6592,6 +6635,17 @@ components:
         type: string
       description: Fully qualified domain name
   responses:
+    CARotationStatus:
+      description: Current authority, pending authority and remaining nodes
+      headers:
+        X-Tako-Warning:
+          description: Returned if the CA was rotated and the local enrollment files need a master restart
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CARotation'
     BadRequestError:
       description: Invalid request payload or parameter validation error
       content:
@@ -9839,6 +9893,23 @@ components:
           type: string
         error:
           type: string
+    CARotation:
+      type: object
+      required:
+      - currentFingerprint
+      - nextFingerprint
+      - remainingNodes
+      properties:
+        currentFingerprint:
+          type: string
+        nextFingerprint:
+          type: string
+          description: Empty when a rotation is not pending
+        remainingNodes:
+          type: array
+          items:
+            type: string
+          description: Enrolled nodes that have yet to connect with the new CA
     ClusterSnapshot:
       type: object
       required:

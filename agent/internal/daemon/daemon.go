@@ -25,7 +25,9 @@ import (
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/filters"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 )
 
@@ -49,10 +51,12 @@ type Config struct {
 // State represents persistent node identity and credentials stored on disk
 // so the agent can reconnect without re-enrolling from scratch.
 type State struct {
-	NodeID        string `json:"node_id"`
-	CertPEM       string `json:"cert_pem"`
-	KeyPEM        string `json:"key_pem"`
-	CAFingerprint string `json:"ca_fingerprint"`
+	NodeID               string `json:"node_id"`
+	CertPEM              string `json:"cert_pem"`
+	KeyPEM               string `json:"key_pem"`
+	CAFingerprint        string `json:"ca_fingerprint"`
+	NextCAFingerprint    string `json:"next_ca_fingerprint,omitempty"`
+	InitialCAFingerprint string `json:"initial_ca_fingerprint,omitempty"`
 	// EnrolledWith is the hash of the last enrollment token spent, so a fresh token triggers re-enrollment.
 	EnrolledWith string `json:"enrolled_with"`
 }
@@ -209,14 +213,11 @@ func New(cfg Config) (*Daemon, error) {
 
 // initClient builds the master client pinned to the best known CA fingerprint and installs the stored certificate.
 func (d *Daemon) initClient() error {
-	fp := d.cfg.CAFingerprint
-	if fp == "" {
-		fp = d.state.CAFingerprint
-	}
+	fp, next := d.connectionPins()
 	if fp == "" {
 		fp = d.bootstrapFingerprint()
 	}
-	cli, err := client.New(client.Config{ServerAddr: d.cfg.MasterURL, CAFingerprint: fp})
+	cli, err := client.New(client.Config{ServerAddr: d.cfg.MasterURL, CAFingerprint: fp, NextCAFingerprint: next})
 	if err != nil {
 		return fmt.Errorf("failed to initialize grpc client: %w", err)
 	}
@@ -483,7 +484,8 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 	rpcCtx, rpcCancel := context.WithTimeout(ctx, 5*time.Second)
 	defer rpcCancel()
 
-	resp, err := d.grpcCli.Heartbeat(rpcCtx, req)
+	var master peer.Peer
+	resp, err := d.grpcCli.Heartbeat(rpcCtx, req, grpc.Peer(&master))
 	if err != nil {
 		d.containerEvents.requeue(pendingEvents)
 		if !errors.Is(err, context.Canceled) {
@@ -503,6 +505,9 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 	}
 	if d.fugu != nil {
 		d.fugu.Stored()
+	}
+	if err := d.syncCARotation(ctx, resp, master); err != nil {
+		log.Printf("[tako-agent] warning: CA rotation will retry: %v", err)
 	}
 	d.confirmBuild(ctx)
 }

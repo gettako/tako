@@ -423,6 +423,7 @@ var restoredTables = []string{
 	"user_avatars",
 	"projects",
 	"nodes",
+	"pki_rotation_nodes",
 	"registries",
 	"cluster_settings",
 	"pki_authority",

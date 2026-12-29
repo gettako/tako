@@ -38,24 +38,30 @@ const (
 	nodeURIPrefix = "/node/"
 )
 
-// Authority holds the CA and the current gRPC server certificate.
-type Authority struct {
-	db     *sql.DB
+type issuer struct {
 	caCert *x509.Certificate
 	caKey  *ecdsa.PrivateKey
 	caPEM  []byte
+}
 
-	mu     sync.RWMutex
-	server *tls.Certificate
+// Authority holds the CA and the current gRPC server certificate.
+type Authority struct {
+	db       *sql.DB
+	mu       sync.RWMutex
+	active   *issuer
+	next     *issuer
+	original *x509.Certificate
+	server   *tls.Certificate
 }
 
 // Load returns the persisted authority, creating the CA on first start, and makes sure
 // the server certificate covers sans and is not close to expiry.
 func Load(ctx context.Context, db *sql.DB, sans []string) (*Authority, error) {
 	a := &Authority{db: db}
-	var caPEM, caKeyEnc, srvPEM, srvKeyEnc string
-	err := db.QueryRowContext(ctx, `SELECT ca_cert_pem, ca_key_enc, server_cert_pem, server_key_enc FROM pki_authority WHERE id = 1`).
-		Scan(&caPEM, &caKeyEnc, &srvPEM, &srvKeyEnc)
+	var caPEM, caKeyEnc, srvPEM, srvKeyEnc, nextPEM, nextKeyEnc, originalPEM string
+	err := db.QueryRowContext(ctx, `SELECT ca_cert_pem, ca_key_enc, server_cert_pem, server_key_enc,
+		next_ca_cert_pem, next_ca_key_enc, original_ca_cert_pem FROM pki_authority WHERE id = 1`).
+		Scan(&caPEM, &caKeyEnc, &srvPEM, &srvKeyEnc, &nextPEM, &nextKeyEnc, &originalPEM)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		if err := a.create(ctx); err != nil {
@@ -64,8 +70,21 @@ func Load(ctx context.Context, db *sql.DB, sans []string) (*Authority, error) {
 	case err != nil:
 		return nil, err
 	default:
-		if err := a.parseCA(caPEM, caKeyEnc); err != nil {
+		a.active, err = parseIssuer(caPEM, caKeyEnc)
+		if err != nil {
 			return nil, err
+		}
+		if nextPEM != "" || nextKeyEnc != "" {
+			a.next, err = parseIssuer(nextPEM, nextKeyEnc)
+			if err != nil {
+				return nil, fmt.Errorf("pki: cannot load staged authority: %w", err)
+			}
+		}
+		if originalPEM != "" {
+			a.original, err = parseRootCert(originalPEM)
+			if err != nil {
+				return nil, fmt.Errorf("pki: cannot load original CA certificate: %w", err)
+			}
 		}
 		if srvPEM != "" && srvKeyEnc != "" {
 			if keyPEM, err := security.Decrypt(srvKeyEnc); err == nil {
@@ -84,9 +103,21 @@ func Load(ctx context.Context, db *sql.DB, sans []string) (*Authority, error) {
 }
 
 func (a *Authority) create(ctx context.Context) error {
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	root, keyEnc, err := generateIssuer()
 	if err != nil {
 		return err
+	}
+	if _, err := a.db.ExecContext(ctx, `INSERT INTO pki_authority (id, ca_cert_pem, ca_key_enc) VALUES (1, ?, ?)`, string(root.caPEM), keyEnc); err != nil {
+		return err
+	}
+	a.active = root
+	return nil
+}
+
+func generateIssuer() (*issuer, string, error) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return nil, "", err
 	}
 	now := time.Now()
 	tmpl := &x509.Certificate{
@@ -101,47 +132,46 @@ func (a *Authority) create(ctx context.Context) error {
 	}
 	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
 	if err != nil {
-		return err
+		return nil, "", err
 	}
 	cert, err := x509.ParseCertificate(der)
 	if err != nil {
-		return err
+		return nil, "", err
 	}
 	keyEnc, err := encodeKey(key)
 	if err != nil {
-		return err
+		return nil, "", err
 	}
 	caPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
-	if _, err := a.db.ExecContext(ctx, `INSERT INTO pki_authority (id, ca_cert_pem, ca_key_enc) VALUES (1, ?, ?)`, string(caPEM), keyEnc); err != nil {
-		return err
-	}
-	a.caCert, a.caKey, a.caPEM = cert, key, caPEM
-	return nil
+	return &issuer{cert, key, caPEM}, keyEnc, nil
 }
 
-func (a *Authority) parseCA(certPEM, keyEnc string) error {
+func parseRootCert(certPEM string) (*x509.Certificate, error) {
 	block, _ := pem.Decode([]byte(certPEM))
 	if block == nil {
-		return errors.New("pki: invalid CA certificate")
+		return nil, errors.New("pki: invalid CA certificate")
 	}
-	cert, err := x509.ParseCertificate(block.Bytes)
+	return x509.ParseCertificate(block.Bytes)
+}
+
+func parseIssuer(certPEM, keyEnc string) (*issuer, error) {
+	cert, err := parseRootCert(certPEM)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	keyPEM, err := security.Decrypt(keyEnc)
 	if err != nil {
-		return fmt.Errorf("pki: cannot decrypt CA key (wrong TAKO_ENCRYPTION_KEY?): %w", err)
+		return nil, fmt.Errorf("pki: cannot decrypt CA key (wrong TAKO_ENCRYPTION_KEY?): %w", err)
 	}
 	kb, _ := pem.Decode([]byte(keyPEM))
 	if kb == nil {
-		return errors.New("pki: invalid CA key")
+		return nil, errors.New("pki: invalid CA key")
 	}
 	key, err := x509.ParseECPrivateKey(kb.Bytes)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	a.caCert, a.caKey, a.caPEM = cert, key, []byte(certPEM)
-	return nil
+	return &issuer{cert, key, []byte(certPEM)}, nil
 }
 
 func encodeKey(key *ecdsa.PrivateKey) (string, error) {
@@ -153,7 +183,11 @@ func encodeKey(key *ecdsa.PrivateKey) (string, error) {
 }
 
 // Fingerprint is the hex SHA-256 of the CA certificate, embedded in install commands.
-func (a *Authority) Fingerprint() string { return Fingerprint(a.caCert.Raw) }
+func (a *Authority) Fingerprint() string {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return Fingerprint(a.active.caCert.Raw)
+}
 
 // Fingerprint returns the hex SHA-256 of a DER certificate.
 func Fingerprint(der []byte) string {
@@ -161,11 +195,22 @@ func Fingerprint(der []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// CAPublicKey is the public key as DER SubjectPublicKeyInfo. It stays when the certificate is renewed.
-func (a *Authority) CAPublicKey() []byte { return a.caCert.RawSubjectPublicKeyInfo }
+// InstallationPublicKey identifies this installation independently of its current CA.
+func (a *Authority) InstallationPublicKey() []byte {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	if a.original != nil {
+		return a.original.RawSubjectPublicKeyInfo
+	}
+	return a.active.caCert.RawSubjectPublicKeyInfo
+}
 
 // CAPEM returns the public CA certificate.
-func (a *Authority) CAPEM() []byte { return a.caPEM }
+func (a *Authority) CAPEM() []byte {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.active.caPEM
+}
 
 func (a *Authority) serverCertCovers(sans []string) bool {
 	a.mu.RLock()
@@ -191,9 +236,23 @@ func (a *Authority) serverCertCovers(sans []string) bool {
 
 // RegenerateServerCert issues a fresh server certificate for sans and swaps it in without restart.
 func (a *Authority) RegenerateServerCert(ctx context.Context, sans []string) error {
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	pair, chainPEM, keyEnc, err := a.active.serverCertificate(sans)
 	if err != nil {
 		return err
+	}
+	if _, err := a.db.ExecContext(ctx, `UPDATE pki_authority SET server_cert_pem = ?, server_key_enc = ? WHERE id = 1`, chainPEM, keyEnc); err != nil {
+		return err
+	}
+	a.server = pair
+	return nil
+}
+
+func (root *issuer) serverCertificate(sans []string) (*tls.Certificate, string, string, error) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return nil, "", "", err
 	}
 	now := time.Now()
 	tmpl := &x509.Certificate{
@@ -215,48 +274,50 @@ func (a *Authority) RegenerateServerCert(ctx context.Context, sans []string) err
 			tmpl.DNSNames = append(tmpl.DNSNames, s)
 		}
 	}
-	der, err := x509.CreateCertificate(rand.Reader, tmpl, a.caCert, &key.PublicKey, a.caKey)
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, root.caCert, &key.PublicKey, root.caKey)
 	if err != nil {
-		return err
+		return nil, "", "", err
 	}
 	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
 	keyDER, err := x509.MarshalECPrivateKey(key)
 	if err != nil {
-		return err
+		return nil, "", "", err
 	}
 	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER})
 	keyEnc, err := security.Encrypt(string(keyPEM))
 	if err != nil {
-		return err
+		return nil, "", "", err
 	}
 	// Serve leaf + CA so agents can pin-check the chain on first contact.
-	chainPEM := append(append([]byte{}, certPEM...), a.caPEM...)
+	chainPEM := append(certPEM, root.caPEM...)
 	pair, err := tls.X509KeyPair(chainPEM, keyPEM)
 	if err != nil {
-		return err
+		return nil, "", "", err
 	}
-	if _, err := a.db.ExecContext(ctx, `UPDATE pki_authority SET server_cert_pem = ?, server_key_enc = ? WHERE id = 1`, string(chainPEM), keyEnc); err != nil {
-		return err
-	}
-	a.mu.Lock()
-	a.server = &pair
-	a.mu.Unlock()
-	return nil
+	return &pair, string(chainPEM), keyEnc, nil
 }
 
 // ServerTLSConfig returns the gRPC server TLS config. Client certificates are verified when
 // presented; callers must enforce presence per RPC (only Enroll runs without one).
 func (a *Authority) ServerTLSConfig() *tls.Config {
-	pool := x509.NewCertPool()
-	pool.AddCert(a.caCert)
 	return &tls.Config{
 		MinVersion: tls.VersionTLS13,
-		ClientAuth: tls.VerifyClientCertIfGiven,
-		ClientCAs:  pool,
-		GetCertificate: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+		GetConfigForClient: func(*tls.ClientHelloInfo) (*tls.Config, error) {
 			a.mu.RLock()
 			defer a.mu.RUnlock()
-			return a.server, nil
+			pool := x509.NewCertPool()
+			pool.AddCert(a.active.caCert)
+			if a.next != nil {
+				pool.AddCert(a.next.caCert)
+			}
+			return &tls.Config{
+				MinVersion:             tls.VersionTLS13,
+				NextProtos:             []string{"h2"},
+				ClientAuth:             tls.VerifyClientCertIfGiven,
+				ClientCAs:              pool,
+				Certificates:           []tls.Certificate{*a.server},
+				SessionTicketsDisabled: true,
+			}, nil
 		},
 	}
 }
@@ -264,6 +325,12 @@ func (a *Authority) ServerTLSConfig() *tls.Config {
 // SignNode issues a client certificate for nodeID from csrPEM. Only the CSR's public key
 // and signature are used; subject and SANs are ignored and the identity is server-assigned.
 func (a *Authority) SignNode(csrPEM string, nodeID string) (certPEM string, serial string, notAfter time.Time, err error) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.active.signNode(csrPEM, nodeID)
+}
+
+func (root *issuer) signNode(csrPEM string, nodeID string) (certPEM string, serial string, notAfter time.Time, err error) {
 	block, _ := pem.Decode([]byte(csrPEM))
 	if block == nil || block.Type != "CERTIFICATE REQUEST" {
 		return "", "", time.Time{}, errors.New("invalid CSR")
@@ -290,7 +357,7 @@ func (a *Authority) SignNode(csrPEM string, nodeID string) (certPEM string, seri
 		KeyUsage:     x509.KeyUsageDigitalSignature,
 		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth},
 	}
-	der, err := x509.CreateCertificate(rand.Reader, tmpl, a.caCert, pub, a.caKey)
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, root.caCert, pub, root.caKey)
 	if err != nil {
 		return "", "", time.Time{}, err
 	}

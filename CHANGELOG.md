@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Enhancements and modules such as the Fugu WAF addon may be added. Tako stays focused on deployment and fleet operations: no template catalog, no ads, and no unrelated super-app features.
 
 ### Added
+- **Rotate the internal CA from Nodes.** Updated agents reconnect with new certificates. Tako shows which nodes are still waiting before the old CA can be retired. (#545)
 - **A node can have a name of its own.** **Rename** in the actions of a node sets the name the console shows instead of the hostname. The hostname stays under the name. An empty name gives the hostname back. Nothing else changes: the node keeps its id, certificate and services. (#400)
 - **Validate in the Compose and Traefik editors.** It names the first mistake in the YAML and its line, without saving. A save that fails shows the same message in the same place, and a Compose file with a mistake now names its line too. (#481)
 - **Turn the Traefik access log off.** **Settings → Overview → Traefik access log** turns it on or off on every node. It changes only the `accessLog` key of `traefik.yml` and restarts Traefik one node after the other, after a warning; a node that is offline gets it when it connects. With the log off, the Live page says so. A cluster where nobody chose keeps the log it has. (#393)

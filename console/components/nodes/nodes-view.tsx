@@ -6,11 +6,13 @@ import { PageHeader } from "@/components/layout/page-header"
 import {
   BroadcastIcon,
   HardDrivesIcon,
+  KeyIcon,
   MagnifyingGlassIcon,
   PlusIcon,
 } from "@phosphor-icons/react"
 
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
+import { CARotationDialog } from "@/components/nodes/ca-rotation-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeCard } from "@/components/nodes/node-card"
 import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
@@ -36,6 +38,7 @@ export function NodesView() {
   }
 
   const [addNodeOpen, setAddNodeOpen] = React.useState(false)
+  const [caRotationOpen, setCARotationOpen] = React.useState(false)
   const [nodeToDelete, setNodeToDelete] = React.useState<ClusterNode | null>(
     null
   )
@@ -75,6 +78,15 @@ export function NodesView() {
             : undefined
         }
         secondary={[
+          ...(isAdmin
+            ? [
+                {
+                  label: "CA rotation",
+                  icon: KeyIcon,
+                  onClick: () => setCARotationOpen(true),
+                },
+              ]
+            : []),
           {
             label: "Live Traffic",
             icon: BroadcastIcon,
@@ -83,6 +95,12 @@ export function NodesView() {
           },
         ]}
       />
+      {isAdmin && (
+        <CARotationDialog
+          open={caRotationOpen}
+          onOpenChange={setCARotationOpen}
+        />
+      )}
 
       <FilterBar
         searchLabel="Search nodes"

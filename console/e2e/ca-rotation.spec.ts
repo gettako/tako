@@ -1,0 +1,45 @@
+import { expect, test } from "@playwright/test"
+import { mockApi } from "./fixtures/mock-api"
+
+test("shows the offline node and gates retirement until it reconnects", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  let state = {
+    currentFingerprint: "a".repeat(64),
+    nextFingerprint: "",
+    remainingNodes: [] as string[],
+  }
+  await page.route("**/api/v1/system/ca-rotation", async (route) => {
+    if (route.request().method() === "POST") {
+      state = {
+        ...state,
+        nextFingerprint: "b".repeat(64),
+        remainingNodes: ["worker-offline"],
+      }
+    }
+    await route.fulfill({ json: state })
+  })
+  await page.route("**/api/v1/system/ca-rotation/finalize", async (route) => {
+    expect(state.remainingNodes).toEqual([])
+    state = {
+      currentFingerprint: state.nextFingerprint,
+      nextFingerprint: "",
+      remainingNodes: [],
+    }
+    await route.fulfill({ json: state })
+  })
+
+  await page.goto("/nodes")
+  await page.getByRole("button", { name: "CA rotation" }).click()
+  const dialog = page.getByRole("dialog", { name: "Rotate the agent CA" })
+  await dialog.getByRole("button", { name: "Start rotation" }).click()
+  await expect(dialog.getByText("worker-offline")).toBeVisible()
+  const retire = dialog.getByRole("button", { name: "Retire old CA" })
+  await expect(retire).toBeDisabled()
+
+  state = { ...state, remainingNodes: [] }
+  await expect(retire).toBeEnabled({ timeout: 10_000 })
+  await retire.click()
+  await expect(dialog.getByRole("status")).toHaveText("The new CA is active.")
+})

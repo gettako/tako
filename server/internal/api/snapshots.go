@@ -505,8 +505,17 @@ func keepNodes(ctx context.Context, tx *sql.Tx) (func() error, error) {
 	if !sqliteTableExists(ctx, tx, "backup_db", "pki_authority") {
 		return none, nil
 	}
+	backupColumns, err := sqliteTableColumns(ctx, tx, "backup_db", "pki_authority")
+	if err != nil {
+		return nil, err
+	}
+	lineage := "b.ca_cert_pem"
+	if slices.Contains(backupColumns, "original_ca_cert_pem") {
+		lineage = "COALESCE(NULLIF(b.original_ca_cert_pem, ''), b.ca_cert_pem)"
+	}
 	var same bool
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM main.pki_authority m JOIN backup_db.pki_authority b ON m.ca_cert_pem = b.ca_cert_pem)`).Scan(&same); err != nil || !same {
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM main.pki_authority m JOIN backup_db.pki_authority b
+		ON COALESCE(NULLIF(m.original_ca_cert_pem, ''), m.ca_cert_pem) = `+lineage+`)`).Scan(&same); err != nil || !same {
 		return none, err
 	}
 	columns, err := sqliteTableColumns(ctx, tx, "main", "nodes")
@@ -517,7 +526,9 @@ func keepNodes(ctx context.Context, tx *sql.Tx) (func() error, error) {
 		columns[i] = quoteSQLiteIdent(column)
 	}
 	list := strings.Join(columns, ", ")
-	if _, err := tx.ExecContext(ctx, "CREATE TEMP TABLE kept_nodes AS SELECT * FROM main.nodes"); err != nil {
+	if _, err := tx.ExecContext(ctx, `CREATE TEMP TABLE kept_nodes AS SELECT * FROM main.nodes;
+		CREATE TEMP TABLE kept_pki AS SELECT * FROM main.pki_authority;
+		CREATE TEMP TABLE kept_rotation_nodes AS SELECT * FROM main.pki_rotation_nodes`); err != nil {
 		return none, err
 	}
 	return func() error {
@@ -527,7 +538,13 @@ func keepNodes(ctx context.Context, tx *sql.Tx) (func() error, error) {
 			DELETE FROM main.nodes WHERE id NOT IN (SELECT id FROM kept_nodes) AND id NOT IN (SELECT node_id FROM main.services);
 			UPDATE main.nodes SET cert_serial = '', cert_previous = '', status = 'offline' WHERE id NOT IN (SELECT id FROM kept_nodes);
 			INSERT INTO main.nodes (`+list+`) SELECT `+list+` FROM kept_nodes WHERE id NOT IN (SELECT id FROM main.nodes);
-			DROP TABLE kept_nodes`)
+			DELETE FROM main.pki_authority;
+			INSERT INTO main.pki_authority SELECT * FROM kept_pki;
+			DELETE FROM main.pki_rotation_nodes;
+			INSERT INTO main.pki_rotation_nodes SELECT * FROM kept_rotation_nodes;
+			DROP TABLE kept_nodes;
+			DROP TABLE kept_pki;
+			DROP TABLE kept_rotation_nodes`)
 		return err
 	}, nil
 }

@@ -1,10 +1,12 @@
 package grpc_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/pem"
+	"errors"
 	"net"
 	"path/filepath"
 	"testing"
@@ -370,6 +372,81 @@ func TestRestartedMasterKeepsCA(t *testing.T) {
 	}
 	if again.Fingerprint() != e.ca.Fingerprint() {
 		t.Fatal("CA changed across restart")
+	}
+}
+
+func TestCARotationWaitsForAnOfflineAgentAndKeepsInstallationIdentity(t *testing.T) {
+	e := newEnv(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	oldRoot := e.ca.Fingerprint()
+	installation := bytes.Clone(e.ca.InstallationPublicKey())
+	first, firstOld := e.mustEnroll("first")
+	offline, offlineOld := e.mustEnroll("offline")
+	oldToken := e.token("")
+	if err := e.orch.StageCARotation(ctx); err != nil {
+		t.Fatal(err)
+	}
+	current, next := e.ca.RotationFingerprints()
+	if current != oldRoot || next == "" || next == current {
+		t.Fatal("expected a separate root while the master keeps serving its current certificate")
+	}
+	reloaded, err := pki.Load(ctx, e.orch.DB(), []string{"127.0.0.1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a, b := reloaded.RotationFingerprints(); a != current || b != next {
+		t.Fatal("pending rotation did not survive restart")
+	}
+	enrollInNext := func(id string, old *tls.Certificate) (*tls.Certificate, string) {
+		t.Helper()
+		agent := takov1.NewAgentServiceClient(e.dial(old))
+		hb, err := agent.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: id})
+		if err != nil || hb.GetNextCaFingerprint() != next {
+			t.Fatalf("%s did not see pending rotation: %v", id, err)
+		}
+		pair, csr := csrFor(t, id)
+		renewed, err := agent.RenewCertificate(ctx, &takov1.RenewCertificateRequest{CsrPem: csr, NextCaFingerprint: next})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return withCert(t, pair, renewed.GetCertPem()), renewed.GetCaPem()
+	}
+	firstNew, nextPEM := enrollInNext(first, firstOld)
+	if _, err := takov1.NewAgentServiceClient(e.dial(firstNew)).Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: first}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.orch.FinalizeCARotation(ctx); !errors.Is(err, orchestrator.ErrCANodesPending) {
+		t.Fatalf("finalized with an offline worker: %v", err)
+	}
+	offlineNew, _ := enrollInNext(offline, offlineOld)
+	if err := e.orch.FinalizeCARotation(ctx); !errors.Is(err, orchestrator.ErrCANodesPending) {
+		t.Fatalf("finalized before the renewed worker reconnected: %v", err)
+	}
+	if _, err := takov1.NewAgentServiceClient(e.dial(offlineNew)).Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: offline}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.orch.FinalizeCARotation(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(installation, e.ca.InstallationPublicKey()) {
+		t.Fatal("rotation changed the installation identity")
+	}
+	if _, err := takov1.NewAgentServiceClient(e.dial(firstNew)).Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: first}); err == nil {
+		t.Fatal("the master still presents the retired CA")
+	}
+	e.roots = x509.NewCertPool()
+	if !e.roots.AppendCertsFromPEM([]byte(nextPEM)) {
+		t.Fatal("renewal did not return the new CA")
+	}
+	for id, cert := range map[string]*tls.Certificate{first: firstNew, offline: offlineNew} {
+		hb, err := takov1.NewAgentServiceClient(e.dial(cert)).Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: id})
+		if err != nil || hb.GetCurrentCaFingerprint() != next || hb.GetNextCaFingerprint() != "" {
+			t.Fatalf("%s did not reconnect after rotation: %v", id, err)
+		}
+	}
+	if _, _, err := e.enroll(oldToken, "stale-install"); status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("an install token issued under the old CA still works: %v", err)
 	}
 }
 

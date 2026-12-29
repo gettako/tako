@@ -41,6 +41,7 @@ type Orchestrator struct {
 
 	masterNodeID string
 	pki          *pki.Authority
+	caRotationMu sync.RWMutex
 
 	deployQ       deployQueue
 	deployTimeout time.Duration
