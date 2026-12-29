@@ -148,20 +148,17 @@ export function MetricChart({
 /** The key of the first line in its color, or of the dashed one. */
 export function LineKey({ color }: { color?: string }) {
   return (
-    <svg
+    <span
       aria-hidden="true"
-      width="18"
-      height="2"
-      className="mr-1.5 inline-block align-middle"
-    >
-      <line
-        x2="18"
-        y1="1"
-        y2="1"
-        stroke={color ?? "var(--color-muted-foreground)"}
-        strokeWidth="2"
-        strokeDasharray={color ? undefined : "4 3"}
-      />
-    </svg>
+      className="mr-1.5 inline-block h-0.5 w-[18px] bg-current align-middle text-muted-foreground"
+      style={
+        color
+          ? { color }
+          : {
+              background:
+                "repeating-linear-gradient(90deg, currentcolor 0 4px, transparent 4px 7px)",
+            }
+      }
+    />
   )
 }
