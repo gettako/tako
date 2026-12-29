@@ -22,6 +22,9 @@ paths:
       summary: Health check
       description: Evaluates the health and connectivity of the Tako Master Server and its embedded SQLite database.
       operationId: getHealth
+      servers:
+      - url: http://127.0.0.1:8080
+        description: On the master itself
       tags:
       - System
       security: []
