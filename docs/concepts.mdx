@@ -9,11 +9,11 @@ description: "The few words you need to know before you use Tako."
 flowchart LR
     Project --> ServiceA["Service: shop"]
     Project --> ServiceB["Service: shop-db"]
-    ServiceA -->|runs on| Node1["Node"]
-    ServiceB -->|runs on| Node1
     ServiceA --> D1["Deployment 1"]
     ServiceA --> D2["Deployment 2, live"]
-    ServiceA --> Domain["Domain: shop.example.com"]
+    ServiceB --> D3["Deployment 1, live"]
+    D2 --> Node["Runs on a node"]
+    D3 --> Node
 ```
 
 A **project** groups **services**. Each service runs on one **node**. Every time

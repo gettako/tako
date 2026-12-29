@@ -39,7 +39,7 @@ the server, use a bigger one, or build the image [in your CI](/guides/ci).
 
 A deploy that takes longer than 15 minutes is stopped.
 
-### "Not started: this node has ... free"
+### Not started: this node has ... free
 
 The node has too little disk or memory, and the deploy did not start, to protect
 what runs. Free space with **Actions → Prune Docker cache** on the page of the
@@ -142,13 +142,13 @@ Its applications keep running. On that node:
 - After several tries from one address, wait a minute.
 - "CA fingerprint missing" means that the command was incomplete. Copy it again.
 
-### "Port 80/443 is already in use"
+### Port 80/443 is already in use
 
 Another web server has the ports. Stop it, or [join without
 Traefik](/guides/nodes#a-node-without-traefik). Do not use `--skip-port-check`
 for this: Traefik could not start.
 
-### "Ingress down"
+### Ingress down
 
 Traefik does not run on that node. Its log says why:
 

@@ -46,7 +46,8 @@ To limit who can connect as well, use the first of these that fits:
    node:
 
    ```bash
-   curl -fsSL https://gettako.dev/install.sh | sudo TAKO_GRPC_BIND=<PRIVATE_IP>:50051 bash -s -- --expose-grpc
+   curl -fsSL https://gettako.dev/install.sh |
+     sudo TAKO_GRPC_BIND=<PRIVATE_IP>:50051 bash -s -- --expose-grpc
    ```
 
 2. **The firewall of your provider.** Allow `50051/tcp` only from the addresses
@@ -56,8 +57,10 @@ To limit who can connect as well, use the first of these that fits:
    shows after `dev`:
 
    ```bash
-   sudo iptables -I DOCKER-USER -i eth0 -p tcp -m conntrack --ctorigdstport 50051 --ctdir ORIGINAL -j DROP
-   sudo iptables -I DOCKER-USER -i eth0 -s <NODE_IP> -p tcp -m conntrack --ctorigdstport 50051 --ctdir ORIGINAL -j RETURN
+   sudo iptables -I DOCKER-USER -i eth0 -p tcp \
+     -m conntrack --ctorigdstport 50051 --ctdir ORIGINAL -j DROP
+   sudo iptables -I DOCKER-USER -i eth0 -s <NODE_IP> -p tcp \
+     -m conntrack --ctorigdstport 50051 --ctdir ORIGINAL -j RETURN
    ```
 
    Run the second command once for each node. The rules are gone after a

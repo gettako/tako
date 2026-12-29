@@ -17,9 +17,8 @@ flowchart LR
         Fugu -->|allowed| App["Your service"]
         Traefik -.->|Fugu is down| App
     end
-    Agent["Tako agent"] -->|settings| Fugu
-    Fugu -->|caught requests| Agent
-    Master["Tako master"] <--> Agent
+    Fugu <-->|settings, caught requests| Agent["Tako agent"]
+    Agent <--> Master["Tako master"]
 ```
 
 Fugu and CrowdSec run as two containers on each node where you install them.

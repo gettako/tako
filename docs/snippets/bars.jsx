@@ -5,14 +5,14 @@ export const Bars = ({ title, unit, max, series, rows }) => {
   <figure className="tk-bars" aria-label={title}>
     <figcaption>{title}</figcaption>
     {series.length > 1 && (
-      <ul className="tk-bars-legend">
+      <div className="tk-bars-legend" role="list">
         {series.map((name, i) => (
-          <li key={name}>
+          <span className="tk-bars-name" role="listitem" key={name}>
             <span className={"tk-bars-key tk-s" + (i + 1)} />
             {name}
-          </li>
+          </span>
         ))}
-      </ul>
+      </div>
     )}
     {rows.map((row) => (
       <div className="tk-bars-row" key={row.label}>
@@ -23,7 +23,7 @@ export const Bars = ({ title, unit, max, series, rows }) => {
               <span
                 className={"tk-bars-bar tk-s" + (i + 1)}
                 key={series[i]}
-                style={{ width: (value / max) * 82 + "%" }}
+                style={{ width: "calc((100% - 5.75rem) * " + value / max + ")" }}
                 data-tip={series[i] + ": " + value.toLocaleString("en-US") + space + unit}
                 tabIndex={0}
               />

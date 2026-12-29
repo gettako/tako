@@ -300,6 +300,36 @@ pre code,
   border-bottom: 0 !important;
 }
 
+#content thead th {
+  padding-top: 0.75rem;
+}
+
+/* A table without titles has an empty first row. */
+#content thead:not(:has(th:not(:empty))) {
+  display: none;
+}
+
+/* A long name in a table makes its column wider before it is cut. */
+#content td code {
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+
+@media (max-width: 640px) {
+  #content :is(th, td) {
+    min-width: 6.5rem !important;
+  }
+}
+
+/* The title of a step stands out from its text. */
+#content [data-component-part="step-title"] {
+  color: var(--tk-fg);
+}
+
+#content [data-component-part="step-content"] {
+  color: var(--tk-fg-muted);
+}
+
 /* Previous and next page. */
 #pagination {
   border: 1px solid var(--tk-line);
@@ -494,27 +524,19 @@ pre code,
   text-align: left;
 }
 
-.tk-bars ul.tk-bars-legend {
+.tk-bars-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.25rem;
-  margin: 0 0 1rem !important;
-  padding: 0 !important;
-  list-style: none !important;
+  margin-bottom: 1rem;
 }
 
-.tk-bars-legend li {
+.tk-bars-name {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin: 0 !important;
-  padding: 0 !important;
+  color: var(--tk-fg-muted);
   font-size: 0.8125rem;
-}
-
-.tk-bars-legend li::before,
-.tk-bars-legend li::marker {
-  content: none;
 }
 
 .tk-bars-key {
