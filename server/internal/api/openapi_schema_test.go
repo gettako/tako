@@ -34,6 +34,8 @@ var specResponses = map[string]any{
 	"ChannelOption":             ChannelOption{},
 	"ChannelTarget":             ChannelTarget{},
 	"ClusterSnapshot":           ClusterBackupSnapshot{},
+	"SnapshotEncryption":        SnapshotEncryption{},
+	"SnapshotKey":               SnapshotKey{},
 	"Commit":                    CommitSummary{},
 	"CronJob":                   CronJobResponse{},
 	"CronJobRun":                CronJobRunResponse{},

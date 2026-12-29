@@ -6463,6 +6463,10 @@ paths:
               schema:
                 type: string
                 format: binary
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -6503,7 +6507,7 @@ paths:
   /api/v1/backups/restore:
     post:
       summary: Restore backup snapshot
-      description: Replaces the database with the one in the snapshot. A database that differs from the recorded checksum, or is larger than 8 GiB, is refused and nothing changes. An archive without a recorded checksum is restored, and the message says that it was not verified. Credentials, two-factor secrets and passkeys stay as they are now. Sessions end and enrollment tokens stop working.
+      description: Replaces the database with the one in the snapshot. Encrypted snapshots require their original age private key. A database that differs from the recorded checksum, or is larger than 8 GiB, is refused and nothing changes. An archive without a recorded checksum is restored, and the message says that its checksum was not verified. Credentials, two-factor secrets and passkeys stay as they are now. Sessions end and enrollment tokens stop working.
       operationId: restoreBackupSnapshot
       tags:
       - Backups
@@ -6513,6 +6517,15 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+              - snapshotId
+              properties:
+                snapshotId:
+                  type: string
+                identity:
+                  type: string
+                  writeOnly: true
+                  description: The age private key for this snapshot. Required for encrypted archives.
       responses:
         '200':
           description: Operation succeeded
@@ -6530,6 +6543,69 @@ paths:
                     type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '400':
+          description: Snapshot ID missing or the provided key cannot open the encrypted archive
+  /api/v1/backups/snapshot-encryption:
+    get:
+      summary: Get the cluster snapshot encryption recipient
+      description: Requires the admin role.
+      operationId: getSnapshotEncryption
+      tags:
+      - Backups
+      responses:
+        '200':
+          description: The current public recipient
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotEncryption'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Administrator privileges required
+    put:
+      summary: Set the cluster snapshot encryption recipient
+      description: Applies to new cluster snapshots. Requires the admin role.
+      operationId: setSnapshotEncryption
+      tags:
+      - Backups
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnapshotEncryption'
+      responses:
+        '200':
+          description: The saved public recipient
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotEncryption'
+        '400':
+          description: Missing or invalid age recipient
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Administrator privileges required
+  /api/v1/backups/snapshot-encryption/key:
+    post:
+      summary: Generate an age key for cluster snapshots
+      description: Returns a new key for the operator to save. The master does not store it or change the current public recipient. Requires the admin role.
+      operationId: generateSnapshotKey
+      tags:
+      - Backups
+      responses:
+        '200':
+          description: Public recipient and private key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotKey'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Administrator privileges required
   /api/v1/registries:
     get:
       summary: List container image registries
@@ -9949,6 +10025,25 @@ components:
           type: string
         error:
           type: string
+    SnapshotEncryption:
+      type: object
+      required:
+      - recipient
+      properties:
+        recipient:
+          type: string
+          description: An age X25519 public recipient. An empty string disables encryption for future cluster snapshots.
+    SnapshotKey:
+      type: object
+      required:
+      - recipient
+      - identity
+      properties:
+        recipient:
+          type: string
+        identity:
+          type: string
+          description: The age private key, returned only when generated
     ClusterSnapshot:
       type: object
       required:
@@ -9984,6 +10079,9 @@ components:
           description: 'What took it: `manual`, `scheduled` or `pre_update`. Left out when that was not recorded.'
         pinned:
           type: boolean
+        encrypted:
+          type: boolean
+          description: The archive needs its age private key to restore
         s3BucketId:
           type: string
         s3Error:

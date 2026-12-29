@@ -143,7 +143,7 @@ func snapshotHealth(ctx context.Context, orch *orchestrator.Orchestrator, now ti
 }
 
 func hasLocalCopy(s ClusterBackupSnapshot) bool {
-	if !isSafeSnapshotFilename(s.Filename) {
+	if !isSafeClusterSnapshotFilename(s.Filename) {
 		return false
 	}
 	_, err := os.Stat(filepath.Join(getBackupDir(), s.Filename))

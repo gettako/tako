@@ -346,6 +346,7 @@ export interface ApiSnapshot {
   /** Why it was taken, for example "before moving from nightly+a1b2c3d to stable". */
   label?: string
   origin?: "manual" | "scheduled" | "pre_update"
+  encrypted?: boolean
   pinned?: boolean
   locked?: string
   locations?: ("local" | "s3")[]

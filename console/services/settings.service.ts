@@ -104,8 +104,27 @@ export async function createSnapshot(): Promise<ClusterSnapshot> {
   return adaptSnapshot(raw)
 }
 
-export async function restoreSnapshot(snapshotId: string): Promise<void> {
-  await apiPost("/backups/restore", { snapshotId })
+export async function restoreSnapshot(request: {
+  snapshotId: string
+  identity?: string
+}): Promise<void> {
+  await apiPost("/backups/restore", request)
+}
+
+export function getSnapshotEncryption() {
+  return apiGet<{ recipient: string }>("/backups/snapshot-encryption")
+}
+
+export function setSnapshotEncryption(recipient: string) {
+  return apiPut<{ recipient: string }>("/backups/snapshot-encryption", {
+    recipient,
+  })
+}
+
+export function generateSnapshotKey() {
+  return apiPost<{ identity: string; recipient: string }>(
+    "/backups/snapshot-encryption/key"
+  )
 }
 
 export async function deleteSnapshot(snapshotId: string): Promise<void> {
