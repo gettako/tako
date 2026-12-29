@@ -1165,7 +1165,7 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
-		if action == DomainAuthProbeAction || action == RateLimitProbeAction {
+		if action == DomainAuthProbeAction || action == RateLimitProbeAction || action == "maintenance-bypass-probe" {
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
 				TaskId: taskID,
 				NodeId: nodeID,

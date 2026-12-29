@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { TelemetryChart } from "@/components/monitor/telemetry-chart"
+import { LineKey } from "@/components/ui/metric-chart"
 import { TimeRangePicker } from "@/components/nodes/node-metrics-charts"
 import { ClusterNode } from "@/types/platform"
 import { sumTotalMemoryGb } from "@/lib/adapters"
@@ -254,8 +255,7 @@ export function ClusterCharts({
                   coords: cpuCoords,
                   line: cpuLine,
                   area: cpuArea,
-                  color: "var(--color-foreground)",
-                  gradientId: "cpuGradient",
+                  color: "var(--tk-cpu)",
                 },
               ]}
             />
@@ -286,7 +286,7 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <span className="bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-500">
+              <span className="bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
                 Avg: {avgRamPercent}%
               </span>
             </div>
@@ -306,15 +306,14 @@ export function ClusterCharts({
                   coords: ramCoords,
                   line: ramLine,
                   area: ramArea,
-                  color: "var(--color-foreground)",
-                  gradientId: "ramGradient",
+                  color: "var(--tk-memory)",
                 },
               ]}
             />
 
             <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-xs text-muted-foreground">
               <span>Peak: {peakRamGb} GB</span>
-              <span className="font-semibold text-emerald-500">
+              <span className="font-semibold text-foreground">
                 {Math.max(
                   0,
                   totalCapacityGb - (activePoint?.ramGb ?? 0)
@@ -334,22 +333,22 @@ export function ClusterCharts({
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-3 font-mono">
-                  <span className="flex items-center gap-1 text-sm font-bold text-sky-400">
+                  <span className="flex items-center gap-1 text-sm font-bold text-foreground">
                     <ArrowDownRightIcon className="size-3.5" />
                     {activePoint?.rxMb ?? 0} MB/s
                   </span>
-                  <span className="flex items-center gap-1 text-sm font-bold text-purple-400">
+                  <span className="flex items-center gap-1 text-sm font-bold text-foreground">
                     <ArrowUpRightIcon className="size-3.5" />
                     {activePoint?.txMb ?? 0} MB/s
                   </span>
                 </div>
               </div>
               <div className="flex items-center gap-2 font-mono text-xs">
-                <span className="flex items-center gap-1 text-sky-400">
-                  <span className="size-2 bg-sky-400" /> RX
+                <span className="flex items-center gap-1 text-muted-foreground">
+                  <LineKey color="var(--tk-network)" /> RX
                 </span>
-                <span className="flex items-center gap-1 text-purple-400">
-                  <span className="size-2 bg-purple-400" /> TX
+                <span className="flex items-center gap-1 text-muted-foreground">
+                  <LineKey /> TX
                 </span>
               </div>
             </div>
@@ -372,15 +371,14 @@ export function ClusterCharts({
                   coords: rxCoords,
                   line: rxLine,
                   area: rxArea,
-                  color: "var(--color-foreground)",
-                  gradientId: "rxGradient",
-                  gradientOpacity: 0.25,
+                  color: "var(--tk-network)",
                 },
                 {
                   id: "tx",
                   coords: txCoords,
                   line: txLine,
                   color: "var(--color-muted-foreground)",
+                  dashed: true,
                 },
               ]}
             />
@@ -394,7 +392,7 @@ export function ClusterCharts({
 
             <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-xs text-muted-foreground">
               <span>Peak RX: {peakRx} MB/s</span>
-              <span className="font-semibold text-purple-400">
+              <span className="font-semibold text-foreground">
                 Peak TX: {peakTx} MB/s
               </span>
             </div>
@@ -415,7 +413,7 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <span className="bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-amber-500">
+              <span className="bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
                 Avg: {avgDisk}%
               </span>
             </div>
@@ -435,9 +433,7 @@ export function ClusterCharts({
                   coords: diskCoords,
                   line: diskLine,
                   area: diskArea,
-                  color: "var(--color-muted-foreground)",
-                  gradientId: "diskGradient",
-                  gradientOpacity: 0.3,
+                  color: "var(--tk-disk)",
                 },
               ]}
             />

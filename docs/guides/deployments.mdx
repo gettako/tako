@@ -162,6 +162,20 @@ domain settings. This covers the pages of [Fugu](/fugu) too.
 Errors of your app are not replaced, except a `429` while a rate limit is on. A container that does not answer still gives Traefik's plain
 `502`, because it looks the same as a `502` that your app sent.
 
+### Preview a service during maintenance
+
+An admin can open **Maintenance Links** in the service header after starting
+maintenance. Choose an HTTPS domain and create a link. Open it to preview the
+service on that domain while visitors still see the maintenance page. Domain
+passwords, Fugu and rate limits still apply.
+
+The link is a credential. Share it only with people who need to preview the
+service. The browser removes the credential from the address when it opens the
+link. In **Maintenance Links**, you can see when each link expires or revoke it
+to end access immediately. Each link lasts six hours at most, and ending
+maintenance ends every link for that service. The audit log records creation,
+revocation and use without recording the link.
+
 ### Password-protect a domain
 
 An admin can put a username and password in front of a domain: open

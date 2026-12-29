@@ -3,6 +3,7 @@
 import * as React from "react"
 import { PulseIcon } from "@phosphor-icons/react"
 
+import { LineKey } from "@/components/ui/metric-chart"
 import { Segmented } from "@/components/ui/segmented"
 import { ClusterNode } from "@/types/platform"
 import { useNodeMetrics } from "@/hooks/use-nodes"
@@ -213,27 +214,6 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
               className="h-auto w-full overflow-hidden select-none"
               onMouseLeave={() => setHoverIndex(null)}
             >
-              <defs>
-                <linearGradient
-                  id={`node-cpu-${node.id}`}
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop
-                    offset="0%"
-                    stopColor="var(--color-foreground)"
-                    stopOpacity="0.28"
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor="var(--color-foreground)"
-                    stopOpacity="0.0"
-                  />
-                </linearGradient>
-              </defs>
-
               {/* Grid Lines */}
               {[0, 0.5, 1].map((pct) => {
                 const y = CHART_PADDING.top + CHART_INNER_HEIGHT * (1 - pct)
@@ -264,14 +244,14 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
               })}
 
               {cpuArea && (
-                <path d={cpuArea} fill={`url(#node-cpu-${node.id})`} />
+                <path d={cpuArea} fill="var(--tk-cpu)" opacity="0.1" />
               )}
               {cpuLine && (
                 <path
                   d={cpuLine}
                   fill="none"
-                  stroke="var(--color-foreground)"
-                  strokeWidth="1.25"
+                  stroke="var(--tk-cpu)"
+                  strokeWidth="1.75"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -285,7 +265,7 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
                     y1={CHART_PADDING.top}
                     x2={cpuCoords[activeIndex].x}
                     y2={CHART_PADDING.top + CHART_INNER_HEIGHT}
-                    stroke="var(--color-foreground)"
+                    stroke="var(--tk-cpu)"
                     strokeWidth="1"
                     strokeDasharray="2 2"
                     opacity="0.75"
@@ -295,7 +275,7 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
                     cy={cpuCoords[activeIndex].y}
                     r="3.5"
                     fill="var(--color-background)"
-                    stroke="var(--color-foreground)"
+                    stroke="var(--tk-cpu)"
                     strokeWidth="1.5"
                   />
                 </g>
@@ -334,27 +314,6 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
               className="h-auto w-full overflow-hidden select-none"
               onMouseLeave={() => setHoverIndex(null)}
             >
-              <defs>
-                <linearGradient
-                  id={`node-ram-${node.id}`}
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop
-                    offset="0%"
-                    stopColor="var(--color-foreground)"
-                    stopOpacity="0.28"
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor="var(--color-foreground)"
-                    stopOpacity="0.0"
-                  />
-                </linearGradient>
-              </defs>
-
               {/* Grid Lines */}
               {[0, 0.5, 1].map((pct) => {
                 const y = CHART_PADDING.top + CHART_INNER_HEIGHT * (1 - pct)
@@ -385,14 +344,14 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
               })}
 
               {ramArea && (
-                <path d={ramArea} fill={`url(#node-ram-${node.id})`} />
+                <path d={ramArea} fill="var(--tk-memory)" opacity="0.1" />
               )}
               {ramLine && (
                 <path
                   d={ramLine}
                   fill="none"
-                  stroke="var(--color-foreground)"
-                  strokeWidth="1.25"
+                  stroke="var(--tk-memory)"
+                  strokeWidth="1.75"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -406,7 +365,7 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
                     y1={CHART_PADDING.top}
                     x2={ramCoords[activeIndex].x}
                     y2={CHART_PADDING.top + CHART_INNER_HEIGHT}
-                    stroke="var(--color-foreground)"
+                    stroke="var(--tk-memory)"
                     strokeWidth="1"
                     strokeDasharray="2 2"
                     opacity="0.75"
@@ -416,7 +375,7 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
                     cy={ramCoords[activeIndex].y}
                     r="3.5"
                     fill="var(--color-background)"
-                    stroke="var(--color-foreground)"
+                    stroke="var(--tk-memory)"
                     strokeWidth="1.5"
                   />
                 </g>
@@ -446,8 +405,12 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
         <div className="tk-enter flex flex-col border border-border bg-card p-4">
           <ChartHeader title="Network">
             {hovered && `${hovered.time}, `}
-            <span className="text-foreground">in {activePoint?.rxMb ?? 0}</span>
-            , out {activePoint?.txMb ?? 0} MB/s
+            <LineKey color="var(--tk-network)" />
+            in {activePoint?.rxMb ?? 0}
+            <span className="ml-3">
+              <LineKey />
+              out {activePoint?.txMb ?? 0} MB/s
+            </span>
           </ChartHeader>
           <div className="relative mt-3 w-full">
             <svg
@@ -455,27 +418,6 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
               className="h-auto w-full overflow-hidden select-none"
               onMouseLeave={() => setHoverIndex(null)}
             >
-              <defs>
-                <linearGradient
-                  id={`node-net-${node.id}`}
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop
-                    offset="0%"
-                    stopColor="var(--color-foreground)"
-                    stopOpacity="0.2"
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor="var(--color-foreground)"
-                    stopOpacity="0.0"
-                  />
-                </linearGradient>
-              </defs>
-
               {/* Grid Lines */}
               {[0, 0.5, 1].map((pct) => {
                 const y = CHART_PADDING.top + CHART_INNER_HEIGHT * (1 - pct)
@@ -505,13 +447,15 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
                 )
               })}
 
-              {rxArea && <path d={rxArea} fill={`url(#node-net-${node.id})`} />}
+              {rxArea && (
+                <path d={rxArea} fill="var(--tk-network)" opacity="0.1" />
+              )}
               {rxLine && (
                 <path
                   d={rxLine}
                   fill="none"
-                  stroke="var(--color-foreground)"
-                  strokeWidth="1.25"
+                  stroke="var(--tk-network)"
+                  strokeWidth="1.75"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -521,7 +465,8 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
                   d={txLine}
                   fill="none"
                   stroke="var(--color-muted-foreground)"
-                  strokeWidth="1.25"
+                  strokeWidth="1.75"
+                  strokeDasharray="4 3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -535,7 +480,7 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
                     y1={CHART_PADDING.top}
                     x2={rxCoords[activeIndex].x}
                     y2={CHART_PADDING.top + CHART_INNER_HEIGHT}
-                    stroke="var(--color-foreground)"
+                    stroke="var(--tk-network)"
                     strokeWidth="1"
                     strokeDasharray="2 2"
                     opacity="0.75"
@@ -545,7 +490,7 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
                     cy={rxCoords[activeIndex].y}
                     r="3.5"
                     fill="var(--color-background)"
-                    stroke="var(--color-foreground)"
+                    stroke="var(--tk-network)"
                     strokeWidth="1.5"
                   />
                   {txCoords[activeIndex] && (

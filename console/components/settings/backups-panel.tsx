@@ -18,6 +18,7 @@ import {
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
+import { SnapshotEncryptionPanel } from "@/components/settings/snapshot-encryption-panel"
 import {
   DeleteSnapshotDialog,
   DownloadSnapshotDialog,
@@ -168,6 +169,7 @@ export function BackupsPanel() {
   const [selectedSnapshot, setSelectedSnapshot] =
     React.useState<ClusterSnapshot | null>(null)
   const [confirmText, setConfirmText] = React.useState("")
+  const [restoreKey, setRestoreKey] = React.useState("")
   const isRestoring = restoreSnapshotMutation.isPending
   const [copiedChecksum, setCopiedChecksum] = React.useState<string | null>(
     null
@@ -215,11 +217,20 @@ export function BackupsPanel() {
     setRestoreModalOpen(true)
   }
 
+  const handleCloseRestore = () => {
+    setRestoreModalOpen(false)
+    setRestoreKey("")
+    restoreSnapshotMutation.reset()
+  }
+
   const handleConfirmRestore = () => {
-    if (!selectedSnapshot) return
-    restoreSnapshotMutation.mutate(selectedSnapshot.id, {
-      onSuccess: () => setRestoreModalOpen(false),
-    })
+    if (!selectedSnapshot || confirmText !== "RESTORE") return
+    const identity = selectedSnapshot.encrypted ? restoreKey.trim() : undefined
+    if (selectedSnapshot.encrypted && !identity) return
+    restoreSnapshotMutation.mutate(
+      { snapshotId: selectedSnapshot.id, identity },
+      { onSuccess: handleCloseRestore }
+    )
   }
 
   const handleCopyChecksum = async (id: string, checksum: string) => {
@@ -358,7 +369,7 @@ export function BackupsPanel() {
             <p className="text-xs text-muted-foreground">
               {s3Buckets.length === 0
                 ? "Snapshots stay on this server until a bucket is added under S3 Object Storage."
-                : "A copy goes to the default S3 bucket. Snapshots are not encrypted, so keep that bucket private."}{" "}
+                : "A copy goes to the default S3 bucket. Keep that bucket private."}{" "}
               Older snapshots are deleted from every place they are stored,
               whether or not the schedule is on. The 3 newest and pinned ones
               stay.
@@ -394,6 +405,7 @@ export function BackupsPanel() {
             </div>
           </FieldGroup>
         </form>
+        {isAdmin && <SnapshotEncryptionPanel />}
       </div>
 
       {/* 2. Cluster Snapshots History & State Restore */}
@@ -471,7 +483,11 @@ export function BackupsPanel() {
                           {new Date(snap.takenAt).toLocaleString()}
                         </time>
                         <p className="mt-0.5 font-sans text-muted-foreground">
-                          {[snapshotOrigin(snap), snap.createdAt]
+                          {[
+                            snapshotOrigin(snap),
+                            snap.createdAt,
+                            snap.encrypted && "Encrypted",
+                          ]
                             .filter(Boolean)
                             .join(", ")}
                         </p>
@@ -605,7 +621,10 @@ export function BackupsPanel() {
       />
 
       {/* Restore Snapshot Confirmation Modal */}
-      <Dialog open={restoreModalOpen} onOpenChange={setRestoreModalOpen}>
+      <Dialog
+        open={restoreModalOpen}
+        onOpenChange={(open) => !open && !isRestoring && handleCloseRestore()}
+      >
         <DialogContent className="border-amber-500/40 sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-amber-500">
@@ -654,6 +673,24 @@ export function BackupsPanel() {
             </DialogDescription>
           </DialogHeader>
 
+          {selectedSnapshot?.encrypted && (
+            <Field>
+              <FieldLabel htmlFor="restore-private-key">
+                Snapshot private key
+              </FieldLabel>
+              <Input
+                id="restore-private-key"
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                disabled={isRestoring}
+                value={restoreKey}
+                onChange={(event) => setRestoreKey(event.target.value)}
+                className="font-mono"
+              />
+            </Field>
+          )}
+
           {restoreSnapshotMutation.error && (
             <p role="alert" className="text-xs text-destructive">
               {failureMessage(
@@ -668,14 +705,19 @@ export function BackupsPanel() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setRestoreModalOpen(false)}
+              disabled={isRestoring}
+              onClick={handleCloseRestore}
             >
               Cancel
             </Button>
             <Button
               type="button"
               size="sm"
-              disabled={confirmText !== "RESTORE" || isRestoring}
+              disabled={
+                confirmText !== "RESTORE" ||
+                isRestoring ||
+                (selectedSnapshot?.encrypted && !restoreKey.trim())
+              }
               onClick={handleConfirmRestore}
               className="bg-amber-600 text-[var(--tk-panel)] hover:bg-amber-600/90"
             >

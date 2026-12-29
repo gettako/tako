@@ -31,6 +31,7 @@ export function FuguUsageCharts({
   const shown: FuguNode["usage"] = hovered ?? now
   const chart = (
     title: string,
+    color: string,
     format: (usage: FuguUsage) => string,
     read: (usage: FuguUsage) => number,
     least: number
@@ -43,14 +44,15 @@ export function FuguUsageCharts({
     return (
       <MetricChart
         title={title}
+        color={color}
         value={
           <span className="flex flex-wrap gap-x-3">
             <span>
-              <LineKey />
+              <LineKey color={color} />
               Fugu {text(shown.fugu)}
             </span>
             <span>
-              <LineKey dashed />
+              <LineKey />
               CrowdSec {text(shown.crowdsec)}
             </span>
           </span>
@@ -84,12 +86,14 @@ export function FuguUsageCharts({
       >
         {chart(
           "CPU",
+          "var(--tk-cpu)",
           (usage) => `${Math.round(usage.cpuPercent * 10) / 10}%`,
           (usage) => usage.cpuPercent,
           10
         )}
         {chart(
           "Memory",
+          "var(--tk-memory)",
           (usage) => formatMemory(usage.memoryUsedMb),
           (usage) => usage.memoryUsedMb,
           100

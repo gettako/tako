@@ -823,6 +823,7 @@ export function adaptSnapshot(snapshot: ApiSnapshot): ClusterSnapshot {
           : "in_progress",
     label: snapshot.label,
     origin: snapshot.origin,
+    encrypted: snapshot.encrypted,
     pinned: snapshot.pinned ?? false,
     locked: snapshot.locked,
     locations: snapshot.locations ?? [],

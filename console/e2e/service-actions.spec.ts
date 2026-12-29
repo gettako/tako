@@ -217,6 +217,34 @@ test("a refused restart from the node page shows the reason", async ({
   ).toBeVisible()
 })
 
+test("the service header separates stop from routine actions", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await mockServer(page)
+  await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
+  const header = page.locator("header").filter({ hasText: MOCK_SERVICE.name })
+  const box = async (name: string) => {
+    const button = header.getByRole("button", { name, exact: true })
+    await expect(button).toBeVisible()
+    return (await button.boundingBox())!
+  }
+  const restart = await box("Restart")
+  const maintenance = await box("Start Maintenance")
+  const stop = await box("Stop Service")
+  const deploy = await box("Deploy Now")
+  expect(stop.x - maintenance.x - maintenance.width).toBeGreaterThan(
+    maintenance.x - restart.x - restart.width
+  )
+  expect(deploy.x).toBeGreaterThan(stop.x + stop.width)
+  await expect(
+    header.getByRole("button", { name: "Stop Service" })
+  ).toHaveClass(/text-destructive/)
+  await expect(header.getByRole("button", { name: "Deploy Now" })).toHaveClass(
+    /bg-primary/
+  )
+})
+
 // #420: maintenance showed as stopped, and nothing in the console could end it.
 test("maintenance has its own state and can be ended", async ({ page }) => {
   await mockServer(page, "healthy")
@@ -243,4 +271,56 @@ test("maintenance has its own state and can be ended", async ({ page }) => {
 
   await button("End Maintenance").click()
   await expect(header.getByText("running", { exact: true })).toBeVisible()
+})
+
+test("an admin can create and revoke a maintenance link", async ({ page }) => {
+  await mockServer(page)
+  const domain = "a.example.com"
+  const link = {
+    id: "preview-1",
+    domain,
+    expiresAt: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(),
+  }
+  const url =
+    "https://a.example.com/?tako-maintenance=1#tako-maintenance=one-time-view"
+  let active = false
+  await page.route(
+    "**/api/v1/services/*/maintenance-bypasses**",
+    async (route) => {
+      const request = route.request()
+      if (request.method() === "GET")
+        return route.fulfill({ json: active ? [link] : [] })
+      if (request.method() === "POST") {
+        expect(request.postDataJSON()).toEqual({ domainId: `dom-${domain}` })
+        active = true
+        return route.fulfill({ status: 201, json: { ...link, url } })
+      }
+      expect(request.method()).toBe("DELETE")
+      expect(request.url()).toMatch(/\/preview-1$/)
+      active = false
+      return route.fulfill({ status: 204 })
+    }
+  )
+  await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
+  await page
+    .getByRole("button", { name: "Start Maintenance", exact: true })
+    .click()
+  await page
+    .getByRole("alertdialog")
+    .or(page.getByRole("dialog"))
+    .getByRole("button", { name: "Start maintenance" })
+    .click()
+  await page.getByRole("button", { name: "Maintenance Links" }).click()
+  const dialog = page.getByRole("dialog", { name: "Maintenance links" })
+  await expect(dialog.getByText("No active links.")).toBeVisible()
+  await dialog.getByRole("button", { name: "Create link" }).click()
+  await expect(dialog.getByLabel("New link")).toHaveValue(url)
+  await expect(dialog.getByRole("link", { name: "Open link" })).toHaveAttribute(
+    "href",
+    url
+  )
+  await expect(dialog.getByText(/\d+m left/)).toBeVisible()
+  await dialog.getByRole("button", { name: "Revoke" }).click()
+  await expect(dialog.getByText("No active links.")).toBeVisible()
+  await expect(dialog.getByLabel("New link")).toHaveCount(0)
 })
