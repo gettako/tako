@@ -21,6 +21,21 @@ a mocked API do not count. What passed, with dates and evidence, is in
 
 ## Not tested on a cluster
 
+### v1 release checks
+
+The v0.7.0 source-build upgrade passed with two local workers and a
+disposable database. The installed-cluster checks remain open:
+
+| Check | What is needed |
+| --- | --- |
+| Stable OTA from the last 0.x release, with a worker before the master, followed by rollback (#539, #540) | An installed 0.x cluster, the v1 candidate release artifacts and permission to update and roll back the test nodes |
+| Install the released Fugu image and verify policies for field exceptions, manual bans and restarts (#527, #538, #547) | Published and pinned Fugu release artifacts, then a worker running Traefik and CrowdSec |
+| Published Compose ports and the client address behind a proxy (#541) | A worker with a published TCP port and a service behind a CDN or reverse proxy |
+| Restore a scheduled encrypted snapshot to a fresh master (#544) | The candidate build, a test S3 bucket and a disposable replacement master |
+| Rotate the CA while one real worker is offline (#545) | An installed cluster with at least two enrolled workers and permission to disconnect one |
+| Verify a maintenance preview through ingress and restore a database from the console (#546, #557) | An installed cluster with HTTPS ingress, Fugu and disposable services |
+| Route to an external upstream and enforce project membership (#472, #550) | The candidate changes and an installed cluster with a separate upstream and test member accounts |
+
 | Area | What is left | Issue |
 |---|---|---|
 | Nodes | Enrolling a worker again with a released version: passed on a local cluster with the code of the fix | #489 |

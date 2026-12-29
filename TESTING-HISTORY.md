@@ -7,6 +7,18 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
+Partial pass, 2026-12-29, #540. One master and two agent processes ran
+locally with disposable state. The old binaries were built from the
+`v0.7.0` tag (`43d2bf27`), and the new binaries from `main` (`fae97749`).
+The test replaced the master binary first, then one worker binary.
+
+- ✅ SQLite moved from schema 40 to 82. The project, registered image
+  service, cluster snapshot and admin session stayed available.
+- ✅ Both old workers resumed heartbeats and task streams when the new
+  master started. The upgraded worker kept its node ID and certificate.
+- ⬜ Stable OTA, Docker workloads, ingress and rollback on an installed
+  cluster still need a test.
+
 Latest pass: 2026-12-29, #399 on the production cluster, by the operator in a
 real browser at the operator's request.
 
